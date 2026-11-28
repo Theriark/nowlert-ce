@@ -131,7 +131,15 @@ release material.
   reports other accounts' private failures to administrators separately;
   sentences no longer insert English words, Audit log action labels are
   translated (the action code stays under each label), and the Users table
-  shows the role as Administrator or User.
+  shows the role as Administrator or User. With a backup target selected and
+  the schedule off, the backup health check reads "scheduled backups to NAME
+  are disabled" (pull request 686).
+- Readiness fixes, round 6 (28 November 2026): status values, Audit log
+  resources and actions, Filtering field labels and server messages are
+  translated (an untranslated server message falls back to a translated
+  general message); counters, ages and weekday names too; health check details
+  show one part per line; the user's own names are never translated, and a
+  test renders every main page in Portuguese to check both.
 
 ### Operations
 
@@ -171,9 +179,11 @@ release material.
   captures and then nine more after the round-3 readiness fixes (the three
   Routing Flow captures, the 1440 and 768 px Email Alerts rules captures,
   both Security captures and the Synology- and Zabbix-filtered Delivery
-  history captures). The folder index records the date of every file and,
-  where it was recorded, the Development build and account. The v3.1.0 set is historical; the v2.5.2 and v1.9.6 captures
-  show the retired product name and remain outdated.
+  history captures), and in the evening the Users capture after its Role
+  column and Recent activity labels changed (pull request 685). The folder
+  index records the date of every file and, where it was recorded, the
+  Development build and account. The v3.1.0 set is historical; the v2.5.2 and
+  v1.9.6 captures show the retired product name and remain outdated.
 - A release candidate still needs: a version bump with a numbered release note
   and QA checklist, independent visual review of those captures, and the normal
   Development -> Stage -> Finalize CE Release path described in

@@ -66,7 +66,6 @@ variables to the container environment for that first start (or disable or
 remove the entries), confirm the imported tokens under **Security → Event API
 tokens**, then remove the variables again.
 
-
 ## Backups and rollback
 
 A production recovery set keeps `config`, `state`, and external `secrets`

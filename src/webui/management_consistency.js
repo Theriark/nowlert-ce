@@ -194,7 +194,7 @@
     }
 
     const statusClass = `badge destination-status-control destination-private-status is-${statusState} destination-control-readonly`;
-    const statusAria = `${statusLabel} destination. View only.`;
+    const statusAria = enabled ? "Active destination. View only." : "Disabled destination. View only.";
     let status = meta.querySelector(".destination-private-status")
       || meta.querySelector(".destination-private-active");
     if (!status) {

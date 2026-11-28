@@ -460,7 +460,7 @@
       row.append(
         sourceCell(item),
         element("span", { className: "delivery-history-title-cell" }, [
-          element("strong", { text: deliveryTitle(item) }),
+          element("strong", { text: deliveryTitle(item), attributes: item?.event_name || item?.title || item?.device_name ? USER_DATA : {} }),
           element("small", { text: deliveryDescription(item) }),
         ]),
         badge(capitalize(item.severity || "unknown"), deliveryTone(item.severity)),
@@ -557,7 +557,7 @@
     const identity = element("div", { className: "delivery-history-detail-identity" });
     identity.append(sourceIcon(item.source));
     identity.append(element("div", {}, [
-      element("strong", { text: deliveryTitle(item) }),
+      element("strong", { text: deliveryTitle(item), attributes: item?.event_name || item?.title || item?.device_name ? USER_DATA : {} }),
       element("small", {}, [friendlyName(item.source), " • ", capitalize(item.outcome || "unknown"), " • ", formatTime(item.completed_at || item.created_at)]),
     ]));
     const close = element("button", {

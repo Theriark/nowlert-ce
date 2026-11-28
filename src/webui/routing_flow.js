@@ -48,6 +48,8 @@
     return n;
   }
   function dot(kind = "") { return el("span", `rf-dot ${kind}`); }
+  // The user's own names are never translated (see USER_DATA in app.js).
+  function userData(node) { node.setAttribute("data-i18n-skip", ""); return node; }
   function metricText(value) { return value === null || value === undefined ? "—" : Number(value).toLocaleString(); }
   function active() { return Boolean(state.user && state.currentView === PAGE && !document.hidden); }
   function linkKey(route, destination) { return JSON.stringify([route, destination]); }
@@ -1007,7 +1009,7 @@
       const node = createNode("route", r.id, `${r.integration_name}: ${r.name}. View details`);
       node.append(sourceIcon(r.source));
       const text = el("div", "rf-node-copy");
-      text.append(el("strong", "", r.integration_name), el("small", "", r.name), el("span", "rf-green", `Enabled · ${r.input_type || "Any input"}`));
+      text.append(el("strong", "", r.integration_name), userData(el("small", "", r.name)), el("span", "rf-green", `Enabled · ${r.input_type || "Any input"}`));
       node.append(text);
     }
 
@@ -1022,11 +1024,17 @@
     for (const d of ordered.destinationOrder) {
       const node = createNode("destination", d.id, `${d.name}. View destination details`);
       const top = el("div", "rf-destination-top"), copy = el("div", "rf-node-copy");
-      copy.append(el("strong", "", d.name), el("small", "", d.channel || OUTPUT_NAMES[d.output_type] || d.output_type));
+      copy.append(userData(el("strong", "", d.name)), el("small", "", d.channel || OUTPUT_NAMES[d.output_type] || d.output_type));
       top.append(destinationLogo(d), copy);
       const counts = el("div", "rf-destination-metrics");
-      [["delivered", "delivered", "green"], ["pending", "retry scheduled", "amber"], ["failed", "failed", "red"]].forEach(([k, label, color]) => {
-        const n = el("span", `rf-${color}`); n.append(dot(color), document.createTextNode(`${metricText(d.metrics[k])} ${label}`)); counts.append(n);
+      // Whole sentences per count, so each language words them correctly.
+      const counted = {
+        delivered: (n) => (n === "1" ? "1 delivered" : `${n} delivered`),
+        pending: (n) => (n === "1" ? "1 retry scheduled" : `${n} retries scheduled`),
+        failed: (n) => (n === "1" ? "1 failed" : `${n} failed`),
+      };
+      [["delivered", "green"], ["pending", "amber"], ["failed", "red"]].forEach(([k, color]) => {
+        const n = el("span", `rf-${color}`); n.append(dot(color), document.createTextNode(counted[k](metricText(d.metrics[k])))); counts.append(n);
       });
       const assigned = current.links.filter(link => link.destination_id === d.id).length;
       node.append(top, counts, el("small", "rf-last", (assigned === 1 ? "Enabled · 1 active route" : `Enabled · ${assigned} active routes`)));
@@ -1059,7 +1067,7 @@
       const row = el("tr"), time = el("td", "", formatTime(item.completed_at || item.created_at));
       const source = el("td"), sourceWrap = el("span", "rf-history-identity"); sourceWrap.append(sourceIcon(item.source), document.createTextNode(friendlyName(item.source))); source.append(sourceWrap);
       const target = el("td"), dest = data.destinations.find(d => d.id === item.destination_id);
-      if (dest) { const wrap = el("span", "rf-history-identity"); wrap.append(destinationLogo(dest), document.createTextNode(dest.name)); target.append(wrap); }
+      if (dest) { const wrap = el("span", "rf-history-identity"); wrap.append(destinationLogo(dest), userData(el("span", "", dest.name))); target.append(wrap); }
       else target.textContent = "Removed or unavailable";
       const label = { delivered: "Delivered", retry_scheduled: "Retry scheduled", failed: "Failed" }[item.outcome] || item.outcome;
       const status = el("td", {delivered:"rf-green", retry_scheduled:"rf-amber", failed:"rf-red"}[item.outcome] || "");

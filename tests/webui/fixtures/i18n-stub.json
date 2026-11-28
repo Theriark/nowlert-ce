@@ -1,0 +1,5772 @@
+{
+ "/api/v2/session": {
+  "status": 200,
+  "body": {
+   "user": {
+    "id": "fac6a8c8b707507a724c136584acb7ee",
+    "username": "nowlert-admin",
+    "role": "admin",
+    "enabled": true,
+    "locked_until": null,
+    "last_login_at": 1795901529,
+    "first_login_at": 1795851333,
+    "created_at": 1795851327,
+    "updated_at": 1795901529,
+    "avatar_data": null,
+    "mfa_enabled": false
+   },
+   "csrf_token": "sample-1",
+   "expires_at": 1795987929,
+   "idle_expires_at": 1795908856,
+   "csrf_required": true,
+   "cookie_mode": "standard"
+  }
+ },
+ "/api/v2/bootstrap": {
+  "status": 200,
+  "body": {
+   "required": false,
+   "expires_at": null
+  }
+ },
+ "/api/v2/filters": {
+  "status": 200,
+  "body": {
+   "filters": [
+    {
+     "destination_id": "c41f643b49fb889a6456030455ef798a",
+     "destination_name": "Sample filter 1",
+     "output_type": "discord",
+     "enabled": true,
+     "shared": true,
+     "owned": false,
+     "can_manage_filters": false,
+     "can_change_sharing": false,
+     "managed_by_admin": true,
+     "filtering_enabled": true,
+     "filter_name": "Sample filter 2",
+     "configured_count": 5,
+     "active_count": 1,
+     "available_count": 10,
+     "sources": [
+      "grafana"
+     ],
+     "integrations": [
+      {
+       "source": "grafana",
+       "name": "Sample filter 3",
+       "inputs": [
+        {
+         "id": "http",
+         "name": "Sample filter 4"
+        }
+       ],
+       "configured": true,
+       "filter_enabled": true,
+       "restricted": true,
+       "fields": [],
+       "rules": {},
+       "legacy_clauses": [],
+       "policy_rules": []
+      },
+      {
+       "source": "qnap",
+       "name": "Sample filter 5",
+       "inputs": [
+        {
+         "id": "smtp",
+         "name": "Sample filter 6"
+        }
+       ],
+       "configured": true,
+       "filter_enabled": false,
+       "restricted": true,
+       "fields": [],
+       "rules": {},
+       "legacy_clauses": [],
+       "policy_rules": []
+      },
+      {
+       "source": "truenas",
+       "name": "Sample filter 7",
+       "inputs": [
+        {
+         "id": "smtp",
+         "name": "Sample filter 6"
+        }
+       ],
+       "configured": true,
+       "filter_enabled": false,
+       "restricted": true,
+       "fields": [],
+       "rules": {},
+       "legacy_clauses": [],
+       "policy_rules": []
+      },
+      {
+       "source": "unifi_network",
+       "name": "Sample filter 8",
+       "inputs": [
+        {
+         "id": "http",
+         "name": "Sample filter 4"
+        }
+       ],
+       "configured": true,
+       "filter_enabled": false,
+       "restricted": true,
+       "fields": [],
+       "rules": {},
+       "legacy_clauses": [],
+       "policy_rules": []
+      },
+      {
+       "source": "unifi_drive",
+       "name": "Sample filter 9",
+       "inputs": [
+        {
+         "id": "http",
+         "name": "Sample filter 4"
+        }
+       ],
+       "configured": true,
+       "filter_enabled": false,
+       "restricted": true,
+       "fields": [],
+       "rules": {},
+       "legacy_clauses": [],
+       "policy_rules": []
+      }
+     ],
+     "unconfigured_integrations": []
+    },
+    {
+     "destination_id": "4e6d3ae90c703ca8d8eb9c12c89e00df",
+     "destination_name": "Sample filter 10",
+     "output_type": "webhook",
+     "enabled": false,
+     "shared": true,
+     "owned": false,
+     "can_manage_filters": false,
+     "can_change_sharing": false,
+     "managed_by_admin": true,
+     "filtering_enabled": false,
+     "filter_name": "Sample filter 11",
+     "configured_count": 3,
+     "active_count": 0,
+     "available_count": 18,
+     "sources": [],
+     "integrations": [
+      {
+       "source": "xo",
+       "name": "Sample filter 12",
+       "inputs": [
+        {
+         "id": "smtp",
+         "name": "Sample filter 6"
+        }
+       ],
+       "configured": true,
+       "filter_enabled": false,
+       "restricted": true,
+       "fields": [],
+       "rules": {},
+       "legacy_clauses": [],
+       "policy_rules": []
+      },
+      {
+       "source": "zabbix",
+       "name": "Sample filter 13",
+       "inputs": [
+        {
+         "id": "smtp",
+         "name": "Sample filter 6"
+        },
+        {
+         "id": "http",
+         "name": "Sample filter 4"
+        }
+       ],
+       "configured": true,
+       "filter_enabled": false,
+       "restricted": true,
+       "fields": [],
+       "rules": {},
+       "legacy_clauses": [],
+       "policy_rules": []
+      },
+      {
+       "source": "grafana",
+       "name": "Sample filter 3",
+       "inputs": [
+        {
+         "id": "http",
+         "name": "Sample filter 4"
+        }
+       ],
+       "configured": true,
+       "filter_enabled": false,
+       "restricted": true,
+       "fields": [],
+       "rules": {},
+       "legacy_clauses": [],
+       "policy_rules": []
+      }
+     ],
+     "unconfigured_integrations": []
+    },
+    {
+     "destination_id": "59b364c6bd5be44af85c7f8313442040",
+     "destination_name": "Sample filter 14",
+     "output_type": "slack",
+     "enabled": false,
+     "shared": true,
+     "owned": false,
+     "can_manage_filters": false,
+     "can_change_sharing": false,
+     "managed_by_admin": true,
+     "filtering_enabled": false,
+     "filter_name": "Sample filter 15",
+     "configured_count": 15,
+     "active_count": 0,
+     "available_count": 18,
+     "sources": [],
+     "integrations": [
+      {
+       "source": "xo",
+       "name": "Sample filter 12",
+       "inputs": [
+        {
+         "id": "smtp",
+         "name": "Sample filter 6"
+        }
+       ],
+       "configured": true,
+       "filter_enabled": false,
+       "restricted": true,
+       "fields": [],
+       "rules": {},
+       "legacy_clauses": [],
+       "policy_rules": []
+      },
+      {
+       "source": "zabbix",
+       "name": "Sample filter 13",
+       "inputs": [
+        {
+         "id": "smtp",
+         "name": "Sample filter 6"
+        },
+        {
+         "id": "http",
+         "name": "Sample filter 4"
+        }
+       ],
+       "configured": true,
+       "filter_enabled": false,
+       "restricted": true,
+       "fields": [],
+       "rules": {},
+       "legacy_clauses": [],
+       "policy_rules": []
+      },
+      {
+       "source": "grafana",
+       "name": "Sample filter 3",
+       "inputs": [
+        {
+         "id": "http",
+         "name": "Sample filter 4"
+        }
+       ],
+       "configured": true,
+       "filter_enabled": false,
+       "restricted": true,
+       "fields": [],
+       "rules": {},
+       "legacy_clauses": [],
+       "policy_rules": []
+      },
+      {
+       "source": "portainer",
+       "name": "Sample filter 16",
+       "inputs": [
+        {
+         "id": "http",
+         "name": "Sample filter 4"
+        }
+       ],
+       "configured": true,
+       "filter_enabled": false,
+       "restricted": true,
+       "fields": [],
+       "rules": {},
+       "legacy_clauses": [],
+       "policy_rules": []
+      },
+      {
+       "source": "proxmox",
+       "name": "Sample filter 17",
+       "inputs": [
+        {
+         "id": "http",
+         "name": "Sample filter 4"
+        }
+       ],
+       "configured": true,
+       "filter_enabled": false,
+       "restricted": true,
+       "fields": [],
+       "rules": {},
+       "legacy_clauses": [],
+       "policy_rules": []
+      },
+      {
+       "source": "qnap",
+       "name": "Sample filter 5",
+       "inputs": [
+        {
+         "id": "smtp",
+         "name": "Sample filter 6"
+        }
+       ],
+       "configured": true,
+       "filter_enabled": false,
+       "restricted": true,
+       "fields": [],
+       "rules": {},
+       "legacy_clauses": [],
+       "policy_rules": []
+      }
+     ],
+     "unconfigured_integrations": []
+    },
+    {
+     "destination_id": "c015974e0e6222336b2d59d32cd1d867",
+     "destination_name": "Sample filter 25",
+     "output_type": "teams",
+     "enabled": false,
+     "shared": true,
+     "owned": false,
+     "can_manage_filters": false,
+     "can_change_sharing": false,
+     "managed_by_admin": true,
+     "filtering_enabled": false,
+     "filter_name": "Sample filter 26",
+     "configured_count": 7,
+     "active_count": 0,
+     "available_count": 18,
+     "sources": [],
+     "integrations": [
+      {
+       "source": "zabbix",
+       "name": "Sample filter 13",
+       "inputs": [
+        {
+         "id": "smtp",
+         "name": "Sample filter 6"
+        },
+        {
+         "id": "http",
+         "name": "Sample filter 4"
+        }
+       ],
+       "configured": true,
+       "filter_enabled": false,
+       "restricted": true,
+       "fields": [],
+       "rules": {},
+       "legacy_clauses": [],
+       "policy_rules": []
+      },
+      {
+       "source": "grafana",
+       "name": "Sample filter 3",
+       "inputs": [
+        {
+         "id": "http",
+         "name": "Sample filter 4"
+        }
+       ],
+       "configured": true,
+       "filter_enabled": false,
+       "restricted": true,
+       "fields": [],
+       "rules": {},
+       "legacy_clauses": [],
+       "policy_rules": []
+      },
+      {
+       "source": "prometheus",
+       "name": "Sample filter 27",
+       "inputs": [
+        {
+         "id": "http",
+         "name": "Sample filter 4"
+        }
+       ],
+       "configured": true,
+       "filter_enabled": false,
+       "restricted": true,
+       "fields": [],
+       "rules": {},
+       "legacy_clauses": [],
+       "policy_rules": []
+      },
+      {
+       "source": "portainer",
+       "name": "Sample filter 16",
+       "inputs": [
+        {
+         "id": "http",
+         "name": "Sample filter 4"
+        }
+       ],
+       "configured": true,
+       "filter_enabled": false,
+       "restricted": true,
+       "fields": [],
+       "rules": {},
+       "legacy_clauses": [],
+       "policy_rules": []
+      },
+      {
+       "source": "synology",
+       "name": "Sample filter 18",
+       "inputs": [
+        {
+         "id": "smtp",
+         "name": "Sample filter 6"
+        },
+        {
+         "id": "http",
+         "name": "Sample filter 4"
+        }
+       ],
+       "configured": true,
+       "filter_enabled": false,
+       "restricted": true,
+       "fields": [],
+       "rules": {},
+       "legacy_clauses": [],
+       "policy_rules": []
+      },
+      {
+       "source": "unifi_drive",
+       "name": "Sample filter 9",
+       "inputs": [
+        {
+         "id": "http",
+         "name": "Sample filter 4"
+        }
+       ],
+       "configured": true,
+       "filter_enabled": false,
+       "restricted": true,
+       "fields": [],
+       "rules": {},
+       "legacy_clauses": [],
+       "policy_rules": []
+      }
+     ],
+     "unconfigured_integrations": []
+    }
+   ],
+   "destinations": [],
+   "private_resources": []
+  }
+ },
+ "/api/v2/integrations": {
+  "status": 200,
+  "body": {
+   "integrations": [
+    {
+     "id": "checkmk",
+     "source": "checkmk",
+     "sources": [
+      "checkmk",
+      "check_mk"
+     ],
+     "name": "Sample destination 153",
+     "category": "monitoring",
+     "icon_key": "checkmk",
+     "inputs": [
+      {
+       "id": "http",
+       "name": "Sample filter 4"
+      }
+     ],
+     "route_filters": {
+      "severities": [
+       "information",
+       "warning",
+       "critical"
+      ],
+      "statuses": [
+       "firing",
+       "resolved",
+       "acknowledgement",
+       "flappingstart",
+       "flappingstop",
+       "downtimestart"
+      ]
+     }
+    },
+    {
+     "id": "semaphore",
+     "source": "semaphore",
+     "sources": [
+      "semaphore"
+     ],
+     "name": "Sample destination 157",
+     "category": "automation",
+     "icon_key": "semaphore",
+     "inputs": [
+      {
+       "id": "smtp",
+       "name": "Sample filter 6"
+      },
+      {
+       "id": "http",
+       "name": "Sample filter 4"
+      }
+     ],
+     "route_filters": {
+      "severities": [
+       "information",
+       "warning",
+       "error",
+       "critical"
+      ],
+      "statuses": [
+       "success",
+       "failure",
+       "waiting",
+       "waiting_confirmation",
+       "starting",
+       "confirmed"
+      ]
+     }
+    },
+    {
+     "id": "sonarr",
+     "source": "sonarr",
+     "sources": [
+      "sonarr"
+     ],
+     "name": "Sample destination 156",
+     "category": "automation",
+     "icon_key": "sonarr",
+     "inputs": [
+      {
+       "id": "http",
+       "name": "Sample filter 4"
+      }
+     ],
+     "route_filters": {
+      "severities": [
+       "information",
+       "warning",
+       "error",
+       "critical"
+      ],
+      "statuses": [
+       "firing",
+       "resolved",
+       "test",
+       "information"
+      ]
+     }
+    },
+    {
+     "id": "radarr",
+     "source": "radarr",
+     "sources": [
+      "radarr"
+     ],
+     "name": "Sample destination 155",
+     "category": "automation",
+     "icon_key": "radarr",
+     "inputs": [
+      {
+       "id": "http",
+       "name": "Sample filter 4"
+      }
+     ],
+     "route_filters": {
+      "severities": [
+       "information",
+       "warning",
+       "error",
+       "critical"
+      ],
+      "statuses": [
+       "firing",
+       "resolved",
+       "test",
+       "information"
+      ]
+     }
+    },
+    {
+     "id": "metabase",
+     "source": "metabase",
+     "sources": [
+      "metabase"
+     ],
+     "name": "Sample destination 158",
+     "category": "monitoring",
+     "icon_key": "metabase",
+     "inputs": [
+      {
+       "id": "http",
+       "name": "Sample filter 4"
+      }
+     ],
+     "route_filters": {
+      "severities": [
+       "information",
+       "warning",
+       "error",
+       "critical"
+      ],
+      "statuses": [
+       "firing",
+       "resolved",
+       "test",
+       "information"
+      ]
+     }
+    },
+    {
+     "id": "github_actions",
+     "source": "github_actions",
+     "sources": [
+      "github_actions"
+     ],
+     "name": "Sample destination 154",
+     "category": "automation",
+     "icon_key": "github_actions",
+     "inputs": [
+      {
+       "id": "http",
+       "name": "Sample filter 4"
+      }
+     ],
+     "route_filters": {
+      "severities": [
+       "information",
+       "warning",
+       "error",
+       "critical"
+      ],
+      "statuses": [
+       "success",
+       "failure",
+       "failed",
+       "waiting",
+       "running",
+       "stopped"
+      ]
+     }
+    }
+   ],
+   "route_options": [
+    {
+     "source": "checkmk",
+     "input_type": "http",
+     "integration_name": "Checkmk",
+     "input_name": "Sample filter 4",
+     "label": "Sample destination 153 (Sample filter 4)",
+     "generic": false
+    },
+    {
+     "source": "semaphore",
+     "input_type": "smtp",
+     "integration_name": "Semaphore",
+     "input_name": "Sample filter 6",
+     "label": "Sample destination 157 (Sample filter 6)",
+     "generic": false
+    },
+    {
+     "source": "semaphore",
+     "input_type": "http",
+     "integration_name": "Semaphore",
+     "input_name": "Sample filter 4",
+     "label": "Sample destination 157 (Sample filter 4)",
+     "generic": false
+    },
+    {
+     "source": "sonarr",
+     "input_type": "http",
+     "integration_name": "Sonarr",
+     "input_name": "Sample filter 4",
+     "label": "Sample destination 156 (Sample filter 4)",
+     "generic": false
+    },
+    {
+     "source": "radarr",
+     "input_type": "http",
+     "integration_name": "Radarr",
+     "input_name": "Sample filter 4",
+     "label": "Sample destination 155 (Sample filter 4)",
+     "generic": false
+    },
+    {
+     "source": "metabase",
+     "input_type": "http",
+     "integration_name": "Metabase",
+     "input_name": "Sample filter 4",
+     "label": "Sample destination 158 (Sample filter 4)",
+     "generic": false
+    }
+   ]
+  }
+ },
+ "/api/v2/tokens": {
+  "status": 200,
+  "body": {
+   "tokens": []
+  }
+ },
+ "/api/v2/integration-settings": {
+  "status": 200,
+  "body": {
+   "settings": {
+    "xo": {
+     "show_ids": false
+    },
+    "zabbix": {
+     "show_ids": false
+    },
+    "dell_idrac": {
+     "suppress_ipmi_session_audit_from": []
+    },
+    "unifi_protect": {
+     "device_aliases": {}
+    },
+    "home_assistant": {
+     "aliases": {
+      "endpoints": {},
+      "components": {}
+     }
+    },
+    "redfish": {
+     "deduplication_window_seconds": 300
+    }
+   },
+   "errors": []
+  }
+ },
+ "/api/v2/version": {
+  "status": 200,
+  "body": {
+   "version": {
+    "running": "27.0.0",
+    "available": "",
+    "update_available": false
+   }
+  }
+ },
+ "/api/v2/backup-settings": {
+  "status": 200,
+  "body": {
+   "settings": {
+    "schedule": "weekly",
+    "time": "07:00",
+    "weekday": 0,
+    "day": 1,
+    "target_id": "015c16584087b84a17f769ee991ca92f",
+    "managed_mounts": false,
+    "external_enabled": false,
+    "external_type": "nfs",
+    "external_path": ""
+   },
+   "last_run": {
+    "period_key": "sample-2",
+    "started_at": 1795417229,
+    "completed_at": 1795417250,
+    "outcome": "success",
+    "backup_id": "sample-3",
+    "external_path": "/data/sample-4"
+   }
+  }
+ },
+ "/api/v2/deliveries/page/1/size/25?source=&severity=&outcome=&range=7d&sort=newest&search=": {
+  "status": 200,
+  "body": {
+   "deliveries": [
+    {
+     "id": "b6cc5ca68ef0ee7e0ec70eb8c171a35a",
+     "delivery_id": "e91e08bc6c64f05b8567de1d6783b98c",
+     "owner_user_id": "0d16bed75221c5fbe25c8b6ccec2f2b7",
+     "route_id": "b5db686928ef7aa60e44dd4892d57208",
+     "route_name": "Sample item 28",
+     "destination_id": "c41f643b49fb889a6456030455ef798a",
+     "source": "unifi_drive",
+     "title": "Dashboard",
+     "severity": "info",
+     "outcome": "delivered",
+     "delivery_status": "delivered",
+     "attempt_number": 1,
+     "retryable": false,
+     "response_status": 200,
+     "error_code": "",
+     "safe_error": "",
+     "created_at": 1795878414,
+     "completed_at": 1795878414,
+     "input_type": "HTTP",
+     "device_name": "",
+     "event_name": "Dashboard",
+     "event_description": "Sample event description 7.",
+     "event_status": "information"
+    },
+    {
+     "id": "d89998db33fae14980eec6419809711f",
+     "delivery_id": "d7aa4857d6720f7ebae47d2113aa68cf",
+     "owner_user_id": "0d16bed75221c5fbe25c8b6ccec2f2b7",
+     "route_id": "00ee0f0c5614e3991324c9915c010c6a",
+     "route_name": "Sample item 29",
+     "destination_id": "c41f643b49fb889a6456030455ef798a",
+     "source": "github_actions",
+     "title": "sample-host-8 | Sample event 8",
+     "severity": "info",
+     "outcome": "retry_scheduled",
+     "delivery_status": "delivered",
+     "attempt_number": 1,
+     "retryable": false,
+     "response_status": 200,
+     "error_code": "",
+     "safe_error": "",
+     "created_at": 1795878328,
+     "completed_at": 1795878328,
+     "input_type": "HTTP",
+     "device_name": "",
+     "event_name": "sample-host-9 | Sample event 9",
+     "event_description": "Sample event description 10.",
+     "event_status": "information"
+    },
+    {
+     "id": "2c64af35f6daa566368eddf46c31a9b5",
+     "delivery_id": "4c077a8725fa6d705b3da6e88c47aac3",
+     "owner_user_id": "0d16bed75221c5fbe25c8b6ccec2f2b7",
+     "route_id": "23551df44074150ac4c14eff63d25d80",
+     "route_name": "Sample item 30",
+     "destination_id": "c41f643b49fb889a6456030455ef798a",
+     "source": "unifi_network",
+     "title": "sample-host-11 | Sample event 11",
+     "severity": "info",
+     "outcome": "delivered",
+     "delivery_status": "delivered",
+     "attempt_number": 1,
+     "retryable": false,
+     "response_status": 200,
+     "error_code": "",
+     "safe_error": "",
+     "created_at": 1795878326,
+     "completed_at": 1795878326,
+     "input_type": "HTTP",
+     "device_name": "",
+     "event_name": "sample-host-12 | Sample event 12",
+     "event_description": "Sample event description 13.",
+     "event_status": "information"
+    },
+    {
+     "id": "7c8bddf87e5c13706ba7c56ec2b0f61c",
+     "delivery_id": "22f8b20bd7d2164e8ab06b5a05891029",
+     "owner_user_id": "0d16bed75221c5fbe25c8b6ccec2f2b7",
+     "route_id": "00ee0f0c5614e3991324c9915c010c6a",
+     "route_name": "Sample item 29",
+     "destination_id": "c41f643b49fb889a6456030455ef798a",
+     "source": "github_actions",
+     "title": "sample-host-14 | Sample event 14",
+     "severity": "critical",
+     "outcome": "delivered",
+     "delivery_status": "delivered",
+     "attempt_number": 1,
+     "retryable": false,
+     "response_status": 200,
+     "error_code": "",
+     "safe_error": "",
+     "created_at": 1795878322,
+     "completed_at": 1795878322,
+     "input_type": "HTTP",
+     "device_name": "",
+     "event_name": "sample-host-15 | Sample event 15",
+     "event_description": "Sample event description 16.",
+     "event_status": "failure"
+    },
+    {
+     "id": "f6903d8157a2c02dd4a07b75bb8452ae",
+     "delivery_id": "5c0aba40db63e4fbc5a6158c18a09655",
+     "owner_user_id": "0d16bed75221c5fbe25c8b6ccec2f2b7",
+     "route_id": "b5db686928ef7aa60e44dd4892d57208",
+     "route_name": "Sample item 28",
+     "destination_id": "c41f643b49fb889a6456030455ef798a",
+     "source": "unifi_drive",
+     "title": "sample-host-17 | Sample event 17",
+     "severity": "warning",
+     "outcome": "delivered",
+     "delivery_status": "delivered",
+     "attempt_number": 1,
+     "retryable": false,
+     "response_status": 200,
+     "error_code": "",
+     "safe_error": "",
+     "created_at": 1795878319,
+     "completed_at": 1795878319,
+     "input_type": "HTTP",
+     "device_name": "",
+     "event_name": "sample-host-18 | Sample event 18",
+     "event_description": "Sample event description 19.",
+     "event_status": "warning"
+    },
+    {
+     "id": "c313d73a2ec806bcddf9e00d24a212f4",
+     "delivery_id": "fe850739df4dab440aecc36ec95378b2",
+     "owner_user_id": "0d16bed75221c5fbe25c8b6ccec2f2b7",
+     "route_id": "8cee69c1ace03b8993ef30d919174291",
+     "route_name": "Sample item 31",
+     "destination_id": "c41f643b49fb889a6456030455ef798a",
+     "source": "checkmk",
+     "title": "sample-host-20 | Sample event 20",
+     "severity": "information",
+     "outcome": "delivered",
+     "delivery_status": "delivered",
+     "attempt_number": 1,
+     "retryable": false,
+     "response_status": 200,
+     "error_code": "",
+     "safe_error": "",
+     "created_at": 1795459916,
+     "completed_at": 1795459916,
+     "input_type": "HTTP",
+     "device_name": "sample-21",
+     "event_name": "sample-host-22 | Sample event 22",
+     "event_description": "Sample event description 23.",
+     "event_status": "success"
+    }
+   ],
+   "pagination": {
+    "page": 1,
+    "page_size": 25,
+    "total": 6,
+    "total_pages": 1
+   },
+   "filter_options": {
+    "sources": [
+     "checkmk",
+     "dell_idrac",
+     "email",
+     "generic",
+     "generic_http",
+     "github_actions"
+    ],
+    "severities": [
+     "critical",
+     "information",
+     "resolved",
+     "skipped",
+     "unspecified",
+     "warning"
+    ],
+    "outcomes": [
+     "delivered",
+     "failed",
+     "retry_scheduled"
+    ]
+   }
+  }
+ },
+ "/api/v2/backup-targets": {
+  "status": 200,
+  "body": {
+   "targets": [
+    {
+     "id": "40613c72107d9d6d33c1a8c806c25021",
+     "name": "Housekeeping",
+     "type": "local",
+     "host": "",
+     "remote_path": "",
+     "share_name": "",
+     "local_path": "/data/sample-24",
+     "username": "",
+     "domain": "",
+     "credentials_configured": false,
+     "mount_options": "",
+     "enabled": true,
+     "mounted": true,
+     "mounted_at": null,
+     "last_test_at": 1795899834,
+     "last_test_outcome": "success",
+     "last_error": null,
+     "created_at": 1789697210,
+     "updated_at": 1795899834
+    },
+    {
+     "id": "015c16584087b84a17f769ee991ca92f",
+     "name": "Sample backup destination 33",
+     "type": "nfs",
+     "host": "192.0.2.10",
+     "remote_path": "/data/sample-26",
+     "share_name": "",
+     "local_path": "/data/sample-27",
+     "username": "",
+     "domain": "",
+     "credentials_configured": false,
+     "mount_options": "sample-28",
+     "enabled": true,
+     "mounted": true,
+     "mounted_at": 1792093304,
+     "last_test_at": 1792093304,
+     "last_test_outcome": "success",
+     "last_error": null,
+     "created_at": 1789697100,
+     "updated_at": 1792093304
+    },
+    {
+     "id": "422e0733c7316d542ae1130e9f78977b",
+     "name": "Sample backup destination 34",
+     "type": "smb",
+     "host": "192.0.2.10",
+     "remote_path": "sample-30",
+     "share_name": "sample-31",
+     "local_path": "/data/sample-32",
+     "username": "user-35",
+     "domain": "",
+     "credentials_configured": true,
+     "mount_options": "",
+     "enabled": true,
+     "mounted": true,
+     "mounted_at": 1792093310,
+     "last_test_at": 1792093310,
+     "last_test_outcome": "success",
+     "last_error": null,
+     "created_at": 1789697156,
+     "updated_at": 1792093310
+    }
+   ],
+   "managed_mounts": false
+  }
+ },
+ "/api/v2/audit-events/page/1/size/50?category=account": {
+  "status": 200,
+  "body": {
+   "audit_events": [
+    {
+     "id": 1601535,
+     "actor_user_id": "fac6a8c8b707507a724c136584acb7ee",
+     "actor_username": "nowlert-admin",
+     "action": "session.login",
+     "resource_type": "session",
+     "resource_id": "ba9280f01df171a001d1b4fac4e40db5",
+     "outcome": "success",
+     "details": {
+      "request_client": "192.0.2.10",
+      "request_method": "POST",
+      "request_path": "/data/sample-34",
+      "request_user_agent": "Mozilla/5.0"
+     },
+     "created_at": 1795901529
+    },
+    {
+     "id": 1601534,
+     "actor_user_id": "755dfe48cb33d53573d9ca79aac9d768",
+     "actor_username": "user-36",
+     "action": "session.logout",
+     "resource_type": "session",
+     "resource_id": "9bfaf0cee855b07cf9e11ddca9ae564d",
+     "outcome": "success",
+     "details": {
+      "request_client": "192.0.2.10",
+      "request_method": "DELETE",
+      "request_path": "/data/sample-37",
+      "request_user_agent": "Mozilla/5.0"
+     },
+     "created_at": 1795899844
+    },
+    {
+     "id": 1601532,
+     "actor_user_id": "755dfe48cb33d53573d9ca79aac9d768",
+     "actor_username": "user-36",
+     "action": "session.login",
+     "resource_type": "session",
+     "resource_id": "9bfaf0cee855b07cf9e11ddca9ae564d",
+     "outcome": "success",
+     "details": {
+      "request_client": "192.0.2.10",
+      "request_method": "POST",
+      "request_path": "/data/sample-40",
+      "request_user_agent": "Mozilla/5.0"
+     },
+     "created_at": 1795899825
+    },
+    {
+     "id": 1601531,
+     "actor_user_id": "755dfe48cb33d53573d9ca79aac9d768",
+     "actor_username": "user-36",
+     "action": "session.logout",
+     "resource_type": "session",
+     "resource_id": "f91cf6be9756ec7324dd5b26a174cb8b",
+     "outcome": "success",
+     "details": {
+      "request_client": "192.0.2.10",
+      "request_method": "DELETE",
+      "request_path": "/data/sample-43",
+      "request_user_agent": "Mozilla/5.0"
+     },
+     "created_at": 1795899811
+    },
+    {
+     "id": 1601529,
+     "actor_user_id": "755dfe48cb33d53573d9ca79aac9d768",
+     "actor_username": "user-36",
+     "action": "user.delete",
+     "resource_type": "user",
+     "resource_id": "22394d575c28ca46f835de7110d768d2",
+     "outcome": "success",
+     "details": {
+      "request_client": "192.0.2.10",
+      "request_method": "DELETE",
+      "request_path": "/data/sample-46",
+      "request_user_agent": "Mozilla/5.0",
+      "role": "user",
+      "username": "user-37"
+     },
+     "created_at": 1795899790
+    },
+    {
+     "id": 1601528,
+     "actor_user_id": "755dfe48cb33d53573d9ca79aac9d768",
+     "actor_username": "user-36",
+     "action": "user.create",
+     "resource_type": "user",
+     "resource_id": "22394d575c28ca46f835de7110d768d2",
+     "outcome": "success",
+     "details": {
+      "request_client": "192.0.2.10",
+      "request_method": "POST",
+      "request_path": "/data/sample-49",
+      "request_user_agent": "Mozilla/5.0"
+     },
+     "created_at": 1795899786
+    }
+   ],
+   "pagination": {
+    "page": 1,
+    "page_size": 50,
+    "total": 6,
+    "total_pages": 1
+   },
+   "filter_options": {
+    "actions": [
+     "backup.run",
+     "backup.target.create",
+     "backup.target.test",
+     "backup.target.update",
+     "destination.create",
+     "destination.delete"
+    ],
+    "outcomes": [
+     "accepted",
+     "denied",
+     "failed",
+     "required",
+     "success",
+     "warning"
+    ]
+   }
+  }
+ },
+ "/api/v2/audit-events/page/1/size/25?action=&outcome=&range=7d&sort=newest&search=": {
+  "status": 200,
+  "body": {
+   "audit_events": [
+    {
+     "id": 1601537,
+     "actor_user_id": "fac6a8c8b707507a724c136584acb7ee",
+     "actor_username": "nowlert-admin",
+     "action": "health.check",
+     "resource_type": "platform",
+     "resource_id": null,
+     "outcome": "denied",
+     "details": {
+      "checks": 7,
+      "request_client": "192.0.2.10",
+      "request_method": "GET",
+      "request_path": "/data/sample-52",
+      "request_user_agent": "Mozilla/5.0"
+     },
+     "created_at": 1795901532
+    },
+    {
+     "id": 1601536,
+     "actor_user_id": "fac6a8c8b707507a724c136584acb7ee",
+     "actor_username": "nowlert-admin",
+     "action": "health.check",
+     "resource_type": "platform",
+     "resource_id": null,
+     "outcome": "warning",
+     "details": {
+      "checks": 7,
+      "request_client": "192.0.2.10",
+      "request_method": "GET",
+      "request_path": "/data/sample-55",
+      "request_user_agent": "Mozilla/5.0"
+     },
+     "created_at": 1795901530
+    },
+    {
+     "id": 1601535,
+     "actor_user_id": "fac6a8c8b707507a724c136584acb7ee",
+     "actor_username": "nowlert-admin",
+     "action": "session.login",
+     "resource_type": "session",
+     "resource_id": "ba9280f01df171a001d1b4fac4e40db5",
+     "outcome": "success",
+     "details": {
+      "request_client": "192.0.2.10",
+      "request_method": "POST",
+      "request_path": "/data/sample-58",
+      "request_user_agent": "Mozilla/5.0"
+     },
+     "created_at": 1795901529
+    },
+    {
+     "id": 1601534,
+     "actor_user_id": "755dfe48cb33d53573d9ca79aac9d768",
+     "actor_username": "user-36",
+     "action": "session.logout",
+     "resource_type": "session",
+     "resource_id": "9bfaf0cee855b07cf9e11ddca9ae564d",
+     "outcome": "success",
+     "details": {
+      "request_client": "192.0.2.10",
+      "request_method": "DELETE",
+      "request_path": "/data/sample-61",
+      "request_user_agent": "Mozilla/5.0"
+     },
+     "created_at": 1795899844
+    },
+    {
+     "id": 1601533,
+     "actor_user_id": "755dfe48cb33d53573d9ca79aac9d768",
+     "actor_username": "user-36",
+     "action": "backup.target.test",
+     "resource_type": "backup_target",
+     "resource_id": "40613c72107d9d6d33c1a8c806c25021",
+     "outcome": "success",
+     "details": {
+      "name": "Housekeeping",
+      "request_client": "192.0.2.10",
+      "request_method": "POST",
+      "request_path": "/data/sample-64",
+      "request_user_agent": "Mozilla/5.0",
+      "type": "local"
+     },
+     "created_at": 1795899834
+    },
+    {
+     "id": 1601532,
+     "actor_user_id": "755dfe48cb33d53573d9ca79aac9d768",
+     "actor_username": "user-36",
+     "action": "session.login",
+     "resource_type": "session",
+     "resource_id": "9bfaf0cee855b07cf9e11ddca9ae564d",
+     "outcome": "success",
+     "details": {
+      "request_client": "192.0.2.10",
+      "request_method": "POST",
+      "request_path": "/data/sample-67",
+      "request_user_agent": "Mozilla/5.0"
+     },
+     "created_at": 1795899825
+    }
+   ],
+   "pagination": {
+    "page": 1,
+    "page_size": 25,
+    "total": 6,
+    "total_pages": 1
+   },
+   "filter_options": {
+    "actions": [
+     "backup.run",
+     "backup.target.create",
+     "backup.target.test",
+     "backup.target.update",
+     "destination.create",
+     "destination.delete"
+    ],
+    "outcomes": [
+     "accepted",
+     "denied",
+     "failed",
+     "required",
+     "success",
+     "warning"
+    ]
+   }
+  }
+ },
+ "/api/v2/users": {
+  "status": 200,
+  "body": {
+   "users": [
+    {
+     "id": "755dfe48cb33d53573d9ca79aac9d768",
+     "username": "user-36",
+     "role": "admin",
+     "enabled": true,
+     "locked_until": null,
+     "last_login_at": 1795899825,
+     "first_login_at": 1792592815,
+     "created_at": 1792591976,
+     "updated_at": 1795899825,
+     "avatar_data": null,
+     "mfa_enabled": false,
+     "private_destination_count": 0
+    },
+    {
+     "id": "e70815f32ed0392c7080f0b6b2195e29",
+     "username": "user-39",
+     "role": "user",
+     "enabled": true,
+     "locked_until": null,
+     "last_login_at": 1795899184,
+     "first_login_at": 1792593785,
+     "created_at": 1792591978,
+     "updated_at": 1795899184,
+     "avatar_data": null,
+     "mfa_enabled": false,
+     "private_destination_count": 0
+    },
+    {
+     "id": "198583f82d5d8fd9afb1fa7b8a3f2f3a",
+     "username": "user-52",
+     "role": "admin",
+     "enabled": true,
+     "locked_until": null,
+     "last_login_at": 1792072792,
+     "first_login_at": 1792066854,
+     "created_at": 1792066393,
+     "updated_at": 1792072792,
+     "avatar_data": null,
+     "mfa_enabled": true,
+     "private_destination_count": 5
+    },
+    {
+     "id": "0d16bed75221c5fbe25c8b6ccec2f2b7",
+     "username": "user-53",
+     "role": "admin",
+     "enabled": true,
+     "locked_until": null,
+     "last_login_at": 1795458651,
+     "first_login_at": 1785507107,
+     "created_at": 1785507107,
+     "updated_at": 1795458651,
+     "avatar_data": null,
+     "mfa_enabled": false,
+     "private_destination_count": 9
+    },
+    {
+     "id": "fac6a8c8b707507a724c136584acb7ee",
+     "username": "nowlert-admin",
+     "role": "admin",
+     "enabled": true,
+     "locked_until": null,
+     "last_login_at": 1795901529,
+     "first_login_at": 1795851333,
+     "created_at": 1795851327,
+     "updated_at": 1795901529,
+     "avatar_data": null,
+     "mfa_enabled": false,
+     "private_destination_count": 0
+    },
+    {
+     "id": "0eaf8b9efa9680f913f5a54b7e0b1bae",
+     "username": "user-54",
+     "role": "user",
+     "enabled": true,
+     "locked_until": null,
+     "last_login_at": null,
+     "first_login_at": null,
+     "created_at": 1790628399,
+     "updated_at": 1790628399,
+     "avatar_data": null,
+     "mfa_enabled": false,
+     "private_destination_count": 0
+    }
+   ]
+  }
+ },
+ "/api/v2/preferences": {
+  "status": 200,
+  "body": {
+   "preferences": {
+    "timezone": "Europe/London",
+    "language": "en-GB",
+    "time_format": "24"
+   }
+  }
+ },
+ "/api/v2/housekeeping": {
+  "status": 200,
+  "body": {
+   "settings": {
+    "enabled": true,
+    "time": "03:15",
+    "delivery_history_days": 90,
+    "audit_history_days": 365,
+    "backup_run_history_days": 180,
+    "email_message_metadata_days": 90,
+    "email_raw_content_days": 7,
+    "email_processing_history_days": 90
+   },
+   "status": {
+    "delivery_history": {
+     "rows": 5642,
+     "oldest_at": 1788189865
+    },
+    "audit_history": {
+     "rows": 6516,
+     "oldest_at": 1785507107
+    },
+    "backup_runs": {
+     "rows": 34,
+     "oldest_at": 1789675689
+    },
+    "email_message_metadata": {
+     "rows": 464,
+     "oldest_at": 1790207113
+    },
+    "email_raw_content": {
+     "rows": 0,
+     "oldest_at": null
+    },
+    "email_processing_history": {
+     "rows": 476,
+     "oldest_at": 1790207113
+    },
+    "last_run": {
+     "period_key": "sample-69",
+     "started_at": 1795835730,
+     "completed_at": 1795835730,
+     "outcome": "success",
+     "deliveries_deleted": 1,
+     "audit_deleted": 0,
+     "backup_runs_deleted": 0,
+     "sessions_deleted": 1
+    },
+    "recent_runs": [
+     {
+      "period_key": "sample-70",
+      "started_at": 1795835730,
+      "completed_at": 1795835730,
+      "outcome": "success",
+      "deliveries_deleted": 1,
+      "audit_deleted": 0,
+      "backup_runs_deleted": 0,
+      "sessions_deleted": 1
+     },
+     {
+      "period_key": "sample-71",
+      "started_at": 1795749336,
+      "completed_at": 1795749336,
+      "outcome": "success",
+      "deliveries_deleted": 0,
+      "audit_deleted": 0,
+      "backup_runs_deleted": 0,
+      "sessions_deleted": 0
+     },
+     {
+      "period_key": "sample-72",
+      "started_at": 1795662946,
+      "completed_at": 1795662965,
+      "outcome": "success",
+      "deliveries_deleted": 0,
+      "audit_deleted": 0,
+      "backup_runs_deleted": 0,
+      "sessions_deleted": 47
+     }
+    ],
+    "next_run_at": 1795922100
+   }
+  }
+ },
+ "/api/v2/metrics/1h": {
+  "status": 200,
+  "body": {
+   "metrics": {
+    "range": "1h",
+    "since": 1795897937,
+    "sources": 0,
+    "destinations": 2,
+    "routes": 14,
+    "applications": 0,
+    "requests": 0,
+    "delivered": 0,
+    "success_percent": null,
+    "history": {
+     "delivered": 0,
+     "failed": 0,
+     "retry": 0,
+     "total": 0,
+     "successRate": null
+    },
+    "history_previous": {
+     "delivered": 0,
+     "failed": 0,
+     "retry": 0,
+     "total": 0,
+     "successRate": null
+    },
+    "buckets": [
+     {
+      "start": 1795897937,
+      "delivered": 0,
+      "failed": 0,
+      "retry": 0
+     },
+     {
+      "start": 1795898237,
+      "delivered": 0,
+      "failed": 0,
+      "retry": 0
+     },
+     {
+      "start": 1795898537,
+      "delivered": 0,
+      "failed": 0,
+      "retry": 0
+     },
+     {
+      "start": 1795898837,
+      "delivered": 0,
+      "failed": 0,
+      "retry": 0
+     },
+     {
+      "start": 1795899137,
+      "delivered": 0,
+      "failed": 0,
+      "retry": 0
+     },
+     {
+      "start": 1795899437,
+      "delivered": 0,
+      "failed": 0,
+      "retry": 0
+     }
+    ],
+    "top_sources": [],
+    "top_destinations": []
+   }
+  }
+ },
+ "/api/v2/configuration/inventory": {
+  "status": 200,
+  "body": {
+   "configuration": {
+    "authority": "database",
+    "source_valid": true,
+    "fingerprint": "sample-73",
+    "inputs": [
+     {
+      "name": "smtp",
+      "label": "Sample filter 6",
+      "management": "yaml",
+      "configured": true,
+      "enabled": true,
+      "details": {
+       "host": "192.0.2.10",
+       "port": 8025
+      }
+     },
+     {
+      "name": "http",
+      "label": "Sample filter 4",
+      "management": "yaml",
+      "configured": true,
+      "enabled": true,
+      "details": {
+       "host": "192.0.2.10",
+       "port": 8080,
+       "max_body_bytes": 1048576
+      }
+     },
+     {
+      "name": "redfish",
+      "label": "Sample filter 21",
+      "management": "yaml",
+      "configured": true,
+      "enabled": true,
+      "details": {
+       "transport": "HTTP"
+      }
+     }
+    ],
+    "outputs": [],
+    "routes": [],
+    "sections": [
+     {
+      "name": "smtp",
+      "management": "yaml",
+      "active": true
+     },
+     {
+      "name": "http",
+      "management": "yaml",
+      "active": true
+     },
+     {
+      "name": "api",
+      "management": "yaml",
+      "active": true
+     },
+     {
+      "name": "platform",
+      "management": "yaml",
+      "active": true
+     },
+     {
+      "name": "webui",
+      "management": "yaml",
+      "active": true
+     }
+    ],
+    "migration_available": false,
+    "summary": {
+     "inputs": 3,
+     "outputs": 19,
+     "routes": 199,
+     "migratable_outputs": 0,
+     "migratable_routes": 0,
+     "applications": 8
+    },
+    "sync": {
+     "ready": true,
+     "changed": false,
+     "errors": [],
+     "fingerprint": "sample-76"
+    },
+    "applications": [],
+    "preferences": {
+     "timezone": "Europe/London",
+     "language": "en-GB",
+     "time_format": "24"
+    },
+    "resource_model": "platform_database_v1"
+   }
+  }
+ },
+ "/api/v2/destinations": {
+  "status": 200,
+  "body": {
+   "destinations": [
+    {
+     "id": "c41f643b49fb889a6456030455ef798a",
+     "owner_user_id": "0d16bed75221c5fbe25c8b6ccec2f2b7",
+     "name": "Sample filter 1",
+     "output_type": "discord",
+     "settings": {
+      "channel_name": "#sample-77",
+      "components_v2": false
+     },
+     "shared": true,
+     "enabled": true,
+     "secret_configured": true,
+     "created_at": 1789591415,
+     "updated_at": 1790961848,
+     "last_test_at": 1790621972,
+     "last_test_outcome": "success",
+     "last_test_response_status": 200,
+     "last_test_error_code": "",
+     "last_test_safe_error": "",
+     "owner_username": "user-53",
+     "route_ids": [
+      "8cee69c1ace03b8993ef30d919174291",
+      "33f695cd42dccbc5857258389cbd12ea",
+      "00ee0f0c5614e3991324c9915c010c6a",
+      "dd59077dc7aed37186b99308dbe4b428",
+      "400be274d9051d6e37e35aae80b4cbc3",
+      "8934af6c6405e6a5e1cc60324b35eba2"
+     ],
+     "actual_route_ids": [
+      "b5db686928ef7aa60e44dd4892d57208",
+      "2c7d1ef6bb45e494554bffb3e812c06f",
+      "33f695cd42dccbc5857258389cbd12ea",
+      "00ee0f0c5614e3991324c9915c010c6a",
+      "dd59077dc7aed37186b99308dbe4b428",
+      "8934af6c6405e6a5e1cc60324b35eba2"
+     ],
+     "owned": false,
+     "can_edit_destination": false,
+     "can_manage_filters": false
+    },
+    {
+     "id": "9c433d9c0345a305262f3778165731ac",
+     "owner_user_id": "6316ec72200637259b76f7d32f3de1b2",
+     "name": "Backups",
+     "output_type": "discord",
+     "settings": {
+      "components_v2": true
+     },
+     "shared": true,
+     "enabled": true,
+     "secret_configured": true,
+     "created_at": 1789508597,
+     "updated_at": 1795877990,
+     "last_test_at": 1789916721,
+     "last_test_outcome": "success",
+     "last_test_response_status": 200,
+     "last_test_error_code": "",
+     "last_test_safe_error": "",
+     "owner_username": "user-55",
+     "route_ids": [
+      "40f9b5eae57dfd2fc9ab146b6fe08a9d",
+      "776696c45b9d56e8a142f5030eef4888",
+      "eb8a2f6d78f2528dd8bf30bb8306198d",
+      "dd59077dc7aed37186b99308dbe4b428"
+     ],
+     "actual_route_ids": [
+      "82109a2f7613b9f2f8052690704a1f54",
+      "8fd7686de160faccc7340d9370fb946a",
+      "0f845403b4b0aee9b297abbde657cb88",
+      "8b0b1109b710ee03fb4b6bfca6c95553"
+     ],
+     "owned": false,
+     "can_edit_destination": false,
+     "can_manage_filters": false
+    },
+    {
+     "id": "4e6d3ae90c703ca8d8eb9c12c89e00df",
+     "owner_user_id": "0d16bed75221c5fbe25c8b6ccec2f2b7",
+     "name": "Sample filter 10",
+     "output_type": "webhook",
+     "settings": {
+      "channel_name": "#sample-78",
+      "message_style": "modern"
+     },
+     "shared": true,
+     "enabled": false,
+     "secret_configured": true,
+     "created_at": 1789596231,
+     "updated_at": 1790626351,
+     "last_test_at": 1790215996,
+     "last_test_outcome": "success",
+     "last_test_response_status": 200,
+     "last_test_error_code": "",
+     "last_test_safe_error": "",
+     "owner_username": "user-53",
+     "route_ids": [
+      "942668f98a86d003ad9d95fe131e1209",
+      "33f695cd42dccbc5857258389cbd12ea",
+      "40f9b5eae57dfd2fc9ab146b6fe08a9d",
+      "776696c45b9d56e8a142f5030eef4888",
+      "eb8a2f6d78f2528dd8bf30bb8306198d",
+      "dd59077dc7aed37186b99308dbe4b428"
+     ],
+     "actual_route_ids": [
+      "aa10b757444e5ba4bf47f97ed45eb06c",
+      "cc0b986015ab5a637e2606e27e2c5778",
+      "ddb6a1379e23d1a3f200fb3d74a59de8",
+      "a0aa501ccb8066afe8f3a59e2c167e1f",
+      "cae7d20e9833cc51bab46340b945a4df",
+      "d09fd44889e94befd418d194d7078c22"
+     ],
+     "owned": false,
+     "can_edit_destination": false,
+     "can_manage_filters": false
+    },
+    {
+     "id": "59b364c6bd5be44af85c7f8313442040",
+     "owner_user_id": "0d16bed75221c5fbe25c8b6ccec2f2b7",
+     "name": "Sample filter 14",
+     "output_type": "slack",
+     "settings": {
+      "channel_name": "#sample-79",
+      "include_metadata": true,
+      "message_style": "modern"
+     },
+     "shared": true,
+     "enabled": false,
+     "secret_configured": true,
+     "created_at": 1785507178,
+     "updated_at": 1790619885,
+     "last_test_at": 1789954560,
+     "last_test_outcome": "success",
+     "last_test_response_status": 200,
+     "last_test_error_code": "",
+     "last_test_safe_error": "",
+     "owner_username": "user-53",
+     "route_ids": [
+      "942668f98a86d003ad9d95fe131e1209",
+      "33f695cd42dccbc5857258389cbd12ea",
+      "40f9b5eae57dfd2fc9ab146b6fe08a9d",
+      "776696c45b9d56e8a142f5030eef4888",
+      "eb8a2f6d78f2528dd8bf30bb8306198d",
+      "dd59077dc7aed37186b99308dbe4b428"
+     ],
+     "actual_route_ids": [
+      "aa10b757444e5ba4bf47f97ed45eb06c",
+      "cc0b986015ab5a637e2606e27e2c5778",
+      "ddb6a1379e23d1a3f200fb3d74a59de8",
+      "a0aa501ccb8066afe8f3a59e2c167e1f",
+      "cae7d20e9833cc51bab46340b945a4df",
+      "d09fd44889e94befd418d194d7078c22"
+     ],
+     "owned": false,
+     "can_edit_destination": false,
+     "can_manage_filters": false
+    },
+    {
+     "id": "c015974e0e6222336b2d59d32cd1d867",
+     "owner_user_id": "0d16bed75221c5fbe25c8b6ccec2f2b7",
+     "name": "Sample filter 25",
+     "output_type": "teams",
+     "settings": {
+      "channel_name": "#sample-80",
+      "message_style": "modern"
+     },
+     "shared": true,
+     "enabled": false,
+     "secret_configured": true,
+     "created_at": 1789594035,
+     "updated_at": 1790619884,
+     "last_test_at": 1789954549,
+     "last_test_outcome": "success",
+     "last_test_response_status": 202,
+     "last_test_error_code": "",
+     "last_test_safe_error": "",
+     "owner_username": "user-53",
+     "route_ids": [
+      "942668f98a86d003ad9d95fe131e1209",
+      "33f695cd42dccbc5857258389cbd12ea",
+      "40f9b5eae57dfd2fc9ab146b6fe08a9d",
+      "776696c45b9d56e8a142f5030eef4888",
+      "eb8a2f6d78f2528dd8bf30bb8306198d",
+      "dd59077dc7aed37186b99308dbe4b428"
+     ],
+     "actual_route_ids": [
+      "aa10b757444e5ba4bf47f97ed45eb06c",
+      "cc0b986015ab5a637e2606e27e2c5778",
+      "ddb6a1379e23d1a3f200fb3d74a59de8",
+      "a0aa501ccb8066afe8f3a59e2c167e1f",
+      "cae7d20e9833cc51bab46340b945a4df",
+      "d09fd44889e94befd418d194d7078c22"
+     ],
+     "owned": false,
+     "can_edit_destination": false,
+     "can_manage_filters": false
+    }
+   ],
+   "errors": [],
+   "private_resources": [
+    {
+     "id": "25b8d5cd086a452fdd0b251dadd7885e",
+     "owner_user_id": "198583f82d5d8fd9afb1fa7b8a3f2f3a",
+     "owner_username": "user-52",
+     "name": "Sample destination 57",
+     "output_type": "webhook",
+     "enabled": false,
+     "shared": false,
+     "metadata_only": true
+    },
+    {
+     "id": "f4b29d618226e5edcf9fa305da46eb52",
+     "owner_user_id": "198583f82d5d8fd9afb1fa7b8a3f2f3a",
+     "owner_username": "user-52",
+     "name": "Sample destination 58",
+     "output_type": "webhook",
+     "enabled": false,
+     "shared": false,
+     "metadata_only": true
+    },
+    {
+     "id": "9ef9e38d2a240c1bfca9b28da5a971c5",
+     "owner_user_id": "198583f82d5d8fd9afb1fa7b8a3f2f3a",
+     "owner_username": "user-52",
+     "name": "Sample destination 59",
+     "output_type": "discord",
+     "enabled": false,
+     "shared": false,
+     "metadata_only": true
+    },
+    {
+     "id": "5a4c12839ba5c917868591f9e8a20e1f",
+     "owner_user_id": "198583f82d5d8fd9afb1fa7b8a3f2f3a",
+     "owner_username": "user-52",
+     "name": "Sample destination 60",
+     "output_type": "slack",
+     "enabled": false,
+     "shared": false,
+     "metadata_only": true
+    },
+    {
+     "id": "368476e1faebc61b04d00b88d01e9105",
+     "owner_user_id": "198583f82d5d8fd9afb1fa7b8a3f2f3a",
+     "owner_username": "user-52",
+     "name": "Sample destination 61",
+     "output_type": "slack",
+     "enabled": false,
+     "shared": false,
+     "metadata_only": true
+    },
+    {
+     "id": "a194e81da6364ee11aad22d596f88a05",
+     "owner_user_id": "0d16bed75221c5fbe25c8b6ccec2f2b7",
+     "owner_username": "user-53",
+     "name": "Sample destination 62",
+     "output_type": "discord",
+     "enabled": true,
+     "shared": false,
+     "metadata_only": true
+    }
+   ]
+  }
+ },
+ "/api/v2/routes": {
+  "status": 200,
+  "body": {
+   "routes": [
+    {
+     "id": "8cee69c1ace03b8993ef30d919174291",
+     "owner_user_id": "0d16bed75221c5fbe25c8b6ccec2f2b7",
+     "name": "Sample item 31",
+     "source": "checkmk",
+     "input_type": "http",
+     "filters": {},
+     "priority": 50,
+     "priority_name": "normal",
+     "enabled": true,
+     "created_at": 1790955640,
+     "updated_at": 1790955640,
+     "destination_ids": [
+      "c41f643b49fb889a6456030455ef798a"
+     ],
+     "destination_count": 1,
+     "owner_username": "user-53"
+    },
+    {
+     "id": "942668f98a86d003ad9d95fe131e1209",
+     "owner_user_id": "0eaf8b9efa9680f913f5a54b7e0b1bae",
+     "name": "Filtering",
+     "source": "dell_idrac",
+     "input_type": "redfish",
+     "filters": {},
+     "priority": 50,
+     "priority_name": "normal",
+     "enabled": true,
+     "created_at": 1790718696,
+     "updated_at": 1795851917,
+     "destination_ids": [
+      "4e6d3ae90c703ca8d8eb9c12c89e00df",
+      "59b364c6bd5be44af85c7f8313442040",
+      "c015974e0e6222336b2d59d32cd1d867"
+     ],
+     "destination_count": 3,
+     "owner_username": "user-54"
+    },
+    {
+     "id": "33f695cd42dccbc5857258389cbd12ea",
+     "owner_user_id": "0eaf8b9efa9680f913f5a54b7e0b1bae",
+     "name": "Sample route 72",
+     "source": "email",
+     "input_type": "email",
+     "filters": {},
+     "priority": 50,
+     "priority_name": "normal",
+     "enabled": true,
+     "created_at": 1790718696,
+     "updated_at": 1790718696,
+     "destination_ids": [
+      "c41f643b49fb889a6456030455ef798a",
+      "4e6d3ae90c703ca8d8eb9c12c89e00df",
+      "59b364c6bd5be44af85c7f8313442040",
+      "c015974e0e6222336b2d59d32cd1d867"
+     ],
+     "destination_count": 4,
+     "owner_username": "user-54"
+    },
+    {
+     "id": "40f9b5eae57dfd2fc9ab146b6fe08a9d",
+     "owner_user_id": "198583f82d5d8fd9afb1fa7b8a3f2f3a",
+     "name": "Sample route 73",
+     "source": "*",
+     "input_type": "http",
+     "filters": {},
+     "priority": 50,
+     "priority_name": "normal",
+     "enabled": true,
+     "created_at": 1792066393,
+     "updated_at": 1795851917,
+     "destination_ids": [
+      "9c433d9c0345a305262f3778165731ac",
+      "4e6d3ae90c703ca8d8eb9c12c89e00df",
+      "59b364c6bd5be44af85c7f8313442040",
+      "c015974e0e6222336b2d59d32cd1d867"
+     ],
+     "destination_count": 4,
+     "owner_username": "user-52"
+    },
+    {
+     "id": "776696c45b9d56e8a142f5030eef4888",
+     "owner_user_id": "198583f82d5d8fd9afb1fa7b8a3f2f3a",
+     "name": "Sample route 74",
+     "source": "*",
+     "input_type": "redfish",
+     "filters": {},
+     "priority": 50,
+     "priority_name": "normal",
+     "enabled": true,
+     "created_at": 1792066393,
+     "updated_at": 1795851917,
+     "destination_ids": [
+      "9c433d9c0345a305262f3778165731ac",
+      "4e6d3ae90c703ca8d8eb9c12c89e00df",
+      "59b364c6bd5be44af85c7f8313442040",
+      "c015974e0e6222336b2d59d32cd1d867"
+     ],
+     "destination_count": 4,
+     "owner_username": "user-52"
+    },
+    {
+     "id": "eb8a2f6d78f2528dd8bf30bb8306198d",
+     "owner_user_id": "198583f82d5d8fd9afb1fa7b8a3f2f3a",
+     "name": "Sample route 75",
+     "source": "*",
+     "input_type": "smtp",
+     "filters": {},
+     "priority": 50,
+     "priority_name": "normal",
+     "enabled": true,
+     "created_at": 1792066393,
+     "updated_at": 1795851917,
+     "destination_ids": [
+      "9c433d9c0345a305262f3778165731ac",
+      "4e6d3ae90c703ca8d8eb9c12c89e00df",
+      "59b364c6bd5be44af85c7f8313442040",
+      "c015974e0e6222336b2d59d32cd1d867"
+     ],
+     "destination_count": 4,
+     "owner_username": "user-52"
+    }
+   ],
+   "actual_routes": [
+    {
+     "id": "8cee69c1ace03b8993ef30d919174291",
+     "owner_user_id": "0d16bed75221c5fbe25c8b6ccec2f2b7",
+     "name": "Sample item 31",
+     "source": "checkmk",
+     "input_type": "http",
+     "filters": {},
+     "priority": 50,
+     "priority_name": "normal",
+     "enabled": true,
+     "created_at": 1790955640,
+     "updated_at": 1790955640,
+     "destination_ids": [
+      "c41f643b49fb889a6456030455ef798a"
+     ],
+     "destination_count": 1,
+     "owner_username": "user-53"
+    },
+    {
+     "id": "e78db5842a158166dde9715369682c74",
+     "owner_user_id": "fac6a8c8b707507a724c136584acb7ee",
+     "name": "Sample route 96",
+     "source": "checkmk",
+     "input_type": "http",
+     "filters": {},
+     "priority": 50,
+     "priority_name": "normal",
+     "enabled": true,
+     "created_at": 1795851327,
+     "updated_at": 1795851917,
+     "destination_ids": [],
+     "destination_count": 0,
+     "owner_username": "nowlert-admin"
+    },
+    {
+     "id": "dba526df2dfd7cae3a81e0375f382eb1",
+     "owner_user_id": "fac6a8c8b707507a724c136584acb7ee",
+     "name": "Sample route 97",
+     "source": "dell_idrac",
+     "input_type": "redfish",
+     "filters": {},
+     "priority": 50,
+     "priority_name": "normal",
+     "enabled": true,
+     "created_at": 1795851327,
+     "updated_at": 1795851917,
+     "destination_ids": [],
+     "destination_count": 0,
+     "owner_username": "nowlert-admin"
+    },
+    {
+     "id": "7ce5efa845f56609dbc330e0d8c4a64b",
+     "owner_user_id": "0d16bed75221c5fbe25c8b6ccec2f2b7",
+     "name": "Sample route 98",
+     "source": "dell_idrac",
+     "input_type": "redfish",
+     "filters": {},
+     "priority": 50,
+     "priority_name": "normal",
+     "enabled": true,
+     "created_at": 1785612976,
+     "updated_at": 1786642190,
+     "destination_ids": [
+      "4e6d3ae90c703ca8d8eb9c12c89e00df",
+      "59b364c6bd5be44af85c7f8313442040",
+      "c015974e0e6222336b2d59d32cd1d867"
+     ],
+     "destination_count": 3,
+     "owner_username": "user-53"
+    },
+    {
+     "id": "33f695cd42dccbc5857258389cbd12ea",
+     "owner_user_id": "0eaf8b9efa9680f913f5a54b7e0b1bae",
+     "name": "Sample route 72",
+     "source": "email",
+     "input_type": "email",
+     "filters": {},
+     "priority": 50,
+     "priority_name": "normal",
+     "enabled": true,
+     "created_at": 1790718696,
+     "updated_at": 1790718696,
+     "destination_ids": [
+      "c41f643b49fb889a6456030455ef798a"
+     ],
+     "destination_count": 1,
+     "owner_username": "user-54"
+    },
+    {
+     "id": "9238363020a139b3db2a402e624cd563",
+     "owner_user_id": "fac6a8c8b707507a724c136584acb7ee",
+     "name": "Sample route 99",
+     "source": "email",
+     "input_type": "email",
+     "filters": {},
+     "priority": 50,
+     "priority_name": "normal",
+     "enabled": true,
+     "created_at": 1795851327,
+     "updated_at": 1795851917,
+     "destination_ids": [],
+     "destination_count": 0,
+     "owner_username": "nowlert-admin"
+    }
+   ],
+   "errors": []
+  }
+ },
+ "/api/v2/backups": {
+  "status": 200,
+  "body": {
+   "backups": [
+    {
+     "id": "state-20261123T070033Z-df4d62a8",
+     "created_at": 1795417248,
+     "schema_version": 18,
+     "secret_files": 32,
+     "size_bytes": 8323057,
+     "config_included": true,
+     "application_version": "3.1.6",
+     "backup_type": "scheduled"
+    },
+    {
+     "id": "state-20261116T070024Z-304b0fac",
+     "created_at": 1794812424,
+     "schema_version": 18,
+     "secret_files": 32,
+     "size_bytes": 8224754,
+     "config_included": true,
+     "application_version": "3.1.6",
+     "backup_type": "scheduled"
+    },
+    {
+     "id": "state-20261109T070029Z-cd2fb3e9",
+     "created_at": 1794207633,
+     "schema_version": 18,
+     "secret_files": 32,
+     "size_bytes": 434245591,
+     "config_included": true,
+     "application_version": "3.1.6",
+     "backup_type": "scheduled"
+    },
+    {
+     "id": "state-20261102T070006Z-8c457416",
+     "created_at": 1793602814,
+     "schema_version": 18,
+     "secret_files": 32,
+     "size_bytes": 368512989,
+     "config_included": true,
+     "application_version": "3.1.6",
+     "backup_type": "scheduled"
+    },
+    {
+     "id": "state-20261026T070011Z-4bc0eec8",
+     "created_at": 1792998039,
+     "schema_version": 18,
+     "secret_files": 31,
+     "size_bytes": 306732880,
+     "config_included": true,
+     "application_version": "3.1.6",
+     "backup_type": "scheduled"
+    },
+    {
+     "id": "state-20261022T011704Z-c0b6c03d",
+     "created_at": 1792631857,
+     "schema_version": 18,
+     "secret_files": 26,
+     "size_bytes": 273440245,
+     "config_included": true,
+     "application_version": "3.1.6",
+     "backup_type": "manual"
+    }
+   ]
+  }
+ },
+ "/api/v2/health-checks": {
+  "status": 200,
+  "body": {
+   "checks": [
+    {
+     "key": "database",
+     "name": "Sample item 146",
+     "status": "healthy",
+     "detail": "ok"
+    },
+    {
+     "key": "configuration",
+     "name": "Sample item 147",
+     "status": "healthy",
+     "detail": "synchronized"
+    },
+    {
+     "key": "destination_credentials",
+     "name": "Sample item 148",
+     "status": "healthy",
+     "detail": "available"
+    },
+    {
+     "key": "routes",
+     "name": "Sample item 149",
+     "status": "healthy",
+     "detail": "available"
+    },
+    {
+     "key": "external_backup",
+     "name": "Sample item 150",
+     "status": "healthy",
+     "detail": "weekly backups to Sample backup destination 33: mounted"
+    },
+    {
+     "key": "recent_delivery",
+     "name": "Sample item 151",
+     "status": "healthy",
+     "detail": "none in the last hour"
+    }
+   ]
+  }
+ },
+ "/api/v2/audit-events/summary": {
+  "status": 200,
+  "body": {
+   "summary": {
+    "total": 6382,
+    "current": {
+     "success": 323,
+     "warning": 37,
+     "failed": 45,
+     "other": 0
+    },
+    "previous": {
+     "success": 142,
+     "warning": 0,
+     "failed": 90,
+     "other": 0
+    }
+   }
+  }
+ },
+ "/api/v2/deliveries": {
+  "status": 200,
+  "body": {
+   "deliveries": [
+    {
+     "id": "b6cc5ca68ef0ee7e0ec70eb8c171a35a",
+     "delivery_id": "e91e08bc6c64f05b8567de1d6783b98c",
+     "owner_user_id": "0d16bed75221c5fbe25c8b6ccec2f2b7",
+     "route_id": "b5db686928ef7aa60e44dd4892d57208",
+     "route_name": "Sample item 28",
+     "destination_id": "c41f643b49fb889a6456030455ef798a",
+     "source": "unifi_drive",
+     "title": "sample-host-81 | Sample event 81",
+     "severity": "info",
+     "outcome": "delivered",
+     "delivery_status": "delivered",
+     "attempt_number": 1,
+     "retryable": false,
+     "response_status": 200,
+     "error_code": "",
+     "safe_error": "",
+     "created_at": 1795878414,
+     "completed_at": 1795878414,
+     "input_type": "HTTP",
+     "device_name": "",
+     "event_name": "sample-host-82 | Sample event 82",
+     "event_description": "Sample event description 83.",
+     "event_status": "information"
+    },
+    {
+     "id": "d89998db33fae14980eec6419809711f",
+     "delivery_id": "d7aa4857d6720f7ebae47d2113aa68cf",
+     "owner_user_id": "0d16bed75221c5fbe25c8b6ccec2f2b7",
+     "route_id": "00ee0f0c5614e3991324c9915c010c6a",
+     "route_name": "Sample item 29",
+     "destination_id": "c41f643b49fb889a6456030455ef798a",
+     "source": "github_actions",
+     "title": "sample-host-84 | Sample event 84",
+     "severity": "info",
+     "outcome": "delivered",
+     "delivery_status": "delivered",
+     "attempt_number": 1,
+     "retryable": false,
+     "response_status": 200,
+     "error_code": "",
+     "safe_error": "",
+     "created_at": 1795878328,
+     "completed_at": 1795878328,
+     "input_type": "HTTP",
+     "device_name": "",
+     "event_name": "sample-host-85 | Sample event 85",
+     "event_description": "Sample event description 86.",
+     "event_status": "information"
+    },
+    {
+     "id": "2c64af35f6daa566368eddf46c31a9b5",
+     "delivery_id": "4c077a8725fa6d705b3da6e88c47aac3",
+     "owner_user_id": "0d16bed75221c5fbe25c8b6ccec2f2b7",
+     "route_id": "23551df44074150ac4c14eff63d25d80",
+     "route_name": "Sample item 30",
+     "destination_id": "c41f643b49fb889a6456030455ef798a",
+     "source": "unifi_network",
+     "title": "sample-host-87 | Sample event 87",
+     "severity": "info",
+     "outcome": "delivered",
+     "delivery_status": "delivered",
+     "attempt_number": 1,
+     "retryable": false,
+     "response_status": 200,
+     "error_code": "",
+     "safe_error": "",
+     "created_at": 1795878326,
+     "completed_at": 1795878326,
+     "input_type": "HTTP",
+     "device_name": "",
+     "event_name": "sample-host-88 | Sample event 88",
+     "event_description": "Sample event description 89.",
+     "event_status": "information"
+    },
+    {
+     "id": "7c8bddf87e5c13706ba7c56ec2b0f61c",
+     "delivery_id": "22f8b20bd7d2164e8ab06b5a05891029",
+     "owner_user_id": "0d16bed75221c5fbe25c8b6ccec2f2b7",
+     "route_id": "00ee0f0c5614e3991324c9915c010c6a",
+     "route_name": "Sample item 29",
+     "destination_id": "c41f643b49fb889a6456030455ef798a",
+     "source": "github_actions",
+     "title": "sample-host-90 | Sample event 90",
+     "severity": "critical",
+     "outcome": "delivered",
+     "delivery_status": "delivered",
+     "attempt_number": 1,
+     "retryable": false,
+     "response_status": 200,
+     "error_code": "",
+     "safe_error": "",
+     "created_at": 1795878322,
+     "completed_at": 1795878322,
+     "input_type": "HTTP",
+     "device_name": "",
+     "event_name": "sample-host-91 | Sample event 91",
+     "event_description": "Sample event description 92.",
+     "event_status": "failure"
+    },
+    {
+     "id": "f6903d8157a2c02dd4a07b75bb8452ae",
+     "delivery_id": "5c0aba40db63e4fbc5a6158c18a09655",
+     "owner_user_id": "0d16bed75221c5fbe25c8b6ccec2f2b7",
+     "route_id": "b5db686928ef7aa60e44dd4892d57208",
+     "route_name": "Sample item 28",
+     "destination_id": "c41f643b49fb889a6456030455ef798a",
+     "source": "unifi_drive",
+     "title": "sample-host-93 | Sample event 93",
+     "severity": "warning",
+     "outcome": "delivered",
+     "delivery_status": "delivered",
+     "attempt_number": 1,
+     "retryable": false,
+     "response_status": 200,
+     "error_code": "",
+     "safe_error": "",
+     "created_at": 1795878319,
+     "completed_at": 1795878319,
+     "input_type": "HTTP",
+     "device_name": "",
+     "event_name": "sample-host-94 | Sample event 94",
+     "event_description": "Sample event description 95.",
+     "event_status": "warning"
+    },
+    {
+     "id": "c313d73a2ec806bcddf9e00d24a212f4",
+     "delivery_id": "fe850739df4dab440aecc36ec95378b2",
+     "owner_user_id": "0d16bed75221c5fbe25c8b6ccec2f2b7",
+     "route_id": "8cee69c1ace03b8993ef30d919174291",
+     "route_name": "Sample item 31",
+     "destination_id": "c41f643b49fb889a6456030455ef798a",
+     "source": "checkmk",
+     "title": "sample-host-96 | Sample event 96",
+     "severity": "information",
+     "outcome": "delivered",
+     "delivery_status": "delivered",
+     "attempt_number": 1,
+     "retryable": false,
+     "response_status": 200,
+     "error_code": "",
+     "safe_error": "",
+     "created_at": 1795459916,
+     "completed_at": 1795459916,
+     "input_type": "HTTP",
+     "device_name": "sample-97",
+     "event_name": "sample-host-98 | Sample event 98",
+     "event_description": "Sample event description 99.",
+     "event_status": "success"
+    }
+   ]
+  }
+ },
+ "/api/v2/audit-events/page/1/size/25": {
+  "status": 200,
+  "body": {
+   "audit_events": [
+    {
+     "id": 1601537,
+     "actor_user_id": "fac6a8c8b707507a724c136584acb7ee",
+     "actor_username": "nowlert-admin",
+     "action": "health.check",
+     "resource_type": "platform",
+     "resource_id": null,
+     "outcome": "denied",
+     "details": {
+      "checks": 7,
+      "request_client": "192.0.2.10",
+      "request_method": "GET",
+      "request_path": "/data/sample-101",
+      "request_user_agent": "Mozilla/5.0"
+     },
+     "created_at": 1795901532
+    },
+    {
+     "id": 1601536,
+     "actor_user_id": "fac6a8c8b707507a724c136584acb7ee",
+     "actor_username": "nowlert-admin",
+     "action": "health.check",
+     "resource_type": "platform",
+     "resource_id": null,
+     "outcome": "warning",
+     "details": {
+      "checks": 7,
+      "request_client": "192.0.2.10",
+      "request_method": "GET",
+      "request_path": "/data/sample-104",
+      "request_user_agent": "Mozilla/5.0"
+     },
+     "created_at": 1795901530
+    },
+    {
+     "id": 1601535,
+     "actor_user_id": "fac6a8c8b707507a724c136584acb7ee",
+     "actor_username": "nowlert-admin",
+     "action": "session.login",
+     "resource_type": "session",
+     "resource_id": "ba9280f01df171a001d1b4fac4e40db5",
+     "outcome": "success",
+     "details": {
+      "request_client": "192.0.2.10",
+      "request_method": "POST",
+      "request_path": "/data/sample-107",
+      "request_user_agent": "Mozilla/5.0"
+     },
+     "created_at": 1795901529
+    },
+    {
+     "id": 1601534,
+     "actor_user_id": "755dfe48cb33d53573d9ca79aac9d768",
+     "actor_username": "user-36",
+     "action": "session.logout",
+     "resource_type": "session",
+     "resource_id": "9bfaf0cee855b07cf9e11ddca9ae564d",
+     "outcome": "success",
+     "details": {
+      "request_client": "192.0.2.10",
+      "request_method": "DELETE",
+      "request_path": "/data/sample-110",
+      "request_user_agent": "Mozilla/5.0"
+     },
+     "created_at": 1795899844
+    },
+    {
+     "id": 1601533,
+     "actor_user_id": "755dfe48cb33d53573d9ca79aac9d768",
+     "actor_username": "user-36",
+     "action": "backup.target.test",
+     "resource_type": "backup_target",
+     "resource_id": "40613c72107d9d6d33c1a8c806c25021",
+     "outcome": "success",
+     "details": {
+      "name": "Housekeeping",
+      "request_client": "192.0.2.10",
+      "request_method": "POST",
+      "request_path": "/data/sample-113",
+      "request_user_agent": "Mozilla/5.0",
+      "type": "local"
+     },
+     "created_at": 1795899834
+    },
+    {
+     "id": 1601532,
+     "actor_user_id": "755dfe48cb33d53573d9ca79aac9d768",
+     "actor_username": "user-36",
+     "action": "session.login",
+     "resource_type": "session",
+     "resource_id": "9bfaf0cee855b07cf9e11ddca9ae564d",
+     "outcome": "success",
+     "details": {
+      "request_client": "192.0.2.10",
+      "request_method": "POST",
+      "request_path": "/data/sample-116",
+      "request_user_agent": "Mozilla/5.0"
+     },
+     "created_at": 1795899825
+    }
+   ],
+   "pagination": {
+    "page": 1,
+    "page_size": 25,
+    "total": 6,
+    "total_pages": 1
+   },
+   "filter_options": {
+    "actions": [
+     "backup.run",
+     "backup.target.create",
+     "backup.target.test",
+     "backup.target.update",
+     "destination.create",
+     "destination.delete"
+    ],
+    "outcomes": [
+     "accepted",
+     "denied",
+     "failed",
+     "required",
+     "success",
+     "warning"
+    ]
+   }
+  }
+ },
+ "/api/v2/metrics/1d": {
+  "status": 200,
+  "body": {
+   "metrics": {
+    "range": "1d",
+    "since": 1795815139,
+    "sources": 3,
+    "destinations": 2,
+    "routes": 14,
+    "applications": 0,
+    "requests": 5,
+    "delivered": 5,
+    "success_percent": 100,
+    "history": {
+     "delivered": 5,
+     "failed": 0,
+     "retry": 0,
+     "total": 5,
+     "successRate": 100
+    },
+    "history_previous": {
+     "delivered": 0,
+     "failed": 0,
+     "retry": 0,
+     "total": 0,
+     "successRate": null
+    },
+    "buckets": [
+     {
+      "start": 1795815139,
+      "delivered": 0,
+      "failed": 0,
+      "retry": 0
+     },
+     {
+      "start": 1795818739,
+      "delivered": 0,
+      "failed": 0,
+      "retry": 0
+     },
+     {
+      "start": 1795822339,
+      "delivered": 0,
+      "failed": 0,
+      "retry": 0
+     },
+     {
+      "start": 1795825939,
+      "delivered": 0,
+      "failed": 0,
+      "retry": 0
+     },
+     {
+      "start": 1795829539,
+      "delivered": 0,
+      "failed": 0,
+      "retry": 0
+     },
+     {
+      "start": 1795833139,
+      "delivered": 0,
+      "failed": 0,
+      "retry": 0
+     }
+    ],
+    "top_sources": [
+     {
+      "source": "github_actions",
+      "count": 2
+     },
+     {
+      "source": "unifi_drive",
+      "count": 2
+     },
+     {
+      "source": "unifi_network",
+      "count": 1
+     }
+    ],
+    "top_destinations": [
+     {
+      "destination_id": "c41f643b49fb889a6456030455ef798a",
+      "count": 5
+     }
+    ]
+   }
+  }
+ },
+ "/api/v2/metrics/1m": {
+  "status": 200,
+  "body": {
+   "metrics": {
+    "range": "1m",
+    "since": 1793223257,
+    "sources": 7,
+    "destinations": 2,
+    "routes": 14,
+    "applications": 0,
+    "requests": 15,
+    "delivered": 15,
+    "success_percent": 100,
+    "history": {
+     "delivered": 15,
+     "failed": 0,
+     "retry": 0,
+     "total": 15,
+     "successRate": 100
+    },
+    "history_previous": {
+     "delivered": 1016,
+     "failed": 7,
+     "retry": 0,
+     "total": 1023,
+     "successRate": 99.31573802541544
+    },
+    "buckets": [
+     {
+      "start": 1793223257,
+      "delivered": 0,
+      "failed": 0,
+      "retry": 0
+     },
+     {
+      "start": 1793309657,
+      "delivered": 0,
+      "failed": 0,
+      "retry": 0
+     },
+     {
+      "start": 1793396057,
+      "delivered": 0,
+      "failed": 0,
+      "retry": 0
+     },
+     {
+      "start": 1793482457,
+      "delivered": 0,
+      "failed": 0,
+      "retry": 0
+     },
+     {
+      "start": 1793568857,
+      "delivered": 6,
+      "failed": 0,
+      "retry": 0
+     },
+     {
+      "start": 1793655257,
+      "delivered": 0,
+      "failed": 0,
+      "retry": 0
+     }
+    ],
+    "top_sources": [
+     {
+      "source": "checkmk",
+      "count": 4
+     },
+     {
+      "source": "generic",
+      "count": 2
+     },
+     {
+      "source": "generic_http",
+      "count": 2
+     },
+     {
+      "source": "github_actions",
+      "count": 2
+     },
+     {
+      "source": "redfish",
+      "count": 2
+     }
+    ],
+    "top_destinations": [
+     {
+      "destination_id": "c41f643b49fb889a6456030455ef798a",
+      "count": 12
+     },
+     {
+      "destination_id": "9c433d9c0345a305262f3778165731ac",
+      "count": 3
+     }
+    ]
+   }
+  }
+ },
+ "/api/v2/routing-flow/1d": {
+  "status": 200,
+  "body": {
+   "range": "1d",
+   "since": 1795815149,
+   "generated_at": 1795901549,
+   "capabilities": {
+    "received": true,
+    "filtered": true,
+    "latency": false
+   },
+   "metrics": {
+    "received": 5,
+    "filtered": 0,
+    "delivered": 5,
+    "pending": 0,
+    "failed": 0
+   },
+   "routes": [
+    {
+     "id": "8cee69c1ace03b8993ef30d919174291",
+     "name": "Sample item 31",
+     "source": "checkmk",
+     "integration_name": "Checkmk",
+     "input_type": "http",
+     "enabled": true,
+     "destination_ids": [
+      "c41f643b49fb889a6456030455ef798a"
+     ],
+     "metrics": {
+      "received": 0,
+      "filtered": 0,
+      "delivered": 0,
+      "pending": 0,
+      "failed": 0
+     }
+    },
+    {
+     "id": "942668f98a86d003ad9d95fe131e1209",
+     "name": "Filtering",
+     "source": "dell_idrac",
+     "integration_name": "Dell iDRAC",
+     "input_type": "redfish",
+     "enabled": true,
+     "destination_ids": [
+      "4e6d3ae90c703ca8d8eb9c12c89e00df",
+      "59b364c6bd5be44af85c7f8313442040",
+      "c015974e0e6222336b2d59d32cd1d867"
+     ],
+     "metrics": {
+      "received": 0,
+      "filtered": 0,
+      "delivered": 0,
+      "pending": 0,
+      "failed": 0
+     }
+    },
+    {
+     "id": "33f695cd42dccbc5857258389cbd12ea",
+     "name": "Sample route 72",
+     "source": "email",
+     "integration_name": "Email Alerts",
+     "input_type": "email",
+     "enabled": true,
+     "destination_ids": [
+      "c41f643b49fb889a6456030455ef798a",
+      "4e6d3ae90c703ca8d8eb9c12c89e00df",
+      "59b364c6bd5be44af85c7f8313442040",
+      "c015974e0e6222336b2d59d32cd1d867"
+     ],
+     "metrics": {
+      "received": 0,
+      "filtered": 0,
+      "delivered": 0,
+      "pending": 0,
+      "failed": 0
+     }
+    },
+    {
+     "id": "40f9b5eae57dfd2fc9ab146b6fe08a9d",
+     "name": "Sample route 73",
+     "source": "*",
+     "integration_name": "Fallback",
+     "input_type": "http",
+     "enabled": true,
+     "destination_ids": [
+      "9c433d9c0345a305262f3778165731ac",
+      "4e6d3ae90c703ca8d8eb9c12c89e00df",
+      "59b364c6bd5be44af85c7f8313442040",
+      "c015974e0e6222336b2d59d32cd1d867"
+     ],
+     "metrics": {
+      "received": 0,
+      "filtered": 0,
+      "delivered": 0,
+      "pending": 0,
+      "failed": 0
+     }
+    },
+    {
+     "id": "776696c45b9d56e8a142f5030eef4888",
+     "name": "Sample route 74",
+     "source": "*",
+     "integration_name": "Fallback",
+     "input_type": "redfish",
+     "enabled": true,
+     "destination_ids": [
+      "9c433d9c0345a305262f3778165731ac",
+      "4e6d3ae90c703ca8d8eb9c12c89e00df",
+      "59b364c6bd5be44af85c7f8313442040",
+      "c015974e0e6222336b2d59d32cd1d867"
+     ],
+     "metrics": {
+      "received": 0,
+      "filtered": 0,
+      "delivered": 0,
+      "pending": 0,
+      "failed": 0
+     }
+    },
+    {
+     "id": "eb8a2f6d78f2528dd8bf30bb8306198d",
+     "name": "Sample route 75",
+     "source": "*",
+     "integration_name": "Fallback",
+     "input_type": "smtp",
+     "enabled": true,
+     "destination_ids": [
+      "9c433d9c0345a305262f3778165731ac",
+      "4e6d3ae90c703ca8d8eb9c12c89e00df",
+      "59b364c6bd5be44af85c7f8313442040",
+      "c015974e0e6222336b2d59d32cd1d867"
+     ],
+     "metrics": {
+      "received": 0,
+      "filtered": 0,
+      "delivered": 0,
+      "pending": 0,
+      "failed": 0
+     }
+    }
+   ],
+   "destinations": [
+    {
+     "id": "c41f643b49fb889a6456030455ef798a",
+     "name": "Sample filter 1",
+     "output_type": "discord",
+     "channel": "#sample-118",
+     "enabled": true,
+     "shared": true,
+     "route_ids": [
+      "8cee69c1ace03b8993ef30d919174291",
+      "33f695cd42dccbc5857258389cbd12ea",
+      "00ee0f0c5614e3991324c9915c010c6a",
+      "dd59077dc7aed37186b99308dbe4b428",
+      "400be274d9051d6e37e35aae80b4cbc3",
+      "8934af6c6405e6a5e1cc60324b35eba2"
+     ],
+     "metrics": {
+      "received": 5,
+      "filtered": 0,
+      "delivered": 5,
+      "pending": 0,
+      "failed": 0,
+      "last_activity_at": 1795878414
+     }
+    },
+    {
+     "id": "9c433d9c0345a305262f3778165731ac",
+     "name": "Backups",
+     "output_type": "discord",
+     "channel": "",
+     "enabled": true,
+     "shared": true,
+     "route_ids": [
+      "40f9b5eae57dfd2fc9ab146b6fe08a9d",
+      "776696c45b9d56e8a142f5030eef4888",
+      "eb8a2f6d78f2528dd8bf30bb8306198d",
+      "dd59077dc7aed37186b99308dbe4b428"
+     ],
+     "metrics": {
+      "received": 0,
+      "filtered": 0,
+      "delivered": 0,
+      "pending": 0,
+      "failed": 0
+     }
+    },
+    {
+     "id": "4e6d3ae90c703ca8d8eb9c12c89e00df",
+     "name": "Sample filter 10",
+     "output_type": "webhook",
+     "channel": "#sample-119",
+     "enabled": false,
+     "shared": true,
+     "route_ids": [
+      "942668f98a86d003ad9d95fe131e1209",
+      "33f695cd42dccbc5857258389cbd12ea",
+      "40f9b5eae57dfd2fc9ab146b6fe08a9d",
+      "776696c45b9d56e8a142f5030eef4888",
+      "eb8a2f6d78f2528dd8bf30bb8306198d",
+      "dd59077dc7aed37186b99308dbe4b428"
+     ],
+     "metrics": {
+      "received": 0,
+      "filtered": 0,
+      "delivered": 0,
+      "pending": 0,
+      "failed": 0
+     }
+    },
+    {
+     "id": "59b364c6bd5be44af85c7f8313442040",
+     "name": "Sample filter 14",
+     "output_type": "slack",
+     "channel": "#sample-120",
+     "enabled": false,
+     "shared": true,
+     "route_ids": [
+      "942668f98a86d003ad9d95fe131e1209",
+      "33f695cd42dccbc5857258389cbd12ea",
+      "40f9b5eae57dfd2fc9ab146b6fe08a9d",
+      "776696c45b9d56e8a142f5030eef4888",
+      "eb8a2f6d78f2528dd8bf30bb8306198d",
+      "dd59077dc7aed37186b99308dbe4b428"
+     ],
+     "metrics": {
+      "received": 0,
+      "filtered": 0,
+      "delivered": 0,
+      "pending": 0,
+      "failed": 0
+     }
+    },
+    {
+     "id": "c015974e0e6222336b2d59d32cd1d867",
+     "name": "Sample filter 25",
+     "output_type": "teams",
+     "channel": "#sample-121",
+     "enabled": false,
+     "shared": true,
+     "route_ids": [
+      "942668f98a86d003ad9d95fe131e1209",
+      "33f695cd42dccbc5857258389cbd12ea",
+      "40f9b5eae57dfd2fc9ab146b6fe08a9d",
+      "776696c45b9d56e8a142f5030eef4888",
+      "eb8a2f6d78f2528dd8bf30bb8306198d",
+      "dd59077dc7aed37186b99308dbe4b428"
+     ],
+     "metrics": {
+      "received": 0,
+      "filtered": 0,
+      "delivered": 0,
+      "pending": 0,
+      "failed": 0
+     }
+    }
+   ],
+   "filters": [
+    {
+     "id": "c41f643b49fb889a6456030455ef798a:filter",
+     "name": "Sample filter 1",
+     "destination_id": "c41f643b49fb889a6456030455ef798a",
+     "filter_name": "Sample filter 2",
+     "sources": [
+      "grafana",
+      "qnap",
+      "truenas",
+      "unifi_network",
+      "unifi_drive"
+     ],
+     "active_sources": [
+      "grafana"
+     ],
+     "route_ids": [
+      "dd59077dc7aed37186b99308dbe4b428",
+      "400be274d9051d6e37e35aae80b4cbc3",
+      "2c7d1ef6bb45e494554bffb3e812c06f",
+      "b5db686928ef7aa60e44dd4892d57208",
+      "23551df44074150ac4c14eff63d25d80"
+     ],
+     "configured_count": 5,
+     "active_count": 1,
+     "policies": [
+      {
+       "source": "grafana",
+       "name": "Sample filter 3",
+       "inputs": [
+        {
+         "id": "http",
+         "name": "Sample filter 4"
+        }
+       ],
+       "configured": true,
+       "filter_enabled": true,
+       "restricted": true,
+       "fields": [],
+       "rules": {},
+       "legacy_clauses": [],
+       "policy_rules": []
+      },
+      {
+       "source": "qnap",
+       "name": "Sample filter 5",
+       "inputs": [
+        {
+         "id": "smtp",
+         "name": "Sample filter 6"
+        }
+       ],
+       "configured": true,
+       "filter_enabled": false,
+       "restricted": true,
+       "fields": [],
+       "rules": {},
+       "legacy_clauses": [],
+       "policy_rules": []
+      },
+      {
+       "source": "truenas",
+       "name": "Sample filter 7",
+       "inputs": [
+        {
+         "id": "smtp",
+         "name": "Sample filter 6"
+        }
+       ],
+       "configured": true,
+       "filter_enabled": false,
+       "restricted": true,
+       "fields": [],
+       "rules": {},
+       "legacy_clauses": [],
+       "policy_rules": []
+      },
+      {
+       "source": "unifi_network",
+       "name": "Sample filter 8",
+       "inputs": [
+        {
+         "id": "http",
+         "name": "Sample filter 4"
+        }
+       ],
+       "configured": true,
+       "filter_enabled": false,
+       "restricted": true,
+       "fields": [],
+       "rules": {},
+       "legacy_clauses": [],
+       "policy_rules": []
+      },
+      {
+       "source": "unifi_drive",
+       "name": "Sample filter 9",
+       "inputs": [
+        {
+         "id": "http",
+         "name": "Sample filter 4"
+        }
+       ],
+       "configured": true,
+       "filter_enabled": false,
+       "restricted": true,
+       "fields": [],
+       "rules": {},
+       "legacy_clauses": [],
+       "policy_rules": []
+      }
+     ],
+     "metrics": {
+      "received": 3,
+      "filtered": 0,
+      "delivered": 3,
+      "pending": 0,
+      "failed": 0,
+      "last_activity_at": 1795878414
+     }
+    }
+   ],
+   "links": [
+    {
+     "route_id": "8cee69c1ace03b8993ef30d919174291",
+     "destination_id": "c41f643b49fb889a6456030455ef798a",
+     "enabled": true,
+     "fallback": false,
+     "policies": [
+      {
+       "source": "checkmk",
+       "name": "Sample destination 153",
+       "restricted": true,
+       "configured": false,
+       "enabled": false,
+       "policy_rules": [],
+       "rules": {},
+       "legacy_clauses": [],
+       "labels": {
+        "severity": "Severity",
+        "status": "Status",
+        "host": "192.0.2.10",
+        "host_alias": "Host Alias",
+        "address": "person123@example.test",
+        "service": "Service",
+        "object_type": "Object Type",
+        "native_state": "Native State",
+        "notification_type": "Notification Type",
+        "site": "Site",
+        "previous_state": "Previous State",
+        "__restricted": "Access"
+       }
+      }
+     ],
+     "filter_ids": [],
+     "direct": true,
+     "metrics": {
+      "received": 0,
+      "filtered": 0,
+      "delivered": 0,
+      "pending": 0,
+      "failed": 0
+     }
+    },
+    {
+     "route_id": "33f695cd42dccbc5857258389cbd12ea",
+     "destination_id": "c41f643b49fb889a6456030455ef798a",
+     "enabled": true,
+     "fallback": false,
+     "policies": [
+      {
+       "source": "email",
+       "name": "Sample route 72",
+       "restricted": true,
+       "configured": false,
+       "enabled": false,
+       "policy_rules": [],
+       "rules": {},
+       "legacy_clauses": [],
+       "labels": {
+        "severity": "Severity",
+        "mailbox": "Mailbox",
+        "sender": "person124@example.test",
+        "sender_domain": "example.test",
+        "recipient": "Recipient",
+        "subject": "Sample message 126",
+        "group": "Email group",
+        "rule": "Email rule",
+        "classification": "Classification",
+        "provider": "Provider",
+        "__restricted": "Access"
+       }
+      }
+     ],
+     "filter_ids": [],
+     "direct": true,
+     "metrics": {
+      "received": 0,
+      "filtered": 0,
+      "delivered": 0,
+      "pending": 0,
+      "failed": 0
+     }
+    },
+    {
+     "route_id": "00ee0f0c5614e3991324c9915c010c6a",
+     "destination_id": "c41f643b49fb889a6456030455ef798a",
+     "enabled": true,
+     "fallback": false,
+     "policies": [
+      {
+       "source": "github_actions",
+       "name": "Sample destination 154",
+       "restricted": true,
+       "configured": false,
+       "enabled": false,
+       "policy_rules": [],
+       "rules": {},
+       "legacy_clauses": [],
+       "labels": {
+        "severity": "Severity",
+        "status": "Status",
+        "repository": "Repository",
+        "workflow": "Workflow",
+        "branch": "Branch",
+        "commit": "Commit",
+        "actor": "Actor",
+        "event_type": "Event Type",
+        "action": "Action",
+        "run_id": "Run Id",
+        "__restricted": "Access"
+       }
+      }
+     ],
+     "filter_ids": [],
+     "direct": true,
+     "metrics": {
+      "received": 2,
+      "filtered": 0,
+      "delivered": 2,
+      "pending": 0,
+      "failed": 0,
+      "last_activity_at": 1795878328
+     }
+    },
+    {
+     "route_id": "dd59077dc7aed37186b99308dbe4b428",
+     "destination_id": "c41f643b49fb889a6456030455ef798a",
+     "enabled": true,
+     "fallback": false,
+     "policies": [
+      {
+       "source": "grafana",
+       "name": "Sample filter 3",
+       "restricted": true,
+       "configured": true,
+       "enabled": true,
+       "policy_rules": [],
+       "rules": {
+        "__restricted": [
+         "Filter details private"
+        ]
+       },
+       "legacy_clauses": [],
+       "labels": {
+        "severity": "Severity",
+        "status": "Status",
+        "alert_name": "Alert name",
+        "alert_rule": "Alert rule",
+        "folder": "sample-127",
+        "dashboard": "Dashboard",
+        "panel": "Panel",
+        "organization": "Organization",
+        "datasource": "Data source",
+        "labels": "Labels",
+        "__restricted": "Access"
+       }
+      },
+      {
+       "source": "grafana",
+       "name": "Sample filter 3",
+       "restricted": false,
+       "managed": true,
+       "configured": true,
+       "enabled": true,
+       "policy_rules": [],
+       "rules": {
+        "__managed": [
+         "Managed by administrator"
+        ]
+       },
+       "legacy_clauses": [],
+       "labels": {
+        "severity": "Severity",
+        "status": "Status",
+        "alert_name": "Alert name",
+        "alert_rule": "Alert rule",
+        "folder": "sample-128",
+        "dashboard": "Dashboard",
+        "panel": "Panel",
+        "organization": "Organization",
+        "datasource": "Data source",
+        "labels": "Labels",
+        "__managed": "Filter"
+       }
+      }
+     ],
+     "filter_ids": [
+      "sample-129"
+     ],
+     "direct": false,
+     "metrics": {
+      "received": 0,
+      "filtered": 0,
+      "delivered": 0,
+      "pending": 0,
+      "failed": 0
+     }
+    },
+    {
+     "route_id": "400be274d9051d6e37e35aae80b4cbc3",
+     "destination_id": "c41f643b49fb889a6456030455ef798a",
+     "enabled": true,
+     "fallback": false,
+     "policies": [
+      {
+       "source": "qnap",
+       "name": "Sample filter 5",
+       "restricted": true,
+       "configured": true,
+       "enabled": false,
+       "policy_rules": [],
+       "rules": {
+        "__restricted": [
+         "Filter details private"
+        ]
+       },
+       "legacy_clauses": [],
+       "labels": {
+        "severity": "Severity",
+        "nas_name": "NAS name",
+        "application": "Application",
+        "category": "Category",
+        "event_type": "Event type",
+        "title": "sample-host-130 | Sample event 130",
+        "__restricted": "Access"
+       }
+      },
+      {
+       "source": "qnap",
+       "name": "Sample filter 5",
+       "restricted": false,
+       "managed": true,
+       "configured": true,
+       "enabled": false,
+       "policy_rules": [],
+       "rules": {
+        "__managed": [
+         "Managed by administrator"
+        ]
+       },
+       "legacy_clauses": [],
+       "labels": {
+        "severity": "Severity",
+        "nas_name": "NAS name",
+        "application": "Application",
+        "category": "Category",
+        "event_type": "Event type",
+        "title": "sample-host-131 | Sample event 131",
+        "__managed": "Filter"
+       }
+      }
+     ],
+     "filter_ids": [],
+     "direct": true,
+     "metrics": {
+      "received": 0,
+      "filtered": 0,
+      "delivered": 0,
+      "pending": 0,
+      "failed": 0
+     }
+    },
+    {
+     "route_id": "8934af6c6405e6a5e1cc60324b35eba2",
+     "destination_id": "c41f643b49fb889a6456030455ef798a",
+     "enabled": true,
+     "fallback": false,
+     "policies": [
+      {
+       "source": "radarr",
+       "name": "Sample destination 155",
+       "restricted": true,
+       "configured": false,
+       "enabled": false,
+       "policy_rules": [],
+       "rules": {},
+       "legacy_clauses": [],
+       "labels": {
+        "severity": "Severity",
+        "status": "Status",
+        "event_type": "Event Type",
+        "instance": "Instance",
+        "media_title": "Media Title",
+        "download_client": "Download Client",
+        "health_type": "Health Type",
+        "message": "Message",
+        "__restricted": "Access"
+       }
+      }
+     ],
+     "filter_ids": [],
+     "direct": true,
+     "metrics": {
+      "received": 0,
+      "filtered": 0,
+      "delivered": 0,
+      "pending": 0,
+      "failed": 0
+     }
+    }
+   ],
+   "history": [
+    {
+     "id": "b6cc5ca68ef0ee7e0ec70eb8c171a35a",
+     "delivery_id": "e91e08bc6c64f05b8567de1d6783b98c",
+     "route_id": "b5db686928ef7aa60e44dd4892d57208",
+     "destination_id": "c41f643b49fb889a6456030455ef798a",
+     "source": "unifi_drive",
+     "input_type": "HTTP",
+     "title": "sample-host-132 | Sample event 132",
+     "outcome": "delivered",
+     "attempt_number": 1,
+     "created_at": 1795878414,
+     "completed_at": 1795878414
+    },
+    {
+     "id": "d89998db33fae14980eec6419809711f",
+     "delivery_id": "d7aa4857d6720f7ebae47d2113aa68cf",
+     "route_id": "00ee0f0c5614e3991324c9915c010c6a",
+     "destination_id": "c41f643b49fb889a6456030455ef798a",
+     "source": "github_actions",
+     "input_type": "HTTP",
+     "title": "sample-host-133 | Sample event 133",
+     "outcome": "delivered",
+     "attempt_number": 1,
+     "created_at": 1795878328,
+     "completed_at": 1795878328
+    },
+    {
+     "id": "2c64af35f6daa566368eddf46c31a9b5",
+     "delivery_id": "4c077a8725fa6d705b3da6e88c47aac3",
+     "route_id": "23551df44074150ac4c14eff63d25d80",
+     "destination_id": "c41f643b49fb889a6456030455ef798a",
+     "source": "unifi_network",
+     "input_type": "HTTP",
+     "title": "sample-host-134 | Sample event 134",
+     "outcome": "delivered",
+     "attempt_number": 1,
+     "created_at": 1795878326,
+     "completed_at": 1795878326
+    },
+    {
+     "id": "7c8bddf87e5c13706ba7c56ec2b0f61c",
+     "delivery_id": "22f8b20bd7d2164e8ab06b5a05891029",
+     "route_id": "00ee0f0c5614e3991324c9915c010c6a",
+     "destination_id": "c41f643b49fb889a6456030455ef798a",
+     "source": "github_actions",
+     "input_type": "HTTP",
+     "title": "sample-host-135 | Sample event 135",
+     "outcome": "delivered",
+     "attempt_number": 1,
+     "created_at": 1795878322,
+     "completed_at": 1795878322
+    },
+    {
+     "id": "f6903d8157a2c02dd4a07b75bb8452ae",
+     "delivery_id": "5c0aba40db63e4fbc5a6158c18a09655",
+     "route_id": "b5db686928ef7aa60e44dd4892d57208",
+     "destination_id": "c41f643b49fb889a6456030455ef798a",
+     "source": "unifi_drive",
+     "input_type": "HTTP",
+     "title": "sample-host-136 | Sample event 136",
+     "outcome": "delivered",
+     "attempt_number": 1,
+     "created_at": 1795878319,
+     "completed_at": 1795878319
+    }
+   ],
+   "errors": []
+  }
+ },
+ "/api/v2/routing-flow/1h": {
+  "status": 200,
+  "body": {
+   "range": "1h",
+   "since": 1795897947,
+   "generated_at": 1795901547,
+   "capabilities": {
+    "received": true,
+    "filtered": true,
+    "latency": false
+   },
+   "metrics": {
+    "received": 0,
+    "filtered": 0,
+    "delivered": 0,
+    "pending": 0,
+    "failed": 0
+   },
+   "routes": [
+    {
+     "id": "8cee69c1ace03b8993ef30d919174291",
+     "name": "Sample item 31",
+     "source": "checkmk",
+     "integration_name": "Checkmk",
+     "input_type": "http",
+     "enabled": true,
+     "destination_ids": [
+      "c41f643b49fb889a6456030455ef798a"
+     ],
+     "metrics": {
+      "received": 0,
+      "filtered": 0,
+      "delivered": 0,
+      "pending": 0,
+      "failed": 0
+     }
+    },
+    {
+     "id": "942668f98a86d003ad9d95fe131e1209",
+     "name": "Filtering",
+     "source": "dell_idrac",
+     "integration_name": "Dell iDRAC",
+     "input_type": "redfish",
+     "enabled": true,
+     "destination_ids": [
+      "4e6d3ae90c703ca8d8eb9c12c89e00df",
+      "59b364c6bd5be44af85c7f8313442040",
+      "c015974e0e6222336b2d59d32cd1d867"
+     ],
+     "metrics": {
+      "received": 0,
+      "filtered": 0,
+      "delivered": 0,
+      "pending": 0,
+      "failed": 0
+     }
+    },
+    {
+     "id": "33f695cd42dccbc5857258389cbd12ea",
+     "name": "Sample route 72",
+     "source": "email",
+     "integration_name": "Email Alerts",
+     "input_type": "email",
+     "enabled": true,
+     "destination_ids": [
+      "c41f643b49fb889a6456030455ef798a",
+      "4e6d3ae90c703ca8d8eb9c12c89e00df",
+      "59b364c6bd5be44af85c7f8313442040",
+      "c015974e0e6222336b2d59d32cd1d867"
+     ],
+     "metrics": {
+      "received": 0,
+      "filtered": 0,
+      "delivered": 0,
+      "pending": 0,
+      "failed": 0
+     }
+    },
+    {
+     "id": "40f9b5eae57dfd2fc9ab146b6fe08a9d",
+     "name": "Sample route 73",
+     "source": "*",
+     "integration_name": "Fallback",
+     "input_type": "http",
+     "enabled": true,
+     "destination_ids": [
+      "9c433d9c0345a305262f3778165731ac",
+      "4e6d3ae90c703ca8d8eb9c12c89e00df",
+      "59b364c6bd5be44af85c7f8313442040",
+      "c015974e0e6222336b2d59d32cd1d867"
+     ],
+     "metrics": {
+      "received": 0,
+      "filtered": 0,
+      "delivered": 0,
+      "pending": 0,
+      "failed": 0
+     }
+    },
+    {
+     "id": "776696c45b9d56e8a142f5030eef4888",
+     "name": "Sample route 74",
+     "source": "*",
+     "integration_name": "Fallback",
+     "input_type": "redfish",
+     "enabled": true,
+     "destination_ids": [
+      "9c433d9c0345a305262f3778165731ac",
+      "4e6d3ae90c703ca8d8eb9c12c89e00df",
+      "59b364c6bd5be44af85c7f8313442040",
+      "c015974e0e6222336b2d59d32cd1d867"
+     ],
+     "metrics": {
+      "received": 0,
+      "filtered": 0,
+      "delivered": 0,
+      "pending": 0,
+      "failed": 0
+     }
+    },
+    {
+     "id": "eb8a2f6d78f2528dd8bf30bb8306198d",
+     "name": "Sample route 75",
+     "source": "*",
+     "integration_name": "Fallback",
+     "input_type": "smtp",
+     "enabled": true,
+     "destination_ids": [
+      "9c433d9c0345a305262f3778165731ac",
+      "4e6d3ae90c703ca8d8eb9c12c89e00df",
+      "59b364c6bd5be44af85c7f8313442040",
+      "c015974e0e6222336b2d59d32cd1d867"
+     ],
+     "metrics": {
+      "received": 0,
+      "filtered": 0,
+      "delivered": 0,
+      "pending": 0,
+      "failed": 0
+     }
+    }
+   ],
+   "destinations": [
+    {
+     "id": "c41f643b49fb889a6456030455ef798a",
+     "name": "Sample filter 1",
+     "output_type": "discord",
+     "channel": "#sample-137",
+     "enabled": true,
+     "shared": true,
+     "route_ids": [
+      "8cee69c1ace03b8993ef30d919174291",
+      "33f695cd42dccbc5857258389cbd12ea",
+      "00ee0f0c5614e3991324c9915c010c6a",
+      "dd59077dc7aed37186b99308dbe4b428",
+      "400be274d9051d6e37e35aae80b4cbc3",
+      "8934af6c6405e6a5e1cc60324b35eba2"
+     ],
+     "metrics": {
+      "received": 0,
+      "filtered": 0,
+      "delivered": 0,
+      "pending": 0,
+      "failed": 0
+     }
+    },
+    {
+     "id": "9c433d9c0345a305262f3778165731ac",
+     "name": "Backups",
+     "output_type": "discord",
+     "channel": "",
+     "enabled": true,
+     "shared": true,
+     "route_ids": [
+      "40f9b5eae57dfd2fc9ab146b6fe08a9d",
+      "776696c45b9d56e8a142f5030eef4888",
+      "eb8a2f6d78f2528dd8bf30bb8306198d",
+      "dd59077dc7aed37186b99308dbe4b428"
+     ],
+     "metrics": {
+      "received": 0,
+      "filtered": 0,
+      "delivered": 0,
+      "pending": 0,
+      "failed": 0
+     }
+    },
+    {
+     "id": "4e6d3ae90c703ca8d8eb9c12c89e00df",
+     "name": "Sample filter 10",
+     "output_type": "webhook",
+     "channel": "#sample-138",
+     "enabled": false,
+     "shared": true,
+     "route_ids": [
+      "942668f98a86d003ad9d95fe131e1209",
+      "33f695cd42dccbc5857258389cbd12ea",
+      "40f9b5eae57dfd2fc9ab146b6fe08a9d",
+      "776696c45b9d56e8a142f5030eef4888",
+      "eb8a2f6d78f2528dd8bf30bb8306198d",
+      "dd59077dc7aed37186b99308dbe4b428"
+     ],
+     "metrics": {
+      "received": 0,
+      "filtered": 0,
+      "delivered": 0,
+      "pending": 0,
+      "failed": 0
+     }
+    },
+    {
+     "id": "59b364c6bd5be44af85c7f8313442040",
+     "name": "Sample filter 14",
+     "output_type": "slack",
+     "channel": "#sample-139",
+     "enabled": false,
+     "shared": true,
+     "route_ids": [
+      "942668f98a86d003ad9d95fe131e1209",
+      "33f695cd42dccbc5857258389cbd12ea",
+      "40f9b5eae57dfd2fc9ab146b6fe08a9d",
+      "776696c45b9d56e8a142f5030eef4888",
+      "eb8a2f6d78f2528dd8bf30bb8306198d",
+      "dd59077dc7aed37186b99308dbe4b428"
+     ],
+     "metrics": {
+      "received": 0,
+      "filtered": 0,
+      "delivered": 0,
+      "pending": 0,
+      "failed": 0
+     }
+    },
+    {
+     "id": "c015974e0e6222336b2d59d32cd1d867",
+     "name": "Sample filter 25",
+     "output_type": "teams",
+     "channel": "#sample-140",
+     "enabled": false,
+     "shared": true,
+     "route_ids": [
+      "942668f98a86d003ad9d95fe131e1209",
+      "33f695cd42dccbc5857258389cbd12ea",
+      "40f9b5eae57dfd2fc9ab146b6fe08a9d",
+      "776696c45b9d56e8a142f5030eef4888",
+      "eb8a2f6d78f2528dd8bf30bb8306198d",
+      "dd59077dc7aed37186b99308dbe4b428"
+     ],
+     "metrics": {
+      "received": 0,
+      "filtered": 0,
+      "delivered": 0,
+      "pending": 0,
+      "failed": 0
+     }
+    }
+   ],
+   "filters": [
+    {
+     "id": "c41f643b49fb889a6456030455ef798a:filter",
+     "name": "Sample filter 1",
+     "destination_id": "c41f643b49fb889a6456030455ef798a",
+     "filter_name": "Sample filter 2",
+     "sources": [
+      "grafana",
+      "qnap",
+      "truenas",
+      "unifi_network",
+      "unifi_drive"
+     ],
+     "active_sources": [
+      "grafana"
+     ],
+     "route_ids": [
+      "dd59077dc7aed37186b99308dbe4b428",
+      "400be274d9051d6e37e35aae80b4cbc3",
+      "2c7d1ef6bb45e494554bffb3e812c06f",
+      "b5db686928ef7aa60e44dd4892d57208",
+      "23551df44074150ac4c14eff63d25d80"
+     ],
+     "configured_count": 5,
+     "active_count": 1,
+     "policies": [
+      {
+       "source": "grafana",
+       "name": "Sample filter 3",
+       "inputs": [
+        {
+         "id": "http",
+         "name": "Sample filter 4"
+        }
+       ],
+       "configured": true,
+       "filter_enabled": true,
+       "restricted": true,
+       "fields": [],
+       "rules": {},
+       "legacy_clauses": [],
+       "policy_rules": []
+      },
+      {
+       "source": "qnap",
+       "name": "Sample filter 5",
+       "inputs": [
+        {
+         "id": "smtp",
+         "name": "Sample filter 6"
+        }
+       ],
+       "configured": true,
+       "filter_enabled": false,
+       "restricted": true,
+       "fields": [],
+       "rules": {},
+       "legacy_clauses": [],
+       "policy_rules": []
+      },
+      {
+       "source": "truenas",
+       "name": "Sample filter 7",
+       "inputs": [
+        {
+         "id": "smtp",
+         "name": "Sample filter 6"
+        }
+       ],
+       "configured": true,
+       "filter_enabled": false,
+       "restricted": true,
+       "fields": [],
+       "rules": {},
+       "legacy_clauses": [],
+       "policy_rules": []
+      },
+      {
+       "source": "unifi_network",
+       "name": "Sample filter 8",
+       "inputs": [
+        {
+         "id": "http",
+         "name": "Sample filter 4"
+        }
+       ],
+       "configured": true,
+       "filter_enabled": false,
+       "restricted": true,
+       "fields": [],
+       "rules": {},
+       "legacy_clauses": [],
+       "policy_rules": []
+      },
+      {
+       "source": "unifi_drive",
+       "name": "Sample filter 9",
+       "inputs": [
+        {
+         "id": "http",
+         "name": "Sample filter 4"
+        }
+       ],
+       "configured": true,
+       "filter_enabled": false,
+       "restricted": true,
+       "fields": [],
+       "rules": {},
+       "legacy_clauses": [],
+       "policy_rules": []
+      }
+     ],
+     "metrics": {
+      "received": 0,
+      "filtered": 0,
+      "delivered": 0,
+      "pending": 0,
+      "failed": 0,
+      "last_activity_at": 0
+     }
+    }
+   ],
+   "links": [
+    {
+     "route_id": "8cee69c1ace03b8993ef30d919174291",
+     "destination_id": "c41f643b49fb889a6456030455ef798a",
+     "enabled": true,
+     "fallback": false,
+     "policies": [
+      {
+       "source": "checkmk",
+       "name": "Sample destination 153",
+       "restricted": true,
+       "configured": false,
+       "enabled": false,
+       "policy_rules": [],
+       "rules": {},
+       "legacy_clauses": [],
+       "labels": {
+        "severity": "Severity",
+        "status": "Status",
+        "host": "192.0.2.10",
+        "host_alias": "Host Alias",
+        "address": "person142@example.test",
+        "service": "Service",
+        "object_type": "Object Type",
+        "native_state": "Native State",
+        "notification_type": "Notification Type",
+        "site": "Site",
+        "previous_state": "Previous State",
+        "__restricted": "Access"
+       }
+      }
+     ],
+     "filter_ids": [],
+     "direct": true,
+     "metrics": {
+      "received": 0,
+      "filtered": 0,
+      "delivered": 0,
+      "pending": 0,
+      "failed": 0
+     }
+    },
+    {
+     "route_id": "33f695cd42dccbc5857258389cbd12ea",
+     "destination_id": "c41f643b49fb889a6456030455ef798a",
+     "enabled": true,
+     "fallback": false,
+     "policies": [
+      {
+       "source": "email",
+       "name": "Sample route 72",
+       "restricted": true,
+       "configured": false,
+       "enabled": false,
+       "policy_rules": [],
+       "rules": {},
+       "legacy_clauses": [],
+       "labels": {
+        "severity": "Severity",
+        "mailbox": "Mailbox",
+        "sender": "person143@example.test",
+        "sender_domain": "example.test",
+        "recipient": "Recipient",
+        "subject": "Sample message 145",
+        "group": "Email group",
+        "rule": "Email rule",
+        "classification": "Classification",
+        "provider": "Provider",
+        "__restricted": "Access"
+       }
+      }
+     ],
+     "filter_ids": [],
+     "direct": true,
+     "metrics": {
+      "received": 0,
+      "filtered": 0,
+      "delivered": 0,
+      "pending": 0,
+      "failed": 0
+     }
+    },
+    {
+     "route_id": "00ee0f0c5614e3991324c9915c010c6a",
+     "destination_id": "c41f643b49fb889a6456030455ef798a",
+     "enabled": true,
+     "fallback": false,
+     "policies": [
+      {
+       "source": "github_actions",
+       "name": "Sample destination 154",
+       "restricted": true,
+       "configured": false,
+       "enabled": false,
+       "policy_rules": [],
+       "rules": {},
+       "legacy_clauses": [],
+       "labels": {
+        "severity": "Severity",
+        "status": "Status",
+        "repository": "Repository",
+        "workflow": "Workflow",
+        "branch": "Branch",
+        "commit": "Commit",
+        "actor": "Actor",
+        "event_type": "Event Type",
+        "action": "Action",
+        "run_id": "Run Id",
+        "__restricted": "Access"
+       }
+      }
+     ],
+     "filter_ids": [],
+     "direct": true,
+     "metrics": {
+      "received": 0,
+      "filtered": 0,
+      "delivered": 0,
+      "pending": 0,
+      "failed": 0
+     }
+    },
+    {
+     "route_id": "dd59077dc7aed37186b99308dbe4b428",
+     "destination_id": "c41f643b49fb889a6456030455ef798a",
+     "enabled": true,
+     "fallback": false,
+     "policies": [
+      {
+       "source": "grafana",
+       "name": "Sample filter 3",
+       "restricted": true,
+       "configured": true,
+       "enabled": true,
+       "policy_rules": [],
+       "rules": {
+        "__restricted": [
+         "Filter details private"
+        ]
+       },
+       "legacy_clauses": [],
+       "labels": {
+        "severity": "Severity",
+        "status": "Status",
+        "alert_name": "Alert name",
+        "alert_rule": "Alert rule",
+        "folder": "sample-146",
+        "dashboard": "Dashboard",
+        "panel": "Panel",
+        "organization": "Organization",
+        "datasource": "Data source",
+        "labels": "Labels",
+        "__restricted": "Access"
+       }
+      },
+      {
+       "source": "grafana",
+       "name": "Sample filter 3",
+       "restricted": false,
+       "managed": true,
+       "configured": true,
+       "enabled": true,
+       "policy_rules": [],
+       "rules": {
+        "__managed": [
+         "Managed by administrator"
+        ]
+       },
+       "legacy_clauses": [],
+       "labels": {
+        "severity": "Severity",
+        "status": "Status",
+        "alert_name": "Alert name",
+        "alert_rule": "Alert rule",
+        "folder": "sample-147",
+        "dashboard": "Dashboard",
+        "panel": "Panel",
+        "organization": "Organization",
+        "datasource": "Data source",
+        "labels": "Labels",
+        "__managed": "Filter"
+       }
+      }
+     ],
+     "filter_ids": [
+      "sample-148"
+     ],
+     "direct": false,
+     "metrics": {
+      "received": 0,
+      "filtered": 0,
+      "delivered": 0,
+      "pending": 0,
+      "failed": 0
+     }
+    },
+    {
+     "route_id": "400be274d9051d6e37e35aae80b4cbc3",
+     "destination_id": "c41f643b49fb889a6456030455ef798a",
+     "enabled": true,
+     "fallback": false,
+     "policies": [
+      {
+       "source": "qnap",
+       "name": "Sample filter 5",
+       "restricted": true,
+       "configured": true,
+       "enabled": false,
+       "policy_rules": [],
+       "rules": {
+        "__restricted": [
+         "Filter details private"
+        ]
+       },
+       "legacy_clauses": [],
+       "labels": {
+        "severity": "Severity",
+        "nas_name": "NAS name",
+        "application": "Application",
+        "category": "Category",
+        "event_type": "Event type",
+        "title": "sample-host-149 | Sample event 149",
+        "__restricted": "Access"
+       }
+      },
+      {
+       "source": "qnap",
+       "name": "Sample filter 5",
+       "restricted": false,
+       "managed": true,
+       "configured": true,
+       "enabled": false,
+       "policy_rules": [],
+       "rules": {
+        "__managed": [
+         "Managed by administrator"
+        ]
+       },
+       "legacy_clauses": [],
+       "labels": {
+        "severity": "Severity",
+        "nas_name": "NAS name",
+        "application": "Application",
+        "category": "Category",
+        "event_type": "Event type",
+        "title": "sample-host-150 | Sample event 150",
+        "__managed": "Filter"
+       }
+      }
+     ],
+     "filter_ids": [],
+     "direct": true,
+     "metrics": {
+      "received": 0,
+      "filtered": 0,
+      "delivered": 0,
+      "pending": 0,
+      "failed": 0
+     }
+    },
+    {
+     "route_id": "8934af6c6405e6a5e1cc60324b35eba2",
+     "destination_id": "c41f643b49fb889a6456030455ef798a",
+     "enabled": true,
+     "fallback": false,
+     "policies": [
+      {
+       "source": "radarr",
+       "name": "Sample destination 155",
+       "restricted": true,
+       "configured": false,
+       "enabled": false,
+       "policy_rules": [],
+       "rules": {},
+       "legacy_clauses": [],
+       "labels": {
+        "severity": "Severity",
+        "status": "Status",
+        "event_type": "Event Type",
+        "instance": "Instance",
+        "media_title": "Media Title",
+        "download_client": "Download Client",
+        "health_type": "Health Type",
+        "message": "Message",
+        "__restricted": "Access"
+       }
+      }
+     ],
+     "filter_ids": [],
+     "direct": true,
+     "metrics": {
+      "received": 0,
+      "filtered": 0,
+      "delivered": 0,
+      "pending": 0,
+      "failed": 0
+     }
+    }
+   ],
+   "history": [],
+   "errors": []
+  }
+ },
+ "/api/v2/routing-flow/1m": {
+  "status": 200,
+  "body": {
+   "range": "1m",
+   "since": 1793223151,
+   "generated_at": 1795901551,
+   "capabilities": {
+    "received": true,
+    "filtered": true,
+    "latency": false
+   },
+   "metrics": {
+    "received": 12,
+    "filtered": 0,
+    "delivered": 15,
+    "pending": 0,
+    "failed": 0
+   },
+   "routes": [
+    {
+     "id": "8cee69c1ace03b8993ef30d919174291",
+     "name": "Sample item 31",
+     "source": "checkmk",
+     "integration_name": "Checkmk",
+     "input_type": "http",
+     "enabled": true,
+     "destination_ids": [
+      "c41f643b49fb889a6456030455ef798a"
+     ],
+     "metrics": {
+      "received": 4,
+      "filtered": 0,
+      "delivered": 4,
+      "pending": 0,
+      "failed": 0,
+      "last_activity_at": 1795459916
+     }
+    },
+    {
+     "id": "942668f98a86d003ad9d95fe131e1209",
+     "name": "Filtering",
+     "source": "dell_idrac",
+     "integration_name": "Dell iDRAC",
+     "input_type": "redfish",
+     "enabled": true,
+     "destination_ids": [
+      "4e6d3ae90c703ca8d8eb9c12c89e00df",
+      "59b364c6bd5be44af85c7f8313442040",
+      "c015974e0e6222336b2d59d32cd1d867"
+     ],
+     "metrics": {
+      "received": 0,
+      "filtered": 0,
+      "delivered": 0,
+      "pending": 0,
+      "failed": 0
+     }
+    },
+    {
+     "id": "33f695cd42dccbc5857258389cbd12ea",
+     "name": "Sample route 72",
+     "source": "email",
+     "integration_name": "Email Alerts",
+     "input_type": "email",
+     "enabled": true,
+     "destination_ids": [
+      "c41f643b49fb889a6456030455ef798a",
+      "4e6d3ae90c703ca8d8eb9c12c89e00df",
+      "59b364c6bd5be44af85c7f8313442040",
+      "c015974e0e6222336b2d59d32cd1d867"
+     ],
+     "metrics": {
+      "received": 0,
+      "filtered": 0,
+      "delivered": 0,
+      "pending": 0,
+      "failed": 0
+     }
+    },
+    {
+     "id": "40f9b5eae57dfd2fc9ab146b6fe08a9d",
+     "name": "Sample route 73",
+     "source": "*",
+     "integration_name": "Fallback",
+     "input_type": "http",
+     "enabled": true,
+     "destination_ids": [
+      "9c433d9c0345a305262f3778165731ac",
+      "4e6d3ae90c703ca8d8eb9c12c89e00df",
+      "59b364c6bd5be44af85c7f8313442040",
+      "c015974e0e6222336b2d59d32cd1d867"
+     ],
+     "metrics": {
+      "received": 0,
+      "filtered": 0,
+      "delivered": 0,
+      "pending": 0,
+      "failed": 0
+     }
+    },
+    {
+     "id": "776696c45b9d56e8a142f5030eef4888",
+     "name": "Sample route 74",
+     "source": "*",
+     "integration_name": "Fallback",
+     "input_type": "redfish",
+     "enabled": true,
+     "destination_ids": [
+      "9c433d9c0345a305262f3778165731ac",
+      "4e6d3ae90c703ca8d8eb9c12c89e00df",
+      "59b364c6bd5be44af85c7f8313442040",
+      "c015974e0e6222336b2d59d32cd1d867"
+     ],
+     "metrics": {
+      "received": 0,
+      "filtered": 0,
+      "delivered": 0,
+      "pending": 0,
+      "failed": 0
+     }
+    },
+    {
+     "id": "eb8a2f6d78f2528dd8bf30bb8306198d",
+     "name": "Sample route 75",
+     "source": "*",
+     "integration_name": "Fallback",
+     "input_type": "smtp",
+     "enabled": true,
+     "destination_ids": [
+      "9c433d9c0345a305262f3778165731ac",
+      "4e6d3ae90c703ca8d8eb9c12c89e00df",
+      "59b364c6bd5be44af85c7f8313442040",
+      "c015974e0e6222336b2d59d32cd1d867"
+     ],
+     "metrics": {
+      "received": 0,
+      "filtered": 0,
+      "delivered": 0,
+      "pending": 0,
+      "failed": 0
+     }
+    }
+   ],
+   "destinations": [
+    {
+     "id": "c41f643b49fb889a6456030455ef798a",
+     "name": "Sample filter 1",
+     "output_type": "discord",
+     "channel": "#sample-151",
+     "enabled": true,
+     "shared": true,
+     "route_ids": [
+      "8cee69c1ace03b8993ef30d919174291",
+      "33f695cd42dccbc5857258389cbd12ea",
+      "00ee0f0c5614e3991324c9915c010c6a",
+      "dd59077dc7aed37186b99308dbe4b428",
+      "400be274d9051d6e37e35aae80b4cbc3",
+      "8934af6c6405e6a5e1cc60324b35eba2"
+     ],
+     "metrics": {
+      "received": 12,
+      "filtered": 0,
+      "delivered": 12,
+      "pending": 0,
+      "failed": 0,
+      "last_activity_at": 1795878414
+     }
+    },
+    {
+     "id": "9c433d9c0345a305262f3778165731ac",
+     "name": "Backups",
+     "output_type": "discord",
+     "channel": "",
+     "enabled": true,
+     "shared": true,
+     "route_ids": [
+      "40f9b5eae57dfd2fc9ab146b6fe08a9d",
+      "776696c45b9d56e8a142f5030eef4888",
+      "eb8a2f6d78f2528dd8bf30bb8306198d",
+      "dd59077dc7aed37186b99308dbe4b428"
+     ],
+     "metrics": {
+      "received": 3,
+      "filtered": 0,
+      "delivered": 3,
+      "pending": 0,
+      "failed": 0,
+      "last_activity_at": 1793626281
+     }
+    },
+    {
+     "id": "4e6d3ae90c703ca8d8eb9c12c89e00df",
+     "name": "Sample filter 10",
+     "output_type": "webhook",
+     "channel": "#sample-152",
+     "enabled": false,
+     "shared": true,
+     "route_ids": [
+      "942668f98a86d003ad9d95fe131e1209",
+      "33f695cd42dccbc5857258389cbd12ea",
+      "40f9b5eae57dfd2fc9ab146b6fe08a9d",
+      "776696c45b9d56e8a142f5030eef4888",
+      "eb8a2f6d78f2528dd8bf30bb8306198d",
+      "dd59077dc7aed37186b99308dbe4b428"
+     ],
+     "metrics": {
+      "received": 0,
+      "filtered": 0,
+      "delivered": 0,
+      "pending": 0,
+      "failed": 0
+     }
+    },
+    {
+     "id": "59b364c6bd5be44af85c7f8313442040",
+     "name": "Sample filter 14",
+     "output_type": "slack",
+     "channel": "#sample-153",
+     "enabled": false,
+     "shared": true,
+     "route_ids": [
+      "942668f98a86d003ad9d95fe131e1209",
+      "33f695cd42dccbc5857258389cbd12ea",
+      "40f9b5eae57dfd2fc9ab146b6fe08a9d",
+      "776696c45b9d56e8a142f5030eef4888",
+      "eb8a2f6d78f2528dd8bf30bb8306198d",
+      "dd59077dc7aed37186b99308dbe4b428"
+     ],
+     "metrics": {
+      "received": 0,
+      "filtered": 0,
+      "delivered": 0,
+      "pending": 0,
+      "failed": 0
+     }
+    },
+    {
+     "id": "c015974e0e6222336b2d59d32cd1d867",
+     "name": "Sample filter 25",
+     "output_type": "teams",
+     "channel": "#sample-154",
+     "enabled": false,
+     "shared": true,
+     "route_ids": [
+      "942668f98a86d003ad9d95fe131e1209",
+      "33f695cd42dccbc5857258389cbd12ea",
+      "40f9b5eae57dfd2fc9ab146b6fe08a9d",
+      "776696c45b9d56e8a142f5030eef4888",
+      "eb8a2f6d78f2528dd8bf30bb8306198d",
+      "dd59077dc7aed37186b99308dbe4b428"
+     ],
+     "metrics": {
+      "received": 0,
+      "filtered": 0,
+      "delivered": 0,
+      "pending": 0,
+      "failed": 0
+     }
+    }
+   ],
+   "filters": [
+    {
+     "id": "c41f643b49fb889a6456030455ef798a:filter",
+     "name": "Sample filter 1",
+     "destination_id": "c41f643b49fb889a6456030455ef798a",
+     "filter_name": "Sample filter 2",
+     "sources": [
+      "grafana",
+      "qnap",
+      "truenas",
+      "unifi_network",
+      "unifi_drive"
+     ],
+     "active_sources": [
+      "grafana"
+     ],
+     "route_ids": [
+      "dd59077dc7aed37186b99308dbe4b428",
+      "400be274d9051d6e37e35aae80b4cbc3",
+      "2c7d1ef6bb45e494554bffb3e812c06f",
+      "b5db686928ef7aa60e44dd4892d57208",
+      "23551df44074150ac4c14eff63d25d80"
+     ],
+     "configured_count": 5,
+     "active_count": 1,
+     "policies": [
+      {
+       "source": "grafana",
+       "name": "Sample filter 3",
+       "inputs": [
+        {
+         "id": "http",
+         "name": "Sample filter 4"
+        }
+       ],
+       "configured": true,
+       "filter_enabled": true,
+       "restricted": true,
+       "fields": [],
+       "rules": {},
+       "legacy_clauses": [],
+       "policy_rules": []
+      },
+      {
+       "source": "qnap",
+       "name": "Sample filter 5",
+       "inputs": [
+        {
+         "id": "smtp",
+         "name": "Sample filter 6"
+        }
+       ],
+       "configured": true,
+       "filter_enabled": false,
+       "restricted": true,
+       "fields": [],
+       "rules": {},
+       "legacy_clauses": [],
+       "policy_rules": []
+      },
+      {
+       "source": "truenas",
+       "name": "Sample filter 7",
+       "inputs": [
+        {
+         "id": "smtp",
+         "name": "Sample filter 6"
+        }
+       ],
+       "configured": true,
+       "filter_enabled": false,
+       "restricted": true,
+       "fields": [],
+       "rules": {},
+       "legacy_clauses": [],
+       "policy_rules": []
+      },
+      {
+       "source": "unifi_network",
+       "name": "Sample filter 8",
+       "inputs": [
+        {
+         "id": "http",
+         "name": "Sample filter 4"
+        }
+       ],
+       "configured": true,
+       "filter_enabled": false,
+       "restricted": true,
+       "fields": [],
+       "rules": {},
+       "legacy_clauses": [],
+       "policy_rules": []
+      },
+      {
+       "source": "unifi_drive",
+       "name": "Sample filter 9",
+       "inputs": [
+        {
+         "id": "http",
+         "name": "Sample filter 4"
+        }
+       ],
+       "configured": true,
+       "filter_enabled": false,
+       "restricted": true,
+       "fields": [],
+       "rules": {},
+       "legacy_clauses": [],
+       "policy_rules": []
+      }
+     ],
+     "metrics": {
+      "received": 3,
+      "filtered": 0,
+      "delivered": 3,
+      "pending": 0,
+      "failed": 0,
+      "last_activity_at": 1795878414
+     }
+    }
+   ],
+   "links": [
+    {
+     "route_id": "8cee69c1ace03b8993ef30d919174291",
+     "destination_id": "c41f643b49fb889a6456030455ef798a",
+     "enabled": true,
+     "fallback": false,
+     "policies": [
+      {
+       "source": "checkmk",
+       "name": "Sample destination 153",
+       "restricted": true,
+       "configured": false,
+       "enabled": false,
+       "policy_rules": [],
+       "rules": {},
+       "legacy_clauses": [],
+       "labels": {
+        "severity": "Severity",
+        "status": "Status",
+        "host": "192.0.2.10",
+        "host_alias": "Host Alias",
+        "address": "person156@example.test",
+        "service": "Service",
+        "object_type": "Object Type",
+        "native_state": "Native State",
+        "notification_type": "Notification Type",
+        "site": "Site",
+        "previous_state": "Previous State",
+        "__restricted": "Access"
+       }
+      }
+     ],
+     "filter_ids": [],
+     "direct": true,
+     "metrics": {
+      "received": 4,
+      "filtered": 0,
+      "delivered": 4,
+      "pending": 0,
+      "failed": 0,
+      "last_activity_at": 1795459916
+     }
+    },
+    {
+     "route_id": "33f695cd42dccbc5857258389cbd12ea",
+     "destination_id": "c41f643b49fb889a6456030455ef798a",
+     "enabled": true,
+     "fallback": false,
+     "policies": [
+      {
+       "source": "email",
+       "name": "Sample route 72",
+       "restricted": true,
+       "configured": false,
+       "enabled": false,
+       "policy_rules": [],
+       "rules": {},
+       "legacy_clauses": [],
+       "labels": {
+        "severity": "Severity",
+        "mailbox": "Mailbox",
+        "sender": "person157@example.test",
+        "sender_domain": "example.test",
+        "recipient": "Recipient",
+        "subject": "Sample message 159",
+        "group": "Email group",
+        "rule": "Email rule",
+        "classification": "Classification",
+        "provider": "Provider",
+        "__restricted": "Access"
+       }
+      }
+     ],
+     "filter_ids": [],
+     "direct": true,
+     "metrics": {
+      "received": 0,
+      "filtered": 0,
+      "delivered": 0,
+      "pending": 0,
+      "failed": 0
+     }
+    },
+    {
+     "route_id": "00ee0f0c5614e3991324c9915c010c6a",
+     "destination_id": "c41f643b49fb889a6456030455ef798a",
+     "enabled": true,
+     "fallback": false,
+     "policies": [
+      {
+       "source": "github_actions",
+       "name": "Sample destination 154",
+       "restricted": true,
+       "configured": false,
+       "enabled": false,
+       "policy_rules": [],
+       "rules": {},
+       "legacy_clauses": [],
+       "labels": {
+        "severity": "Severity",
+        "status": "Status",
+        "repository": "Repository",
+        "workflow": "Workflow",
+        "branch": "Branch",
+        "commit": "Commit",
+        "actor": "Actor",
+        "event_type": "Event Type",
+        "action": "Action",
+        "run_id": "Run Id",
+        "__restricted": "Access"
+       }
+      }
+     ],
+     "filter_ids": [],
+     "direct": true,
+     "metrics": {
+      "received": 2,
+      "filtered": 0,
+      "delivered": 2,
+      "pending": 0,
+      "failed": 0,
+      "last_activity_at": 1795878328
+     }
+    },
+    {
+     "route_id": "dd59077dc7aed37186b99308dbe4b428",
+     "destination_id": "c41f643b49fb889a6456030455ef798a",
+     "enabled": true,
+     "fallback": false,
+     "policies": [
+      {
+       "source": "grafana",
+       "name": "Sample filter 3",
+       "restricted": true,
+       "configured": true,
+       "enabled": true,
+       "policy_rules": [],
+       "rules": {
+        "__restricted": [
+         "Filter details private"
+        ]
+       },
+       "legacy_clauses": [],
+       "labels": {
+        "severity": "Severity",
+        "status": "Status",
+        "alert_name": "Alert name",
+        "alert_rule": "Alert rule",
+        "folder": "sample-160",
+        "dashboard": "Dashboard",
+        "panel": "Panel",
+        "organization": "Organization",
+        "datasource": "Data source",
+        "labels": "Labels",
+        "__restricted": "Access"
+       }
+      },
+      {
+       "source": "grafana",
+       "name": "Sample filter 3",
+       "restricted": false,
+       "managed": true,
+       "configured": true,
+       "enabled": true,
+       "policy_rules": [],
+       "rules": {
+        "__managed": [
+         "Managed by administrator"
+        ]
+       },
+       "legacy_clauses": [],
+       "labels": {
+        "severity": "Severity",
+        "status": "Status",
+        "alert_name": "Alert name",
+        "alert_rule": "Alert rule",
+        "folder": "sample-161",
+        "dashboard": "Dashboard",
+        "panel": "Panel",
+        "organization": "Organization",
+        "datasource": "Data source",
+        "labels": "Labels",
+        "__managed": "Filter"
+       }
+      }
+     ],
+     "filter_ids": [
+      "sample-162"
+     ],
+     "direct": false,
+     "metrics": {
+      "received": 0,
+      "filtered": 0,
+      "delivered": 0,
+      "pending": 0,
+      "failed": 0
+     }
+    },
+    {
+     "route_id": "400be274d9051d6e37e35aae80b4cbc3",
+     "destination_id": "c41f643b49fb889a6456030455ef798a",
+     "enabled": true,
+     "fallback": false,
+     "policies": [
+      {
+       "source": "qnap",
+       "name": "Sample filter 5",
+       "restricted": true,
+       "configured": true,
+       "enabled": false,
+       "policy_rules": [],
+       "rules": {
+        "__restricted": [
+         "Filter details private"
+        ]
+       },
+       "legacy_clauses": [],
+       "labels": {
+        "severity": "Severity",
+        "nas_name": "NAS name",
+        "application": "Application",
+        "category": "Category",
+        "event_type": "Event type",
+        "title": "sample-host-163 | Sample event 163",
+        "__restricted": "Access"
+       }
+      },
+      {
+       "source": "qnap",
+       "name": "Sample filter 5",
+       "restricted": false,
+       "managed": true,
+       "configured": true,
+       "enabled": false,
+       "policy_rules": [],
+       "rules": {
+        "__managed": [
+         "Managed by administrator"
+        ]
+       },
+       "legacy_clauses": [],
+       "labels": {
+        "severity": "Severity",
+        "nas_name": "NAS name",
+        "application": "Application",
+        "category": "Category",
+        "event_type": "Event type",
+        "title": "sample-host-164 | Sample event 164",
+        "__managed": "Filter"
+       }
+      }
+     ],
+     "filter_ids": [],
+     "direct": true,
+     "metrics": {
+      "received": 0,
+      "filtered": 0,
+      "delivered": 0,
+      "pending": 0,
+      "failed": 0
+     }
+    },
+    {
+     "route_id": "8934af6c6405e6a5e1cc60324b35eba2",
+     "destination_id": "c41f643b49fb889a6456030455ef798a",
+     "enabled": true,
+     "fallback": false,
+     "policies": [
+      {
+       "source": "radarr",
+       "name": "Sample destination 155",
+       "restricted": true,
+       "configured": false,
+       "enabled": false,
+       "policy_rules": [],
+       "rules": {},
+       "legacy_clauses": [],
+       "labels": {
+        "severity": "Severity",
+        "status": "Status",
+        "event_type": "Event Type",
+        "instance": "Instance",
+        "media_title": "Media Title",
+        "download_client": "Download Client",
+        "health_type": "Health Type",
+        "message": "Message",
+        "__restricted": "Access"
+       }
+      }
+     ],
+     "filter_ids": [],
+     "direct": true,
+     "metrics": {
+      "received": 0,
+      "filtered": 0,
+      "delivered": 0,
+      "pending": 0,
+      "failed": 0
+     }
+    }
+   ],
+   "history": [
+    {
+     "id": "b6cc5ca68ef0ee7e0ec70eb8c171a35a",
+     "delivery_id": "e91e08bc6c64f05b8567de1d6783b98c",
+     "route_id": "b5db686928ef7aa60e44dd4892d57208",
+     "destination_id": "c41f643b49fb889a6456030455ef798a",
+     "source": "unifi_drive",
+     "input_type": "HTTP",
+     "title": "sample-host-165 | Sample event 165",
+     "outcome": "delivered",
+     "attempt_number": 1,
+     "created_at": 1795878414,
+     "completed_at": 1795878414
+    },
+    {
+     "id": "d89998db33fae14980eec6419809711f",
+     "delivery_id": "d7aa4857d6720f7ebae47d2113aa68cf",
+     "route_id": "00ee0f0c5614e3991324c9915c010c6a",
+     "destination_id": "c41f643b49fb889a6456030455ef798a",
+     "source": "github_actions",
+     "input_type": "HTTP",
+     "title": "sample-host-166 | Sample event 166",
+     "outcome": "delivered",
+     "attempt_number": 1,
+     "created_at": 1795878328,
+     "completed_at": 1795878328
+    },
+    {
+     "id": "2c64af35f6daa566368eddf46c31a9b5",
+     "delivery_id": "4c077a8725fa6d705b3da6e88c47aac3",
+     "route_id": "23551df44074150ac4c14eff63d25d80",
+     "destination_id": "c41f643b49fb889a6456030455ef798a",
+     "source": "unifi_network",
+     "input_type": "HTTP",
+     "title": "sample-host-167 | Sample event 167",
+     "outcome": "delivered",
+     "attempt_number": 1,
+     "created_at": 1795878326,
+     "completed_at": 1795878326
+    },
+    {
+     "id": "7c8bddf87e5c13706ba7c56ec2b0f61c",
+     "delivery_id": "22f8b20bd7d2164e8ab06b5a05891029",
+     "route_id": "00ee0f0c5614e3991324c9915c010c6a",
+     "destination_id": "c41f643b49fb889a6456030455ef798a",
+     "source": "github_actions",
+     "input_type": "HTTP",
+     "title": "sample-host-168 | Sample event 168",
+     "outcome": "delivered",
+     "attempt_number": 1,
+     "created_at": 1795878322,
+     "completed_at": 1795878322
+    },
+    {
+     "id": "f6903d8157a2c02dd4a07b75bb8452ae",
+     "delivery_id": "5c0aba40db63e4fbc5a6158c18a09655",
+     "route_id": "b5db686928ef7aa60e44dd4892d57208",
+     "destination_id": "c41f643b49fb889a6456030455ef798a",
+     "source": "unifi_drive",
+     "input_type": "HTTP",
+     "title": "sample-host-169 | Sample event 169",
+     "outcome": "delivered",
+     "attempt_number": 1,
+     "created_at": 1795878319,
+     "completed_at": 1795878319
+    },
+    {
+     "id": "c313d73a2ec806bcddf9e00d24a212f4",
+     "delivery_id": "fe850739df4dab440aecc36ec95378b2",
+     "route_id": "8cee69c1ace03b8993ef30d919174291",
+     "destination_id": "c41f643b49fb889a6456030455ef798a",
+     "source": "checkmk",
+     "input_type": "HTTP",
+     "title": "sample-host-170 | Sample event 170",
+     "outcome": "delivered",
+     "attempt_number": 1,
+     "created_at": 1795459916,
+     "completed_at": 1795459916
+    }
+   ],
+   "errors": []
+  }
+ },
+ "/api/v2/email-rules": {
+  "status": 200,
+  "body": {
+   "rules": [
+    {
+     "id": "4f8cb94d940172adfed61c3b7cc924a4",
+     "owner_user_id": "0d16bed75221c5fbe25c8b6ccec2f2b7",
+     "group_id": "fc1b7a5824db4dda3076959f0b277b86",
+     "name": "Delete",
+     "classification": "urgent",
+     "match_mode": "all",
+     "conditions": [
+      {
+       "field": "subject",
+       "operator": "starts_with",
+       "value": "sample-171"
+      }
+     ],
+     "priority": 10,
+     "enabled": true,
+     "created_at": 1792088997,
+     "updated_at": 1792088997
+    },
+    {
+     "id": "2b295ca959e4a02f8af0a3fd7f82c04d",
+     "owner_user_id": "198583f82d5d8fd9afb1fa7b8a3f2f3a",
+     "group_id": "e7c26c84f82d5a516d732fe20b44ddd7",
+     "name": "Sample rule 161",
+     "classification": "urgent",
+     "match_mode": "all",
+     "conditions": [
+      {
+       "field": "sender",
+       "operator": "equals",
+       "value": "sample-172"
+      },
+      {
+       "field": "subject",
+       "operator": "contains",
+       "value": "sample-173"
+      }
+     ],
+     "priority": 10,
+     "enabled": true,
+     "created_at": 1792066396,
+     "updated_at": 1792066396
+    },
+    {
+     "id": "85afae566188e81fae1f879e33a7e154",
+     "owner_user_id": "198583f82d5d8fd9afb1fa7b8a3f2f3a",
+     "group_id": "262186fd3e47e63238aa1ad99bc6fe2c",
+     "name": "Sample rule 162",
+     "classification": "information",
+     "match_mode": "all",
+     "conditions": [
+      {
+       "field": "sender",
+       "operator": "equals",
+       "value": "sample-174"
+      },
+      {
+       "field": "subject",
+       "operator": "contains",
+       "value": "sample-175"
+      },
+      {
+       "field": "body",
+       "operator": "contains",
+       "value": "sample-176"
+      }
+     ],
+     "priority": 10,
+     "enabled": true,
+     "created_at": 1792066396,
+     "updated_at": 1792066396
+    },
+    {
+     "id": "1bbd5ea252f142110bcd0475701f18d2",
+     "owner_user_id": "0d16bed75221c5fbe25c8b6ccec2f2b7",
+     "group_id": "fc1b7a5824db4dda3076959f0b277b86",
+     "name": "Sample rule 163",
+     "classification": "warning",
+     "match_mode": "all",
+     "conditions": [
+      {
+       "field": "subject",
+       "operator": "starts_with",
+       "value": "sample-177"
+      }
+     ],
+     "priority": 20,
+     "enabled": true,
+     "created_at": 1792088997,
+     "updated_at": 1792088997
+    },
+    {
+     "id": "bd52d3202b7e98f87f5313ba32122d3a",
+     "owner_user_id": "198583f82d5d8fd9afb1fa7b8a3f2f3a",
+     "group_id": "e7c26c84f82d5a516d732fe20b44ddd7",
+     "name": "Sample rule 164",
+     "classification": "warning",
+     "match_mode": "all",
+     "conditions": [
+      {
+       "field": "sender",
+       "operator": "equals",
+       "value": "sample-178"
+      },
+      {
+       "field": "subject",
+       "operator": "contains",
+       "value": "sample-179"
+      }
+     ],
+     "priority": 20,
+     "enabled": true,
+     "created_at": 1792066396,
+     "updated_at": 1792066396
+    },
+    {
+     "id": "68724a27edb20826004ff3cebba267b9",
+     "owner_user_id": "198583f82d5d8fd9afb1fa7b8a3f2f3a",
+     "group_id": "262186fd3e47e63238aa1ad99bc6fe2c",
+     "name": "Sample rule 165",
+     "classification": "urgent",
+     "match_mode": "all",
+     "conditions": [
+      {
+       "field": "sender",
+       "operator": "equals",
+       "value": "sample-180"
+      },
+      {
+       "field": "subject",
+       "operator": "contains",
+       "value": "sample-181"
+      },
+      {
+       "field": "body",
+       "operator": "contains",
+       "value": "sample-182"
+      }
+     ],
+     "priority": 20,
+     "enabled": true,
+     "created_at": 1792066396,
+     "updated_at": 1792066396
+    }
+   ]
+  }
+ },
+ "/api/v2/email-groups": {
+  "status": 200,
+  "body": {
+   "groups": [
+    {
+     "id": "fc1b7a5824db4dda3076959f0b277b86",
+     "owner_user_id": "0d16bed75221c5fbe25c8b6ccec2f2b7",
+     "name": "Settings",
+     "description": "Sample event description 183.",
+     "enabled": true,
+     "quiet_window_seconds": 0,
+     "created_at": 1792088997,
+     "updated_at": 1792098594
+    },
+    {
+     "id": "e7c26c84f82d5a516d732fe20b44ddd7",
+     "owner_user_id": "198583f82d5d8fd9afb1fa7b8a3f2f3a",
+     "name": "Sample group 173",
+     "description": "Sample event description 184.",
+     "enabled": true,
+     "quiet_window_seconds": 0,
+     "created_at": 1792066396,
+     "updated_at": 1792066396
+    },
+    {
+     "id": "262186fd3e47e63238aa1ad99bc6fe2c",
+     "owner_user_id": "198583f82d5d8fd9afb1fa7b8a3f2f3a",
+     "name": "Sample group 174",
+     "description": "Sample event description 185.",
+     "enabled": true,
+     "quiet_window_seconds": 0,
+     "created_at": 1792066396,
+     "updated_at": 1792066396
+    },
+    {
+     "id": "5897558be32cb7f0b441a5ec2de706a6",
+     "owner_user_id": "0d16bed75221c5fbe25c8b6ccec2f2b7",
+     "name": "Sample group 175",
+     "description": "",
+     "enabled": true,
+     "quiet_window_seconds": 0,
+     "created_at": 1790206688,
+     "updated_at": 1790206688
+    }
+   ]
+  }
+ },
+ "/api/v2/email-overview": {
+  "status": 200,
+  "body": {
+   "overview": {
+    "mailboxes": 4,
+    "healthy_mailboxes": 2,
+    "groups": 4,
+    "enabled_groups": 4,
+    "rules": 12,
+    "enabled_rules": 12,
+    "recent_messages": 25,
+    "classifications": {
+     "urgent": 2,
+     "warning": 2,
+     "information": 2,
+     "ignore": 3
+    }
+   }
+  }
+ },
+ "/api/v2/email-mailbox-providers": {
+  "status": 200,
+  "body": {
+   "providers": {
+    "imap": {
+     "label": "IMAP / IMAPS",
+     "configured": true,
+     "authentication": "credentials"
+    },
+    "gmail": {
+     "label": "Gmail",
+     "configured": true,
+     "authentication": "oauth"
+    },
+    "microsoft_365": {
+     "label": "Microsoft 365",
+     "configured": true,
+     "authentication": "oauth"
+    }
+   }
+  }
+ },
+ "/api/v2/email-mailboxes": {
+  "status": 200,
+  "body": {
+   "mailboxes": [
+    {
+     "id": "4311c95a0aefc371fa5561e903771360",
+     "owner_user_id": "198583f82d5d8fd9afb1fa7b8a3f2f3a",
+     "provider": "imap",
+     "name": "Audit log",
+     "address": "person186@example.test",
+     "settings": {
+      "folder": "sample-187",
+      "host": "192.0.2.10",
+      "port": 19993,
+      "security": "ssl"
+     },
+     "enabled": false,
+     "shared": false,
+     "secret_configured": false,
+     "connection_state": "degraded",
+     "last_sync_at": null,
+     "last_error_code": "credentials_missing",
+     "last_error_safe": "mailbox credentials are not configured",
+     "created_at": 1792066396,
+     "updated_at": 1792068302
+    },
+    {
+     "id": "2d491c4ee05ebed16078bfca24155e87",
+     "owner_user_id": "0d16bed75221c5fbe25c8b6ccec2f2b7",
+     "provider": "gmail",
+     "name": "Sample mailbox 177",
+     "address": "person189@example.test",
+     "settings": {
+      "label": "Sample mailbox 178",
+      "max_messages_per_sync": 100
+     },
+     "enabled": true,
+     "shared": false,
+     "secret_configured": true,
+     "connection_state": "error",
+     "last_sync_at": 1791224760,
+     "last_error_code": "authentication_required",
+     "last_error_safe": "mailbox authorization expired; reconnect the mailbox",
+     "created_at": 1790206615,
+     "updated_at": 1794411859
+    },
+    {
+     "id": "7c28f887cecd023d220ec9528aae3162",
+     "owner_user_id": "0d16bed75221c5fbe25c8b6ccec2f2b7",
+     "provider": "imap",
+     "name": "Sample mailbox 179",
+     "address": "person190@example.test",
+     "settings": {
+      "folder": "sample-191",
+      "host": "192.0.2.10",
+      "max_messages_per_sync": 100,
+      "port": 993,
+      "security": "ssl"
+     },
+     "enabled": true,
+     "shared": false,
+     "secret_configured": true,
+     "connection_state": "healthy",
+     "last_sync_at": 1795901582,
+     "last_error_code": "",
+     "last_error_safe": "",
+     "created_at": 1790208633,
+     "updated_at": 1795901582
+    },
+    {
+     "id": "43c8c3c8e47a2e32a6b42b166593084a",
+     "owner_user_id": "0d16bed75221c5fbe25c8b6ccec2f2b7",
+     "provider": "microsoft_365",
+     "name": "Sample mailbox 180",
+     "address": "person193@example.test",
+     "settings": {
+      "folder": "sample-194",
+      "max_messages_per_sync": 100,
+      "tenant": "c92abc65733a2bc8ffec60471f768c5c0996"
+     },
+     "enabled": true,
+     "shared": false,
+     "secret_configured": true,
+     "connection_state": "healthy",
+     "last_sync_at": 1795901582,
+     "last_error_code": "",
+     "last_error_safe": "",
+     "created_at": 1790209801,
+     "updated_at": 1795901582
+    }
+   ]
+  }
+ },
+ "/api/v2/email-activity": {
+  "status": 200,
+  "body": {
+   "messages": [
+    {
+     "id": "a35b52aeea1fe42e4b9c65855fe96cd5",
+     "owner_user_id": "0d16bed75221c5fbe25c8b6ccec2f2b7",
+     "mailbox_id": "43c8c3c8e47a2e32a6b42b166593084a",
+     "sender": "person195@example.test",
+     "sender_domain": "example.test",
+     "recipients": [
+      "person197@example.test"
+     ],
+     "subject": "",
+     "folder": "sample-199",
+     "labels": [],
+     "provider_deep_link": "sample-200",
+     "received_at": 1795859006,
+     "processing": {
+      "id": "6b44317dd99c9a7b147213e2f71cd834",
+      "message_id": "a35b52aeea1fe42e4b9c65855fe96cd5",
+      "group_id": null,
+      "rule_id": null,
+      "action": "ignored",
+      "classification": "",
+      "details": {
+       "reason": "no_matching_rule",
+       "replay": false
+      },
+      "event_id": "",
+      "created_at": 1795859012
+     }
+    },
+    {
+     "id": "c451679ba331d452363aec9b288f8b27",
+     "owner_user_id": "0d16bed75221c5fbe25c8b6ccec2f2b7",
+     "mailbox_id": "43c8c3c8e47a2e32a6b42b166593084a",
+     "sender": "person201@example.test",
+     "sender_domain": "example.test",
+     "recipients": [
+      "person203@example.test"
+     ],
+     "subject": "Sample message 204",
+     "folder": "sample-205",
+     "labels": [],
+     "provider_deep_link": "sample-206",
+     "received_at": 1795825003,
+     "processing": {
+      "id": "3329532eefd19a6f41e8c2ddc89992aa",
+      "message_id": "c451679ba331d452363aec9b288f8b27",
+      "group_id": null,
+      "rule_id": null,
+      "action": "ignored",
+      "classification": "",
+      "details": {
+       "reason": "no_matching_rule",
+       "replay": false
+      },
+      "event_id": "",
+      "created_at": 1795825005
+     }
+    },
+    {
+     "id": "42d37f3567ce926213038d7e1510b125",
+     "owner_user_id": "0d16bed75221c5fbe25c8b6ccec2f2b7",
+     "mailbox_id": "43c8c3c8e47a2e32a6b42b166593084a",
+     "sender": "person207@example.test",
+     "sender_domain": "example.test",
+     "recipients": [
+      "person209@example.test"
+     ],
+     "subject": "Sample message 210",
+     "folder": "sample-211",
+     "labels": [],
+     "provider_deep_link": "sample-212",
+     "received_at": 1795810512,
+     "processing": {
+      "id": "0f15096a5fb7bd94bfca3b0222acde63",
+      "message_id": "42d37f3567ce926213038d7e1510b125",
+      "group_id": null,
+      "rule_id": null,
+      "action": "ignored",
+      "classification": "",
+      "details": {
+       "reason": "no_matching_rule",
+       "replay": false
+      },
+      "event_id": "",
+      "created_at": 1795810513
+     }
+    },
+    {
+     "id": "648eb62d3a8a5b7389e48cfe59dc4f8b",
+     "owner_user_id": "0d16bed75221c5fbe25c8b6ccec2f2b7",
+     "mailbox_id": "43c8c3c8e47a2e32a6b42b166593084a",
+     "sender": "person213@example.test",
+     "sender_domain": "example.test",
+     "recipients": [
+      "person215@example.test"
+     ],
+     "subject": "Sample message 216",
+     "folder": "sample-217",
+     "labels": [],
+     "provider_deep_link": "sample-218",
+     "received_at": 1795776210,
+     "processing": {
+      "id": "cabf6f1c6146b5943416d9465a1d0d63",
+      "message_id": "648eb62d3a8a5b7389e48cfe59dc4f8b",
+      "group_id": null,
+      "rule_id": null,
+      "action": "ignored",
+      "classification": "",
+      "details": {
+       "reason": "no_matching_rule",
+       "replay": false
+      },
+      "event_id": "",
+      "created_at": 1795783919
+     }
+    },
+    {
+     "id": "5f6148aaaeeec8d91275a8d4bed7670a",
+     "owner_user_id": "0d16bed75221c5fbe25c8b6ccec2f2b7",
+     "mailbox_id": "43c8c3c8e47a2e32a6b42b166593084a",
+     "sender": "person219@example.test",
+     "sender_domain": "example.test",
+     "recipients": [
+      "person221@example.test"
+     ],
+     "subject": "Sample message 222",
+     "folder": "sample-223",
+     "labels": [],
+     "provider_deep_link": "sample-224",
+     "received_at": 1795724509,
+     "processing": {
+      "id": "7a0aeb7b6dbd8020295c1102461865f3",
+      "message_id": "5f6148aaaeeec8d91275a8d4bed7670a",
+      "group_id": null,
+      "rule_id": null,
+      "action": "ignored",
+      "classification": "",
+      "details": {
+       "reason": "no_matching_rule",
+       "replay": false
+      },
+      "event_id": "",
+      "created_at": 1795783919
+     }
+    },
+    {
+     "id": "913fcbd4b67b7adef655bfc7598ea876",
+     "owner_user_id": "0d16bed75221c5fbe25c8b6ccec2f2b7",
+     "mailbox_id": "43c8c3c8e47a2e32a6b42b166593084a",
+     "sender": "person225@example.test",
+     "sender_domain": "example.test",
+     "recipients": [
+      "person227@example.test"
+     ],
+     "subject": "Sample message 228",
+     "folder": "sample-229",
+     "labels": [],
+     "provider_deep_link": "sample-230",
+     "received_at": 1795724441,
+     "processing": {
+      "id": "7dcff772e9300a7b5ac6af08a1657138",
+      "message_id": "913fcbd4b67b7adef655bfc7598ea876",
+      "group_id": null,
+      "rule_id": null,
+      "action": "ignored",
+      "classification": "",
+      "details": {
+       "reason": "no_matching_rule",
+       "replay": false
+      },
+      "event_id": "",
+      "created_at": 1795783919
+     }
+    }
+   ],
+   "processing": [
+    {
+     "id": "6b44317dd99c9a7b147213e2f71cd834",
+     "message_id": "a35b52aeea1fe42e4b9c65855fe96cd5",
+     "group_id": null,
+     "rule_id": null,
+     "action": "ignored",
+     "classification": "",
+     "details": {
+      "reason": "no_matching_rule",
+      "replay": false
+     },
+     "event_id": "",
+     "created_at": 1795859012
+    },
+    {
+     "id": "3329532eefd19a6f41e8c2ddc89992aa",
+     "message_id": "c451679ba331d452363aec9b288f8b27",
+     "group_id": null,
+     "rule_id": null,
+     "action": "ignored",
+     "classification": "",
+     "details": {
+      "reason": "no_matching_rule",
+      "replay": false
+     },
+     "event_id": "",
+     "created_at": 1795825005
+    },
+    {
+     "id": "0f15096a5fb7bd94bfca3b0222acde63",
+     "message_id": "42d37f3567ce926213038d7e1510b125",
+     "group_id": null,
+     "rule_id": null,
+     "action": "ignored",
+     "classification": "",
+     "details": {
+      "reason": "no_matching_rule",
+      "replay": false
+     },
+     "event_id": "",
+     "created_at": 1795810513
+    },
+    {
+     "id": "c9b6d5f3a6857c74abb396c3f6853a78",
+     "message_id": "d0c4dd32dc64e7c88e1f9265d0fdc5eb",
+     "group_id": null,
+     "rule_id": null,
+     "action": "ignored",
+     "classification": "",
+     "details": {
+      "reason": "no_matching_rule",
+      "replay": false
+     },
+     "event_id": "",
+     "created_at": 1795783919
+    },
+    {
+     "id": "cabf6f1c6146b5943416d9465a1d0d63",
+     "message_id": "648eb62d3a8a5b7389e48cfe59dc4f8b",
+     "group_id": null,
+     "rule_id": null,
+     "action": "ignored",
+     "classification": "",
+     "details": {
+      "reason": "no_matching_rule",
+      "replay": false
+     },
+     "event_id": "",
+     "created_at": 1795783919
+    },
+    {
+     "id": "7a0aeb7b6dbd8020295c1102461865f3",
+     "message_id": "5f6148aaaeeec8d91275a8d4bed7670a",
+     "group_id": null,
+     "rule_id": null,
+     "action": "ignored",
+     "classification": "",
+     "details": {
+      "reason": "no_matching_rule",
+      "replay": false
+     },
+     "event_id": "",
+     "created_at": 1795783919
+    }
+   ]
+  }
+ },
+ "/api/v2/backup-targets/40613c72107d9d6d33c1a8c806c25021/backups": {
+  "status": 200,
+  "body": {
+   "target": {
+    "id": "40613c72107d9d6d33c1a8c806c25021",
+    "name": "Housekeeping",
+    "type": "local",
+    "host": "",
+    "remote_path": "",
+    "share_name": "",
+    "local_path": "/data/sample-231",
+    "username": "",
+    "domain": "",
+    "credentials_configured": false,
+    "mount_options": "",
+    "enabled": true,
+    "mounted": true,
+    "mounted_at": null,
+    "last_test_at": 1795899834,
+    "last_test_outcome": "success",
+    "last_error": null,
+    "created_at": 1789697210,
+    "updated_at": 1795899834
+   },
+   "backups": []
+  }
+ },
+ "/api/v2/backup-targets/015c16584087b84a17f769ee991ca92f/backups": {
+  "status": 200,
+  "body": {
+   "target": {
+    "id": "015c16584087b84a17f769ee991ca92f",
+    "name": "Sample backup destination 33",
+    "type": "nfs",
+    "host": "192.0.2.10",
+    "remote_path": "/data/sample-233",
+    "share_name": "",
+    "local_path": "/data/sample-234",
+    "username": "",
+    "domain": "",
+    "credentials_configured": false,
+    "mount_options": "sample-235",
+    "enabled": true,
+    "mounted": true,
+    "mounted_at": 1792093304,
+    "last_test_at": 1792093304,
+    "last_test_outcome": "success",
+    "last_error": null,
+    "created_at": 1789697100,
+    "updated_at": 1792093304
+   },
+   "backups": [
+    {
+     "id": "state-20261123T070033Z-df4d62a8",
+     "created_at": 1795417248,
+     "schema_version": 18,
+     "secret_files": 32,
+     "size_bytes": 8323057,
+     "config_included": true,
+     "application_version": "3.1.6",
+     "backup_type": "scheduled"
+    },
+    {
+     "id": "state-20261116T070024Z-304b0fac",
+     "created_at": 1794812424,
+     "schema_version": 18,
+     "secret_files": 32,
+     "size_bytes": 8224754,
+     "config_included": true,
+     "application_version": "3.1.6",
+     "backup_type": "scheduled"
+    },
+    {
+     "id": "state-20261109T070029Z-cd2fb3e9",
+     "created_at": 1794207633,
+     "schema_version": 18,
+     "secret_files": 32,
+     "size_bytes": 434245591,
+     "config_included": true,
+     "application_version": "3.1.6",
+     "backup_type": "scheduled"
+    },
+    {
+     "id": "state-20261102T070006Z-8c457416",
+     "created_at": 1793602814,
+     "schema_version": 18,
+     "secret_files": 32,
+     "size_bytes": 368512989,
+     "config_included": true,
+     "application_version": "3.1.6",
+     "backup_type": "scheduled"
+    },
+    {
+     "id": "state-20261026T070011Z-4bc0eec8",
+     "created_at": 1792998039,
+     "schema_version": 18,
+     "secret_files": 31,
+     "size_bytes": 306732880,
+     "config_included": true,
+     "application_version": "3.1.6",
+     "backup_type": "scheduled"
+    },
+    {
+     "id": "state-20261019T060020Z-bc9ad303",
+     "created_at": 1792389622,
+     "schema_version": 18,
+     "secret_files": 24,
+     "size_bytes": 251727231,
+     "config_included": true,
+     "application_version": "3.1.6",
+     "backup_type": "scheduled"
+    }
+   ]
+  }
+ },
+ "/api/v2/backup-targets/422e0733c7316d542ae1130e9f78977b/backups": {
+  "status": 200,
+  "body": {
+   "target": {
+    "id": "422e0733c7316d542ae1130e9f78977b",
+    "name": "Sample backup destination 34",
+    "type": "smb",
+    "host": "192.0.2.10",
+    "remote_path": "sample-237",
+    "share_name": "sample-238",
+    "local_path": "/data/sample-239",
+    "username": "user-35",
+    "domain": "",
+    "credentials_configured": true,
+    "mount_options": "",
+    "enabled": true,
+    "mounted": true,
+    "mounted_at": 1792093310,
+    "last_test_at": 1792093310,
+    "last_test_outcome": "success",
+    "last_error": null,
+    "created_at": 1789697156,
+    "updated_at": 1792093310
+   },
+   "backups": [
+    {
+     "id": "state-20261123T070033Z-df4d62a8",
+     "created_at": 1795417248,
+     "schema_version": 18,
+     "secret_files": 32,
+     "size_bytes": 8323057,
+     "config_included": true,
+     "application_version": "3.1.6",
+     "backup_type": "scheduled"
+    },
+    {
+     "id": "state-20261116T070024Z-304b0fac",
+     "created_at": 1794812424,
+     "schema_version": 18,
+     "secret_files": 32,
+     "size_bytes": 8224754,
+     "config_included": true,
+     "application_version": "3.1.6",
+     "backup_type": "scheduled"
+    },
+    {
+     "id": "state-20261109T070029Z-cd2fb3e9",
+     "created_at": 1794207633,
+     "schema_version": 18,
+     "secret_files": 32,
+     "size_bytes": 434245591,
+     "config_included": true,
+     "application_version": "3.1.6",
+     "backup_type": "scheduled"
+    },
+    {
+     "id": "state-20261102T070006Z-8c457416",
+     "created_at": 1793602814,
+     "schema_version": 18,
+     "secret_files": 32,
+     "size_bytes": 368512989,
+     "config_included": true,
+     "application_version": "3.1.6",
+     "backup_type": "scheduled"
+    },
+    {
+     "id": "state-20261026T070011Z-4bc0eec8",
+     "created_at": 1792998039,
+     "schema_version": 18,
+     "secret_files": 31,
+     "size_bytes": 306732880,
+     "config_included": true,
+     "application_version": "3.1.6",
+     "backup_type": "scheduled"
+    },
+    {
+     "id": "state-20261019T060020Z-bc9ad303",
+     "created_at": 1792389622,
+     "schema_version": 18,
+     "secret_files": 24,
+     "size_bytes": 251727231,
+     "config_included": true,
+     "application_version": "3.1.6",
+     "backup_type": "scheduled"
+    }
+   ]
+  }
+ }
+}

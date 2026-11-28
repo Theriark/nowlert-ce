@@ -49,6 +49,7 @@ test('filter validation errors are placed in the modal top layer', () => {
     byId: () => ({append: item => outside.push(item)}),
     document: {querySelector: () => ({append: item => inside.push(item)})},
     window: {setTimeout() {}},
+    untranslatedErrorDetail: '',
   };
   vm.runInNewContext(`${functionSource('app.js', 'toast')}\ntoast('Invalid field', 'error');`, context);
   assert.equal(inside.length, 1);

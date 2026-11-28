@@ -262,7 +262,7 @@
       detailRow("User", actorLabel(item), {
         secondary: item.actor_user_id ? `ID: ${item.actor_user_id}` : "",
       }),
-      detailRow("Resource type", friendlyName(item.resource_type || "Platform")),
+      detailRow("Resource type", auditResourceLabel(item.resource_type)),
       detailRow("Resource ID", item.resource_id || "Platform-level action", {
         copyValue: item.resource_id || "",
       }),

@@ -1089,7 +1089,7 @@ function qaAddCounter(inputId, maximum) {
   const update = () => {
     const length = input.value.length;
     counter.textContent = `${length}/${maximum}`;
-    input.setCustomValidity(length > maximum ? `Maximum ${maximum} characters.` : "");
+    input.setCustomValidity(length > maximum ? uiText(`Maximum ${maximum} characters.`) : "");
   };
   input.addEventListener("input", update);
   input.parentElement.append(counter);

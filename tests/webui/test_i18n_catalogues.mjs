@@ -80,7 +80,13 @@ test("sentences that used to carry an English fragment are translated whole", ()
   for (const code of offeredCatalogues()) {
     const compiled = compile(catalogue(code));
     // The chart's screen-reader label: the time unit is part of a translated title.
-    const chart = translateText("Deliveries per 5 minutes. Selected window: Last 1 hour. Delivered: 3, failed: 0, retry: 1. Busiest slot: 2.", compiled);
+    // The page inserts the translated title and range (uiText); inserted values
+    // are never translated by the pattern itself.
+    const title = translateText("Deliveries per 5 minutes", compiled);
+    const range = translateText("Last 1 hour", compiled);
+    assert.ok(title && range, code);
+    const chart = translateText(`${title}. Selected window: ${range}. Delivered: 3, failed: 0, retry: 1. Busiest slot: 2.`, compiled);
+    assert.equal(translateText("Backups. View destination details", compiled)?.includes("Backups"), true, `${code}: an inserted name stays as it is`);
     assert.ok(chart && !/Deliveries per|Selected window|Last 1 hour/.test(chart), `${code}: ${chart}`);
     // The backup schedule is part of the server's sentence, not an inserted word.
     for (const schedule of ["daily", "weekly", "monthly"]) {

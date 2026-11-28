@@ -8,7 +8,9 @@
  * src/webui/i18n/<code>.json, served at /ui/i18n/<code>.json, that translates
  * every one of them; tools/i18n_check.mjs and the WebUI tests keep them
  * complete. Strings with {0}, {1}, ... are patterns: "User {0} created."
- * matches "User alice created." and keeps "alice".
+ * matches "User alice created." and keeps "alice". The values are never
+ * translated themselves: they are names and other data of the user, and the
+ * code translates an interface string it inserts (uiText in app.js).
  *
  * The page is translated in place: every text node and the placeholder,
  * title, aria-label and alt attributes whose text is a known interface
@@ -78,17 +80,16 @@
     return { exact, patterns };
   }
 
-  function translateText(text, catalogue, depth = 0) {
+  function translateText(text, catalogue) {
     const exact = catalogue.exact.get(text);
     if (exact !== undefined) return exact;
-    if (depth > 2 || text.length > 600) return null;
+    if (text.length > 600) return null;
     for (const pattern of catalogue.patterns) {
       const match = text.match(pattern.regex);
       if (!match) continue;
       const values = {};
       pattern.slots.forEach((slot, index) => {
-        const value = match[index + 1];
-        values[slot] = translateText(value, catalogue, depth + 1) ?? value;
+        values[slot] = match[index + 1];
       });
       return pattern.target.replace(/\{(\d+)\}/g, (_whole, slot) => values[slot] ?? "");
     }
@@ -334,6 +335,10 @@
 
   // The catalogue matcher, for the WebUI tests.
   window.nowlertI18n = { compile, translateText };
+
+  // Whether the chosen language has a translation for this text (always true
+  // in English).
+  window.nowlertTranslatable = (text) => !active || translateText(normalized(String(text ?? "")), active) !== null;
 
   window.nowlertTranslate = (text) => {
     if (!active) return text;

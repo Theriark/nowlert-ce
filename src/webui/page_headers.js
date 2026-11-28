@@ -679,8 +679,8 @@
           item.actor_user_id ? element("small", { text: `ID ${shortAuditId(item.actor_user_id, 10)}` }) : null,
         ]),
         element("span", { className: "audit-log-resource-cell" }, [
-          element("strong", { text: friendlyName(item.resource_type || "Platform") }),
-          element("small", { text: shortAuditId(item.resource_id || "Platform-level action") }),
+          element("strong", { text: auditResourceLabel(item.resource_type) }),
+          element("small", { text: item.resource_id ? shortAuditId(item.resource_id) : "Platform-level action" }),
         ]),
         badge(capitalize(item.outcome || "unknown"), auditTone(item.outcome)),
       );
@@ -688,7 +688,7 @@
         className: "audit-log-row-more",
         text: "⋮",
         type: "button",
-        attributes: { "aria-label": `Inspect ${auditActionLabel(item.action)} audit event` },
+        attributes: { "aria-label": `Inspect ${uiText(auditActionLabel(item.action))} audit event` },
       });
       more.addEventListener("click", (event) => {
         event.stopPropagation();
@@ -773,7 +773,7 @@
         detailRow("Timestamp", formatTime(item.created_at)),
         detailRow("Action", auditActionLabel(item.action)),
         detailRow("User", auditActor(item)),
-        detailRow("Resource type", friendlyName(item.resource_type || "Platform")),
+        detailRow("Resource type", auditResourceLabel(item.resource_type)),
         detailRow("Resource ID", item.resource_id || "Platform-level action", resourceCopy),
         detailRow("Outcome", capitalize(item.outcome || "unknown")),
         duration !== "" ? detailRow("Duration", `${detailValue(duration)}${String(duration).match(/^\d+(\.\d+)?$/) ? " ms" : ""}`) : null,
