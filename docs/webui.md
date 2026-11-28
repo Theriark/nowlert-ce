@@ -443,7 +443,7 @@ The table's **Role** column reads **Administrator** or **User**. The sidebar pro
 control, so administrator accounts display **Admin** and regular accounts
 display **User**.
 
-![Users filtered by search to the two crew test accounts (development, administrator, 1440 px)](images/v27.0.0-rc.1/users-search-admin-1440.png)
+![Users filtered by search to the two neutral test accounts (development, administrator, 1440 px); record identifier masked](images/v27.0.0-rc.1/users-search-admin-1440.png)
 
 ### Settings
 

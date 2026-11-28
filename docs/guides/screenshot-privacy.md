@@ -554,7 +554,7 @@ raster under `docs/images/` needs a row.
 | `images/v27.0.0-rc.1/sign-in-empty-signed-out-1440.png` | retained | Development capture, 21 Oct 2026; opened at full size 25 Oct 2026; README and Docker Hub Preview |
 | `images/v27.0.0-rc.1/sign-in-empty-signed-out-390.png` | retained | Development capture, 21 Oct 2026; opened 24 Oct 2026, no account, owner, destination or channel name; not embedded since 25 Oct 2026 |
 | `images/v27.0.0-rc.1/sign-in-empty-signed-out-768.png` | retained | Development capture, 21 Oct 2026 |
-| `images/v27.0.0-rc.1/users-search-admin-1440.png` | retained | Development capture, 12 Nov 2026 (replaces the capture of 21 Oct 2026); opened at full size 12 Nov 2026; crew accounts only; two black boxes hide the Development administrator's account name in Recent activity |
+| `images/v27.0.0-rc.1/users-search-admin-1440.png` | retained | Development capture, 28 Nov 2026 (replaces the capture of 12 Nov 2026, which showed the crew's test accounts and the old `admin`/`user` role text); opened at full size 28 Nov 2026; neutral accounts `nowlert-admin` and the temporary `nowlert-user` only; one black box hides the record identifier under `nowlert-user` |
 | `images/zabbix-setup/action-operations.png` | retained | reviewed 15 Oct 2026; blurred account name, action name and users field covered by black boxes 27 Nov 2026 |
 | `images/zabbix-setup/media-enabled.png` | retained | reviewed 15 Oct 2026; blurred account name and action list covered by black boxes 27 Nov 2026 |
 | `images/zabbix-setup/native-recovery-accepted.png` | retained | reviewed 15 Oct 2026 |
