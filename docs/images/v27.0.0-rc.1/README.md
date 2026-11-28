@@ -14,7 +14,9 @@ and Routing Flow captures were replaced on 27 November 2026; see "Replaced on
 The Settings and Audit log captures were replaced on 28 November 2026 from the
 Development build `ea51fc67`; see "Replaced on 28 November 2026" below. Nine
 more were replaced later that day from the Development build `fd6bd11f`; see
-"Replaced again on 28 November 2026" below.
+"Replaced again on 28 November 2026" below. The Users capture was replaced
+that evening from the Development build `1dd32db2`; see "Users capture
+replaced on 28 November 2026" below.
 Nowlert CE is a desktop web
 application: since 25 October 2026 the Preview of the repository README and
 the Docker Hub README shows four of its desktop captures at full width,
@@ -64,7 +66,7 @@ pixels at scale 1: 1440×900 (desktop), 768×1024 (tablet) and 390×844 (phone).
 | `audit-log-overview-admin-1440.png` | Audit log (record identifiers masked) | administrator | 1440 | replaced 28 Nov 2026, 08:17 |
 | `settings-regional-admin-1440.png` | Settings (Regional, Updates, Housekeeping) | administrator | 1440 | replaced 28 Nov 2026, 08:13 |
 | `security-profile-admin-1440.png` | Security (Profile, MFA, password, Event API tokens) | administrator | 1440 | replaced 28 Nov 2026, 10:06 |
-| `users-search-admin-1440.png` | Users, filtered to the crew accounts (Recent activity account names masked) | administrator | 1440 | replaced 12 Nov 2026, 19:00 |
+| `users-search-admin-1440.png` | Users, filtered to the neutral test accounts (record identifier masked) | administrator | 1440 | replaced 28 Nov 2026, 20:11 |
 | `delivery-history-zabbix-admin-1440.png` | Delivery history, Zabbix source filter, All dates (row titles, detail header and message body masked; not embedded) | administrator | 1440 | replaced 28 Nov 2026, 10:06 |
 | `email-alerts-groups-admin-1440.png` | Email Alerts, Groups tab | administrator | 1440 | 15:53 |
 | `destination-editor-teams-admin-1440.png` | Add destination, Microsoft Teams, Message style | administrator | 1440 | 15:54 |
@@ -318,7 +320,7 @@ had no deliveries on Development and would show only the empty-period note.
 | `dashboard-live-admin-768.png` | Dashboard, **Last 1 month**, two-column metric cards above the chart | administrator | 768 |
 | `dashboard-live-admin-390.png` | Dashboard, **Last 1 month**, top of the page (metric cards) | administrator | 390 |
 | `dashboard-live-user-1440.png` | Dashboard, **Last 1 month**, shorter sidebar and **User** chip | regular user | 1440 |
-| `users-search-admin-1440.png` | Users filtered to `ai-crew`; **Recent activity** shows two `session · login` events whose account name is hidden by solid black boxes | administrator | 1440 |
+| `users-search-admin-1440.png` | Users filtered to `ai-crew`; **Recent activity** shows two `session · login` events whose account name is hidden by solid black boxes (replaced again on 28 November 2026; see below) | administrator | 1440 |
 | `security-profile-admin-1440.png` | Security: no header button, **Event API tokens** heading, **+ New token** | administrator | 1440 |
 | `security-profile-user-1440.png` | Security for the regular user, **Event API tokens** heading | regular user | 1440 |
 | `filtering-list-admin-1440.png` | Filtering: four shared crew test destinations, one table row each (each destination name wraps onto two lines), pinned **Actions** column, Integration behavior cards | administrator | 1440 |
@@ -413,6 +415,28 @@ Every file was opened at full size after the capture (and, for the Zabbix
 capture, after the masking). No credential, token, private address or
 personal name is shown. The 390 px Email Alerts rules capture shows only rule
 cards, whose layout did not change, so it was kept.
+
+## Users capture replaced on 28 November 2026 (capture base commit 1dd32db2)
+
+The translation fixes (pull request 684) changed what the Users capture
+shows: the **Role** column reads **Administrator** or **User** instead of
+`admin` or `user`, and **Recent activity** names each event with its readable
+action label (**Session · Login**) instead of the code. The capture of
+12 November 2026 also showed the crew's test accounts. It was replaced by a
+capture of the Development deployment of the `development` branch at commit
+`1dd32db2d3f2d3c97bef2272caafe1f0bc75d49d` (application version 27.0.0),
+taken on 28 November 2026 at 20:11 (Lisbon, +00:00) in headless Chrome at
+scale 1, dark theme, 1440 × 900, signed in as the neutral Development test
+administrator `nowlert-admin`. The regular account `nowlert-user` was
+created for the capture with a random password and deleted right after it.
+The search filters the list to these two accounts. The record identifier under
+`nowlert-user` is hidden by a solid black rectangle; nothing else is masked.
+The file was opened at full size after the capture. No credential, token,
+private address or personal name is shown.
+
+| File | Page / state | Role | Width |
+|---|---|---|---|
+| `users-search-admin-1440.png` | Users filtered to `nowlert`: `nowlert-admin` (**Administrator**, current account) and `nowlert-user` (**User**, never signed in); **Recent activity** shows **User · Create** and **Session · Login** by `nowlert-admin` | administrator | 1440 |
 
 ## Names shown in the captures
 
