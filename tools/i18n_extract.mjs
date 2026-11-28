@@ -202,13 +202,17 @@ const SERVER_STRINGS = [
   "unavailable destination: {0}", "not configured", "disabled", "mounted",
   "mounted path is unavailable",
   "no external backup target is selected", "the selected backup target no longer exists",
-  "scheduled backups are disabled", "daily backups", "weekly backups", "monthly backups",
+  "daily backups", "weekly backups", "monthly backups",
   // The schedule is part of each sentence, so no English word is inserted.
   ...["daily", "weekly", "monthly"].map((schedule) => `${schedule} backups are kept in local state only`),
-  ...["scheduled backups are disabled", "daily backups", "weekly backups", "monthly backups"].flatMap((when) => [
-    `${when} to {0}`, `${when} to {0}: mounted`, `${when} to {0}: mounted path is unavailable`,
-    `${when} to {0}: the target is disabled`, `${when} to {0}: the last scheduled backup failed`,
+  ...["daily", "weekly", "monthly"].flatMap((schedule) => [
+    `${schedule} backups to {0}`, `${schedule} backups to {0}: mounted`, `${schedule} backups to {0}: mounted path is unavailable`,
+    `${schedule} backups to {0}: the target is disabled`, `${schedule} backups to {0}: the last scheduled backup failed`,
   ]),
+  // A selected target with the schedule switched off (no backup runs, so no failed run).
+  "scheduled backups to {0} are disabled", "scheduled backups to {0} are disabled: mounted",
+  "scheduled backups to {0} are disabled: mounted path is unavailable",
+  "scheduled backups to {0} are disabled: the target is disabled",
   "mailbox status could not be read", "no mailboxes connected",
   "{0} of {1} mailbox(es) cannot synchronize", "reconnect them under Email Alerts",
   "{0} failed synchronization(s) in the last 24 hours", "{0} mailbox(es) synchronizing",
