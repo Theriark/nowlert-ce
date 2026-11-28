@@ -424,8 +424,8 @@ function routeAssignmentRenderOptions() {
     const row = element("label", { className: "route-assignment-option" }, [
       checkbox,
       element("span", { className: "route-assignment-option-copy" }, [
-        element("strong", { text: route.name }),
-        element("small", { text: `${descriptor.integration} · ${descriptor.input} · ${capitalize(route.priority_name || "normal")}` }),
+        userDataText("strong", route.name),
+        element("small", {}, [descriptor.integration, " · ", descriptor.input, " · ", capitalize(route.priority_name || "normal")]),
       ]),
       status,
     ]);
@@ -593,8 +593,8 @@ renderRoutes = function renderIndependentRoutes() {
     for (const item of state.routes) {
       const descriptor = routeSourceDescriptor(item.source, item.input_type);
       const name = isAdmin()
-        ? element("button", { className: "route-name-button", text: item.name, type: "button", dataset: { action: "edit-route", id: item.id } })
-        : element("strong", { text: item.name });
+        ? element("button", { className: "route-name-button", text: item.name, type: "button", dataset: { action: "edit-route", id: item.id }, attributes: USER_DATA })
+        : element("strong", { text: item.name, attributes: USER_DATA });
       const status = element("button", {
         className: `badge status-button ${item.enabled ? "success" : "warning"}`,
         text: item.enabled ? "Enabled" : "Disabled",
@@ -702,7 +702,7 @@ renderFlow = function renderAssignmentFlow() {
           title: routeStatus.detail,
         }, [
           flowSignal(firstStatus, `${inputStatus.detail}; ${routeStatus.detail}`),
-          element("div", {}, [element("strong", { text: route.name }), element("small", { text: (Number(route.destination_count || 0) === 1 ? "1 destination" : `${route.destination_count || 0} destinations`) })]),
+          element("div", {}, [element("strong", { text: route.name, attributes: USER_DATA }), element("small", { text: (Number(route.destination_count || 0) === 1 ? "1 destination" : `${route.destination_count || 0} destinations`) })]),
           flowSignal(destinationStatus.state, destinationStatus.detail, true),
         ]),
         element("div", {

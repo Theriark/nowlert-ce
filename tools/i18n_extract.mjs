@@ -142,10 +142,14 @@ const NOT_TEXT = [
   /^[a-z]+ [a-z]+:[a-z-]+/, // "thead th:last-child"
 ];
 // Single capitalised words are interface text ("Dashboard", "Delete").
-const SINGLE_WORD = /^[A-Z][a-zA-Z]+$/;
+const SINGLE_WORD = /^[A-Z][a-zA-Z]+(-[a-z]+)?$/;
+// Short runtime texts: "(No subject)", "{0} (legacy)", "{0}/min", "{0}s ago".
+const SHORT_TEXT = [/^\([A-Z][^()]*\)$/, /^\{\d+\} \([a-z][a-z ]*\)$/, /^\{\d+\}\/[a-z]+$/, /^\{\d+\}[smhd] ago$/];
 // Counts are interface text even in lower case ("1 destination",
 // "{0} of {1} selected"); class lists have more hyphens than words.
 const COUNT_PHRASE = /^(\d+|\{\d+\})( of (\d+|\{\d+\}))?( [a-z]+(-[a-z]+)?)+\.?$/;
+// Text that the code passes to uiText() is interface text, whatever it looks like.
+const UI_TEXT_CALL = /\buiText\(\s*(["'`])((?:\\.|(?!\1)[^\\])*)\1\s*\)/g;
 
 // Lower-case phrases of plain words are interface text ("enabled rules",
 // "this mailbox") unless every word is a CSS class of the WebUI ("button
@@ -165,7 +169,7 @@ function isClassList(text) {
 export function isText(value) {
   const text = value.trim();
   if (text.length < 2 || text.length > 400) return false;
-  if (SINGLE_WORD.test(text) || COUNT_PHRASE.test(text)) return true;
+  if (SINGLE_WORD.test(text) || COUNT_PHRASE.test(text) || SHORT_TEXT.some((pattern) => pattern.test(text))) return true;
   if (PLAIN_PHRASE.test(text)) return !NOT_PHRASES.has(text) && !isClassList(text);
   if (NOT_TEXT.some((pattern) => pattern.test(text))) return false;
   if (!/[A-Za-z]{2}/.test(text)) return false;
@@ -224,7 +228,7 @@ const SERVER_STRINGS = [
 // Audit log actions are shown as readable labels made from their codes
 // ("user.create" -> "User · Create", see auditActionLabel in app.js). The codes
 // are read from the server sources so every label has a translation.
-const AUDIT_PREFIXES = "application|audit|backup|configuration|destination|email|filter|health|housekeeping|input|integration|route|secret|session|settings|token|user";
+const AUDIT_PREFIXES = "application|audit|backup|configuration|destination|email|event|filter|health|housekeeping|input|integration|platform|portability|route|secret|session|settings|state|token|user";
 export function auditActionLabels() {
   const labels = new Set();
   const walk = (directory) => {
@@ -233,7 +237,7 @@ export function auditActionLabels() {
       if (entry.isDirectory()) walk(path);
       else if (entry.name.endsWith(".py")) {
         const code = readFileSync(path, "utf8");
-        for (const match of code.matchAll(new RegExp(`["'](?:${AUDIT_PREFIXES})(?:\\.[a-z_]+){1,3}["']`, "g"))) {
+        for (const match of code.matchAll(new RegExp(`["'](?:${AUDIT_PREFIXES})(?:\\.[a-z_-]+){1,3}["']`, "g"))) {
           const action = match[0].slice(1, -1);
           labels.add(action.split(".").map((part) => part[0].toUpperCase() + part.slice(1)).join(" · "));
         }
@@ -244,12 +248,74 @@ export function auditActionLabels() {
   return [...labels];
 }
 
+// Messages the server sends to the WebUI: the text of every exception raised
+// with a message ("raise ValueError(\"...\")", also with a code first) and of
+// every "error" response. f-string values become {0}, {1}, ... Field labels of
+// the Filtering editor come from src/integrations/filtering.py.
+function pythonFiles(directory, found = []) {
+  for (const entry of readdirSync(directory, {withFileTypes: true})) {
+    const path = join(directory, entry.name);
+    if (entry.isDirectory()) pythonFiles(path, found);
+    else if (entry.name.endsWith(".py")) found.push(path);
+  }
+  return found;
+}
+// An f-string's values are marked here and numbered once the literals are joined.
+function pythonMessage(literal) {
+  return literal.replace(/\{\{/g, "\u0000").replace(/\}\}/g, "\u0001").replace(/\{[^{}]*\}/g, "\u0002")
+    .replace(/\u0000/g, "{").replace(/\u0001/g, "}").replace(/\\"/g, '"').replace(/\\n/g, " ");
+}
+function numberSlots(text) {
+  let slot = 0;
+  return text.replace(/\u0002/g, () => `{${slot++}}`);
+}
+export function serverMessages() {
+  const messages = new Set();
+  for (const file of pythonFiles(join(ROOT, "src"))) {
+    const code = readFileSync(file, "utf8");
+    for (const match of code.matchAll(/\braise\s+\w+\(/g)) {
+      // The call's arguments up to the matching parenthesis.
+      let depth = 1;
+      let index = match.index + match[0].length;
+      const start = index;
+      while (index < code.length && depth > 0) {
+        const char = code[index];
+        if (char === "(") depth += 1;
+        else if (char === ")") depth -= 1;
+        else if (char === '"' || char === "'") {
+          const end = code.indexOf(char, index + 1);
+          index = end < 0 ? code.length : end;
+        }
+        index += 1;
+      }
+      const args = code.slice(start, index - 1);
+      // Adjacent literals join into one message; the message is the last group with a space.
+      const groups = args.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map((part) => [...part.matchAll(/(f?)"((?:\\.|[^"\\])*)"/g)]
+        .map((literal) => (literal[1] ? pythonMessage(literal[2]) : literal[2].replace(/\\"/g, '"'))).join(""));
+      const message = groups.reverse().find((text) => / /.test(text) && /[A-Za-z]{2}/.test(text));
+      if (message) messages.add(numberSlots(message).trim());
+    }
+    for (const match of code.matchAll(/"error":\s*(f?)"((?:\\.|[^"\\])*)"/g)) {
+      const text = match[1] ? numberSlots(pythonMessage(match[2])) : match[2];
+      if (/[A-Za-z]{2}/.test(text)) messages.add(text.trim());
+    }
+  }
+  const filtering = readFileSync(join(ROOT, "src", "integrations", "filtering.py"), "utf8");
+  for (const match of filtering.matchAll(/\("[a-z0-9_]+",\s*"([^"]+)",\s*\(/g)) messages.add(match[1]);
+  return [...messages].filter((text) => text.length <= 400);
+}
+
 export function extract() {
   const strings = new Set();
   for (const name of readdirSync(WEBUI).sort()) {
     if (!name.endsWith(".js") || SKIP_FILES.has(name)) continue;
     const source = readFileSync(join(WEBUI, name), "utf8")
       .replace(/\/\/ i18n-extract: skip-start[\s\S]*?\/\/ i18n-extract: skip-end/g, "");
+    for (const match of source.matchAll(UI_TEXT_CALL)) {
+      let slot = 0;
+      const text = match[2].replace(/\$\{[^}]*\}/g, () => `{${slot++}}`).replace(/\s+/g, " ").trim();
+      if (/[A-Za-z]{2}/.test(text)) strings.add(text);
+    }
     for (const value of literals(source)) {
       // Markup written into innerHTML: its text and attributes are interface text.
       if (/<[a-z][^>]*>/i.test(value)) {
@@ -275,6 +341,7 @@ export function extract() {
   }
   for (const text of SERVER_STRINGS) strings.add(text);
   for (const text of auditActionLabels()) strings.add(text);
+  for (const text of serverMessages()) strings.add(text);
   return [...strings].sort((left, right) => left.localeCompare(right, "en"));
 }
 

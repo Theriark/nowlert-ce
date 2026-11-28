@@ -34,14 +34,15 @@
     return item;
   }
 
+  // Inserted into a status sentence, so translated here (uiText).
   function ageText(timestamp, now = Date.now()) {
-    if (!timestamp) return "never";
+    if (!timestamp) return uiText("never");
     const seconds = Math.max(0, Math.floor((now - timestamp) / 1000));
-    if (seconds < 5) return "just now";
-    if (seconds < 60) return `${seconds}s ago`;
+    if (seconds < 5) return uiText("just now");
+    if (seconds < 60) return uiText(`${seconds}s ago`);
     const minutes = Math.floor(seconds / 60);
-    if (minutes < 60) return `${minutes}m ago`;
-    return `${Math.floor(minutes / 60)}h ago`;
+    if (minutes < 60) return uiText(`${minutes}m ago`);
+    return uiText(`${Math.floor(minutes / 60)}h ago`);
   }
 
   function authenticatedUserKey() {

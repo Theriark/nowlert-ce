@@ -90,7 +90,7 @@
           element("div", { className: "resource-identity" }, [
             element("span", { className: "resource-icon" }, [icon]),
             element("div", {}, [
-              element("strong", { text: item.name || "Private destination" }),
+              element("strong", { text: item.name || "Private destination", attributes: item.name ? USER_DATA : {} }),
               element("small", { text: friendlyName(item.output_type) }),
             ]),
           ]),

@@ -14,6 +14,8 @@
   fixture host labels, are masked with solid black rectangles. The Settings
   and Audit log captures came from Development `ea51fc67`, after the update
   card and the audit trend colours changed; the nine others from `fd6bd11f`.
+  The Users capture was retaken the same evening from `1dd32db2`, after its
+  Role column and Recent activity labels changed (pull request 685).
 - Screenshot privacy review: new 1440 px Dashboard and Routing Flow
   captures of Development, Live with the month's data; solid black boxes
   replace the blur in four Zabbix and Settings captures and cover the
@@ -78,6 +80,20 @@
   whole sentences in every language; Audit log action labels are translated,
   with the action code kept under each label; the Users table shows the role
   as Administrator or User.
+- Readiness fixes, round 6: the values the server sends are translated too:
+  status and outcome labels (Denied, Retry scheduled), Audit log resource
+  names and every action label, Filtering field labels and the server's
+  validation and error messages; a message with no translation shows the
+  caller's translated general message with the original as a detail line.
+  Routing Flow counters, relative ages, weekday names, backup snapshot details
+  and the browser's own validation messages are translated; a health check
+  detail shows one part per line. Names and other data of the user (a
+  destination called "Backups", an event titled "Dashboard") are never
+  translated. A WebUI test opens every main page in Portuguese against stub
+  data and fails on English interface text or on translated user data.
+- Backup health check: with a backup target selected and the schedule off, the
+  detail reads "scheduled backups to NAME are disabled" instead of "scheduled
+  backups are disabled to NAME" (pull request 686).
 - Delivery history: the Source column keeps a 156px minimum and breaks a source
   name only between words, so "Checkmk", "Prometheus" and "Supermicro" no
   longer break mid-word at 1440 px; two-word names such as "Home Assistant"

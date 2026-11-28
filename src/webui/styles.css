@@ -2415,3 +2415,16 @@ body.session-reauth-open {
     width: 190px;
   }
 }
+
+/* One line per part of a health or status detail (uiDetailParts in app.js). */
+.ui-detail-part {
+  display: block;
+}
+
+/* The original server message under a translated error toast. */
+.toast .toast-detail {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.8em;
+  opacity: 0.8;
+}

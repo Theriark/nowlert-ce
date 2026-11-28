@@ -233,10 +233,11 @@ observations and the guard test, not this prose, is the authority.
   captures of the Development build `0011c903` after the delivery chart,
   Security page, Users and layout changes of pull requests 651 to 658 (the
   four Dashboard captures, Users, both Security captures and Filtering).
-  Each was opened at full size before being added. The Users capture shows,
+  Each was opened at full size before being added. The Users capture showed,
   in **Recent activity**, the account name of the Development deployment's
-  administrator; two solid black boxes hide it. See the capture index for
-  the build, viewports and accounts.
+  administrator; two solid black boxes hid it (that capture was replaced on
+  28 November 2026, see below). See the capture index for the build,
+  viewports and accounts.
 - 28 November 2026: nine captures of `images/v27.0.0-rc.1/` were replaced by
   captures of the Development build `fd6bd11f` after the readiness fixes of
   pull requests 675 and 676 (the three Routing Flow captures, the 1440 and
@@ -249,6 +250,13 @@ observations and the guard test, not this prose, is the authority.
   header and the message body, the same scope as its capture of
   2 November 2026, because those texts name the test fixture's VM-numbered
   hosts and databases. Blur was not used.
+- 28 November 2026, evening: the Users capture was replaced by a capture of
+  the Development build `1dd32db2` after the translation fixes changed its
+  **Role** column and **Recent activity** labels, signed in as
+  `nowlert-admin` and filtered to `nowlert-admin` and a temporary regular
+  user `nowlert-user` deleted after the capture. It was opened at full size
+  before being added. One solid black box hides the record identifier under
+  `nowlert-user`; nothing else is masked.
 
 ## Withdrawn captures
 

@@ -30,8 +30,9 @@ on 24 October 2026 the Dashboard, Routing Flow and Destinations pages were
 compared with it live and showed the same layout and controls, differing only
 in live counters and the selected time range. Many application changes
 followed (the Destinations empty-state fix of PR 641, the layout and Security
-changes of pull requests 651 to 658 and the readiness fixes of pull requests
-670 to 676, among others); each capture whose page they changed was replaced,
+changes of pull requests 651 to 658, the readiness fixes of pull requests
+670 to 676 and the translation fixes of pull requests 682 and 684, among
+others); each capture whose page they changed was replaced,
 as the sections below record, and the other files still show their page as it
 looks today.
 
@@ -42,9 +43,11 @@ commit `342698c67fe000a11b02994ed289f0cf45b22166` (running application version
 [Development after v3.1.6](../../releases/post-v3.1.6-development.md)).
 
 The captures use the crew's Development test accounts (`ai-crew-admin-…`,
-`ai-crew-user-…`), except the eleven replaced on 28 November 2026, which are
-signed in as the neutral Development test administrator `nowlert-admin` (or,
-for the regular-user Security capture, the temporary user `nowlert-user`); all
+`ai-crew-user-…`), except the twelve replaced on 28 November 2026 (the
+Settings and Audit log captures, nine more after the round-3 readiness fixes,
+and the Users capture), which are signed in as the neutral Development test
+administrator `nowlert-admin` (or, for the regular-user Security capture, the
+temporary user `nowlert-user`); all
 of them show the Development test destinations described under "Names shown
 in the captures" below and test events. No credential,
 token, private address, personal name or customer data is shown; pages that
@@ -320,7 +323,7 @@ had no deliveries on Development and would show only the empty-period note.
 | `dashboard-live-admin-768.png` | Dashboard, **Last 1 month**, two-column metric cards above the chart | administrator | 768 |
 | `dashboard-live-admin-390.png` | Dashboard, **Last 1 month**, top of the page (metric cards) | administrator | 390 |
 | `dashboard-live-user-1440.png` | Dashboard, **Last 1 month**, shorter sidebar and **User** chip | regular user | 1440 |
-| `users-search-admin-1440.png` | Users filtered to `ai-crew`; **Recent activity** shows two `session · login` events whose account name is hidden by solid black boxes (replaced again on 28 November 2026; see below) | administrator | 1440 |
+| `users-search-admin-1440.png` | Users filtered to `ai-crew`; **Recent activity** shows two `session · login` events whose account name is hidden by solid black boxes (replaced again on 28 November 2026; see "Users capture replaced on 28 November 2026") | administrator | 1440 |
 | `security-profile-admin-1440.png` | Security: no header button, **Event API tokens** heading, **+ New token** | administrator | 1440 |
 | `security-profile-user-1440.png` | Security for the regular user, **Event API tokens** heading | regular user | 1440 |
 | `filtering-list-admin-1440.png` | Filtering: four shared crew test destinations, one table row each (each destination name wraps onto two lines), pinned **Actions** column, Integration behavior cards | administrator | 1440 |
@@ -418,10 +421,11 @@ cards, whose layout did not change, so it was kept.
 
 ## Users capture replaced on 28 November 2026 (capture base commit 1dd32db2)
 
-The translation fixes (pull request 684) changed what the Users capture
-shows: the **Role** column reads **Administrator** or **User** instead of
-`admin` or `user`, and **Recent activity** names each event with its readable
-action label (**Session · Login**) instead of the code. The capture of
+The translation fixes changed what the Users capture shows: since pull
+request 682 the **Role** column reads **Administrator** or **User** instead of
+`admin` or `user`, and since pull request 684 **Recent activity** names each
+event with its readable action label (**Session · Login**) instead of the
+code. The capture of
 12 November 2026 also showed the crew's test accounts. It was replaced by a
 capture of the Development deployment of the `development` branch at commit
 `1dd32db2d3f2d3c97bef2272caafe1f0bc75d49d` (application version 27.0.0),
@@ -445,9 +449,9 @@ private address or personal name is shown.
 - `nowlert-admin`, in the User column and the sidebar account chip of the
   captures replaced on 28 November 2026, is the neutral Development test
   administrator used for documentation captures. It is a generic account
-  name, not a personal name, so it is not masked. `nowlert-user` in the
-  regular-user Security capture is a generic regular user created only for
-  that capture and deleted right after it.
+  name, not a personal name, so it is not masked. `nowlert-user`, in the
+  regular-user Security capture and in the Users capture, is a generic regular
+  user created for each of those captures and deleted right after it.
 - `Nextcloud NFS - CE Development`, in the **NFS backup target** health check
   of `audit-log-overview-admin-1440.png`, is the name typed for the
   Development deployment's NFS backup destination. It names the kind of

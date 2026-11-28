@@ -276,13 +276,82 @@ function uiTextIs(actual, english, { ignoreCase = false } = {}) {
   return typeof translate === "function" && shown === fold(translate(english));
 }
 
-// A health or status detail made of parts joined with "; " is shown as one
-// text node per part, so each part can be translated on its own.
-function uiDetailParts(detail) {
-  const parts = String(detail ?? "").split("; ");
-  return parts.flatMap((part, index) => (index ? ["; ", part] : [part]))
-    .map((text) => document.createTextNode(text));
+// The translation of an interface string, for text that is put inside a
+// longer string or set where the page translator cannot see it (a validation
+// message). The English text when no other language is active.
+function uiText(english) {
+  const translate = typeof window !== "undefined" ? window.nowlertTranslate : null;
+  return typeof translate === "function" ? translate(english) : english;
 }
+
+// The browser's own validation bubble speaks the browser's language; the
+// field gets the message in the chosen interface language instead.
+const translatedValidityFields = new WeakSet();
+function validityMessage(field) {
+  const validity = field.validity;
+  if (validity.valueMissing) {
+    if (field.type === "checkbox") return "Check this box to continue.";
+    return field.tagName === "SELECT" ? "Select an option." : "Fill in this field.";
+  }
+  if (validity.typeMismatch) {
+    if (field.type === "email") return "Enter a valid email address.";
+    return field.type === "url" ? "Enter a valid URL." : "Enter a valid value.";
+  }
+  if (validity.badInput) return "Enter a number.";
+  if (validity.tooShort) return `Use at least ${field.minLength} characters.`;
+  if (validity.tooLong) return `Use at most ${field.maxLength} characters.`;
+  if (validity.rangeUnderflow) return `Enter a value of at least ${field.min}.`;
+  if (validity.rangeOverflow) return `Enter a value of at most ${field.max}.`;
+  if (validity.patternMismatch) return field.title || "Match the requested format.";
+  if (validity.stepMismatch) return "Enter a valid value.";
+  return "";
+}
+if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
+  document.addEventListener("invalid", (event) => {
+    const field = event.target;
+    if (!field || typeof field.setCustomValidity !== "function") return;
+    // A message the page set itself stays.
+    if (field.validity.customError && !translatedValidityFields.has(field)) return;
+    field.setCustomValidity("");
+    const message = validityMessage(field);
+    if (!message) return;
+    field.setCustomValidity(uiText(message));
+    translatedValidityFields.add(field);
+  }, true);
+  const clearTranslatedValidity = (event) => {
+    const field = event.target;
+    if (!field || !translatedValidityFields.has(field)) return;
+    translatedValidityFields.delete(field);
+    field.setCustomValidity("");
+  };
+  document.addEventListener("input", clearTranslatedValidity, true);
+  document.addEventListener("change", clearTranslatedValidity, true);
+}
+
+// Marks an element whose text is the user's own data (a name, a title, an
+// address): it is never translated, even when it equals an interface string.
+const USER_DATA = { "data-i18n-skip": "" };
+function userDataText(tag, value, className = "") {
+  return element(tag, { className, text: value ?? "", attributes: USER_DATA });
+}
+
+// A health or status detail made of parts joined with "; " is shown one part
+// per line, so each part reads (and is translated) on its own.
+function uiDetailParts(detail) {
+  return String(detail ?? "").split("; ").filter(Boolean)
+    .map((text) => element("span", { className: "ui-detail-part", text }));
+}
+
+// Labels for the status, outcome, severity and priority values the server
+// sends; capitalize() turns a value into one of these, so each is translated.
+const STATUS_LABELS = [
+  "Accepted", "Acknowledgement", "Active", "Already processed", "Average", "Cancelled", "Completed", "Connecting",
+  "Critical", "Degraded", "Delivered", "Denied", "Disabled", "Disaster", "Disconnected", "Duplicate", "Enabled",
+  "Error", "Expired", "Failed", "Failure", "Filtered", "Firing", "Healthy", "High", "Ignore", "Ignored", "Info",
+  "Information", "Invalid", "Low", "Lowest", "Normal", "Ok", "Pending", "Processed", "Promoted", "Queued",
+  "Rate limited", "Reprocessed", "Resolved", "Retry scheduled", "Running", "Skipped", "Success", "Suppressed",
+  "Unauthorized", "Unknown", "Urgent", "Warning",
+];
 
 function element(tag, options = {}, children = []) {
   const item = document.createElement(tag);
@@ -455,8 +524,19 @@ function friendlyClientMessage(message) {
   return text;
 }
 
+// A server message with no translation in the chosen language is replaced by
+// the caller's translated generic message; the original text is kept as a
+// secondary detail line of the error toast.
+let untranslatedErrorDetail = "";
 function uiErrorMessage(error, fallback = "The request could not be completed.") {
-  return error instanceof APIError && error.publicMessage ? error.publicMessage : fallback;
+  const message = error instanceof APIError && error.publicMessage ? error.publicMessage : "";
+  if (!message) return fallback;
+  const translatable = typeof window !== "undefined" ? window.nowlertTranslatable : null;
+  if (typeof translatable === "function" && !translatable(message)) {
+    untranslatedErrorDetail = message;
+    return fallback;
+  }
+  return message;
 }
 
 function resourceErrorMessage(error) {
@@ -565,6 +645,10 @@ function clearError(id) {
 
 function toast(message, style = "") {
   const item = element("div", { className: `toast ${style}`.trim(), text: message });
+  if (style === "error" && untranslatedErrorDetail) {
+    item.append(userDataText("small", untranslatedErrorDetail, "toast-detail"));
+  }
+  untranslatedErrorDetail = "";
   const dialog = document.querySelector("dialog[open]");
   item.setAttribute("role", style === "error" ? "alert" : "status");
   (dialog || byId("toast-region")).append(item);
@@ -1706,7 +1790,7 @@ function renderDashboard() {
       element("span", { className: "event-indicator", text: delivered ? "✓" : "!" }),
       element("div", {}, [
         element("strong", { text: item.device_name ? `${item.device_name} · ${item.event_name || item.title}` : item.event_name || item.title || "Untitled event" }),
-        element("small", { text: `${friendlyName(item.source)} · ${capitalize(item.severity)} · attempt ${item.attempt_number}` }),
+        element("small", { text: `${friendlyName(item.source)} · ${uiText(capitalize(item.severity))} · attempt ${item.attempt_number}` }),
       ]),
       element("div", {}, [badge(item.outcome, outcome), element("small", { text: relativeTime(item.completed_at || item.created_at) })]),
     ]));
@@ -1714,7 +1798,8 @@ function renderDashboard() {
 }
 
 function capitalize(value) {
-  const text = String(value || "");
+  // Server values use underscores ("retry_scheduled" -> "Retry scheduled").
+  const text = String(value || "").replaceAll("_", " ");
   return text ? text[0].toUpperCase() + text.slice(1) : "—";
 }
 
@@ -2021,7 +2106,7 @@ function renderFlow() {
         title: routeStatus.detail,
       }, [
         flowSignal(firstStatus, `${inputStatus.detail}; ${routeStatus.detail}`),
-        element("div", {}, [element("strong", { text: route.name }), element("small", { text: filterSummary(route.filters, route.source) })]),
+        element("div", {}, [element("strong", { text: route.name, attributes: USER_DATA }), element("small", { text: filterSummary(route.filters, route.source) })]),
         flowSignal(destinationStatus.state, destinationStatus.detail, true),
       ]),
       element("div", {
@@ -2429,7 +2514,7 @@ function renderDestinations() {
       element("div", { className: "resource-heading" }, [
         element("div", { className: "resource-identity" }, [
           element("span", { className: "resource-icon" }, outputIcon(item.output_type)),
-          element("div", {}, [element("strong", { text: item.name }), element("small", { text: `${OUTPUT_NAMES[item.output_type] || friendlyName(item.output_type)} · ${item.settings.channel_name || "Channel not labelled"}` })]),
+          element("div", {}, [userDataText("strong", item.name), element("small", {}, [OUTPUT_NAMES[item.output_type] || friendlyName(item.output_type), " · ", item.settings.channel_name ? userDataText("span", item.settings.channel_name) : "Channel not labelled"])]),
         ]),
         routeIcons,
       ]),
@@ -2845,8 +2930,8 @@ function renderRoutes() {
     const canManage = isAdmin() || ownResource(item);
     const descriptor = routeSourceDescriptor(item.source, item.input_type);
     const name = canManage
-      ? element("button", { className: "route-name-button", text: item.name, type: "button", dataset: { action: "edit-route", id: item.id } })
-      : element("strong", { text: item.name });
+      ? element("button", { className: "route-name-button", text: item.name, type: "button", dataset: { action: "edit-route", id: item.id }, attributes: USER_DATA })
+      : element("strong", { text: item.name, attributes: USER_DATA });
     const status = element("button", {
       className: `badge status-button ${item.enabled ? "success" : "warning"}`,
       text: item.enabled ? "Enabled" : "Disabled",
@@ -2888,7 +2973,7 @@ function renderTokens() {
       if (!yamlManaged) actions.prepend(actionButton("Rotate", "rotate-token", item.id));
     }
     body.append(element("tr", {}, [
-      element("td", {}, [element("strong", { text: item.name }), element("small", { text: yamlManaged ? `Configured credential · ${item.credential_source}` : `Issued credential · version ${item.version}` })]),
+      element("td", {}, [element("strong", { text: item.name, attributes: USER_DATA }), element("small", { text: yamlManaged ? `Configured credential · ${item.credential_source}` : `Issued credential · version ${item.version}` })]),
       element("td", { text: item.source_scopes.map(friendlyName).join(", ") || "None" }),
       element("td", { text: `${item.rate_limit_per_minute}/min` }),
       element("td", { text: item.last_used_at ? relativeTime(item.last_used_at) : "Never used" }),
@@ -2920,15 +3005,21 @@ function renderDeliveries() {
     const semanticInformation = ["information", "info", "informational"].includes(semantic);
     const style = semanticFailure ? "danger" : semanticInformation ? "information" : delivered ? "success" : item.retryable ? "warning" : "danger";
     const error = item.safe_error || item.error_code || (delivered ? "Delivery completed" : "No transport error reported");
-    const heading = item.device_name
-      ? `${item.device_name} • ${item.event_name || item.title || "Event"}`
-      : `${friendlyName(item.source)} • ${item.event_name || item.title || "Untitled event"}`;
+    const title = item.event_name || item.title;
+    const heading = [
+      item.device_name ? userDataText("span", item.device_name) : friendlyName(item.source),
+      " • ",
+      title ? userDataText("span", title) : (item.device_name ? "Event" : "Untitled event"),
+    ];
     const statusText = capitalize(item.event_status || item.severity || item.outcome);
     container.append(element("article", { className: `timeline-item ${style}` }, [
       element("span", { className: "event-indicator", text: semanticFailure ? "!" : semanticInformation ? "i" : delivered ? "✓" : "!" }),
       element("div", {}, [
-        element("strong", { text: heading }),
-        element("small", { className: "delivery-context", text: `${friendlyName(item.source)} • ${semanticFailure ? "🚨" : "✓"} ${statusText}${item.device_name ? ` • 📍 ${item.device_name}` : ""}` }),
+        element("strong", {}, heading),
+        element("small", { className: "delivery-context" }, [
+          friendlyName(item.source), ` • ${semanticFailure ? "🚨" : "✓"} `, statusText,
+          ...(item.device_name ? [" • 📍 ", userDataText("span", item.device_name)] : []),
+        ]),
         element("p", { className: "event-description", text: item.event_description || error }),
         element("div", { className: "resource-meta" }, [badge(item.delivery_status === "accepted" ? "Accepted" : delivered ? "Delivered" : capitalize(item.outcome), delivered ? "success" : "danger"), badge(capitalize(item.severity), style), badge(statusText, style), badge(`Attempt ${item.attempt_number}`), badge(`Input ${item.input_type || sourceInputType(item.source)}`), item.response_status ? badge(`Destination HTTP ${item.response_status}`) : null]),
       ]),
@@ -2944,6 +3035,38 @@ function auditActionLabel(value) {
     .map(capitalize);
 
   return parts.length ? parts.join(" · ") : "Unknown action";
+}
+
+// Readable, translated names of the resource types the Audit log records.
+const AUDIT_RESOURCE_LABELS = {
+  api_token: "Event API token",
+  application: "Application",
+  backup: "Backup",
+  backup_target: "Backup destination",
+  configuration: "Configuration",
+  destination: "Destination",
+  destination_filter: "Destination filter",
+  email_group: "Email Alerts group",
+  email_mailbox: "Mailbox",
+  email_message: "Email message",
+  email_rule: "Email Alerts rule",
+  event: "Event",
+  filter: "Filter",
+  input: "Input",
+  integration: "Integration",
+  platform: "Platform",
+  platform_state: "Platform state",
+  route: "Route",
+  secret: "Secret",
+  session: "Session",
+  settings: "Settings",
+  state_backup: "Recovery snapshot",
+  token: "Event API token",
+  user: "User",
+};
+function auditResourceLabel(value) {
+  const key = String(value || "platform").toLowerCase();
+  return AUDIT_RESOURCE_LABELS[key] || friendlyName(value);
 }
 
 function auditActorLabel(item) {
@@ -3013,7 +3136,7 @@ function renderAudit() {
 
   for (const item of items) {
     const actor = auditActorLabel(item);
-    const resource = friendlyName(item.resource_type);
+    const resource = auditResourceLabel(item.resource_type);
     const resourceId = String(item.resource_id || "");
 
     body.append(element("tr", {}, [
@@ -3127,15 +3250,16 @@ function renderBackupTimeOptions() {
   renderClockOptions(byId("backup-time"), value);
 }
 
+// The parts of a snapshot's detail line, each its own text node so that each
+// is translated.
 function backupSnapshotDetail(item) {
-  const legacy = item.config_included ? "Full snapshot" : "Legacy state-only";
   const parts = [
-    legacy,
+    item.config_included ? "Full snapshot" : "Legacy state-only",
     (Number(item.secret_files) === 1 ? "1 file" : `${item.secret_files} files`),
     `DB schema ${item.schema_version}`,
   ];
   if (item.application_version) parts.push(`v${String(item.application_version).replace(/^v/i, "")}`);
-  return parts.join(" · ");
+  return parts.flatMap((part, index) => (index ? [" · ", part] : [part]));
 }
 
 function backupScheduleSummary() {
@@ -3150,7 +3274,7 @@ function backupScheduleSummary() {
   }
   if (schedule === "weekly") {
     const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-    return { count: "1", detail: `Weekly · ${days[Number(settings.weekday || 0)]}, ${time}` };
+    return { count: "1", detail: `Weekly · ${uiText(days[Number(settings.weekday || 0)])}, ${time}` };
   }
   return { count: "1", detail: `Monthly · day ${Number(settings.day || 1)}, ${time}` };
 }
@@ -3162,7 +3286,7 @@ function backupNextRunLabel(settings) {
   if (schedule === "daily") return `Next run: Daily at ${time}`;
   if (schedule === "weekly") {
     const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-    return `Next run: ${days[Number(settings?.weekday || 0)]} at ${time}`;
+    return `Next run: ${uiText(days[Number(settings?.weekday || 0)])} at ${time}`;
   }
   return `Next run: Day ${Number(settings?.day || 1)} at ${time}`;
 }
@@ -3228,7 +3352,7 @@ function renderBackupRecoveryTable() {
     body.append(element("tr", {}, [
       element("td", {}, [element("span", { className: "backup-row-dot", text: "●" }), formatTime(item.created_at)]),
       element("td", {}, badge(type, type === "SCHEDULED" ? "info" : "")),
-      element("td", {}, [element("strong", { text: item.config_included ? "Full snapshot" : "Legacy state-only" }), element("small", { text: backupSnapshotDetail(item) })]),
+      element("td", {}, [element("strong", { text: item.config_included ? "Full snapshot" : "Legacy state-only" }), element("small", {}, backupSnapshotDetail(item))]),
       element("td", { text: formatBytes(item.size_bytes) }),
       element("td", {}, element("div", { className: "row-actions backup-row-actions" }, [
         backupIconAction("restore-backup", item.id, "Restore", "restore"),
@@ -3413,7 +3537,7 @@ function renderBackupTargets() {
     ]);
     body.append(element("tr", {}, [
       element("td", {}, badge(item.type.toUpperCase(), "info")),
-      element("td", {}, [element("strong", { text: item.name }), item.last_error ? element("small", { text: item.last_error }) : null]),
+      element("td", {}, [element("strong", { text: item.name, attributes: USER_DATA }), item.last_error ? element("small", { text: item.last_error }) : null]),
       element("td", { text: item.host || "—" }),
       element("td", {}, element("code", { text: location, title: location })),
       element("td", {}, badge(status, style)),
@@ -3472,7 +3596,7 @@ function renderHealthChecks() {
   for (const item of state.healthChecks) {
     container.append(element("div", { className: "health-check" }, [
       element("span", { className: `health-indicator ${item.status}`, text: item.status === "healthy" ? "✓" : "!" }),
-      element("div", {}, [element("strong", { text: item.name }), element("small", { text: item.detail })]),
+      element("div", {}, [element("strong", { text: item.name }), element("small", {}, uiDetailParts(item.detail))]),
       badge(capitalize(item.status), item.status === "healthy" ? "success" : item.status === "warning" ? "warning" : "danger"),
     ]));
   }

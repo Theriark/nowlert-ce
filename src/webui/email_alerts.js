@@ -447,7 +447,7 @@ function emailRenderGroups() {
     container.append(
       element("article", { className: "panel email-resource-card email-group-card" }, [
         element("div", { className: "email-group-card-heading" }, [
-          element("h3", { text: group.name }),
+          element("h3", { text: group.name, attributes: USER_DATA }),
           emailGroupStatus(group.enabled),
         ]),
         element("div", { className: "email-group-card-divider", attributes: { "aria-hidden": "true" } }),
@@ -490,7 +490,7 @@ function emailRenderRuleTable() {
   for (const rule of emailAlertsState.rules) {
     const row = element("tr", { dataset: { emailRuleId: rule.id } });
     row.append(
-      element("td", {}, [element("strong", { text: rule.name })]),
+      element("td", {}, [element("strong", { text: rule.name, attributes: USER_DATA })]),
       element("td", { text: emailGroupName(rule.group_id) }),
       element("td", {}, [emailClassificationBadge(rule.classification)]),
       element("td", { text: rule.match_mode === "all" ? "All (AND)" : "Any (OR)" }),
@@ -561,8 +561,20 @@ function emailEnabledRuleCounts(rules) {
 // Whole sentences: a rule name or a severity may be missing, and an inserted
 // fragment such as "the new severity" cannot take the right grammar in
 // every language.
+// Readable labels of the processing reasons the server records.
+const EMAIL_REASON_LABELS = {
+  already_processed: "Already processed",
+  classification_ignore: "Matched an Ignore rule",
+  destination_disabled: "Destination disabled",
+  message_content_unavailable: "Message content unavailable",
+  no_matching_route: "No route to a destination",
+  no_matching_rule: "No matching rule",
+  processing_exception: "Processing error",
+  quiet_window: "Suppressed by the quiet window",
+};
+
 function emailSeverityChangedMessage(name, classification) {
-  const severity = classification ? capitalize(classification) : "";
+  const severity = classification ? uiText(capitalize(classification)) : "";
   if (name && severity) return `Rule “${name}” updated. Future matches use ${severity}.`;
   if (name) return `Rule “${name}” updated. Future matches use the new severity.`;
   if (severity) return `Rule updated. Future matches use ${severity}.`;
@@ -850,7 +862,7 @@ function emailRenderMailboxCards() {
             emailMailboxProviderIcon(mailbox.provider),
             element("div", { className: "email-mailbox-card-identity" }, [
               element("p", { className: "eyebrow", text: emailProviderLabel(mailbox.provider) }),
-              element("h3", { text: mailbox.name || mailbox.address }),
+              element("h3", { text: mailbox.name || mailbox.address, attributes: USER_DATA }),
               element("div", { className: "email-mailbox-details" }, [
                 editable
                   ? element("span", { text: mailbox.secret_configured ? "Credentials configured" : "Credentials missing" })
@@ -962,14 +974,14 @@ function emailWhyExplanation(processing) {
   } else if (details.reason) {
     items.push(
       element("span", {
-        text: String(details.reason).replaceAll("_", " "),
+        text: EMAIL_REASON_LABELS[details.reason] || capitalize(details.reason),
       }),
     );
   }
   if (details.resulting_severity) {
     items.push(
       element("small", {
-        text: `Resulting severity: ${capitalize(details.resulting_severity)}`,
+        text: `Resulting severity: ${uiText(capitalize(details.resulting_severity))}`,
       }),
     );
   }
@@ -1117,7 +1129,7 @@ function emailRenderActivityItems() {
     ]);
     const content = element("div", { className: "email-activity-card-content" }, [
       element("span", { className: "email-activity-sender", text: message.sender || "Unknown sender" }),
-      element("strong", { className: "email-activity-subject", text: message.subject || "(No subject)" }),
+      element("strong", { className: "email-activity-subject", text: message.subject || "(No subject)", attributes: message.subject ? USER_DATA : {} }),
       element("div", { className: "email-activity-context" }, [
         emailClassificationBadge(classification),
         // Unmatched email already says "no matching rule" below; no "Matched: Unknown group".

@@ -716,8 +716,8 @@ if (typeof module !== "undefined" && module.exports) {
       const row = element("label", { className: "route-assignment-option" }, [
         leading,
         element("span", { className: "route-assignment-option-copy" }, [
-          element("strong", { text: route.name }),
-          element("small", { text: `${descriptor.integration} · ${descriptor.input} · ${capitalize(route.priority_name || "normal")}${routeOwnerSuffix(route, state.user)}` }),
+          userDataText("strong", route.name),
+          element("small", {}, [descriptor.integration, " · ", descriptor.input, " · ", capitalize(route.priority_name || "normal"), routeOwnerSuffix(route, state.user)]),
         ]),
         status,
       ]);

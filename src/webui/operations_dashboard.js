@@ -497,7 +497,7 @@
     const svg = document.createElementNS(SVG_NS, "svg");
     svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
     svg.setAttribute("role", "img");
-    svg.setAttribute("aria-label", `${deliveriesPerTitle(unit)}. Selected window: ${RANGE_LABELS[state.historyRange] || state.historyRange}. Delivered: ${deliveredTotal}, failed: ${failedTotal}, retry: ${retryTotal}. Busiest slot: ${peak}.`);
+    svg.setAttribute("aria-label", `${uiText(deliveriesPerTitle(unit))}. Selected window: ${uiText(RANGE_LABELS[state.historyRange] || state.historyRange)}. Delivered: ${deliveredTotal}, failed: ${failedTotal}, retry: ${retryTotal}. Busiest slot: ${peak}.`);
     svg.dataset.animation = shouldAnimate ? "play" : "static";
 
     const defs = document.createElementNS(SVG_NS, "defs");
@@ -636,7 +636,9 @@
       visual.classList.add("ops-activity-icon");
       const copy = node("div", "ops-activity-copy");
       const title = item.device_name ? `${item.device_name} · ${item.event_name || item.title || "Notification"}` : item.event_name || item.title || "Notification";
-      copy.append(node("strong", "", title), node("small", "", friendlyName(item.source)));
+      const titleNode = node("strong", "", title);
+      if (item.device_name || item.event_name || item.title) titleNode.setAttribute("data-i18n-skip", "");
+      copy.append(titleNode, node("small", "", friendlyName(item.source)));
       const severity = node("span", `ops-severity severity-${String(item.severity || "info").toLowerCase()}`, capitalize(item.severity || "Info"));
       const attempt = node("span", "ops-attempt", `Attempt ${item.attempt_number || 1}`);
       const outcomeClass = classifyAttempt(item);

@@ -126,6 +126,7 @@ function harness(destinations) {
     destinationTestResult: () => null,
     destinationTestDetail: () => '',
     OUTPUT_NAMES: {slack: 'Slack'},
+    userDataText: (tag, value, className = '') => element(tag, {className, text: value, attributes: {'data-i18n-skip': ''}}),
   };
   vm.runInNewContext(
     `const destinationCardSignatures = new WeakMap();\n${functionSource('empty')}\n${functionSource('renderDestinations')}`,
