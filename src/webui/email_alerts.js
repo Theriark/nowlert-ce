@@ -558,6 +558,17 @@ function emailEnabledRuleCounts(rules) {
   return counts;
 }
 
+// Whole sentences: a rule name or a severity may be missing, and an inserted
+// fragment such as "the new severity" cannot take the right grammar in
+// every language.
+function emailSeverityChangedMessage(name, classification) {
+  const severity = classification ? capitalize(classification) : "";
+  if (name && severity) return `Rule “${name}” updated. Future matches use ${severity}.`;
+  if (name) return `Rule “${name}” updated. Future matches use the new severity.`;
+  if (severity) return `Rule updated. Future matches use ${severity}.`;
+  return "Rule updated. Future matches use the new severity.";
+}
+
 function emailEnabledRuleCaption(count) {
   return Number(count) === 1 ? "enabled rule" : "enabled rules";
 }
@@ -1519,8 +1530,7 @@ async function emailOpenPreview(messageId) {
             element("div", {}, [
               element("strong", { text: item.name || "Unnamed attachment" }),
               element("small", {
-                text: `${item.content_type || "unknown type"} · ${formatBytes(Number(item.size_bytes || 0))}`,
-              }),
+              }, [item.content_type || "unknown type", " · ", formatBytes(Number(item.size_bytes || 0))]),
             ]),
             emailBadge(
               item.within_policy ? "Within policy · not retained" : "Blocked by policy · not retained",
@@ -1572,7 +1582,7 @@ async function emailSaveSeverity(event) {
     );
     byId("email-severity-dialog").close();
     toast(
-      `Rule “${response.rule?.name || "matched rule"}” updated. Future matches use ${capitalize(response.rule?.classification || "the new severity")}.`,
+      emailSeverityChangedMessage(response.rule?.name, response.rule?.classification),
       "success",
     );
     await emailLoad(true);
@@ -2122,13 +2132,13 @@ async function emailAction(action, id, node) {
     if (action === "toggle-group") {
       const item = emailAlertsState.groups.find((group) => group.id === id);
       await request(`/email-groups/${id}`, { method: "PATCH", body: { enabled: !item.enabled } });
-      toast(`Group “${item.name}” ${item.enabled ? "disabled" : "enabled"}.`, "success");
+      toast(item.enabled ? `Group “${item.name}” disabled.` : `Group “${item.name}” enabled.`, "success");
       await emailLoad(true);
       return;
     }
     if (action === "delete-group") {
       const item = emailAlertsState.groups.find((group) => group.id === id);
-      if (!(await confirmAction("Delete Email Alert group", `Delete “${item?.name || "this group"}” and all rules in it?`, "Delete group"))) return;
+      if (!(await confirmAction("Delete Email Alert group", item?.name ? `Delete “${item.name}” and all rules in it?` : "Delete this group and all rules in it?", "Delete group"))) return;
       await request(`/email-groups/${id}`, { method: "DELETE" });
       toast("Email Alert group deleted.", "success");
       await emailLoad(true);
@@ -2145,12 +2155,12 @@ async function emailAction(action, id, node) {
       emailInvalidateOtherTabs();
       emailUpdateRuleRow(id, item.enabled);
       emailRefreshRuleCounts();
-      toast(`Rule “${item.name}” ${item.enabled ? "enabled" : "disabled"}.`, "success");
+      toast(item.enabled ? `Rule “${item.name}” enabled.` : `Rule “${item.name}” disabled.`, "success");
       return;
     }
     if (action === "delete-rule") {
       const item = emailAlertsState.rules.find((rule) => rule.id === id);
-      if (!(await confirmAction("Delete Email Alert rule", `Delete rule “${item?.name || "this rule"}”?`, "Delete rule"))) return;
+      if (!(await confirmAction("Delete Email Alert rule", item?.name ? `Delete rule “${item.name}”?` : "Delete this rule?", "Delete rule"))) return;
       await request(`/email-rules/${id}`, { method: "DELETE" });
       toast("Email Alert rule deleted.", "success");
       await emailLoad(true);
@@ -2208,7 +2218,7 @@ async function emailAction(action, id, node) {
     if (action === "toggle-mailbox") {
       const item = emailAlertsState.mailboxes.find((mailbox) => mailbox.id === id);
       await request(`/email-mailboxes/${id}`, { method: "PATCH", body: { enabled: !item.enabled } });
-      toast(`Mailbox “${item.name}” ${item.enabled ? "disabled" : "enabled"}.`, "success");
+      toast(item.enabled ? `Mailbox “${item.name}” disabled.` : `Mailbox “${item.name}” enabled.`, "success");
       await emailLoad(true);
       return;
     }
@@ -2222,7 +2232,7 @@ async function emailAction(action, id, node) {
     }
     if (action === "delete-mailbox") {
       const item = emailAlertsState.mailboxes.find((mailbox) => mailbox.id === id);
-      if (!(await confirmAction("Delete mailbox", `Delete mailbox “${item?.name || item?.address || "this mailbox"}” and its retained Email Alert data?`, "Delete mailbox"))) return;
+      if (!(await confirmAction("Delete mailbox", item?.name || item?.address ? `Delete mailbox “${item.name || item.address}” and its retained Email Alert data?` : "Delete this mailbox and its retained Email Alert data?", "Delete mailbox"))) return;
       await request(`/email-mailboxes/${id}`, { method: "DELETE" });
       toast("Mailbox deleted.", "success");
       await emailLoad(true);

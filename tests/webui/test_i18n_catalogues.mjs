@@ -74,3 +74,23 @@ test("catalogue patterns keep names and numbers and translate known parts", () =
   // A pattern made only of placeholders never matches arbitrary text.
   assert.equal(compile({"{0} {1}": "{1} {0}"}).patterns.length, 0);
 });
+
+test("sentences that used to carry an English fragment are translated whole", () => {
+  const {compile, translateText} = engine();
+  for (const code of offeredCatalogues()) {
+    const compiled = compile(catalogue(code));
+    // The chart's screen-reader label: the time unit is part of a translated title.
+    const chart = translateText("Deliveries per 5 minutes. Selected window: Last 1 hour. Delivered: 3, failed: 0, retry: 1. Busiest slot: 2.", compiled);
+    assert.ok(chart && !/Deliveries per|Selected window|Last 1 hour/.test(chart), `${code}: ${chart}`);
+    // The backup schedule is part of the server's sentence, not an inserted word.
+    for (const schedule of ["daily", "weekly", "monthly"]) {
+      const local = translateText(`${schedule} backups are kept in local state only`, compiled);
+      assert.ok(local && !local.includes(schedule), `${code}: ${local}`);
+      const target = translateText(`${schedule} backups to Weekly archive: mounted`, compiled);
+      assert.ok(target && target.includes("Weekly archive") && !target.includes(`${schedule} backups`), `${code}: ${target}`);
+    }
+    // Audit log action labels.
+    const label = translateText("User · Create", compiled);
+    assert.ok(label && label !== "User · Create" || code === "en", `${code}: ${label}`);
+  }
+});

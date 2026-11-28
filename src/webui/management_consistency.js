@@ -230,8 +230,8 @@
     if (owner) owner.classList.add("destination-owner-badge");
 
     const viewOnly = [...meta.children].find((candidate) => {
-      const text = String(candidate.textContent || "").trim().toLowerCase();
-      return text === "metadata only" || text === "view only";
+      return uiTextIs(candidate.textContent, "metadata only", { ignoreCase: true })
+        || uiTextIs(candidate.textContent, "view only", { ignoreCase: true });
     });
     if (viewOnly && !viewOnly.classList.contains("destination-view-only-badge")) {
       viewOnly.className = "badge destination-view-only-badge";

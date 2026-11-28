@@ -435,14 +435,14 @@ const FRIENDLY_CLIENT_MESSAGES = [
   [/^invalid credentials$/i, () => "The username or password is not correct. Check both and try again."],
   [/^password must contain at least (\d+) characters$/i, (match) => `The password must contain at least ${match[1]} characters. Choose a longer password.`],
   [/^username is already configured$/i, () => "That username is already in use. Choose another username."],
-  [/^(token|destination|secret|email group|email mailbox|backup target) name is already configured(?: for this owner)?$/i, (match) => `${{
-    token: "An Event API token",
-    destination: "A destination",
-    secret: "A secret",
-    "email group": "An Email Alerts group",
-    "email mailbox": "A mailbox",
-    "backup target": "A backup destination",
-  }[match[1].toLowerCase()]} with this name already exists. Choose another name.`],
+  [/^(token|destination|secret|email group|email mailbox|backup target) name is already configured(?: for this owner)?$/i, (match) => ({
+    token: "An Event API token with this name already exists. Choose another name.",
+    destination: "A destination with this name already exists. Choose another name.",
+    secret: "A secret with this name already exists. Choose another name.",
+    "email group": "An Email Alerts group with this name already exists. Choose another name.",
+    "email mailbox": "A mailbox with this name already exists. Choose another name.",
+    "backup target": "A backup destination with this name already exists. Choose another name.",
+  }[match[1].toLowerCase()])],
   [/^email rule name is already configured in this group$/i, () => "A rule with this name already exists in this group. Choose another name."],
 ];
 
@@ -2080,8 +2080,8 @@ function renderIntegrationSettings() {
 }
 
 function integrationSettingSummary(source, settings) {
-  if (source === "xo") return `Job and run IDs ${settings.show_ids ? "shown" : "hidden"}`;
-  if (source === "zabbix") return `Problem IDs ${settings.show_ids ? "shown" : "hidden"}`;
+  if (source === "xo") return settings.show_ids ? "Job and run IDs shown" : "Job and run IDs hidden";
+  if (source === "zabbix") return settings.show_ids ? "Problem IDs shown" : "Problem IDs hidden";
   if (source === "dell_idrac") return `${(settings.suppress_ipmi_session_audit_from || []).length} trusted client(s)`;
   if (source === "unifi_protect") return `${Object.keys(settings.device_aliases || {}).length} device alias(es)`;
   if (source === "home_assistant") {
@@ -4196,7 +4196,7 @@ async function applyImport() {
     const migrationFile = byId("migration-file");
     if (migrationFile) migrationFile.value = "";
     await loadWorkspace();
-    toast(`${pending.kind === "local_yaml" ? "Activated" : "Imported"} ${result.destinations_created} destinations and ${result.routes_created} routes.`);
+    toast(pending.kind === "local_yaml" ? `Activated ${result.destinations_created} destinations and ${result.routes_created} routes.` : `Imported ${result.destinations_created} destinations and ${result.routes_created} routes.`);
   } catch (error) {
     showError("import-error", error);
   }
@@ -4233,10 +4233,11 @@ async function restoreBackup(id) {
 
 async function restoreExternalBackup(targetId, backupId) {
   const target = state.backupTargets.find((item) => item.id === targetId);
-  const targetName = target ? target.name : "backup destination";
   const accepted = await confirmAction(
     "Restore this stored recovery snapshot?",
-    `Restore ${backupId} from ${targetName}. The snapshot is copied to local staging and verified first. Nowlert then creates a safety backup, restores the complete state, signs out every browser session, and restarts.`,
+    target
+      ? `Restore ${backupId} from ${target.name}. The snapshot is copied to local staging and verified first. Nowlert then creates a safety backup, restores the complete state, signs out every browser session, and restarts.`
+      : `Restore ${backupId}. The snapshot is copied to local staging and verified first. Nowlert then creates a safety backup, restores the complete state, signs out every browser session, and restarts.`,
     "Restore and restart",
   );
   if (!accepted) return;
@@ -5151,7 +5152,7 @@ async function resourceAction(action, id) {
       updateDestinationState(updated);
       document.dispatchEvent(new CustomEvent("nowlert:filtering-state-invalidated"));
       document.dispatchEvent(new CustomEvent("nowlert:routing-topology-changed"));
-      toast(`Destination ${updated.enabled ? "enabled" : "disabled"}.`);
+      toast(updated.enabled ? "Destination enabled." : "Destination disabled.");
       return;
     } else if (action === "toggle-destination-shared") {
       const item = state.destinations.find((candidate) => candidate.id === id);
@@ -5161,7 +5162,7 @@ async function resourceAction(action, id) {
       });
       const updated = response.destination || { ...item, shared: !item.shared };
       updateDestinationState(updated);
-      toast(`Destination changed to ${updated.shared ? "shared" : "private"}.`);
+      toast(updated.shared ? "Destination changed to shared." : "Destination changed to private.");
       return;
     } else if (action === "test-destination-card") {
       const destination = state.destinations.find((candidate) => candidate.id === id);
@@ -5202,7 +5203,7 @@ async function resourceAction(action, id) {
     } else if (action === "toggle-route") {
       const item = state.routes.find((candidate) => candidate.id === id);
       await request(`/routes/${id}`, { method: "PATCH", body: { enabled: !item.enabled } });
-      toast(`Route ${item.enabled ? "disabled" : "enabled"}.`);
+      toast(item.enabled ? "Route disabled." : "Route enabled.");
     } else if (action === "delete-route") {
       const accepted = await confirmAction("Delete route?", "Events will stop using this route immediately.", "Delete");
       if (!accepted) return;
@@ -5221,7 +5222,7 @@ async function resourceAction(action, id) {
     } else if (action === "toggle-token") {
       const item = state.tokens.find((candidate) => candidate.id === id);
       await request(`/tokens/${id}`, { method: "PATCH", body: { enabled: item.enabled === false } });
-      toast(`Application ${item.enabled === false ? "enabled" : "disabled"}.`);
+      toast(item.enabled === false ? "Application enabled." : "Application disabled.");
     } else if (action === "delete-token") {
       const accepted = await confirmAction("Delete application credential?", "The credential stops working immediately and cannot be recovered.", "Delete");
       if (!accepted) return;
@@ -5230,13 +5231,13 @@ async function resourceAction(action, id) {
     } else if (action === "toggle-input") {
       const item = state.configuration.inputs.find((candidate) => candidate.name === id);
       await request(`/configuration/inputs/${id}`, { method: "PATCH", body: { enabled: !item.enabled } });
-      toast(`Input ${item.enabled ? "disabled" : "enabled"}. Restart Nowlert to apply listener changes.`);
+      toast(item.enabled ? "Input disabled. Restart Nowlert to apply listener changes." : "Input enabled. Restart Nowlert to apply listener changes.");
     } else if (action === "toggle-user") {
       const item = state.users.find((candidate) => candidate.id === id);
-      const accepted = await confirmAction(`${item.enabled ? "Disable" : "Enable"} ${item.username}?`, item.enabled ? "Disabling the account revokes every active session." : "The user will be able to sign in again.", item.enabled ? "Disable" : "Enable");
+      const accepted = await confirmAction(item.enabled ? `Disable ${item.username}?` : `Enable ${item.username}?`, item.enabled ? "Disabling the account revokes every active session." : "The user will be able to sign in again.", item.enabled ? "Disable" : "Enable");
       if (!accepted) return;
       await request(`/users/${id}`, { method: "PATCH", body: { enabled: !item.enabled } });
-      toast(`User ${item.enabled ? "disabled" : "enabled"}.`);
+      toast(item.enabled ? "User disabled." : "User enabled.");
     } else if (action === "delete-user") {
       const item = state.users.find((candidate) => candidate.id === id);
       if (!item) return;

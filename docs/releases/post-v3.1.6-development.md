@@ -128,7 +128,10 @@ release material.
   error is translated into all twenty interface languages, with whole singular
   and plural sentences for counts; changing the language keeps the saved
   timezone; the delivery health check names the failing destinations and
-  reports other accounts' private failures to administrators separately.
+  reports other accounts' private failures to administrators separately;
+  sentences no longer insert English words, Audit log action labels are
+  translated (the action code stays under each label), and the Users table
+  shows the role as Administrator or User.
 
 ### Operations
 

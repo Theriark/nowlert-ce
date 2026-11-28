@@ -497,7 +497,7 @@
     const svg = document.createElementNS(SVG_NS, "svg");
     svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
     svg.setAttribute("role", "img");
-    svg.setAttribute("aria-label", `Deliveries per ${unit} during the selected ${RANGE_LABELS[state.historyRange] || state.historyRange} window: ${deliveredTotal} delivered, ${failedTotal} failed, ${retryTotal} retry, busiest ${unit} ${peak}.`);
+    svg.setAttribute("aria-label", `${deliveriesPerTitle(unit)}. Selected window: ${RANGE_LABELS[state.historyRange] || state.historyRange}. Delivered: ${deliveredTotal}, failed: ${failedTotal}, retry: ${retryTotal}. Busiest slot: ${peak}.`);
     svg.dataset.animation = shouldAnimate ? "play" : "static";
 
     const defs = document.createElementNS(SVG_NS, "defs");

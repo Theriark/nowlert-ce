@@ -846,9 +846,7 @@ function qaRefreshRouteChoiceAccessibility(select) {
   for (const option of select.options) {
     option.setAttribute(
       "aria-label",
-      `${option.textContent.trim()}: ${
-        option.selected ? "included" : "not included"
-      }`,
+      option.selected ? `${option.textContent.trim()}: included` : `${option.textContent.trim()}: not included`,
     );
   }
 }

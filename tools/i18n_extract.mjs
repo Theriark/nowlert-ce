@@ -197,14 +197,18 @@ function htmlStrings(markup) {
 const SERVER_STRINGS = [
   "SQLite integrity", "Configuration", "Database settings", "Core configuration",
   "Destination credentials", "Enabled route assignments", "External backup", "Backup target",
-  "Local backup target", "{0} backup target", "Mailbox synchronization", "Recent delivery failures",
-  "check failed", "legacy mode", "synchronized", "available", "missing: {0}", "healthy",
+  "Local backup target", "NFS backup target", "SMB backup target", "Mailbox synchronization", "Recent delivery failures",
+  "ok", "check failed", "legacy mode", "synchronized", "available", "missing: {0}", "healthy",
   "unavailable destination: {0}", "not configured", "disabled", "mounted",
-  "mounted path is unavailable", "{0} backups are kept in local state only",
+  "mounted path is unavailable",
   "no external backup target is selected", "the selected backup target no longer exists",
   "scheduled backups are disabled", "daily backups", "weekly backups", "monthly backups",
-  "{0} to {1}: the target is disabled", "{0} to {1}: mounted path is unavailable",
-  "{0} to {1}: the last scheduled backup failed", "{0} to {1}: mounted",
+  // The schedule is part of each sentence, so no English word is inserted.
+  ...["daily", "weekly", "monthly"].map((schedule) => `${schedule} backups are kept in local state only`),
+  ...["scheduled backups are disabled", "daily backups", "weekly backups", "monthly backups"].flatMap((when) => [
+    `${when} to {0}`, `${when} to {0}: mounted`, `${when} to {0}: mounted path is unavailable`,
+    `${when} to {0}: the target is disabled`, `${when} to {0}: the last scheduled backup failed`,
+  ]),
   "mailbox status could not be read", "no mailboxes connected",
   "{0} of {1} mailbox(es) cannot synchronize", "reconnect them under Email Alerts",
   "{0} failed synchronization(s) in the last 24 hours", "{0} mailbox(es) synchronizing",
@@ -212,6 +216,29 @@ const SERVER_STRINGS = [
   "{0} failed attempt(s) to other accounts' private destinations, which your Delivery history does not show",
   "owners: {0}", "none in the last hour", "a deleted destination", "unknown owner", "{0} and {1} more",
 ];
+
+// Audit log actions are shown as readable labels made from their codes
+// ("user.create" -> "User · Create", see auditActionLabel in app.js). The codes
+// are read from the server sources so every label has a translation.
+const AUDIT_PREFIXES = "application|audit|backup|configuration|destination|email|filter|health|housekeeping|input|integration|route|secret|session|settings|token|user";
+export function auditActionLabels() {
+  const labels = new Set();
+  const walk = (directory) => {
+    for (const entry of readdirSync(directory, {withFileTypes: true})) {
+      const path = join(directory, entry.name);
+      if (entry.isDirectory()) walk(path);
+      else if (entry.name.endsWith(".py")) {
+        const code = readFileSync(path, "utf8");
+        for (const match of code.matchAll(new RegExp(`["'](?:${AUDIT_PREFIXES})(?:\\.[a-z_]+){1,3}["']`, "g"))) {
+          const action = match[0].slice(1, -1);
+          labels.add(action.split(".").map((part) => part[0].toUpperCase() + part.slice(1)).join(" · "));
+        }
+      }
+    }
+  };
+  walk(join(ROOT, "src"));
+  return [...labels];
+}
 
 export function extract() {
   const strings = new Set();
@@ -243,6 +270,7 @@ export function extract() {
     }
   }
   for (const text of SERVER_STRINGS) strings.add(text);
+  for (const text of auditActionLabels()) strings.add(text);
   return [...strings].sort((left, right) => left.localeCompare(right, "en"));
 }
 

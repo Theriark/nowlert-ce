@@ -73,6 +73,11 @@
   check names the destinations whose deliveries failed in the last hour, and
   tells an administrator separately about failures on other accounts' private
   destinations, which the administrator's Delivery history does not show.
+  Messages that used to insert an English word into a sentence (a backup
+  schedule, "enabled"/"disabled", "this rule", the chart's time unit) are
+  whole sentences in every language; Audit log action labels are translated,
+  with the action code kept under each label; the Users table shows the role
+  as Administrator or User.
 - Delivery history: the Source column keeps a 156px minimum and breaks a source
   name only between words, so "Checkmk", "Prometheus" and "Supermicro" no
   longer break mid-word at 1440 px; two-word names such as "Home Assistant"
