@@ -1090,7 +1090,7 @@ def test_private_destination_admin_card_tracks_owner_state_and_matches_read_only
     assert 'const statusState = enabled ? "active" : "disabled";' in private_sync
     assert "destination-control-readonly" in private_sync
     assert 'Private destination. View only.' in private_sync
-    assert '${statusLabel} destination. View only.' in private_sync
+    assert '"Active destination. View only." : "Disabled destination. View only."' in private_sync
 
     # Read-only controls use the same dimmed treatment as disabled controls.
     assert ".acceptance-private-destination .destination-control-readonly" in management_css
