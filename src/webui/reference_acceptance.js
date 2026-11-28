@@ -818,7 +818,7 @@ function ensurePreviewReferenceLayout() {
       const row = ref("div", "reference-users-recent-row");
       row.append(ref("span", "reference-users-recent-dot"));
       row.append(ref("strong", "", item.username || item.actor_username || item.user || item.actor || "Account"));
-      row.append(ref("span", "", String(item.action || "Activity").replaceAll(".", " · ")));
+      row.append(ref("span", "", item.action && typeof auditActionLabel === "function" ? auditActionLabel(item.action) : String(item.action || "Activity").replaceAll(".", " · ")));
       row.append(ref("time", "", typeof formatTime === "function" ? formatTime(item.created_at || item.timestamp || item.time) : ""));
       list.append(row);
     }
@@ -1240,7 +1240,7 @@ function ensurePreviewReferenceLayout() {
       mfaItem.classList.toggle("is-disabled", !enabled);
       mfaItem.setAttribute(
         "aria-label",
-        `Manage multi-factor authentication. Current status: ${enabled ? "Enabled" : "Disabled"}`,
+        (enabled ? "Manage multi-factor authentication. Current status: Enabled" : "Manage multi-factor authentication. Current status: Disabled"),
       );
     }
     if (mfaIcon) setReferenceMfaStatusIcon(mfaIcon, enabled);

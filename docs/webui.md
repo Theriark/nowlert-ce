@@ -403,7 +403,11 @@ and mailbox synchronization: mailboxes that cannot synchronize, or three or
 more failed synchronizations in 24 hours, show a warning. The delivery check
 names each failing destination you can see with its count; failures to other
 accounts' private destinations, which your Delivery history does not show,
-are counted on a separate line by owner so you know whom to ask. In the
+are counted on a separate line by owner so you know whom to ask. Each event
+shows a readable action label (for example **User · Create**), translated into
+the chosen language, with the action code (`user.create`) in small type under
+it; the code is an identifier and stays the same in every language, so it can
+be searched and compared across installations. In the
 capture below only the record identifiers under the user and the resource of
 each row are masked, with solid black rectangles. The User column and
 the account chip in the sidebar show `nowlert-admin`, the neutral Development
@@ -430,11 +434,12 @@ audited. The last enabled administrator cannot be removed through a path that
 would leave the platform without administrative access.
 
 **Recent activity** at the top of the page lists the latest account events
-(sign-ins, sign-outs and user changes) with the account name and time;
+(sign-ins, sign-outs and user changes) with the account name, the readable
+action label (for example **Session · Login**) and the time;
 **View all** opens the 50 most recent ones. It reads account events directly,
 so mailbox synchronisation and health checks never push them out.
 
-The sidebar profile chip uses the same authoritative account role as access
+The table's **Role** column reads **Administrator** or **User**. The sidebar profile chip uses the same authoritative account role as access
 control, so administrator accounts display **Admin** and regular accounts
 display **User**.
 
