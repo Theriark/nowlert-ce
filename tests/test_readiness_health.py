@@ -298,7 +298,7 @@ def test_a_selected_target_with_the_schedule_off_says_so(state, tmp_path):
     )
 
     assert result["status"] == "healthy"
-    assert result["detail"] == "scheduled backups are disabled to Weekly archive"
+    assert result["detail"] == "scheduled backups to Weekly archive are disabled"
 
 
 def test_unreadable_mailbox_state_is_a_warning(state):

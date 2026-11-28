@@ -124,5 +124,7 @@ def test_backup_target_detail_names_the_schedule_in_the_sentence(state, tmp_path
     check = backup_check(database, FakeConfigurationSync(schedule=schedule, target_id=target.id))
     assert_translatable(check)
     key = matching_key(check["detail"])
-    when = "scheduled backups are disabled" if schedule == "disabled" else f"{schedule} backups"
-    assert key.startswith(f"{when} to "), key
+    if schedule == "disabled":
+        assert key.startswith("scheduled backups to {0} are disabled"), key
+    else:
+        assert key.startswith(f"{schedule} backups to "), key

@@ -173,13 +173,17 @@ class HealthCheckService:
         target_type = str(target["target_type"] or "local").casefold()
         label = f"{target_type.upper() if target_type != 'local' else 'Local'} backup target"
         name = str(target["name"])
-        when = "scheduled backups are disabled" if schedule == "disabled" else f"{schedule} backups"
+        subject = (
+            f"scheduled backups to {name} are disabled"
+            if schedule == "disabled"
+            else f"{schedule} backups to {name}"
+        )
         if not bool(target["enabled"]):
             return self._check(
                 "external_backup",
                 False,
                 label,
-                f"{when} to {name}: the target is disabled",
+                f"{subject}: the target is disabled",
                 warning=True,
             )
         if target_type != "local" and not _remote_mounted(
@@ -189,21 +193,21 @@ class HealthCheckService:
                 "external_backup",
                 False,
                 label,
-                f"{when} to {name}: mounted path is unavailable",
+                f"{subject}: mounted path is unavailable",
             )
         if schedule != "disabled" and last_run is not None and last_run["outcome"] == "failed":
             return self._check(
                 "external_backup",
                 False,
                 label,
-                f"{when} to {name}: the last scheduled backup failed",
+                f"{subject}: the last scheduled backup failed",
                 warning=True,
             )
         return self._check(
             "external_backup",
             True,
             label,
-            f"{when} to {name}" + ("" if target_type == "local" else ": mounted"),
+            subject + ("" if target_type == "local" else ": mounted"),
         )
 
     def _mailbox_sync(self):
