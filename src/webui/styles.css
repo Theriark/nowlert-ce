@@ -2421,10 +2421,3 @@ body.session-reauth-open {
   display: block;
 }
 
-/* The original server message under a translated error toast. */
-.toast .toast-detail {
-  display: block;
-  margin-top: 4px;
-  font-size: 0.8em;
-  opacity: 0.8;
-}

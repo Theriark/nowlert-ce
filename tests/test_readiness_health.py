@@ -403,3 +403,22 @@ def test_failures_only_on_another_accounts_private_destination_stay_hidden_from_
         "detail": "none in the last hour",
     }
     assert delivery_check(database, admin.actor)["detail"].endswith("owners: alice-user (3)")
+
+
+def test_more_destinations_and_deleted_ones_are_whole_sentences(state):
+    from storage.destinations import DestinationStore
+
+    database, admin = state
+    destinations = DestinationStore(database)
+    for index, count in enumerate((5, 4, 3, 2)):
+        item = destinations.create(admin.actor, admin.id, f"Target {index}", "webhook", shared=True)
+        add_failed_attempts(database, admin.id, item.id, count)
+    add_failed_attempts(database, admin.id, None, 7)  # its destination was deleted
+
+    result = delivery_check(database, admin.actor)
+
+    assert result["detail"].split("; ") == [
+        "14 failed attempt(s) in the last hour: Target 0 (5), Target 1 (4), Target 2 (3)",
+        "1 more destination(s) with failed attempts",
+        "7 failed attempt(s) to deleted destinations",
+    ]

@@ -264,7 +264,7 @@ if (typeof module !== "undefined" && module.exports) {
     });
     select.append(
       element("option", { value: "modern", text: "Modern Card" }),
-      element("option", { value: "classic", text: "Classic Embed" }),
+      element("option", { value: "classic", text: "Classic Card" }),
     );
     select.value = native.checked ? "modern" : "classic";
     select.addEventListener("change", () => {

@@ -84,6 +84,7 @@
       severity: "information",
       synthetic: true,
     };
+    // i18n-extract: skip-start (test event content sent to the destination, not interface text)
     const samples = {
       supermicro: {
         title: "Supermicro test alert",
@@ -165,6 +166,7 @@
       category: sourceCategory(source).key,
       metadata: {},
     };
+    // i18n-extract: skip-end
     return {
       schema: "nowlert.event.v1",
       source,

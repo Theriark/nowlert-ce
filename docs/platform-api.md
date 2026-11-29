@@ -137,13 +137,16 @@ credential, route assignment, backup target, recent delivery and mailbox
 synchronization checks, each with `status` `healthy`, `warning` or `error`.
 The recent delivery check names the destinations the caller can see (its own
 and shared ones) with their failed attempts in the last hour: the three with
-the most failures with their counts, then "and N more". For an administrator
-it adds the failed attempts to other accounts' private destinations, counted
-by owner, because those deliveries are not in the administrator's Delivery
-history; failures to a destination deleted since are counted there under
-"unknown owner". A regular user is not told about other accounts' private
-destinations or about deleted ones. The parts of a detail are joined with
-"; " and the WebUI shows each part on its own line.
+the most failures with their counts, then a separate part "N more
+destination(s) with failed attempts". For an administrator it adds one part
+with the failed attempts to other accounts' private destinations, because
+those deliveries are not in the administrator's Delivery history, followed by
+a part "owners: NAME (COUNT), ..."; failures to destinations deleted since
+are a part of their own ("N failed attempt(s) to deleted destinations"). A
+regular user is not told about other accounts' private destinations or about
+deleted ones. Every part is a whole sentence with only names and numbers
+inserted; the parts are joined with "; ", and the WebUI translates each part
+and shows it on its own line.
 
 Housekeeping execution is scheduler-only. The persisted daily run key makes the
 once-per-day boundary survive container restarts and image updates.

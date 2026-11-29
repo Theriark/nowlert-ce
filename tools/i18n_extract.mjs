@@ -222,13 +222,23 @@ const SERVER_STRINGS = [
   "{0} failed synchronization(s) in the last 24 hours", "{0} mailbox(es) synchronizing",
   "{0} failed attempt(s) in the last 24 hours", "{0} failed attempt(s) in the last hour: {1}",
   "{0} failed attempt(s) to other accounts' private destinations, which your Delivery history does not show",
-  "owners: {0}", "none in the last hour", "a deleted destination", "unknown owner", "{0} and {1} more",
+  "owners: {0}", "none in the last hour", "{0} more destination(s) with failed attempts",
+  "{0} failed attempt(s) to deleted destinations",
 ];
 
 // Audit log actions are shown as readable labels made from their codes
 // ("user.create" -> "User · Create", see auditActionLabel in app.js). The codes
 // are read from the server sources so every label has a translation.
 const AUDIT_PREFIXES = "application|audit|backup|configuration|destination|email|event|filter|health|housekeeping|input|integration|platform|portability|route|secret|session|settings|state|token|user";
+// The same label auditActionLabel() and capitalize() in app.js make.
+function auditLabel(action) {
+  return action.split(".").map((part) => {
+    const text = part.replaceAll("_", " ");
+    return text[0].toUpperCase() + text.slice(1);
+  }).join(" · ");
+}
+// Actions whose code is built at run time.
+const DYNAMIC_AUDIT_ACTIONS = ["portability.portable.apply", "portability.v1_yaml.apply"];
 export function auditActionLabels() {
   const labels = new Set();
   const walk = (directory) => {
@@ -239,12 +249,13 @@ export function auditActionLabels() {
         const code = readFileSync(path, "utf8");
         for (const match of code.matchAll(new RegExp(`["'](?:${AUDIT_PREFIXES})(?:\\.[a-z_-]+){1,3}["']`, "g"))) {
           const action = match[0].slice(1, -1);
-          labels.add(action.split(".").map((part) => part[0].toUpperCase() + part.slice(1)).join(" · "));
+          labels.add(auditLabel(action));
         }
       }
     }
   };
   walk(join(ROOT, "src"));
+  for (const action of DYNAMIC_AUDIT_ACTIONS) labels.add(auditLabel(action));
   return [...labels];
 }
 
@@ -298,6 +309,34 @@ export function serverMessages() {
     for (const match of code.matchAll(/"error":\s*(f?)"((?:\\.|[^"\\])*)"/g)) {
       const text = match[1] ? numberSlots(pythonMessage(match[2])) : match[2];
       if (/[A-Za-z]{2}/.test(text)) messages.add(text.trim());
+    }
+    // Delivery error texts (safe_error=... or "safe_error": ...), shown in
+    // Delivery history and destination tests; each run of adjacent literals is
+    // one message (a conditional gives two).
+    for (const match of code.matchAll(/\bsafe_error"?\s*[:=](?!=)\s*/g)) {
+      let index = match.index + match[0].length;
+      let depth = 0;
+      const start = index;
+      while (index < code.length) {
+        const char = code[index];
+        if (char === '"' || char === "'") {
+          const end = code.indexOf(char, index + 1);
+          index = end < 0 ? code.length : end + 1;
+          continue;
+        }
+        if (char === "(") depth += 1;
+        else if (char === ")") {
+          if (depth === 0) break;
+          depth -= 1;
+        } else if ((char === "," || char === "\n") && depth === 0) break;
+        index += 1;
+      }
+      const expression = code.slice(start, index);
+      for (const run of expression.matchAll(/(?:f?"(?:\\.|[^"\\])*"\s*)+/g)) {
+        const text = numberSlots([...run[0].matchAll(/(f?)"((?:\\.|[^"\\])*)"/g)]
+          .map((literal) => (literal[1] ? pythonMessage(literal[2]) : literal[2].replace(/\\"/g, '"'))).join(""));
+        if (/ /.test(text) && /[A-Za-z]{2}/.test(text)) messages.add(text.trim());
+      }
     }
   }
   const filtering = readFileSync(join(ROOT, "src", "integrations", "filtering.py"), "utf8");

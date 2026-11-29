@@ -84,7 +84,7 @@
   status and outcome labels (Denied, Retry scheduled), Audit log resource
   names and every action label, Filtering field labels and the server's
   validation and error messages; a message with no translation shows the
-  caller's translated general message with the original as a detail line.
+  caller's translated general message.
   Routing Flow counters, relative ages, weekday names, backup snapshot details
   and the browser's own validation messages are translated; a health check
   detail shows one part per line. Names and other data of the user (a
@@ -94,6 +94,19 @@
 - Backup health check: with a backup target selected and the schedule off, the
   detail reads "scheduled backups to NAME are disabled" instead of "scheduled
   backups are disabled to NAME" (pull request 686).
+- Modern Card image errors: a destination test that fails because the Slack or
+  Microsoft Teams Modern Card image cannot be published shows a readable,
+  translated message instead of the error code (pull request 688).
+- Readiness fixes, round 7: the user's own data is never translated: every
+  name, title and similar value the API returns carries an invisible mark
+  that keeps it from matching an interface string, whatever page shows it; the
+  WebUI test now renders every page with user data named like interface words
+  ("User", "Backups", "Delete", "Dashboard") and compares with neutral names.
+  Delivery error messages and codes, the Audit log labels with underscores,
+  the health check's "more destinations" and deleted-destination lines, and
+  backup kinds are translated; long translated badges wrap inside their cell;
+  an untranslated server message is replaced by the translated general
+  message wherever it is shown, and the original goes to the browser console.
 - Delivery history: the Source column keeps a 156px minimum and breaks a source
   name only between words, so "Checkmk", "Prometheus" and "Supermicro" no
   longer break mid-word at 1440 px; two-word names such as "Home Assistant"
@@ -372,7 +385,6 @@
 - Reduce the visible Discord thumbnail size for Xen Orchestra, Grafana, TrueNAS, Portainer, Home Assistant, Supermicro, and Zabbix without changing Microsoft Teams sizing.
 - Add immutable release icon URLs, padded Discord variants, and build-time checks proving WebUI and outbound notification assets are present in the published image.
 
-
 ## 2.5.1 - 2026-07-25
 
 ### Changed
@@ -433,7 +445,6 @@
 - Roll back YAML changes when synchronization fails and preserve file ownership/mode.
 - Return actionable API errors with HTTP status, endpoint, error code, and reference ID.
 - Retire the test-only Home Lab Generic route during the source-model migration.
-
 
 ## 2.3.7 - 2026-07-24
 

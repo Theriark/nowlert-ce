@@ -525,15 +525,16 @@ function friendlyClientMessage(message) {
 }
 
 // A server message with no translation in the chosen language is replaced by
-// the caller's translated generic message; the original text is kept as a
-// secondary detail line of the error toast.
-let untranslatedErrorDetail = "";
+// the caller's translated general message, wherever it is shown; the original
+// text goes to the browser console for diagnosis.
 function uiErrorMessage(error, fallback = "The request could not be completed.") {
   const message = error instanceof APIError && error.publicMessage ? error.publicMessage : "";
   if (!message) return fallback;
   const translatable = typeof window !== "undefined" ? window.nowlertTranslatable : null;
   if (typeof translatable === "function" && !translatable(message)) {
-    untranslatedErrorDetail = message;
+    // i18n-extract: skip-start (console diagnostics)
+    if (typeof console !== "undefined") console.warn("Nowlert: untranslated server message:", message);
+    // i18n-extract: skip-end
     return fallback;
   }
   return message;
@@ -567,13 +568,53 @@ async function request(path, options = {}) {
   return payload === null ? null : structuredClone(payload);
 }
 
+// The user's own data is never translated. Every name, title and similar
+// value in an API response gets an invisible WORD JOINER (U+2060) at its end,
+// so it can never equal an interface string, whichever code path renders it
+// (a destination called "Backups" stays "Backups"). The mark is removed from
+// everything sent back to the server, copied or downloaded.
+const USER_DATA_MARK = "\u2060";
+const USER_DATA_KEYS = new Set([
+  "name", "username", "actor_username", "owner_username", "display_name", "title", "event_name",
+  "device_name", "subject", "sender", "filter_name", "destination_name", "route_name", "group_name",
+  "mailbox_name", "channel_name", "topic_name", "description",
+]);
+// Objects whose values are settings the user edits in forms, not labels.
+const USER_DATA_SKIP_KEYS = new Set(["settings", "credentials", "metadata", "details", "conditions", "payload"]);
+// Responses whose names are interface text sent by the server (health check
+// names, integration and provider names) are left as they are.
+const USER_DATA_SKIP_PATHS = [/^\/health-checks/, /^\/integrations/, /^\/integration-settings/, /^\/email-mailbox-providers/, /^\/version/, /^\/bootstrap/, /^\/preferences/];
+function markUserData(value, key = "") {
+  if (typeof value === "string") {
+    return USER_DATA_KEYS.has(key) && value && !value.endsWith(USER_DATA_MARK) ? value + USER_DATA_MARK : value;
+  }
+  if (Array.isArray(value)) return value.map((item) => markUserData(item, key));
+  if (value && typeof value === "object") {
+    for (const [childKey, child] of Object.entries(value)) {
+      if (!USER_DATA_SKIP_KEYS.has(childKey)) value[childKey] = markUserData(child, childKey);
+    }
+  }
+  return value;
+}
+function stripUserDataMark(value) {
+  return typeof value === "string" ? value.replaceAll(USER_DATA_MARK, "") : value;
+}
+function withoutUserDataMarks(_key, value) {
+  return stripUserDataMark(value);
+}
+if (typeof navigator !== "undefined" && navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+  const writeText = navigator.clipboard.writeText.bind(navigator.clipboard);
+  navigator.clipboard.writeText = (text) => writeText(stripUserDataMark(String(text ?? "")));
+}
+
 async function sendRequest(path, options = {}) {
+  path = stripUserDataMark(path);
   const method = String(options.method || "GET").toUpperCase();
   const headers = { Accept: "application/json" };
   let body;
   if (options.body !== undefined) {
     headers["Content-Type"] = "application/json";
-    body = JSON.stringify(options.body);
+    body = JSON.stringify(options.body, withoutUserDataMarks);
   }
   if (!SAFE_METHODS.has(method)) {
     const csrf = state.csrf;
@@ -596,6 +637,7 @@ async function sendRequest(path, options = {}) {
   if (raw) {
     try {
       payload = JSON.parse(raw);
+      if (response.ok && !USER_DATA_SKIP_PATHS.some((pattern) => pattern.test(path))) payload = markUserData(payload);
     } catch (_error) {
       throw new APIError(response.status, "The server returned an invalid response.", path, "invalid_response");
     }
@@ -645,10 +687,6 @@ function clearError(id) {
 
 function toast(message, style = "") {
   const item = element("div", { className: `toast ${style}`.trim(), text: message });
-  if (style === "error" && untranslatedErrorDetail) {
-    item.append(userDataText("small", untranslatedErrorDetail, "toast-detail"));
-  }
-  untranslatedErrorDetail = "";
   const dialog = document.querySelector("dialog[open]");
   item.setAttribute("role", style === "error" ? "alert" : "status");
   (dialog || byId("toast-region")).append(item);
@@ -1693,7 +1731,7 @@ function renderWorkspaceErrors() {
   const isRateLimited = failures.some((failure) => failure.status === 429);
   for (const failure of failures.filter((item) => item.status !== 429)) {
     list.append(element("li", {
-      text: `${failure.component}: ${failure.message}`,
+      text: `${uiText(failure.component)}: ${uiText(failure.message)}`,
     }));
   }
   if (isRateLimited) {
@@ -1923,6 +1961,7 @@ function destinationTestResult(destination) {
 
 function destinationTestDetail(result) {
   if (!result) return "";
+  if (result.error_code && CODE_MESSAGE_FIRST.has(result.error_code)) return ERROR_CODE_MESSAGES[result.error_code];
   if (result.safe_error) return result.safe_error;
   if (result.response_status === 202) {
     return "Destination accepted the request with HTTP 202; delivery is not confirmed";
@@ -1932,14 +1971,61 @@ function destinationTestDetail(result) {
   return result.success ? "Destination test passed" : "Destination test failed";
 }
 
-// Readable messages for the error codes the server reports without a
-// message of its own; a code is never shown raw.
+// Readable messages for the delivery error codes the server reports; a code
+// is never shown raw. For the two Modern Card image codes this message is
+// shown even when the server also sent its own (longer, technical) text.
 const ERROR_CODE_MESSAGES = {
+  adapter_unavailable: "The destination type is not available in this installation.",
+  delivery_exception: "The delivery failed because of an unexpected error.",
+  destination_unavailable: "The destination could not be reached.",
+  discord_attachment_unverified: "Discord did not confirm the notification image.",
+  discord_icon_unavailable: "The packaged Discord notification icon is unavailable.",
+  invalid_adapter_result: "The destination returned a result Nowlert could not read.",
+  invalid_blocks: "Slack rejected the message layout.",
+  invalid_destination: "The destination configuration is invalid.",
+  invalid_payload: "The destination rejected the message format.",
+  invalid_token: "The destination rejected the token.",
+  posting_to_general_channel_denied: "Slack does not allow posting to this channel.",
+  rate_limited: "The destination is rate limiting requests; Nowlert will try again later.",
+  secret_unavailable: "The destination's stored credential is unavailable.",
   slack_modern_image_unavailable: "The Slack Modern Card image is not available: Nowlert must publish it from its public media address.",
+  smtp_authentication_failed: "SMTP authentication failed.",
+  smtp_credentials_missing: "SMTP authentication is configured but the password is missing.",
+  smtp_delivery_exception: "The Email destination could not complete delivery.",
+  smtp_error: "The SMTP server rejected the delivery.",
+  smtp_partial_recipient_rejection: "SMTP accepted only some recipients. Nowlert will not retry automatically to avoid duplicate email.",
+  smtp_recipient_rejected: "The SMTP server rejected every recipient.",
+  smtp_rejected: "The SMTP server rejected the message.",
+  smtp_temporary_failure: "The SMTP server returned a temporary failure.",
+  smtp_temporary_recipient_failure: "The SMTP server temporarily rejected every recipient.",
+  smtp_tls_failed: "SMTP TLS negotiation or certificate validation failed.",
+  smtp_tls_unavailable: "The SMTP server does not support the configured TLS mode.",
+  smtp_transport_error: "The SMTP server could not be reached or disconnected.",
   teams_modern_image_unavailable: "The Microsoft Teams Modern Card image is not available: Nowlert must publish it from a credential-free HTTPS address.",
+  teams_payload_too_large: "The message is too large for Microsoft Teams.",
+  transport_error: "The destination could not be reached.",
+  transport_unavailable: "The destination could not be reached.",
+  unexpected_mobile_response: "Mobile did not return the expected HTTP 202 acceptance.",
+  upstream_rejected: "The destination rejected the delivery.",
+  upstream_unavailable: "The destination service is unavailable.",
 };
+const CODE_MESSAGE_FIRST = new Set(["slack_modern_image_unavailable", "teams_modern_image_unavailable"]);
 function errorCodeMessage(code) {
-  return ERROR_CODE_MESSAGES[code] || friendlyName(code);
+  return ERROR_CODE_MESSAGES[code] || `The delivery failed (code ${code}).`;
+}
+// The error text of a delivery or test result: the readable code message for
+// the Modern Card image codes, otherwise the server's message, otherwise the
+// readable code message, otherwise the fallback.
+function deliveryErrorText(item, fallback = "") {
+  const code = item?.error_code || "";
+  if (code && CODE_MESSAGE_FIRST.has(code)) return ERROR_CODE_MESSAGES[code];
+  if (item?.safe_error) {
+    // A Slack API error token is added to the server's message.
+    const slack = item.safe_error.match(/^(.*) (Slack: ([^()]*))$/);
+    return slack ? `${uiText(slack[1])} (Slack: ${slack[2]})` : item.safe_error;
+  }
+  if (code) return errorCodeMessage(code);
+  return fallback;
 }
 
 function destinationFlowState(destination) {
@@ -1980,7 +2066,7 @@ function destinationFlowState(destination) {
 function destinationTestToast(delivery, outputType) {
   const detail = delivery.response_status
     ? `HTTP ${delivery.response_status}`
-    : delivery.safe_error || delivery.error_code || "No status returned";
+    : uiText(deliveryErrorText(delivery, "No status returned"));
   if (!delivery.success) {
     return {
       message: `Test delivery failed (${detail}).`,
@@ -3014,7 +3100,7 @@ function renderDeliveries() {
     const semanticFailure = ["error", "failure", "failed", "critical", "severe"].includes(semantic);
     const semanticInformation = ["information", "info", "informational"].includes(semantic);
     const style = semanticFailure ? "danger" : semanticInformation ? "information" : delivered ? "success" : item.retryable ? "warning" : "danger";
-    const error = item.safe_error || item.error_code || (delivered ? "Delivery completed" : "No transport error reported");
+    const error = deliveryErrorText(item, delivered ? "Delivery completed" : "No transport error reported");
     const title = item.event_name || item.title;
     const heading = [
       item.device_name ? userDataText("span", item.device_name) : friendlyName(item.source),
@@ -3262,6 +3348,12 @@ function renderBackupTimeOptions() {
 
 // The parts of a snapshot's detail line, each its own text node so that each
 // is translated.
+// "Local" is a word (translated); NFS and SMB are protocol names.
+function backupTargetTypeLabel(type) {
+  const value = String(type || "").toLowerCase();
+  return value === "local" ? "Local" : value.toUpperCase();
+}
+
 function backupSnapshotDetail(item) {
   const parts = [
     item.config_included ? "Full snapshot" : "Legacy state-only",
@@ -3359,9 +3451,10 @@ function renderBackupRecoveryTable() {
   }
   for (const item of rows) {
     const type = String(item.backup_type || "manual").toUpperCase();
+    const typeLabel = type === "SCHEDULED" ? "Scheduled" : "Manual";
     body.append(element("tr", {}, [
       element("td", {}, [element("span", { className: "backup-row-dot", text: "●" }), formatTime(item.created_at)]),
-      element("td", {}, badge(type, type === "SCHEDULED" ? "info" : "")),
+      element("td", {}, badge(typeLabel, type === "SCHEDULED" ? "info" : "")),
       element("td", {}, [element("strong", { text: item.config_included ? "Full snapshot" : "Legacy state-only" }), element("small", {}, backupSnapshotDetail(item))]),
       element("td", { text: formatBytes(item.size_bytes) }),
       element("td", {}, element("div", { className: "row-actions backup-row-actions" }, [
@@ -3405,10 +3498,11 @@ function renderStoredBackupTable() {
   for (const item of rows) {
     const restoreId = `${item.target_id}:${item.id}`;
     const type = String(item.backup_type || "manual").toUpperCase();
+    const typeLabel = type === "SCHEDULED" ? "Scheduled" : "Manual";
     body.append(element("tr", {}, [
       element("td", {}, [element("span", { className: "backup-row-dot", text: "●" }), formatTime(item.created_at)]),
-      element("td", {}, [badge(String(item.target_type || "").toUpperCase(), "info"), element("span", { className: "backup-target-name", text: ` ${item.target_name}` })]),
-      element("td", {}, badge(type, type === "SCHEDULED" ? "info" : "")),
+      element("td", {}, [badge(backupTargetTypeLabel(item.target_type), "info"), element("span", { className: "backup-target-name", text: ` ${item.target_name}` })]),
+      element("td", {}, badge(typeLabel, type === "SCHEDULED" ? "info" : "")),
       element("td", { text: formatBytes(item.size_bytes) }),
       element("td", {}, backupIconAction("restore-external-backup", restoreId, "Restore", "restore")),
     ]));
@@ -3546,7 +3640,7 @@ function renderBackupTargets() {
       backupIconAction("delete-backup-target", item.id, "Delete", "trash", "danger", true),
     ]);
     body.append(element("tr", {}, [
-      element("td", {}, badge(item.type.toUpperCase(), "info")),
+      element("td", {}, badge(backupTargetTypeLabel(item.type), "info")),
       element("td", {}, [element("strong", { text: item.name, attributes: USER_DATA }), item.last_error ? element("small", { text: item.last_error }) : null]),
       element("td", { text: item.host || "—" }),
       element("td", {}, element("code", { text: location, title: location })),
@@ -3639,7 +3733,7 @@ function renderBackupSettings() {
   const target = byId("backup-target");
   target.replaceChildren(element("option", { value: "", text: "Local state only" }));
   for (const item of state.backupTargets) {
-    target.append(element("option", { value: item.id, text: `${item.name} (${item.type.toUpperCase()})` }));
+    target.append(element("option", { value: item.id, text: `${item.name} (${uiText(backupTargetTypeLabel(item.type))})` }));
   }
   target.value = settings.target_id || "";
   byId("backup-time-display").textContent = backupNextRunLabel(settings);
@@ -4127,7 +4221,7 @@ function moveAvatarEditor(event) {
 }
 
 function downloadDocument(documentValue) {
-  const content = `${JSON.stringify(documentValue, null, 2)}\n`;
+  const content = `${JSON.stringify(documentValue, withoutUserDataMarks, 2)}\n`;
   const blob = new Blob([content], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const link = element("a", {
@@ -5358,10 +5452,10 @@ async function resourceAction(action, id) {
       await request(`/tokens/${id}`, { method: "PATCH", body: { enabled: item.enabled === false } });
       toast(item.enabled === false ? "Application enabled." : "Application disabled.");
     } else if (action === "delete-token") {
-      const accepted = await confirmAction("Delete application credential?", "The credential stops working immediately and cannot be recovered.", "Delete");
+      const accepted = await confirmAction("Delete Event API token?", "The token stops working immediately and cannot be recovered.", "Delete");
       if (!accepted) return;
       await request(`/tokens/${id}`, { method: "DELETE" });
-      toast("Application credential deleted.");
+      toast("Event API token deleted.");
     } else if (action === "toggle-input") {
       const item = state.configuration.inputs.find((candidate) => candidate.name === id);
       await request(`/configuration/inputs/${id}`, { method: "PATCH", body: { enabled: !item.enabled } });

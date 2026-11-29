@@ -1006,7 +1006,7 @@
     });
 
     for (const r of ordered.routeOrder) {
-      const node = createNode("route", r.id, `${r.integration_name}: ${r.name}. View details`);
+      const node = createNode("route", r.id, `${uiText(r.integration_name)}: ${r.name}. View details`);
       node.append(sourceIcon(r.source));
       const text = el("div", "rf-node-copy");
       text.append(el("strong", "", r.integration_name), userData(el("small", "", r.name)), el("span", "rf-green", `Enabled · ${r.input_type || "Any input"}`));
@@ -1259,7 +1259,7 @@
         return;
       }
       if (!response.ok) return;
-      const next = await response.json();
+      const next = markUserData(await response.json());
       if (
         token !== generation
         || state.user?.id !== userId
@@ -1376,7 +1376,7 @@
         return;
       }
       if(!response.ok) throw new Error(`Overview request failed (${response.status}).`);
-      const next=await response.json();
+      const next=markUserData(await response.json());
       if(token!==generation || !active() || state.user?.id!==userId || requestRange!==selectedRoutingRange()) return;
       if (String(next.range || "") !== requestRange) throw new Error(`Overview response range mismatch (requested ${requestRange}, received ${next.range || "missing"}).`);
       if(!Array.isArray(next.routes)||!Array.isArray(next.destinations)||!Array.isArray(next.filters)||!Array.isArray(next.links)||!Array.isArray(next.history)||!next.metrics) throw new Error("The overview response is invalid.");

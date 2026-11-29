@@ -51,6 +51,7 @@ test('destination table reports a missing host mount even after a successful tes
     element: (tag, props = {}, children = []) => ({tag, ...props, children}),
     badge: (text, style) => ({text, style}), backupIconAction() {}, backupTargetLastTest() {}, renderBackupOverview() {},
     USER_DATA: {'data-i18n-skip': ''},
+    backupTargetTypeLabel: (type) => String(type).toUpperCase(),
   };
   vm.runInNewContext(`${functionSource('renderBackupTargets')}\nrenderBackupTargets();`, context);
   assert.equal(rows[0].children[3].children.text, '/nowlert/backup-mounts/nas');

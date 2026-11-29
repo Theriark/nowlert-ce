@@ -1087,7 +1087,7 @@ function qaAddCounter(inputId, maximum) {
   input.maxLength = maximum;
   const counter = element("small", { className: "qa-char-count" });
   const update = () => {
-    const length = input.value.length;
+    const length = input.value.replaceAll("\u2060", "").length;
     counter.textContent = `${length}/${maximum}`;
     input.setCustomValidity(length > maximum ? uiText(`Maximum ${maximum} characters.`) : "");
   };
