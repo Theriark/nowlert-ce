@@ -79,8 +79,8 @@
     if (!username) return;
     const profileName = document.getElementById("profile-name");
     const accountName = document.getElementById("account-name");
-    if (profileName && profileName.textContent !== username) profileName.textContent = username;
-    if (accountName && accountName.textContent !== username) accountName.textContent = username;
+    setUiText(profileName, username);
+    setUiText(accountName, username);
   }
 
   function observeProfileIdentity() {
@@ -172,14 +172,14 @@
     const headerRow = document.querySelector(".filtering-table thead tr");
     if (!headerRow) return;
     const nameHeading = headerRow.children[1];
-    if (nameHeading && !uiTextIs(nameHeading.textContent, "Name")) nameHeading.textContent = t("Name");
+    setUiText(nameHeading, t("Name"));
     let heading = headerRow.querySelector('[data-filter-sync-column="sharing"]');
     if (!heading) {
       heading = node("th", "", t("Sharing"));
       heading.dataset.filterSyncColumn = "sharing";
       headerRow.insertBefore(heading, headerRow.lastElementChild);
     }
-    if (!uiTextIs(heading.textContent, "Sharing")) heading.textContent = t("Sharing");
+    setUiText(heading, t("Sharing"));
   }
 
   function sharingCellFor(row) {
@@ -581,7 +581,7 @@
     const headings = [...document.querySelectorAll("#rf-graph > .rf-column-heading")];
     const labels = [t("Integrations"), t("Filters"), t("Destinations")];
     headings.slice(0, 3).forEach((heading, index) => {
-      if (!uiTextIs(heading.textContent, labels[index])) heading.textContent = labels[index];
+      setUiText(heading, labels[index]);
       heading.dataset.routingColumn = ["integration", "filter", "destination"][index];
     });
   }

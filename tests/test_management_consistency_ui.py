@@ -22,8 +22,8 @@ def test_management_consistency_assets_are_registered_and_loaded_last():
 def test_management_consistency_runtime_matches_selected_ui_contract():
     script = JS.read_text(encoding="utf-8")
 
-    assert 'add.textContent = t("+ New destination")' in script
-    assert 'button.textContent = t("+ New user")' in script
+    assert 'setUiText(add, t("+ New destination"))' in script
+    assert 'setUiText(button, t("+ New user"))' in script
     assert 'span("destination-status-dot")' in script
     assert 'shareIcon()' in script
     assert 'span("destination-status-label", enabled ? t("Active") : t("Disabled"))' in script
@@ -36,7 +36,7 @@ def test_management_consistency_runtime_matches_selected_ui_contract():
     assert 'if (!statusReady) {' in script
     assert '"Owner: User"' not in script
     assert "item?.owner_username" in script
-    assert '.replace(/^owner:\\s*/i, "")' in script
+    assert 'existing?.dataset.owner' in script
     assert '"View only"' in script
     assert 'destination-reference-card' in script
     assert '"/ui/icons/discord.svg"' in script
@@ -54,10 +54,10 @@ def test_management_consistency_runtime_matches_selected_ui_contract():
     assert '"preview-destination",' in script
     assert '"delete-destination",' in script
     assert 'actions.dataset.consistencyOrder = "edit-test-preview-delete"' in script
-    assert 'Select which routes send alerts to this destination.' in script
+    assert '.route-assignment-drawer-heading small.route-assignment-drawer-help' in script
     assert 'installAssignedRoutesHelpRemoval()' in script
-    assert 'dashboard.textContent = t("Updated {0}", detail.slice(prefix.length))' in script
-    assert 'flow.textContent = t("Updated {0}", detail.slice(prefix.length))' in script
+    assert 'if (dashboard.dataset.age) setUiText(dashboard, t("Updated {0}", dashboard.dataset.age));' in script
+    assert 'if (flow.dataset.age) setUiText(flow, t("Updated {0}", flow.dataset.age));' in script
     assert '"#view-deliveries .delivery-history-detail-close"' in script
     assert '[data-delivery-workbench-action="close-detail"]' not in script
     assert '"#view-audit .audit-log-detail-close"' in script

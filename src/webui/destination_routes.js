@@ -600,7 +600,7 @@ if (typeof module !== "undefined" && module.exports) {
       const drawerCopy = element("div");
       drawerCopy.append(
         element("strong", { text: t("Assigned routes") }),
-        element("small", { text: t("Select which routes send alerts to this destination.") }),
+        element("small", { className: "route-assignment-drawer-help", text: t("Select which routes send alerts to this destination.") }),
       );
       const close = element("button", {
         className: "icon-button route-assignment-close",

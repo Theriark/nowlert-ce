@@ -895,7 +895,7 @@ def test_20260918_round_three_screenshot_regressions():
 
     # Security is forced after i18n/runtime layers, including later mutations.
     assert "function forceProfileTitle()" in reference
-    assert 'title.textContent = t("Security");' in reference
+    assert 'setUiText(title, t("Security"));' in reference
     assert 'localTitle.textContent = t("Security");' in reference
     assert "const titleObserver = new MutationObserver" in reference
 

@@ -93,10 +93,12 @@
     return null;
   }
 
+  // The state comes from the destination record (or the button's data), never
+  // from the words the button shows.
   function syncDestinationStatusButton(button) {
     if (!button) return;
-    const current = String(button.textContent || "").trim().toLowerCase();
-    const enabled = current === "enabled" || current === "active";
+    const item = destinationItemForCard(button.closest(".resource-card"));
+    const enabled = item ? item.enabled === true : button.dataset.enabled === "true";
     const stateName = enabled ? "active" : "disabled";
     if (
       button.dataset.consistencyState === stateName
@@ -117,11 +119,10 @@
 
   function syncDestinationSharingButton(button) {
     if (!button) return;
-    const current = String(button.textContent || "").trim().toLowerCase();
-    const shared = current === "shared";
-    const stateName = shared ? "shared" : "private";
     const card = button.closest(".resource-card");
     const item = destinationItemForCard(card);
+    const shared = item ? item.shared === true : button.dataset.shared === "true";
+    const stateName = shared ? "shared" : "private";
     const owned = item ? ownResource(item) : !button.disabled;
     button.disabled = !owned;
     if (
@@ -164,9 +165,7 @@
 
     const privateClass = "badge destination-sharing-control is-private destination-control-readonly";
     const privateLabel = t("Private destination. View only.");
-    let privateBadge = [...meta.children].find((candidate) => (
-      uiTextIs(candidate.textContent, "Private", { ignoreCase: true })
-    ));
+    let privateBadge = meta.querySelector(":scope > .destination-private-badge, :scope > .destination-sharing-control.is-private");
     if (!privateBadge) {
       privateBadge = readOnlyStatus(
         t("Private"),
@@ -174,18 +173,19 @@
         shareIcon(),
       );
       privateBadge.setAttribute("aria-label", privateLabel);
+      privateBadge.dataset.consistencyLabel = privateLabel;
       meta.prepend(privateBadge);
     } else {
       const privateReady = (
         privateBadge.className === privateClass
-        && uiTextIs(privateBadge.getAttribute("aria-label"), privateLabel)
+        && privateBadge.dataset.consistencyLabel === privateLabel
         && privateBadge.querySelector(".destination-share-icon")
-        && uiTextIs(privateBadge.querySelector(".destination-sharing-label")?.textContent, t("Private"))
         && privateBadge.children.length === 2
       );
       if (!privateReady) {
         privateBadge.className = privateClass;
         privateBadge.setAttribute("aria-label", privateLabel);
+        privateBadge.dataset.consistencyLabel = privateLabel;
         privateBadge.replaceChildren(
           shareIcon(),
           span("destination-sharing-label", t("Private")),
@@ -203,19 +203,20 @@
         `destination-status-control destination-private-status is-${statusState} destination-control-readonly`,
       );
       status.setAttribute("aria-label", statusAria);
+      status.dataset.consistencyLabel = statusAria;
       status.prepend(span("destination-status-dot"));
       meta.prepend(status);
     } else {
       const statusReady = (
         status.className === statusClass
-        && uiTextIs(status.getAttribute("aria-label"), statusAria)
+        && status.dataset.consistencyLabel === statusAria
         && status.querySelector(".destination-status-dot")
-        && uiTextIs(status.querySelector(".destination-readonly-label")?.textContent, statusLabel)
         && status.children.length === 2
       );
       if (!statusReady) {
         status.className = statusClass;
         status.setAttribute("aria-label", statusAria);
+        status.dataset.consistencyLabel = statusAria;
         status.replaceChildren(
           span("destination-status-dot"),
           span("destination-readonly-label", statusLabel),
@@ -223,17 +224,8 @@
       }
     }
 
-    const owner = meta.querySelector(".destination-owner-badge")
-      || [...meta.children].find((candidate) => (
-        ownerBadgeText(candidate.textContent)
-      ));
-    if (owner) owner.classList.add("destination-owner-badge");
-
-    const viewOnly = [...meta.children].find((candidate) => {
-      return uiTextIs(candidate.textContent, "metadata only", { ignoreCase: true })
-        || uiTextIs(candidate.textContent, "view only", { ignoreCase: true });
-    });
-    if (viewOnly && !viewOnly.classList.contains("destination-view-only-badge")) {
+    const viewOnly = meta.querySelector(":scope > .destination-view-only-badge, :scope > .destination-metadata-only-badge");
+    if (viewOnly && !viewOnly.querySelector(".destination-view-icon")) {
       viewOnly.className = "badge destination-view-only-badge";
       viewOnly.replaceChildren(eyeIcon(), span("destination-readonly-label", t("View only")));
     }
@@ -269,24 +261,14 @@
     return String(item?.owner_username || knownOwner?.username || ownUsername || "").trim();
   }
 
-  // An older owner badge ("Owner: NAME").
-  function ownerBadgeText(text) {
-    return String(text || "").trim().toLowerCase().startsWith("owner:");
-  }
-
   function syncDestinationOwnerBadge(card) {
     const meta = card?.querySelector(".resource-meta");
     if (!meta) return;
-    const existing = meta.querySelector(".destination-owner-badge")
-      || [...meta.children].find((item) => (
-        ownerBadgeText(item.textContent)
-      ));
+    const existing = meta.querySelector(".destination-owner-badge");
     const item = destinationItemForCard(card);
     if (!item && !existing) return;
 
-    const fallback = String(existing?.textContent || "")
-      .replace(/^owner:\s*/i, "")
-      .trim();
+    const fallback = String(existing?.dataset.owner || "").trim();
     const label = item ? (destinationOwnerName(item) || fallback) : fallback;
     if (!label) return;
     const owner = existing || readOnlyStatus(label, "destination-owner-badge");
@@ -295,15 +277,17 @@
     const ownerLabel = owner.querySelector(".destination-readonly-label");
     const contentReady = (
       owner.className === "badge destination-owner-badge"
-      && uiTextIs(ownerLabel?.textContent, label)
+      && ownerLabel
+      && owner.dataset.owner === label
     );
     const positionReady = !sharing || sharing.nextElementSibling === owner;
     if (contentReady && positionReady) return;
 
     owner.className = "badge destination-owner-badge";
-    if (!ownerLabel || !uiTextIs(ownerLabel.textContent, label) || owner.children.length !== 1) {
+    if (!ownerLabel || owner.dataset.owner !== label || owner.children.length !== 1) {
       owner.replaceChildren(span("destination-readonly-label", label));
     }
+    owner.dataset.owner = label;
 
     if (sharing && sharing.nextElementSibling !== owner) {
       sharing.after(owner);
@@ -353,7 +337,7 @@
     let channel = rawChannel;
     if (rawChannel && CHANNEL_DESTINATION_TYPES.has(type)) channel = `#${rawChannel}`;
     const desired = channel ? `${provider} - ${channel}` : provider;
-    if (!uiTextIs(subtitle.textContent, desired)) subtitle.textContent = desired;
+    setUiText(subtitle, desired);
   }
 
   function syncDestinationTransientFailure(card) {
@@ -372,28 +356,19 @@
     card.querySelector(".destination-test-detail")?.remove();
     const meta = card.querySelector(".resource-meta");
     if (!meta) return;
-    for (const child of [...meta.children]) {
-      if (uiTextIs(child.textContent, "Last test failed", { ignoreCase: true })) {
-        child.remove();
-      }
-    }
+    meta.querySelectorAll(':scope > [data-test-result="failed"]').forEach((child) => child.remove());
   }
 
   function syncDestinationTestBadge(card) {
     const meta = card.querySelector(".resource-meta");
     if (!meta) return;
-    for (const child of [...meta.children]) {
-      if (uiTextIs(child.textContent, "Last test passed", { ignoreCase: true }) || uiTextIs(child.textContent, "Last test failed", { ignoreCase: true })) {
-        child.classList.add("destination-test-state");
-      }
-    }
+    meta.querySelectorAll(":scope > [data-test-result]").forEach((child) => child.classList.add("destination-test-state"));
   }
 
   function syncDestinationViewOnlyBadge(card) {
     const viewOnly = card?.querySelector(".destination-view-only-badge");
     if (!viewOnly) return;
-    const label = viewOnly.querySelector(".destination-readonly-label");
-    if (viewOnly.querySelector(".destination-view-icon") && uiTextIs(label?.textContent, "View only")) {
+    if (viewOnly.querySelector(".destination-view-icon") && viewOnly.querySelector(".destination-readonly-label")) {
       return;
     }
     viewOnly.className = "badge destination-view-only-badge";
@@ -459,9 +434,7 @@
 
   function syncDestinations() {
     const add = document.getElementById("add-destination-button");
-    if (add && !uiTextIs(add.textContent, "+ New destination")) {
-      add.textContent = t("+ New destination");
-    }
+    setUiText(add, t("+ New destination"));
 
     for (const card of document.querySelectorAll("#view-destinations #destination-list > .resource-card")) {
       card.classList.add("destination-reference-card");
@@ -576,7 +549,7 @@
     if (!toolbar || !button) return;
 
     rememberUserActionHome(button);
-    if (!uiTextIs(button.textContent, "+ New user")) button.textContent = t("+ New user");
+    setUiText(button, t("+ New user"));
 
     const active = typeof state !== "undefined" && String(state.currentView || "") === "users";
     if (toolbar.hidden !== active) toolbar.hidden = active;
@@ -596,20 +569,13 @@
   function syncLiveCopy() {
     const dashboard = document.getElementById("ops-feed-age");
     if (dashboard) {
-      const detail = String(dashboard.textContent || "");
-      const prefix = t("Data updated {0}", "");
-      if (prefix && detail.startsWith(prefix)) {
-        dashboard.textContent = t("Updated {0}", detail.slice(prefix.length));
-      }
+      // operations_acceptance.js puts the age of the data in data-age.
+      if (dashboard.dataset.age) setUiText(dashboard, t("Updated {0}", dashboard.dataset.age));
     }
 
     const flow = document.getElementById("rf-live-age");
     if (flow) {
-      const detail = String(flow.textContent || "");
-      const prefix = t("Snapshot {0}", "");
-      if (prefix && detail.startsWith(prefix)) {
-        flow.textContent = t("Updated {0}", detail.slice(prefix.length));
-      }
+      if (flow.dataset.age) setUiText(flow, t("Updated {0}", flow.dataset.age));
     }
   }
 
@@ -624,10 +590,7 @@
   }
 
   function syncAssignedRoutesHelp() {
-    const expected = t("Select which routes send alerts to this destination.");
-    document.querySelectorAll(".route-assignment-drawer-heading small").forEach((node) => {
-      if (uiTextIs(node.textContent, expected)) node.remove();
-    });
+    document.querySelectorAll(".route-assignment-drawer-heading small.route-assignment-drawer-help").forEach((node) => node.remove());
   }
 
   function installAssignedRoutesHelpRemoval() {
@@ -653,14 +616,10 @@
     const count = panel.querySelectorAll(".settings-resource-card").length;
     const signature = String(count);
     const expectedCount = (count === 1 ? t("1 integration") : t("{0} integrations", count));
-    const currentTitle = heading.querySelector(".integration-behavior-heading-copy h3")?.textContent || "";
-    const currentDescription = heading.querySelector(".integration-behavior-heading-copy p")?.textContent || "";
-    const currentCount = heading.querySelector(".integration-behavior-count-label")?.textContent || "";
     if (
       heading.dataset.referenceHeading === signature
-      && uiTextIs(currentTitle, "Integration behavior")
-      && uiTextIs(currentDescription, "Configure how each integration handles and maps incoming data.")
-      && uiTextIs(currentCount, expectedCount)
+      && heading.querySelector(".integration-behavior-heading-copy h3")
+      && heading.querySelector(".integration-behavior-count-label")
     ) return;
 
     const main = document.createElement("div");

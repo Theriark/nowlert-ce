@@ -44,7 +44,7 @@ def test_destinations_overview_keeps_private_metadata_card_read_only():
     private_block = script[start:end]
 
     assert "acceptance-private-destination" in private_block
-    assert 'badge(t("Private"), "warning")' in private_block
+    assert 'badge(t("Private"), "warning destination-private-badge")' in private_block
     assert 'badge(item.owner_username, "destination-owner-badge")' in private_block
     assert 'badge(t("View only"), "destination-view-only-badge")' in private_block
     assert "resource-actions" not in private_block

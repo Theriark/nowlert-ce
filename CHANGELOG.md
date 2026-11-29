@@ -114,6 +114,17 @@
   token actions say "Event API token"; a Slack error token is recognised
   again. The WebUI page test names the user's data like catalogue keys and
   fails on any invisible marker in the page, its attributes or its fields.
+- Destination cards in other languages than English (pull request 694):
+  since round 8 the status and sharing chips read the state from their own
+  translated words, so in German every destination showed "Deaktiviert ·
+  Privat" and the toggle of an enabled destination disabled it. The chips now
+  follow the destination record, and no WebUI logic reads state from shown
+  text any more: it uses the API data, `data-*` attributes, ids and classes
+  (also for the Dashboard "Data updated" status, the Audit log detail tabs,
+  test result badges and the destination editor sections). A static test
+  fails on any comparison against shown text, and a browser test toggles a
+  destination's status and sharing in German and Greek and checks the API
+  state and the chip after each click.
 - Readiness fixes, round 7 (pull request 689): names, titles and similar
   values the API returned carried an invisible mark so that a page translating
   in place would not translate them (replaced by opt-in translation in round

@@ -140,6 +140,25 @@ function stubResponse(method, url, setup) {
 function startServer(setup) {
   const server = createServer((request, response) => {
     const url = new URL(request.url, "http://localhost");
+    // The destination toggle test keeps destination records and applies
+    // PATCH requests to them.
+    const record = setup.destinations && url.pathname.match(/^\/api\/v2\/destinations\/([0-9a-f]+)$/);
+    if (record && request.method === "PATCH") {
+      let raw = "";
+      request.on("data", (chunk) => { raw += chunk; });
+      request.on("end", () => {
+        const item = setup.destinations.find((candidate) => candidate.id === record[1]);
+        Object.assign(item, JSON.parse(raw || "{}"));
+        response.writeHead(200, {"Content-Type": "application/json"});
+        response.end(JSON.stringify({destination: item}));
+      });
+      return;
+    }
+    if (setup.destinations && url.pathname === "/api/v2/destinations" && request.method === "GET") {
+      response.writeHead(200, {"Content-Type": "application/json"});
+      response.end(JSON.stringify({...STUB["/api/v2/destinations"].body, destinations: setup.destinations}));
+      return;
+    }
     if (url.pathname.startsWith("/api/")) {
       const {status, body} = stubResponse(request.method, url, setup);
       response.writeHead(status, {"Content-Type": "application/json"});
@@ -333,6 +352,74 @@ async function renderPages(binary, language, mode) {
     try { rmSync(chrome.profile, {recursive: true, force: true}); } catch {}
   }
   return {pages, errors, names: [...new Set(setup.names.values())].filter((name) => !name.endsWith(" Zq"))};
+}
+
+// A destination's status and sharing chips and toggles follow the record in
+// other languages too: each click changes the API state once and the chip
+// shows the new state in the page's language.
+async function toggleDestination(binary, language) {
+  const destinations = structuredClone(STUB["/api/v2/destinations"].body.destinations);
+  Object.assign(destinations[0], {owned: true, can_edit_destination: true, enabled: true, shared: true});
+  const setup = {language, mode: "neutral", names: new Map(), destinations};
+  const server = await startServer(setup);
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const chrome = await startChrome(binary);
+  const browser = cdp(chrome.endpoint);
+  const steps = [];
+  try {
+    await browser.ready;
+    const {targetId} = await browser.send("Target.createTarget", {url: "about:blank"});
+    const {sessionId} = await browser.send("Target.attachToTarget", {targetId, flatten: true});
+    await browser.send("Runtime.enable", {}, sessionId);
+    const evaluate = async (expression) => (await browser.send("Runtime.evaluate", {expression, awaitPromise: true, returnByValue: true}, sessionId)).result.value;
+    await browser.send("Page.navigate", {url: base + "/?toggle=1#destinations"}, sessionId);
+    const id = destinations[0].id;
+    const card = "document.querySelector('#destination-list [data-action=\"toggle-destination\"][data-id=\"" + id + "\"]')?.closest('.resource-card')";
+    const chips = "(() => { const card = " + card + "; return card ? [card.querySelector('.destination-status-control')?.textContent.trim(), card.querySelector('.destination-sharing-control')?.textContent.trim()] : null; })()";
+    for (let tries = 0; tries < 60; tries += 1) {
+      await sleep(250);
+      const ready = await evaluate("Boolean(" + card + " && " + card + ".querySelector('.destination-status-control .destination-status-label'))").catch(() => false);
+      if (ready) break;
+    }
+    await sleep(1000);
+    const current = () => destinations[0];
+    steps.push({action: "load", enabled: current().enabled, shared: current().shared, chips: await evaluate(chips)});
+    for (const [action, field] of [["toggle-destination", "enabled"], ["toggle-destination", "enabled"], ["toggle-destination-shared", "shared"], ["toggle-destination-shared", "shared"]]) {
+      const before = current()[field];
+      await evaluate(card + ".querySelector('[data-action=\"" + action + "\"]').click()");
+      for (let tries = 0; tries < 40 && current()[field] === before; tries += 1) await sleep(100);
+      await sleep(1500);
+      steps.push({action, enabled: current().enabled, shared: current().shared, chips: await evaluate(chips)});
+    }
+  } finally {
+    browser.close();
+    chrome.child.kill();
+    server.close();
+    await sleep(500);
+    try { rmSync(chrome.profile, {recursive: true, force: true}); } catch {}
+  }
+  return steps;
+}
+
+for (const language of ["de-DE", "el-GR"]) {
+  test("destination toggles follow the record in " + language, {timeout: 120000}, async (t) => {
+    const binary = chromePath();
+    if (!binary) {
+      if (process.env.CI) assert.fail("Chrome is needed for the destination toggle test (set CHROME_BIN)");
+      t.skip("Chrome not found");
+      return;
+    }
+    const catalogue = JSON.parse(readFileSync(join(WEBUI, "i18n", language.split("-")[0] + ".json"), "utf8"));
+    const chip = (enabled, shared) => [catalogue[enabled ? "Active" : "Disabled"], catalogue[shared ? "Shared" : "Private"]];
+    const steps = await toggleDestination(binary, language);
+    assert.deepEqual(steps, [
+      {action: "load", enabled: true, shared: true, chips: chip(true, true)},
+      {action: "toggle-destination", enabled: false, shared: true, chips: chip(false, true)},
+      {action: "toggle-destination", enabled: true, shared: true, chips: chip(true, true)},
+      {action: "toggle-destination-shared", enabled: true, shared: false, chips: chip(true, false)},
+      {action: "toggle-destination-shared", enabled: true, shared: true, chips: chip(true, true)},
+    ]);
+  });
 }
 
 for (const language of LANGUAGES) {

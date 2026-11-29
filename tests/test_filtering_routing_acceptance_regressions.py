@@ -16,7 +16,7 @@ def test_filtering_keeps_status_and_sharing_in_distinct_columns():
     style = _read("src/webui/filtering_ownership_sync.css")
 
     assert "filtering-sharing-cell" in sync
-    assert 'heading.textContent = t("Sharing")' in sync
+    assert 'setUiText(heading, t("Sharing"))' in sync
     assert "statusCell.replaceChildren" in sync
     assert "sharingCell.replaceChildren" in sync
     assert "filtering-status-stack" not in sync

@@ -476,7 +476,7 @@ def test_route_filter_ui():
     # for now, but the schema-12 dashboard override hides/disables them. The
     # separate Filtering subsystem is the live operator surface.
     dashboard = (ROOT / "src/webui/dashboard.js").read_text(encoding="utf-8")
-    assert '"Optional route filters"' in dashboard
+    assert 'fieldset.dataset.fieldset === "route-filters"' in dashboard
     assert "fieldset.hidden = true" in dashboard
     assert "input.disabled = true" in dashboard
 

@@ -320,15 +320,12 @@ function observeFormFieldIdentities() {
 document.addEventListener("DOMContentLoaded", observeFormFieldIdentities, { once: true });
 if (document.readyState !== "loading") observeFormFieldIdentities();
 
-// Code that checks what a node shows accepts the English text and its
-// translation alike.
-function uiTextIs(actual, english, { ignoreCase = false } = {}) {
-  const fold = (text) => {
-    const value = String(text ?? "").replace(/\s+/g, " ").trim();
-    return ignoreCase ? value.toLowerCase() : value;
-  };
-  const shown = fold(actual);
-  return shown === fold(english) || shown === fold(t(english));
+// Puts a text on a node only when it shows something else, so a layer that
+// re-applies its labels does not rewrite the page on every pass. Logic never
+// reads state from what a node shows: it reads the API objects, data-*
+// attributes, ids and classes.
+function setUiText(node, text) {
+  if (node && node.textContent !== text) node.textContent = text;
 }
 
 // Older name of t(), kept for the extension scripts.
@@ -1646,6 +1643,7 @@ async function loadWorkspace() {
       state.housekeepingStatus = value.status;
     }];
   }
+  const keys = Object.keys(tasks);
   const entries = Object.values(tasks);
   const settled = await Promise.allSettled(entries.map(([, promise]) => promise));
   if (requestedUser !== state.user?.id || requestedSession !== state.sessionGeneration) return;
@@ -1661,6 +1659,7 @@ async function loadWorkspace() {
       throw result.reason;
     }
     state.workspaceErrors.push({
+      key: keys[index],
       component: label,
       message: uiErrorMessage(result.reason, t("Request failed")),
       status: result.reason?.status || 0,
@@ -2620,14 +2619,14 @@ function renderDestinations() {
         text: item.enabled ? t("Enabled") : t("Disabled"),
         type: "button",
         disabled: !editable,
-        dataset: { action: "toggle-destination", id: item.id },
+        dataset: { action: "toggle-destination", id: item.id, enabled: String(item.enabled === true) },
       }),
       element("button", {
         className: `badge status-button ${item.shared ? "success" : "warning"}`,
         text: item.shared ? t("Shared") : t("Private"),
         type: "button",
         disabled: !editable,
-        dataset: { action: "toggle-destination-shared", id: item.id },
+        dataset: { action: "toggle-destination-shared", id: item.id, shared: String(item.shared === true) },
       }),
     ];
     const ownerUsername = String(
@@ -2637,6 +2636,7 @@ function renderDestinations() {
       metaItems.push(element("span", {
         className: "badge destination-owner-badge",
         text: ownerUsername,
+        dataset: { owner: ownerUsername },
       }));
     }
     if (!editable) {
@@ -2654,6 +2654,7 @@ function renderDestinations() {
         testResult.success ? "success" : "danger",
       );
       resultBadge.title = destinationTestDetail(testResult);
+      resultBadge.dataset.testResult = testResult.success ? "passed" : "failed";
       metaItems.push(resultBadge);
     }
     const meta = element("div", { className: "resource-meta" }, metaItems);

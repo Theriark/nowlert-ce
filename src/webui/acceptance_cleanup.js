@@ -96,7 +96,7 @@
           ]),
         ]),
         element("div", { className: "resource-meta" }, [
-          badge(t("Private"), "warning"),
+          badge(t("Private"), "warning destination-private-badge"),
           badge(item.owner_username, "destination-owner-badge"),
           badge(t("View only"), "destination-view-only-badge"),
         ]),
@@ -201,7 +201,7 @@
           badge(t("Private"), "warning"),
           badge(item.owner_username, ""),
         ]),
-        element("td", {}, [badge(t("Metadata only"), "")]),
+        element("td", {}, [badge(t("Metadata only"), "destination-metadata-only-badge")]),
       ]);
       body.append(row);
     }

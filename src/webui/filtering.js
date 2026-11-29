@@ -160,7 +160,7 @@
       const flow = byId("dashboard-flow");
       if (!flow) return;
       for (const detail of flow.querySelectorAll(".flow-route small")) {
-        if (!uiTextIs(detail.textContent, "Routing only")) detail.textContent = t("Routing only");
+        setUiText(detail, t("Routing only"));
       }
     };
     updateFlowCopy();

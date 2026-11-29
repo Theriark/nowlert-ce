@@ -334,7 +334,7 @@ function routeAssignmentEnsureDestinationPicker() {
   const form = byId("destination-form");
   if (!form) return;
   const fieldsets = form.querySelectorAll("fieldset");
-  const credentials = [...fieldsets].find((item) => uiTextIs(item.querySelector("legend")?.textContent, t("Write-only credentials")));
+  const credentials = [...fieldsets].find((item) => item.dataset.fieldset === "credentials");
   if (!credentials) return;
 
   const fieldset = element("fieldset", { className: "route-assignment-fieldset" });
@@ -557,7 +557,7 @@ function routeAssignmentInstallRouteDefinitionUi() {
   const routeForm = byId("route-form");
   if (routeForm) {
     for (const fieldset of routeForm.querySelectorAll("fieldset")) {
-      if (uiTextIs(fieldset.querySelector("legend")?.textContent, t("Optional route filters"))) {
+      if (fieldset.dataset.fieldset === "route-filters") {
         fieldset.hidden = true;
         for (const input of fieldset.querySelectorAll("input, select, textarea")) input.disabled = true;
       }
