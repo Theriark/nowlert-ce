@@ -107,6 +107,20 @@
   backup kinds are translated; long translated badges wrap inside their cell;
   an untranslated server message is replaced by the translated general
   message wherever it is shown, and the original goes to the browser console.
+- Readiness fixes after a live check of Development in German, Greek,
+  Russian, Portuguese and Japanese: Email Alerts conditions read as whole
+  translated sentences ("Betreff enthält „…“") with the user's value kept as
+  typed; an interface word that a page inserts into a sentence is translated
+  even when the page was drawn before the language finished loading
+  ("Resulting severity: Critical"); the JSON file pickers show their button
+  and "No file chosen" in the interface language; in other languages than
+  English the destination card buttons, Email Alerts group buttons, Audit log
+  detail tabs, Routing Flow filter figures and mailbox badges take the width
+  their words need, the Audit log seven-day comparison sits under its figure
+  and the latest health run shows two figures per row, and the Delivery
+  history severity and Audit log result columns fit "Предупреждение"; a
+  destination's channel name is never translated. The WebUI page test also
+  names Email Alerts condition values like interface words.
 - Delivery history: the Source column keeps a 156px minimum and breaks a source
   name only between words, so "Checkmk", "Prometheus" and "Supermicro" no
   longer break mid-word at 1440 px; two-word names such as "Home Assistant"

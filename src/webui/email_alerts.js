@@ -463,10 +463,40 @@ function emailRenderGroups() {
   return container;
 }
 
+// Each condition reads as one whole sentence, so every language can order
+// the words its own way; the value is the user's text and stays as typed.
+const EMAIL_CONDITION_SENTENCES = {
+  "sender:equals": (value) => `Sender equals “${value}”`,
+  "sender:contains": (value) => `Sender contains “${value}”`,
+  "sender:starts_with": (value) => `Sender starts with “${value}”`,
+  "sender:ends_with": (value) => `Sender ends with “${value}”`,
+  "sender_domain:equals": (value) => `Sender domain equals “${value}”`,
+  "sender_domain:contains": (value) => `Sender domain contains “${value}”`,
+  "sender_domain:starts_with": (value) => `Sender domain starts with “${value}”`,
+  "sender_domain:ends_with": (value) => `Sender domain ends with “${value}”`,
+  "recipient:equals": (value) => `Recipient equals “${value}”`,
+  "recipient:contains": (value) => `Recipient contains “${value}”`,
+  "recipient:starts_with": (value) => `Recipient starts with “${value}”`,
+  "recipient:ends_with": (value) => `Recipient ends with “${value}”`,
+  "subject:equals": (value) => `Subject equals “${value}”`,
+  "subject:contains": (value) => `Subject contains “${value}”`,
+  "subject:starts_with": (value) => `Subject starts with “${value}”`,
+  "subject:ends_with": (value) => `Subject ends with “${value}”`,
+  "body:equals": (value) => `Body equals “${value}”`,
+  "body:contains": (value) => `Body contains “${value}”`,
+  "body:starts_with": (value) => `Body starts with “${value}”`,
+  "body:ends_with": (value) => `Body ends with “${value}”`,
+  "mailbox:equals": (value) => `Mailbox equals “${value}”`,
+  "mailbox:contains": (value) => `Mailbox contains “${value}”`,
+  "mailbox:starts_with": (value) => `Mailbox starts with “${value}”`,
+  "mailbox:ends_with": (value) => `Mailbox ends with “${value}”`,
+};
+
 function emailConditionSummary(condition) {
-  const field = EMAIL_RULE_FIELDS.find(([key]) => key === condition.field)?.[1] || condition.field;
-  const operator = EMAIL_RULE_OPERATORS.find(([key]) => key === condition.operator)?.[1] || condition.operator;
-  return `${field} ${operator.toLowerCase()} “${condition.value}”`;
+  const value = `${stripUserDataMark(String(condition.value ?? ""))}${USER_DATA_MARK}`;
+  const sentence = EMAIL_CONDITION_SENTENCES[`${condition.field}:${condition.operator}`];
+  if (sentence) return sentence(value);
+  return `${condition.field} ${condition.operator} “${value}”`;
 }
 
 function emailRenderRuleTable() {
@@ -965,12 +995,18 @@ function emailWhyExplanation(processing) {
     );
   }
   if (matched.length) {
-    const summary = matched
+    const conditions = matched
       .filter((item) => item && item.matched !== false)
-      .slice(0, 3)
-      .map((item) => emailConditionSummary(item))
-      .join(" · ");
-    if (summary) items.push(element("span", { text: summary }));
+      .slice(0, 3);
+    if (conditions.length) {
+      // One node per condition, so each sentence is translated on its own.
+      const parts = [];
+      conditions.forEach((item, index) => {
+        if (index) parts.push(" · ");
+        parts.push(element("span", { text: emailConditionSummary(item) }));
+      });
+      items.push(element("span", {}, parts));
+    }
   } else if (details.reason) {
     items.push(
       element("span", {
