@@ -268,7 +268,7 @@ html:not([lang^="en"]) #view-audit .audit-log-row {
 @media (min-width: 821px) {
   html:not([lang^="en"]) #view-deliveries .delivery-history-columns,
   html:not([lang^="en"]) #view-deliveries .delivery-history-row {
-    grid-template-columns: minmax(156px, 0.8fr) minmax(110px, 1.2fr) minmax(156px, 0.8fr) minmax(132px, 0.7fr) minmax(112px, 0.7fr) 16px;
+    grid-template-columns: minmax(156px, 0.8fr) minmax(100px, 1.2fr) minmax(156px, 0.8fr) minmax(156px, 0.7fr) minmax(112px, 0.7fr) 16px;
   }
 }
 
@@ -418,4 +418,19 @@ label.file-picker > .file-picker-face {
 label.file-picker:focus-within .file-picker-button {
   outline: 2px solid #f2c644;
   outline-offset: 2px;
+}
+
+/* Long single words (Greek "ΠΡΟΓΡΑΜΜΑΤΙΣΤΗΚΕ ΕΠΑΝΑΛΗΨΗ"): the Delivery history
+   detail pills wrap inside the pill, and in the list a word longer than the
+   column breaks instead of running into the next column. */
+html:not([lang^="en"]) #view-deliveries .delivery-history-status-row > .badge {
+  height: auto;
+  line-height: 1.25;
+  min-height: 28px;
+  overflow-wrap: anywhere;
+  white-space: normal !important;
+}
+
+html:not([lang^="en"]) #view-deliveries .delivery-history-row .badge {
+  overflow-wrap: anywhere;
 }

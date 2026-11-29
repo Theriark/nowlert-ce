@@ -68,7 +68,7 @@
     if (typeof routeSourceDescriptor === "function") {
       return routeSourceDescriptor(route.source, route.input_type).integration;
     }
-    return typeof friendlyName === "function" ? friendlyName(route.source) : String(route.source || t("Route"));
+    return typeof sourceName === "function" ? sourceName(route.source) : String(route.source || t("Route"));
   }
 
   function assignedPreviewRoutes() {
@@ -125,7 +125,7 @@
     select.disabled = false;
     for (const severity of values) {
       select.append(new Option(
-        typeof friendlyName === "function" ? friendlyName(severity) : severity,
+        typeof capitalize === "function" ? capitalize(severity) : severity,
         severity,
       ));
     }

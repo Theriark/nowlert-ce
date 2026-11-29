@@ -19,7 +19,7 @@ def test_routing_filter_card_keeps_subtitle_but_uses_actual_rule_values_in_one_r
 
     assert "const filterValues = filterCardValues(filter);" in block
     assert 'chip.dataset.filterValue = "1";' in block
-    assert 'friendlyName(value)' in block
+    assert 'String(value)' in block
     assert '"rf-filter-value-overflow-wrap"' in block
     assert '"rf-filter-value-popover"' in block
 

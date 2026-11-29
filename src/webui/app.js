@@ -408,7 +408,7 @@ const STATUS_LABELS = [
   t("Error"), t("Expired"), t("Failed"), t("Failure"), t("Filtered"), t("Firing"), t("Healthy"), t("High"), t("Ignore"), t("Ignored"), t("Info"),
   t("Information"), t("Invalid"), t("Low"), t("Lowest"), t("Normal"), t("Ok"), t("Pending"), t("Processed"), t("Promoted"), t("Queued"),
   t("Rate limited"), t("Reprocessed"), t("Resolved"), t("Retry scheduled"), t("Running"), t("Skipped"), t("Success"), t("Suppressed"),
-  t("Unauthorized"), t("Unknown"), t("Urgent"), t("Warning"),
+  t("Unauthorized"), t("Unknown"), t("Unspecified"), t("Urgent"), t("Warning"),
 ];
 
 function element(tag, options = {}, children = []) {
@@ -1876,7 +1876,7 @@ function renderDashboard() {
       element("span", { className: "event-indicator", text: delivered ? "✓" : "!" }),
       element("div", {}, [
         element("strong", { text: item.device_name ? `${item.device_name} · ${item.event_name || item.title}` : item.event_name || item.title || t("Untitled event") }),
-        element("small", { text: t("{0} · {1} · attempt {2}", friendlyName(item.source), t(capitalize(item.severity)), item.attempt_number) }),
+        element("small", { text: t("{0} · {1} · attempt {2}", sourceName(item.source), t(capitalize(item.severity)), item.attempt_number) }),
       ]),
       element("div", {}, [badge(item.outcome, outcome), element("small", { text: relativeTime(item.completed_at || item.created_at) })]),
     ]));
@@ -1916,19 +1916,32 @@ function routeSourceDescriptor(source, inputType = "") {
     return { integration: t("Fallback"), input, label: t("Fallback ({0})", input) };
   }
   const item = integrationBySource(source);
-  const integration = item ? t(item.name) : friendlyName(source);
+  const integration = item ? t(item.name) : sourceName(source);
   const input = inputLabel(inputType || "");
   return { integration, input, label: inputType ? `${integration} (${input})` : integration };
 }
 
+// The names of the integrations and sources Nowlert knows.
+const KNOWN_SOURCE_NAMES = { semaphore: t("Semaphore"), sonarr: t("Sonarr"), radarr: t("Radarr"), metabase: t("Metabase"), github_actions: t("GitHub Actions"), home_assistant: t("Home Assistant"), hpe_ilo: t("HPE iLO"), dell_idrac: t("Dell iDRAC"), xen_orchestra: t("Xen Orchestra"), xo: t("Xen Orchestra"), xenorchestra: t("Xen Orchestra"), redfish: t("Redfish"), restful: t("RESTful API"), rest_api: t("REST API"), unifi_network: t("UniFi Network"), unifi_protect: t("UniFi Protect"), unifi_drive: t("UniFi Drive"), email: t("Email Alerts"), "*": t("Fallback") };
+
+// The readable label of a code Nowlert itself defines (an output type, a
+// detail key): "retry_scheduled" -> "Retry scheduled" style, translated.
 function friendlyName(value) {
   const item = integrationBySource(value);
   // Integration names are the server's interface text ("Email Alerts").
   if (item) return t(item.name);
-  const special = { semaphore: t("Semaphore"), sonarr: t("Sonarr"), radarr: t("Radarr"), metabase: t("Metabase"), github_actions: t("GitHub Actions"), home_assistant: t("Home Assistant"), hpe_ilo: t("HPE iLO"), dell_idrac: t("Dell iDRAC"), xen_orchestra: t("Xen Orchestra"), xo: t("Xen Orchestra"), xenorchestra: t("Xen Orchestra"), redfish: t("Redfish"), restful: t("RESTful API"), rest_api: t("REST API"), unifi_network: t("UniFi Network"), unifi_protect: t("UniFi Protect"), unifi_drive: t("UniFi Drive") };
   const key = String(value || "").toLowerCase();
-  // A code without a known name ("info", "email") reads as its translated label.
-  return special[key] || t(String(value || "Unknown").replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase()));
+  return KNOWN_SOURCE_NAMES[key] || t(String(value || "Unknown").replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase()));
+}
+
+// The name of an event source: a known integration's name, otherwise the
+// source ID exactly as the sender or the user wrote it (never title-cased or
+// translated, so a custom source "dashboard" stays "dashboard").
+function sourceName(value) {
+  const item = integrationBySource(value);
+  if (item) return t(item.name);
+  const key = String(value || "").toLowerCase();
+  return KNOWN_SOURCE_NAMES[key] || String(value || t("Unknown"));
 }
 
 function outputIcon(type) {
@@ -2518,7 +2531,7 @@ function renderSources() {
     const select = element("select", {
       dataset: { integrationCategory: integration.id },
       disabled: !isAdmin(),
-      attributes: { "aria-label": t("Category for {0}", integration.name) },
+      attributes: { "aria-label": t("Category for {0}", t(integration.name)) },
     });
     for (const item of Object.values(SOURCE_CATEGORIES)) {
       select.append(element("option", { value: item.key, text: item.label }));
@@ -2530,7 +2543,7 @@ function renderSources() {
       integration.inputs.map((item) => badge(item.name, "input")),
     );
     body.append(element("tr", {}, [
-      element("td", {}, [element("div", { className: "source-identity" }, [sourceIcon(integration.icon_key || integration.id), element("div", {}, [element("strong", { text: integration.name }), element("small", { text: t("Built-in integration") })])])]),
+      element("td", {}, [element("div", { className: "source-identity" }, [sourceIcon(integration.icon_key || integration.id), element("div", {}, [element("strong", { text: t(integration.name) }), element("small", { text: t("Built-in integration") })])])]),
       element("td", {}, details),
       element("td", {}, select),
     ]));
@@ -2552,7 +2565,7 @@ async function saveSourceCategory(event) {
     renderSources();
     renderFlow();
     const integration = integrationBySource(integrationId);
-    toast(t("{0} moved to {1}.", integration ? integration.name : friendlyName(integrationId), SOURCE_CATEGORIES[select.value].label));
+    toast(t("{0} moved to {1}.", integration ? t(integration.name) : friendlyName(integrationId), SOURCE_CATEGORIES[select.value].label));
   } catch (error) {
     renderSources();
     toast(uiErrorMessage(error, t("Integration category could not be saved.")), "error");
@@ -3046,9 +3059,10 @@ function filterSummary(filters, source = "") {
       continue;
     }
 
-    parts.push(
-      `${labels[key]}: ${values.map(capitalize).join(", ")}`,
-    );
+    const shown = enumeratedKey === "severities" || enumeratedKey === "statuses"
+      ? values.map(capitalize)
+      : values.map((value) => String(value));
+    parts.push(t("{0}: {1}", labels[key], shown.join(", ")));
   }
 
   const fullOnly = new Set(
@@ -3131,7 +3145,7 @@ function renderTokens() {
     }
     body.append(element("tr", {}, [
       element("td", {}, [element("strong", { text: item.name }), element("small", { text: yamlManaged ? t("Configured credential · {0}", item.credential_source) : t("Issued credential · version {0}", item.version) })]),
-      element("td", { text: item.source_scopes.map(friendlyName).join(", ") || t("None") }),
+      element("td", { text: item.source_scopes.map(sourceName).join(", ") || t("None") }),
       element("td", { text: t("{0}/min", item.rate_limit_per_minute) }),
       element("td", { text: item.last_used_at ? relativeTime(item.last_used_at) : t("Never used") }),
       element("td", {}, element("button", {
@@ -3164,7 +3178,7 @@ function renderDeliveries() {
     const error = deliveryErrorText(item, delivered ? t("Delivery completed") : t("No transport error reported"));
     const title = item.event_name || item.title;
     const heading = [
-      item.device_name ? userDataText("span", item.device_name) : friendlyName(item.source),
+      item.device_name ? userDataText("span", item.device_name) : sourceName(item.source),
       " • ",
       title ? userDataText("span", title) : (item.device_name ? t("Event") : t("Untitled event")),
     ];
@@ -3174,7 +3188,7 @@ function renderDeliveries() {
       element("div", {}, [
         element("strong", {}, heading),
         element("small", { className: "delivery-context" }, [
-          friendlyName(item.source), ` • ${semanticFailure ? "🚨" : "✓"} `, statusText,
+          sourceName(item.source), ` • ${semanticFailure ? "🚨" : "✓"} `, statusText,
           ...(item.device_name ? [" • 📍 ", userDataText("span", item.device_name)] : []),
         ]),
         element("p", { className: "event-description", text: item.event_description || error }),
@@ -3266,7 +3280,7 @@ function auditDetailsText(details) {
   if (!entries.length) return t("No additional details");
 
   return entries
-    .map(([key, value]) => `${friendlyName(key)}: ${auditDetailValue(value)}`)
+    .map(([key, value]) => t("{0}: {1}", friendlyName(key), auditDetailValue(value)))
     .join(" · ");
 }
 
@@ -3750,7 +3764,7 @@ function renderConfiguration() {
     inputs.append(element("small", { text: t("No recognized YAML input sections were detected.") }));
   } else {
     for (const item of configuration.inputs) {
-      const detail = Object.entries(item.details || {}).map(([key, value]) => `${friendlyName(key)}: ${value}`).join(" · ");
+      const detail = Object.entries(item.details || {}).map(([key, value]) => t("{0}: {1}", friendlyName(key), value)).join(" · ");
       inputs.append(element("div", { className: "configuration-input" }, [
         element("div", {}, [element("strong", { text: item.label }), element("small", { text: detail || item.name })]),
         element("button", {
@@ -4390,7 +4404,8 @@ function renderImportIssues(preview) {
     row.append(
       element("span", { className: "reference-import-issue-index", text: String(index + 1) }),
       element("span", { className: "reference-import-issue-icon", text: issue.kind === "error" ? "!" : "△" }),
-      element("span", { className: "reference-import-issue-text", text: issue.text }),
+      // Server messages: translated, or a general message where there is none.
+      element("span", { className: "reference-import-issue-text", text: serverText(issue.text, issue.kind === "error" ? t("The import has a problem that has no translation; it is written to the browser console.") : t("The import has a warning that has no translation; it is written to the browser console.")) }),
       element("small", { text: issue.kind === "error" ? t("Error") : t("Warning") }),
     );
     list.append(row);
@@ -5011,7 +5026,9 @@ function setRouteSourceOptions(
     select.append(
       element("option", {
         value,
-        text: option.label,
+        // The server's label ("Email Alerts (SMTP)"), translated or rebuilt from
+        // the translated integration name.
+        text: serverText(option.label, routeSourceDescriptor(option.source, option.input_type).label),
       }),
     );
   }
@@ -5156,7 +5173,7 @@ function openToken() {
     select.append(element("option", { value: "*", text: t("All sources (administrator only)") }));
   }
   for (const integration of state.integrations) {
-    select.append(element("option", { value: integration.source || integration.id, text: integration.name }));
+    select.append(element("option", { value: integration.source || integration.id, text: t(integration.name) }));
   }
   clearError("token-error");
   byId("token-dialog").showModal();
@@ -5310,7 +5327,7 @@ async function runPreview(event) {
     const result = byId("preview-result");
     const selectedDestination = state.destinations.find((candidate) => candidate.id === destinationId);
     const outputType = response.preview ? response.preview.output_type : selectedDestination && selectedDestination.output_type;
-    result.textContent = `${OUTPUT_NAMES[outputType] || friendlyName(outputType)} preview\n\n${JSON.stringify(response, null, 2)}`;
+    result.textContent = `${t("{0} preview", OUTPUT_NAMES[outputType] || friendlyName(outputType))}\n\n${JSON.stringify(response, null, 2)}`;
     result.hidden = false;
     if (action === "test") {
       const delivery = response.result || {};

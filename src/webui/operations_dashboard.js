@@ -637,7 +637,7 @@
       const copy = node("div", "ops-activity-copy");
       const title = item.device_name ? `${item.device_name} · ${item.event_name || item.title || t("Notification")}` : item.event_name || item.title || t("Notification");
       const titleNode = node("strong", "", title);
-      copy.append(titleNode, node("small", "", friendlyName(item.source)));
+      copy.append(titleNode, node("small", "", sourceName(item.source)));
       const severity = node("span", `ops-severity severity-${String(item.severity || "info").toLowerCase()}`, capitalize(item.severity || t("Info")));
       const attempt = node("span", "ops-attempt", t("Attempt {0}", item.attempt_number || 1));
       const outcomeClass = classifyAttempt(item);
@@ -674,7 +674,7 @@
       const row = node("div", "ops-ranking-row");
       const rank = node("span", "ops-rank", index + 1);
       const visual = sourceIcon(source); visual.classList.add("ops-ranking-icon");
-      const name = node("strong", "ops-ranking-name", friendlyName(source));
+      const name = node("strong", "ops-ranking-name", sourceName(source));
       const track = node("span", "ops-ranking-track");
       const fill = node("i", "ops-ranking-fill"); fill.style.width = `${Math.max(4, (count / total) * 100)}%`; track.append(fill);
       const countNode = node("span", "ops-ranking-count", count.toLocaleString());

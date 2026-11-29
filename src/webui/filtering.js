@@ -216,7 +216,8 @@
   function filterFieldLabel(integration, key) {
     if (LEGACY_FILTER_LABELS[key]) return LEGACY_FILTER_LABELS[key];
     const descriptor = filterFieldDescriptor(integration, key);
-    return descriptor ? descriptor.label : friendlyName(key);
+    // Field labels are the server's interface text (src/integrations/filtering.py).
+    return descriptor ? t(descriptor.label) : friendlyName(key);
   }
 
   function filterSummaryClauses(integration) {
@@ -239,9 +240,9 @@
           seenValues.add(token);
           chips.append(element("span", {
             className: "filtering-overview-chip filtering-overview-rule-value",
-            text: friendlyName(text),
+            text,
             title: values.join(", "),
-            attributes: { "aria-label": `${filterFieldLabel(integration, key)} ${friendlyName(text)}` },
+            attributes: { "aria-label": t("{0}: {1}", filterFieldLabel(integration, key), text) },
           }));
         }
       }
@@ -255,7 +256,7 @@
     return element("article", { className: "filtering-overview-integration" }, [
       icon,
       element("div", { className: "filtering-overview-copy" }, [
-        element("strong", { text: integration.name || friendlyName(integration.source) }),
+        element("strong", { text: (integration.name ? t(integration.name) : sourceName(integration.source)) }),
         compactRuleChips(integration),
       ]),
       element("span", { className: "filtering-card-check", text: "✓", attributes: { "aria-label": t("Filter enabled") } }),
@@ -557,7 +558,7 @@
         element("div", { className: "filtering-integration-identity" }, [
           icon,
           element("div", {}, [
-            element("strong", { text: integration.name || friendlyName(integration.source) }),
+            element("strong", { text: (integration.name ? t(integration.name) : sourceName(integration.source)) }),
             element("small", { text: (integration.inputs || []).map((item) => item.name).join(" · ") || t("Integration") }),
           ]),
         ]),
@@ -612,7 +613,7 @@
     if (!integration || !currentDestinationCanManage()) return;
     resetDialogSteps();
     byId("filter-editor-step").hidden = false;
-    byId("filtering-dialog-title").textContent = t("Configure filter — {0}", integration.name || friendlyName(integration.source));
+    byId("filtering-dialog-title").textContent = t("Configure filter — {0}", (integration.name ? t(integration.name) : sourceName(integration.source)));
     const identity = byId("filter-editor-identity");
     identity.replaceChildren();
     const icon = sourceIcon(integration.source);
@@ -623,7 +624,7 @@
         element("span", { className: "filtering-editor-source-label", text: t("Integration") }),
         icon,
         element("div", {}, [
-          element("strong", { text: integration.name || friendlyName(integration.source) }),
+          element("strong", { text: (integration.name ? t(integration.name) : sourceName(integration.source)) }),
           element("small", { text: (integration.inputs || []).map((item) => item.name).join(" · ") || t("Integration") }),
         ]),
       ]),
@@ -652,7 +653,7 @@
     for (const field of integration.fields.filter((item) => item.kind === "enum")) {
       const current = normalizedSet(rules[field.key]);
       const group = element("fieldset", { className: "filtering-enum-group" });
-      group.append(element("legend", { text: field.label }));
+      group.append(element("legend", { text: t(field.label) }));
       const choices = element("div", { className: "filtering-choice-grid" });
       for (const value of field.values || []) {
         const input = element("input", { type: "checkbox", value });
@@ -668,9 +669,9 @@
   function operatorSelect(field) {
     const select = element("select", { className: "filtering-operator", dataset: { filterOperator: field.key } });
     const options = [
-      ["equals", "equals"],
+      ["equals", t("equals")],
       ["wildcard", t("matches wildcard")],
-      ["contains", "contains"],
+      ["contains", t("contains")],
     ];
     const current = filteringState.operators.get(field.key) || "equals";
     for (const [value, label] of options) {
@@ -691,12 +692,12 @@
       const operator = filteringState.operators.get(field.key) || inferOperator(values);
       const input = element("input", {
         value: displayTextValues(values, operator),
-        attributes: { "data-filter-text": field.key, placeholder: field.placeholder || `e.g. ${field.key}`, autocomplete: "off" },
+        attributes: { "data-filter-text": field.key, placeholder: field.placeholder ? t(field.placeholder) : t("e.g. {0}", field.key), autocomplete: "off" },
       });
       const clear = actionButtonForFilter("×", "remove-field", field.key, "secondary");
       clear.classList.add("filtering-field-remove");
       container.append(element("div", { className: "filtering-text-field" }, [
-        element("strong", { text: field.label }),
+        element("strong", { text: t(field.label) }),
         operatorSelect(field),
         input,
         clear,
@@ -713,7 +714,7 @@
     row.hidden = fields.length === 0;
     if (!fields.length) return;
     select.append(element("option", { text: t("Add another field…"), value: "" }));
-    fields.forEach((field) => select.append(element("option", { text: field.label, value: field.key })));
+    fields.forEach((field) => select.append(element("option", { text: t(field.label), value: field.key })));
   }
 
   function addTextField() {
@@ -803,7 +804,7 @@
     if (!integration || !view || !currentDestinationCanManage()) return;
     const accepted = await confirmAction(
       t("Remove integration filter?"),
-      t("The saved {0} filter rules will be deleted.", integration.name || friendlyName(integration.source)),
+      t("The saved {0} filter rules will be deleted.", (integration.name ? t(integration.name) : sourceName(integration.source))),
       t("Remove filter"),
     );
     if (!accepted) return;

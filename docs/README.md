@@ -93,8 +93,9 @@ the date of every file and, where it was recorded, the Development build and
 account. File names follow `<page>-<state>-<role>-<width>.png`; the folder
 index lists every file with its page, role, viewport and capture time, and
 names the pages that were left out because they would show a mailbox
-identity, personal names or a private address. The [WebUI guide](webui.md) embeds these captures. Nowlert
-CE is a desktop web application, so the Preview of the repository README and
+identity, personal names or a private address. The [WebUI guide](webui.md)
+embeds these captures. Nowlert CE is a desktop web application, so the
+Preview of the repository README and
 the Docker Hub README shows the 1440 px Dashboard, Routing Flow, Destinations
 and sign-in captures at full width. The 768 and 390 px captures are secondary
 examples of the responsive layout in a narrow browser window; they do not

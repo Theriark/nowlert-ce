@@ -125,7 +125,7 @@
       const outputType = response.preview
         ? response.preview.output_type
         : item.output_type;
-      result.textContent = `${OUTPUT_NAMES[outputType] || friendlyName(outputType)} preview\n\n${JSON.stringify(response, null, 2)}`;
+      result.textContent = `${t("{0} preview", OUTPUT_NAMES[outputType] || friendlyName(outputType))}\n\n${JSON.stringify(response, null, 2)}`;
       result.hidden = false;
 
       if (action === "test") {
@@ -262,7 +262,9 @@
     return wrapper;
   }
 
-  function setSelectOptions(select, values, emptyLabel) {
+  // label gives each value's text: sources keep their names, severities and
+  // outcomes read as Nowlert's translated labels.
+  function setSelectOptions(select, values, emptyLabel, label = sourceName) {
     if (!select) return;
     const current = select.value;
     const normalized = [...new Set(values.filter(Boolean).map((value) => String(value)))];
@@ -270,7 +272,7 @@
     if (current && !normalized.includes(current)) normalized.unshift(current);
     select.replaceChildren(element("option", { value: "", text: emptyLabel }));
     for (const value of normalized) {
-      select.append(element("option", { value, text: friendlyName(value) }));
+      select.append(element("option", { value, text: label(value) }));
     }
     select.value = current;
   }
@@ -421,18 +423,20 @@
       byId("delivery-history-severity-filter"),
       state.deliveryFilterOptions?.severities || items.map((item) => item.severity),
       t("All severities"),
+      capitalize,
     );
     setSelectOptions(
       byId("delivery-history-outcome-filter"),
       state.deliveryFilterOptions?.outcomes || items.map((item) => item.outcome),
       t("All outcomes"),
+      capitalize,
     );
   }
 
   function sourceCell(item) {
     const wrapper = element("span", { className: "delivery-history-source" });
     wrapper.append(sourceIcon(item.source));
-    wrapper.append(element("strong", { text: friendlyName(item.source) }));
+    wrapper.append(element("strong", { text: sourceName(item.source) }));
     return wrapper;
   }
 
@@ -558,7 +562,7 @@
     identity.append(sourceIcon(item.source));
     identity.append(element("div", {}, [
       element("strong", { text: deliveryTitle(item) }),
-      element("small", {}, [friendlyName(item.source), " • ", capitalize(item.outcome || "unknown"), " • ", formatTime(item.completed_at || item.created_at)]),
+      element("small", {}, [sourceName(item.source), " • ", capitalize(item.outcome || "unknown"), " • ", formatTime(item.completed_at || item.created_at)]),
     ]));
     const close = element("button", {
       className: "icon-button delivery-history-detail-close",
@@ -630,12 +634,12 @@
         ? "danger"
         : "";
     const tagBadges = [
-      deliveryTag(t("Source:"), friendlyName(item.source || "unknown"), "source"),
+      deliveryTag(t("Source:"), sourceName(item.source || "unknown"), "source"),
       item.severity
-        ? deliveryTag(t("Severity:"), friendlyName(item.severity), "severity", deliveryTone(item.severity))
+        ? deliveryTag(t("Severity:"), capitalize(item.severity), "severity", deliveryTone(item.severity))
         : null,
       item.event_status
-        ? deliveryTag(t("Status:"), friendlyName(item.event_status), "status", deliveryTone(item.event_status))
+        ? deliveryTag(t("Status:"), capitalize(item.event_status), "status", deliveryTone(item.event_status))
         : null,
       inputType ? deliveryTag(t("Input:"), inputLabel(inputType), "input") : null,
       item.response_status
