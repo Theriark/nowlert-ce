@@ -12,11 +12,11 @@
     "1y": 366 * 86_400,
   };
   const RANGE_LABELS = {
-    "10m": "Last 10 minutes",
-    "1h": "Last 1 hour",
-    "1d": "Last 24 hours",
-    "1m": "Last 1 month",
-    "1y": "Last 1 year",
+    "10m": t("Last 10 minutes"),
+    "1h": t("Last 1 hour"),
+    "1d": t("Last 24 hours"),
+    "1m": t("Last 1 month"),
+    "1y": t("Last 1 year"),
   };
   const DASHBOARD_SNAPSHOT_SCHEMA = 2;
   const DASHBOARD_SNAPSHOT_MAX_AGE_MS = 10 * 60_000;
@@ -24,17 +24,17 @@
   const SVG_NS = "http://www.w3.org/2000/svg";
   const ICON_PATHS = {
     integrations: "M8 3v6M16 3v6M5 9h14v3a7 7 0 0 1-7 7v2M9 21h6",
-    destinations: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-4a5 5 0 1 0 0-10 5 5 0 0 0 0 10Zm0-3a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z",
+    destinations: t("M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-4a5 5 0 1 0 0-10 5 5 0 0 0 0 10Zm0-3a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"),
     routes: "M4 7h13M14 4l3 3-3 3M20 17H7M10 14l-3 3 3 3",
     success: "M20 6 9 17l-5-5",
     failure: "M12 9v4M12 17h.01M10.3 3.8 2.8 17a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3L14.7 3.8a2 2 0 0 0-4.4 0Z",
     key: "M21 2 13.6 9.4a5 5 0 1 0 1 1L17 13h2v2h2v-2l2-2V7l-2-2Z",
     filter: "M3 4h18l-7 8v7l-4 2v-9Z",
     share: "M18 8a3 3 0 1 0-2.8-4M6 15a3 3 0 1 0 0 6M18 14a3 3 0 1 0 0 6M8.7 16.4l6.6-3.2M8.7 19.6l6.6-3.2",
-    audit: "M6 3h9l3 3v15H6Zm8 0v4h4M9 12h6M9 16h6",
-    api: "M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM19 12h2M3 12h2M12 3v2M12 19v2M18.4 5.6l-1.4 1.4M7 17l-1.4 1.4M18.4 18.4 17 17M7 7 5.6 5.6",
+    audit: t("M6 3h9l3 3v15H6Zm8 0v4h4M9 12h6M9 16h6"),
+    api: t("M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM19 12h2M3 12h2M12 3v2M12 19v2M18.4 5.6l-1.4 1.4M7 17l-1.4 1.4M18.4 18.4 17 17M7 7 5.6 5.6"),
     delivery: "m3 11 18-8-8 18-2-7Z",
-    storage: "M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3Zm0 0v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6m-16 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6",
+    storage: t("M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3Zm0 0v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6m-16 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"),
     retry: "M20 7h-6a7 7 0 1 0 5.5 11.3M20 7l-3-3M20 7l-3 3",
   };
 
@@ -57,17 +57,17 @@
   // Whole titles, so each language can word the time unit its own way.
   function deliveriesPerTitle(unit) {
     const single = {
-      second: "Deliveries per second", minute: "Deliveries per minute", hour: "Deliveries per hour",
-      day: "Deliveries per day", week: "Deliveries per week", month: "Deliveries per month",
+      second: t("Deliveries per second"), minute: t("Deliveries per minute"), hour: t("Deliveries per hour"),
+      day: t("Deliveries per day"), week: t("Deliveries per week"), month: t("Deliveries per month"),
     };
     if (single[unit]) return single[unit];
     const [count, word] = String(unit).split(" ");
     const many = {
-      seconds: `Deliveries per ${count} seconds`, minutes: `Deliveries per ${count} minutes`,
-      hours: `Deliveries per ${count} hours`, days: `Deliveries per ${count} days`,
-      weeks: `Deliveries per ${count} weeks`, months: `Deliveries per ${count} months`,
+      seconds: t("Deliveries per {0} seconds", count), minutes: t("Deliveries per {0} minutes", count),
+      hours: t("Deliveries per {0} hours", count), days: t("Deliveries per {0} days", count),
+      weeks: t("Deliveries per {0} weeks", count), months: t("Deliveries per {0} months", count),
     };
-    return many[word] || `Deliveries per ${unit}`;
+    return many[word] || t("Deliveries per {0}", unit);
   }
 
   function node(tag, className = "", text = "") {
@@ -178,7 +178,7 @@
   }
 
   function dashboardMarkup() {
-    return `
+    return tHtml(`
       <div class="ops-kpi-grid" aria-label="Operations summary">
         <article class="ops-kpi-card ops-kpi-config" data-kpi="integrations">
           <div class="ops-kpi-icon">${iconMarkup("integrations")}</div>
@@ -244,7 +244,7 @@
         <div class="ops-config-item"><span class="ops-config-icon">${iconMarkup("share")}</span><div><span>Shared Destinations</span><strong id="ops-config-shared">—</strong><small>Shared with other users</small></div></div>
         <div class="ops-config-item"><span class="ops-config-icon">${iconMarkup("audit")}</span><div><span>Audit Issues</span><strong id="ops-config-audit">—</strong><small>Requires attention</small></div></div>
       </section>
-    `;
+    `);
   }
 
   function iconMarkup(name) {
@@ -267,17 +267,17 @@
 
     const pageTitle = byId("page-title");
     if (pageTitle) {
-      pageTitle.dataset.dashboardSubtitle = "Monitor your alert delivery pipeline and system health";
+      pageTitle.dataset.dashboardSubtitle = t("Monitor your alert delivery pipeline and system health");
     }
 
     const topbarActions = document.querySelector(".topbar-actions");
     if (topbarActions && !byId("ops-dashboard-top-actions")) {
       const controls = node("div", "ops-dashboard-top-actions");
       controls.id = "ops-dashboard-top-actions";
-      controls.innerHTML = `
+      controls.innerHTML = tHtml(`
         <label class="ops-global-range"><span class="sr-only">Dashboard range</span><span class="ops-calendar" aria-hidden="true">▣</span><select id="ops-dashboard-range">${rangeOptions()}</select></label>
         <span class="ops-live" data-live-contract="data-feed" aria-live="polite"><span class="ops-live-dot" aria-hidden="true"></span><span><strong id="ops-feed-state">Connecting</strong><small id="ops-feed-age">Waiting for dashboard data</small></span></span>
-      `;
+      `);
       topbarActions.prepend(controls);
     }
 
@@ -388,9 +388,9 @@
     byId("ops-kpi-destinations").textContent = String(topology.destinations);
     byId("ops-kpi-routes").textContent = String(topology.routes);
     byId("ops-kpi-success").textContent = formatPercent(stats.successRate);
-    byId("ops-kpi-success-note").textContent = stats.total ? `${stats.delivered.toLocaleString()} delivered` : "No deliveries in range";
+    byId("ops-kpi-success-note").textContent = stats.total ? t("{0} delivered", stats.delivered.toLocaleString()) : t("No deliveries in range");
     byId("ops-kpi-failures").textContent = stats.failed.toLocaleString();
-    byId("ops-kpi-failures-note").textContent = stats.failed === 1 ? "1 failed delivery" : `${stats.failed.toLocaleString()} failed deliveries`;
+    byId("ops-kpi-failures-note").textContent = stats.failed === 1 ? t("1 failed delivery") : t("{0} failed deliveries", stats.failed.toLocaleString());
 
     const previous = state.metrics?.history_previous;
     renderDelta("ops-success-delta", stats.successRate, previous?.successRate, true);
@@ -405,14 +405,14 @@
     container.classList.remove("negative", "positive");
     if (current === null || previous === null || previous === undefined || !Number.isFinite(Number(previous))) {
       strong.textContent = "—";
-      note.textContent = "vs. previous window";
+      note.textContent = t("vs. previous window");
       return;
     }
     const delta = Number(current) - Number(previous);
     strong.textContent = `${delta > 0 ? "▲ +" : delta < 0 ? "▼ " : "±"}${percentage ? Math.abs(delta).toFixed(1) + "%" : Math.abs(delta).toLocaleString()}`;
     container.classList.toggle("negative", percentage ? delta < 0 : delta > 0);
     container.classList.toggle("positive", percentage ? delta > 0 : delta < 0);
-    note.textContent = "vs. previous window";
+    note.textContent = t("vs. previous window");
   }
 
   function bucketLabel(timestamp) {
@@ -497,7 +497,7 @@
     const svg = document.createElementNS(SVG_NS, "svg");
     svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
     svg.setAttribute("role", "img");
-    svg.setAttribute("aria-label", `${uiText(deliveriesPerTitle(unit))}. Selected window: ${uiText(RANGE_LABELS[state.historyRange] || state.historyRange)}. Delivered: ${deliveredTotal}, failed: ${failedTotal}, retry: ${retryTotal}. Busiest slot: ${peak}.`);
+    svg.setAttribute("aria-label", t("{0}. Selected window: {1}. Delivered: {2}, failed: {3}, retry: {4}. Busiest slot: {5}.", t(deliveriesPerTitle(unit)), t(RANGE_LABELS[state.historyRange] || state.historyRange), deliveredTotal, failedTotal, retryTotal, peak));
     svg.dataset.animation = shouldAnimate ? "play" : "static";
 
     const defs = document.createElementNS(SVG_NS, "defs");
@@ -540,7 +540,7 @@
       const emptyNote = document.createElementNS(SVG_NS, "text");
       emptyNote.setAttribute("x", padding.left + plotWidth / 2); emptyNote.setAttribute("y", padding.top + plotHeight / 2);
       emptyNote.setAttribute("text-anchor", "middle"); emptyNote.setAttribute("class", "ops-chart-axis ops-chart-empty-note");
-      emptyNote.textContent = "No deliveries in this period";
+      emptyNote.textContent = t("No deliveries in this period");
       svg.append(emptyNote);
     }
 
@@ -552,7 +552,7 @@
       if (!column.total) return;
       const slot = document.createElementNS(SVG_NS, "g");
       slot.setAttribute("class", "ops-chart-slot");
-      const description = `${bucketLabel(column.start)}–${bucketLabel(column.start + bucketSeconds)}: ${column.delivered} delivered, ${column.failed} failed, ${column.retry} retry`;
+      const description = t("{0}–{1}: {2} delivered, {3} failed, {4} retry", bucketLabel(column.start), bucketLabel(column.start + bucketSeconds), column.delivered, column.failed, column.retry);
       slot.setAttribute("data-tooltip", description);
       const title = document.createElementNS(SVG_NS, "title");
       title.textContent = description;
@@ -604,11 +604,11 @@
 
     const stats = successStats(attempts);
     summary.append(
-      summaryMetric("delivered", "Delivered", stats.delivered),
-      summaryMetric("failed", "Failed", stats.failed),
-      summaryMetric("retry", "Retry", stats.retry),
-      summaryMetric("success", "Success rate", formatPercent(stats.successRate)),
-      summaryMetric("attempts", "Total attempts", stats.total),
+      summaryMetric("delivered", t("Delivered"), stats.delivered),
+      summaryMetric("failed", t("Failed"), stats.failed),
+      summaryMetric("retry", t("Retry"), stats.retry),
+      summaryMetric("success", t("Success rate"), formatPercent(stats.successRate)),
+      summaryMetric("attempts", t("Total attempts"), stats.total),
     );
   }
 
@@ -627,7 +627,7 @@
     container.replaceChildren();
     const items = latestAttempts().sort((a, b) => attemptTime(b) - attemptTime(a)).slice(0, 5);
     if (!items.length) {
-      container.append(emptyState("No recent activity", "Delivered notifications will appear here."));
+      container.append(emptyState(t("No recent activity"), t("Delivered notifications will appear here.")));
       return;
     }
     for (const item of items) {
@@ -635,12 +635,11 @@
       const visual = sourceIcon(item.source);
       visual.classList.add("ops-activity-icon");
       const copy = node("div", "ops-activity-copy");
-      const title = item.device_name ? `${item.device_name} · ${item.event_name || item.title || "Notification"}` : item.event_name || item.title || "Notification";
+      const title = item.device_name ? `${item.device_name} · ${item.event_name || item.title || t("Notification")}` : item.event_name || item.title || t("Notification");
       const titleNode = node("strong", "", title);
-      if (item.device_name || item.event_name || item.title) titleNode.setAttribute("data-i18n-skip", "");
       copy.append(titleNode, node("small", "", friendlyName(item.source)));
-      const severity = node("span", `ops-severity severity-${String(item.severity || "info").toLowerCase()}`, capitalize(item.severity || "Info"));
-      const attempt = node("span", "ops-attempt", `Attempt ${item.attempt_number || 1}`);
+      const severity = node("span", `ops-severity severity-${String(item.severity || "info").toLowerCase()}`, capitalize(item.severity || t("Info")));
+      const attempt = node("span", "ops-attempt", t("Attempt {0}", item.attempt_number || 1));
       const outcomeClass = classifyAttempt(item);
       const outcome = node("span", `ops-outcome ${outcomeClass}`, capitalize(String(item.outcome || outcomeClass).toLowerCase()));
       const time = node("small", "ops-activity-time", relativeTime(item.completed_at || item.created_at));
@@ -669,7 +668,7 @@
   function renderSourceRanking(container, entries) {
     if (!container) return;
     container.replaceChildren();
-    if (!entries.length) { container.append(emptyState("No top integrations", "Activity will appear after events are delivered.")); return; }
+    if (!entries.length) { container.append(emptyState(t("No top integrations"), t("Activity will appear after events are delivered."))); return; }
     const total = state.metrics?.history?.total || entries.reduce((sum, [, count]) => sum + count, 0) || 1;
     entries.forEach(([source, count], index) => {
       const row = node("div", "ops-ranking-row");
@@ -688,7 +687,7 @@
   function renderDestinationRanking(container, entries) {
     if (!container) return;
     container.replaceChildren();
-    if (!entries.length) { container.append(emptyState("No top destinations", "Destination activity will appear after events are delivered.")); return; }
+    if (!entries.length) { container.append(emptyState(t("No top destinations"), t("Destination activity will appear after events are delivered."))); return; }
     const destinationMap = new Map((state.destinations || []).map(item => [item.id, item]));
     const total = state.metrics?.history?.total || entries.reduce((sum, [, count]) => sum + count, 0) || 1;
     entries.forEach(([id, count], index) => {
@@ -697,7 +696,7 @@
       const rank = node("span", "ops-rank", index + 1);
       const visual = destination ? outputIcon(destination.output_type) : svgIcon("destinations", "ops-ranking-icon");
       visual.classList.add("ops-ranking-icon");
-      const name = node("strong", "ops-ranking-name", destination?.name || "Unresolved destination");
+      const name = node("strong", "ops-ranking-name", destination?.name || t("Unresolved destination"));
       const track = node("span", "ops-ranking-track");
       const fill = node("i", "ops-ranking-fill"); fill.style.width = `${Math.max(4, (count / total) * 100)}%`; track.append(fill);
       const countNode = node("span", "ops-ranking-count", count.toLocaleString());
@@ -733,10 +732,10 @@
     }).length;
     const storageCheck = healthChecks.find(item => /storage|disk|database/i.test(`${item.key || ""} ${item.name || ""}`));
     return [
-      { icon: "api", name: "API", detail: workspaceIssues ? (workspaceIssues === 1 ? "1 workspace request issue" : `${workspaceIssues} workspace request issues`) : "API service is running normally", status: workspaceIssues ? "warning" : "healthy" },
-      { icon: "delivery", name: "Deliveries", detail: failures ? (failures === 1 ? "1 terminal failure in range" : `${failures} terminal failures in range`) : "Alert delivery pipeline is operational", status: failures ? "warning" : "healthy" },
-      { icon: "audit", name: "Audit", detail: auditIssues ? (auditIssues === 1 ? "1 recorded issue" : `${auditIssues} recorded issues`) : "No recorded audit issues", status: auditIssues ? "warning" : "healthy" },
-      { icon: "storage", name: "Storage", detail: storageCheck?.detail || (storageCheck ? "Storage check completed" : "Waiting for the latest health check"), status: storageCheck ? normalizedHealthStatus(storageCheck.status) : "unknown" },
+      { icon: "api", name: t("API"), detail: workspaceIssues ? (workspaceIssues === 1 ? t("1 workspace request issue") : t("{0} workspace request issues", workspaceIssues)) : t("API service is running normally"), status: workspaceIssues ? "warning" : "healthy" },
+      { icon: "delivery", name: t("Deliveries"), detail: failures ? (failures === 1 ? t("1 terminal failure in range") : t("{0} terminal failures in range", failures)) : t("Alert delivery pipeline is operational"), status: failures ? "warning" : "healthy" },
+      { icon: "audit", name: t("Audit"), detail: auditIssues ? (auditIssues === 1 ? t("1 recorded issue") : t("{0} recorded issues", auditIssues)) : t("No recorded audit issues"), status: auditIssues ? "warning" : "healthy" },
+      { icon: "storage", name: t("Storage"), detail: (storageCheck?.detail && serverDetail(storageCheck.detail)) || (storageCheck ? t("Storage check completed") : t("Waiting for the latest health check")), status: storageCheck ? normalizedHealthStatus(storageCheck.status) : "unknown" },
     ];
   }
 
@@ -747,8 +746,8 @@
     for (const item of currentHealth(attempts)) {
       const row = node("div", "ops-health-row");
       const visual = node("span", "ops-health-icon"); visual.append(svgIcon(item.icon));
-      const copy = node("div", "ops-health-copy"); const detail = node("small"); detail.append(...uiDetailParts(item.detail)); copy.append(node("strong", "", item.name), detail);
-      const status = node("span", `ops-health-status ${item.status}`, item.status === "healthy" ? "Healthy" : item.status === "error" ? "Error" : item.status === "unknown" ? "Checking" : "Warning");
+      const copy = node("div", "ops-health-copy"); const detail = node("small"); detail.append(...uiDetailParts(item.detail, false)); copy.append(node("strong", "", item.name), detail);
+      const status = node("span", `ops-health-status ${item.status}`, item.status === "healthy" ? t("Healthy") : item.status === "error" ? t("Error") : item.status === "unknown" ? t("Checking") : t("Warning"));
       status.prepend(node("i", "ops-health-dot"));
       row.append(visual, copy, status);
       container.append(row);
@@ -845,9 +844,9 @@
   function updateLiveAge() {
     const item = byId("ops-live-age");
     if (!item) return;
-    if (!lastUpdatedAt) { item.textContent = "Waiting for data"; return; }
+    if (!lastUpdatedAt) { item.textContent = t("Waiting for data"); return; }
     const seconds = Math.max(0, Math.floor((Date.now() - lastUpdatedAt) / 1000));
-    item.textContent = seconds < 5 ? "Updated just now" : `Updated ${seconds}s ago`;
+    item.textContent = seconds < 5 ? t("Updated just now") : t("Updated {0}s ago", seconds);
   }
 
   const previousRenderDashboard = renderDashboard;

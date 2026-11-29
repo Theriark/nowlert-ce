@@ -25,7 +25,7 @@ def test_destination_owner_control_uses_authoritative_ownership_and_shared_viewe
     render = app[render_start:render_end]
     assert "const editable = ownResource(item);" in render
     assert 'className: "badge destination-view-only-badge"' in render
-    assert 'text: "View only"' in render
+    assert 'text: t("View only")' in render
     assert "const canTest = editable || isAdmin();" in render
 
     share_start = consistency.index("function syncDestinationSharingButton(button)")
@@ -47,7 +47,7 @@ def test_private_admin_destination_has_one_owner_badge_and_view_only_badge():
     block = cleanup[start:end]
     assert 'badge(item.owner_username, "destination-owner-badge")' in block
     assert 'badge(item.owner_username, "")' not in block
-    assert 'badge("View only", "destination-view-only-badge")' in block
+    assert 'badge(t("View only"), "destination-view-only-badge")' in block
 
     assert "function syncDestinationViewOnlyBadge(card)" in consistency
     assert "syncDestinationViewOnlyBadge(card);" in consistency

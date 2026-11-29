@@ -26,13 +26,13 @@ def test_management_navigation_places_tools_inside_their_parent_pages():
     assert "function embedAccountApiTokens()" in script
     assert 'container.id = "account-api-tokens";' in script
     assert 'accountGrid.after(container);' in script
-    assert 'prepareEmbeddedToolbar(toolbar, "Event API tokens");' in script
+    assert 'prepareEmbeddedToolbar(toolbar, t("Event API tokens"));' in script
     assert 'if (view === "tokens") view = "account";' in script
 
     assert "function embedBackupDataTools()" in script
     assert 'container.id = "backup-data-tools";' in script
     assert 'scheduleCard.after(container);' in script
-    assert 'prepareEmbeddedToolbar(toolbar, "Data tools");' in script
+    assert 'prepareEmbeddedToolbar(toolbar, t("Data tools"));' in script
     assert 'if (view === "data") view = "backups";' in script
 
     assert 'settingsNav.hidden = false;' in script
@@ -54,16 +54,16 @@ def test_settings_embeds_updates_and_filtering_owns_deterministic_processing():
 
     assert "function embedSettingsUpdates()" in script
     assert 'container.id = "settings-updates";' in script
-    assert 'prepareEmbeddedToolbar(toolbar, "Updates");' in script
+    assert 'prepareEmbeddedToolbar(toolbar, t("Updates"));' in script
     assert 'action.className = "button secondary";' in script
-    assert 'action.textContent = "Check for updates";' in script
+    assert 'action.textContent = t("Check for updates");' in script
     assert 'updatesSection.setAttribute("aria-hidden", "true");' in script
 
     assert "function embedFilteringDeterministicProcessing()" in script
     assert 'panel.id = "filtering-deterministic-processing";' in script
     assert 'filteringTable.after(panel);' in script
 
-    assert 'setPageCopy("Settings", "Configure regional preferences and updates.");' in script
+    assert 'setPageCopy(t("Settings"), t("Configure regional preferences and updates."));' in script
     assert 'if (view === "updates") view = "settings";' in script
     assert 'if (state.currentView === "updates") navigate("settings", "replace");' in script
 
@@ -80,7 +80,7 @@ def test_delegated_destination_access_has_separate_edit_and_filter_permissions()
         assert token in access
     assert "destination-permissions" in shell
     assert "destination-permissions" in api
-    assert 'badge("Read only", "warning")' in shell
+    assert 'badge(t("Read only"), "warning")' in shell
     assert "Private names, configuration, credentials, routing, filters and delivery contents are hidden from administrators." in shell
     assert "decorateFiltering" not in shell
     assert "elevateFilteringUntilDialogCloses" not in shell

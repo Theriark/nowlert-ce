@@ -99,7 +99,7 @@ def test_email_alerts_primary_action_is_promoted_to_unified_header():
 
     assert 'view === "email-alerts"' in script
     assert 'document.getElementById("email-primary-action")' in script
-    assert '"email-alerts": "Connect mailboxes' in script
+    assert '"email-alerts": t("Connect mailboxes' in script
 
 
 def test_email_alerts_header_restores_its_translation_source():

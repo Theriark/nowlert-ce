@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
+import {ENGLISH_I18N, ENGLISH_I18N_SOURCE} from "./english_t.mjs";
 
 // An admin Destinations list rendered once while state.destinations was
 // still empty (direct load of /#destinations before the workspace answered, or a
@@ -109,7 +110,7 @@ function privateCard(id) {
 
 function harness(destinations) {
   const container = new FakeNode('div');
-  const context = {
+  const context = {...ENGLISH_I18N, 
     JSON, String, Array, Map, WeakMap, Number, Object,
     state: {destinations, routes: [], integrations: [], destinationTestResults: {}, user: {id: 'admin', role: 'admin'}},
     byId: () => container,

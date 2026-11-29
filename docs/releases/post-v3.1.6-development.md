@@ -141,12 +141,28 @@ release material.
   show one part per line; and a test renders every main page in Portuguese.
 - Modern Card image errors (pull request 688): a failed destination test
   shows a readable, translated message instead of the error code.
-- Readiness fixes, round 7 (29 November 2026): the user's own data (names,
-  titles, subjects) is marked when it arrives from the API and is never
-  translated on any page; delivery error texts and codes, underscore Audit log
-  labels, the health check's "more destinations" and deleted-destination
-  lines and backup kinds are translated; long badges wrap; the page test uses
-  user data named like interface words.
+- Readiness fixes, round 7 (29 November 2026, pull request 689): the user's
+  own data (names, titles, subjects) was marked when it arrived from the API
+  so that the page's in-place translation left it alone (replaced in round
+  8); delivery error texts and codes, underscore Audit log labels, the health
+  check's "more destinations" and deleted-destination lines and backup kinds
+  are translated; long badges wrap; the page test uses user data named like
+  interface words.
+- Live check of Development in five languages (29 November 2026, pull
+  requests 690 to 692): Email Alerts conditions read as whole translated
+  sentences with the user's value as typed; the file pickers speak the
+  interface language and fit the Backups import box; buttons, tabs, badges
+  and Audit log figures no longer overlap or get cut in longer languages; a
+  platform settings change in the Audit log is named ("Regional settings")
+  with its ID under the name.
+- Readiness fixes, round 8 (29 November 2026, pull request 693): translation
+  is opt-in. The page arrives with the catalogue of the installation's
+  language, and only the static page text marked for translation and the
+  strings the scripts pass to `t()` are translated, so the user's own data
+  is shown exactly as typed everywhere and no invisible mark is added to it
+  any more. Saving another language reloads the page in it. Server messages,
+  configuration validation errors included, are shown translated or replaced
+  by a translated general message.
 
 ### Operations
 

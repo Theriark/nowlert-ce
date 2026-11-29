@@ -144,9 +144,10 @@ those deliveries are not in the administrator's Delivery history, followed by
 a part "owners: NAME (COUNT), ..."; failures to destinations deleted since
 are a part of their own ("N failed attempt(s) to deleted destinations"). A
 regular user is not told about other accounts' private destinations or about
-deleted ones. Every part is a whole sentence with only names and numbers
-inserted; the parts are joined with "; ", and the WebUI translates each part
-and shows it on its own line.
+deleted ones. Every part except the owners list is a whole sentence with only
+names and numbers inserted; the owners part is a label followed by the list.
+The parts are joined with "; ", and the WebUI translates each part and shows
+it on its own line.
 
 Housekeeping execution is scheduler-only. The persisted daily run key makes the
 once-per-day boundary survive container restarts and image updates.

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
+import {ENGLISH_I18N, ENGLISH_I18N_SOURCE} from "./english_t.mjs";
 
 // Audit log trend colours follow good news, not the card colour: fewer
 // failures is green, fewer successes is red.
@@ -14,7 +15,7 @@ function functionSource(file, name, indent = '') {
   return source.slice(start, end + indent.length + 2);
 }
 
-const context = {};
+const context = {...ENGLISH_I18N};
 vm.runInNewContext(
   ['trendQuality', 'trendData'].map(name => functionSource('audit_log_refinement.js', name, '  ')).join('\n'),
   context,

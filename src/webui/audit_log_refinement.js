@@ -148,7 +148,7 @@
 
   function displayValue(value) {
     if (value === null || value === undefined || value === "") return "—";
-    if (typeof value === "boolean") return value ? "Yes" : "No";
+    if (typeof value === "boolean") return value ? t("Yes") : t("No");
     if (typeof value === "object") {
       try {
         return JSON.stringify(value);
@@ -161,7 +161,7 @@
 
   function actorLabel(item) {
     if (typeof auditActorLabel === "function") return auditActorLabel(item);
-    return item?.actor_username || item?.actor_user_id || "System";
+    return item?.actor_username || item?.actor_user_id || t("System");
   }
 
   function actionLabel(item) {
@@ -193,9 +193,9 @@
         document.execCommand("copy");
         helper.remove();
       }
-      toast(`${label} copied.`, "success");
+      toast(t("{0} copied.", label), "success");
     } catch (_error) {
-      toast(`${label} could not be copied.`, "error");
+      toast(t("{0} could not be copied.", label), "error");
     }
   }
 
@@ -214,7 +214,7 @@
     if (options.copyValue) {
       const copy = make("button", "audit-refine-copy", "⧉");
       copy.type = "button";
-      copy.setAttribute("aria-label", `Copy ${label}`);
+      copy.setAttribute("aria-label", t("Copy {0}", label));
       copy.addEventListener("click", () => copyValue(options.copyValue, label));
       row.append(copy);
     }
@@ -257,70 +257,70 @@
     const duration = details.duration_ms ?? details.duration ?? item?.duration_ms ?? "";
     const summary = summaryDetail(item);
     const rows = [
-      detailRow("Timestamp", formatTime(item.created_at)),
-      detailRow("Action", actionLabel(item), { secondary: item.action || "unknown" }),
-      detailRow("User", actorLabel(item), {
-        secondary: item.actor_user_id ? `ID: ${item.actor_user_id}` : "",
+      detailRow(t("Timestamp"), formatTime(item.created_at)),
+      detailRow(t("Action"), actionLabel(item), { secondary: item.action || "unknown" }),
+      detailRow(t("User"), actorLabel(item), {
+        secondary: item.actor_user_id ? t("ID: {0}", item.actor_user_id) : "",
       }),
-      detailRow("Resource type", auditResourceLabel(item.resource_type)),
-      detailRow("Resource ID", item.resource_id || "Platform-level action", {
+      detailRow(t("Resource type"), typeof auditResourceTitle === "function" ? auditResourceTitle(item) : auditResourceLabel(item.resource_type)),
+      detailRow(t("Resource ID"), item.resource_id || t("Platform-level action"), {
         copyValue: item.resource_id || "",
       }),
-      detailRow("Outcome", capitalize(item.outcome || "unknown"), {
+      detailRow(t("Outcome"), capitalize(item.outcome || "unknown"), {
         tone: outcomeTone(item),
       }),
     ];
     if (duration !== "") {
       const suffix = /^\d+(\.\d+)?$/.test(String(duration)) ? " ms" : "";
-      rows.push(detailRow("Duration", `${displayValue(duration)}${suffix}`));
+      rows.push(detailRow(t("Duration"), `${displayValue(duration)}${suffix}`));
     }
     if (summary) {
-      rows.push(detailRow(outcomeTone(item) === "danger" ? "Failure" : "Summary", summary[1]));
+      rows.push(detailRow(outcomeTone(item) === "danger" ? t("Failure") : t("Summary"), summary[1]));
     }
-    return listCard(rows, "No event details", "No audit details were recorded.");
+    return listCard(rows, t("No event details"), t("No audit details were recorded."));
   }
 
   function detailsBody(item) {
     return listCard(
       detailRows(generalEntries(item)),
-      "No event-specific metadata",
-      "This event has no additional safe metadata outside its request, response, and correlation context.",
+      t("No event-specific metadata"),
+      t("This event has no additional safe metadata outside its request, response, and correlation context."),
     );
   }
 
   function requestBody(item) {
     return listCard(
       detailRows(requestEntries(item)),
-      "No request metadata",
-      "No safe request context was recorded for this event. Historical events are not backfilled.",
+      t("No request metadata"),
+      t("No safe request context was recorded for this event. Historical events are not backfilled."),
     );
   }
 
   function responseBody(item) {
     return listCard(
       detailRows(responseEntries(item)),
-      "No response metadata",
-      "No safe response context was recorded for this event.",
+      t("No response metadata"),
+      t("No safe response context was recorded for this event."),
     );
   }
 
   function relatedBody(item) {
     const rows = [
-      detailRow("Event ID", item?.id ?? item?.audit_id ?? "—"),
-      detailRow("Actor ID", item.actor_user_id || "—"),
-      detailRow("Resource type", item.resource_type || "Platform"),
-      detailRow("Resource ID", item.resource_id || "—", {
+      detailRow(t("Event ID"), item?.id ?? item?.audit_id ?? "—"),
+      detailRow(t("Actor ID"), item.actor_user_id || "—"),
+      detailRow(t("Resource type"), item.resource_type || t("Platform")),
+      detailRow(t("Resource ID"), item.resource_id || "—", {
         copyValue: item.resource_id || "",
       }),
     ];
-    return listCard(rows, "No related context", "No related identifiers were recorded.");
+    return listCard(rows, t("No related context"), t("No related identifiers were recorded."));
   }
 
   function activeTab() {
     const label = document.querySelector(
       "#view-audit .audit-log-detail-tabs button.active",
     )?.textContent;
-    return String(label || "Overview").trim().toLowerCase();
+    return String(label || t("Overview")).trim().toLowerCase();
   }
 
   function refineDetailBody() {
@@ -353,8 +353,8 @@
     icon.setAttribute("aria-hidden", "true");
     const copy = make("span", "audit-run-checks-copy");
     copy.append(
-      make("strong", "", "Run checks"),
-      make("small", "", "Execute all health checks"),
+      make("strong", "", t("Run checks")),
+      make("small", "", t("Execute all health checks")),
     );
     button.append(icon, copy);
   }
@@ -374,7 +374,7 @@
       if (!card) continue;
       const copy = card.querySelector(".audit-log-summary-copy");
       const note = copy?.querySelector("small");
-      if (note) note.textContent = key === "total" ? "All pages" : "Last 7 days";
+      if (note) note.textContent = key === "total" ? t("All pages") : t("Last 7 days");
       if (key === "total") continue;
       if (!auditAnalytics) {
         const value = copy?.querySelector("strong");
@@ -382,7 +382,7 @@
       }
       if (!card.querySelector(".audit-refine-trend")) {
         const trend = make("span", "audit-refine-trend is-neutral");
-        trend.append(make("strong", "", "—"), make("small", "", "vs. previous 7 days"));
+        trend.append(make("strong", "", "—"), make("small", "", t("vs. previous 7 days")));
         card.append(trend);
       }
     }
@@ -402,7 +402,7 @@
 
   function trendData(current, previous) {
     if (previous === 0 && current === 0) return { text: "→ 0%", tone: "neutral" };
-    if (previous === 0) return { text: "↑ New", tone: "up" };
+    if (previous === 0) return { text: t("↑ New"), tone: "up" };
     const percent = Math.round(((current - previous) / previous) * 100);
     if (percent > 0) return { text: `↑ ${percent}%`, tone: "up" };
     if (percent < 0) return { text: `↓ ${Math.abs(percent)}%`, tone: "down" };
@@ -567,11 +567,11 @@
   function makeHealthSnapshot(checks, durationMs, completedAt = Date.now()) {
     const safeChecks = (Array.isArray(checks) ? checks : []).map((check) => ({
       key: String(check?.key || "unknown"),
-      name: String(check?.name || friendlyName(check?.key || "Health check")),
+      name: String(check?.name || friendlyName(check?.key || t("Health check"))),
       status: ["healthy", "warning", "error"].includes(normalizedDetailKey(check?.status))
         ? normalizedDetailKey(check.status)
         : "error",
-      detail: String(check?.detail || "No detail reported"),
+      detail: String(check?.detail || t("No detail reported")),
     }));
     return {
       completedAt: Number(completedAt || Date.now()),
@@ -614,10 +614,10 @@
   }
 
   function healthStatusCopy(snapshot) {
-    if (!snapshot) return { label: "Loading latest health", tone: "loading" };
-    if (snapshot.counts.error > 0) return { label: "Completed with failures", tone: "error" };
-    if (snapshot.counts.warning > 0) return { label: "Completed with warnings", tone: "warning" };
-    return { label: "Completed successfully", tone: "healthy" };
+    if (!snapshot) return { label: t("Loading latest health"), tone: "loading" };
+    if (snapshot.counts.error > 0) return { label: t("Completed with failures"), tone: "error" };
+    if (snapshot.counts.warning > 0) return { label: t("Completed with warnings"), tone: "warning" };
+    return { label: t("Completed successfully"), tone: "healthy" };
   }
 
   function healthDurationText(durationMs) {
@@ -648,8 +648,8 @@
     const checksHeading = make("div", "audit-health-panel-heading");
     const headingCopy = make("span", "audit-health-heading-copy");
     headingCopy.append(
-      make("strong", "", "Health checks"),
-      make("small", "", "Latest real operational checks across Nowlert."),
+      make("strong", "", t("Health checks")),
+      make("small", "", t("Latest real operational checks across Nowlert.")),
     );
     const headingIcon = make("span", "audit-health-heading-icon", "⌁");
     headingIcon.setAttribute("aria-hidden", "true");
@@ -664,7 +664,7 @@
         const icon = make("span", "audit-health-card-icon", healthCheckIcon(check.status));
         const copy = make("span", "audit-health-card-copy");
         copy.append(
-          make("strong", "", check.name),
+          make("strong", "", t(check.name)),
           make("small"),
           make("span", "audit-health-card-status", capitalize(check.status)),
         );
@@ -675,15 +675,15 @@
     } else {
       const loading = make("div", "audit-health-loading");
       loading.append(
-        make("strong", "", "Preparing health checks"),
-        make("span", "", "Nowlert is loading the latest operational health state."),
+        make("strong", "", t("Preparing health checks")),
+        make("span", "", t("Nowlert is loading the latest operational health state.")),
       );
       cards.append(loading);
     }
     checksPanel.append(cards);
 
     const latest = make("section", "audit-health-latest-panel");
-    latest.append(make("strong", "audit-health-latest-title", "Latest health check run"));
+    latest.append(make("strong", "audit-health-latest-title", t("Latest health check run")));
     if (snapshot) {
       const status = healthStatusCopy(snapshot);
       const statusRow = make("div", `audit-health-latest-status is-${status.tone}`);
@@ -701,10 +701,10 @@
 
       const stats = make("div", "audit-health-latest-stats");
       const statItems = [
-        ["◷", healthDurationText(snapshot.durationMs), "Duration", "neutral"],
-        ["✓", snapshot.counts.healthy, "Passed", "healthy"],
-        ["!", snapshot.counts.warning, "Warnings", "warning"],
-        ["×", snapshot.counts.error, "Failed", "error"],
+        ["◷", healthDurationText(snapshot.durationMs), t("Duration"), "neutral"],
+        ["✓", snapshot.counts.healthy, t("Passed"), "healthy"],
+        ["!", snapshot.counts.warning, t("Warnings"), "warning"],
+        ["×", snapshot.counts.error, t("Failed"), "error"],
       ];
       for (const [icon, value, label, tone] of statItems) {
         const stat = make("div", `audit-health-stat is-${tone}`);
@@ -718,8 +718,8 @@
       latest.append(stats);
     } else {
       latest.append(emptyState(
-        "No saved health run yet",
-        "A safe initial health run is being performed so this summary can stay visible.",
+        t("No saved health run yet"),
+        t("A safe initial health run is being performed so this summary can stay visible."),
       ));
     }
 

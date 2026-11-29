@@ -1,33 +1,171 @@
 "use strict";
 
+/* Interface translation. Only text the code passes to t() is translated
+ * (and the static page text marked data-i18n, see i18n.js); nothing else on
+ * the page ever is, so the user's own data stays exactly as typed. The server
+ * puts the catalogue of the installation's language on the page before this
+ * script (window.nowlertCatalogue, src/webui/service.py); without one every
+ * string stays English. Strings with {0}, {1}, ... are patterns:
+ * t("User {0} created.", name) inserts the name as it is. */
+const I18N_CATALOGUE = (() => {
+  const data = typeof window !== "undefined" && window.nowlertCatalogue && typeof window.nowlertCatalogue === "object"
+    ? window.nowlertCatalogue
+    : null;
+  if (!data) return null;
+  const exact = new Map();
+  const patterns = [];
+  for (const [source, target] of Object.entries(data)) {
+    if (typeof target !== "string") continue;
+    if (!/\{\d+\}/.test(source)) {
+      exact.set(source, target);
+      continue;
+    }
+    // A pattern made only of placeholders and punctuation ("{0} {1}") would
+    // match anything; it is used only through t(pattern, values).
+    exact.set(source, target);
+    if ((source.replace(/\{\d+\}/g, "").match(/\p{L}/gu) || []).length < 2) continue;
+    const slots = [];
+    const expression = source.split(/(\{\d+\})/).map((part) => {
+      const slot = part.match(/^\{(\d+)\}$/);
+      if (slot) {
+        slots.push(slot[1]);
+        return "([\\s\\S]*?)";
+      }
+      return part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    }).join("");
+    patterns.push({ regex: new RegExp(`^${expression}$`), slots, target, weight: source.length });
+  }
+  patterns.sort((left, right) => right.weight - left.weight);
+  return { exact, patterns };
+})();
+
+function i18nKey(text) {
+  return String(text ?? "").replace(/\s+/g, " ").trim();
+}
+
+function i18nFill(target, values) {
+  return target.replace(/\{(\d+)\}/g, (whole, slot) => (slot in values ? String(values[slot] ?? "") : whole));
+}
+
+// The translation of a known message, or null. A message the server sent
+// with values in it ("missing: Discord") matches its pattern; the values are
+// kept as they are.
+function i18nLookup(key) {
+  if (!I18N_CATALOGUE) return key;
+  const exact = I18N_CATALOGUE.exact.get(key);
+  if (exact !== undefined) return exact;
+  if (key.length > 600) return null;
+  for (const pattern of I18N_CATALOGUE.patterns) {
+    const match = key.match(pattern.regex);
+    if (!match) continue;
+    const values = {};
+    pattern.slots.forEach((slot, index) => { values[slot] = match[index + 1]; });
+    return i18nFill(pattern.target, values);
+  }
+  return null;
+}
+
+// t("Save") -> "Speichern"; t("Rule “{0}” updated.", name). Spaces around the
+// text are kept; an unknown text comes back unchanged.
+function t(english, ...values) {
+  const text = String(english ?? "");
+  const key = i18nKey(text);
+  if (!key) return text;
+  let target;
+  if (values.length) {
+    const pattern = I18N_CATALOGUE ? I18N_CATALOGUE.exact.get(key) : undefined;
+    target = i18nFill(pattern ?? key, values);
+  } else {
+    target = i18nLookup(key) ?? key;
+  }
+  const leading = text.match(/^\s*/)[0];
+  const trailing = text.length > leading.length ? text.match(/\s*$/)[0] : "";
+  return `${leading}${target}${trailing}`;
+}
+
+// Interface markup written by the code itself (a static template, never one
+// holding the user's data): the text between its tags and its placeholder,
+// title, aria-label and alt attributes go through t().
+const HTML_ENTITIES = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": "\"", "&#39;": "'", "&nbsp;": " " };
+function tHtml(markup) {
+  const text = String(markup ?? "");
+  if (!I18N_CATALOGUE) return text;
+  const decode = (value) => value.replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (entity) => HTML_ENTITIES[entity]);
+  const encode = (value) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  return text
+    .replace(/>([^<>]+)</g, (whole, part) => (/\p{L}/u.test(part) ? `>${encode(t(decode(part)))}<` : whole))
+    .replace(/(\s(?:placeholder|title|aria-label|alt)=")([^"]*)"/g, (whole, start, value) => `${start}${encode(t(decode(value)))}"`);
+}
+
+// Whether the chosen language has a translation for this text (always true
+// in English).
+function translatable(text) {
+  return !I18N_CATALOGUE || i18nLookup(i18nKey(text)) !== null;
+}
+
+// The languages with a catalogue; English needs none.
+const CATALOGUE_CODES = new Set([
+  "cs", "da", "de", "el", "es", "fi", "fr", "it", "ja", "nb",
+  "nl", "pl", "pt", "ro", "ru", "sv", "tr", "uk", "zh",
+]);
+function catalogueCodeFor(language) {
+  const base = String(language || "en-GB").split("-")[0].toLowerCase();
+  return CATALOGUE_CODES.has(base) ? base : "";
+}
+// Whether the page was sent with the catalogue of this language.
+function pageLanguageMatches(language) {
+  const loaded = typeof window !== "undefined" ? String(window.nowlertCatalogueLanguage || "") : "";
+  return catalogueCodeFor(language) === loaded;
+}
+
+// The static page text: an element marked data-i18n has its own text
+// translated, and data-i18n-attrs names its attributes to translate
+// ("placeholder title"). This runs once, before the scripts draw anything.
+function translateStaticPage(root) {
+  if (!I18N_CATALOGUE || !root) return;
+  for (const element of root.querySelectorAll("[data-i18n]")) {
+    for (const node of element.childNodes) {
+      if (node.nodeType === 3 && /\p{L}/u.test(node.data)) node.data = t(node.data);
+    }
+  }
+  for (const element of root.querySelectorAll("[data-i18n-attrs]")) {
+    for (const name of element.dataset.i18nAttrs.split(/\s+/).filter(Boolean)) {
+      if (element.hasAttribute(name)) element.setAttribute(name, t(element.getAttribute(name)));
+    }
+  }
+}
+if (typeof document !== "undefined" && typeof document.querySelectorAll === "function") {
+  translateStaticPage(document);
+}
+
 const API = "/api/v2";
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 const VIEW_TITLES = {
-  dashboard: "Dashboard",
-  filtering: "Filtering",
-  sources: "Sources",
-  destinations: "Destinations",
-  routes: "Routes",
-  tokens: "API access",
-  deliveries: "Delivery history",
-  "email-alerts": "Email Alerts",
-  audit: "Audit log",
-  users: "Users",
-  settings: "Settings",
-  updates: "Updates",
-  inputs: "Inputs",
-  backups: "Backups",
-  data: "Data tools",
-  account: "Security",
+  dashboard: t("Dashboard"),
+  filtering: t("Filtering"),
+  sources: t("Sources"),
+  destinations: t("Destinations"),
+  routes: t("Routes"),
+  tokens: t("API access"),
+  deliveries: t("Delivery history"),
+  "email-alerts": t("Email Alerts"),
+  audit: t("Audit log"),
+  users: t("Users"),
+  settings: t("Settings"),
+  updates: t("Updates"),
+  inputs: t("Inputs"),
+  backups: t("Backups"),
+  data: t("Data tools"),
+  account: t("Security"),
 };
 const OUTPUT_NAMES = {
-  nowlert_mobile: "Nowlert Mobile",
-  discord: "Discord",
-  teams: "Microsoft Teams",
-  slack: "Slack",
-  webhook: "Generic webhook",
-  email: "Email",
-  mqtt: "MQTT",
+  nowlert_mobile: t("Nowlert Mobile"),
+  discord: t("Discord"),
+  teams: t("Microsoft Teams"),
+  slack: t("Slack"),
+  webhook: t("Generic webhook"),
+  email: t("Email"),
+  mqtt: t("MQTT"),
   ntfy: "ntfy",
 };
 const OUTPUT_ICONS = {
@@ -69,102 +207,23 @@ const SOURCE_ICONS = {
 };
 const GENERIC_SOURCE_ICON = "/ui/brand/nowlert-owl-v3.1.0.png";
 const PRIORITIES = [
-  ["critical", "Critical"],
-  ["high", "High"],
-  ["normal", "Normal"],
-  ["low", "Low"],
-  ["lowest", "Lowest"],
+  ["critical", t("Critical")],
+  ["high", t("High")],
+  ["normal", t("Normal")],
+  ["low", t("Low")],
+  ["lowest", t("Lowest")],
 ];
 const SOURCE_CATEGORIES = {
-  virtualization: { key: "virtualization", label: "Virtualization" },
-  monitoring: { key: "monitoring", label: "Monitoring" },
-  storage: { key: "storage", label: "Storage" },
-  networking: { key: "networking", label: "Networking" },
-  hardware: { key: "hardware", label: "Hardware" },
-  automation: { key: "automation", label: "Automation" },
-  containers: { key: "containers", label: "Containers" },
-  security: { key: "security", label: "Security" },
-  generic: { key: "generic", label: "Generic" },
+  virtualization: { key: "virtualization", label: t("Virtualization") },
+  monitoring: { key: "monitoring", label: t("Monitoring") },
+  storage: { key: "storage", label: t("Storage") },
+  networking: { key: "networking", label: t("Networking") },
+  hardware: { key: "hardware", label: t("Hardware") },
+  automation: { key: "automation", label: t("Automation") },
+  containers: { key: "containers", label: t("Containers") },
+  security: { key: "security", label: t("Security") },
+  generic: { key: "generic", label: t("Generic") },
 };
-// i18n-extract: skip-start (older Portuguese table; the catalogues in src/webui/i18n replace it)
-const PT_TRANSLATIONS = {
-  "Dashboard": "Painel",
-  "Overview": "Visão geral",
-  "Destinations": "Destinos",
-  "Routes": "Rotas",
-  "Applications": "Aplicações",
-  "API access": "Acesso à API",
-  "Event API tokens": "Tokens da API de eventos",
-  "Delivery history": "Histórico de entregas",
-  "Audit log": "Registo de auditoria",
-  "Users": "Utilizadores",
-  "Settings": "Definições",
-  "Data tools": "Ferramentas de dados",
-  "Account security": "Segurança da conta",
-  "Workspace": "Área de trabalho",
-  "Outputs": "Saídas",
-  "Routing": "Encaminhamento",
-  "Access": "Acesso",
-  "Operations": "Operações",
-  "Security": "Segurança",
-  "Administration": "Administração",
-  "Profile": "Perfil",
-  "Add destination": "Adicionar destino",
-  "Add route": "Adicionar rota",
-  "Issue token": "Emitir token",
-  "Add user": "Adicionar utilizador",
-  "Destinations": "Destinos",
-  "Active routes": "Rotas ativas",
-  "Recent success": "Sucesso recente",
-  "Recent deliveries": "Entregas recentes",
-  "View all": "Ver tudo",
-  "Source": "Origem",
-  "Route": "Rota",
-  "Destination": "Destino",
-  "Filters": "Filtros",
-  "Priority": "Prioridade",
-  "Management": "Gestão",
-  "Status": "Estado",
-  "Time": "Hora",
-  "Action": "Ação",
-  "Resource": "Recurso",
-  "Outcome": "Resultado",
-  "Details": "Detalhes",
-  "User": "Utilizador",
-  "Role": "Função",
-  "Last login": "Último início de sessão",
-  "Language": "Idioma",
-  "Timezone": "Fuso horário",
-  "Time format": "Formato horário",
-  "Save settings": "Guardar definições",
-  "English (United Kingdom)": "Inglês (Reino Unido)",
-  "Português (Portugal)": "Português (Portugal)",
-  "24-hour": "24 horas",
-  "12-hour (AM/PM)": "12 horas (AM/PM)",
-  "Change password": "Alterar palavra-passe",
-  "Current password": "Palavra-passe atual",
-  "New password": "Nova palavra-passe",
-  "Confirm new password": "Confirmar nova palavra-passe",
-  "Update password": "Atualizar palavra-passe",
-  "End session": "Terminar sessão",
-  "Sign out": "Terminar sessão",
-  "Create backup": "Criar cópia de segurança",
-  "Download safe JSON": "Transferir JSON seguro",
-  "Preview JSON import": "Pré-visualizar importação JSON",
-  "Connected": "Ligado",
-  "Offline": "Sem ligação",
-  "Enabled": "Ativo",
-  "Disabled": "Desativado",
-  "Active": "Ativo",
-  "Revoked": "Revogado",
-  "Preview": "Pré-visualizar",
-  "Edit": "Editar",
-  "Disable": "Desativar",
-  "Enable": "Ativar",
-  "Delete": "Eliminar",
-  "Reset password": "Repor palavra-passe",
-};
-// i18n-extract: skip-end
 const state = {
   sessionGeneration: 0,
   user: null,
@@ -261,27 +320,20 @@ function observeFormFieldIdentities() {
 document.addEventListener("DOMContentLoaded", observeFormFieldIdentities, { once: true });
 if (document.readyState !== "loading") observeFormFieldIdentities();
 
-// The interface is translated in place (i18n.js), so code that checks what a
-// node shows must accept the English text and its translation alike;
-// otherwise it would put the English back and the two would keep undoing
-// each other.
+// Code that checks what a node shows accepts the English text and its
+// translation alike.
 function uiTextIs(actual, english, { ignoreCase = false } = {}) {
   const fold = (text) => {
     const value = String(text ?? "").replace(/\s+/g, " ").trim();
     return ignoreCase ? value.toLowerCase() : value;
   };
   const shown = fold(actual);
-  if (shown === fold(english)) return true;
-  const translate = typeof window !== "undefined" ? window.nowlertTranslate : null;
-  return typeof translate === "function" && shown === fold(translate(english));
+  return shown === fold(english) || shown === fold(t(english));
 }
 
-// The translation of an interface string, for text that is put inside a
-// longer string or set where the page translator cannot see it (a validation
-// message). The English text when no other language is active.
+// Older name of t(), kept for the extension scripts.
 function uiText(english) {
-  const translate = typeof window !== "undefined" ? window.nowlertTranslate : null;
-  return typeof translate === "function" ? translate(english) : english;
+  return t(english);
 }
 
 // The browser's own validation bubble speaks the browser's language; the
@@ -290,20 +342,20 @@ const translatedValidityFields = new WeakSet();
 function validityMessage(field) {
   const validity = field.validity;
   if (validity.valueMissing) {
-    if (field.type === "checkbox") return "Check this box to continue.";
-    return field.tagName === "SELECT" ? "Select an option." : "Fill in this field.";
+    if (field.type === "checkbox") return t("Check this box to continue.");
+    return field.tagName === "SELECT" ? t("Select an option.") : t("Fill in this field.");
   }
   if (validity.typeMismatch) {
-    if (field.type === "email") return "Enter a valid email address.";
-    return field.type === "url" ? "Enter a valid URL." : "Enter a valid value.";
+    if (field.type === "email") return t("Enter a valid email address.");
+    return field.type === "url" ? t("Enter a valid URL.") : t("Enter a valid value.");
   }
-  if (validity.badInput) return "Enter a number.";
-  if (validity.tooShort) return `Use at least ${field.minLength} characters.`;
-  if (validity.tooLong) return `Use at most ${field.maxLength} characters.`;
-  if (validity.rangeUnderflow) return `Enter a value of at least ${field.min}.`;
-  if (validity.rangeOverflow) return `Enter a value of at most ${field.max}.`;
-  if (validity.patternMismatch) return field.title || "Match the requested format.";
-  if (validity.stepMismatch) return "Enter a valid value.";
+  if (validity.badInput) return t("Enter a number.");
+  if (validity.tooShort) return t("Use at least {0} characters.", field.minLength);
+  if (validity.tooLong) return t("Use at most {0} characters.", field.maxLength);
+  if (validity.rangeUnderflow) return t("Enter a value of at least {0}.", field.min);
+  if (validity.rangeOverflow) return t("Enter a value of at most {0}.", field.max);
+  if (validity.patternMismatch) return field.title || t("Match the requested format.");
+  if (validity.stepMismatch) return t("Enter a valid value.");
   return "";
 }
 if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
@@ -315,7 +367,7 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
     field.setCustomValidity("");
     const message = validityMessage(field);
     if (!message) return;
-    field.setCustomValidity(uiText(message));
+    field.setCustomValidity(t(message));
     translatedValidityFields.add(field);
   }, true);
   const clearTranslatedValidity = (event) => {
@@ -328,29 +380,38 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
   document.addEventListener("change", clearTranslatedValidity, true);
 }
 
-// Marks an element whose text is the user's own data (a name, a title, an
-// address): it is never translated, even when it equals an interface string.
-const USER_DATA = { "data-i18n-skip": "" };
+// An element showing the user's own data (a name, a title, an address).
 function userDataText(tag, value, className = "") {
-  return element(tag, { className, text: value ?? "", attributes: USER_DATA });
+  return element(tag, { className, text: value ?? "" });
 }
 
 // A health or status detail made of parts joined with "; " is shown one part
-// per line, so each part reads (and is translated) on its own.
-function uiDetailParts(detail) {
+// per line. Each part is a server message: shown translated, or replaced by
+// a general message when it has no translation (serverText).
+function serverDetailPart(text) {
+  return serverText(text, t("This detail has no translation; it is written to the browser console."));
+}
+
+// A whole server detail, translated part by part.
+function serverDetail(detail) {
+  return String(detail ?? "").split("; ").filter(Boolean).map(serverDetailPart).join("; ");
+}
+
+// fromServer is false for a detail the page wrote itself (already translated).
+function uiDetailParts(detail, fromServer = true) {
   return String(detail ?? "").split("; ").filter(Boolean)
-    .map((text) => element("span", { className: "ui-detail-part", text }));
+    .map((text) => element("span", { className: "ui-detail-part", text: fromServer ? serverDetailPart(text) : text }));
 }
 
 // Labels for the status, outcome, severity and priority values the server
 // sends; capitalize() turns a value into one of these, so each is translated.
 const STATUS_LABELS = [
-  "Accepted", "Acknowledgement", "Active", "Already processed", "Average", "Cancelled", "Completed", "Connecting",
-  "Critical", "Degraded", "Delivered", "Denied", "Disabled", "Disaster", "Disconnected", "Duplicate", "Enabled",
-  "Error", "Expired", "Failed", "Failure", "Filtered", "Firing", "Healthy", "High", "Ignore", "Ignored", "Info",
-  "Information", "Invalid", "Low", "Lowest", "Normal", "Ok", "Pending", "Processed", "Promoted", "Queued",
-  "Rate limited", "Reprocessed", "Resolved", "Retry scheduled", "Running", "Skipped", "Success", "Suppressed",
-  "Unauthorized", "Unknown", "Urgent", "Warning",
+  t("Accepted"), t("Acknowledgement"), t("Active"), t("Already processed"), t("Average"), t("Cancelled"), t("Completed"), t("Connecting"),
+  t("Critical"), t("Degraded"), t("Delivered"), t("Denied"), t("Disabled"), t("Disaster"), t("Disconnected"), t("Duplicate"), t("Enabled"),
+  t("Error"), t("Expired"), t("Failed"), t("Failure"), t("Filtered"), t("Firing"), t("Healthy"), t("High"), t("Ignore"), t("Ignored"), t("Info"),
+  t("Information"), t("Invalid"), t("Low"), t("Lowest"), t("Normal"), t("Ok"), t("Pending"), t("Processed"), t("Promoted"), t("Queued"),
+  t("Rate limited"), t("Reprocessed"), t("Resolved"), t("Retry scheduled"), t("Running"), t("Skipped"), t("Success"), t("Suppressed"),
+  t("Unauthorized"), t("Unknown"), t("Urgent"), t("Warning"),
 ];
 
 function element(tag, options = {}, children = []) {
@@ -384,9 +445,9 @@ function enhanceFilePicker(input) {
   const label = typeof input?.closest === "function" ? input.closest("label") : null;
   if (!label || label.querySelector(".file-picker-face")) return;
   label.classList.add("file-picker");
-  const name = element("span", { className: "file-picker-name", text: "No file chosen" });
+  const name = element("span", { className: "file-picker-name", text: t("No file chosen") });
   input.after(element("span", { className: "file-picker-face", attributes: { "aria-hidden": "true" } }, [
-    element("span", { className: "file-picker-button", text: "Choose file" }),
+    element("span", { className: "file-picker-button", text: t("Choose file") }),
     name,
   ]));
   input.addEventListener("change", () => {
@@ -396,7 +457,7 @@ function enhanceFilePicker(input) {
       name.textContent = file.name;
     } else {
       delete name.dataset.i18nSkip;
-      name.textContent = "No file chosen";
+      name.textContent = t("No file chosen");
     }
   });
 }
@@ -463,7 +524,7 @@ function backupTargetLastTest(item) {
   // Editing a destination clears its outcome; an old time without an outcome
   // describes the previous configuration, not this one.
   if (!item.last_test_at || !item.last_test_outcome) {
-    return element("span", { className: "backup-test-result muted", text: "Never" });
+    return element("span", { className: "backup-test-result muted", text: t("Never") });
   }
   const children = [];
   if (item.last_test_outcome === "success") {
@@ -487,7 +548,7 @@ function avatarElement(user, large = false) {
   if (user && user.avatar_data) {
     return element("img", {
       className: `avatar avatar-image${large ? " large" : ""}`,
-      attributes: { src: user.avatar_data, alt: `${user.username} profile picture` },
+      attributes: { src: user.avatar_data, alt: t("{0} profile picture", user.username) },
     });
   }
   return element("span", {
@@ -519,7 +580,7 @@ class APIError extends Error {
         .replace(/\b(authorization|api[_ -]?key|password|secret|session[_ -]?id|token)\b(["']?\s*[:=]\s*)(?:"(?:\\[\s\S]|[^"\\])*(?:"|\\?$)|'(?:\\[\s\S]|[^'\\])*(?:'|\\?$)|[^\s,;)}\]]+)/gi, "$1$2<redacted>")
         .replace(/(https?:\/\/)[^\s/@]+:[^\s/@]+@/gi, "$1<redacted>@")
         .replace(/(https:\/\/(?:canary\.|ptb\.)?discord(?:app)?\.com\/api\/webhooks\/)[^\s/]+\/[^\s)\]}]+/gi, "$1<redacted>") : "";
-    super(publicMessage || "Request failed");
+    super(publicMessage || t("Request failed"));
     this.publicMessage = friendlyClientMessage(publicMessage);
     this.status = status;
     this.path = path;
@@ -531,18 +592,18 @@ class APIError extends Error {
 // A few server validation messages are short lower-case phrases; show them as
 // sentences that say what to do. Every other message is shown unchanged.
 const FRIENDLY_CLIENT_MESSAGES = [
-  [/^invalid credentials$/i, () => "The username or password is not correct. Check both and try again."],
-  [/^password must contain at least (\d+) characters$/i, (match) => `The password must contain at least ${match[1]} characters. Choose a longer password.`],
-  [/^username is already configured$/i, () => "That username is already in use. Choose another username."],
+  [/^invalid credentials$/i, () => t("The username or password is not correct. Check both and try again.")],
+  [/^password must contain at least (\d+) characters$/i, (match) => t("The password must contain at least {0} characters. Choose a longer password.", match[1])],
+  [/^username is already configured$/i, () => t("That username is already in use. Choose another username.")],
   [/^(token|destination|secret|email group|email mailbox|backup target) name is already configured(?: for this owner)?$/i, (match) => ({
-    token: "An Event API token with this name already exists. Choose another name.",
-    destination: "A destination with this name already exists. Choose another name.",
-    secret: "A secret with this name already exists. Choose another name.",
-    "email group": "An Email Alerts group with this name already exists. Choose another name.",
-    "email mailbox": "A mailbox with this name already exists. Choose another name.",
-    "backup target": "A backup destination with this name already exists. Choose another name.",
+    token: t("An Event API token with this name already exists. Choose another name."),
+    destination: t("A destination with this name already exists. Choose another name."),
+    secret: t("A secret with this name already exists. Choose another name."),
+    "email group": t("An Email Alerts group with this name already exists. Choose another name."),
+    "email mailbox": t("A mailbox with this name already exists. Choose another name."),
+    "backup target": t("A backup destination with this name already exists. Choose another name."),
   }[match[1].toLowerCase()])],
-  [/^email rule name is already configured in this group$/i, () => "A rule with this name already exists in this group. Choose another name."],
+  [/^email rule name is already configured in this group$/i, () => t("A rule with this name already exists in this group. Choose another name.")],
 ];
 
 function friendlyClientMessage(message) {
@@ -554,31 +615,35 @@ function friendlyClientMessage(message) {
   return text;
 }
 
-// A server message with no translation in the chosen language is replaced by
-// the caller's translated general message, wherever it is shown; the original
-// text goes to the browser console for diagnosis.
-function uiErrorMessage(error, fallback = "The request could not be completed.") {
-  const message = error instanceof APIError && error.publicMessage ? error.publicMessage : "";
-  if (!message) return fallback;
-  const translatable = typeof window !== "undefined" ? window.nowlertTranslatable : null;
-  if (typeof translatable === "function" && !translatable(message)) {
+// A server message is shown translated; one with no translation in the
+// chosen language is replaced by the caller's translated general message, and
+// the original text goes to the browser console for diagnosis.
+function serverText(message, fallback) {
+  const text = typeof message === "string" ? message.trim() : "";
+  if (!text) return fallback;
+  if (!translatable(text)) {
     // i18n-extract: skip-start (console diagnostics)
-    if (typeof console !== "undefined") console.warn("Nowlert: untranslated server message:", message);
+    if (typeof console !== "undefined") console.warn("Nowlert: untranslated server message:", text);
     // i18n-extract: skip-end
     return fallback;
   }
-  return message;
+  return t(text);
+}
+
+function uiErrorMessage(error, fallback = t("The request could not be completed.")) {
+  const message = error instanceof APIError && error.publicMessage ? error.publicMessage : "";
+  return serverText(message, fallback);
 }
 
 function resourceErrorMessage(error) {
   const label = {
-    destination_record_invalid: "Destination",
-    route_record_invalid: "Route",
-    integration_settings_unavailable: "Integration settings",
-  }[error?.code] || "This resource";
+    destination_record_invalid: t("Destination"),
+    route_record_invalid: t("Route"),
+    integration_settings_unavailable: t("Integration settings"),
+  }[error?.code] || t("This resource");
   const name = typeof error?.resource === "string" && error.resource.length <= 256
     && !/[\x00-\x1f\x7f]/.test(error.resource) ? ` "${error.resource}"` : "";
-  return `${label}${name} could not be loaded.`;
+  return t("{0}{1} could not be loaded.", label, name);
 }
 
 const inflightGets = new Map();
@@ -598,53 +663,13 @@ async function request(path, options = {}) {
   return payload === null ? null : structuredClone(payload);
 }
 
-// The user's own data is never translated. Every name, title and similar
-// value in an API response gets an invisible WORD JOINER (U+2060) at its end,
-// so it can never equal an interface string, whichever code path renders it
-// (a destination called "Backups" stays "Backups"). The mark is removed from
-// everything sent back to the server, copied or downloaded.
-const USER_DATA_MARK = "\u2060";
-const USER_DATA_KEYS = new Set([
-  "name", "username", "actor_username", "owner_username", "display_name", "title", "event_name",
-  "device_name", "subject", "sender", "filter_name", "destination_name", "route_name", "group_name",
-  "mailbox_name", "channel_name", "topic_name", "description",
-]);
-// Objects whose values are settings the user edits in forms, not labels.
-const USER_DATA_SKIP_KEYS = new Set(["settings", "credentials", "metadata", "details", "conditions", "payload"]);
-// Responses whose names are interface text sent by the server (health check
-// names, integration and provider names) are left as they are.
-const USER_DATA_SKIP_PATHS = [/^\/health-checks/, /^\/integrations/, /^\/integration-settings/, /^\/email-mailbox-providers/, /^\/version/, /^\/bootstrap/, /^\/preferences/];
-function markUserData(value, key = "") {
-  if (typeof value === "string") {
-    return USER_DATA_KEYS.has(key) && value && !value.endsWith(USER_DATA_MARK) ? value + USER_DATA_MARK : value;
-  }
-  if (Array.isArray(value)) return value.map((item) => markUserData(item, key));
-  if (value && typeof value === "object") {
-    for (const [childKey, child] of Object.entries(value)) {
-      if (!USER_DATA_SKIP_KEYS.has(childKey)) value[childKey] = markUserData(child, childKey);
-    }
-  }
-  return value;
-}
-function stripUserDataMark(value) {
-  return typeof value === "string" ? value.replaceAll(USER_DATA_MARK, "") : value;
-}
-function withoutUserDataMarks(_key, value) {
-  return stripUserDataMark(value);
-}
-if (typeof navigator !== "undefined" && navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-  const writeText = navigator.clipboard.writeText.bind(navigator.clipboard);
-  navigator.clipboard.writeText = (text) => writeText(stripUserDataMark(String(text ?? "")));
-}
-
 async function sendRequest(path, options = {}) {
-  path = stripUserDataMark(path);
   const method = String(options.method || "GET").toUpperCase();
   const headers = { Accept: "application/json" };
   let body;
   if (options.body !== undefined) {
     headers["Content-Type"] = "application/json";
-    body = JSON.stringify(options.body, withoutUserDataMarks);
+    body = JSON.stringify(options.body);
   }
   if (!SAFE_METHODS.has(method)) {
     const csrf = state.csrf;
@@ -667,7 +692,6 @@ async function sendRequest(path, options = {}) {
   if (raw) {
     try {
       payload = JSON.parse(raw);
-      if (response.ok && !USER_DATA_SKIP_PATHS.some((pattern) => pattern.test(path))) payload = markUserData(payload);
     } catch (_error) {
       throw new APIError(response.status, "The server returned an invalid response.", path, "invalid_response");
     }
@@ -733,10 +757,10 @@ function empty(container, title, copy) {
 }
 
 function formatTime(value) {
-  if (value === null || value === undefined || value === "") return "Never";
+  if (value === null || value === undefined || value === "") return t("Never");
   const number = Number(value);
   const date = new Date(number < 10_000_000_000 ? number * 1000 : number);
-  if (Number.isNaN(date.getTime())) return "Unknown";
+  if (Number.isNaN(date.getTime())) return t("Unknown");
   return new Intl.DateTimeFormat(state.preferences.language || "en-GB", {
     year: "numeric",
     month: "short",
@@ -749,7 +773,7 @@ function formatTime(value) {
 }
 
 function relativeTime(value) {
-  if (!value) return "Never";
+  if (!value) return t("Never");
   const seconds = Number(value) < 10_000_000_000 ? Number(value) : Number(value) / 1000;
   const delta = Math.round(seconds - Date.now() / 1000);
   const formatter = new Intl.RelativeTimeFormat(state.preferences.language || "en-GB", { numeric: "auto" });
@@ -788,10 +812,10 @@ function ensureSessionResilienceUi() {
     attributes: { id: "session-warning", role: "status", "aria-live": "polite" },
     hidden: true,
   }, [
-    element("span", { attributes: { id: "session-warning-copy" }, text: "Session expires soon." }),
+    element("span", { attributes: { id: "session-warning-copy" }, text: t("Session expires soon.") }),
     element("button", {
       className: "button small primary",
-      text: "Stay signed in",
+      text: t("Stay signed in"),
       type: "button",
       attributes: { id: "session-stay-signed-in" },
     }),
@@ -816,16 +840,16 @@ function ensureSessionResilienceUi() {
   const form = element("form", { attributes: { id: "reauth-form" } }, [
     element("div", { className: "modal-heading" }, [
       element("div", {}, [
-        element("h2", { attributes: { id: "reauth-title" }, text: "Session expired" }),
+        element("h2", { attributes: { id: "reauth-title" }, text: t("Session expired") }),
         element("p", {
           className: "session-reauth-copy",
           attributes: { id: "reauth-copy" },
-          text: "Your work is still here. Sign in again to continue.",
+          text: t("Your work is still here. Sign in again to continue."),
         }),
       ]),
     ]),
     element("label", {}, [
-      element("span", { text: "Account" }),
+      element("span", { text: t("Account") }),
       element("input", {
         type: "text",
         disabled: true,
@@ -833,7 +857,7 @@ function ensureSessionResilienceUi() {
       }),
     ]),
     element("label", {}, [
-      element("span", { text: "Password" }),
+      element("span", { text: t("Password") }),
       element("input", {
         type: "password",
         attributes: {
@@ -847,7 +871,7 @@ function ensureSessionResilienceUi() {
       attributes: { id: "reauth-otp-field" },
       hidden: true,
     }, [
-      element("span", { text: "Authenticator or recovery code" }),
+      element("span", { text: t("Authenticator or recovery code") }),
       element("input", {
         type: "text",
         attributes: {
@@ -865,13 +889,13 @@ function ensureSessionResilienceUi() {
     element("div", { className: "modal-actions" }, [
       element("button", {
         className: "button secondary",
-        text: "Sign out",
+        text: t("Sign out"),
         type: "button",
         attributes: { id: "reauth-signout" },
       }),
       element("button", {
         className: "button primary",
-        text: "Continue",
+        text: t("Continue"),
         type: "submit",
         attributes: { id: "reauth-submit" },
       }),
@@ -894,14 +918,14 @@ function renderSessionExpiryLabel() {
   if (!label) return;
   const idle = state.sessionIdleExpiresAt || state.sessionExpiresAt;
   if (!idle) {
-    label.textContent = "Session inactive";
+    label.textContent = t("Session inactive");
     return;
   }
   if (state.sessionExpiresAt && Number(state.sessionExpiresAt) !== Number(idle)) {
-    label.textContent = `Idle timeout ${formatTime(idle)} · maximum ${formatTime(state.sessionExpiresAt)}`;
+    label.textContent = t("Idle timeout {0} · maximum {1}", formatTime(idle), formatTime(state.sessionExpiresAt));
     return;
   }
-  label.textContent = `Session expires ${formatTime(idle)}`;
+  label.textContent = t("Session expires {0}", formatTime(idle));
 }
 
 function applySessionMetadata(session) {
@@ -965,25 +989,25 @@ async function submitReauthentication(event) {
     if (reauthError instanceof APIError && ["mfa_required", "mfa_invalid"].includes(reauthError.code)) {
       otpField.hidden = false;
       error.textContent = reauthError.code === "mfa_required"
-        ? "Enter your authenticator or recovery code to continue."
-        : "The authenticator or recovery code is invalid.";
+        ? t("Enter your authenticator or recovery code to continue.")
+        : t("The authenticator or recovery code is invalid.");
       error.hidden = false;
       byId("reauth-otp").focus();
       return;
     }
-    error.textContent = uiErrorMessage(reauthError, "Sign-in failed.");
+    error.textContent = uiErrorMessage(reauthError, t("Sign-in failed."));
     error.hidden = false;
   } finally {
     submit.disabled = false;
   }
 }
 
-function requireReauthentication(message = "Your session expired. Sign in again to continue without losing your work.") {
+function requireReauthentication(message = t("Your session expired. Sign in again to continue without losing your work.")) {
   if (!state.user) return Promise.resolve(false);
   if (reauthPromise) return reauthPromise;
   ensureSessionResilienceUi();
   reauthUserId = String(state.user.id || "");
-  byId("reauth-title").textContent = "Session expired";
+  byId("reauth-title").textContent = t("Session expired");
   byId("reauth-copy").textContent = message;
   byId("reauth-username").value = state.user.username || "";
   byId("reauth-password").value = "";
@@ -1036,7 +1060,7 @@ function updateSessionWarning() {
   }
   if (remaining <= SESSION_IDLE_WARNING_MS) {
     const minutes = Math.max(1, Math.ceil(remaining / 60000));
-    byId("session-warning-copy").textContent = minutes === 1 ? "Session expires in about 1 minute." : `Session expires in about ${minutes} minutes.`;
+    byId("session-warning-copy").textContent = minutes === 1 ? t("Session expires in about 1 minute.") : t("Session expires in about {0} minutes.", minutes);
     warning.hidden = false;
     return;
   }
@@ -1080,8 +1104,8 @@ function expireSession(options = {}) {
   const passwordToggle = byId("login-password-toggle");
   if (passwordToggle) {
     passwordToggle.setAttribute("aria-pressed", "false");
-    passwordToggle.setAttribute("aria-label", "Show password");
-    passwordToggle.title = "Show password";
+    passwordToggle.setAttribute("aria-label", t("Show password"));
+    passwordToggle.title = t("Show password");
     passwordToggle.classList.remove("is-visible");
   }
   byId("login-error").hidden = true;
@@ -1101,8 +1125,8 @@ function showBootstrap(status) {
     window.history.replaceState(null, "", window.location.pathname + window.location.search);
   }
   byId("bootstrap-expiry").textContent = status.expires_at
-    ? `This setup token expires ${formatTime(status.expires_at)}.`
-    : "The setup token has expired. Restart Nowlert to rotate it, then check the new container output.";
+    ? t("This setup token expires {0}.", formatTime(status.expires_at))
+    : t("The setup token has expired. Restart Nowlert to rotate it, then check the new container output.");
   (byId("bootstrap-token").value ? byId("bootstrap-username") : byId("bootstrap-token")).focus();
 }
 
@@ -1137,11 +1161,11 @@ function showApp(session) {
   for (const id of ["profile-name", "account-name"]) byId(id).textContent = name;
 
   const profileRole = byId("profile-role");
-  profileRole.textContent = admin ? "Admin" : "User";
+  profileRole.textContent = admin ? t("Admin") : t("User");
   delete profileRole.dataset.i18nSource;
 
   const accountRole = byId("account-role");
-  accountRole.textContent = admin ? "Administrator" : "User";
+  accountRole.textContent = admin ? t("Administrator") : t("User");
   delete accountRole.dataset.i18nSource;
   renderSessionExpiryLabel();
 
@@ -1170,13 +1194,13 @@ async function restoreSession(prefetchedSession = null) {
       return;
     }
     if (error instanceof APIError && error.status === 429) {
-      byId("login-error").textContent = "Nowlert is temporarily rate limited. Retrying…";
+      byId("login-error").textContent = t("Nowlert is temporarily rate limited. Retrying…");
       byId("login-error").hidden = false;
       window.setTimeout(() => restoreSession(), 1500);
       return;
     }
     if (!(error instanceof APIError) || error.status !== 404) {
-      byId("login-error").textContent = uiErrorMessage(error, "Nowlert is not reachable.");
+      byId("login-error").textContent = uiErrorMessage(error, t("Nowlert is not reachable."));
       byId("login-error").hidden = false;
     }
     return;
@@ -1187,8 +1211,8 @@ async function restoreSession(prefetchedSession = null) {
   } catch (error) {
     if (!(error instanceof APIError) || error.status !== 401) {
       state.workspaceErrors = [{
-        component: "Workspace",
-        message: uiErrorMessage(error, "Request failed"),
+        component: t("Workspace"),
+        message: uiErrorMessage(error, t("Request failed")),
       }];
       renderWorkspaceErrors();
     }
@@ -1202,8 +1226,8 @@ function toggleLoginPasswordVisibility() {
   const visible = input.type === "password";
   input.type = visible ? "text" : "password";
   button.setAttribute("aria-pressed", String(visible));
-  button.setAttribute("aria-label", visible ? "Hide password" : "Show password");
-  button.title = visible ? "Hide password" : "Show password";
+  button.setAttribute("aria-label", visible ? t("Hide password") : t("Show password"));
+  button.title = visible ? t("Hide password") : t("Show password");
   button.classList.toggle("is-visible", visible);
 }
 
@@ -1347,12 +1371,12 @@ async function openMfaDialog() {
 
   if (summary) {
     summary.textContent = enabled
-      ? "Confirm your current password and authenticator code to disable MFA."
-      : "Set up an authenticator app to add an extra layer of security to your account.";
+      ? t("Confirm your current password and authenticator code to disable MFA.")
+      : t("Set up an authenticator app to add an extra layer of security to your account.");
   }
   if (detail) {
     detail.hidden = enabled;
-    detail.textContent = "Scan the QR code or use the setup key below, then enter the 6-digit code from your app.";
+    detail.textContent = t("Scan the QR code or use the setup key below, then enter the 6-digit code from your app.");
   }
 
   if (enabled) {
@@ -1403,7 +1427,7 @@ function showMfaRecoveryCodes(codes, version) {
   byId("mfa-setup-panel").hidden = true;
   byId("mfa-disable-panel").hidden = true;
   dialog.classList.remove("is-disable-mode");
-  byId("mfa-dialog-summary").textContent = "Multi-factor authentication is enabled. Save your recovery codes now.";
+  byId("mfa-dialog-summary").textContent = t("Multi-factor authentication is enabled. Save your recovery codes now.");
   byId("mfa-dialog-detail").hidden = true;
   byId("mfa-recovery-codes").value = codes.join("\n");
   byId("mfa-recovery-panel").hidden = false;
@@ -1439,7 +1463,7 @@ async function confirmMfaSetup(event) {
   clearError("mfa-enable-error");
   const code = syncMfaCodeDigits();
   if (!/^\d{6}$/.test(code)) {
-    showValidationError("mfa-enable-error", "Enter the complete six-digit authenticator code.");
+    showValidationError("mfa-enable-error", t("Enter the complete six-digit authenticator code."));
     mfaDigitInputs().find((input) => !input.value)?.focus();
     return;
   }
@@ -1456,7 +1480,7 @@ async function confirmMfaSetup(event) {
     state.user = response.user;
     showMfaRecoveryCodes(response.recovery_codes, version);
     document.dispatchEvent(new Event("nowlert:account-updated"));
-    toast("Multi-factor authentication enabled.");
+    toast(t("Multi-factor authentication enabled."));
   } catch (error) {
     showError("mfa-enable-error", error);
   } finally {
@@ -1483,7 +1507,7 @@ async function disableMfa(event) {
     state.user = response.user;
     closeMfaDialog();
     document.dispatchEvent(new Event("nowlert:account-updated"));
-    toast("Multi-factor authentication disabled.");
+    toast(t("Multi-factor authentication disabled."));
   } catch (error) {
     if (requestedUser === state.user?.id && requestedSession === state.sessionGeneration) showError("mfa-disable-error", error);
   } finally {
@@ -1496,9 +1520,9 @@ async function copyMfaSecret() {
   if (!value) return;
   try {
     await navigator.clipboard.writeText(value);
-    toast("MFA setup key copied.");
+    toast(t("MFA setup key copied."));
   } catch (_error) {
-    toast("MFA setup key could not be copied.", "error");
+    toast(t("MFA setup key could not be copied."), "error");
   }
 }
 
@@ -1508,7 +1532,7 @@ async function bootstrapAdministrator(event) {
   const submit = event.submitter;
   const password = byId("bootstrap-password").value;
   if (password !== byId("bootstrap-confirm").value) {
-    showValidationError("bootstrap-error", "The passwords do not match.");
+    showValidationError("bootstrap-error", t("The passwords do not match."));
     return;
   }
   if (submit) submit.disabled = true;
@@ -1549,7 +1573,7 @@ async function initialize(startupRequests = {}) {
     }
   } catch (error) {
     if (!(error instanceof APIError) || error.status !== 404) {
-      byId("login-error").textContent = uiErrorMessage(error, "Nowlert is not reachable.");
+      byId("login-error").textContent = uiErrorMessage(error, t("Nowlert is not reachable."));
       byId("login-error").hidden = false;
     }
   }
@@ -1569,55 +1593,55 @@ async function loadWorkspace() {
     : request("/audit-events");
 
   const tasks = {
-    integrations: ["Integrations", request("/integrations"), (value) => {
+    integrations: [t("Integrations"), request("/integrations"), (value) => {
       state.integrations = value.integrations || [];
       state.routeSourceOptions = value.route_options || [];
     }],
-    integrationSettings: ["Integration settings", request("/integration-settings"), (value) => {
+    integrationSettings: [t("Integration settings"), request("/integration-settings"), (value) => {
       state.integrationSettings = value.settings || {};
       state.integrationSettingsErrors = value.errors || [];
     }],
-    destinations: ["Destinations", request("/destinations"), (value) => {
+    destinations: [t("Destinations"), request("/destinations"), (value) => {
       state.destinations = value.destinations || [];
       state.privateDestinations = Array.isArray(value.private_resources)
         ? value.private_resources
         : [];
       state.destinationErrors = value.errors || [];
     }],
-    routes: ["Routes", request("/routes"), (value) => {
+    routes: [t("Routes"), request("/routes"), (value) => {
       state.routes = value.routes || [];
       state.actualRoutes = value.actual_routes || state.routes;
       state.routeErrors = value.errors || [];
     }],
-    filters: ["Filtering", request("/filters"), (value) => {
+    filters: [t("Filtering"), request("/filters"), (value) => {
       state.filteringOverview = value;
     }],
-    tokens: ["Event API tokens", request("/tokens"), (value) => { state.tokens = value.tokens; }],
-    deliveries: ["Delivery history", initialDeliveryRequest, (value) => {
+    tokens: [t("Event API tokens"), request("/tokens"), (value) => { state.tokens = value.tokens; }],
+    deliveries: [t("Delivery history"), initialDeliveryRequest, (value) => {
       if (!pagedDeliveries) state.deliveries = value.deliveries || [];
     }],
-    audit: ["Audit log", initialAuditRequest, (value) => {
+    audit: [t("Audit log"), initialAuditRequest, (value) => {
       if (typeof window.nowlertInitialAuditRequest !== "function") state.audit = value.audit_events || [];
     }],
-    preferences: ["Regional settings", request("/preferences"), (value) => { state.preferences = value.preferences; }],
-    metrics: ["Overview metrics", request(`/metrics/${requestedRange}`), (value) => {
+    preferences: [t("Regional settings"), request("/preferences"), (value) => { state.preferences = value.preferences; state.preferencesLoaded = true; showToastAfterReload(); }],
+    metrics: [t("Overview metrics"), request(`/metrics/${requestedRange}`), (value) => {
       if (requestedRange === state.historyRange) state.metrics = value.metrics;
     }],
-    version: ["Version status", request("/version"), (value) => { state.versionStatus = value.version; }],
+    version: [t("Version status"), request("/version"), (value) => { state.versionStatus = value.version; }],
   };
   if (isAdmin()) {
-    tasks.users = ["Users", request("/users"), (value) => { state.users = value.users; }];
-    tasks.backups = ["Backups", request("/backups"), (value) => { state.backups = value.backups; }];
-    tasks.backupTargets = ["Backup destinations", request("/backup-targets"), (value) => {
+    tasks.users = [t("Users"), request("/users"), (value) => { state.users = value.users; }];
+    tasks.backups = [t("Backups"), request("/backups"), (value) => { state.backups = value.backups; }];
+    tasks.backupTargets = [t("Backup destinations"), request("/backup-targets"), (value) => {
       state.backupTargets = value.targets;
       state.managedMounts = value.managed_mounts;
     }];
-    tasks.configuration = ["Configuration inventory", request("/configuration/inventory"), (value) => { state.configuration = value.configuration; }];
-    tasks.backupSettings = ["Backup settings", request("/backup-settings"), (value) => {
+    tasks.configuration = [t("Configuration inventory"), request("/configuration/inventory"), (value) => { state.configuration = value.configuration; }];
+    tasks.backupSettings = [t("Backup settings"), request("/backup-settings"), (value) => {
       state.backupSettings = value.settings;
       state.backupLastRun = value.last_run;
     }];
-    tasks.housekeeping = ["Housekeeping", request("/housekeeping"), (value) => {
+    tasks.housekeeping = [t("Housekeeping"), request("/housekeeping"), (value) => {
       state.housekeepingSettings = value.settings;
       state.housekeepingStatus = value.status;
     }];
@@ -1638,7 +1662,7 @@ async function loadWorkspace() {
     }
     state.workspaceErrors.push({
       component: label,
-      message: uiErrorMessage(result.reason, "Request failed"),
+      message: uiErrorMessage(result.reason, t("Request failed")),
       status: result.reason?.status || 0,
     });
   }
@@ -1755,33 +1779,28 @@ function renderWorkspaceErrors() {
   list.replaceChildren();
   const failures = [
     ...state.workspaceErrors,
-    ...state.destinationErrors.map((item) => ({ component: "Destinations", message: resourceErrorMessage(item) })),
-    ...state.routeErrors.map((item) => ({ component: "Routes", message: resourceErrorMessage(item) })),
+    ...state.destinationErrors.map((item) => ({ component: t("Destinations"), message: resourceErrorMessage(item) })),
+    ...state.routeErrors.map((item) => ({ component: t("Routes"), message: resourceErrorMessage(item) })),
   ];
   const isRateLimited = failures.some((failure) => failure.status === 429);
   for (const failure of failures.filter((item) => item.status !== 429)) {
     list.append(element("li", {
-      text: `${uiText(failure.component)}: ${uiText(failure.message)}`,
+      text: t("{0}: {1}", t(failure.component), t(failure.message)),
     }));
   }
   if (isRateLimited) {
     list.append(element("li", {
-      text: "Nowlert is temporarily rate limited after repeated refreshes. Wait up to one minute, then refresh once.",
+      text: t("Nowlert is temporarily rate limited after repeated refreshes. Wait up to one minute, then refresh once."),
     }));
   }
   alert.hidden = failures.length === 0;
 }
 
-function applyLanguage(root = document.body) {
+// The page is drawn in the installation's language from the start (the
+// server sends its catalogue with the page); i18n.js reloads the page when
+// the language changes.
+function applyLanguage() {
   document.documentElement.lang = state.preferences.language || "en-GB";
-  for (const item of root.querySelectorAll("*")) {
-    if (item.children.length || ["SCRIPT", "STYLE", "CODE", "PRE"].includes(item.tagName)) continue;
-    const current = item.textContent.trim();
-    if (!item.dataset.i18nSource && !Object.hasOwn(PT_TRANSLATIONS, current)) continue;
-    if (!item.dataset.i18nSource) item.dataset.i18nSource = current;
-    const source = item.dataset.i18nSource;
-    item.textContent = state.preferences.language.startsWith("pt-") ? (PT_TRANSLATIONS[source] || source) : source;
-  }
 }
 
 function navigate(view, historyMode = "push") {
@@ -1822,7 +1841,7 @@ function navigate(view, historyMode = "push") {
     queueMicrotask(() => {
       loadExternalBackups({ silent: true }).catch((error) => {
         if (state.currentView === "backups") {
-          toast(uiErrorMessage(error, "Stored snapshots could not be refreshed."), "error");
+          toast(uiErrorMessage(error, t("Stored snapshots could not be refreshed.")), "error");
         }
       });
     });
@@ -1841,14 +1860,14 @@ function renderDashboard() {
   byId("metric-routes").textContent = metrics.routes ?? "—";
   byId("metric-tokens").textContent = metrics.applications ?? "—";
   byId("metric-success").textContent = metrics.success_percent === null || metrics.success_percent === undefined ? "—" : `${metrics.success_percent}%`;
-  byId("metric-success-note").textContent = metrics.requests ? `${metrics.delivered} of ${metrics.requests} delivered` : "No requests in range";
+  byId("metric-success-note").textContent = metrics.requests ? t("{0} of {1} delivered", metrics.delivered, metrics.requests) : t("No requests in range");
   byId("metric-requests").textContent = metrics.requests ?? "—";
   byId("history-range").value = state.historyRange;
   renderFlow();
   const container = byId("dashboard-deliveries");
   container.replaceChildren();
   if (!state.deliveries.length) {
-    empty(container, "No deliveries yet", "Submitted events will appear here after a route matches.");
+    empty(container, t("No deliveries yet"), t("Submitted events will appear here after a route matches."));
     return;
   }
   for (const item of state.deliveries.slice(0, 6)) {
@@ -1857,18 +1876,24 @@ function renderDashboard() {
     container.append(element("div", { className: "activity-item" }, [
       element("span", { className: "event-indicator", text: delivered ? "✓" : "!" }),
       element("div", {}, [
-        element("strong", { text: item.device_name ? `${item.device_name} · ${item.event_name || item.title}` : item.event_name || item.title || "Untitled event" }),
-        element("small", { text: `${friendlyName(item.source)} · ${uiText(capitalize(item.severity))} · attempt ${item.attempt_number}` }),
+        element("strong", { text: item.device_name ? `${item.device_name} · ${item.event_name || item.title}` : item.event_name || item.title || t("Untitled event") }),
+        element("small", { text: t("{0} · {1} · attempt {2}", friendlyName(item.source), t(capitalize(item.severity)), item.attempt_number) }),
       ]),
       element("div", {}, [badge(item.outcome, outcome), element("small", { text: relativeTime(item.completed_at || item.created_at) })]),
     ]));
   }
 }
 
-function capitalize(value) {
-  // Server values use underscores ("retry_scheduled" -> "Retry scheduled").
+// The English label of a status, outcome, severity or priority value the
+// server sends ("retry_scheduled" -> "Retry scheduled").
+function capitalizeText(value) {
   const text = String(value || "").replaceAll("_", " ");
   return text ? text[0].toUpperCase() + text.slice(1) : "—";
+}
+
+// The same label, translated (one of STATUS_LABELS).
+function capitalize(value) {
+  return t(capitalizeText(value));
 }
 
 function integrationBySource(value) {
@@ -1878,31 +1903,33 @@ function integrationBySource(value) {
 
 function inputLabel(value) {
   const labels = {
-    smtp: "SMTP",
-    http: "HTTP",
-    redfish: "Redfish",
-    email: "Email Alerts",
+    smtp: t("SMTP"),
+    http: t("HTTP"),
+    redfish: t("Redfish"),
+    email: t("Email Alerts"),
   };
-  return labels[String(value || "").toLowerCase()] || String(value || "Any input").toUpperCase();
+  return labels[String(value || "").toLowerCase()] || String(value || t("Any input")).toUpperCase();
 }
 
 function routeSourceDescriptor(source, inputType = "") {
   if (source === "*") {
     const input = inputLabel(inputType || "http");
-    return { integration: "Fallback", input, label: `Fallback (${input})` };
+    return { integration: t("Fallback"), input, label: t("Fallback ({0})", input) };
   }
   const item = integrationBySource(source);
-  const integration = item ? item.name : friendlyName(source);
+  const integration = item ? t(item.name) : friendlyName(source);
   const input = inputLabel(inputType || "");
   return { integration, input, label: inputType ? `${integration} (${input})` : integration };
 }
 
 function friendlyName(value) {
   const item = integrationBySource(value);
-  if (item) return item.name;
-  const special = { semaphore: "Semaphore", sonarr: "Sonarr", radarr: "Radarr", metabase: "Metabase", github_actions: "GitHub Actions", home_assistant: "Home Assistant", hpe_ilo: "HPE iLO", dell_idrac: "Dell iDRAC", xen_orchestra: "Xen Orchestra", xo: "Xen Orchestra", xenorchestra: "Xen Orchestra", redfish: "Redfish", restful: "RESTful API", rest_api: "REST API", unifi_network: "UniFi Network", unifi_protect: "UniFi Protect", unifi_drive: "UniFi Drive" };
+  // Integration names are the server's interface text ("Email Alerts").
+  if (item) return t(item.name);
+  const special = { semaphore: t("Semaphore"), sonarr: t("Sonarr"), radarr: t("Radarr"), metabase: t("Metabase"), github_actions: t("GitHub Actions"), home_assistant: t("Home Assistant"), hpe_ilo: t("HPE iLO"), dell_idrac: t("Dell iDRAC"), xen_orchestra: t("Xen Orchestra"), xo: t("Xen Orchestra"), xenorchestra: t("Xen Orchestra"), redfish: t("Redfish"), restful: t("RESTful API"), rest_api: t("REST API"), unifi_network: t("UniFi Network"), unifi_protect: t("UniFi Protect"), unifi_drive: t("UniFi Drive") };
   const key = String(value || "").toLowerCase();
-  return special[key] || String(value || "Unknown").replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
+  // A code without a known name ("info", "email") reads as its translated label.
+  return special[key] || t(String(value || "Unknown").replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase()));
 }
 
 function outputIcon(type) {
@@ -1930,7 +1957,7 @@ function sourceInputType(source, routeInput = "") {
   if (observed && observed.input_type) return inputLabel(observed.input_type);
   const integration = integrationBySource(source);
   if (integration && integration.inputs.length === 1) return integration.inputs[0].name;
-  return integration ? integration.inputs.map((item) => item.name).join(", ") : "HTTP";
+  return integration ? integration.inputs.map((item) => item.name).join(", ") : t("HTTP");
 }
 
 function sourceCategory(source) {
@@ -1951,21 +1978,21 @@ function inputFlowState(inputType) {
   const inventory = state.configuration && Array.isArray(state.configuration.inputs)
     ? state.configuration.inputs
     : null;
-  if (!inventory) return { state: "active", detail: `${inputLabel(key)} status unavailable` };
+  if (!inventory) return { state: "active", detail: t("{0} status unavailable", inputLabel(key)) };
   const item = inventory.find((candidate) => candidate.name === key);
   if (!item || item.configured === false) {
-    return { state: "error", detail: `${inputLabel(key)} is not configured` };
+    return { state: "error", detail: t("{0} is not configured", inputLabel(key)) };
   }
-  if (!item.enabled) return { state: "disabled", detail: `${inputLabel(key)} is disabled` };
+  if (!item.enabled) return { state: "disabled", detail: t("{0} is disabled", inputLabel(key)) };
   const sync = state.configuration.sync || {};
-  if (sync.ready === false) return { state: "error", detail: `${inputLabel(key)} configuration requires repair` };
-  return { state: "active", detail: `${inputLabel(key)} is enabled` };
+  if (sync.ready === false) return { state: "error", detail: t("{0} configuration requires repair", inputLabel(key)) };
+  return { state: "active", detail: t("{0} is enabled", inputLabel(key)) };
 }
 
 function routeFlowState(route) {
-  if (!route) return { state: "error", detail: "Route is unavailable" };
-  if (!route.enabled) return { state: "disabled", detail: "Route is disabled" };
-  return { state: "active", detail: "Route is enabled" };
+  if (!route) return { state: "error", detail: t("Route is unavailable") };
+  if (!route.enabled) return { state: "disabled", detail: t("Route is disabled") };
+  return { state: "active", detail: t("Route is enabled") };
 }
 
 function destinationTestResult(destination) {
@@ -1992,56 +2019,56 @@ function destinationTestResult(destination) {
 function destinationTestDetail(result) {
   if (!result) return "";
   if (result.error_code && CODE_MESSAGE_FIRST.has(result.error_code)) return ERROR_CODE_MESSAGES[result.error_code];
-  if (result.safe_error) return result.safe_error;
+  if (result.safe_error) return deliveryErrorText(result);
   if (result.response_status === 202) {
-    return "Destination accepted the request with HTTP 202; delivery is not confirmed";
+    return t("Destination accepted the request with HTTP 202; delivery is not confirmed");
   }
-  if (result.response_status) return `Destination returned HTTP ${result.response_status}`;
+  if (result.response_status) return t("Destination returned HTTP {0}", result.response_status);
   if (result.error_code) return errorCodeMessage(result.error_code);
-  return result.success ? "Destination test passed" : "Destination test failed";
+  return result.success ? t("Destination test passed") : t("Destination test failed");
 }
 
 // Readable messages for the delivery error codes the server reports; a code
 // is never shown raw. For the two Modern Card image codes this message is
 // shown even when the server also sent its own (longer, technical) text.
 const ERROR_CODE_MESSAGES = {
-  adapter_unavailable: "The destination type is not available in this installation.",
-  delivery_exception: "The delivery failed because of an unexpected error.",
-  destination_unavailable: "The destination could not be reached.",
-  discord_attachment_unverified: "Discord did not confirm the notification image.",
-  discord_icon_unavailable: "The packaged Discord notification icon is unavailable.",
-  invalid_adapter_result: "The destination returned a result Nowlert could not read.",
-  invalid_blocks: "Slack rejected the message layout.",
-  invalid_destination: "The destination configuration is invalid.",
-  invalid_payload: "The destination rejected the message format.",
-  invalid_token: "The destination rejected the token.",
-  posting_to_general_channel_denied: "Slack does not allow posting to this channel.",
-  rate_limited: "The destination is rate limiting requests; Nowlert will try again later.",
-  secret_unavailable: "The destination's stored credential is unavailable.",
-  slack_modern_image_unavailable: "The Slack Modern Card image is not available: Nowlert must publish it from its public media address.",
-  smtp_authentication_failed: "SMTP authentication failed.",
-  smtp_credentials_missing: "SMTP authentication is configured but the password is missing.",
-  smtp_delivery_exception: "The Email destination could not complete delivery.",
-  smtp_error: "The SMTP server rejected the delivery.",
-  smtp_partial_recipient_rejection: "SMTP accepted only some recipients. Nowlert will not retry automatically to avoid duplicate email.",
-  smtp_recipient_rejected: "The SMTP server rejected every recipient.",
-  smtp_rejected: "The SMTP server rejected the message.",
-  smtp_temporary_failure: "The SMTP server returned a temporary failure.",
-  smtp_temporary_recipient_failure: "The SMTP server temporarily rejected every recipient.",
-  smtp_tls_failed: "SMTP TLS negotiation or certificate validation failed.",
-  smtp_tls_unavailable: "The SMTP server does not support the configured TLS mode.",
-  smtp_transport_error: "The SMTP server could not be reached or disconnected.",
-  teams_modern_image_unavailable: "The Microsoft Teams Modern Card image is not available: Nowlert must publish it from a credential-free HTTPS address.",
-  teams_payload_too_large: "The message is too large for Microsoft Teams.",
-  transport_error: "The destination could not be reached.",
-  transport_unavailable: "The destination could not be reached.",
-  unexpected_mobile_response: "Mobile did not return the expected HTTP 202 acceptance.",
-  upstream_rejected: "The destination rejected the delivery.",
-  upstream_unavailable: "The destination service is unavailable.",
+  adapter_unavailable: t("The destination type is not available in this installation."),
+  delivery_exception: t("The delivery failed because of an unexpected error."),
+  destination_unavailable: t("The destination could not be reached."),
+  discord_attachment_unverified: t("Discord did not confirm the notification image."),
+  discord_icon_unavailable: t("The packaged Discord notification icon is unavailable."),
+  invalid_adapter_result: t("The destination returned a result Nowlert could not read."),
+  invalid_blocks: t("Slack rejected the message layout."),
+  invalid_destination: t("The destination configuration is invalid."),
+  invalid_payload: t("The destination rejected the message format."),
+  invalid_token: t("The destination rejected the token."),
+  posting_to_general_channel_denied: t("Slack does not allow posting to this channel."),
+  rate_limited: t("The destination is rate limiting requests; Nowlert will try again later."),
+  secret_unavailable: t("The destination's stored credential is unavailable."),
+  slack_modern_image_unavailable: t("The Slack Modern Card image is not available: Nowlert must publish it from its public media address."),
+  smtp_authentication_failed: t("SMTP authentication failed."),
+  smtp_credentials_missing: t("SMTP authentication is configured but the password is missing."),
+  smtp_delivery_exception: t("The Email destination could not complete delivery."),
+  smtp_error: t("The SMTP server rejected the delivery."),
+  smtp_partial_recipient_rejection: t("SMTP accepted only some recipients. Nowlert will not retry automatically to avoid duplicate email."),
+  smtp_recipient_rejected: t("The SMTP server rejected every recipient."),
+  smtp_rejected: t("The SMTP server rejected the message."),
+  smtp_temporary_failure: t("The SMTP server returned a temporary failure."),
+  smtp_temporary_recipient_failure: t("The SMTP server temporarily rejected every recipient."),
+  smtp_tls_failed: t("SMTP TLS negotiation or certificate validation failed."),
+  smtp_tls_unavailable: t("The SMTP server does not support the configured TLS mode."),
+  smtp_transport_error: t("The SMTP server could not be reached or disconnected."),
+  teams_modern_image_unavailable: t("The Microsoft Teams Modern Card image is not available: Nowlert must publish it from a credential-free HTTPS address."),
+  teams_payload_too_large: t("The message is too large for Microsoft Teams."),
+  transport_error: t("The destination could not be reached."),
+  transport_unavailable: t("The destination could not be reached."),
+  unexpected_mobile_response: t("Mobile did not return the expected HTTP 202 acceptance."),
+  upstream_rejected: t("The destination rejected the delivery."),
+  upstream_unavailable: t("The destination service is unavailable."),
 };
 const CODE_MESSAGE_FIRST = new Set(["slack_modern_image_unavailable", "teams_modern_image_unavailable"]);
 function errorCodeMessage(code) {
-  return ERROR_CODE_MESSAGES[code] || `The delivery failed (code ${code}).`;
+  return ERROR_CODE_MESSAGES[code] || t("The delivery failed (code {0}).", code);
 }
 // The error text of a delivery or test result: the readable code message for
 // the Modern Card image codes, otherwise the server's message, otherwise the
@@ -2050,76 +2077,79 @@ function deliveryErrorText(item, fallback = "") {
   const code = item?.error_code || "";
   if (code && CODE_MESSAGE_FIRST.has(code)) return ERROR_CODE_MESSAGES[code];
   if (item?.safe_error) {
-    // A Slack API error token is added to the server's message.
-    const slack = item.safe_error.match(/^(.*) (Slack: ([^()]*))$/);
-    return slack ? `${uiText(slack[1])} (Slack: ${slack[2]})` : item.safe_error;
+    // The server's message, translated; one without a translation gives way
+    // to the readable code message. A Slack API error token added to the
+    // message ("(Slack: invalid_auth)") is kept as it is.
+    const general = code ? errorCodeMessage(code) : (fallback || t("The delivery failed."));
+    const slack = item.safe_error.match(/^(.*) \(Slack: ([^()]*)\)$/);
+    return slack ? t("{0} (Slack: {1})", serverText(slack[1], general), slack[2]) : serverText(item.safe_error, general);
   }
   if (code) return errorCodeMessage(code);
   return fallback;
 }
 
 function destinationFlowState(destination) {
-  if (!destination) return { state: "error", detail: "Destination is missing" };
-  if (!destination.enabled) return { state: "disabled", detail: "Destination is disabled" };
+  if (!destination) return { state: "error", detail: t("Destination is missing") };
+  if (!destination.enabled) return { state: "disabled", detail: t("Destination is disabled") };
   if (
     (CREDENTIAL_OUTPUTS.has(destination.output_type)
       || (destination.output_type === "email" && destination.settings?.username))
     && !destination.secret_configured
   ) {
-    return { state: "error", detail: "Destination credentials are unavailable" };
+    return { state: "error", detail: t("Destination credentials are unavailable") };
   }
   const testResult = destinationTestResult(destination);
   if (testResult && !testResult.success) {
     return {
       state: "error",
-      detail: `Last destination test failed: ${destinationTestDetail(testResult)}`,
+      detail: t("Last destination test failed: {0}", destinationTestDetail(testResult)),
     };
   }
   if (testResult && testResult.success) {
     if (destination.output_type === "nowlert_mobile" && testResult.response_status === 202) {
-      return { state: "active", detail: "Nowlert Mobile accepted the test; confirm it in your app" };
+      return { state: "active", detail: t("Nowlert Mobile accepted the test; confirm it in your app") };
     }
     if (destination.output_type === "teams" && testResult.response_status === 202) {
       return {
         state: "active",
-        detail: "Last Microsoft Teams test was accepted with HTTP 202; confirm it appeared in the channel",
+        detail: t("Last Microsoft Teams test was accepted with HTTP 202; confirm it appeared in the channel"),
       };
     }
     return {
       state: "active",
-      detail: testResult.response_status ? `Last destination test passed with HTTP ${testResult.response_status}` : "Last destination test passed",
+      detail: testResult.response_status ? t("Last destination test passed with HTTP {0}", testResult.response_status) : t("Last destination test passed"),
     };
   }
-  return { state: "active", detail: "Destination is enabled and configured" };
+  return { state: "active", detail: t("Destination is enabled and configured") };
 }
 
 function destinationTestToast(delivery, outputType) {
   const detail = delivery.response_status
-    ? `HTTP ${delivery.response_status}`
-    : uiText(deliveryErrorText(delivery, "No status returned"));
+    ? t("HTTP {0}", delivery.response_status)
+    : t(deliveryErrorText(delivery, t("No status returned")));
   if (!delivery.success) {
     return {
-      message: `Test delivery failed (${detail}).`,
+      message: t("Test delivery failed ({0}).", detail),
       style: "error",
     };
   }
   if (outputType === "email" && delivery.success) {
     return {
-      message: "Email test sent successfully through SMTP.",
+      message: t("Email test sent successfully through SMTP."),
       style: "success",
     };
   }
   if (outputType === "nowlert_mobile" && delivery.response_status === 202) {
-    return { message: "Nowlert Mobile accepted the test. Open the app to confirm receipt.", style: "" };
+    return { message: t("Nowlert Mobile accepted the test. Open the app to confirm receipt."), style: "" };
   }
   if (outputType === "teams" && delivery.response_status === 202) {
     return {
-      message: "Microsoft Teams accepted the test (HTTP 202). Delivery is not confirmed; check the channel.",
+      message: t("Microsoft Teams accepted the test (HTTP 202). Delivery is not confirmed; check the channel."),
       style: "",
     };
   }
   return {
-    message: `Test delivery sent successfully (${detail}).`,
+    message: t("Test delivery sent successfully ({0}).", detail),
     style: "success",
   };
 }
@@ -2182,7 +2212,7 @@ async function refreshDestinationState() {
 }
 
 function destinationFlowLabels(destination) {
-  if (!destination) return { name: "Missing destination", detail: "Configuration error" };
+  if (!destination) return { name: t("Missing destination"), detail: t("Configuration error") };
   const platform = OUTPUT_NAMES[destination.output_type] || friendlyName(destination.output_type);
   const settings = destination.settings || {};
   const channel = String(settings.channel_name || settings.channel || "").trim();
@@ -2232,7 +2262,7 @@ function renderFlow() {
         title: routeStatus.detail,
       }, [
         flowSignal(firstStatus, `${inputStatus.detail}; ${routeStatus.detail}`),
-        element("div", {}, [element("strong", { text: route.name, attributes: USER_DATA }), element("small", { text: filterSummary(route.filters, route.source) })]),
+        element("div", {}, [element("strong", { text: route.name }), element("small", { text: filterSummary(route.filters, route.source) })]),
         flowSignal(destinationStatus.state, destinationStatus.detail, true),
       ]),
       element("div", {
@@ -2241,7 +2271,7 @@ function renderFlow() {
       }, [outputIcon(destination && destination.output_type), element("div", {}, [element("strong", { text: destinationLabels.name }), element("small", { text: destinationLabels.detail })])]),
     ]));
   }
-  if (!container.children.length) empty(container, "No routing flow", "Create a destination and route to display it here.");
+  if (!container.children.length) empty(container, t("No routing flow"), t("Create a destination and route to display it here."));
 }
 
 function discoveredSources() {
@@ -2249,21 +2279,21 @@ function discoveredSources() {
 }
 
 const INTEGRATION_SETTING_LABELS = {
-  xo: "Xen Orchestra",
-  zabbix: "Zabbix",
-  dell_idrac: "Dell iDRAC",
-  unifi_protect: "UniFi Protect",
-  home_assistant: "Home Assistant",
-  redfish: "Redfish transport",
+  xo: t("Xen Orchestra"),
+  zabbix: t("Zabbix"),
+  dell_idrac: t("Dell iDRAC"),
+  unifi_protect: t("UniFi Protect"),
+  home_assistant: t("Home Assistant"),
+  redfish: t("Redfish transport"),
 };
 
 const INTEGRATION_SETTING_HELP = {
-  xo: "Control whether Xen Orchestra job and run identifiers are shown. Delivery selection belongs to Routes.",
-  zabbix: "Control whether Zabbix problem identifiers are included in notifications.",
-  dell_idrac: "Suppress successful IPMI session login/logout audits from trusted management clients. Failed authentication is never suppressed.",
-  unifi_protect: "Map camera or console MAC addresses to readable names. Use one ‘MAC = Alias’ entry per line.",
-  home_assistant: "Map Home Assistant endpoints and components to readable device names.",
-  redfish: "Set the shared duplicate-event window for Dell iDRAC, HPE iLO, Supermicro, and generic Redfish.",
+  xo: t("Control whether Xen Orchestra job and run identifiers are shown. Delivery selection belongs to Routes."),
+  zabbix: t("Control whether Zabbix problem identifiers are included in notifications."),
+  dell_idrac: t("Suppress successful IPMI session login/logout audits from trusted management clients. Failed authentication is never suppressed."),
+  unifi_protect: t("Map camera or console MAC addresses to readable names. Use one ‘MAC = Alias’ entry per line."),
+  home_assistant: t("Map Home Assistant endpoints and components to readable device names."),
+  redfish: t("Set the shared duplicate-event window for Dell iDRAC, HPE iLO, Supermicro, and generic Redfish."),
 };
 
 function renderIntegrationSettings() {
@@ -2279,27 +2309,27 @@ function renderIntegrationSettings() {
           element("strong", { text: INTEGRATION_SETTING_LABELS[source] }),
           element("small", { text: failure ? resourceErrorMessage(failure) : summary }),
         ]),
-        failure ? badge("Needs repair", "danger") : badge("Database", "success"),
+        failure ? badge(t("Needs repair"), "danger") : badge(t("Database"), "success"),
       ]),
       isAdmin()
         ? element("div", { className: "resource-actions" }, [
-          actionButton("Edit", "edit-integration-settings", source),
+          actionButton(t("Edit"), "edit-integration-settings", source),
         ])
-        : element("small", { className: "settings-card-admin-note", text: "Only an administrator can change this." }),
+        : element("small", { className: "settings-card-admin-note", text: t("Only an administrator can change this.") }),
     ]));
   }
 }
 
 function integrationSettingSummary(source, settings) {
-  if (source === "xo") return settings.show_ids ? "Job and run IDs shown" : "Job and run IDs hidden";
-  if (source === "zabbix") return settings.show_ids ? "Problem IDs shown" : "Problem IDs hidden";
-  if (source === "dell_idrac") return `${(settings.suppress_ipmi_session_audit_from || []).length} trusted client(s)`;
-  if (source === "unifi_protect") return `${Object.keys(settings.device_aliases || {}).length} device alias(es)`;
+  if (source === "xo") return settings.show_ids ? t("Job and run IDs shown") : t("Job and run IDs hidden");
+  if (source === "zabbix") return settings.show_ids ? t("Problem IDs shown") : t("Problem IDs hidden");
+  if (source === "dell_idrac") return t("{0} trusted client(s)", (settings.suppress_ipmi_session_audit_from || []).length);
+  if (source === "unifi_protect") return t("{0} device alias(es)", Object.keys(settings.device_aliases || {}).length);
   if (source === "home_assistant") {
     const aliases = settings.aliases || {};
-    return `${Object.keys(aliases.endpoints || {}).length} endpoint and ${Object.keys(aliases.components || {}).length} component alias(es)`;
+    return t("{0} endpoint and {1} component alias(es)", Object.keys(aliases.endpoints || {}).length, Object.keys(aliases.components || {}).length);
   }
-  return `${Number(settings.deduplication_window_seconds || 0)} second deduplication window`;
+  return t("{0} second deduplication window", Number(settings.deduplication_window_seconds || 0));
 }
 
 function settingCheckbox(id, label, checked) {
@@ -2337,9 +2367,9 @@ async function closeIntegrationSettings() {
   if (!dialog || !dialog.open) return;
   if (integrationSettingsChanged()) {
     const discard = await confirmAction(
-      "Discard unsaved changes?",
-      "The integration settings were changed. Exit without saving them?",
-      "Discard changes",
+      t("Discard unsaved changes?"),
+      t("The integration settings were changed. Exit without saving them?"),
+      t("Discard changes"),
     );
     if (!discard) return;
   }
@@ -2354,7 +2384,7 @@ function formatMac(value) {
 function openIntegrationSettings(source) {
   const settings = state.integrationSettings[source];
   if (!settings) {
-    toast("Integration settings are unavailable.", "error");
+    toast(t("Integration settings are unavailable."), "error");
     return;
   }
   byId("integration-settings-source").value = source;
@@ -2365,14 +2395,14 @@ function openIntegrationSettings(source) {
   fields.replaceChildren();
   if (source === "xo") {
     fields.append(
-      settingCheckbox("integration-xo-show-ids", "Show job and run IDs", settings.show_ids),
+      settingCheckbox("integration-xo-show-ids", t("Show job and run IDs"), settings.show_ids),
     );
   } else if (source === "zabbix") {
-    fields.append(settingCheckbox("integration-zabbix-show-ids", "Show Zabbix problem IDs", settings.show_ids));
+    fields.append(settingCheckbox("integration-zabbix-show-ids", t("Show Zabbix problem IDs"), settings.show_ids));
   } else if (source === "dell_idrac") {
     fields.append(settingTextarea(
       "integration-dell-trusted-ips",
-      "Trusted client IP addresses",
+      t("Trusted client IP addresses"),
       (settings.suppress_ipmi_session_audit_from || []).join("\n"),
       "192.0.2.164\n192.0.2.251",
     ));
@@ -2380,9 +2410,9 @@ function openIntegrationSettings(source) {
     const lines = Object.entries(settings.device_aliases || {}).map(([key, value]) => `${formatMac(key)} = ${value}`);
     fields.append(settingTextarea(
       "integration-unifi-aliases",
-      "Device aliases",
+      t("Device aliases"),
       lines.join("\n"),
-      "AC:8B:A9:0D:D8:AD = CAM-01 | Hall Out",
+      t("AC:8B:A9:0D:D8:AD = CAM-01 | Hall Out"),
       10,
     ));
   } else if (source === "home_assistant") {
@@ -2390,13 +2420,13 @@ function openIntegrationSettings(source) {
     const endpoints = Object.entries(aliases.endpoints || {}).map(([key, value]) => `${key} = ${value.device || ""}`);
     const components = Object.entries(aliases.components || {}).map(([key, value]) => `${key} = ${value.device || ""}${value.endpoint ? ` => ${value.endpoint}` : ""}`);
     fields.append(
-      settingTextarea("integration-ha-endpoints", "Endpoint aliases", endpoints.join("\n"), "192.0.2.35 = HUB-01 | Hall Floor 1"),
-      settingTextarea("integration-ha-components", "Component aliases", components.join("\n"), "homeassistant.components.ipp.coordinator = PRT-01 | Floor 1 => 192.0.2.157", 9),
+      settingTextarea("integration-ha-endpoints", t("Endpoint aliases"), endpoints.join("\n"), t("192.0.2.35 = HUB-01 | Hall Floor 1")),
+      settingTextarea("integration-ha-components", t("Component aliases"), components.join("\n"), "homeassistant.components.ipp.coordinator = PRT-01 | Floor 1 => 192.0.2.157", 9),
     );
   } else if (source === "redfish") {
     const input = element("input", { type: "number", value: settings.deduplication_window_seconds, attributes: { min: 0, max: 86400, step: 1, required: "" } });
     input.id = "integration-redfish-window";
-    fields.append(element("label", {}, [element("span", { text: "Deduplication window (seconds)" }), input]));
+    fields.append(element("label", {}, [element("span", { text: t("Deduplication window (seconds)") }), input]));
   }
   state.integrationSettingsBaseline = integrationSettingsSnapshot();
   byId("integration-settings-dialog").showModal();
@@ -2447,13 +2477,13 @@ async function saveIntegrationSettings(event) {
         suppress_ipmi_session_audit_from: byId("integration-dell-trusted-ips").value.split(/\r?\n/).map((item) => item.trim()).filter(Boolean),
       };
     } else if (source === "unifi_protect") {
-      body = { device_aliases: parseMappingLines(byId("integration-unifi-aliases").value, "Device alias") };
+      body = { device_aliases: parseMappingLines(byId("integration-unifi-aliases").value, t("Device alias")) };
     } else if (source === "home_assistant") {
-      const endpoints = parseMappingLines(byId("integration-ha-endpoints").value, "Endpoint alias");
+      const endpoints = parseMappingLines(byId("integration-ha-endpoints").value, t("Endpoint alias"));
       body = {
         aliases: {
           endpoints: Object.fromEntries(Object.entries(endpoints).map(([key, device]) => [key, { device }])),
-          components: parseMappingLines(byId("integration-ha-components").value, "Component alias", true),
+          components: parseMappingLines(byId("integration-ha-components").value, t("Component alias"), true),
         },
       };
     } else if (source === "redfish") {
@@ -2467,7 +2497,7 @@ async function saveIntegrationSettings(event) {
     state.integrationSettingsBaseline = "";
     byId("integration-settings-dialog").close();
     renderIntegrationSettings();
-    toast(`${INTEGRATION_SETTING_LABELS[source]} settings saved.`);
+    toast(t("{0} settings saved.", INTEGRATION_SETTING_LABELS[source]));
   } catch (error) {
     showError("integration-settings-error", error);
   }
@@ -2479,8 +2509,8 @@ function renderSources() {
   byId("source-empty").hidden = state.integrations.length > 0;
   if (!state.integrations.length) {
     byId("source-empty").replaceChildren(
-      element("strong", { text: "No integrations available" }),
-      element("span", { text: "The built-in integration catalogue could not be loaded." }),
+      element("strong", { text: t("No integrations available") }),
+      element("span", { text: t("The built-in integration catalogue could not be loaded.") }),
     );
     return;
   }
@@ -2489,7 +2519,7 @@ function renderSources() {
     const select = element("select", {
       dataset: { integrationCategory: integration.id },
       disabled: !isAdmin(),
-      attributes: { "aria-label": `Category for ${integration.name}` },
+      attributes: { "aria-label": t("Category for {0}", integration.name) },
     });
     for (const item of Object.values(SOURCE_CATEGORIES)) {
       select.append(element("option", { value: item.key, text: item.label }));
@@ -2501,7 +2531,7 @@ function renderSources() {
       integration.inputs.map((item) => badge(item.name, "input")),
     );
     body.append(element("tr", {}, [
-      element("td", {}, [element("div", { className: "source-identity" }, [sourceIcon(integration.icon_key || integration.id), element("div", {}, [element("strong", { text: integration.name }), element("small", { text: "Built-in integration" })])])]),
+      element("td", {}, [element("div", { className: "source-identity" }, [sourceIcon(integration.icon_key || integration.id), element("div", {}, [element("strong", { text: integration.name }), element("small", { text: t("Built-in integration") })])])]),
       element("td", {}, details),
       element("td", {}, select),
     ]));
@@ -2523,10 +2553,10 @@ async function saveSourceCategory(event) {
     renderSources();
     renderFlow();
     const integration = integrationBySource(integrationId);
-    toast(`${integration ? integration.name : friendlyName(integrationId)} moved to ${SOURCE_CATEGORIES[select.value].label}.`);
+    toast(t("{0} moved to {1}.", integration ? integration.name : friendlyName(integrationId), SOURCE_CATEGORIES[select.value].label));
   } catch (error) {
     renderSources();
-    toast(uiErrorMessage(error, "Integration category could not be saved."), "error");
+    toast(uiErrorMessage(error, t("Integration category could not be saved.")), "error");
   }
 }
 
@@ -2541,7 +2571,7 @@ function renderDestinations() {
   );
   if (!state.destinations.length) {
     container.replaceChildren();
-    empty(container, "No destinations", "Add an output to preview payloads and receive routed events.");
+    empty(container, t("No destinations"), t("Add an output to preview payloads and receive routed events."));
     return;
   }
   // The card reconciliation below only tracks destination cards, so a placeholder
@@ -2561,7 +2591,7 @@ function renderDestinations() {
     );
     const routeIcons = element("div", {
       className: "destination-assigned-route-icons",
-      attributes: { "aria-label": "Assigned integrations", role: "group" },
+      attributes: { "aria-label": t("Assigned integrations"), role: "group" },
     }, assignedSources.map(({ source }) => {
       const icon = sourceIcon(source);
       const label = routeSourceDescriptor(source).integration;
@@ -2572,29 +2602,29 @@ function renderDestinations() {
     const actions = element("div", { className: "resource-actions" });
     if (editable) {
       actions.append(
-        actionButton("Edit", "edit-destination", item.id),
-        actionButton("Send test", "test-destination-card", item.id, "primary"),
-        actionButton("Preview", "preview-destination", item.id),
-        actionButton("Delete", "delete-destination", item.id, "danger"),
+        actionButton(t("Edit"), "edit-destination", item.id),
+        actionButton(t("Send test"), "test-destination-card", item.id, "primary"),
+        actionButton(t("Preview"), "preview-destination", item.id),
+        actionButton(t("Delete"), "delete-destination", item.id, "danger"),
       );
     } else {
-      actions.append(actionButton("Preview", "preview-destination", item.id));
+      actions.append(actionButton(t("Preview"), "preview-destination", item.id));
       if (canTest) {
-        actions.append(actionButton("Send test", "test-destination-card", item.id, "primary"));
+        actions.append(actionButton(t("Send test"), "test-destination-card", item.id, "primary"));
       }
     }
     const testResult = destinationTestResult(item);
     const metaItems = [
       element("button", {
         className: `badge status-button ${item.enabled ? "success" : "danger"}`,
-        text: item.enabled ? "Enabled" : "Disabled",
+        text: item.enabled ? t("Enabled") : t("Disabled"),
         type: "button",
         disabled: !editable,
         dataset: { action: "toggle-destination", id: item.id },
       }),
       element("button", {
         className: `badge status-button ${item.shared ? "success" : "warning"}`,
-        text: item.shared ? "Shared" : "Private",
+        text: item.shared ? t("Shared") : t("Private"),
         type: "button",
         disabled: !editable,
         dataset: { action: "toggle-destination-shared", id: item.id },
@@ -2612,15 +2642,15 @@ function renderDestinations() {
     if (!editable) {
       metaItems.push(element("span", {
         className: "badge destination-view-only-badge",
-        text: "View only",
+        text: t("View only"),
       }));
     }
     if (!item.secret_configured && ["discord", "teams", "slack", "webhook", "nowlert_mobile"].includes(item.output_type)) {
-      metaItems.push(badge("Credentials required", "danger"));
+      metaItems.push(badge(t("Credentials required"), "danger"));
     }
     if (testResult) {
       const resultBadge = badge(
-        testResult.success ? "Last test passed" : "Last test failed",
+        testResult.success ? t("Last test passed") : t("Last test failed"),
         testResult.success ? "success" : "danger",
       );
       resultBadge.title = destinationTestDetail(testResult);
@@ -2640,7 +2670,7 @@ function renderDestinations() {
       element("div", { className: "resource-heading" }, [
         element("div", { className: "resource-identity" }, [
           element("span", { className: "resource-icon" }, outputIcon(item.output_type)),
-          element("div", {}, [userDataText("strong", item.name), element("small", {}, [OUTPUT_NAMES[item.output_type] || friendlyName(item.output_type), " · ", item.settings.channel_name ? userDataText("span", item.settings.channel_name) : "Channel not labelled"])]),
+          element("div", {}, [userDataText("strong", item.name), element("small", {}, [OUTPUT_NAMES[item.output_type] || friendlyName(item.output_type), " · ", item.settings.channel_name ? userDataText("span", item.settings.channel_name) : t("Channel not labelled")])]),
         ]),
         routeIcons,
       ]),
@@ -2681,12 +2711,12 @@ function renderDestinations() {
 
 function destinationName(id) {
   const item = state.destinations.find((candidate) => candidate.id === id);
-  return item ? item.name : "Unavailable destination";
+  return item ? item.name : t("Unavailable destination");
 }
 
 function destinationTypeName(id) {
   const item = state.destinations.find((candidate) => candidate.id === id);
-  return item ? (OUTPUT_NAMES[item.output_type] || friendlyName(item.output_type)) : "Unavailable destination";
+  return item ? (OUTPUT_NAMES[item.output_type] || friendlyName(item.output_type)) : t("Unavailable destination");
 }
 
 const ROUTE_ALL_EVENT_FILTERS = {
@@ -2953,19 +2983,19 @@ function filterSummary(filters, source = "") {
   const parts = [];
 
   const labels = {
-    severities: "Include severity",
-    statuses: "Include status",
-    hosts: "Include host",
-    events: "Include event",
-    exclude_severities: "Exclude severity",
-    exclude_statuses: "Exclude status",
-    exclude_hosts: "Exclude host",
-    exclude_events: "Exclude event",
+    severities: t("Include severity"),
+    statuses: t("Include status"),
+    hosts: t("Include host"),
+    events: t("Include event"),
+    exclude_severities: t("Exclude severity"),
+    exclude_statuses: t("Exclude status"),
+    exclude_hosts: t("Exclude host"),
+    exclude_events: t("Exclude event"),
   };
 
   const fullLabels = {
-    severities: "All Severities",
-    statuses: "All Statuses",
+    severities: t("All Severities"),
+    statuses: t("All Statuses"),
   };
 
   for (const key of Object.keys(labels)) {
@@ -2999,7 +3029,7 @@ function filterSummary(filters, source = "") {
         source,
       )
     ) {
-      parts.push(`${labels[key]}: All Events`);
+      parts.push(t("{0}: All Events", labels[key]));
       continue;
     }
 
@@ -3011,7 +3041,7 @@ function filterSummary(filters, source = "") {
         source,
       )
     ) {
-      parts.push(`${labels[key]}: All Events`);
+      parts.push(t("{0}: All Events", labels[key]));
       continue;
     }
 
@@ -3028,7 +3058,7 @@ function filterSummary(filters, source = "") {
     parts.length
     && parts.every((part) => fullOnly.has(part))
   ) {
-    return "All Events";
+    return t("All Events");
   }
 
   if (
@@ -3038,10 +3068,10 @@ function filterSummary(filters, source = "") {
     && filters.severities.length === 1
     && filters.severities[0] === "critical"
   ) {
-    return "Just Critical";
+    return t("Just Critical");
   }
 
-  return parts.join(" · ") || "All Events";
+  return parts.join(" · ") || t("All Events");
 }
 
 function renderRoutes() {
@@ -3049,18 +3079,18 @@ function renderRoutes() {
   body.replaceChildren();
   byId("route-empty").hidden = state.routes.length > 0;
   if (!state.routes.length) {
-    byId("route-empty").replaceChildren(element("strong", { text: "No routes" }), element("span", { text: "Create a route after adding a destination." }));
+    byId("route-empty").replaceChildren(element("strong", { text: t("No routes") }), element("span", { text: t("Create a route after adding a destination.") }));
     return;
   }
   for (const item of state.routes) {
     const canManage = isAdmin() || ownResource(item);
     const descriptor = routeSourceDescriptor(item.source, item.input_type);
     const name = canManage
-      ? element("button", { className: "route-name-button", text: item.name, type: "button", dataset: { action: "edit-route", id: item.id }, attributes: USER_DATA })
-      : element("strong", { text: item.name, attributes: USER_DATA });
+      ? element("button", { className: "route-name-button", text: item.name, type: "button", dataset: { action: "edit-route", id: item.id } })
+      : element("strong", { text: item.name });
     const status = element("button", {
       className: `badge status-button ${item.enabled ? "success" : "warning"}`,
-      text: item.enabled ? "Enabled" : "Disabled",
+      text: item.enabled ? t("Enabled") : t("Disabled"),
       type: "button",
       disabled: !canManage,
       dataset: { action: "toggle-route", id: item.id },
@@ -3073,7 +3103,7 @@ function renderRoutes() {
       element("td", {}, element("small", { text: filterSummary(item.filters, item.source) })),
       element("td", { text: capitalize(item.priority_name || "normal") }),
       element("td", {}, status),
-      element("td", {}, canManage ? actionButton("Delete", "delete-route", item.id, "danger") : null),
+      element("td", {}, canManage ? actionButton(t("Delete"), "delete-route", item.id, "danger") : null),
     ]));
   }
 }
@@ -3083,7 +3113,7 @@ function renderTokens() {
   body.replaceChildren();
   byId("token-empty").hidden = state.tokens.length > 0;
   if (!state.tokens.length) {
-    byId("token-empty").replaceChildren(element("strong", { text: "No Event API tokens" }), element("span", { text: "Issue a source-scoped token only for an external application that posts to /api/v2/events." }));
+    byId("token-empty").replaceChildren(element("strong", { text: t("No Event API tokens") }), element("span", { text: t("Issue a source-scoped token only for an external application that posts to /api/v2/events.") }));
     return;
   }
   for (const item of state.tokens) {
@@ -3094,18 +3124,18 @@ function renderTokens() {
     const actions = element("div", { className: "row-actions" });
     if (!revoked) {
       actions.append(
-        actionButton("Delete", "delete-token", item.id, "danger"),
+        actionButton(t("Delete"), "delete-token", item.id, "danger"),
       );
-      if (!yamlManaged) actions.prepend(actionButton("Rotate", "rotate-token", item.id));
+      if (!yamlManaged) actions.prepend(actionButton(t("Rotate"), "rotate-token", item.id));
     }
     body.append(element("tr", {}, [
-      element("td", {}, [element("strong", { text: item.name, attributes: USER_DATA }), element("small", { text: yamlManaged ? `Configured credential · ${item.credential_source}` : `Issued credential · version ${item.version}` })]),
-      element("td", { text: item.source_scopes.map(friendlyName).join(", ") || "None" }),
-      element("td", { text: `${item.rate_limit_per_minute}/min` }),
-      element("td", { text: item.last_used_at ? relativeTime(item.last_used_at) : "Never used" }),
+      element("td", {}, [element("strong", { text: item.name }), element("small", { text: yamlManaged ? t("Configured credential · {0}", item.credential_source) : t("Issued credential · version {0}", item.version) })]),
+      element("td", { text: item.source_scopes.map(friendlyName).join(", ") || t("None") }),
+      element("td", { text: t("{0}/min", item.rate_limit_per_minute) }),
+      element("td", { text: item.last_used_at ? relativeTime(item.last_used_at) : t("Never used") }),
       element("td", {}, element("button", {
         className: `badge status-button ${unavailable || revoked ? "danger" : inactive ? "warning" : "success"}`,
-        text: unavailable ? "Credential unavailable" : revoked ? "Revoked" : inactive ? "Inactive" : "Active",
+        text: unavailable ? t("Credential unavailable") : revoked ? t("Revoked") : inactive ? t("Inactive") : t("Active"),
         type: "button",
         disabled: unavailable || revoked,
         dataset: { action: "toggle-token", id: item.id },
@@ -3121,7 +3151,7 @@ function renderDeliveries() {
   const container = byId("delivery-list");
   container.replaceChildren();
   if (!items.length) {
-    empty(container, query ? "No matching deliveries" : "No delivery history", query ? "Try a different search." : "Delivery attempts appear after matched events are submitted.");
+    empty(container, query ? t("No matching deliveries") : t("No delivery history"), query ? t("Try a different search.") : t("Delivery attempts appear after matched events are submitted."));
     return;
   }
   for (const item of items) {
@@ -3130,12 +3160,12 @@ function renderDeliveries() {
     const semanticFailure = ["error", "failure", "failed", "critical", "severe"].includes(semantic);
     const semanticInformation = ["information", "info", "informational"].includes(semantic);
     const style = semanticFailure ? "danger" : semanticInformation ? "information" : delivered ? "success" : item.retryable ? "warning" : "danger";
-    const error = deliveryErrorText(item, delivered ? "Delivery completed" : "No transport error reported");
+    const error = deliveryErrorText(item, delivered ? t("Delivery completed") : t("No transport error reported"));
     const title = item.event_name || item.title;
     const heading = [
       item.device_name ? userDataText("span", item.device_name) : friendlyName(item.source),
       " • ",
-      title ? userDataText("span", title) : (item.device_name ? "Event" : "Untitled event"),
+      title ? userDataText("span", title) : (item.device_name ? t("Event") : t("Untitled event")),
     ];
     const statusText = capitalize(item.event_status || item.severity || item.outcome);
     container.append(element("article", { className: `timeline-item ${style}` }, [
@@ -3147,9 +3177,9 @@ function renderDeliveries() {
           ...(item.device_name ? [" • 📍 ", userDataText("span", item.device_name)] : []),
         ]),
         element("p", { className: "event-description", text: item.event_description || error }),
-        element("div", { className: "resource-meta" }, [badge(item.delivery_status === "accepted" ? "Accepted" : delivered ? "Delivered" : capitalize(item.outcome), delivered ? "success" : "danger"), badge(capitalize(item.severity), style), badge(statusText, style), badge(`Attempt ${item.attempt_number}`), badge(`Input ${item.input_type || sourceInputType(item.source)}`), item.response_status ? badge(`Destination HTTP ${item.response_status}`) : null]),
+        element("div", { className: "resource-meta" }, [badge(item.delivery_status === "accepted" ? t("Accepted") : delivered ? t("Delivered") : capitalize(item.outcome), delivered ? "success" : "danger"), badge(capitalize(item.severity), style), badge(statusText, style), badge(t("Attempt {0}", item.attempt_number)), badge(t("Input {0}", item.input_type || sourceInputType(item.source))), item.response_status ? badge(t("Destination HTTP {0}", item.response_status)) : null]),
       ]),
-      element("div", { className: "timeline-meta" }, [element("span", { text: formatTime(item.completed_at || item.created_at) }), item.retryable ? element("small", { text: "Retryable" }) : null]),
+      element("div", { className: "timeline-meta" }, [element("span", { text: formatTime(item.completed_at || item.created_at) }), item.retryable ? element("small", { text: t("Retryable") }) : null]),
     ]));
   }
 }
@@ -3158,37 +3188,37 @@ function auditActionLabel(value) {
   const parts = String(value || "")
     .split(".")
     .filter(Boolean)
-    .map(capitalize);
+    .map(capitalizeText);
 
-  return parts.length ? parts.join(" · ") : "Unknown action";
+  return parts.length ? t(parts.join(" · ")) : t("Unknown action");
 }
 
 // Readable, translated names of the resource types the Audit log records.
 const AUDIT_RESOURCE_LABELS = {
-  api_token: "Event API token",
-  application: "Application",
-  backup: "Backup",
-  backup_target: "Backup destination",
-  configuration: "Configuration",
-  destination: "Destination",
-  destination_filter: "Destination filter",
-  email_group: "Email Alerts group",
-  email_mailbox: "Mailbox",
-  email_message: "Email message",
-  email_rule: "Email Alerts rule",
-  event: "Event",
-  filter: "Filter",
-  input: "Input",
-  integration: "Integration",
-  platform: "Platform",
-  platform_state: "Platform state",
-  route: "Route",
-  secret: "Secret",
-  session: "Session",
-  settings: "Settings",
-  state_backup: "Recovery snapshot",
-  token: "Event API token",
-  user: "User",
+  api_token: t("Event API token"),
+  application: t("Application"),
+  backup: t("Backup"),
+  backup_target: t("Backup destination"),
+  configuration: t("Configuration"),
+  destination: t("Destination"),
+  destination_filter: t("Destination filter"),
+  email_group: t("Email Alerts group"),
+  email_mailbox: t("Mailbox"),
+  email_message: t("Email message"),
+  email_rule: t("Email Alerts rule"),
+  event: t("Event"),
+  filter: t("Filter"),
+  input: t("Input"),
+  integration: t("Integration"),
+  platform: t("Platform"),
+  platform_state: t("Platform state"),
+  route: t("Route"),
+  secret: t("Secret"),
+  session: t("Session"),
+  settings: t("Settings"),
+  state_backup: t("Recovery snapshot"),
+  token: t("Event API token"),
+  user: t("User"),
 };
 function auditResourceLabel(value) {
   const key = String(value || "platform").toLowerCase();
@@ -3198,9 +3228,9 @@ function auditResourceLabel(value) {
 // The platform settings the server can change (SettingsStore.validate in
 // src/storage/settings.py); the audit log writes them as "platform:<key>".
 const AUDIT_SETTINGS_RESOURCE_LABELS = {
-  "platform:regional": "Regional settings",
-  "platform:backups": "Scheduled backups",
-  "platform:housekeeping": "Housekeeping",
+  "platform:regional": t("Regional settings"),
+  "platform:backups": t("Scheduled backups"),
+  "platform:housekeeping": t("Housekeeping"),
 };
 // The readable name of an audit event's resource; the raw ID is shown under it.
 function auditResourceTitle(item) {
@@ -3211,28 +3241,28 @@ function auditActorLabel(item) {
   if (item.actor_username) return item.actor_username;
 
   if (item.actor_user_id) {
-    return `User ${String(item.actor_user_id).slice(0, 8)}`;
+    return t("User {0}", String(item.actor_user_id).slice(0, 8));
   }
 
   if (item.action === "session.login" && item.outcome !== "success") {
-    return "Unauthenticated";
+    return t("Unauthenticated");
   }
 
-  return "System";
+  return t("System");
 }
 
 function auditDetailValue(value) {
   if (value === null || value === undefined || value === "") return "—";
-  if (typeof value === "boolean") return value ? "Yes" : "No";
+  if (typeof value === "boolean") return value ? t("Yes") : t("No");
   if (Array.isArray(value)) return value.join(", ");
   return String(value);
 }
 
 function auditDetailsText(details) {
-  if (!details || typeof details !== "object") return "No additional details";
+  if (!details || typeof details !== "object") return t("No additional details");
 
   const entries = Object.entries(details);
-  if (!entries.length) return "No additional details";
+  if (!entries.length) return t("No additional details");
 
   return entries
     .map(([key, value]) => `${friendlyName(key)}: ${auditDetailValue(value)}`)
@@ -3261,12 +3291,12 @@ function renderAudit() {
   if (!items.length) {
     byId("audit-empty").replaceChildren(
       element("strong", {
-        text: query ? "No matching audit events" : "No audit events",
+        text: query ? t("No matching audit events") : t("No audit events"),
       }),
       element("span", {
         text: query
-          ? "Try a different search."
-          : "Security-relevant activity appears here.",
+          ? t("Try a different search.")
+          : t("Security-relevant activity appears here."),
       }),
     );
     return;
@@ -3287,16 +3317,16 @@ function renderAudit() {
         element("strong", { text: actor }),
         item.actor_user_id
           ? element("small", {
-              text: `ID ${String(item.actor_user_id).slice(0, 8)}`,
+              text: t("ID {0}", String(item.actor_user_id).slice(0, 8)),
               title: String(item.actor_user_id),
             })
-          : element("small", { text: "No authenticated user" }),
+          : element("small", { text: t("No authenticated user") }),
       ]),
       element("td", {}, [
         element("strong", { text: resource }),
         resourceId
           ? element("code", { text: resourceId, title: resourceId })
-          : element("small", { text: "Platform-level action" }),
+          : element("small", { text: t("Platform-level action") }),
       ]),
       element(
         "td",
@@ -3324,17 +3354,17 @@ function renderUsers() {
     const actions = element("div", { className: "row-actions" });
     if (!self) {
       actions.append(
-        actionButton("Reset password", "reset-user", item.id),
-        actionButton("Delete", "delete-user", item.id, "danger"),
+        actionButton(t("Reset password"), "reset-user", item.id),
+        actionButton(t("Delete"), "delete-user", item.id, "danger"),
       );
     }
     body.append(element("tr", {}, [
-      element("td", {}, element("div", { className: "user-cell" }, [avatarElement(item), element("div", {}, [element("strong", { text: item.username }), element("small", { text: self ? "Current account" : item.id.slice(0, 8) })])])),
-      element("td", { text: item.role === "admin" ? "Administrator" : "User" }),
+      element("td", {}, element("div", { className: "user-cell" }, [avatarElement(item), element("div", {}, [element("strong", { text: item.username }), element("small", { text: self ? t("Current account") : item.id.slice(0, 8) })])])),
+      element("td", { text: item.role === "admin" ? t("Administrator") : t("User") }),
       element("td", { text: formatTime(item.last_login_at) }),
       element("td", {}, element("button", {
         className: `badge status-button ${item.enabled ? "success" : "danger"}`,
-        text: item.enabled ? "Enabled" : "Disabled",
+        text: item.enabled ? t("Enabled") : t("Disabled"),
         type: "button",
         disabled: self,
         dataset: { action: "toggle-user", id: item.id },
@@ -3347,8 +3377,8 @@ function renderUsers() {
 function formatBytes(value) {
   const bytes = Number(value || 0);
   if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KiB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MiB`;
+  if (bytes < 1024 * 1024) return t("{0} KiB", (bytes / 1024).toFixed(1));
+  return t("{0} MiB", (bytes / (1024 * 1024)).toFixed(1));
 }
 
 function formatClockValue(value) {
@@ -3356,7 +3386,7 @@ function formatClockValue(value) {
   const hour = Number(rawHour);
   const minute = String(rawMinute || "00").padStart(2, "0");
   if (state.preferences.time_format === "12") {
-    return `${hour % 12 || 12}:${minute} ${hour < 12 ? "AM" : "PM"}`;
+    return `${hour % 12 || 12}:${minute} ${hour < 12 ? t("AM") : t("PM")}`;
   }
   return `${String(hour).padStart(2, "0")}:${minute}`;
 }
@@ -3393,14 +3423,14 @@ function renderBackupTimeOptions() {
 // "Local" is a word (translated); NFS and SMB are protocol names.
 function backupTargetTypeLabel(type) {
   const value = String(type || "").toLowerCase();
-  return value === "local" ? "Local" : value.toUpperCase();
+  return value === "local" ? t("Local") : value.toUpperCase();
 }
 
 function backupSnapshotDetail(item) {
   const parts = [
-    item.config_included ? "Full snapshot" : "Legacy state-only",
-    (Number(item.secret_files) === 1 ? "1 file" : `${item.secret_files} files`),
-    `DB schema ${item.schema_version}`,
+    item.config_included ? t("Full snapshot") : t("Legacy state-only"),
+    (Number(item.secret_files) === 1 ? t("1 file") : t("{0} files", item.secret_files)),
+    t("DB schema {0}", item.schema_version),
   ];
   if (item.application_version) parts.push(`v${String(item.application_version).replace(/^v/i, "")}`);
   return parts.flatMap((part, index) => (index ? [" · ", part] : [part]));
@@ -3410,41 +3440,41 @@ function backupScheduleSummary() {
   const settings = state.backupSettings || {};
   const schedule = String(settings.schedule || "disabled");
   if (schedule === "disabled") {
-    return { count: "0", detail: "Disabled" };
+    return { count: "0", detail: t("Disabled") };
   }
   const time = formatClockValue(settings.time || "02:00");
   if (schedule === "daily") {
-    return { count: "1", detail: `Daily · ${time}` };
+    return { count: "1", detail: t("Daily · {0}", time) };
   }
   if (schedule === "weekly") {
-    const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-    return { count: "1", detail: `Weekly · ${uiText(days[Number(settings.weekday || 0)])}, ${time}` };
+    const days = [t("Monday"), t("Tuesday"), t("Wednesday"), t("Thursday"), t("Friday"), t("Saturday"), t("Sunday")];
+    return { count: "1", detail: t("Weekly · {0}, {1}", t(days[Number(settings.weekday || 0)]), time) };
   }
-  return { count: "1", detail: `Monthly · day ${Number(settings.day || 1)}, ${time}` };
+  return { count: "1", detail: t("Monthly · day {0}, {1}", Number(settings.day || 1), time) };
 }
 
 function backupNextRunLabel(settings) {
   const schedule = String(settings?.schedule || "disabled");
   const time = formatClockValue(settings?.time || "02:00");
-  if (schedule === "disabled") return "Next run: Disabled";
-  if (schedule === "daily") return `Next run: Daily at ${time}`;
+  if (schedule === "disabled") return t("Next run: Disabled");
+  if (schedule === "daily") return t("Next run: Daily at {0}", time);
   if (schedule === "weekly") {
-    const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-    return `Next run: ${uiText(days[Number(settings?.weekday || 0)])} at ${time}`;
+    const days = [t("Monday"), t("Tuesday"), t("Wednesday"), t("Thursday"), t("Friday"), t("Saturday"), t("Sunday")];
+    return t("Next run: {0} at {1}", t(days[Number(settings?.weekday || 0)]), time);
   }
-  return `Next run: Day ${Number(settings?.day || 1)} at ${time}`;
+  return t("Next run: Day {0} at {1}", Number(settings?.day || 1), time);
 }
 
 function backupSystemHealth() {
   const enabled = state.backupTargets.filter((item) => item.enabled);
   if (!enabled.length) {
-    return { label: "Ready", note: "No external destinations enabled", healthy: true };
+    return { label: t("Ready"), note: t("No external destinations enabled"), healthy: true };
   }
   const writable = enabled.filter((item) => item.last_test_outcome === "success").length;
   const healthy = writable === enabled.length && state.externalBackupErrors.length === 0;
   return healthy
-    ? { label: "Healthy", note: "All destinations writable", healthy: true }
-    : { label: "Attention", note: `${writable} of ${enabled.length} destinations verified writable`, healthy: false };
+    ? { label: t("Healthy"), note: t("All destinations writable"), healthy: true }
+    : { label: t("Attention"), note: t("{0} of {1} destinations verified writable", writable, enabled.length), healthy: false };
 }
 
 function renderBackupOverview() {
@@ -3455,8 +3485,8 @@ function renderBackupOverview() {
   }
   const destinationTotal = state.backupTargets.length;
   const destinationNote = destinationTotal
-    ? `${counts.local} local · ${counts.nfs} NFS · ${counts.smb} SMB`
-    : "No destinations configured";
+    ? t("{0} local · {1} NFS · {2} SMB", counts.local, counts.nfs, counts.smb)
+    : t("No destinations configured");
   const snapshotIds = new Set([
     ...state.backups.map((item) => item.id),
     ...state.externalBackups.map((item) => item.id),
@@ -3470,13 +3500,13 @@ function renderBackupOverview() {
   byId("backup-summary-destinations").textContent = String(destinationTotal);
   byId("backup-summary-destinations-note").textContent = destinationNote;
   byId("backup-summary-snapshots").textContent = String(snapshotIds.size);
-  byId("backup-summary-snapshots-note").textContent = "Across all destinations";
+  byId("backup-summary-snapshots-note").textContent = t("Across all destinations");
   byId("backup-summary-schedule").textContent = schedule.count;
   byId("backup-summary-schedule-note").textContent = schedule.detail;
   byId("backup-summary-health").textContent = health.label;
   byId("backup-summary-health-note").textContent = health.note;
-  byId("backup-last-backup").textContent = latest ? formatTime(latest.created_at) : "No backup yet";
-  byId("backup-system-status").textContent = health.healthy ? "● All systems healthy" : "● Needs attention";
+  byId("backup-last-backup").textContent = latest ? formatTime(latest.created_at) : t("No backup yet");
+  byId("backup-system-status").textContent = health.healthy ? t("● All systems healthy") : t("● Needs attention");
   byId("backup-system-status").classList.toggle("warning", !health.healthy);
 }
 
@@ -3487,21 +3517,21 @@ function renderBackupRecoveryTable() {
   const rows = state.showAllBackups ? state.backups : state.backups.slice(0, 4);
   if (!rows.length) {
     body.append(element("tr", {}, element("td", {
-      text: "No local recovery snapshots yet.",
+      text: t("No local recovery snapshots yet."),
       attributes: { colspan: "5" },
     })));
   }
   for (const item of rows) {
     const type = String(item.backup_type || "manual").toUpperCase();
-    const typeLabel = type === "SCHEDULED" ? "Scheduled" : "Manual";
+    const typeLabel = type === "SCHEDULED" ? t("Scheduled") : t("Manual");
     body.append(element("tr", {}, [
       element("td", {}, [element("span", { className: "backup-row-dot", text: "●" }), formatTime(item.created_at)]),
       element("td", {}, badge(typeLabel, type === "SCHEDULED" ? "info" : "")),
-      element("td", {}, [element("strong", { text: item.config_included ? "Full snapshot" : "Legacy state-only" }), element("small", {}, backupSnapshotDetail(item))]),
+      element("td", {}, [element("strong", { text: item.config_included ? t("Full snapshot") : t("Legacy state-only") }), element("small", {}, backupSnapshotDetail(item))]),
       element("td", { text: formatBytes(item.size_bytes) }),
       element("td", {}, element("div", { className: "row-actions backup-row-actions" }, [
-        backupIconAction("restore-backup", item.id, "Restore", "restore"),
-        backupIconAction("delete-backup", item.id, "Delete", "trash", "danger"),
+        backupIconAction("restore-backup", item.id, t("Restore"), "restore"),
+        backupIconAction("delete-backup", item.id, t("Delete"), "trash", "danger"),
       ])),
     ]));
   }
@@ -3509,13 +3539,13 @@ function renderBackupRecoveryTable() {
   if (button) {
     button.hidden = state.backups.length <= 4;
     const label = button.querySelector("span:last-child");
-    if (label) label.textContent = state.showAllBackups ? "Show latest 4" : "View all snapshots";
+    if (label) label.textContent = state.showAllBackups ? t("Show latest 4") : t("View all snapshots");
   }
   const status = byId("backup-view-all-status");
   if (status) {
     const visible = rows.length;
     status.replaceChildren(
-      document.createTextNode(`${visible} of ${state.backups.length} snapshots shown `),
+      document.createTextNode(t("{0} of {1} snapshots shown ", visible, state.backups.length)),
       element("span", { text: "›", attributes: { "aria-hidden": "true" } }),
     );
   }
@@ -3528,38 +3558,38 @@ function renderStoredBackupTable() {
   const rows = state.showAllStoredBackups ? state.externalBackups : state.externalBackups.slice(0, 4);
   if (state.externalBackupsLoading && !state.externalBackups.length) {
     body.append(element("tr", {}, element("td", {
-      text: "Checking configured backup destinations…",
+      text: t("Checking configured backup destinations…"),
       attributes: { colspan: "5" },
     })));
   } else if (!rows.length) {
     body.append(element("tr", {}, element("td", {
-      text: "No stored copies discovered on configured destinations.",
+      text: t("No stored copies discovered on configured destinations."),
       attributes: { colspan: "5" },
     })));
   }
   for (const item of rows) {
     const restoreId = `${item.target_id}:${item.id}`;
     const type = String(item.backup_type || "manual").toUpperCase();
-    const typeLabel = type === "SCHEDULED" ? "Scheduled" : "Manual";
+    const typeLabel = type === "SCHEDULED" ? t("Scheduled") : t("Manual");
     body.append(element("tr", {}, [
       element("td", {}, [element("span", { className: "backup-row-dot", text: "●" }), formatTime(item.created_at)]),
       element("td", {}, [badge(backupTargetTypeLabel(item.target_type), "info"), element("span", { className: "backup-target-name", text: ` ${item.target_name}` })]),
       element("td", {}, badge(typeLabel, type === "SCHEDULED" ? "info" : "")),
       element("td", { text: formatBytes(item.size_bytes) }),
-      element("td", {}, backupIconAction("restore-external-backup", restoreId, "Restore", "restore")),
+      element("td", {}, backupIconAction("restore-external-backup", restoreId, t("Restore"), "restore")),
     ]));
   }
   const button = byId("backup-stored-view-all");
   if (button) {
     button.hidden = state.externalBackups.length <= 4;
     const label = button.querySelector("span:last-child");
-    if (label) label.textContent = state.showAllStoredBackups ? "Show latest 4" : "View all stored copies";
+    if (label) label.textContent = state.showAllStoredBackups ? t("Show latest 4") : t("View all stored copies");
   }
   const status = byId("backup-stored-view-all-status");
   if (status) {
     const visible = rows.length;
     status.replaceChildren(
-      document.createTextNode(`${visible} of ${state.externalBackups.length} copies shown `),
+      document.createTextNode(t("{0} of {1} copies shown ", visible, state.externalBackups.length)),
       element("span", { text: "›", attributes: { "aria-hidden": "true" } }),
     );
   }
@@ -3574,7 +3604,7 @@ function renderStoredBackupTable() {
           element("strong", { text: failure.target_name }),
           element("small", { text: failure.message }),
         ]),
-        badge("Unavailable", "warning"),
+        badge(t("Unavailable"), "warning"),
       ]));
     }
   }
@@ -3647,7 +3677,7 @@ async function loadExternalBackups({ silent = false } = {}) {
         errors.push({
           target_id: target.id,
           target_name: target.name,
-          message: uiErrorMessage(result.reason, "Backup destination is unavailable."),
+          message: uiErrorMessage(result.reason, t("Backup destination is unavailable.")),
         });
       }
     });
@@ -3656,7 +3686,7 @@ async function loadExternalBackups({ silent = false } = {}) {
     if (typeof qaSaveWorkspaceCache === "function") qaSaveWorkspaceCache();
     if (!silent && errors.length) {
       toast(
-        errors.length === 1 ? "1 backup destination could not be inspected." : `${errors.length} backup destinations could not be inspected.`,
+        errors.length === 1 ? t("1 backup destination could not be inspected.") : t("{0} backup destinations could not be inspected.", errors.length),
         "error",
       );
     }
@@ -3673,17 +3703,17 @@ function renderBackupTargets() {
   for (const item of state.backupTargets) {
     const outcome = item.last_test_outcome;
     const missingMount = item.type !== "local" && !item.mounted;
-    const status = !item.enabled ? "Disabled" : missingMount ? "Mount unavailable" : outcome === "success" ? "Writable" : outcome === "failed" ? "Test failed" : "Not tested";
+    const status = !item.enabled ? t("Disabled") : missingMount ? t("Mount unavailable") : outcome === "success" ? t("Writable") : outcome === "failed" ? t("Test failed") : t("Not tested");
     const style = !item.enabled ? "warning" : missingMount ? "danger" : outcome === "success" ? "success" : outcome === "failed" ? "danger" : "warning";
     const location = item.local_path;
     const actions = element("div", { className: "row-actions backup-row-actions" }, [
-      backupIconAction("test-backup-target", item.id, "Test", "play"),
-      backupIconAction("edit-backup-target", item.id, "Edit", "edit", "secondary", true),
-      backupIconAction("delete-backup-target", item.id, "Delete", "trash", "danger", true),
+      backupIconAction("test-backup-target", item.id, t("Test"), "play"),
+      backupIconAction("edit-backup-target", item.id, t("Edit"), "edit", "secondary", true),
+      backupIconAction("delete-backup-target", item.id, t("Delete"), "trash", "danger", true),
     ]);
     body.append(element("tr", {}, [
       element("td", {}, badge(backupTargetTypeLabel(item.type), "info")),
-      element("td", {}, [element("strong", { text: item.name, attributes: USER_DATA }), item.last_error ? element("small", { text: item.last_error }) : null]),
+      element("td", {}, [element("strong", { text: item.name }), item.last_error ? element("small", { text: serverText(item.last_error, t("The last test of this backup destination failed.")) }) : null]),
       element("td", { text: item.host || "—" }),
       element("td", {}, element("code", { text: location, title: location })),
       element("td", {}, badge(status, style)),
@@ -3692,7 +3722,7 @@ function renderBackupTargets() {
     ]));
   }
   if (!state.backupTargets.length) {
-    body.append(element("tr", {}, element("td", { text: "No backup destinations configured", attributes: { colspan: "7" } })));
+    body.append(element("tr", {}, element("td", { text: t("No backup destinations configured"), attributes: { colspan: "7" } })));
   }
   renderBackupOverview();
 }
@@ -3704,19 +3734,19 @@ function renderConfiguration() {
   const configuration = state.configuration;
   const summary = configuration.summary;
   const sync = configuration.sync || { ready: true, errors: [] };
-  byId("configuration-card-title").textContent = sync.ready ? "Configured inputs" : "Inputs require configuration repair";
-  byId("configuration-card-copy").textContent = "SMTP, HTTP, and Redfish are managed independently. Click a status to change it, then restart Nowlert.";
+  byId("configuration-card-title").textContent = sync.ready ? t("Configured inputs") : t("Inputs require configuration repair");
+  byId("configuration-card-copy").textContent = t("SMTP, HTTP, and Redfish are managed independently. Click a status to change it, then restart Nowlert.");
   const badges = byId("configuration-summary");
   badges.replaceChildren(
-    badge(`${summary.inputs} inputs`),
-    badge(`${summary.outputs} destinations`),
-    badge(`${summary.routes} routes`),
-    badge(sync.ready ? "Synchronized" : "Repair required", sync.ready ? "success" : "danger"),
+    badge(t("{0} inputs", summary.inputs)),
+    badge(t("{0} destinations", summary.outputs)),
+    badge(t("{0} routes", summary.routes)),
+    badge(sync.ready ? t("Synchronized") : t("Repair required"), sync.ready ? "success" : "danger"),
   );
   const inputs = byId("configuration-inputs");
   inputs.replaceChildren();
   if (!configuration.inputs.length) {
-    inputs.append(element("small", { text: "No recognized YAML input sections were detected." }));
+    inputs.append(element("small", { text: t("No recognized YAML input sections were detected.") }));
   } else {
     for (const item of configuration.inputs) {
       const detail = Object.entries(item.details || {}).map(([key, value]) => `${friendlyName(key)}: ${value}`).join(" · ");
@@ -3724,7 +3754,7 @@ function renderConfiguration() {
         element("div", {}, [element("strong", { text: item.label }), element("small", { text: detail || item.name })]),
         element("button", {
           className: `badge status-button ${item.enabled ? "success" : "warning"}`,
-          text: item.enabled ? "Enabled" : "Disabled",
+          text: item.enabled ? t("Enabled") : t("Disabled"),
           type: "button",
           dataset: { action: "toggle-input", id: item.name },
         }),
@@ -3742,7 +3772,7 @@ function renderHealthChecks() {
   for (const item of state.healthChecks) {
     container.append(element("div", { className: "health-check" }, [
       element("span", { className: `health-indicator ${item.status}`, text: item.status === "healthy" ? "✓" : "!" }),
-      element("div", {}, [element("strong", { text: item.name }), element("small", {}, uiDetailParts(item.detail))]),
+      element("div", {}, [element("strong", { text: t(item.name) }), element("small", {}, uiDetailParts(item.detail))]),
       badge(capitalize(item.status), item.status === "healthy" ? "success" : item.status === "warning" ? "warning" : "danger"),
     ]));
   }
@@ -3773,9 +3803,9 @@ function renderBackupSettings() {
   byId("backup-day").value = String(settings.day);
   syncBackupScheduleFields();
   const target = byId("backup-target");
-  target.replaceChildren(element("option", { value: "", text: "Local state only" }));
+  target.replaceChildren(element("option", { value: "", text: t("Local state only") }));
   for (const item of state.backupTargets) {
-    target.append(element("option", { value: item.id, text: `${item.name} (${uiText(backupTargetTypeLabel(item.type))})` }));
+    target.append(element("option", { value: item.id, text: `${item.name} (${t(backupTargetTypeLabel(item.type))})` }));
   }
   target.value = settings.target_id || "";
   byId("backup-time-display").textContent = backupNextRunLabel(settings);
@@ -3800,16 +3830,16 @@ function renderHousekeepingRecentRuns(status) {
 
   if (!recentRuns.length) {
     container.append(element("div", { className: "housekeeping-runs-empty" }, [
-      element("strong", { text: "No automatic housekeeping runs yet" }),
-      element("small", { text: "Completed daily runs will appear here." }),
+      element("strong", { text: t("No automatic housekeeping runs yet") }),
+      element("small", { text: t("Completed daily runs will appear here.") }),
     ]));
     return;
   }
 
   for (const run of recentRuns) {
     const success = String(run.outcome || "").toLowerCase() === "success";
-    const outcome = success ? "Completed successfully" : capitalize(run.outcome || "completed");
-    const removed = `Removed ${Number(run.deliveries_deleted || 0).toLocaleString()} delivery records, ${Number(run.audit_deleted || 0).toLocaleString()} audit records, and ${Number(run.backup_runs_deleted || 0).toLocaleString()} backup run records.`;
+    const outcome = success ? t("Completed successfully") : capitalize(run.outcome || "completed");
+    const removed = t("Removed {0} delivery records, {1} audit records, and {2} backup run records.", Number(run.deliveries_deleted || 0).toLocaleString(), Number(run.audit_deleted || 0).toLocaleString(), Number(run.backup_runs_deleted || 0).toLocaleString());
     container.append(element("div", {
       className: `housekeeping-run-item ${success ? "is-success" : "is-warning"}`,
     }, [
@@ -3846,40 +3876,40 @@ function renderHousekeepingSettings() {
   const emailContentStatus = status.email_raw_content || {};
   const emailProcessingStatus = status.email_processing_history || {};
   byId("housekeeping-email-metadata-count").textContent =
-    (Number(emailMetadataStatus.rows || 0) === 1 ? "1 retained metadata record; separate from ordinary event history." : `${Number(emailMetadataStatus.rows || 0).toLocaleString()} retained metadata records; separate from ordinary event history.`);
+    (Number(emailMetadataStatus.rows || 0) === 1 ? t("1 retained metadata record; separate from ordinary event history.") : t("{0} retained metadata records; separate from ordinary event history.", Number(emailMetadataStatus.rows || 0).toLocaleString()));
   byId("housekeeping-email-content-count").textContent =
-    (Number(emailContentStatus.rows || 0) === 1 ? "1 retained sanitized preview record; attachment payloads are never retained." : `${Number(emailContentStatus.rows || 0).toLocaleString()} retained sanitized preview records; attachment payloads are never retained.`);
+    (Number(emailContentStatus.rows || 0) === 1 ? t("1 retained sanitized preview record; attachment payloads are never retained.") : t("{0} retained sanitized preview records; attachment payloads are never retained.", Number(emailContentStatus.rows || 0).toLocaleString()));
   byId("housekeeping-email-processing-count").textContent =
-    (Number(emailProcessingStatus.rows || 0) === 1 ? "1 retained Email processing record." : `${Number(emailProcessingStatus.rows || 0).toLocaleString()} retained Email processing records.`);
+    (Number(emailProcessingStatus.rows || 0) === 1 ? t("1 retained Email processing record.") : t("{0} retained Email processing records.", Number(emailProcessingStatus.rows || 0).toLocaleString()));
 
   const timeSelect = byId("housekeeping-time");
   timeSelect.disabled = !enabled;
   const timeHelp = byId("housekeeping-time-help");
   if (timeHelp) {
     timeHelp.textContent = enabled
-      ? "Displayed using your Regional Settings clock format."
-      : "Disabled while housekeeping is turned off.";
+      ? t("Displayed using your Regional Settings clock format.")
+      : t("Disabled while housekeeping is turned off.");
   }
 
   const toggle = byId("housekeeping-toggle");
   toggle.classList.toggle("is-enabled", enabled);
   toggle.classList.toggle("is-disabled", !enabled);
   toggle.setAttribute("aria-pressed", String(enabled));
-  toggle.setAttribute("aria-label", enabled ? "Disable housekeeping" : "Enable housekeeping");
-  toggle.title = enabled ? "Click to disable housekeeping" : "Click to enable housekeeping";
+  toggle.setAttribute("aria-label", enabled ? t("Disable housekeeping") : t("Enable housekeeping"));
+  toggle.title = enabled ? t("Click to disable housekeeping") : t("Click to enable housekeeping");
 
   byId("housekeeping-status-icon").replaceChildren(
     backupSvgIcon(enabled ? "check" : "pause", "housekeeping-symbol"),
   );
   byId("housekeeping-status-title").textContent =
-    enabled ? "Housekeeping is enabled" : "Housekeeping is disabled";
+    enabled ? t("Housekeeping is enabled") : t("Housekeeping is disabled");
   byId("housekeeping-status-description").textContent = enabled
-    ? "Automatic clean-up will run daily and remove records older than your configured retention periods."
-    : "Automatic clean-up is turned off. Existing records will be kept until housekeeping is enabled again.";
+    ? t("Automatic clean-up will run daily and remove records older than your configured retention periods.")
+    : t("Automatic clean-up is turned off. Existing records will be kept until housekeeping is enabled again.");
 
   const nextRun = enabled && status.next_run_at
     ? formatTime(status.next_run_at)
-    : "Not scheduled";
+    : t("Not scheduled");
   byId("housekeeping-next-run").textContent = nextRun;
 
   const scheduleNote = byId("housekeeping-schedule-note");
@@ -3889,21 +3919,21 @@ function renderHousekeepingSettings() {
     backupSvgIcon("clock", "housekeeping-symbol"),
   );
   byId("housekeeping-schedule-note-title").textContent = enabled
-    ? "Housekeeping runs once per day."
-    : "Housekeeping is currently disabled.";
+    ? t("Housekeeping runs once per day.")
+    : t("Housekeeping is currently disabled.");
   byId("housekeeping-schedule-note-copy").textContent = enabled
-    ? `Next run: ${nextRun}.`
-    : "Enable housekeeping to resume daily clean-up.";
+    ? t("Next run: {0}.", nextRun)
+    : t("Enable housekeeping to resume daily clean-up.");
 
   renderHousekeepingRecentRuns(status);
 }
 function renderUpdates() {
   const version = state.versionStatus || {};
   byId("running-version").textContent = version.running || "—";
-  byId("available-version").textContent = version.available || "Not advertised";
+  byId("available-version").textContent = version.available || t("Not advertised");
   byId("update-status").textContent = version.update_available
-    ? `Version ${version.available} is available. Review the release notes and deploy the versioned image.`
-    : "Nowlert is up to date with the advertised version.";
+    ? t("Version {0} is available. Review the release notes and deploy the versioned image.", version.available)
+    : t("Nowlert is up to date with the advertised version.");
 }
 
 function renderPreferences() {
@@ -3913,6 +3943,29 @@ function renderPreferences() {
   byId("preference-timezone").value = state.preferences.timezone || "Europe/Lisbon";
   byId("preference-time-format").value = state.preferences.time_format || "24";
   document.documentElement.lang = state.preferences.language || "en-GB";
+}
+
+// Loads the page again in a newly saved language. The address carries the
+// language (and, after a save, that it was saved) for one load, so a server
+// that still sends the old language cannot make the page reload again and
+// again; the marks are removed once the page has read them.
+function reloadInLanguage(language, saved = false) {
+  const url = new URL(window.location.href);
+  if (url.searchParams.get("language") === language) return false;
+  url.searchParams.set("language", language);
+  if (saved) url.searchParams.set("saved", "regional");
+  window.location.replace(url.toString());
+  return true;
+}
+
+function showToastAfterReload() {
+  const url = new URL(window.location.href);
+  const saved = url.searchParams.get("saved") === "regional";
+  if (!url.searchParams.has("language") && !saved) return;
+  url.searchParams.delete("language");
+  url.searchParams.delete("saved");
+  window.history.replaceState(window.history.state, "", url.toString());
+  if (saved) setTimeout(() => toast(t("Regional settings saved.")), 0);
 }
 
 async function savePreferences(event) {
@@ -3927,12 +3980,14 @@ async function savePreferences(event) {
       },
     });
     state.preferences = response.preferences;
+    // The page is drawn again in the new language.
+    if (!pageLanguageMatches(state.preferences.language) && reloadInLanguage(state.preferences.language, true)) return;
     renderHousekeepingTimeOptions();
     renderBackupTimeOptions();
     await loadWorkspace();
-    toast("Regional settings saved.");
+    toast(t("Regional settings saved."));
   } catch (error) {
-    toast(uiErrorMessage(error, "Settings could not be saved."), "error");
+    toast(uiErrorMessage(error, t("Settings could not be saved.")), "error");
   }
 }
 
@@ -3947,7 +4002,7 @@ async function changeHistoryRange() {
     state.metrics = response.metrics;
     renderDashboard();
   } catch (error) {
-    toast(uiErrorMessage(error, "History could not be loaded."), "error");
+    toast(uiErrorMessage(error, t("History could not be loaded.")), "error");
   }
 }
 
@@ -3972,9 +4027,9 @@ async function saveBackupSettings(event) {
     state.backupSettings = response.settings;
     renderBackupSettings();
     if (typeof qaSaveWorkspaceCache === "function") qaSaveWorkspaceCache();
-    toast("Backup settings saved.");
+    toast(t("Backup settings saved."));
   } catch (error) {
-    toast(uiErrorMessage(error, "Backup settings could not be saved."), "error");
+    toast(uiErrorMessage(error, t("Backup settings could not be saved.")), "error");
   }
 }
 async function saveHousekeepingSettings(event) {
@@ -3996,9 +4051,9 @@ async function saveHousekeepingSettings(event) {
     state.housekeepingSettings = response.settings;
     state.housekeepingStatus = response.status;
     renderHousekeepingSettings();
-    toast("Housekeeping settings saved.");
+    toast(t("Housekeeping settings saved."));
   } catch (error) {
-    toast(uiErrorMessage(error, "Housekeeping settings could not be saved."), "error");
+    toast(uiErrorMessage(error, t("Housekeeping settings could not be saved.")), "error");
   }
 }
 
@@ -4018,9 +4073,9 @@ async function toggleHousekeeping() {
     state.housekeepingSettings = response.settings;
     state.housekeepingStatus = response.status;
     renderHousekeepingSettings();
-    toast(enabled ? "Housekeeping enabled." : "Housekeeping disabled.");
+    toast(enabled ? t("Housekeeping enabled.") : t("Housekeeping disabled."));
   } catch (error) {
-    toast(uiErrorMessage(error, "Housekeeping state could not be changed."), "error");
+    toast(uiErrorMessage(error, t("Housekeeping state could not be changed.")), "error");
   } finally {
     toggle.disabled = false;
   }
@@ -4034,7 +4089,7 @@ function openBackupTarget(id = "") {
   byId("backup-target-type").value = item ? item.type : "local";
   byId("backup-target-enabled").checked = item ? item.enabled : true;
   byId("backup-target-local-path").value = item ? item.local_path : "";
-  byId("backup-target-dialog-title").textContent = item ? `Edit ${item.name}` : "Add backup destination";
+  byId("backup-target-dialog-title").textContent = item ? t("Edit {0}", item.name) : t("Add backup destination");
   byId("backup-target-dialog").showModal();
 }
 
@@ -4062,7 +4117,7 @@ async function saveBackupTarget(event) {
     if (state.currentView === "backups") {
       await loadExternalBackups({ silent: true });
     }
-    toast(id ? "Backup destination updated." : "Backup destination added.");
+    toast(id ? t("Backup destination updated.") : t("Backup destination added."));
   } catch (error) {
     showError("backup-target-error", error);
   }
@@ -4072,7 +4127,7 @@ async function saveBackupTarget(event) {
 async function createRemoteBackup() {
   const targetId = byId("backup-target").value;
   if (!targetId) {
-    toast("Select a remote backup destination first.", "error");
+    toast(t("Select a remote backup destination first."), "error");
     return;
   }
   const response = await request("/backups/run", {
@@ -4081,16 +4136,16 @@ async function createRemoteBackup() {
   });
   await refreshBackupPanels();
   toast(
-    response.run.outcome === "success" ? "Remote backup created." : "Remote backup failed.",
+    response.run.outcome === "success" ? t("Remote backup created.") : t("Remote backup failed."),
     response.run.outcome === "success" ? "success" : "error",
   );
 }
 function restartEnvironmentLabel() {
   const host = String(window.location.hostname || "").toLowerCase();
-  if (host.startsWith("ce-dev-") || host.includes("development")) return "CE Development";
-  if (host.startsWith("ce-stage-") || host.includes("staging") || host.includes("stage")) return "CE Stage";
-  if (host.startsWith("ce-prod-") || host.includes("production") || host === "nowlert.theriark.com") return "CE Production";
-  return "This instance";
+  if (host.startsWith("ce-dev-") || host.includes("development")) return t("CE Development");
+  if (host.startsWith("ce-stage-") || host.includes("staging") || host.includes("stage")) return t("CE Stage");
+  if (host.startsWith("ce-prod-") || host.includes("production") || host === "nowlert.theriark.com") return t("CE Production");
+  return t("This instance");
 }
 
 function updateRestartDialogContext() {
@@ -4101,8 +4156,8 @@ function updateRestartDialogContext() {
   if (count) count.textContent = `${String(reason?.value || "").length}/500`;
   if (actor) {
     actor.textContent = state.user?.role === "admin"
-      ? "Admin"
-      : (state.user?.username || "User");
+      ? t("Admin")
+      : (state.user?.username || t("User"));
   }
   if (environment) environment.textContent = restartEnvironmentLabel();
 }
@@ -4120,7 +4175,7 @@ async function restartPlatform(event) {
       body: { reason: byId("restart-reason").value.trim() },
     });
     byId("restart-dialog").close();
-    toast("Restart accepted. Nowlert will be briefly unavailable.", "success");
+    toast(t("Restart accepted. Nowlert will be briefly unavailable."), "success");
   } catch (error) {
     showError("restart-error", error);
   }
@@ -4137,7 +4192,7 @@ function updateAvatarSaveState(available) {
 async function saveAvatar(event) {
   event.preventDefault();
   if (!state.avatarEditor.image) {
-    toast("Choose a picture first.", "error");
+    toast(t("Choose a picture first."), "error");
     return;
   }
   try {
@@ -4154,10 +4209,10 @@ async function saveAvatar(event) {
     }
     state.avatarEditor.image = null;
     updateAvatarSaveState(false);
-    toast("Profile picture updated.");
+    toast(t("Profile picture updated."));
   } catch (error) {
     updateAvatarSaveState(Boolean(state.avatarEditor.image));
-    toast(uiErrorMessage(error, "Profile picture could not be saved."), "error");
+    toast(uiErrorMessage(error, t("Profile picture could not be saved.")), "error");
   }
 }
 
@@ -4167,7 +4222,7 @@ async function loadAvatarEditor() {
   const supportedType = ["image/png", "image/jpeg", "image/webp"].includes(file.type);
   const supportedExtension = !file.type && /\.(?:png|jpe?g|webp)$/i.test(file.name);
   if ((!supportedType && !supportedExtension) || file.size > 10 * 1024 * 1024) {
-    toast("Choose a PNG, JPEG, or WebP image up to 10 MiB.", "error");
+    toast(t("Choose a PNG, JPEG, or WebP image up to 10 MiB."), "error");
     byId("avatar-file").value = "";
     updateAvatarSaveState(false);
     return;
@@ -4281,7 +4336,7 @@ function downloadDocument(documentValue) {
 async function exportPlatform() {
   const response = await request("/portability/export");
   downloadDocument(response.document);
-  toast("Safe platform export downloaded.");
+  toast(t("Safe platform export downloaded."));
 }
 
 async function selectedFile(id) {
@@ -4335,7 +4390,7 @@ function renderImportIssues(preview) {
       element("span", { className: "reference-import-issue-index", text: String(index + 1) }),
       element("span", { className: "reference-import-issue-icon", text: issue.kind === "error" ? "!" : "△" }),
       element("span", { className: "reference-import-issue-text", text: issue.text }),
-      element("small", { text: issue.kind === "error" ? "Error" : "Warning" }),
+      element("small", { text: issue.kind === "error" ? t("Error") : t("Warning") }),
     );
     list.append(row);
   }
@@ -4360,7 +4415,7 @@ function renderImportPreview(preview) {
     fingerprintValue.title = fingerprint;
   }
   if (fingerprintState) {
-    fingerprintState.textContent = fingerprint ? "Present" : "Missing";
+    fingerprintState.textContent = fingerprint ? t("Present") : t("Missing");
     fingerprintState.className = fingerprint ? "is-present" : "is-missing";
   }
 
@@ -4368,7 +4423,7 @@ function renderImportPreview(preview) {
   const validState = byId("import-metric-valid-state");
   if (validValue) validValue.textContent = String(Boolean(preview?.valid));
   if (validState) {
-    validState.textContent = valid ? "Valid" : "Invalid";
+    validState.textContent = valid ? t("Valid") : t("Invalid");
     validState.className = valid ? "is-valid" : "is-invalid";
   }
 
@@ -4390,9 +4445,9 @@ async function copyImportPreview() {
   if (!value) return;
   try {
     await navigator.clipboard.writeText(value);
-    toast("Configuration preview copied.");
+    toast(t("Configuration preview copied."));
   } catch (_error) {
-    toast("Configuration preview could not be copied.", "error");
+    toast(t("Configuration preview could not be copied."), "error");
   }
 }
 
@@ -4422,19 +4477,19 @@ async function previewImport(kind, portableFileId = "portable-file") {
     const response = await request(endpoint, { method: "POST", body });
     state.pendingImport = { kind, body, preview: response.preview, portableFileId };
     byId("import-title").textContent = local
-      ? "Mounted configuration takeover"
-      : portable ? "Import user configuration" : "v1.x YAML migration preview";
+      ? t("Mounted configuration takeover")
+      : portable ? t("Import user configuration") : t("v1.x YAML migration preview");
     byId("import-summary").textContent = response.preview.valid
       ? portable
-        ? `Validated Nowlert export: ${response.preview.summary.destinations} destinations and ${response.preview.summary.routes} routes are ready to import.`
-        : `${response.preview.summary.destinations} destinations and ${response.preview.summary.routes} routes are ready.${local ? " Applying this creates state and configuration backups, imports credentials server-side, and activates WebUI routing." : ""}`
-      : `Preview completed. ${Array.isArray(response.preview.errors) ? response.preview.errors.length : 0} issue(s) must be resolved before this document can be applied.`;
+        ? t("Validated Nowlert export: {0} destinations and {1} routes are ready to import.", response.preview.summary.destinations, response.preview.summary.routes)
+        : t("{0} destinations and {1} routes are ready.{2}", response.preview.summary.destinations, response.preview.summary.routes, local ? t(" Applying this creates state and configuration backups, imports credentials server-side, and activates WebUI routing.") : "")
+      : t("Preview completed. {0} issue(s) must be resolved before this document can be applied.", Array.isArray(response.preview.errors) ? response.preview.errors.length : 0);
     renderImportPreview(response.preview);
     byId("import-apply").disabled = !response.preview.valid;
     byId("import-dialog").showModal();
   } catch (error) {
     state.pendingImport = null;
-    toast(uiErrorMessage(error, "Import preview failed."), "error");
+    toast(uiErrorMessage(error, t("Import preview failed.")), "error");
   }
 }
 
@@ -4442,9 +4497,9 @@ async function applyImport() {
   const pending = state.pendingImport;
   if (!pending || !pending.preview.valid) return;
   const accepted = await confirmAction(
-    "Apply the previewed import?",
-    "Only the unchanged, fingerprinted document will be accepted. This creates new resources and never overwrites existing names.",
-    "Apply import",
+    t("Apply the previewed import?"),
+    t("Only the unchanged, fingerprinted document will be accepted. This creates new resources and never overwrites existing names."),
+    t("Apply import"),
   );
   if (!accepted) return;
   try {
@@ -4465,7 +4520,7 @@ async function applyImport() {
     const migrationFile = byId("migration-file");
     if (migrationFile) migrationFile.value = "";
     await loadWorkspace();
-    toast(pending.kind === "local_yaml" ? `Activated ${result.destinations_created} destinations and ${result.routes_created} routes.` : `Imported ${result.destinations_created} destinations and ${result.routes_created} routes.`);
+    toast(pending.kind === "local_yaml" ? t("Activated {0} destinations and {1} routes.", result.destinations_created, result.routes_created) : t("Imported {0} destinations and {1} routes.", result.destinations_created, result.routes_created));
   } catch (error) {
     showError("import-error", error);
   }
@@ -4482,13 +4537,13 @@ async function refreshBackupPanels() {
 async function createBackup() {
   await request("/backups", { method: "POST", body: {} });
   await refreshBackupPanels();
-  toast("Recovery snapshot created.");
+  toast(t("Recovery snapshot created."));
 }
 async function restoreBackup(id) {
   const accepted = await confirmAction(
-    "Restore this recovery snapshot?",
-    `Restore ${id}. Nowlert verifies the snapshot, creates a safety backup first, restores the complete state, signs out every browser session, and restarts the service.`,
-    "Restore and restart",
+    t("Restore this recovery snapshot?"),
+    t("Restore {0}. Nowlert verifies the snapshot, creates a safety backup first, restores the complete state, signs out every browser session, and restarts the service.", id),
+    t("Restore and restart"),
   );
   if (!accepted) return;
   await request(`/backups/${id}/restore`, {
@@ -4496,18 +4551,18 @@ async function restoreBackup(id) {
     body: { confirmation: id },
   });
   expireSession();
-  toast("Recovery snapshot restored. Nowlert is restarting.", "success");
+  toast(t("Recovery snapshot restored. Nowlert is restarting."), "success");
   window.setTimeout(() => window.location.reload(), 3500);
 }
 
 async function restoreExternalBackup(targetId, backupId) {
   const target = state.backupTargets.find((item) => item.id === targetId);
   const accepted = await confirmAction(
-    "Restore this stored recovery snapshot?",
+    t("Restore this stored recovery snapshot?"),
     target
-      ? `Restore ${backupId} from ${target.name}. The snapshot is copied to local staging and verified first. Nowlert then creates a safety backup, restores the complete state, signs out every browser session, and restarts.`
-      : `Restore ${backupId}. The snapshot is copied to local staging and verified first. Nowlert then creates a safety backup, restores the complete state, signs out every browser session, and restarts.`,
-    "Restore and restart",
+      ? t("Restore {0} from {1}. The snapshot is copied to local staging and verified first. Nowlert then creates a safety backup, restores the complete state, signs out every browser session, and restarts.", backupId, target.name)
+      : t("Restore {0}. The snapshot is copied to local staging and verified first. Nowlert then creates a safety backup, restores the complete state, signs out every browser session, and restarts.", backupId),
+    t("Restore and restart"),
   );
   if (!accepted) return;
   await request(`/backup-targets/${targetId}/backups/${backupId}/restore`, {
@@ -4515,29 +4570,29 @@ async function restoreExternalBackup(targetId, backupId) {
     body: { confirmation: backupId },
   });
   expireSession();
-  toast("Stored recovery snapshot restored. Nowlert is restarting.", "success");
+  toast(t("Stored recovery snapshot restored. Nowlert is restarting."), "success");
   window.setTimeout(() => window.location.reload(), 3500);
 }
 
 async function setRoutingAuthority(authority) {
   const database = authority === "database";
   const accepted = await confirmAction(
-    database ? "Use WebUI routing?" : "Use YAML fallback routing?",
+    database ? t("Use WebUI routing?") : t("Use YAML fallback routing?"),
     database
-      ? "Legacy SMTP and webhook events will use the destinations and routes managed in this WebUI. A configuration backup is created first."
-      : "Legacy SMTP and webhook events will immediately use the original destinations and routes retained in config.yaml. A configuration backup is created first.",
-    database ? "Use WebUI routing" : "Use YAML routing",
+      ? t("Legacy SMTP and webhook events will use the destinations and routes managed in this WebUI. A configuration backup is created first.")
+      : t("Legacy SMTP and webhook events will immediately use the original destinations and routes retained in config.yaml. A configuration backup is created first."),
+    database ? t("Use WebUI routing") : t("Use YAML routing"),
   );
   if (!accepted) return;
   await request("/configuration/routing-authority", {
     method: "PUT",
     body: {
       authority,
-      confirmation: `USE ${authority.toUpperCase()} ROUTING`,
+      confirmation: t("USE {0} ROUTING", authority.toUpperCase()),
     },
   });
   await loadWorkspace();
-  toast(`${database ? "WebUI" : "YAML"} routing is now authoritative.`);
+  toast(t("{0} routing is now authoritative.", database ? t("WebUI") : t("YAML")));
 }
 
 function formField(definition, value) {
@@ -4579,123 +4634,123 @@ function formField(definition, value) {
 }
 
 function destinationDefinition(type) {
-  const adminPrivate = isAdmin() ? [{ key: "allow_private_network", label: "Allow private-network target", kind: "checkbox", default: false }] : [];
-  const presentation = { key: "channel_name", label: "Channel / destination" };
+  const adminPrivate = isAdmin() ? [{ key: "allow_private_network", label: t("Allow private-network target"), kind: "checkbox", default: false }] : [];
+  const presentation = { key: "channel_name", label: t("Channel / destination") };
   const definitions = {
     nowlert_mobile: {
-      help: "Connect your mobile app, then choose the routes that should deliver alerts.",
-      settings: [{ key: "message_style", label: "Message style", kind: "select",
-        choices: [["modern", "Modern Card"], ["classic", "Classic Card"]], default: "modern" }],
+      help: t("Connect your mobile app, then choose the routes that should deliver alerts."),
+      settings: [{ key: "message_style", label: t("Message style"), kind: "select",
+        choices: [["modern", t("Modern Card")], ["classic", t("Classic Card")]], default: "modern" }],
       secrets: [],
     },
     discord: {
-      help: "Discord components-v2 formatting with source-aware fallback.",
-      settings: [presentation, { key: "components_v2", label: "Use Components v2", kind: "checkbox", default: true }],
-      secrets: [{ key: "url", label: "Webhook URL", kind: "password", required: true, wide: true }],
+      help: t("Discord components-v2 formatting with source-aware fallback."),
+      settings: [presentation, { key: "components_v2", label: t("Use Components v2"), kind: "checkbox", default: true }],
+      secrets: [{ key: "url", label: t("Webhook URL"), kind: "password", required: true, wide: true }],
     },
     teams: {
-      help: "Microsoft Teams workflow or incoming webhook delivery.",
+      help: t("Microsoft Teams workflow or incoming webhook delivery."),
       settings: [
         presentation,
         {
           key: "message_style",
-          label: "Message style",
+          label: t("Message style"),
           kind: "select",
-          choices: [["modern", "Modern Card"], ["classic", "Classic Card"]],
+          choices: [["modern", t("Modern Card")], ["classic", t("Classic Card")]],
           default: "modern",
         },
       ],
-      secrets: [{ key: "url", label: "Webhook URL", kind: "password", required: true, wide: true }],
+      secrets: [{ key: "url", label: t("Webhook URL"), kind: "password", required: true, wide: true }],
     },
     slack: {
-      help: "Slack delivery with preserved Classic Cards and shared Modern image cards.",
+      help: t("Slack delivery with preserved Classic Cards and shared Modern image cards."),
       settings: [
         presentation,
         {
           key: "message_style",
-          label: "Message style",
+          label: t("Message style"),
           kind: "select",
-          choices: [["classic", "Classic Card"], ["modern", "Modern Card"]],
+          choices: [["classic", t("Classic Card")], ["modern", t("Modern Card")]],
           default: "classic",
         },
         {
           key: "include_metadata",
-          label: "Include event metadata",
+          label: t("Include event metadata"),
           kind: "checkbox",
           default: true,
         },
       ],
-      secrets: [{ key: "url", label: "Slack webhook URL", kind: "password", required: true, wide: true }],
+      secrets: [{ key: "url", label: t("Slack webhook URL"), kind: "password", required: true, wide: true }],
     },
     email: {
-      help: "SMTP email delivery with TLS and optional authentication.",
+      help: t("SMTP email delivery with TLS and optional authentication."),
       settings: [
-        { key: "server", label: "SMTP server", required: true, wide: true },
-        { key: "port", label: "Port", kind: "number", valueType: "number", default: 587, attributes: { min: 1, max: 65535 } },
+        { key: "server", label: t("SMTP server"), required: true, wide: true },
+        { key: "port", label: t("Port"), kind: "number", valueType: "number", default: 587, attributes: { min: 1, max: 65535 } },
         {
           key: "security",
-          label: "Security",
+          label: t("Security"),
           kind: "select",
-          choices: [["starttls", "STARTTLS"], ["tls", "TLS / SMTPS"]],
+          choices: [["starttls", t("STARTTLS")], ["tls", t("TLS / SMTPS")]],
           default: "starttls",
         },
-        { key: "username", label: "Username", help: "Leave blank for an SMTP relay that does not require authentication." },
-        { key: "from_address", label: "From", required: true, wide: true },
-        { key: "to", label: "To", required: true, wide: true, valueType: "list", help: "Comma-separated email addresses" },
-        { key: "cc", label: "CC", wide: true, valueType: "list", help: "Optional comma-separated email addresses" },
+        { key: "username", label: t("Username"), help: t("Leave blank for an SMTP relay that does not require authentication.") },
+        { key: "from_address", label: t("From"), required: true, wide: true },
+        { key: "to", label: t("To"), required: true, wide: true, valueType: "list", help: t("Comma-separated email addresses") },
+        { key: "cc", label: t("CC"), wide: true, valueType: "list", help: t("Optional comma-separated email addresses") },
         { key: "reply_to", label: "Reply-To", wide: true },
         ...adminPrivate,
       ],
       secrets: [
-        { key: "password", label: "SMTP password", kind: "password", wide: true },
+        { key: "password", label: t("SMTP password"), kind: "password", wide: true },
       ],
     },
     webhook: {
-      help: "Bounded JSON delivery with backend-owned Modern or Classic presentation.",
+      help: t("Bounded JSON delivery with backend-owned Modern or Classic presentation."),
       settings: [
         presentation,
         {
           key: "message_style",
-          label: "Message style",
+          label: t("Message style"),
           kind: "select",
-          choices: [["modern", "Modern Card"], ["classic", "Classic Card"]],
+          choices: [["modern", t("Modern Card")], ["classic", t("Classic Card")]],
           default: "modern",
         },
       ],
       secrets: [
-        { key: "url", label: "Destination URL", kind: "password", required: true, wide: true },
+        { key: "url", label: t("Destination URL"), kind: "password", required: true, wide: true },
       ],
     },
     mqtt: {
-      help: "Publish the stable event envelope to a bounded MQTT topic.",
+      help: t("Publish the stable event envelope to a bounded MQTT topic."),
       settings: [
         presentation,
-        { key: "host", label: "Broker host", required: true },
-        { key: "port", label: "Port", kind: "number", valueType: "number", default: 8883, attributes: { min: 1, max: 65535 } },
-        { key: "topic", label: "Topic", required: true, wide: true },
-        { key: "qos", label: "QoS", kind: "select", valueType: "number", choices: [["0", "0"], ["1", "1"], ["2", "2"]], default: 1 },
-        { key: "keepalive_seconds", label: "Keepalive (seconds)", kind: "number", valueType: "number", default: 60, attributes: { min: 10, max: 300 } },
-        { key: "client_id", label: "Client ID" },
-        { key: "tls", label: "Use TLS", kind: "checkbox", default: true },
-        { key: "retain", label: "Retain messages", kind: "checkbox", default: false },
+        { key: "host", label: t("Broker host"), required: true },
+        { key: "port", label: t("Port"), kind: "number", valueType: "number", default: 8883, attributes: { min: 1, max: 65535 } },
+        { key: "topic", label: t("Topic"), required: true, wide: true },
+        { key: "qos", label: t("QoS"), kind: "select", valueType: "number", choices: [["0", "0"], ["1", "1"], ["2", "2"]], default: 1 },
+        { key: "keepalive_seconds", label: t("Keepalive (seconds)"), kind: "number", valueType: "number", default: 60, attributes: { min: 10, max: 300 } },
+        { key: "client_id", label: t("Client ID") },
+        { key: "tls", label: t("Use TLS"), kind: "checkbox", default: true },
+        { key: "retain", label: t("Retain messages"), kind: "checkbox", default: false },
         ...adminPrivate,
       ],
-      secrets: [{ key: "username", label: "Username", kind: "password" }, { key: "password", label: "Password", kind: "password" }],
+      secrets: [{ key: "username", label: t("Username"), kind: "password" }, { key: "password", label: t("Password"), kind: "password" }],
     },
     ntfy: {
-      help: "Publish to a hosted or self-hosted ntfy server.",
+      help: t("Publish to a hosted or self-hosted ntfy server."),
       settings: [
         presentation,
-        { key: "server", label: "Server URL", required: true, wide: true },
-        { key: "topic", label: "Topic", required: true },
-        { key: "priority", label: "Priority", kind: "select", choices: [["min", "Minimum"], ["low", "Low"], ["default", "Default"], ["high", "High"], ["max", "Maximum"]], default: "default" },
-        { key: "tags", label: "Tags", valueType: "list", help: "Comma-separated" },
-        { key: "title", label: "Title template", default: "${title}" },
-        { key: "timeout_seconds", label: "Timeout (seconds)", kind: "number", valueType: "number", default: 15, attributes: { min: 1, max: 30 } },
-        { key: "include_action", label: "Include safe action link", kind: "checkbox", default: true },
+        { key: "server", label: t("Server URL"), required: true, wide: true },
+        { key: "topic", label: t("Topic"), required: true },
+        { key: "priority", label: t("Priority"), kind: "select", choices: [["min", t("Minimum")], ["low", t("Low")], ["default", t("Default")], ["high", t("High")], ["max", t("Maximum")]], default: "default" },
+        { key: "tags", label: t("Tags"), valueType: "list", help: t("Comma-separated") },
+        { key: "title", label: t("Title template"), default: "${title}" },
+        { key: "timeout_seconds", label: t("Timeout (seconds)"), kind: "number", valueType: "number", default: 15, attributes: { min: 1, max: 30 } },
+        { key: "include_action", label: t("Include safe action link"), kind: "checkbox", default: true },
         ...adminPrivate,
       ],
-      secrets: [{ key: "token", label: "Access token", kind: "password", wide: true }, { key: "username", label: "Username", kind: "password" }, { key: "password", label: "Password", kind: "password" }],
+      secrets: [{ key: "token", label: t("Access token"), kind: "password", wide: true }, { key: "username", label: t("Username"), kind: "password" }, { key: "password", label: t("Password"), kind: "password" }],
     },
   };
   return definitions[type];
@@ -4707,9 +4762,9 @@ let mobileConnectionGeneration = 0;
 
 function mobileDestinationValidationMessage() {
   if (byId("destination-type").value !== "nowlert_mobile") return "";
-  if (mobileConnection) return mobileConnection.approved && mobileConnection.id ? "" : "Approve the connection in Nowlert Mobile before saving.";
+  if (mobileConnection) return mobileConnection.approved && mobileConnection.id ? "" : t("Approve the connection in Nowlert Mobile before saving.");
   const existing = state.destinations.find((item) => item.id === byId("destination-id").value);
-  return existing?.output_type === "nowlert_mobile" && existing.secret_configured ? "" : "Connect Nowlert Mobile before saving.";
+  return existing?.output_type === "nowlert_mobile" && existing.secret_configured ? "" : t("Connect Nowlert Mobile before saving.");
 }
 
 function updateMobileDestinationSaveAvailability() {
@@ -4726,11 +4781,11 @@ function renderMobileConnection(settings = {}) {
   const container = byId("destination-settings");
   const item = state.destinations.find((candidate) => candidate.id === byId("destination-id").value);
   const connected = item?.output_type === "nowlert_mobile" && item.secret_configured;
-  const status = element("p", { className: "wide", text: connected ? (settings.topic_name ? `Connected to ${settings.topic_name}` : "Connected to Nowlert Mobile") : "Connect Nowlert Mobile to receive your routed alerts.", attributes: { role: "status", "aria-live": "polite" } });
+  const status = element("p", { className: "wide", text: connected ? (settings.topic_name ? t("Connected to {0}", settings.topic_name) : t("Connected to Nowlert Mobile")) : t("Connect Nowlert Mobile to receive your routed alerts."), attributes: { role: "status", "aria-live": "polite" } });
   const code = element("strong", { className: "mobile-connection-code wide" });
-  const instructions = element("p", { className: "wide", text: "Open Nowlert Mobile → Integrations → Connect Nowlert CE. Enter the code and approve the connection." });
+  const instructions = element("p", { className: "wide", text: t("Open Nowlert Mobile → Integrations → Connect Nowlert CE. Enter the code and approve the connection.") });
   instructions.hidden = true;
-  const connect = element("button", { type: "button", className: "button primary", text: connected ? "Reconnect Nowlert Mobile" : "Connect Nowlert Mobile" });
+  const connect = element("button", { type: "button", className: "button primary", text: connected ? t("Reconnect Nowlert Mobile") : t("Connect Nowlert Mobile") });
   container.append(status, code, instructions, connect);
   byId("destination-secrets").closest("fieldset").hidden = true;
   connect.addEventListener("click", async () => {
@@ -4742,20 +4797,20 @@ function renderMobileConnection(settings = {}) {
     connect.disabled = true;
     code.textContent = "";
     instructions.hidden = true;
-    status.textContent = "Starting connection…";
+    status.textContent = t("Starting connection…");
     try {
       const result = await request("/mobile-connections", { method: "POST", body: { name: byId("destination-name").value.trim() || "Nowlert Mobile" } });
       if (!current()) return;
       mobileConnection = { id: result.connection_id, approved: false };
       code.textContent = result.user_code;
       instructions.hidden = false;
-      status.textContent = "Waiting for approval in Nowlert Mobile…";
+      status.textContent = t("Waiting for approval in Nowlert Mobile…");
       const expires = Date.now() + result.expires_in * 1000;
       let failures = 0;
       const poll = async () => {
         if (!current()) return;
         if (Date.now() >= expires) {
-          status.textContent = "This code has expired. Connect again for a new code.";
+          status.textContent = t("This code has expired. Connect again for a new code.");
           connect.disabled = false;
           mobileConnection = null;
           updateMobileDestinationSaveAvailability();
@@ -4767,19 +4822,19 @@ function renderMobileConnection(settings = {}) {
           if (approval.status === "approved") {
             mobileConnection.approved = true;
             updateMobileDestinationSaveAvailability();
-            status.textContent = `Connected to ${approval.topic_name || "Nowlert CE"}. Choose routes and save this destination.`;
+            status.textContent = t("Connected to {0}. Choose routes and save this destination.", approval.topic_name || t("Nowlert CE"));
             instructions.hidden = true;
             code.textContent = "";
-            connect.textContent = "Connect again";
+            connect.textContent = t("Connect again");
             connect.disabled = false;
             return;
           }
           failures = 0;
-          status.textContent = "Waiting for approval in Nowlert Mobile…";
+          status.textContent = t("Waiting for approval in Nowlert Mobile…");
         } catch (error) {
           if (!current()) return;
           failures += 1;
-          status.textContent = `${uiErrorMessage(error, "Connection interrupted.")} Checking again…`;
+          status.textContent = t("{0} Checking again…", uiErrorMessage(error, t("Connection interrupted.")));
           connect.disabled = false;
         }
         mobileConnectionTimer = setTimeout(poll, Math.min(15000, 3000 * (failures + 1)));
@@ -4787,7 +4842,7 @@ function renderMobileConnection(settings = {}) {
       mobileConnectionTimer = setTimeout(poll, 3000);
     } catch (error) {
       if (!current()) return;
-      status.textContent = uiErrorMessage(error, "Could not start the connection. Please try again.");
+      status.textContent = uiErrorMessage(error, t("Could not start the connection. Please try again."));
       connect.disabled = false;
       mobileConnection = null;
       updateMobileDestinationSaveAvailability();
@@ -4827,7 +4882,7 @@ function renderDestinationFields(settings = {}) {
   const originalType = byId("destination-original-type").value;
   const typeChanged = editing && originalType && originalType !== type;
   for (const input of secretsContainer.querySelectorAll("[required]")) input.required = !editing || typeChanged;
-  if (typeChanged) byId("destination-help").textContent += " New credentials are required because the destination type changed.";
+  if (typeChanged) byId("destination-help").textContent += t(" New credentials are required because the destination type changed.");
   updateMobileDestinationSaveAvailability();
 }
 
@@ -4844,8 +4899,8 @@ function openDestination(id = "") {
   byId("destination-enabled").checked = item ? item.enabled : true;
   byId("destination-shared").checked = item ? item.shared : false;
   byId("destination-shared-field").hidden = item ? !ownResource(item) : false;
-  byId("destination-dialog-title").textContent = item ? `Edit ${item.name}` : "Add destination";
-  byId("destination-submit").textContent = item ? "Save changes" : "Add destination";
+  byId("destination-dialog-title").textContent = item ? t("Edit {0}", item.name) : t("Add destination");
+  byId("destination-submit").textContent = item ? t("Save changes") : t("Add destination");
   renderDestinationFields(item ? item.settings : {});
   byId("destination-dialog").showModal();
 }
@@ -4893,7 +4948,7 @@ async function saveDestination(event) {
   const name = byId("destination-name").value.trim();
   const duplicate = state.destinations.find((item) => item.id !== id && item.name.trim().toLowerCase() === name.toLowerCase());
   if (duplicate) {
-    showValidationError("destination-error", `A destination named "${name}" already exists. Choose another name.`);
+    showValidationError("destination-error", t("A destination named \"{0}\" already exists. Choose another name.", name));
     return;
   }
   submit.disabled = true;
@@ -4917,7 +4972,7 @@ async function saveDestination(event) {
     await request(id ? `/destinations/${id}` : "/destinations", { method: id ? "PATCH" : "POST", body: payload });
     byId("destination-dialog").close();
     await loadWorkspace();
-    toast(id ? "Destination updated." : "Destination added.");
+    toast(id ? t("Destination updated.") : t("Destination added."));
   } catch (error) {
     showError("destination-error", error);
   } finally {
@@ -4973,7 +5028,7 @@ function setRouteSourceOptions(
     select.append(
       element("option", {
         value: currentValue,
-        text: `${descriptor.label} (legacy)`,
+        text: t("{0} (legacy)", descriptor.label),
       }),
     );
   }
@@ -5001,13 +5056,13 @@ function setRouteSourceOptions(
 
 function openRoute(id = "") {
   if (!state.destinations.some(canManageRoutingDestination)) {
-    toast("You need an owned destination or destination edit access before creating a route.", "error");
+    toast(t("You need an owned destination or destination edit access before creating a route."), "error");
     navigate("destinations");
     return;
   }
   const item = state.routes.find((candidate) => candidate.id === id);
   if (item && !isAdmin() && !ownResource(item)) {
-    toast("You can only edit routes owned by your account.", "error");
+    toast(t("You can only edit routes owned by your account."), "error");
     return;
   }
   byId("route-form").reset();
@@ -5024,7 +5079,7 @@ function openRoute(id = "") {
   for (const key of ["hosts", "events", "exclude_hosts", "exclude_events"]) {
     byId(`route-${key}`).value = item && item.filters[key] ? item.filters[key].join(", ") : "";
   }
-  byId("route-dialog-title").textContent = item ? `Edit ${item.name}` : "Add route";
+  byId("route-dialog-title").textContent = item ? t("Edit {0}", item.name) : t("Add route");
   byId("route-dialog").showModal();
 }
 
@@ -5057,7 +5112,7 @@ async function saveRoute(event) {
 
       showValidationError(
         "route-error",
-        `Select at least one included ${label}.`,
+        t("Select at least one included {0}.", label),
       );
       return;
     }
@@ -5085,7 +5140,7 @@ async function saveRoute(event) {
     });
     byId("route-dialog").close();
     await loadWorkspace();
-    toast(id ? "Route updated." : "Route added.");
+    toast(id ? t("Route updated.") : t("Route added."));
   } catch (error) {
     showError("route-error", error);
   }
@@ -5097,7 +5152,7 @@ function openToken() {
   const select = byId("token-sources");
   select.replaceChildren();
   if (isAdmin()) {
-    select.append(element("option", { value: "*", text: "All sources (administrator only)" }));
+    select.append(element("option", { value: "*", text: t("All sources (administrator only)") }));
   }
   for (const integration of state.integrations) {
     select.append(element("option", { value: integration.source || integration.id, text: integration.name }));
@@ -5120,7 +5175,7 @@ async function saveToken(event) {
     ]),
   ];
   if (!sourceScopes.length) {
-    showValidationError("token-error", "Select at least one integration or enter a custom source identifier.");
+    showValidationError("token-error", t("Select at least one integration or enter a custom source identifier."));
     return;
   }
   try {
@@ -5142,7 +5197,7 @@ async function saveToken(event) {
 
 function revealSecret(value, name) {
   // Token names often already say "token"; show the name as given.
-  byId("secret-title").textContent = `Event API token: ${name}`;
+  byId("secret-title").textContent = t("Event API token: {0}", name);
   byId("secret-value").textContent = value;
   byId("secret-dialog").showModal();
 }
@@ -5158,8 +5213,8 @@ function openUser(id = "") {
   byId("user-name").value = item ? item.username : "";
   byId("user-name").disabled = Boolean(item);
   byId("user-role").closest("label").hidden = Boolean(item);
-  dialog.querySelector("h2").textContent = item ? `Reset ${item.username}` : "Add user";
-  form.querySelector(".button.primary").textContent = item ? "Reset password" : "Create user";
+  dialog.querySelector("h2").textContent = item ? t("Reset {0}", item.username) : t("Add user");
+  form.querySelector(".button.primary").textContent = item ? t("Reset password") : t("Create user");
   dialog.showModal();
 }
 
@@ -5175,11 +5230,11 @@ async function saveUser(event) {
     let message;
     if (form.dataset.mode === "reset") {
       await request(`/users/${form.dataset.id}/password`, { method: "PUT", body: { password: byId("user-password").value } });
-      message = "Password reset and active sessions revoked.";
+      message = t("Password reset and active sessions revoked.");
     } else {
       const username = byId("user-name").value.trim();
       await request("/users", { method: "POST", body: { username, password: byId("user-password").value, role: byId("user-role").value } });
-      message = `User ${username} created.`;
+      message = t("User {0} created.", username);
     }
     // Close the dialog first: a toast shown while it is open is placed inside
     // it and disappears with it.
@@ -5196,7 +5251,7 @@ function openPreview(id) {
   if (!item) return;
   byId("preview-form").reset();
   byId("preview-destination-id").value = id;
-  byId("preview-title").textContent = `Preview ${item.name}`;
+  byId("preview-title").textContent = t("Preview {0}", item.name);
   const route = state.routes.find((candidate) => candidate.destination_id === id && candidate.source !== "*");
   byId("preview-source").value = route ? route.source : "home_assistant";
   byId("preview-result").hidden = true;
@@ -5224,15 +5279,15 @@ function cardSampleEvent(destination) {
   return {
     schema: "nowlert.event.v1",
     source: "nowlert",
-    title: `${destination.name} test delivery`,
-    message: `This is a safe Nowlert test for the ${outputName} destination "${destination.name}".`,
+    title: t("{0} test delivery", destination.name),
+    message: t("This is a safe Nowlert test for the {0} destination \"{1}\".", outputName, destination.name),
     severity: "information",
     status: "active",
     category: "event",
-    provider: "Nowlert",
+    provider: t("Nowlert"),
     host: destination.name,
     metadata: {
-      component: "Destination test",
+      component: t("Destination test"),
       destination: destination.name,
       output: destination.output_type,
     },
@@ -5279,7 +5334,7 @@ async function runPreview(event) {
   }
 }
 
-function confirmAction(title, message, acceptLabel = "Confirm") {
+function confirmAction(title, message, acceptLabel = t("Confirm")) {
   byId("confirm-title").textContent = title;
   byId("confirm-message").textContent = message;
   byId("confirm-accept").textContent = acceptLabel;
@@ -5307,7 +5362,7 @@ async function resourceAction(action, id) {
       state.audit = audit.audit_events;
       renderHealthChecks();
       renderAudit();
-      toast("Health checks completed.");
+      toast(t("Health checks completed."));
       return;
     } else if (action === "remove-avatar") {
       const response = await request("/account/avatar", { method: "DELETE" });
@@ -5326,7 +5381,7 @@ async function resourceAction(action, id) {
         avatarSave.hidden = true;
         avatarSave.disabled = true;
       }
-      toast("Profile picture removed.");
+      toast(t("Profile picture removed."));
       return;
     } else if (action === "export-platform") {
       await exportPlatform();
@@ -5374,17 +5429,17 @@ async function resourceAction(action, id) {
       const index = state.backupTargets.findIndex((item) => item.id === id);
       if (index >= 0) state.backupTargets[index] = response.target;
       renderBackupTargets();
-      toast(response.target.last_test_outcome === "success" ? "Backup destination is writable." : response.target.last_error || "Backup destination test failed.", response.target.last_test_outcome === "success" ? "success" : "error");
+      toast(response.target.last_test_outcome === "success" ? t("Backup destination is writable.") : serverText(response.target.last_error, t("Backup destination test failed.")), response.target.last_test_outcome === "success" ? "success" : "error");
       return;
     } else if (action === "delete-backup-target") {
-      const accepted = await confirmAction("Delete backup destination?", "The destination record and stored credential are removed. Existing backup files are not deleted.", "Delete");
+      const accepted = await confirmAction(t("Delete backup destination?"), t("The destination record and stored credential are removed. Existing backup files are not deleted."), t("Delete"));
       if (!accepted) return;
       await request(`/backup-targets/${id}`, { method: "DELETE" });
       state.externalBackups = state.externalBackups.filter((item) => item.target_id !== id);
       state.externalBackupErrors = state.externalBackupErrors.filter((item) => item.target_id !== id);
       await loadWorkspace();
       if (state.currentView === "backups") renderExternalBackups();
-      toast("Backup destination removed.");
+      toast(t("Backup destination removed."));
       return;
     } else if (action === "restart-platform") {
       byId("restart-form").reset();
@@ -5402,15 +5457,15 @@ async function resourceAction(action, id) {
       return;
     } else if (action === "delete-backup") {
       const accepted = await confirmAction(
-        `Delete recovery snapshot ${id}?`,
-        "This permanently deletes this local recovery snapshot. It cannot be restored after deletion.",
-        "Delete snapshot",
+        t("Delete recovery snapshot {0}?", id),
+        t("This permanently deletes this local recovery snapshot. It cannot be restored after deletion."),
+        t("Delete snapshot"),
       );
       if (!accepted) return;
       await request(`/backups/${id}`, { method: "DELETE" });
       state.backups = state.backups.filter((item) => item.id !== id);
       renderBackups();
-      toast("Recovery snapshot deleted.");
+      toast(t("Recovery snapshot deleted."));
     } else if (action === "toggle-destination") {
       const item = state.destinations.find((candidate) => candidate.id === id);
       const response = await request(`/destinations/${id}`, {
@@ -5421,7 +5476,7 @@ async function resourceAction(action, id) {
       updateDestinationState(updated);
       document.dispatchEvent(new CustomEvent("nowlert:filtering-state-invalidated"));
       document.dispatchEvent(new CustomEvent("nowlert:routing-topology-changed"));
-      toast(updated.enabled ? "Destination enabled." : "Destination disabled.");
+      toast(updated.enabled ? t("Destination enabled.") : t("Destination disabled."));
       return;
     } else if (action === "toggle-destination-shared") {
       const item = state.destinations.find((candidate) => candidate.id === id);
@@ -5431,7 +5486,7 @@ async function resourceAction(action, id) {
       });
       const updated = response.destination || { ...item, shared: !item.shared };
       updateDestinationState(updated);
-      toast(updated.shared ? "Destination changed to shared." : "Destination changed to private.");
+      toast(updated.shared ? t("Destination changed to shared.") : t("Destination changed to private."));
       return;
     } else if (action === "test-destination-card") {
       const destination = state.destinations.find((candidate) => candidate.id === id);
@@ -5465,65 +5520,65 @@ async function resourceAction(action, id) {
       toast(notification.message, notification.style);
       return;
     } else if (action === "delete-destination") {
-      const accepted = await confirmAction("Delete destination?", "Deletion is permanent and is rejected while a route still uses this destination.", "Delete");
+      const accepted = await confirmAction(t("Delete destination?"), t("Deletion is permanent and is rejected while a route still uses this destination."), t("Delete"));
       if (!accepted) return;
       await request(`/destinations/${id}`, { method: "DELETE" });
-      toast("Destination deleted.");
+      toast(t("Destination deleted."));
     } else if (action === "toggle-route") {
       const item = state.routes.find((candidate) => candidate.id === id);
       await request(`/routes/${id}`, { method: "PATCH", body: { enabled: !item.enabled } });
-      toast(item.enabled ? "Route disabled." : "Route enabled.");
+      toast(item.enabled ? t("Route disabled.") : t("Route enabled."));
     } else if (action === "delete-route") {
-      const accepted = await confirmAction("Delete route?", "Events will stop using this route immediately.", "Delete");
+      const accepted = await confirmAction(t("Delete route?"), t("Events will stop using this route immediately."), t("Delete"));
       if (!accepted) return;
       await request(`/routes/${id}`, { method: "DELETE" });
-      toast("Route deleted.");
+      toast(t("Route deleted."));
     } else if (action === "rotate-token") {
-      const accepted = await confirmAction("Rotate application token?", "The current value stops working immediately.", "Rotate");
+      const accepted = await confirmAction(t("Rotate Event API token?"), t("The current value stops working immediately."), t("Rotate"));
       if (!accepted) return;
       const response = await request(`/tokens/${id}/rotate`, { method: "POST", body: {} });
       revealSecret(response.value, response.token.name);
     } else if (action === "revoke-token") {
-      const accepted = await confirmAction("Revoke application token?", "Revocation is immediate and cannot be undone.", "Revoke");
+      const accepted = await confirmAction(t("Revoke Event API token?"), t("Revocation is immediate and cannot be undone."), t("Revoke"));
       if (!accepted) return;
       await request(`/tokens/${id}/revoke`, { method: "POST", body: {} });
-      toast("Token revoked.");
+      toast(t("Token revoked."));
     } else if (action === "toggle-token") {
       const item = state.tokens.find((candidate) => candidate.id === id);
       await request(`/tokens/${id}`, { method: "PATCH", body: { enabled: item.enabled === false } });
-      toast(item.enabled === false ? "Application enabled." : "Application disabled.");
+      toast(item.enabled === false ? t("Event API token enabled.") : t("Event API token disabled."));
     } else if (action === "delete-token") {
-      const accepted = await confirmAction("Delete Event API token?", "The token stops working immediately and cannot be recovered.", "Delete");
+      const accepted = await confirmAction(t("Delete Event API token?"), t("The token stops working immediately and cannot be recovered."), t("Delete"));
       if (!accepted) return;
       await request(`/tokens/${id}`, { method: "DELETE" });
-      toast("Event API token deleted.");
+      toast(t("Event API token deleted."));
     } else if (action === "toggle-input") {
       const item = state.configuration.inputs.find((candidate) => candidate.name === id);
       await request(`/configuration/inputs/${id}`, { method: "PATCH", body: { enabled: !item.enabled } });
-      toast(item.enabled ? "Input disabled. Restart Nowlert to apply listener changes." : "Input enabled. Restart Nowlert to apply listener changes.");
+      toast(item.enabled ? t("Input disabled. Restart Nowlert to apply listener changes.") : t("Input enabled. Restart Nowlert to apply listener changes."));
     } else if (action === "toggle-user") {
       const item = state.users.find((candidate) => candidate.id === id);
-      const accepted = await confirmAction(item.enabled ? `Disable ${item.username}?` : `Enable ${item.username}?`, item.enabled ? "Disabling the account revokes every active session." : "The user will be able to sign in again.", item.enabled ? "Disable" : "Enable");
+      const accepted = await confirmAction(item.enabled ? t("Disable {0}?", item.username) : t("Enable {0}?", item.username), item.enabled ? t("Disabling the account revokes every active session.") : t("The user will be able to sign in again."), item.enabled ? t("Disable") : t("Enable"));
       if (!accepted) return;
       await request(`/users/${id}`, { method: "PATCH", body: { enabled: !item.enabled } });
-      toast(item.enabled ? "User disabled." : "User enabled.");
+      toast(item.enabled ? t("User disabled.") : t("User enabled."));
     } else if (action === "delete-user") {
       const item = state.users.find((candidate) => candidate.id === id);
       if (!item) return;
 
       const accepted = await confirmAction(
-        `Delete ${item.username}?`,
-        "This permanently removes the account and its sessions, API tokens, routes, and delivery history. Deletion is blocked while the user still owns destinations, secrets, or backup destinations.",
-        "Delete user",
+        t("Delete {0}?", item.username),
+        t("This permanently removes the account and its sessions, API tokens, routes, and delivery history. Deletion is blocked while the user still owns destinations, secrets, or backup destinations."),
+        t("Delete user"),
       );
       if (!accepted) return;
 
       await request(`/users/${id}`, { method: "DELETE" });
-      toast(`User ${item.username} deleted.`);
+      toast(t("User {0} deleted.", item.username));
     }
     await loadWorkspace();
   } catch (error) {
-    toast(uiErrorMessage(error, "The action failed."), "error");
+    toast(uiErrorMessage(error, t("The action failed.")), "error");
   }
 }
 
@@ -5534,17 +5589,17 @@ async function changePassword(event) {
   const currentField = formElement.elements.namedItem("current_password");
   if (currentField) currentField.setCustomValidity("");
   if (form.get("new_password") !== form.get("confirm_password")) {
-    toast("New password confirmation does not match.", "error");
+    toast(t("New password confirmation does not match."), "error");
     return;
   }
-  const accepted = await confirmAction("Change password and sign out?", "Every active session for this account will be revoked.", "Change password");
+  const accepted = await confirmAction(t("Change password and sign out?"), t("Every active session for this account will be revoked."), t("Change password"));
   if (!accepted) return;
   try {
     await request("/account/password", { method: "PUT", body: { current_password: form.get("current_password"), new_password: form.get("new_password") } });
     expireSession({ preserveCache: false });
-    toast("Password changed. Sign in again.");
+    toast(t("Password changed. Sign in again."));
   } catch (error) {
-    const message = uiErrorMessage(error, "Password change failed.");
+    const message = uiErrorMessage(error, t("Password change failed."));
     if (error instanceof APIError && error.code === "password_invalid" && currentField) {
       // Show the reason on the field that caused it, not only in a toast.
       currentField.setCustomValidity(message);
@@ -5582,9 +5637,9 @@ function closeProfileMenu() {
 async function copySecret() {
   try {
     await navigator.clipboard.writeText(byId("secret-value").textContent);
-    toast("Token copied.");
+    toast(t("Token copied."));
   } catch (_error) {
-    toast("Copy was blocked. Select the token and copy it manually.", "error");
+    toast(t("Copy was blocked. Select the token and copy it manually."), "error");
   }
 }
 
@@ -5628,9 +5683,9 @@ function setSidebarCollapsed(collapsed) {
   button.setAttribute("aria-expanded", String(!collapsed));
   button.setAttribute(
     "aria-label",
-    collapsed ? "Expand navigation" : "Collapse navigation",
+    collapsed ? t("Expand navigation") : t("Collapse navigation"),
   );
-  button.title = collapsed ? "Expand navigation" : "Collapse navigation";
+  button.title = collapsed ? t("Expand navigation") : t("Collapse navigation");
 }
 
 function bindEvents() {
@@ -5696,7 +5751,7 @@ function bindEvents() {
   byId("avatar-form").addEventListener("submit", saveAvatar);
   byId("avatar-file").addEventListener("change", () => loadAvatarEditor().catch((error) => {
     updateAvatarSaveState(false);
-    toast(uiErrorMessage(error, "The image could not be loaded."), "error");
+    toast(uiErrorMessage(error, t("The image could not be loaded.")), "error");
   }));
   byId("avatar-zoom").addEventListener("input", zoomAvatarEditor);
   byId("avatar-canvas").addEventListener("pointerdown", (event) => {

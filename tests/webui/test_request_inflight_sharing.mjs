@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
+import {ENGLISH_I18N, ENGLISH_I18N_SOURCE} from "./english_t.mjs";
 
 // Opening Routing Flow fired GET /api/v2/filters three times at once from
 // separate panels; each waited on the others on the server. Identical plain GETs
@@ -17,7 +18,7 @@ function block(startMarker) {
 }
 
 function sandbox(fetchImpl) {
-  const context = {
+  const context = {...ENGLISH_I18N, 
     API: '/api/v2', SAFE_METHODS: new Set(['GET', 'HEAD', 'OPTIONS']), state: {csrf: 'c'},
     fetch: fetchImpl, structuredClone, Map, JSON, Object, String, Promise,
     APIError: class extends Error {}, requireReauthentication: async () => false,

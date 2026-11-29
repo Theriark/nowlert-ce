@@ -694,12 +694,12 @@ def test_reprocess_api_and_webui_expose_controlled_replay(tmp_path):
     )
     app = (ROOT / "src" / "webui" / "app.js").read_text(encoding="utf-8")
     assert '/email-messages/${id}/reprocess' in script
-    assert '["Reprocess", "reprocess-message"]' in script
-    assert '["Force replay", "force-reprocess-message"]' in script
+    assert '[t("Reprocess"), "reprocess-message"]' in script
+    assert '[t("Force replay"), "force-reprocess-message"]' in script
     assert "bypass_quiet_window: force" in script
     assert "Force replay bypasses the Email Alert group quiet window." in script
     assert "Attachments are never used for matching." in script
-    assert 'email: "Email Alerts"' in app
+    assert 'email: t("Email Alerts")' in app
     for forbidden in (
         "innerHTML",
         "localStorage",

@@ -36,7 +36,7 @@
     if (state.currentView !== "account") return;
     const title = byId("page-title");
     if (!title || uiTextIs(title.textContent, "Security")) return;
-    title.textContent = "Security";
+    title.textContent = t("Security");
     title.removeAttribute("data-i18n-source");
   }
 
@@ -49,7 +49,7 @@
     const type = destination?.output_type || "";
     return (typeof OUTPUT_NAMES === "object" && OUTPUT_NAMES[type])
       || (typeof friendlyName === "function" ? friendlyName(type) : type)
-      || "Destination";
+      || t("Destination");
   }
 
   function assignedRouteIds(destinationId) {
@@ -68,7 +68,7 @@
     if (typeof routeSourceDescriptor === "function") {
       return routeSourceDescriptor(route.source, route.input_type).integration;
     }
-    return typeof friendlyName === "function" ? friendlyName(route.source) : String(route.source || "Route");
+    return typeof friendlyName === "function" ? friendlyName(route.source) : String(route.source || t("Route"));
   }
 
   function assignedPreviewRoutes() {
@@ -118,7 +118,7 @@
     const values = previewAvailableSeverities();
     select.replaceChildren();
     if (!values.length) {
-      select.append(new Option("No severities available", ""));
+      select.append(new Option(t("No severities available"), ""));
       select.disabled = true;
       return;
     }
@@ -145,10 +145,10 @@
 
   function previewRequestFailure(error) {
     const status = Number(error?.status) || 0;
-    if (status < 500) return uiErrorMessage(error, "Preview request failed.");
+    if (status < 500) return uiErrorMessage(error, t("Preview request failed."));
     const reference = typeof error.reference === "string"
-      && /^[a-z0-9]{6,32}$/i.test(error.reference) ? `, reference ${error.reference}` : "";
-    return `Preview request failed (HTTP ${status}${reference}).`;
+      && /^[a-z0-9]{6,32}$/i.test(error.reference) ? t(", reference {0}", error.reference) : "";
+    return t("Preview request failed (HTTP {0}{1}).", status, reference);
   }
 
   async function previewRunLimited(items, limit, worker) {
@@ -185,7 +185,7 @@
       ? sampleEvent()
       : {
           schema: "nowlert.event.v1",
-          title: "Synthetic Nowlert preview",
+          title: t("Synthetic Nowlert preview"),
           message: "",
           status: "active",
           metadata: {},
@@ -224,13 +224,13 @@
     const supported = ["discord", "webhook"].includes(destination.output_type);
     select.replaceChildren();
     if (!supported) {
-      select.append(new Option("Native", "native"));
+      select.append(new Option(t("Native"), "native"));
       select.disabled = true;
       return;
     }
     select.append(
-      new Option("Modern Card", "modern"),
-      new Option("Classic Card", "classic"),
+      new Option(t("Modern Card"), "modern"),
+      new Option(t("Classic Card"), "classic"),
     );
     select.disabled = false;
     const settings = destination.settings || {};
@@ -243,7 +243,7 @@
   function previewScenarioLabel(route) {
     const descriptor = typeof routeSourceDescriptor === "function"
       ? routeSourceDescriptor(route.source, route.input_type)
-      : { integration: routeLabel(route), input: route.input_type || "Input" };
+      : { integration: routeLabel(route), input: route.input_type || t("Input") };
     return {
       id: route.id,
       name: route.name || routeLabel(route),
@@ -296,10 +296,10 @@
       renderResult([]);
       // The dialog is modal, so a toast can sit behind it; explain inside it.
       const message = !previewAssignedRouteIds.size
-        ? "This destination has no routes yet, so there is nothing to preview. Assign one with Manage routes, then try again."
+        ? t("This destination has no routes yet, so there is nothing to preview. Assign one with Manage routes, then try again.")
         : !selected.length
-          ? "Select at least one assigned route for this preview."
-          : "No selected route supports this severity.";
+          ? t("Select at least one assigned route for this preview.")
+          : t("No selected route supports this severity.");
       resultNode.hidden = true;
       if (typeof showValidationError === "function") showValidationError("preview-error", message);
       if (typeof toast === "function") toast(message, "error");
@@ -378,7 +378,7 @@
       ).length;
       if (typeof toast === "function") {
         toast(
-          (responses.length === 1 ? `Test delivery: ${successes} of 1 route template succeeded.` : `Test delivery: ${successes} of ${responses.length} route templates succeeded.`),
+          (responses.length === 1 ? t("Test delivery: {0} of 1 route template succeeded.", successes) : t("Test delivery: {0} of {1} route templates succeeded.", successes, responses.length)),
           successes === responses.length ? "success" : "error",
         );
       }
@@ -393,10 +393,10 @@
       "span",
       `reference-preview-route-state ${route.enabled === false ? "is-disabled" : "is-active"}`,
     );
-    if (route.enabled === false) status.textContent = "Disabled";
+    if (route.enabled === false) status.textContent = t("Disabled");
     else status.append(
       ref("span", "destination-status-dot"),
-      ref("span", "destination-status-label", "Active"),
+      ref("span", "destination-status-label", t("Active")),
     );
     chip.append(status);
     return chip;
@@ -416,8 +416,8 @@
     if (!count || !chips) return;
     const selected = selectedPreviewRoutes();
     count.textContent = previewAssignedRouteIds.size
-      ? `${selected.length} of ${previewAssignedRouteIds.size} routes selected`
-      : "No routes are assigned to this destination";
+      ? t("{0} of {1} routes selected", selected.length, previewAssignedRouteIds.size)
+      : t("No routes are assigned to this destination");
     chips.replaceChildren();
     for (const route of selected.slice(0, 3)) {
       chips.append(previewRouteSummaryChip(route));
@@ -428,7 +428,7 @@
     }
 
     const wrapper = ref("span", "reference-preview-route-more-wrap");
-    const toggle = ref("button", "reference-preview-route-more", `+${selected.length - 3} more`);
+    const toggle = ref("button", "reference-preview-route-more", t("+{0} more", selected.length - 3));
     toggle.type = "button";
     toggle.id = "reference-preview-route-more-toggle";
     toggle.setAttribute("aria-expanded", previewRouteMoreOpen ? "true" : "false");
@@ -458,22 +458,22 @@
     const query = String(byId("reference-preview-route-search")?.value || "").trim().toLowerCase();
     const assigned = assignedPreviewRoutes();
     const visible = assigned.filter((route) => !query || `${route.name || ""} ${routeLabel(route)} ${route.input_type || ""}`.toLowerCase().includes(query));
-    counter.textContent = `${previewRouteSelection.size} of ${assigned.length} selected`;
+    counter.textContent = t("{0} of {1} selected", previewRouteSelection.size, assigned.length);
     list.replaceChildren();
     if (!visible.length) {
-      list.append(ref("div", "route-assignment-empty reference-preview-route-empty", assigned.length ? "No assigned routes match." : "No routes are assigned to this destination."));
+      list.append(ref("div", "route-assignment-empty reference-preview-route-empty", assigned.length ? t("No assigned routes match.") : t("No routes are assigned to this destination.")));
       return;
     }
     for (const route of visible) {
       const descriptor = typeof routeSourceDescriptor === "function"
         ? routeSourceDescriptor(route.source, route.input_type)
-        : { integration: routeLabel(route), input: route.input_type || "Input" };
+        : { integration: routeLabel(route), input: route.input_type || t("Input") };
       const row = ref("label", "route-assignment-option reference-preview-route-option");
       const leading = ref("span", "route-assignment-option-leading reference-preview-route-leading");
       const check = document.createElement("input");
       check.type = "checkbox";
       check.checked = previewRouteSelection.has(route.id);
-      check.setAttribute("aria-label", `Include ${route.name || routeLabel(route)} in preview`);
+      check.setAttribute("aria-label", t("Include {0} in preview", route.name || routeLabel(route)));
       leading.append(check);
       if (typeof sourceIcon === "function") leading.append(sourceIcon(route.source));
       const copy = ref("span", "route-assignment-option-copy");
@@ -485,10 +485,10 @@
         "small",
         `route-assignment-option-state ${route.enabled === false ? "disabled" : "enabled"}`,
       );
-      if (route.enabled === false) status.textContent = "Disabled";
+      if (route.enabled === false) status.textContent = t("Disabled");
       else status.append(
         ref("span", "destination-status-dot"),
-        ref("span", "destination-status-label", "Active"),
+        ref("span", "destination-status-label", t("Active")),
       );
       check.addEventListener("change", () => {
         if (check.checked) previewRouteSelection.add(route.id);
@@ -532,14 +532,14 @@
 
     const heading = ref("div", "route-assignment-drawer-heading reference-preview-route-drawer-heading");
     const headingCopy = ref("div");
-    headingCopy.append(ref("strong", "", "Assigned routes"));
+    headingCopy.append(ref("strong", "", t("Assigned routes")));
     const close = ref("button", "icon-button route-assignment-close", "×");
     close.type = "button";
-    close.setAttribute("aria-label", "Close assigned routes");
+    close.setAttribute("aria-label", t("Close assigned routes"));
     close.addEventListener("click", closePreviewRoutes);
     heading.append(headingCopy, close);
 
-    const counter = ref("strong", "route-assignment-count reference-preview-routes-count", "0 assigned routes");
+    const counter = ref("strong", "route-assignment-count reference-preview-routes-count", t("0 assigned routes"));
     counter.id = "reference-preview-routes-count";
 
     const picker = ref("div", "route-assignment-picker");
@@ -549,13 +549,13 @@
     search.id = "reference-preview-route-search";
     search.className = "reference-preview-route-search";
     search.type = "search";
-    search.placeholder = "Search assigned routes...";
-    search.setAttribute("aria-label", "Search assigned routes");
+    search.placeholder = t("Search assigned routes...");
+    search.setAttribute("aria-label", t("Search assigned routes"));
     search.addEventListener("input", renderPreviewRouteOptions);
     toolbar.append(search);
 
     const actions = ref("div", "route-assignment-actions reference-preview-route-actions");
-    const selectAll = ref("button", "text-button", "Select all");
+    const selectAll = ref("button", "text-button", t("Select all"));
     selectAll.type = "button";
     selectAll.addEventListener("click", () => {
       previewRouteSelection = new Set(previewAssignedRouteIds);
@@ -563,7 +563,7 @@
       refreshPreviewSeverityOptions();
       renderPreviewRouteOptions();
     });
-    const clear = ref("button", "text-button", "Clear");
+    const clear = ref("button", "text-button", t("Clear"));
     clear.type = "button";
     clear.addEventListener("click", () => {
       previewRouteSelection.clear();
@@ -579,7 +579,7 @@
     picker.append(popover);
 
     const footer = ref("div", "route-assignment-footer");
-    const done = ref("button", "button primary full reference-preview-route-done", "Done");
+    const done = ref("button", "button primary full reference-preview-route-done", t("Done"));
     done.type = "button";
     done.addEventListener("click", closePreviewRoutes);
     footer.append(done);
@@ -625,21 +625,21 @@ function ensurePreviewReferenceLayout() {
       return field;
     };
     const style = document.createElement("select");
-    style.append(new Option("Modern Card", "modern"), new Option("Classic Card", "classic"));
+    style.append(new Option(t("Modern Card"), "modern"), new Option(t("Classic Card"), "classic"));
     if (severityField) severityField.className = "reference-preview-field";
     fields.append(
       severityField || ref("div"),
-      simpleField("Message style", "reference-preview-message-style", style),
+      simpleField(t("Message style"), "reference-preview-message-style", style),
     );
 
     const routing = ref("section", "reference-preview-routing");
     routing.append(ref("span", "reference-preview-routing-icon", "⌘"));
     const routingCopy = ref("div", "reference-preview-routing-copy");
-    routingCopy.append(ref("strong", "", "Routing"));
-    const routeCount = ref("span", "", "0 routes assigned"); routeCount.id = "reference-preview-route-summary";
+    routingCopy.append(ref("strong", "", t("Routing")));
+    const routeCount = ref("span", "", t("0 routes assigned")); routeCount.id = "reference-preview-route-summary";
     const chips = ref("div", "reference-preview-route-chips"); chips.id = "reference-preview-route-chips";
     routingCopy.append(routeCount, chips);
-    const manage = ref("button", "button primary reference-preview-manage-routes", "Manage routes");
+    const manage = ref("button", "button primary reference-preview-manage-routes", t("Manage routes"));
     manage.type = "button";
     manage.addEventListener("click", openPreviewRoutes);
     routing.append(routingCopy, manage);
@@ -649,16 +649,16 @@ function ensurePreviewReferenceLayout() {
     const output = ref("section", "reference-preview-output");
     const outputHeading = ref("div", "reference-preview-output-heading");
     const outputTitle = ref("div", "reference-preview-output-title");
-    outputTitle.append(ref("span", "reference-preview-code-icon", "</>"), ref("strong", "", "Preview output"));
+    outputTitle.append(ref("span", "reference-preview-code-icon", "</>"), ref("strong", "", t("Preview output")));
     const outputTools = ref("div", "reference-preview-output-actions");
-    outputTools.append(ref("span", "reference-preview-json-label", "JSON"));
-    const copy = ref("button", "button secondary", "Copy");
+    outputTools.append(ref("span", "reference-preview-json-label", t("JSON")));
+    const copy = ref("button", "button secondary", t("Copy"));
     copy.type = "button";
     copy.addEventListener("click", async () => {
       const text = result?.textContent || "";
       if (!text) return;
-      try { await navigator.clipboard.writeText(text); if (typeof toast === "function") toast("Preview copied."); }
-      catch (_error) { if (typeof toast === "function") toast("Preview could not be copied.", "error"); }
+      try { await navigator.clipboard.writeText(text); if (typeof toast === "function") toast(t("Preview copied.")); }
+      catch (_error) { if (typeof toast === "function") toast(t("Preview could not be copied."), "error"); }
     });
     outputTools.append(copy);
     outputHeading.append(outputTitle, outputTools);
@@ -689,7 +689,7 @@ function ensurePreviewReferenceLayout() {
     if (previewScenarioDestinationId !== String(destination.id)) {
       beginPreviewScenario(destination.id);
     }
-    if (byId("preview-title")) byId("preview-title").textContent = `Preview ${destination.name}`;
+    if (byId("preview-title")) byId("preview-title").textContent = t("Preview {0}", destination.name);
     syncPreviewMessageStyle(destination);
     renderPreviewRouteSummary();
     renderPreviewRouteOptions();
@@ -712,41 +712,41 @@ function ensurePreviewReferenceLayout() {
     if (!section || !panel) return;
     section.classList.add("reference-users-page");
     const add = section.querySelector('[data-action="new-user"]') || document.querySelector('[data-action="new-user"]');
-    if (add) add.textContent = "+ New user";
+    if (add) add.textContent = t("+ New user");
     if (section.dataset.referenceUsers === "1") return;
     section.dataset.referenceUsers = "1";
 
     const overview = ref("div", "reference-users-overview");
     const metrics = ref("div", "reference-users-metrics");
     metrics.append(
-      metric("Total users", "reference-users-total", "All local accounts", "◎"),
-      metric("Active users", "reference-users-active", "0% enabled", "●"),
-      metric("Admins", "reference-users-admins", "0% of users", "◇"),
-      metric("Never logged in", "reference-users-never", "Haven't signed in yet", "◷"),
+      metric(t("Total users"), "reference-users-total", t("All local accounts"), "◎"),
+      metric(t("Active users"), "reference-users-active", t("0% enabled"), "●"),
+      metric(t("Admins"), "reference-users-admins", t("0% of users"), "◇"),
+      metric(t("Never logged in"), "reference-users-never", t("Haven't signed in yet"), "◷"),
     );
     const recent = ref("aside", "reference-users-recent");
     const recentHead = ref("div", "reference-users-recent-heading");
-    const recentToggle = ref("button", "reference-users-recent-toggle", "View all ›");
+    const recentToggle = ref("button", "reference-users-recent-toggle", t("View all ›"));
     recentToggle.type = "button";
     recentToggle.setAttribute("aria-haspopup", "dialog");
     recentToggle.setAttribute("aria-controls", "reference-users-activity-dialog");
     recentToggle.addEventListener("click", openUserActivityDialog);
-    recentHead.append(ref("strong", "", "⚡ Recent activity"), recentToggle);
+    recentHead.append(ref("strong", "", t("⚡ Recent activity")), recentToggle);
     const recentList = ref("div", "reference-users-recent-list"); recentList.id = "reference-users-recent-list";
     recent.append(recentHead, recentList); overview.append(metrics, recent); panel.before(overview);
 
     const controls = ref("div", "reference-users-controls");
     const search = document.createElement("input");
-    search.type = "search"; search.id = "reference-user-search"; search.placeholder = "Search users by name or ID...";
+    search.type = "search"; search.id = "reference-user-search"; search.placeholder = t("Search users by name or ID...");
     search.addEventListener("input", () => { userQuery = search.value.trim().toLowerCase(); userPage = 1; syncUsersReference(); });
     const tabs = ref("div", "reference-users-filter-tabs");
-    for (const [value, label] of [["all", "All users"], ["admin", "Admins"], ["user", "Standard users"]]) {
+    for (const [value, label] of [["all", t("All users")], ["admin", t("Admins")], ["user", t("Standard users")]]) {
       const button = ref("button", "reference-user-filter", label); button.type = "button"; button.dataset.userFilter = value;
       button.addEventListener("click", () => { userFilter = value; userPage = 1; syncUsersReference(); }); tabs.append(button);
     }
     controls.append(search, tabs); panel.prepend(controls);
     const footer = ref("div", "reference-users-footer");
-    footer.innerHTML = '<span id="reference-users-range">Showing 0 users</span><div class="reference-users-pager"><button type="button" data-reference-user-page="previous" aria-label="Previous page">‹</button><span id="reference-users-pages"></span><button type="button" data-reference-user-page="next" aria-label="Next page">›</button></div>';
+    footer.innerHTML = tHtml('<span id="reference-users-range">Showing 0 users</span><div class="reference-users-pager"><button type="button" data-reference-user-page="previous" aria-label="Previous page">‹</button><span id="reference-users-pages"></span><button type="button" data-reference-user-page="next" aria-label="Next page">›</button></div>');
     footer.querySelector('[data-reference-user-page="previous"]')?.addEventListener("click", () => { userPage = Math.max(1, userPage - 1); syncUsersReference(); });
     footer.querySelector('[data-reference-user-page="next"]')?.addEventListener("click", () => { userPage += 1; syncUsersReference(); });
     panel.append(footer);
@@ -758,7 +758,7 @@ function ensurePreviewReferenceLayout() {
     if (!head) return rows;
     if (head.dataset.referenceUsers !== "1") {
       head.dataset.referenceUsers = "1";
-      head.innerHTML = '<th class="reference-user-check"><input type="checkbox" aria-label="Select all visible users"></th><th>User</th><th>Role</th><th>Last login</th><th>Status</th><th>Actions</th>';
+      head.innerHTML = tHtml('<th class="reference-user-check"><input type="checkbox" aria-label="Select all visible users"></th><th>User</th><th>Role</th><th>Last login</th><th>Status</th><th>Actions</th>');
       head.querySelector("input")?.addEventListener("change", (event) => {
         document.querySelectorAll('#user-table tr:not([hidden]) .reference-user-row-check input').forEach((input) => { input.checked = event.target.checked; });
       });
@@ -768,7 +768,7 @@ function ensurePreviewReferenceLayout() {
       row.dataset.userId = item.id; row.dataset.userRole = item.role || "user";
       if (!row.querySelector(".reference-user-row-check")) {
         const cell = document.createElement("td"); cell.className = "reference-user-row-check";
-        const check = document.createElement("input"); check.type = "checkbox"; check.setAttribute("aria-label", `Select ${item.username}`); cell.append(check); row.prepend(cell);
+        const check = document.createElement("input"); check.type = "checkbox"; check.setAttribute("aria-label", t("Select {0}", item.username)); cell.append(check); row.prepend(cell);
       }
       const self = item.id === state.user?.id;
       const name = row.querySelector(".user-cell strong");
@@ -778,8 +778,8 @@ function ensurePreviewReferenceLayout() {
       }
       const actions = row.querySelector(".row-actions");
       if (self && actions && !actions.children.length) {
-        const reset = ref("button", "button small secondary", "Reset password"); reset.type = "button"; reset.disabled = true;
-        const remove = ref("button", "button small danger", "Delete"); remove.type = "button"; remove.disabled = true;
+        const reset = ref("button", "button small secondary", t("Reset password")); reset.type = "button"; reset.disabled = true;
+        const remove = ref("button", "button small danger", t("Delete")); remove.type = "button"; remove.disabled = true;
         actions.append(reset, remove);
       }
     });
@@ -817,8 +817,8 @@ function ensurePreviewReferenceLayout() {
     for (const item of events) {
       const row = ref("div", "reference-users-recent-row");
       row.append(ref("span", "reference-users-recent-dot"));
-      row.append(ref("strong", "", item.username || item.actor_username || item.user || item.actor || "Account"));
-      row.append(ref("span", "", item.action && typeof auditActionLabel === "function" ? auditActionLabel(item.action) : String(item.action || "Activity").replaceAll(".", " · ")));
+      row.append(ref("strong", "", item.username || item.actor_username || item.user || item.actor || t("Account")));
+      row.append(ref("span", "", item.action && typeof auditActionLabel === "function" ? auditActionLabel(item.action) : String(item.action || t("Activity")).replaceAll(".", " · ")));
       row.append(ref("time", "", typeof formatTime === "function" ? formatTime(item.created_at || item.timestamp || item.time) : ""));
       list.append(row);
     }
@@ -835,13 +835,13 @@ function ensurePreviewReferenceLayout() {
     const heading = ref("div", "reference-users-activity-heading");
     const copy = ref("div");
     copy.append(
-      ref("h2", "", "Recent activity"),
-      ref("p", "", "Account, user, and session activity."),
+      ref("h2", "", t("Recent activity")),
+      ref("p", "", t("Account, user, and session activity.")),
     );
     copy.firstElementChild.id = "reference-users-activity-title";
     const close = ref("button", "icon-button", "×");
     close.type = "button";
-    close.setAttribute("aria-label", "Close recent activity");
+    close.setAttribute("aria-label", t("Close recent activity"));
     close.addEventListener("click", () => dialog.close());
     heading.append(copy, close);
 
@@ -859,7 +859,7 @@ function ensurePreviewReferenceLayout() {
   function openUserActivityDialog() {
     const dialog = ensureUserActivityDialog();
     const list = byId("reference-users-activity-list");
-    if (list) appendUserActivityRows(list, userActivityEvents(), "No account activity is available.");
+    if (list) appendUserActivityRows(list, userActivityEvents(), t("No account activity is available."));
     if (!dialog.open) dialog.showModal();
   }
 
@@ -868,10 +868,10 @@ function ensurePreviewReferenceLayout() {
     if (!list) return;
     loadUserActivity();
     const allEvents = userActivityEvents();
-    appendUserActivityRows(list, allEvents.slice(0, 2), "No recent account activity.");
+    appendUserActivityRows(list, allEvents.slice(0, 2), t("No recent account activity."));
     const fullList = byId("reference-users-activity-list");
     if (fullList && byId("reference-users-activity-dialog")?.open) {
-      appendUserActivityRows(fullList, allEvents, "No account activity is available.");
+      appendUserActivityRows(fullList, allEvents, t("No account activity is available."));
     }
   }
 
@@ -884,12 +884,12 @@ function ensurePreviewReferenceLayout() {
     const never = users.filter((item) => !item.last_login && !item.last_login_at).length;
     const values = { "reference-users-total": users.length, "reference-users-active": active, "reference-users-admins": admins, "reference-users-never": never };
     Object.entries(values).forEach(([id, value]) => { if (byId(id)) byId(id).textContent = value; });
-    if (byId("reference-users-active-detail")) byId("reference-users-active-detail").textContent = users.length ? `${Math.round(active / users.length * 100)}% enabled` : "No accounts";
-    if (byId("reference-users-admins-detail")) byId("reference-users-admins-detail").textContent = users.length ? `${Math.round(admins / users.length * 100)}% of users` : "No accounts";
+    if (byId("reference-users-active-detail")) byId("reference-users-active-detail").textContent = users.length ? t("{0}% enabled", Math.round(active / users.length * 100)) : t("No accounts");
+    if (byId("reference-users-admins-detail")) byId("reference-users-admins-detail").textContent = users.length ? t("{0}% of users", Math.round(admins / users.length * 100)) : t("No accounts");
     const counts = { all: users.length, admin: admins, user: users.length - admins };
     document.querySelectorAll(".reference-user-filter").forEach((button) => {
       button.classList.toggle("is-active", button.dataset.userFilter === userFilter);
-      const label = button.dataset.userFilter === "admin" ? "Admins" : button.dataset.userFilter === "user" ? "Standard users" : "All users";
+      const label = button.dataset.userFilter === "admin" ? t("Admins") : button.dataset.userFilter === "user" ? t("Standard users") : t("All users");
       button.replaceChildren(document.createTextNode(label), ref("span", "", String(counts[button.dataset.userFilter])));
     });
     const rows = decorateUsers();
@@ -903,7 +903,7 @@ function ensurePreviewReferenceLayout() {
       row.classList.toggle("reference-user-row-last-visible", isVisible && row.dataset.userId === lastVisibleUserId);
     });
     const start = matching.length ? (userPage - 1) * USER_PAGE_SIZE + 1 : 0; const end = matching.length ? Math.min(userPage * USER_PAGE_SIZE, matching.length) : 0;
-    if (byId("reference-users-range")) byId("reference-users-range").textContent = `Showing ${start}–${end} of ${matching.length} users`;
+    if (byId("reference-users-range")) byId("reference-users-range").textContent = t("Showing {0}–{1} of {2} users", start, end, matching.length);
     const pageBox = byId("reference-users-pages");
     if (pageBox) {
       pageBox.replaceChildren();
@@ -924,7 +924,7 @@ function ensurePreviewReferenceLayout() {
     if (!section || !regional || !updates) return;
     section.classList.add("reference-settings-page");
     if (!section.querySelector(":scope > .reference-settings-brand")) {
-      const brand = ref("div", "reference-settings-brand"); brand.innerHTML = '<strong><span></span> NOWLERT</strong><small>STAY INFORMED</small>'; section.prepend(brand);
+      const brand = ref("div", "reference-settings-brand"); brand.innerHTML = tHtml('<strong><span></span> NOWLERT</strong><small>STAY INFORMED</small>'); section.prepend(brand);
     }
     let grid = section.querySelector(":scope > .reference-settings-grid");
     if (!grid) { grid = ref("div", "reference-settings-grid"); regional.before(grid); }
@@ -932,29 +932,29 @@ function ensurePreviewReferenceLayout() {
     regional.classList.add("reference-regional-card");
     const heading = regional.querySelector(":scope > .panel-heading");
     if (heading && heading.dataset.referenceSettings !== "1") {
-      heading.dataset.referenceSettings = "1"; heading.innerHTML = '<span class="reference-settings-card-icon">◎</span><div><h2>Regional settings</h2><p>Language, timezone, and clock</p></div>';
+      heading.dataset.referenceSettings = "1"; heading.innerHTML = tHtml('<span class="reference-settings-card-icon">◎</span><div><h2>Regional settings</h2><p>Language, timezone, and clock</p></div>');
       regional.querySelectorAll(":scope > .reference-regional-info").forEach((node) => node.remove());
-      const help = { "preference-language": "Select the language used in Nowlert.", "preference-timezone": "Set your local timezone for timestamps.", "preference-time-format": "Choose how timestamps are displayed." };
+      const help = { "preference-language": t("Select the language used in Nowlert."), "preference-timezone": t("Set your local timezone for timestamps."), "preference-time-format": t("Choose how timestamps are displayed.") };
       Object.entries(help).forEach(([id, text]) => { const label = byId(id)?.closest("label"); if (label && !label.querySelector(".reference-preference-help")) label.querySelector(":scope > span")?.after(ref("small", "reference-preference-help", text)); });
       const submit = form.querySelector('button[type="submit"]');
-      if (submit) { submit.textContent = "▣  Save settings"; submit.parentElement?.append(ref("span", "reference-preference-save-note", "Changes take effect as soon as you save.")); }
+      if (submit) { submit.textContent = t("▣  Save settings"); submit.parentElement?.append(ref("span", "reference-preference-save-note", t("Changes take effect as soon as you save."))); }
     }
     updates.classList.add("reference-updates-card");
     const toolbar = updates.querySelector(":scope > .section-toolbar"); const panel = updates.querySelector(":scope > .update-panel");
     if (toolbar && toolbar.dataset.referenceUpdates !== "1") {
       toolbar.dataset.referenceUpdates = "1"; const button = byId("platform-check-updates"); toolbar.replaceChildren();
-      const copy = ref("div", "reference-update-heading-copy"); copy.innerHTML = '<span class="reference-settings-card-icon">⇩</span><div><h2>Updates</h2><p>Review the running version and any advertised Nowlert update.</p></div>'; toolbar.append(copy);
-      if (button) { button.textContent = "Check for updates"; button.className = "button secondary reference-check-updates"; toolbar.append(button); }
+      const copy = ref("div", "reference-update-heading-copy"); copy.innerHTML = tHtml('<span class="reference-settings-card-icon">⇩</span><div><h2>Updates</h2><p>Review the running version and any advertised Nowlert update.</p></div>'); toolbar.append(copy);
+      if (button) { button.textContent = t("Check for updates"); button.className = "button secondary reference-check-updates"; toolbar.append(button); }
     }
     if (panel && panel.dataset.referenceUpdates !== "1") {
       panel.dataset.referenceUpdates = "1"; const running = byId("running-version"); const available = byId("available-version"); const status = byId("update-status");
-      const statusCard = ref("section", "reference-update-status-card"); statusCard.innerHTML = '<span class="reference-update-status-icon">✓</span><div><strong id="reference-update-headline">Nowlert is up to date</strong></div>';
+      const statusCard = ref("section", "reference-update-status-card"); statusCard.innerHTML = tHtml('<span class="reference-update-status-icon">✓</span><div><strong id="reference-update-headline">Nowlert is up to date</strong></div>');
       if (status) statusCard.lastElementChild.append(status);
       const versions = ref("div", "reference-update-version-grid");
-      for (const [label, value, note, icon] of [["Running version", running, "Currently installed version.", "↓"], ["Available version", available, "Latest available version.", "↑"]]) {
+      for (const [label, value, note, icon] of [[t("Running version"), running, t("Currently installed version."), "↓"], [t("Available version"), available, t("Latest available version."), "↑"]]) {
         const card = ref("article", "reference-update-version-card"); card.append(ref("span", "reference-version-icon", icon)); const box = ref("div"); box.append(ref("strong", "", label)); if (value) box.append(value); box.append(ref("small", "", note)); card.append(box); versions.append(card);
       }
-      const checked = ref("div", "reference-update-checked"); checked.innerHTML = '<span class="reference-update-checked-icon">◷</span><div><span id="reference-update-last-checked">Last checked —</span><small>Automatic check every 6 hours</small></div>';
+      const checked = ref("div", "reference-update-checked"); checked.innerHTML = tHtml('<span class="reference-update-checked-icon">◷</span><div><span id="reference-update-last-checked">Last checked —</span><small>Automatic check every 6 hours</small></div>');
       panel.replaceChildren(statusCard, versions, checked);
     }
   }
@@ -975,17 +975,17 @@ function ensurePreviewReferenceLayout() {
     const status = state.versionStatus || {}; const headline = byId("reference-update-headline"); const card = document.querySelector(".reference-update-status-card");
     // Only a completed check that found nothing newer earns the green tick.
     const unchecked = !status.check_error && !status.update_available && !status.checked_at && !status.available;
-    if (headline) headline.textContent = status.check_error ? "Update status unavailable" : status.update_available ? "A Nowlert update is available" : unchecked ? "Update status not checked yet" : "Nowlert is up to date";
+    if (headline) headline.textContent = status.check_error ? t("Update status unavailable") : status.update_available ? t("A Nowlert update is available") : unchecked ? t("Update status not checked yet") : t("Nowlert is up to date");
     const icon = card?.querySelector(".reference-update-status-icon");
     if (icon) icon.textContent = status.check_error ? "!" : status.update_available ? "↑" : unchecked ? "?" : "✓";
     if (card) { card.classList.toggle("is-update-available", Boolean(status.update_available)); card.classList.toggle("is-error", Boolean(status.check_error)); card.classList.toggle("is-unchecked", unchecked); }
-    if (byId("reference-update-last-checked")) byId("reference-update-last-checked").textContent = status.checked_at ? `Last checked ${typeof formatTime === "function" ? formatTime(status.checked_at) : status.checked_at}` : "Last checked —";
+    if (byId("reference-update-last-checked")) byId("reference-update-last-checked").textContent = status.checked_at ? t("Last checked {0}", typeof formatTime === "function" ? formatTime(status.checked_at) : status.checked_at) : t("Last checked —");
     requestAnimationFrame(alignSettingsReferenceCards);
   }
 
   function memberSince(user) {
-    const value = user?.created_at || user?.created || user?.member_since; if (!value) return "Unavailable";
-    const number = Number(value); const date = new Date(Number.isFinite(number) ? (number < 10000000000 ? number * 1000 : number) : value); if (Number.isNaN(date.getTime())) return "Unavailable";
+    const value = user?.created_at || user?.created || user?.member_since; if (!value) return t("Unavailable");
+    const number = Number(value); const date = new Date(Number.isFinite(number) ? (number < 10000000000 ? number * 1000 : number) : value); if (Number.isNaN(date.getTime())) return t("Unavailable");
     return new Intl.DateTimeFormat(state.preferences?.language || "en-GB", { year: "numeric", month: "short", day: "2-digit", timeZone: state.preferences?.timezone || "Europe/Lisbon" }).format(date);
   }
 
@@ -1017,16 +1017,16 @@ function ensurePreviewReferenceLayout() {
       body.querySelector(":scope > div")?.classList.add("reference-profile-copy");
 
       const heading = ref("div", "reference-account-card-heading");
-      heading.innerHTML = '<span></span><div><h2>Profile</h2><p>Manage your profile information and account access.</p></div>';
+      heading.innerHTML = tHtml('<span></span><div><h2>Profile</h2><p>Manage your profile information and account access.</p></div>');
 
       const status = ref("aside", "reference-access-status");
-      status.innerHTML = '<span class="reference-access-status-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"></path><circle cx="12" cy="10" r="2"></circle><path d="M8.5 16c.8-2 2-3 3.5-3s2.7 1 3.5 3"></path></svg></span><div class="reference-access-status-copy"><small>Access status</small><strong id="reference-access-status-value">Active</strong><p>Your account is in good standing.</p><span id="reference-system-status" class="reference-system-status"><i></i><b>All systems operational</b></span></div>';
+      status.innerHTML = tHtml('<span class="reference-access-status-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"></path><circle cx="12" cy="10" r="2"></circle><path d="M8.5 16c.8-2 2-3 3.5-3s2.7 1 3.5 3"></path></svg></span><div class="reference-access-status-copy"><small>Access status</small><strong id="reference-access-status-value">Active</strong><p>Your account is in good standing.</p><span id="reference-system-status" class="reference-system-status"><i></i><b>All systems operational</b></span></div>');
 
       const meta = ref("div", "reference-account-meta");
       for (const [label, id, value, kind] of [
-        ["Account role", "reference-account-role-value", "Administrator", "role"],
-        ["Member since", "reference-account-member-value", "Unavailable", "member"],
-        ["MFA status", "reference-account-mfa-value", "Disabled", "mfa"],
+        [t("Account role"), "reference-account-role-value", t("Administrator"), "role"],
+        [t("Member since"), "reference-account-member-value", t("Unavailable"), "member"],
+        [t("MFA status"), "reference-account-mfa-value", t("Disabled"), "mfa"],
       ]) {
         const item = ref(kind === "mfa" ? "button" : "div", `reference-account-meta-item reference-account-meta-${kind}`);
         const icon = ref("span", "reference-account-meta-icon", kind === "mfa" ? "" : "◇");
@@ -1036,7 +1036,7 @@ function ensurePreviewReferenceLayout() {
         if (kind === "mfa") {
           item.type = "button";
           item.dataset.action = "account-mfa";
-          item.setAttribute("aria-label", "Manage multi-factor authentication. Current status: Disabled");
+          item.setAttribute("aria-label", t("Manage multi-factor authentication. Current status: Disabled"));
           icon.classList.add("reference-account-meta-mfa-icon");
           setReferenceMfaStatusIcon(icon, false);
         }
@@ -1054,12 +1054,12 @@ function ensurePreviewReferenceLayout() {
       const form = byId("password-form");
       if (oldHeading) {
         oldHeading.classList.add("reference-password-heading");
-        oldHeading.innerHTML = '<div><h2>Password & sessions</h2><p>Change your password and view your active session information.</p></div>';
+        oldHeading.innerHTML = tHtml('<div><h2>Password & sessions</h2><p>Change your password and view your active session information.</p></div>');
       }
       const main = ref("div", "reference-password-main");
       if (form) main.append(form);
       const posture = ref("aside", "reference-security-posture");
-      posture.innerHTML = '<div class="reference-posture-block"><span class="reference-posture-icon">▣</span><div><small>Active sessions</small><strong id="reference-active-sessions">1</strong></div></div><div class="reference-posture-divider"></div><div class="reference-posture-block"><span class="reference-posture-icon">◇</span><div><small>Security posture</small><strong id="reference-security-posture-value" class="reference-good">Good</strong></div></div><div class="reference-posture-divider"></div><ul><li>Password is set</li><li>Account is active</li><li id="reference-mfa-posture">MFA can be enabled</li></ul>';
+      posture.innerHTML = tHtml('<div class="reference-posture-block"><span class="reference-posture-icon">▣</span><div><small>Active sessions</small><strong id="reference-active-sessions">1</strong></div></div><div class="reference-posture-divider"></div><div class="reference-posture-block"><span class="reference-posture-icon">◇</span><div><small>Security posture</small><strong id="reference-security-posture-value" class="reference-good">Good</strong></div></div><div class="reference-posture-divider"></div><ul><li>Password is set</li><li>Account is active</li><li id="reference-mfa-posture">MFA can be enabled</li></ul>');
       password.replaceChildren(...(oldHeading ? [oldHeading] : []), main, posture);
     }
 
@@ -1068,9 +1068,9 @@ function ensurePreviewReferenceLayout() {
       tokens.classList.add("reference-api-tokens");
       const toolbar = tokens.querySelector(":scope > .section-toolbar");
       const title = toolbar?.querySelector("h2");
-      if (title) title.textContent = "Event API tokens";
+      if (title) title.textContent = t("Event API tokens");
       const add = toolbar?.querySelector('[data-action="new-token"]');
-      if (add) add.textContent = "+ New token";
+      if (add) add.textContent = t("+ New token");
       ensureApiTokenReferenceLayout();
     }
   }
@@ -1083,7 +1083,7 @@ function ensurePreviewReferenceLayout() {
 
     const actionHeading = table.querySelector("thead th:last-child");
     if (actionHeading && !uiTextIs(actionHeading.textContent, "Actions")) {
-      actionHeading.textContent = "Actions";
+      actionHeading.textContent = t("Actions");
     }
 
     let searchBar = panel.querySelector(":scope > .reference-token-search-bar");
@@ -1092,8 +1092,8 @@ function ensurePreviewReferenceLayout() {
       const input = ref("input", "reference-token-search");
       input.id = "reference-token-search";
       input.type = "search";
-      input.placeholder = "Search tokens by name or ID...";
-      input.setAttribute("aria-label", "Search API tokens by name or ID");
+      input.placeholder = t("Search tokens by name or ID...");
+      input.setAttribute("aria-label", t("Search API tokens by name or ID"));
       input.addEventListener("input", () => {
         tokenQuery = input.value.trim().toLowerCase();
         tokenPage = 1;
@@ -1106,13 +1106,13 @@ function ensurePreviewReferenceLayout() {
     let footer = panel.querySelector(":scope > .reference-token-footer");
     if (!footer) {
       footer = ref("div", "reference-token-footer");
-      const range = ref("span", "reference-token-range", "Showing 0 API tokens");
+      const range = ref("span", "reference-token-range", t("Showing 0 API tokens"));
       range.id = "reference-token-range";
       const pager = ref("div", "reference-token-pager");
       const previous = ref("button", "", "‹");
       previous.type = "button";
       previous.dataset.referenceTokenPage = "previous";
-      previous.setAttribute("aria-label", "Previous API token page");
+      previous.setAttribute("aria-label", t("Previous API token page"));
       previous.addEventListener("click", () => {
         tokenPage = Math.max(1, tokenPage - 1);
         syncApiTokensReference();
@@ -1122,7 +1122,7 @@ function ensurePreviewReferenceLayout() {
       const next = ref("button", "", "›");
       next.type = "button";
       next.dataset.referenceTokenPage = "next";
-      next.setAttribute("aria-label", "Next API token page");
+      next.setAttribute("aria-label", t("Next API token page"));
       next.addEventListener("click", () => {
         tokenPage += 1;
         syncApiTokensReference();
@@ -1162,8 +1162,8 @@ function ensurePreviewReferenceLayout() {
     const end = matching.length ? Math.min(startIndex + TOKEN_PAGE_SIZE, matching.length) : 0;
     const range = byId("reference-token-range");
     if (range) range.textContent = matching.length
-      ? `Showing ${start}–${end} of ${matching.length} API tokens`
-      : "Showing 0 API tokens";
+      ? t("Showing {0}–{1} of {2} API tokens", start, end, matching.length)
+      : t("Showing 0 API tokens");
 
     const pageBox = byId("reference-token-pages");
     if (pageBox) {
@@ -1171,7 +1171,7 @@ function ensurePreviewReferenceLayout() {
       for (let page = 1; page <= pages; page += 1) {
         const button = ref("button", page === tokenPage ? "is-current" : "", String(page));
         button.type = "button";
-        button.setAttribute("aria-label", `API token page ${page}`);
+        button.setAttribute("aria-label", t("API token page {0}", page));
         button.addEventListener("click", () => {
           tokenPage = page;
           syncApiTokensReference();
@@ -1190,8 +1190,8 @@ function ensurePreviewReferenceLayout() {
       empty.hidden = matching.length > 0;
       if (!matching.length) {
         empty.replaceChildren(
-          ref("strong", "", "No matching API tokens"),
-          ref("span", "", "Try a different token name or ID."),
+          ref("strong", "", t("No matching API tokens")),
+          ref("span", "", t("Try a different token name or ID.")),
         );
       }
     } else if (empty) {
@@ -1204,16 +1204,16 @@ function ensurePreviewReferenceLayout() {
     const title = byId("page-title");
     if (title && (!uiTextIs(title.textContent, "Security") || title.dataset.i18nSource)) {
       delete title.dataset.i18nSource;
-      title.textContent = "Security";
+      title.textContent = t("Security");
     }
     const toolbar = byId("view-account")?.querySelector(":scope > .section-toolbar");
     const localTitle = toolbar?.querySelector("h2");
     const localCopy = toolbar?.querySelector("p");
     if (localTitle) {
       delete localTitle.dataset.i18nSource;
-      localTitle.textContent = "Security";
+      localTitle.textContent = t("Security");
     }
-    if (localCopy) localCopy.textContent = "Manage your profile information and account access.";
+    if (localCopy) localCopy.textContent = t("Manage your profile information and account access.");
   }
 
   function syncAccountReference() {
@@ -1225,7 +1225,7 @@ function ensurePreviewReferenceLayout() {
     const roleValue = byId("reference-account-role-value");
     if (roleValue) {
       delete roleValue.dataset.i18nSource;
-      roleValue.textContent = admin ? "Administrator" : "User";
+      roleValue.textContent = admin ? t("Administrator") : t("User");
     }
     if (byId("reference-account-member-value")) {
       byId("reference-account-member-value").textContent = memberSince(user);
@@ -1234,36 +1234,36 @@ function ensurePreviewReferenceLayout() {
     const mfaValue = byId("reference-account-mfa-value");
     const mfaItem = document.querySelector(".reference-account-meta-mfa");
     const mfaIcon = mfaItem?.querySelector(".reference-account-meta-icon");
-    if (mfaValue) mfaValue.textContent = enabled ? "Enabled" : "Disabled";
+    if (mfaValue) mfaValue.textContent = enabled ? t("Enabled") : t("Disabled");
     if (mfaItem) {
       mfaItem.classList.toggle("is-enabled", enabled);
       mfaItem.classList.toggle("is-disabled", !enabled);
       mfaItem.setAttribute(
         "aria-label",
-        (enabled ? "Manage multi-factor authentication. Current status: Enabled" : "Manage multi-factor authentication. Current status: Disabled"),
+        (enabled ? t("Manage multi-factor authentication. Current status: Enabled") : t("Manage multi-factor authentication. Current status: Disabled")),
       );
     }
     if (mfaIcon) setReferenceMfaStatusIcon(mfaIcon, enabled);
     const posture = byId("reference-mfa-posture");
-    if (posture) posture.textContent = enabled ? "MFA is enabled" : "MFA can be enabled";
+    if (posture) posture.textContent = enabled ? t("MFA is enabled") : t("MFA can be enabled");
     const postureValue = byId("reference-security-posture-value");
     if (postureValue) {
-      postureValue.textContent = enabled ? "Good" : "Fair";
+      postureValue.textContent = enabled ? t("Good") : t("Fair");
       postureValue.classList.toggle("reference-good", enabled);
       postureValue.classList.toggle("reference-fair", !enabled);
       postureValue.title = enabled
-        ? "Password set, account active and MFA enabled"
-        : "Enable MFA to raise the security posture to Good";
+        ? t("Password set, account active and MFA enabled")
+        : t("Enable MFA to raise the security posture to Good");
     }
     const accessValue = byId("reference-access-status-value");
-    if (accessValue) accessValue.textContent = user.enabled === false ? "Disabled" : "Active";
+    if (accessValue) accessValue.textContent = user.enabled === false ? t("Disabled") : t("Active");
     const systemStatus = byId("reference-system-status");
     if (systemStatus) {
       const checks = Array.isArray(state.healthChecks) ? state.healthChecks : [];
       const healthy = !state.workspaceErrors?.length && checks.every((check) => check.status === "healthy");
       systemStatus.classList.toggle("is-warning", !healthy);
       const label = systemStatus.querySelector("b");
-      if (label) label.textContent = healthy ? "All systems operational" : "Attention required";
+      if (label) label.textContent = healthy ? t("All systems operational") : t("Attention required");
     }
     if (byId("reference-active-sessions")) {
       byId("reference-active-sessions").textContent = Number(user.active_sessions || 1);

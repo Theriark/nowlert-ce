@@ -53,7 +53,7 @@ def test_round15_backup_primary_actions_match_requested_copy():
     assert "Run scheduled now" not in stored
     assert "Refresh</span>" not in stored
     assert 'data-action="refresh-external-backups"' not in stored
-    assert 'toast("Select a remote backup destination first.", "error");' in create_remote
+    assert 'toast(t("Select a remote backup destination first."), "error");' in create_remote
 
 
 def test_round15_portable_import_uses_explicit_server_validation_preview():

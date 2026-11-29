@@ -36,13 +36,13 @@
 
   // Inserted into a status sentence, so translated here (uiText).
   function ageText(timestamp, now = Date.now()) {
-    if (!timestamp) return uiText("never");
+    if (!timestamp) return t("never");
     const seconds = Math.max(0, Math.floor((now - timestamp) / 1000));
-    if (seconds < 5) return uiText("just now");
-    if (seconds < 60) return uiText(`${seconds}s ago`);
+    if (seconds < 5) return t("just now");
+    if (seconds < 60) return t(`${seconds}s ago`);
     const minutes = Math.floor(seconds / 60);
-    if (minutes < 60) return uiText(`${minutes}m ago`);
-    return uiText(`${Math.floor(minutes / 60)}h ago`);
+    if (minutes < 60) return t(`${minutes}m ago`);
+    return t(`${Math.floor(minutes / 60)}h ago`);
   }
 
   function authenticatedUserKey() {
@@ -169,16 +169,16 @@
       const dot = element("span", "ops-live-dot");
       dot.setAttribute("aria-hidden", "true");
       const copy = element("span");
-      const label = element("strong", "", "Connecting");
+      const label = element("strong", "", t("Connecting"));
       label.id = "ops-feed-state";
-      const age = element("small", "", "Waiting for dashboard data");
+      const age = element("small", "", t("Waiting for dashboard data"));
       age.id = "ops-feed-age";
       copy.append(label, age);
       byId("ops-live-age")?.removeAttribute("id");
       container.replaceChildren(dot, copy);
       container.dataset.liveContract = "data-feed";
       container.setAttribute("aria-live", "polite");
-      container.title = "Live means Nowlert successfully refreshed Dashboard metrics, deliveries, filtering, and audit data within the freshness window; it is not an external integration heartbeat.";
+      container.title = t("Live means Nowlert successfully refreshed Dashboard metrics, deliveries, filtering, and audit data within the freshness window; it is not an external integration heartbeat.");
     }
     return container;
   }
@@ -192,12 +192,12 @@
         cachedDashboardTimestamp(),
       );
       if (readyAt && now - readyAt <= DASHBOARD_LIVE_MS) {
-        return { name: "Live", kind: "live", detail: `Data updated ${ageText(readyAt, now)}` };
+        return { name: t("Live"), kind: "live", detail: t("Data updated {0}", ageText(readyAt, now)) };
       }
       if (readyAt && now - readyAt <= DASHBOARD_STALE_MS) {
-        return { name: "Stale", kind: "stale", detail: `Last good data ${ageText(readyAt, now)}` };
+        return { name: t("Stale"), kind: "stale", detail: t("Last good data {0}", ageText(readyAt, now)) };
       }
-      return { name: "Connecting", kind: "connecting", detail: "Waiting for dashboard data" };
+      return { name: t("Connecting"), kind: "connecting", detail: t("Waiting for dashboard data") };
     }
 
     const allAttempted = states.every(item => item.lastAttempt);
@@ -208,24 +208,24 @@
     const oldestSuccess = allSucceeded ? Math.min(...successes) : 0;
 
     if (allAttempted && allSucceeded && allLatestOk && now - oldestSuccess <= DASHBOARD_LIVE_MS) {
-      return { name: "Live", kind: "live", detail: `Data updated ${ageText(oldestSuccess, now)}` };
+      return { name: t("Live"), kind: "live", detail: t("Data updated {0}", ageText(oldestSuccess, now)) };
     }
     if (!newestSuccess && allAttempted) {
-      return { name: "Offline", kind: "offline", detail: "Dashboard data unavailable" };
+      return { name: t("Offline"), kind: "offline", detail: t("Dashboard data unavailable") };
     }
     if (newestSuccess && now - newestSuccess > DASHBOARD_STALE_MS) {
-      return { name: "Stale", kind: "stale", detail: `Last good data ${ageText(newestSuccess, now)}` };
+      return { name: t("Stale"), kind: "stale", detail: t("Last good data {0}", ageText(newestSuccess, now)) };
     }
     if (allAttempted) {
       return {
-        name: "Degraded",
+        name: t("Degraded"),
         kind: "degraded",
         detail: dashboardLastCompleteAt
-          ? `Partial data · last complete ${ageText(dashboardLastCompleteAt, now)}`
-          : `Partial data · last good ${ageText(newestSuccess, now)}`,
+          ? t("Partial data · last complete {0}", ageText(dashboardLastCompleteAt, now))
+          : t("Partial data · last good {0}", ageText(newestSuccess, now)),
       };
     }
-    return { name: "Connecting", kind: "connecting", detail: "Waiting for all dashboard data" };
+    return { name: t("Connecting"), kind: "connecting", detail: t("Waiting for all dashboard data") };
   }
 
   function updateDashboardStatus() {
@@ -298,13 +298,13 @@
       container = element("span", "rf-live-status is-connecting");
       container.id = "rf-live-status";
       container.setAttribute("aria-live", "polite");
-      container.title = "Live means Nowlert received a successful fresh Routing Flow snapshot within the last 15 seconds; it is not an integration or destination heartbeat.";
+      container.title = t("Live means Nowlert received a successful fresh Routing Flow snapshot within the last 15 seconds; it is not an integration or destination heartbeat.");
       const dot = element("span", "rf-live-dot");
       dot.setAttribute("aria-hidden", "true");
       const copy = element("span", "rf-live-copy");
-      const label = element("strong", "", "Connecting");
+      const label = element("strong", "", t("Connecting"));
       label.id = "rf-live-label";
-      const age = element("small", "", "Waiting for snapshot");
+      const age = element("small", "", t("Waiting for snapshot"));
       age.id = "rf-live-age";
       copy.append(label, age);
       container.append(dot, copy);
@@ -331,18 +331,18 @@
       }
     }
     if (!flowLastAttempt && !flowLastSuccess) {
-      return { name: "Connecting", kind: "connecting", detail: "Waiting for snapshot" };
+      return { name: t("Connecting"), kind: "connecting", detail: t("Waiting for snapshot") };
     }
     if (flowLatestOk === true && flowLastSuccess && now - flowLastSuccess <= FLOW_LIVE_MS) {
-      return { name: "Live", kind: "live", detail: `Snapshot ${ageText(flowLastSuccess, now)}` };
+      return { name: t("Live"), kind: "live", detail: t("Snapshot {0}", ageText(flowLastSuccess, now)) };
     }
     if (flowLastSuccess) {
-      return { name: "Stale", kind: "stale", detail: `Retrying · last good ${ageText(flowLastSuccess, now)}` };
+      return { name: t("Stale"), kind: "stale", detail: t("Retrying · last good {0}", ageText(flowLastSuccess, now)) };
     }
     if (flowLatestOk === false) {
-      return { name: "Offline", kind: "offline", detail: "No successful snapshot" };
+      return { name: t("Offline"), kind: "offline", detail: t("No successful snapshot") };
     }
-    return { name: "Connecting", kind: "connecting", detail: "Waiting for snapshot" };
+    return { name: t("Connecting"), kind: "connecting", detail: t("Waiting for snapshot") };
   }
 
   function updateRoutingFlowStatus() {
@@ -365,8 +365,8 @@
       toolbar = element("div", "section-toolbar ops-dashboard-toolbar");
       const copy = element("div", "ops-dashboard-toolbar-copy");
       copy.append(
-        element("h2", "", "Dashboard"),
-        element("p", "", "Monitor your alert delivery pipeline and system health."),
+        element("h2", "", t("Dashboard")),
+        element("p", "", t("Monitor your alert delivery pipeline and system health.")),
       );
       toolbar.append(copy);
       dashboard.prepend(toolbar);
@@ -397,10 +397,10 @@
 
   function workspaceSummaryStatus(key, value) {
     const count = Number.parseInt(String(value || "0").replace(/,/g, ""), 10) || 0;
-    if (key === "tokens") return { label: count ? "Healthy" : "No tokens", tone: count ? "healthy" : "neutral" };
-    if (key === "filters") return { label: count ? "Active" : "No filters", tone: count ? "healthy" : "neutral" };
-    if (key === "shared") return { label: count ? "Shared" : "Not shared", tone: count ? "shared" : "neutral" };
-    return { label: count ? "Review" : "Clear", tone: count ? "review" : "healthy" };
+    if (key === "tokens") return { label: count ? t("Healthy") : t("No tokens"), tone: count ? "healthy" : "neutral" };
+    if (key === "filters") return { label: count ? t("Active") : t("No filters"), tone: count ? "healthy" : "neutral" };
+    if (key === "shared") return { label: count ? t("Shared") : t("Not shared"), tone: count ? "shared" : "neutral" };
+    return { label: count ? t("Review") : t("Clear"), tone: count ? "review" : "healthy" };
   }
 
   function ensureWorkspaceSummary() {
@@ -419,8 +419,8 @@
       for (let index = 0; index < 4; index += 1) icon.append(element("i"));
       const copy = element("span", "ops-workspace-summary-copy");
       copy.append(
-        element("strong", "", "Workspace Summary"),
-        element("small", "", "Quick overview of configuration and collaboration"),
+        element("strong", "", t("Workspace Summary")),
+        element("small", "", t("Quick overview of configuration and collaboration")),
       );
       summary.replaceChildren(icon, copy);
       summary.dataset.workspaceSummary = "1";
@@ -465,9 +465,9 @@
     const integrationNote = document.querySelector('[data-kpi="integrations"] .ops-kpi-copy small');
     const destinationNote = document.querySelector('[data-kpi="destinations"] .ops-kpi-copy small');
     const routeNote = document.querySelector('[data-kpi="routes"] .ops-kpi-copy small');
-    if (integrationNote && !uiTextIs(integrationNote.textContent, "Used by active routes")) integrationNote.textContent = "Used by active routes";
-    if (destinationNote && !uiTextIs(destinationNote.textContent, "Enabled destinations")) destinationNote.textContent = "Enabled destinations";
-    if (routeNote && !uiTextIs(routeNote.textContent, "Enabled routing rules")) routeNote.textContent = "Enabled routing rules";
+    if (integrationNote && !uiTextIs(integrationNote.textContent, "Used by active routes")) integrationNote.textContent = t("Used by active routes");
+    if (destinationNote && !uiTextIs(destinationNote.textContent, "Enabled destinations")) destinationNote.textContent = t("Enabled destinations");
+    if (routeNote && !uiTextIs(routeNote.textContent, "Enabled routing rules")) routeNote.textContent = t("Enabled routing rules");
 
     polishDashboardRange();
     ensureWorkspaceSummary();

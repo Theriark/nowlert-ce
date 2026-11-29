@@ -52,7 +52,7 @@ def test_dashboard_does_not_report_storage_warning_before_health_data_exists():
     dashboard = _read("src/webui/operations_dashboard.js")
 
     assert 'status: storageCheck ? normalizedHealthStatus(storageCheck.status) : "unknown"' in dashboard
-    assert 'item.status === "unknown" ? "Checking"' in dashboard
+    assert 'item.status === "unknown" ? t("Checking")' in dashboard
     assert "function ensureDashboardHealthSnapshot()" in dashboard
     assert "ensureDashboardHealthSnapshot();" in dashboard
 
@@ -131,7 +131,7 @@ def test_dashboard_delivery_chart_shows_per_slot_columns_not_a_running_total():
     css = _read("src/webui/operations_dashboard.css")
     assert "window.NowlertDeliveryChart" in script
     assert "chartModel.buildColumns(buckets)" in script
-    assert "Deliveries per ${unit}" in script
+    assert 't("Deliveries per {0}", unit)' in script
     assert "buildCumulativeSeries" not in script
     assert "Cumulative outcome" not in script
     assert "preserveAspectRatio" not in script

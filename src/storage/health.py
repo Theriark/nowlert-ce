@@ -271,11 +271,13 @@ class HealthCheckService:
         """Recent delivery failures, named so the viewer can act on them.
 
         Failures to destinations the viewer can see (its own and shared ones)
-        are listed by destination. An administrator also gets one line for
-        failures to other accounts' private destinations, by owner, because
+        are listed by destination. An administrator also gets a part with the
+        total of failures to other accounts' private destinations, because
         those deliveries do not appear in the administrator's own Delivery
-        history. A regular user is not told about other accounts' private
-        destinations. Without a viewer every failure is listed by destination.
+        history, followed by a part listing their owners, and a part for
+        failures to deleted destinations. A regular user is not told about
+        other accounts' private destinations or deleted ones. Without a viewer
+        every failure is listed by destination.
         """
 
         since = int(self.clock()) - 3600

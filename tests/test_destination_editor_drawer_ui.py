@@ -12,7 +12,7 @@ def test_destination_editor_builds_provider_routing_and_credentials_sections():
     assert 'id = "destination-provider-card"' in source
     assert 'id = "destination-routing-summary"' in source
     assert 'id = "destination-credentials-heading"' in source
-    assert 'text: "Manage routes"' in source
+    assert 'text: t("Manage routes")' in source
     assert '"Shared with users"' in source
 
 
@@ -21,9 +21,9 @@ def test_route_assignment_is_a_right_hand_drawer_with_search_and_done_action():
     style = STYLE.read_text(encoding="utf-8")
 
     assert 'className: "route-assignment-drawer"' in source
-    assert 'text: "Assigned routes"' in source
-    assert 'placeholder: "Search routes..."' in source
-    assert 'text: "Done"' in source
+    assert 'text: t("Assigned routes")' in source
+    assert 'placeholder: t("Search routes...")' in source
+    assert 'text: t("Done")' in source
     assert 'routeAssignmentOpenDrawer' in source
     assert 'routeAssignmentCloseDrawer' in source
     assert '.route-assignment-drawer' in style
@@ -53,9 +53,9 @@ def test_email_destination_editor_marks_smtp_auth_password_as_conditional():
     source = SCRIPT.read_text(encoding="utf-8")
 
     assert 'email: {' in source
-    assert 'label: "Email"' in source
-    assert 'description: "Send routed alerts through an SMTP server"' in source
-    assert 'presentation: "Recipients"' in source
+    assert 'label: t("Email")' in source
+    assert 'description: t("Send routed alerts through an SMTP server")' in source
+    assert 'presentation: t("Recipients")' in source
     assert 'type === "email"' in source
     assert 'querySelector(\'[data-field="username"]\')' in source
     assert "destinationCredentialStateBound" in source

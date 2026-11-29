@@ -10,14 +10,14 @@
   };
 
   const LEGACY_FILTER_LABELS = {
-    hosts: "Host / device",
-    events: "Event",
-    severities: "Severity",
-    statuses: "Status",
-    exclude_hosts: "Exclude host / device",
-    exclude_events: "Exclude event",
-    exclude_severities: "Exclude severity",
-    exclude_statuses: "Exclude status",
+    hosts: t("Host / device"),
+    events: t("Event"),
+    severities: t("Severity"),
+    statuses: t("Status"),
+    exclude_hosts: t("Exclude host / device"),
+    exclude_events: t("Exclude event"),
+    exclude_severities: t("Exclude severity"),
+    exclude_statuses: t("Exclude status"),
   };
 
   function policyCanManage(policy) {
@@ -48,7 +48,7 @@
   }
 
   function installNavigation() {
-    VIEW_TITLES.filtering = "Filtering";
+    VIEW_TITLES.filtering = t("Filtering");
     delete VIEW_TITLES.routes;
     const destinationsNav = document.querySelector('#primary-nav [data-view="destinations"]');
     const legacyRoutesNav = document.querySelector('#primary-nav [data-view="routes"]');
@@ -61,7 +61,7 @@
       dataset: { view: "filtering" },
     }, [
       element("span", { className: "nav-icon", text: "⊙", attributes: { "aria-hidden": "true" } }),
-      element("span", { text: "Filtering" }),
+      element("span", { text: t("Filtering") }),
     ]);
     destinationsNav.after(button);
   }
@@ -75,7 +75,7 @@
       hidden: true,
       attributes: { id: "view-filtering", "data-page": "filtering" },
     });
-    section.innerHTML = `
+    section.innerHTML = tHtml(`
       <div class="section-toolbar filtering-toolbar">
         <div>
           <h2>Filtering</h2>
@@ -92,7 +92,7 @@
         </div>
         <div id="filter-empty" class="empty-state" hidden></div>
       </div>
-    `;
+    `);
     destinationsView.after(section);
   }
 
@@ -102,7 +102,7 @@
       className: "modal filtering-modal",
       attributes: { id: "filtering-dialog" },
     });
-    dialog.innerHTML = `
+    dialog.innerHTML = tHtml(`
       <div class="modal-heading filtering-modal-heading">
         <div><p class="eyebrow">Destination filtering</p><h2 id="filtering-dialog-title">New filter</h2></div>
         <button class="icon-button" type="button" data-filter-action="close" aria-label="Close">×</button>
@@ -151,7 +151,7 @@
           <button class="button primary" type="button" data-filter-action="save-integration">Save filter</button>
         </div>
       </section>
-    `;
+    `);
     document.body.append(dialog);
   }
 
@@ -160,7 +160,7 @@
       const flow = byId("dashboard-flow");
       if (!flow) return;
       for (const detail of flow.querySelectorAll(".flow-route small")) {
-        if (!uiTextIs(detail.textContent, "Routing only")) detail.textContent = "Routing only";
+        if (!uiTextIs(detail.textContent, "Routing only")) detail.textContent = t("Routing only");
       }
     };
     updateFlowCopy();
@@ -258,7 +258,7 @@
         element("strong", { text: integration.name || friendlyName(integration.source) }),
         compactRuleChips(integration),
       ]),
-      element("span", { className: "filtering-card-check", text: "✓", attributes: { "aria-label": "Filter enabled" } }),
+      element("span", { className: "filtering-card-check", text: "✓", attributes: { "aria-label": t("Filter enabled") } }),
     ]);
   }
 
@@ -275,8 +275,8 @@
       ? Number(policy.active_count)
       : integrations.filter(integration => integration.filter_enabled).length;
     const label = policy.filtering_enabled === false
-      ? `${configured} configured · disabled`
-      : `${configured} configured · ${active} active`;
+      ? t("{0} configured · disabled", configured)
+      : t("{0} configured · {1} active", configured, active);
     const control = element("button", {
       className: "filtering-overview-list filtering-overview-header",
       type: "button",
@@ -326,7 +326,7 @@
     return element("div", { className: "filtering-destination-summary" }, [
       icon,
       element("div", {}, [
-        element("strong", { text: policy.destination_name || "Destination" }),
+        element("strong", { text: policy.destination_name || t("Destination") }),
         element("small", { text: friendlyName(policy.output_type) }),
       ]),
     ]);
@@ -334,8 +334,8 @@
 
   function policyStatusBadge(policy) {
     return policy.filtering_enabled === false
-      ? badge("Disabled", "warning")
-      : badge("Active", "success");
+      ? badge(t("Disabled"), "warning")
+      : badge(t("Active"), "success");
   }
 
   function renderOverview() {
@@ -349,21 +349,21 @@
     emptyState.hidden = policies.length > 0;
     if (!policies.length) {
       emptyState.replaceChildren(
-        element("strong", { text: "No active filters" }),
-        element("span", { text: canCreateFilter() ? "Use New filter to configure one destination." : "No destination filters are currently enabled." }),
+        element("strong", { text: t("No active filters") }),
+        element("span", { text: canCreateFilter() ? t("Use New filter to configure one destination.") : t("No destination filters are currently enabled.") }),
       );
     }
     for (const policy of policies) {
       const actions = element("div", { className: "table-actions filtering-table-actions" });
       if (policyCanManage(policy)) {
         actions.append(
-          actionButtonForFilter("✎ Configure", "manage-destination", policy.destination_id, "primary"),
-          actionButtonForFilter("Delete", "delete-destination-filter", policy.destination_id, "danger"),
+          actionButtonForFilter(t("✎ Configure"), "manage-destination", policy.destination_id, "primary"),
+          actionButtonForFilter(t("Delete"), "delete-destination-filter", policy.destination_id, "danger"),
         );
       } else if (policy.managed_by_admin) {
         actions.append(
-          actionButtonForFilter("View", "view-destination-filter", policy.destination_id),
-          badge("Read only", "warning"),
+          actionButtonForFilter(t("View"), "view-destination-filter", policy.destination_id),
+          badge(t("Read only"), "warning"),
         );
       }
       body.append(
@@ -404,7 +404,7 @@
     input.disabled = Boolean(disabled);
     input.dataset.filterToggle = source;
     input.dataset.filterToggleContext = context;
-    input.setAttribute("aria-label", `Enable filtering for ${source}`);
+    input.setAttribute("aria-label", t("Enable filtering for {0}", source));
     return element("label", { className: "filtering-switch" }, [input, element("span", { className: "filtering-switch-track" })]);
   }
 
@@ -418,21 +418,21 @@
       && Number(item.available_integration_count || 0) > 0
     ));
     if (!available.length) {
-      select.append(element("option", { text: "No destination has an enabled integration", value: "" }));
+      select.append(element("option", { text: t("No destination has an enabled integration"), value: "" }));
       select.disabled = true;
       byId("filter-destination-continue").disabled = true;
-      byId("filter-destination-help").textContent = "Assign at least one integration to a destination before creating a filter.";
+      byId("filter-destination-help").textContent = t("Assign at least one integration to a destination before creating a filter.");
       return;
     }
     select.disabled = false;
     byId("filter-destination-continue").disabled = false;
     for (const item of available) {
       const count = Number(item.available_integration_count || 0);
-      const option = element("option", { value: item.id, text: (count === 1 ? `${item.name} · 1 integration` : `${item.name} · ${count} integrations`) });
+      const option = element("option", { value: item.id, text: (count === 1 ? t("{0} · 1 integration", item.name) : t("{0} · {1} integrations", item.name, count)) });
       if (item.id === selectedId) option.selected = true;
       select.append(option);
     }
-    byId("filter-destination-help").textContent = "Only destinations with at least one enabled integration are listed.";
+    byId("filter-destination-help").textContent = t("Only destinations with at least one enabled integration are listed.");
   }
 
   async function openNewFilter() {
@@ -440,7 +440,7 @@
     if (!canCreateFilter()) return;
     filteringState.destinationView = null;
     filteringState.integration = null;
-    byId("filtering-dialog-title").textContent = "New filter";
+    byId("filtering-dialog-title").textContent = t("New filter");
     fillDestinationSelect();
     resetDialogSteps();
     byId("filter-destination-step").hidden = false;
@@ -451,7 +451,7 @@
     if (!filteringState.overview) await loadOverview();
     filteringState.destinationView = await request(`/filters/destinations/${destinationId}`);
     filteringState.integration = null;
-    byId("filtering-dialog-title").textContent = "Configure filter";
+    byId("filtering-dialog-title").textContent = t("Configure filter");
     renderIntegrationStep();
     if (!byId("filtering-dialog").open) byId("filtering-dialog").showModal();
   }
@@ -505,13 +505,13 @@
     const canManage = currentDestinationCanManage();
     resetDialogSteps();
     byId("filter-integration-step").hidden = false;
-    byId("filtering-dialog-title").textContent = canManage ? "Configure filter" : "View filter";
+    byId("filtering-dialog-title").textContent = canManage ? t("Configure filter") : t("View filter");
     const context = byId("filtering-context");
     context.replaceChildren();
     const destinationIcon = outputIcon(view.destination.output_type);
     destinationIcon.classList.add("filtering-context-icon");
     context.append(
-      element("span", { className: "filtering-context-label", text: "Destination" }),
+      element("span", { className: "filtering-context-label", text: t("Destination") }),
       destinationIcon,
       element("strong", { text: view.destination.name }),
     );
@@ -523,16 +523,16 @@
     const note = document.querySelector(".filtering-available-note");
     if (note) {
       note.textContent = canManage
-        ? "Only integrations currently enabled for this destination are shown."
-        : "Read-only view. Filter rules remain private to the destination owner.";
+        ? t("Only integrations currently enabled for this destination are shown.")
+        : t("Read-only view. Filter rules remain private to the destination owner.");
     }
     const list = byId("filter-integration-list");
     list.replaceChildren();
     const integrations = Array.isArray(view.integrations) ? view.integrations : [];
     if (!integrations.length) {
       list.append(element("div", { className: "empty-state" }, [
-        element("strong", { text: "No enabled integrations" }),
-        element("span", { text: "This destination currently has no enabled integration." }),
+        element("strong", { text: t("No enabled integrations") }),
+        element("span", { text: t("This destination currently has no enabled integration.") }),
       ]));
       return;
     }
@@ -541,15 +541,15 @@
       const enabled = fallback ? true : Boolean(integration.filter_enabled);
       const configured = Boolean(integration.configured);
       const status = fallback
-        ? "Fallback / All notifications"
-        : enabled ? "Configured" : configured ? "Filter off" : "No filter / All notifications";
+        ? t("Fallback / All notifications")
+        : enabled ? t("Configured") : configured ? t("Filter off") : t("No filter / All notifications");
       const icon = sourceIcon(integration.source);
       icon.classList.add("filtering-source-icon");
       const control = makeSwitch(enabled, integration.source, fallback || !canManage, "list");
       if (fallback) {
         control.querySelector("input")?.setAttribute(
           "aria-label",
-          "Fallback route enabled by destination routing",
+          t("Fallback route enabled by destination routing"),
         );
       }
       list.append(element("article", { className: "filtering-integration-row" }, [
@@ -558,13 +558,13 @@
           icon,
           element("div", {}, [
             element("strong", { text: integration.name || friendlyName(integration.source) }),
-            element("small", { text: (integration.inputs || []).map((item) => item.name).join(" · ") || "Integration" }),
+            element("small", { text: (integration.inputs || []).map((item) => item.name).join(" · ") || t("Integration") }),
           ]),
         ]),
         element("div", { className: "filtering-integration-actions" }, [
           badge(status, fallback || enabled ? "success" : configured ? "warning" : ""),
           canManage
-            ? (fallback ? null : actionButtonForFilter("Configure", "configure-integration", integration.source))
+            ? (fallback ? null : actionButtonForFilter(t("Configure"), "configure-integration", integration.source))
             : null,
         ]),
       ]));
@@ -612,7 +612,7 @@
     if (!integration || !currentDestinationCanManage()) return;
     resetDialogSteps();
     byId("filter-editor-step").hidden = false;
-    byId("filtering-dialog-title").textContent = `Configure filter — ${integration.name || friendlyName(integration.source)}`;
+    byId("filtering-dialog-title").textContent = t("Configure filter — {0}", integration.name || friendlyName(integration.source));
     const identity = byId("filter-editor-identity");
     identity.replaceChildren();
     const icon = sourceIcon(integration.source);
@@ -620,15 +620,15 @@
     const enabled = integration.configured ? Boolean(integration.filter_enabled) : true;
     identity.append(
       element("div", { className: "filtering-editor-source" }, [
-        element("span", { className: "filtering-editor-source-label", text: "Integration" }),
+        element("span", { className: "filtering-editor-source-label", text: t("Integration") }),
         icon,
         element("div", {}, [
           element("strong", { text: integration.name || friendlyName(integration.source) }),
-          element("small", { text: (integration.inputs || []).map((item) => item.name).join(" · ") || "Integration" }),
+          element("small", { text: (integration.inputs || []).map((item) => item.name).join(" · ") || t("Integration") }),
         ]),
       ]),
       element("div", { className: "filtering-editor-toggle" }, [
-        element("span", { text: "Enable filtering" }),
+        element("span", { text: t("Enable filtering") }),
         makeSwitch(enabled, integration.source, false, "editor"),
       ]),
     );
@@ -636,7 +636,7 @@
     const warning = byId("filter-legacy-warning");
     warning.hidden = legacy.length === 0;
     warning.textContent = legacy.length
-      ? "This integration contains migrated route-filter clauses. Saving here replaces those clauses with this destination filter configuration."
+      ? t("This integration contains migrated route-filter clauses. Saving here replaces those clauses with this destination filter configuration.")
       : "";
     byId("filter-remove-button").hidden = !integration.configured;
     renderEnumFields();
@@ -669,7 +669,7 @@
     const select = element("select", { className: "filtering-operator", dataset: { filterOperator: field.key } });
     const options = [
       ["equals", "equals"],
-      ["wildcard", "matches wildcard"],
+      ["wildcard", t("matches wildcard")],
       ["contains", "contains"],
     ];
     const current = filteringState.operators.get(field.key) || "equals";
@@ -712,7 +712,7 @@
     const fields = integration.fields.filter((item) => item.kind === "text" && !filteringState.activeTextFields.has(item.key));
     row.hidden = fields.length === 0;
     if (!fields.length) return;
-    select.append(element("option", { text: "Add another field…", value: "" }));
+    select.append(element("option", { text: t("Add another field…"), value: "" }));
     fields.forEach((field) => select.append(element("option", { text: field.label, value: field.key })));
   }
 
@@ -773,7 +773,7 @@
     renderIntegrationStep();
     await loadOverview();
     document.dispatchEvent(new CustomEvent("nowlert:routing-topology-changed"));
-    toast(response.integration.filter_enabled ? "Filter saved and enabled." : response.integration.configured ? "Filter saved but disabled." : "No filter configured; all notifications are allowed.", "success");
+    toast(response.integration.filter_enabled ? t("Filter saved and enabled.") : response.integration.configured ? t("Filter saved but disabled.") : t("No filter configured; all notifications are allowed."), "success");
   }
 
   async function toggleIntegration(source, enabled) {
@@ -794,7 +794,7 @@
     renderIntegrationStep();
     await loadOverview();
     document.dispatchEvent(new CustomEvent("nowlert:routing-topology-changed"));
-    toast(enabled ? "Filter enabled." : "Filter disabled; saved rules were kept.", "success");
+    toast(enabled ? t("Filter enabled.") : t("Filter disabled; saved rules were kept."), "success");
   }
 
   async function removeIntegrationFilter() {
@@ -802,9 +802,9 @@
     const view = filteringState.destinationView;
     if (!integration || !view || !currentDestinationCanManage()) return;
     const accepted = await confirmAction(
-      "Remove integration filter?",
-      `The saved ${integration.name || friendlyName(integration.source)} filter rules will be deleted.`,
-      "Remove filter",
+      t("Remove integration filter?"),
+      t("The saved {0} filter rules will be deleted.", integration.name || friendlyName(integration.source)),
+      t("Remove filter"),
     );
     if (!accepted) return;
     await request(`/filters/destinations/${view.destination.id}/sources/${encodeURIComponent(integration.source)}`, { method: "DELETE" });
@@ -813,22 +813,22 @@
     renderIntegrationStep();
     await loadOverview();
     document.dispatchEvent(new CustomEvent("nowlert:routing-topology-changed"));
-    toast("Integration filter removed.");
+    toast(t("Integration filter removed."));
   }
 
   async function deleteDestinationFilter(destinationId) {
     const policy = overviewPolicy(destinationId);
     if (!policyCanManage(policy)) return;
     const accepted = await confirmAction(
-      "Delete destination filter?",
-      "Every saved integration filter for this destination will be cleared. Routing is not changed.",
-      "Delete filter",
+      t("Delete destination filter?"),
+      t("Every saved integration filter for this destination will be cleared. Routing is not changed."),
+      t("Delete filter"),
     );
     if (!accepted) return;
     await request(`/filters/destinations/${destinationId}`, { method: "DELETE" });
     await loadOverview();
     document.dispatchEvent(new CustomEvent("nowlert:routing-topology-changed"));
-    toast("Destination filter deleted.");
+    toast(t("Destination filter deleted."));
   }
 
   function closeDialog() {
@@ -876,7 +876,7 @@
       const button = event.target.closest("button[data-filter-action]");
       if (!button) return;
       event.preventDefault();
-      handleFilterAction(button).catch((error) => toast(uiErrorMessage(error, "The filtering action failed."), "error"));
+      handleFilterAction(button).catch((error) => toast(uiErrorMessage(error, t("The filtering action failed.")), "error"));
     });
     document.addEventListener("change", (event) => {
       const operator = event.target.closest("select[data-filter-operator]");
@@ -885,7 +885,7 @@
       if (!toggle || toggle.dataset.filterToggleContext === "editor") return;
       toggleIntegration(toggle.dataset.filterToggle, toggle.checked).catch((error) => {
         toggle.checked = !toggle.checked;
-        toast(uiErrorMessage(error, "The filter state could not be changed."), "error");
+        toast(uiErrorMessage(error, t("The filter state could not be changed.")), "error");
       });
     });
     const dialog = byId("filtering-dialog");
@@ -907,7 +907,7 @@
       if (state.currentView === "filtering") {
         const pageTitle = byId("page-title");
         if (pageTitle) byId("page-title").textContent = VIEW_TITLES.filtering;
-        loadOverview().catch((error) => toast(uiErrorMessage(error, "Filtering could not be loaded."), "error"));
+        loadOverview().catch((error) => toast(uiErrorMessage(error, t("Filtering could not be loaded.")), "error"));
       }
       return result;
     };

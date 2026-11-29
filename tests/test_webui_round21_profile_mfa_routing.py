@@ -14,13 +14,13 @@ def test_round21_profile_entry_opens_security_and_matches_access_reference():
     style = _read("src/webui/reference_acceptance.css")
 
     assert 'data-view="account"><span aria-hidden="true">◇</span> Profile</button>' in markup
-    assert '<h2>Security</h2><p>Manage your profile information and account access.</p>' in markup
+    assert '<h2 data-i18n>Security</h2><p data-i18n>Manage your profile information and account access.</p>' in markup
     assert "<h2>Profile</h2>" in script
     assert "reference-profile-body" in script
     assert "reference-access-status" in script
     assert "All systems operational" in script
     assert "reference-account-meta-mfa" in script
-    assert 'mfaValue.textContent = enabled ? "Enabled" : "Disabled"' in script
+    assert 'mfaValue.textContent = enabled ? t("Enabled") : t("Disabled")' in script
     assert ".reference-profile-card {" in style
     assert ".reference-access-status {" in style
     assert "grid-template-columns:repeat(3,minmax(0,1fr)) !important;" in style

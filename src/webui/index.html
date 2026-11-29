@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0b0e11">
   <meta name="nowlert-ui-build" content="20260929-r87">
-  <title>Nowlert</title>
+  <title data-i18n>Nowlert</title>
   <link rel="icon" href="/ui/brand/nowlert-owl-v3.1.0.png" type="image/png" sizes="256x256">
   <link rel="icon" href="/ui/brand/nowlert-favicon-v1.svg" type="image/svg+xml" sizes="any">
   <link rel="stylesheet" href="/ui/styles.css">
@@ -20,7 +20,7 @@
   <script src="/ui/dashboard.js" defer></script>
 </head>
 <body>
-  <a class="skip-link" href="#main-content">Skip to content</a>
+  <a data-i18n class="skip-link" href="#main-content">Skip to content</a>
 
   <section id="bootstrap-view" class="login-view bootstrap-onboarding" aria-labelledby="bootstrap-title" hidden>
     <div class="login-atmosphere" aria-hidden="true"></div>
@@ -28,58 +28,58 @@
       <aside class="bootstrap-intro" aria-labelledby="bootstrap-title">
         <div class="brand brand-login bootstrap-brand">
           <span class="brand-mark"><img src="/ui/brand/nowlert-owl-v3.1.0.png" alt=""></span>
-          <span><strong>Nowlert</strong><small>Community Edition</small></span>
+          <span><strong data-i18n>Nowlert</strong><small data-i18n>Community Edition</small></span>
         </div>
         <div class="bootstrap-intro-copy">
-          <p class="eyebrow">Secure your instance</p>
-          <h1 id="bootstrap-title">Welcome to Nowlert</h1>
-          <p>Create your administrator account to get started. You’ll connect your integrations and set up alert routes next.</p>
+          <p data-i18n class="eyebrow">Secure your instance</p>
+          <h1 data-i18n id="bootstrap-title">Welcome to Nowlert</h1>
+          <p data-i18n>Create your administrator account to get started. You’ll connect your integrations and set up alert routes next.</p>
         </div>
-        <ol class="bootstrap-steps" aria-label="Getting started">
+        <ol data-i18n-attrs="aria-label" class="bootstrap-steps" aria-label="Getting started">
           <li class="bootstrap-step is-current" aria-current="step">
             <span class="bootstrap-step-number" aria-hidden="true">1</span>
-            <span class="bootstrap-step-copy"><strong>Create administrator</strong><small>Secure this Nowlert instance.</small></span>
+            <span class="bootstrap-step-copy"><strong data-i18n>Create administrator</strong><small data-i18n>Secure this Nowlert instance.</small></span>
           </li>
           <li class="bootstrap-step">
             <span class="bootstrap-step-number" aria-hidden="true">2</span>
-            <span class="bootstrap-step-copy"><strong>Connect integrations</strong><small>Add the systems that send alerts.</small></span>
+            <span class="bootstrap-step-copy"><strong data-i18n>Connect integrations</strong><small data-i18n>Add the systems that send alerts.</small></span>
           </li>
           <li class="bootstrap-step">
             <span class="bootstrap-step-number" aria-hidden="true">3</span>
-            <span class="bootstrap-step-copy"><strong>Create routes</strong><small>Send alerts to your destinations.</small></span>
+            <span class="bootstrap-step-copy"><strong data-i18n>Create routes</strong><small data-i18n>Send alerts to your destinations.</small></span>
           </li>
         </ol>
       </aside>
       <section class="login-card bootstrap-card" aria-labelledby="bootstrap-form-title">
         <header class="bootstrap-form-header">
-          <p class="eyebrow">Step 1 of 3</p>
-          <h2 id="bootstrap-form-title">Create the first administrator</h2>
-          <p>Enter the single-use setup token from the container output, then choose your credentials.</p>
+          <p data-i18n class="eyebrow">Step 1 of 3</p>
+          <h2 data-i18n id="bootstrap-form-title">Create the first administrator</h2>
+          <p data-i18n>Enter the single-use setup token from the container output, then choose your credentials.</p>
         </header>
         <form id="bootstrap-form" class="stack bootstrap-form" autocomplete="off">
           <label>
-            <span>Setup token</span>
+            <span data-i18n>Setup token</span>
             <input id="bootstrap-token" name="token" type="password" autocomplete="off" aria-describedby="bootstrap-token-help" required>
-            <small id="bootstrap-token-help">Paste the token printed when Nowlert started.</small>
+            <small data-i18n id="bootstrap-token-help">Paste the token printed when Nowlert started.</small>
           </label>
           <label>
-            <span>Administrator username</span>
+            <span data-i18n>Administrator username</span>
             <input id="bootstrap-username" name="username" value="administrator" autocomplete="username" required maxlength="64">
           </label>
           <label>
-            <span>Password</span>
+            <span data-i18n>Password</span>
             <input id="bootstrap-password" name="password" type="password" autocomplete="new-password" minlength="12" aria-describedby="bootstrap-password-help" required>
-            <small id="bootstrap-password-help">Use at least 12 characters.</small>
+            <small data-i18n id="bootstrap-password-help">Use at least 12 characters.</small>
           </label>
           <label>
-            <span>Confirm password</span>
+            <span data-i18n>Confirm password</span>
             <input id="bootstrap-confirm" name="confirm_password" type="password" autocomplete="new-password" minlength="12" required>
           </label>
           <p id="bootstrap-expiry" class="login-note" role="status" aria-live="polite"></p>
           <p id="bootstrap-error" class="form-error" role="alert" hidden></p>
-          <button class="button primary full" type="submit">Create administrator</button>
+          <button data-i18n class="button primary full" type="submit">Create administrator</button>
         </form>
-        <p class="login-note bootstrap-security-note">The token is stored only as a SHA-256 digest, expires after 30 minutes, and becomes unusable immediately after setup.</p>
+        <p data-i18n class="login-note bootstrap-security-note">The token is stored only as a SHA-256 digest, expires after 30 minutes, and becomes unusable immediately after setup.</p>
       </section>
     </div>
   </section>
@@ -89,106 +89,106 @@
     <div id="login-reference-card" class="login-card login-reference-card">
       <div class="login-reference-brand">
         <span class="brand-mark login-reference-owl"><img src="/ui/brand/nowlert-owl-v3.1.0.png" alt=""></span>
-        <strong class="brand-wordmark login-reference-wordmark"><span class="brand-now">NOW</span><span class="brand-lert">LERT</span></strong>
-        <p class="login-reference-tagline"><span>MONITOR</span><b aria-hidden="true">•</b><span>MANAGE</span><b aria-hidden="true">•</b><span>STAY AHEAD</span></p>
+        <strong class="brand-wordmark login-reference-wordmark"><span data-i18n class="brand-now">NOW</span><span data-i18n class="brand-lert">LERT</span></strong>
+        <p class="login-reference-tagline"><span data-i18n>MONITOR</span><b aria-hidden="true">•</b><span data-i18n>MANAGE</span><b aria-hidden="true">•</b><span data-i18n>STAY AHEAD</span></p>
       </div>
-      <h1 id="login-title" class="sr-only">Sign in to Nowlert</h1>
+      <h1 data-i18n id="login-title" class="sr-only">Sign in to Nowlert</h1>
       <form id="login-form" class="login-reference-form" autocomplete="on">
         <label class="login-reference-field">
-          <span class="login-reference-label">Username</span>
+          <span data-i18n class="login-reference-label">Username</span>
           <span class="login-input-shell">
             <svg class="login-field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.5"></circle><path d="M5.5 20c.7-4.1 3-6.2 6.5-6.2s5.8 2.1 6.5 6.2"></path></svg>
-            <input id="login-username" name="username" autocomplete="username" required maxlength="80" placeholder="Enter your username">
+            <input data-i18n-attrs="placeholder" id="login-username" name="username" autocomplete="username" required maxlength="80" placeholder="Enter your username">
           </span>
         </label>
         <label class="login-reference-field">
-          <span class="login-reference-label">Password</span>
+          <span data-i18n class="login-reference-label">Password</span>
           <span class="login-input-shell">
             <svg class="login-field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6" y="10" width="12" height="10" rx="2"></rect><path d="M9 10V7a3 3 0 0 1 6 0v3"></path></svg>
-            <input id="login-password" name="password" type="password" autocomplete="current-password" required placeholder="Enter your password">
-            <button id="login-password-toggle" class="login-password-toggle" type="button" aria-label="Show password" aria-pressed="false" title="Show password">
+            <input data-i18n-attrs="placeholder" id="login-password" name="password" type="password" autocomplete="current-password" required placeholder="Enter your password">
+            <button data-i18n-attrs="title aria-label" id="login-password-toggle" class="login-password-toggle" type="button" aria-label="Show password" aria-pressed="false" title="Show password">
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 12s3.2-5 9-5 9 5 9 5-3.2 5-9 5-9-5-9-5z"></path><circle cx="12" cy="12" r="2.5"></circle><path class="login-eye-slash" d="M4 4l16 16"></path></svg>
             </button>
           </span>
         </label>
         <label id="login-mfa-field" class="login-reference-field" hidden>
-          <span class="login-reference-label">Authenticator or recovery code</span>
+          <span data-i18n class="login-reference-label">Authenticator or recovery code</span>
           <span class="login-input-shell">
             <svg class="login-field-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"></path><path d="M9 12h6"></path><path d="M12 9v6"></path></svg>
-            <input id="login-otp" name="otp" autocomplete="one-time-code" pattern="[0-9]{6}|[0-9a-fA-F]{32}|([0-9a-fA-F]{4}-){7}[0-9a-fA-F]{4}" maxlength="39" placeholder="Authenticator or recovery code">
+            <input data-i18n-attrs="placeholder" id="login-otp" name="otp" autocomplete="one-time-code" pattern="[0-9]{6}|[0-9a-fA-F]{32}|([0-9a-fA-F]{4}-){7}[0-9a-fA-F]{4}" maxlength="39" placeholder="Authenticator or recovery code">
           </span>
         </label>
-        <label class="login-remember"><input id="login-remember" type="checkbox" checked><span>Remember me</span></label>
+        <label class="login-remember"><input id="login-remember" type="checkbox" checked><span data-i18n>Remember me</span></label>
         <p id="login-error" class="form-error" role="alert" hidden></p>
         <button class="button primary full login-reference-submit" type="submit">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 5h8v14h-8"></path><path d="M13 12H3"></path><path d="M6 9l-3 3 3 3"></path></svg>
-          <span>Sign in</span>
+          <span data-i18n>Sign in</span>
         </button>
       </form>
-      <div class="login-reference-footer"><span aria-hidden="true"></span><small>Secure access to your infrastructure</small><span aria-hidden="true"></span></div>
+      <div class="login-reference-footer"><span aria-hidden="true"></span><small data-i18n>Secure access to your infrastructure</small><span aria-hidden="true"></span></div>
     </div>
   </section>
 
   <div id="app-shell" class="app-shell" hidden>
-    <aside class="sidebar" aria-label="Primary navigation">
+    <aside data-i18n-attrs="aria-label" class="sidebar" aria-label="Primary navigation">
       <div class="brand sidebar-brand">
-        <strong class="brand-wordmark sidebar-wordmark"><span class="brand-now">NOW</span><span class="brand-lert">LERT</span></strong>
-        <button id="sidebar-collapse-button" class="sidebar-owl-button" type="button" aria-label="Collapse navigation" aria-expanded="true">
+        <strong class="brand-wordmark sidebar-wordmark"><span data-i18n class="brand-now">NOW</span><span data-i18n class="brand-lert">LERT</span></strong>
+        <button data-i18n-attrs="aria-label" id="sidebar-collapse-button" class="sidebar-owl-button" type="button" aria-label="Collapse navigation" aria-expanded="true">
           <span class="brand-mark"><img src="/ui/brand/nowlert-owl-v3.1.0.png" alt=""></span>
         </button>
-        <small class="sidebar-edition sidebar-edition-expanded">COMMUNITY EDITION</small>
-        <small class="sidebar-edition sidebar-edition-collapsed" aria-hidden="true">CE</small>
+        <small data-i18n class="sidebar-edition sidebar-edition-expanded">COMMUNITY EDITION</small>
+        <small data-i18n class="sidebar-edition sidebar-edition-collapsed" aria-hidden="true">CE</small>
       </div>
       <nav id="primary-nav" class="nav-list">
         <button class="nav-item active" type="button" data-view="dashboard" aria-current="page">
-          <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"></path><path d="M5.5 10.5V20h13v-9.5"></path><path d="M9.5 20v-5h5v5"></path></svg></span><span class="nav-label">Dashboard</span>
+          <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"></path><path d="M5.5 10.5V20h13v-9.5"></path><path d="M9.5 20v-5h5v5"></path></svg></span><span data-i18n class="nav-label">Dashboard</span>
         </button>
         <button class="nav-item" type="button" data-view="routing-flow">
-          <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="6" height="6" rx="1"></rect><rect x="15" y="15" width="6" height="6" rx="1"></rect><rect x="15" y="3" width="6" height="6" rx="1"></rect><path d="M9 6h6M18 9v6M9 7.5l6.5 7.5"></path></svg></span><span class="nav-label">Routing Flow</span>
+          <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="6" height="6" rx="1"></rect><rect x="15" y="15" width="6" height="6" rx="1"></rect><rect x="15" y="3" width="6" height="6" rx="1"></rect><path d="M9 6h6M18 9v6M9 7.5l6.5 7.5"></path></svg></span><span data-i18n class="nav-label">Routing Flow</span>
         </button>
         <button class="nav-item" type="button" data-view="destinations">
-          <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"></circle><circle cx="12" cy="12" r="3"></circle></svg></span><span class="nav-label">Destinations</span>
+          <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"></circle><circle cx="12" cy="12" r="3"></circle></svg></span><span data-i18n class="nav-label">Destinations</span>
         </button>
         <button id="filtering-nav" class="nav-item" type="button" data-view="filtering">
-          <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 5h18l-7 8v5l-4 2v-7L3 5Z"></path></svg></span><span class="nav-label">Filtering</span>
+          <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 5h18l-7 8v5l-4 2v-7L3 5Z"></path></svg></span><span data-i18n class="nav-label">Filtering</span>
         </button>
         <div id="email-alerts-nav-group" class="email-alerts-nav-group">
           <button id="email-alerts-nav" class="nav-item email-alerts-nav-toggle" type="button" data-email-nav-toggle aria-expanded="false" aria-controls="email-alerts-subnav">
-            <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m4 7 8 6 8-6"></path></svg></span><span class="nav-label">Email Alerts</span>
+            <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m4 7 8 6 8-6"></path></svg></span><span data-i18n class="nav-label">Email Alerts</span>
           </button>
           <div id="email-alerts-subnav" class="email-alerts-subnav" hidden>
-            <button class="email-alert-subitem" type="button" data-view="email-alerts" data-email-tab="rules">Rules</button>
-            <button class="email-alert-subitem" type="button" data-view="email-alerts" data-email-tab="groups">Groups</button>
-            <button class="email-alert-subitem" type="button" data-view="email-alerts" data-email-tab="mailboxes">Mailboxes</button>
-            <button class="email-alert-subitem" type="button" data-view="email-alerts" data-email-tab="activity">Activity</button>
+            <button data-i18n class="email-alert-subitem" type="button" data-view="email-alerts" data-email-tab="rules">Rules</button>
+            <button data-i18n class="email-alert-subitem" type="button" data-view="email-alerts" data-email-tab="groups">Groups</button>
+            <button data-i18n class="email-alert-subitem" type="button" data-view="email-alerts" data-email-tab="mailboxes">Mailboxes</button>
+            <button data-i18n class="email-alert-subitem" type="button" data-view="email-alerts" data-email-tab="activity">Activity</button>
           </div>
         </div>
         <button class="nav-item" type="button" data-view="deliveries">
-          <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7c2.2-2.7 4.4 2.7 6.6 0s4.4 2.7 6.6 0 4.4 2.7 4.8 2.2"></path><path d="M3 12c2.2-2.7 4.4 2.7 6.6 0s4.4 2.7 6.6 0 4.4 2.7 4.8 2.2"></path><path d="M3 17c2.2-2.7 4.4 2.7 6.6 0s4.4 2.7 6.6 0 4.4 2.7 4.8 2.2"></path></svg></span><span class="nav-label">Delivery history</span>
+          <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7c2.2-2.7 4.4 2.7 6.6 0s4.4 2.7 6.6 0 4.4 2.7 4.8 2.2"></path><path d="M3 12c2.2-2.7 4.4 2.7 6.6 0s4.4 2.7 6.6 0 4.4 2.7 4.8 2.2"></path><path d="M3 17c2.2-2.7 4.4 2.7 6.6 0s4.4 2.7 6.6 0 4.4 2.7 4.8 2.2"></path></svg></span><span data-i18n class="nav-label">Delivery history</span>
         </button>
         <button id="audit-nav" class="nav-item" type="button" data-view="audit" hidden>
-          <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"></circle><path d="M12 7v5l3 2"></path></svg></span><span class="nav-label">Audit log</span>
+          <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"></circle><path d="M12 7v5l3 2"></path></svg></span><span data-i18n class="nav-label">Audit log</span>
         </button>
         <button id="backups-nav" class="nav-item" type="button" data-view="backups" hidden>
-          <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="7" ry="3"></ellipse><path d="M5 5v6c0 1.7 3.1 3 7 3s7-1.3 7-3V5"></path><path d="M5 11v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"></path></svg></span><span class="nav-label">Backups</span>
+          <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="7" ry="3"></ellipse><path d="M5 5v6c0 1.7 3.1 3 7 3s7-1.3 7-3V5"></path><path d="M5 11v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"></path></svg></span><span data-i18n class="nav-label">Backups</span>
         </button>
         <button id="users-nav" class="nav-item" type="button" data-view="users" hidden>
-          <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3"></circle><path d="M5 20c.7-4 3-6 7-6s6.3 2 7 6"></path></svg></span><span class="nav-label">Users</span>
+          <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3"></circle><path d="M5 20c.7-4 3-6 7-6s6.3 2 7 6"></path></svg></span><span data-i18n class="nav-label">Users</span>
         </button>
         <button id="settings-nav" class="nav-item" type="button" data-view="settings">
-          <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M4.9 4.9 7 7M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"></path></svg></span><span class="nav-label">Settings</span>
+          <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M4.9 4.9 7 7M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"></path></svg></span><span data-i18n class="nav-label">Settings</span>
         </button>
       </nav>
       <div class="sidebar-footer">
         <div class="profile-menu">
           <button id="profile-menu-button" class="profile-chip" type="button" data-action="toggle-profile-menu" aria-haspopup="menu" aria-expanded="false">
             <span id="profile-avatar" class="avatar" aria-hidden="true">N</span>
-            <span class="profile-copy"><strong id="profile-name">Account</strong><small id="profile-role">User</small></span>
+            <span class="profile-copy"><strong data-i18n id="profile-name">Account</strong><small data-i18n id="profile-role">User</small></span>
           </button>
           <div id="profile-menu-popover" class="profile-menu-popover" role="menu" hidden>
-            <button type="button" role="menuitem" data-view="account"><span aria-hidden="true">◇</span> Profile</button>
-            <button id="platform-restart" type="button" role="menuitem" data-action="restart-platform" class="profile-menu-item" hidden><span class="profile-menu-icon profile-menu-glyph" aria-hidden="true"><svg class="button-glyph" viewBox="0 0 24 24" focusable="false"><path d="M20 12a8 8 0 1 1-2.34-5.66"></path><path d="M20 4v5h-5"></path></svg></span><span class="profile-menu-label">Restart Nowlert</span></button>
-            <button type="button" role="menuitem" data-action="logout"><span aria-hidden="true">↪</span> Sign out</button>
+            <button data-i18n type="button" role="menuitem" data-view="account"><span aria-hidden="true">◇</span> Profile</button>
+            <button id="platform-restart" type="button" role="menuitem" data-action="restart-platform" class="profile-menu-item" hidden><span class="profile-menu-icon profile-menu-glyph" aria-hidden="true"><svg class="button-glyph" viewBox="0 0 24 24" focusable="false"><path d="M20 12a8 8 0 1 1-2.34-5.66"></path><path d="M20 4v5h-5"></path></svg></span><span data-i18n class="profile-menu-label">Restart Nowlert</span></button>
+            <button data-i18n type="button" role="menuitem" data-action="logout"><span aria-hidden="true">↪</span> Sign out</button>
           </div>
         </div>
       </div>
@@ -196,8 +196,8 @@
 
     <div class="workspace">
       <header class="topbar">
-        <button id="mobile-menu" class="icon-button mobile-only" type="button" aria-label="Open navigation" aria-expanded="false">☰</button>
-        <h1 id="page-title">Dashboard</h1>
+        <button data-i18n-attrs="aria-label" id="mobile-menu" class="icon-button mobile-only" type="button" aria-label="Open navigation" aria-expanded="false">☰</button>
+        <h1 data-i18n id="page-title">Dashboard</h1>
         <div class="topbar-actions">
         </div>
       </header>
@@ -205,85 +205,85 @@
       <main id="main-content" class="content" tabindex="-1">
         <section id="workspace-alert" class="workspace-alert" role="alert" hidden>
           <div>
-            <strong>Some workspace data could not be loaded</strong>
-            <p>The available sections remain usable. Refresh after the listed component is repaired.</p>
+            <strong data-i18n>Some workspace data could not be loaded</strong>
+            <p data-i18n>The available sections remain usable. Refresh after the listed component is repaired.</p>
           </div>
           <ul id="workspace-alert-list"></ul>
         </section>
         <section id="view-dashboard" class="view" data-page="dashboard">
-          <div class="metric-grid dashboard-kpi-grid" aria-label="Workspace summary">
-            <article class="metric-card"><span>Routed integrations</span><strong id="metric-sources">—</strong><small>Used by enabled routes</small></article>
-            <article class="metric-card"><span>Active Destinations</span><strong id="metric-destinations">—</strong><small>Enabled outputs</small></article>
-            <article class="metric-card"><span>Active Routes</span><strong id="metric-routes">—</strong><small>Enabled routing rules</small></article>
-            <article class="metric-card"><span>Event API tokens</span><strong id="metric-tokens">—</strong><small>Active credentials</small></article>
-            <article class="metric-card metric-history"><span>Success</span><strong id="metric-success">—</strong><small id="metric-success-note">Selected history</small></article>
-            <article class="metric-card metric-history"><span>Requests</span><strong id="metric-requests">—</strong><small>Selected history</small></article>
+          <div data-i18n-attrs="aria-label" class="metric-grid dashboard-kpi-grid" aria-label="Workspace summary">
+            <article class="metric-card"><span data-i18n>Routed integrations</span><strong id="metric-sources">—</strong><small data-i18n>Used by enabled routes</small></article>
+            <article class="metric-card"><span data-i18n>Active Destinations</span><strong id="metric-destinations">—</strong><small data-i18n>Enabled outputs</small></article>
+            <article class="metric-card"><span data-i18n>Active Routes</span><strong id="metric-routes">—</strong><small data-i18n>Enabled routing rules</small></article>
+            <article class="metric-card"><span data-i18n>Event API tokens</span><strong id="metric-tokens">—</strong><small data-i18n>Active credentials</small></article>
+            <article class="metric-card metric-history"><span data-i18n>Success</span><strong id="metric-success">—</strong><small data-i18n id="metric-success-note">Selected history</small></article>
+            <article class="metric-card metric-history"><span data-i18n>Requests</span><strong id="metric-requests">—</strong><small data-i18n>Selected history</small></article>
           </div>
 
-          <section class="dashboard-analytics-grid" aria-label="Delivery analytics">
+          <section data-i18n-attrs="aria-label" class="dashboard-analytics-grid" aria-label="Delivery analytics">
             <article class="panel dashboard-chart-panel">
               <div class="panel-heading dashboard-panel-heading">
-                <div><p class="eyebrow">Delivery analytics</p><h2>Delivery History</h2></div>
-                <label class="history-filter dashboard-range"><span>Range</span><select id="history-range"><option value="10m">10 minutes</option><option value="1h" selected>1 hour</option><option value="1d">1 day</option><option value="1m">1 month</option><option value="1y">1 year</option></select></label>
+                <div><p data-i18n class="eyebrow">Delivery analytics</p><h2 data-i18n>Delivery History</h2></div>
+                <label class="history-filter dashboard-range"><span data-i18n>Range</span><select id="history-range"><option data-i18n value="10m">10 minutes</option><option data-i18n value="1h" selected>1 hour</option><option data-i18n value="1d">1 day</option><option data-i18n value="1m">1 month</option><option data-i18n value="1y">1 year</option></select></label>
               </div>
-              <div id="dashboard-delivery-chart" class="dashboard-chart" role="img" aria-label="Delivery history chart"></div>
+              <div data-i18n-attrs="aria-label" id="dashboard-delivery-chart" class="dashboard-chart" role="img" aria-label="Delivery history chart"></div>
               <div id="dashboard-chart-summary" class="dashboard-chart-summary" aria-live="polite"></div>
             </article>
 
             <article class="panel dashboard-deliveries-panel">
-              <div class="panel-heading dashboard-panel-heading"><div><p class="eyebrow">Live operations</p><h2>Recent Activity</h2></div><button class="text-button" type="button" data-view="deliveries">View all</button></div>
+              <div class="panel-heading dashboard-panel-heading"><div><p data-i18n class="eyebrow">Live operations</p><h2 data-i18n>Recent Activity</h2></div><button data-i18n class="text-button" type="button" data-view="deliveries">View all</button></div>
               <div id="dashboard-deliveries" class="activity-list dashboard-activity-list"></div>
             </article>
           </section>
 
-          <section class="dashboard-insights-grid" aria-label="Workspace insights">
+          <section data-i18n-attrs="aria-label" class="dashboard-insights-grid" aria-label="Workspace insights">
             <article class="panel dashboard-insight-panel">
-              <div class="panel-heading"><div><p class="eyebrow">Observed traffic</p><h2>Top Sources</h2></div></div>
+              <div class="panel-heading"><div><p data-i18n class="eyebrow">Observed traffic</p><h2 data-i18n>Top Sources</h2></div></div>
               <div id="dashboard-top-sources" class="dashboard-ranking"></div>
             </article>
             <article class="panel dashboard-insight-panel">
-              <div class="panel-heading"><div><p class="eyebrow">Delivery targets</p><h2>Top Destinations</h2></div></div>
+              <div class="panel-heading"><div><p data-i18n class="eyebrow">Delivery targets</p><h2 data-i18n>Top Destinations</h2></div></div>
               <div id="dashboard-top-destinations" class="dashboard-ranking"></div>
             </article>
             <article class="panel dashboard-health-panel">
-              <div class="panel-heading"><div><p class="eyebrow">Operational state</p><h2>System Health</h2></div><button class="text-button" type="button" data-view="audit">Details</button></div>
+              <div class="panel-heading"><div><p data-i18n class="eyebrow">Operational state</p><h2 data-i18n>System Health</h2></div><button data-i18n class="text-button" type="button" data-view="audit">Details</button></div>
               <div id="dashboard-system-health" class="dashboard-system-health"></div>
             </article>
           </section>
 
           <article class="panel flow-panel dashboard-flow-panel">
-            <div class="panel-heading centered-heading"><h2>Routing Flow</h2></div>
-            <div class="flow-head" aria-hidden="true"><span>Source</span><span>Route</span><span>Destination</span></div>
+            <div class="panel-heading centered-heading"><h2 data-i18n>Routing Flow</h2></div>
+            <div class="flow-head" aria-hidden="true"><span data-i18n>Source</span><span data-i18n>Route</span><span data-i18n>Destination</span></div>
             <div id="dashboard-flow" class="flow-map"></div>
           </article>
         </section>
 
         <section id="view-sources" class="view" data-page="sources" hidden>
-          <div class="section-toolbar"><div><h2>Sources</h2><p>Review built-in integrations, available inputs, and their operational categories.</p></div></div>
-          <div class="table-panel"><div class="table-scroll"><table><thead><tr><th>Integration</th><th>Available inputs</th><th>Category</th></tr></thead><tbody id="source-table"></tbody></table></div><div id="source-empty" class="empty-state" hidden></div></div>
+          <div class="section-toolbar"><div><h2 data-i18n>Sources</h2><p data-i18n>Review built-in integrations, available inputs, and their operational categories.</p></div></div>
+          <div class="table-panel"><div class="table-scroll"><table><thead><tr><th data-i18n>Integration</th><th data-i18n>Available inputs</th><th data-i18n>Category</th></tr></thead><tbody id="source-table"></tbody></table></div><div id="source-empty" class="empty-state" hidden></div></div>
         </section>
 
         <section id="view-destinations" class="view" data-page="destinations" hidden>
-          <div class="section-toolbar"><div><h2>Destinations</h2><p>Configure delivery targets for Discord, Microsoft Teams, Slack, Email, and generic webhooks.</p></div><button id="add-destination-button" class="button primary" type="button" data-action="new-destination">Add destination</button></div>
+          <div class="section-toolbar"><div><h2 data-i18n>Destinations</h2><p data-i18n>Configure delivery targets for Discord, Microsoft Teams, Slack, Email, and generic webhooks.</p></div><button data-i18n id="add-destination-button" class="button primary" type="button" data-action="new-destination">Add destination</button></div>
           <div id="destination-list" class="resource-grid"></div>
         </section>
 
         <section id="view-routes" class="view" data-page="routes" hidden>
-          <div class="section-toolbar"><div><h2>Routes</h2><p>Connect integrations and inputs to destinations with priorities and event filters.</p></div><button id="add-route-button" class="button primary" type="button" data-action="new-route">Add route</button></div>
-          <div class="table-panel"><div class="table-scroll"><table><thead><tr><th>Name</th><th>Integration</th><th>Input</th><th>Destination</th><th>Filters</th><th>Priority</th><th>Status</th><th><span class="sr-only">Delete</span></th></tr></thead><tbody id="route-table"></tbody></table></div><div id="route-empty" class="empty-state" hidden></div></div>
+          <div class="section-toolbar"><div><h2 data-i18n>Routes</h2><p data-i18n>Connect integrations and inputs to destinations with priorities and event filters.</p></div><button data-i18n id="add-route-button" class="button primary" type="button" data-action="new-route">Add route</button></div>
+          <div class="table-panel"><div class="table-scroll"><table><thead><tr><th data-i18n>Name</th><th data-i18n>Integration</th><th data-i18n>Input</th><th data-i18n>Destination</th><th data-i18n>Filters</th><th data-i18n>Priority</th><th data-i18n>Status</th><th><span data-i18n class="sr-only">Delete</span></th></tr></thead><tbody id="route-table"></tbody></table></div><div id="route-empty" class="empty-state" hidden></div></div>
         </section>
 
         <section id="view-tokens" class="view" data-page="tokens" hidden>
-          <div class="section-toolbar"><div><h2>Event API tokens</h2><p>Allow external applications to submit events to <code>/api/v2/events</code>. SMTP, HTTP integration webhooks, Redfish subscriptions, and WebUI login do not require these tokens.</p></div><button class="button primary" type="button" data-action="new-token">+ New token</button></div>
-          <div class="table-panel"><div class="table-scroll"><table><thead><tr><th>Name</th><th>Allowed integrations</th><th>Rate limit</th><th>Last used</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody id="token-table"></tbody></table></div><div id="token-empty" class="empty-state" hidden></div></div>
+          <div class="section-toolbar"><div><h2 data-i18n>Event API tokens</h2><p data-i18n>Allow external applications to submit events to <code>/api/v2/events</code>. SMTP, HTTP integration webhooks, Redfish subscriptions, and WebUI login do not require these tokens.</p></div><button data-i18n class="button primary" type="button" data-action="new-token">+ New token</button></div>
+          <div class="table-panel"><div class="table-scroll"><table><thead><tr><th data-i18n>Name</th><th data-i18n>Allowed integrations</th><th data-i18n>Rate limit</th><th data-i18n>Last used</th><th data-i18n>Status</th><th><span data-i18n class="sr-only">Actions</span></th></tr></thead><tbody id="token-table"></tbody></table></div><div id="token-empty" class="empty-state" hidden></div></div>
         </section>
 
         <section id="view-deliveries" class="view" data-page="deliveries" hidden>
-          <div class="section-toolbar"><div><h2>Delivery history</h2><p>Review final delivery outcomes, retries, response status, and safe transport errors for routed events.</p></div><label class="search-field"><span class="sr-only">Search deliveries</span><input id="delivery-search" type="search" placeholder="Search source, title, or outcome"></label></div>
+          <div class="section-toolbar"><div><h2 data-i18n>Delivery history</h2><p data-i18n>Review final delivery outcomes, retries, response status, and safe transport errors for routed events.</p></div><label class="search-field"><span data-i18n class="sr-only">Search deliveries</span><input data-i18n-attrs="placeholder" id="delivery-search" type="search" placeholder="Search source, title, or outcome"></label></div>
           <div class="table-panel professional-timeline-panel">
             <div class="professional-panel-header" data-panel-header="deliveries" role="heading" aria-level="3">
-              <strong>Delivery attempts</strong>
-              <span>Source, outcome, response, and time</span>
+              <strong data-i18n>Delivery attempts</strong>
+              <span data-i18n>Source, outcome, response, and time</span>
             </div>
             <div id="delivery-list" class="timeline"></div>
           </div>
@@ -292,66 +292,66 @@
         <section id="view-email-alerts" class="view email-alerts-view" data-page="email-alerts" hidden>
           <div class="section-toolbar email-alerts-heading">
             <div>
-              <h2>Email Alerts</h2>
-              <p id="email-alerts-subtitle">Connect mailboxes, organise alert groups, classify messages with rules, and review email processing activity.</p>
+              <h2 data-i18n>Email Alerts</h2>
+              <p data-i18n id="email-alerts-subtitle">Connect mailboxes, organise alert groups, classify messages with rules, and review email processing activity.</p>
             </div>
             <div class="email-alerts-heading-actions">
-              <button id="email-primary-action" class="button primary" type="button" data-email-action="new-rule" hidden>+ Add rule</button>
+              <button data-i18n id="email-primary-action" class="button primary" type="button" data-email-action="new-rule" hidden>+ Add rule</button>
             </div>
           </div>
-          <div id="email-alerts-loading" class="email-alert-loading" role="status" hidden>Loading Email Alerts…</div>
+          <div data-i18n id="email-alerts-loading" class="email-alert-loading" role="status" hidden>Loading Email Alerts…</div>
           <div id="email-alerts-error" class="workspace-alert email-alert-error" role="alert" hidden></div>
           <div id="email-alerts-root" class="email-alerts-root"></div>
         </section>
 
         <section id="view-audit" class="view" data-page="audit" hidden>
-          <div class="section-toolbar"><div><h2>Audit log</h2><p>Review security-relevant actions, health checks, outcomes, and operational details.</p></div><label class="search-field"><span class="sr-only">Search audit events</span><input id="audit-search" type="search" placeholder="Search action or outcome"></label></div>
-          <article class="panel health-panel"><div class="panel-heading"><div><p class="eyebrow">System checks</p><h3>Nowlert health</h3><p>Read-only tests of configuration, storage, credentials, routes, backups, and recent delivery failures.</p></div><button class="button secondary" type="button" data-action="run-health-checks">Run checks</button></div><div id="health-check-list" class="health-check-list"></div></article>
-          <div class="table-panel"><div class="table-scroll"><table><thead><tr><th>Time</th><th>Action</th><th>User</th><th>Resource</th><th>Outcome</th><th>Details</th></tr></thead><tbody id="audit-table"></tbody></table></div><div id="audit-empty" class="empty-state" hidden></div></div>
-          <div class="audit-footer"><label><span>Entries</span><select id="audit-page-size"><option>25</option><option>50</option><option>100</option><option>150</option><option>250</option><option>500</option></select></label></div>
+          <div class="section-toolbar"><div><h2 data-i18n>Audit log</h2><p data-i18n>Review security-relevant actions, health checks, outcomes, and operational details.</p></div><label class="search-field"><span data-i18n class="sr-only">Search audit events</span><input data-i18n-attrs="placeholder" id="audit-search" type="search" placeholder="Search action or outcome"></label></div>
+          <article class="panel health-panel"><div class="panel-heading"><div><p data-i18n class="eyebrow">System checks</p><h3 data-i18n>Nowlert health</h3><p data-i18n>Read-only tests of configuration, storage, credentials, routes, backups, and recent delivery failures.</p></div><button data-i18n class="button secondary" type="button" data-action="run-health-checks">Run checks</button></div><div id="health-check-list" class="health-check-list"></div></article>
+          <div class="table-panel"><div class="table-scroll"><table><thead><tr><th data-i18n>Time</th><th data-i18n>Action</th><th data-i18n>User</th><th data-i18n>Resource</th><th data-i18n>Outcome</th><th data-i18n>Details</th></tr></thead><tbody id="audit-table"></tbody></table></div><div id="audit-empty" class="empty-state" hidden></div></div>
+          <div class="audit-footer"><label><span data-i18n>Entries</span><select id="audit-page-size"><option>25</option><option>50</option><option>100</option><option>150</option><option>250</option><option>500</option></select></label></div>
         </section>
 
         <section id="view-users" class="view" data-page="users" hidden>
-          <div class="section-toolbar"><div><h2>Users</h2><p>Manage local accounts, roles, access state, and password resets.</p></div><button class="button primary" type="button" data-action="new-user">Add user</button></div>
-          <div class="table-panel"><div class="table-scroll"><table><thead><tr><th>User</th><th>Role</th><th>Last login</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody id="user-table"></tbody></table></div></div>
+          <div class="section-toolbar"><div><h2 data-i18n>Users</h2><p data-i18n>Manage local accounts, roles, access state, and password resets.</p></div><button data-i18n class="button primary" type="button" data-action="new-user">Add user</button></div>
+          <div class="table-panel"><div class="table-scroll"><table><thead><tr><th data-i18n>User</th><th data-i18n>Role</th><th data-i18n>Last login</th><th data-i18n>Status</th><th><span data-i18n class="sr-only">Actions</span></th></tr></thead><tbody id="user-table"></tbody></table></div></div>
         </section>
 
         <section id="view-settings" class="view" data-page="settings" hidden>
-          <div class="section-toolbar"><div><h2>Settings</h2><p>Configure regional preferences and integration-specific behavior.</p></div></div>
+          <div class="section-toolbar"><div><h2 data-i18n>Settings</h2><p data-i18n>Configure regional preferences and integration-specific behavior.</p></div></div>
           <article class="panel settings-card">
-            <div class="panel-heading"><div><p class="eyebrow">Regional settings</p><h3>Language, timezone, and clock</h3></div></div>
+            <div class="panel-heading"><div><p data-i18n class="eyebrow">Regional settings</p><h3 data-i18n>Language, timezone, and clock</h3></div></div>
             <form id="preferences-form" class="form-grid">
-              <label><span>Language</span><select id="preference-language"><option value="en-GB">English</option><option value="en-US" hidden>English</option><option value="pt-PT">Português</option><option value="pt-BR" hidden>Português</option><option value="es-ES">Español</option><option value="fr-FR">Français</option><option value="de-DE">Deutsch</option><option value="it-IT">Italiano</option><option value="nl-NL">Nederlands</option><option value="pl-PL">Polski</option><option value="cs-CZ">Čeština</option><option value="ro-RO">Română</option><option value="sv-SE">Svenska</option><option value="da-DK">Dansk</option><option value="nb-NO">Norsk</option><option value="fi-FI">Suomi</option><option value="el-GR">Ελληνικά</option><option value="tr-TR">Türkçe</option><option value="ru-RU">Русский</option><option value="uk-UA">Українська</option><option value="ja-JP">日本語</option><option value="zh-CN">简体中文</option></select></label>
-              <label><span>Timezone</span><select id="preference-timezone" required><option value="Europe/London">Europe/London</option><option value="America/New_York">America/New_York</option><option value="Europe/Lisbon">Europe/Lisbon</option><option value="America/Sao_Paulo">America/Sao_Paulo</option><option value="Europe/Madrid">Europe/Madrid</option><option value="Europe/Paris">Europe/Paris</option><option value="Europe/Berlin">Europe/Berlin</option><option value="Europe/Rome">Europe/Rome</option><option value="Europe/Amsterdam">Europe/Amsterdam</option><option value="Europe/Warsaw">Europe/Warsaw</option><option value="Europe/Prague">Europe/Prague</option><option value="Europe/Bucharest">Europe/Bucharest</option><option value="Europe/Stockholm">Europe/Stockholm</option><option value="Europe/Copenhagen">Europe/Copenhagen</option><option value="Europe/Oslo">Europe/Oslo</option><option value="Europe/Helsinki">Europe/Helsinki</option><option value="Europe/Athens">Europe/Athens</option><option value="Europe/Istanbul">Europe/Istanbul</option><option value="Europe/Moscow">Europe/Moscow</option><option value="Europe/Kyiv">Europe/Kyiv</option><option value="Asia/Tokyo">Asia/Tokyo</option><option value="Asia/Shanghai">Asia/Shanghai</option><option value="UTC">UTC</option><option value="America/Chicago">America/Chicago</option><option value="America/Denver">America/Denver</option><option value="America/Los_Angeles">America/Los_Angeles</option><option value="America/Toronto">America/Toronto</option><option value="America/Mexico_City">America/Mexico_City</option><option value="Asia/Dubai">Asia/Dubai</option><option value="Asia/Kolkata">Asia/Kolkata</option><option value="Asia/Singapore">Asia/Singapore</option><option value="Asia/Seoul">Asia/Seoul</option><option value="Australia/Sydney">Australia/Sydney</option><option value="Pacific/Auckland">Pacific/Auckland</option><option value="Africa/Johannesburg">Africa/Johannesburg</option></select></label>
-              <label><span>Time format</span><select id="preference-time-format"><option value="24">24-hour</option><option value="12">12-hour (AM/PM)</option></select></label>
-              <div class="wide"><button class="button primary" type="submit">Save settings</button></div>
+              <label><span data-i18n>Language</span><select id="preference-language"><option value="en-GB">English</option><option value="en-US" hidden>English</option><option value="pt-PT">Português</option><option value="pt-BR" hidden>Português</option><option value="es-ES">Español</option><option value="fr-FR">Français</option><option value="de-DE">Deutsch</option><option value="it-IT">Italiano</option><option value="nl-NL">Nederlands</option><option value="pl-PL">Polski</option><option value="cs-CZ">Čeština</option><option value="ro-RO">Română</option><option value="sv-SE">Svenska</option><option value="da-DK">Dansk</option><option value="nb-NO">Norsk</option><option value="fi-FI">Suomi</option><option value="el-GR">Ελληνικά</option><option value="tr-TR">Türkçe</option><option value="ru-RU">Русский</option><option value="uk-UA">Українська</option><option value="ja-JP">日本語</option><option value="zh-CN">简体中文</option></select></label>
+              <label><span data-i18n>Timezone</span><select id="preference-timezone" required><option value="Europe/London">Europe/London</option><option value="America/New_York">America/New_York</option><option value="Europe/Lisbon">Europe/Lisbon</option><option value="America/Sao_Paulo">America/Sao_Paulo</option><option value="Europe/Madrid">Europe/Madrid</option><option value="Europe/Paris">Europe/Paris</option><option value="Europe/Berlin">Europe/Berlin</option><option value="Europe/Rome">Europe/Rome</option><option value="Europe/Amsterdam">Europe/Amsterdam</option><option value="Europe/Warsaw">Europe/Warsaw</option><option value="Europe/Prague">Europe/Prague</option><option value="Europe/Bucharest">Europe/Bucharest</option><option value="Europe/Stockholm">Europe/Stockholm</option><option value="Europe/Copenhagen">Europe/Copenhagen</option><option value="Europe/Oslo">Europe/Oslo</option><option value="Europe/Helsinki">Europe/Helsinki</option><option value="Europe/Athens">Europe/Athens</option><option value="Europe/Istanbul">Europe/Istanbul</option><option value="Europe/Moscow">Europe/Moscow</option><option value="Europe/Kyiv">Europe/Kyiv</option><option value="Asia/Tokyo">Asia/Tokyo</option><option value="Asia/Shanghai">Asia/Shanghai</option><option value="UTC">UTC</option><option value="America/Chicago">America/Chicago</option><option value="America/Denver">America/Denver</option><option value="America/Los_Angeles">America/Los_Angeles</option><option value="America/Toronto">America/Toronto</option><option value="America/Mexico_City">America/Mexico_City</option><option value="Asia/Dubai">Asia/Dubai</option><option value="Asia/Kolkata">Asia/Kolkata</option><option value="Asia/Singapore">Asia/Singapore</option><option value="Asia/Seoul">Asia/Seoul</option><option value="Australia/Sydney">Australia/Sydney</option><option value="Pacific/Auckland">Pacific/Auckland</option><option value="Africa/Johannesburg">Africa/Johannesburg</option></select></label>
+              <label><span data-i18n>Time format</span><select id="preference-time-format"><option data-i18n value="24">24-hour</option><option data-i18n value="12">12-hour (AM/PM)</option></select></label>
+              <div class="wide"><button data-i18n class="button primary" type="submit">Save settings</button></div>
             </form>
           </article>
           <article class="panel settings-card">
-            <div class="panel-heading"><div><p class="eyebrow">Integration behavior</p><h3>Notification policies and aliases</h3><p>Manage formatter filters, device aliases, trusted management clients, and Redfish deduplication without editing config.yaml.</p></div></div>
+            <div class="panel-heading"><div><p data-i18n class="eyebrow">Integration behavior</p><h3 data-i18n>Notification policies and aliases</h3><p data-i18n>Manage formatter filters, device aliases, trusted management clients, and Redfish deduplication without editing config.yaml.</p></div></div>
             <div id="integration-settings-list" class="resource-grid"></div>
           </article>
           <article class="panel settings-card housekeeping-card housekeeping-workspace">
             <div class="housekeeping-page-heading">
-              <h2>Housekeeping</h2>
-              <p>Keep delivery and audit evidence locally for investigation while automatically removing records older than the selected retention policy.</p>
+              <h2 data-i18n>Housekeeping</h2>
+              <p data-i18n>Keep delivery and audit evidence locally for investigation while automatically removing records older than the selected retention policy.</p>
             </div>
 
             <button id="housekeeping-toggle" class="housekeeping-status-card is-enabled" type="button" data-action="toggle-housekeeping" aria-pressed="true">
               <span class="housekeeping-status-main">
                 <span id="housekeeping-status-icon" class="housekeeping-status-icon" aria-hidden="true"><svg class="housekeeping-symbol" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12l4 4L19 6"></path></svg></span>
                 <span class="housekeeping-status-copy">
-                  <strong id="housekeeping-status-title">Housekeeping is enabled</strong>
-                  <small id="housekeeping-status-description">Automatic clean-up will run daily and remove records older than your configured retention periods.</small>
+                  <strong data-i18n id="housekeeping-status-title">Housekeeping is enabled</strong>
+                  <small data-i18n id="housekeeping-status-description">Automatic clean-up will run daily and remove records older than your configured retention periods.</small>
                 </span>
               </span>
               <span class="housekeeping-status-divider" aria-hidden="true"></span>
               <span class="housekeeping-next-run-block">
                 <span class="housekeeping-clock-icon" aria-hidden="true"><svg class="housekeeping-symbol" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 7v5l3 2"></path><circle cx="12" cy="12" r="9"></circle></svg></span>
                 <span class="housekeeping-next-run-copy">
-                  <small>Next run</small>
-                  <strong id="housekeeping-next-run">Calculating…</strong>
-                  <span>Runs once per day.</span>
+                  <small data-i18n>Next run</small>
+                  <strong data-i18n id="housekeeping-next-run">Calculating…</strong>
+                  <span data-i18n>Runs once per day.</span>
                 </span>
               </span>
             </button>
@@ -360,59 +360,59 @@
               <div class="housekeeping-body-grid">
                 <section class="housekeeping-retention-panel">
                   <div class="housekeeping-panel-heading">
-                    <h3>Retention settings</h3>
-                    <p>Configure how long Nowlert keeps records before automatically removing them.</p>
+                    <h3 data-i18n>Retention settings</h3>
+                    <p data-i18n>Configure how long Nowlert keeps records before automatically removing them.</p>
                   </div>
                   <div class="housekeeping-retention-grid">
-                    <label><span>Daily housekeeping time</span><select id="housekeeping-time" required></select><small id="housekeeping-time-help">Displayed using your Regional Settings clock format.</small></label>
-                    <label><span>Delivery history retention</span><select id="housekeeping-delivery-days"><option value="7">7 days</option><option value="30">30 days</option><option value="60">60 days</option><option value="90">90 days — Recommended</option><option value="180">180 days</option><option value="365">365 days</option><option value="0">Keep forever</option></select><small>Delivery attempts older than this are removed.</small></label>
-                    <label><span>Audit history retention</span><select id="housekeeping-audit-days"><option value="90">90 days</option><option value="180">180 days</option><option value="365">365 days — Recommended</option><option value="730">730 days</option><option value="1095">1095 days</option><option value="0">Keep forever</option></select><small>Audit events older than this are removed.</small></label>
-                    <label><span>Backup run history retention</span><select id="housekeeping-backup-run-days"><option value="30">30 days</option><option value="90">90 days</option><option value="180">180 days — Recommended</option><option value="365">365 days</option><option value="730">730 days</option><option value="0">Keep forever</option></select><small>Execution records only; recovery snapshot retention stays under Backups.</small></label>
-                    <label><span>Email message metadata retention</span><select id="housekeeping-email-metadata-days"><option value="7">7 days</option><option value="30">30 days</option><option value="60">60 days</option><option value="90">90 days — Recommended</option><option value="180">180 days</option><option value="365">365 days</option><option value="0">Keep forever</option></select><small id="housekeeping-email-metadata-count">Searchable Email Alert metadata is retained separately from ordinary event history.</small></label>
-                    <label><span>Email preview content retention</span><select id="housekeeping-email-content-days"><option value="1">1 day</option><option value="3">3 days</option><option value="7">7 days — Recommended</option><option value="14">14 days</option><option value="30">30 days</option><option value="90">90 days</option><option value="0">Keep forever</option></select><small id="housekeeping-email-content-count">Only sanitized body-only preview content is retained; attachment payloads are never retained.</small></label>
-                    <label><span>Email processing history retention</span><select id="housekeeping-email-processing-days"><option value="7">7 days</option><option value="30">30 days</option><option value="60">60 days</option><option value="90">90 days — Recommended</option><option value="180">180 days</option><option value="365">365 days</option><option value="0">Keep forever</option></select><small id="housekeeping-email-processing-count">Rule-match and processing evidence uses its own retention policy.</small></label>
+                    <label><span data-i18n>Daily housekeeping time</span><select id="housekeeping-time" required></select><small data-i18n id="housekeeping-time-help">Displayed using your Regional Settings clock format.</small></label>
+                    <label><span data-i18n>Delivery history retention</span><select id="housekeeping-delivery-days"><option data-i18n value="7">7 days</option><option data-i18n value="30">30 days</option><option data-i18n value="60">60 days</option><option data-i18n value="90">90 days — Recommended</option><option data-i18n value="180">180 days</option><option data-i18n value="365">365 days</option><option data-i18n value="0">Keep forever</option></select><small data-i18n>Delivery attempts older than this are removed.</small></label>
+                    <label><span data-i18n>Audit history retention</span><select id="housekeeping-audit-days"><option data-i18n value="90">90 days</option><option data-i18n value="180">180 days</option><option data-i18n value="365">365 days — Recommended</option><option data-i18n value="730">730 days</option><option data-i18n value="1095">1095 days</option><option data-i18n value="0">Keep forever</option></select><small data-i18n>Audit events older than this are removed.</small></label>
+                    <label><span data-i18n>Backup run history retention</span><select id="housekeeping-backup-run-days"><option data-i18n value="30">30 days</option><option data-i18n value="90">90 days</option><option data-i18n value="180">180 days — Recommended</option><option data-i18n value="365">365 days</option><option data-i18n value="730">730 days</option><option data-i18n value="0">Keep forever</option></select><small data-i18n>Execution records only; recovery snapshot retention stays under Backups.</small></label>
+                    <label><span data-i18n>Email message metadata retention</span><select id="housekeeping-email-metadata-days"><option data-i18n value="7">7 days</option><option data-i18n value="30">30 days</option><option data-i18n value="60">60 days</option><option data-i18n value="90">90 days — Recommended</option><option data-i18n value="180">180 days</option><option data-i18n value="365">365 days</option><option data-i18n value="0">Keep forever</option></select><small data-i18n id="housekeeping-email-metadata-count">Searchable Email Alert metadata is retained separately from ordinary event history.</small></label>
+                    <label><span data-i18n>Email preview content retention</span><select id="housekeeping-email-content-days"><option data-i18n value="1">1 day</option><option data-i18n value="3">3 days</option><option data-i18n value="7">7 days — Recommended</option><option data-i18n value="14">14 days</option><option data-i18n value="30">30 days</option><option data-i18n value="90">90 days</option><option data-i18n value="0">Keep forever</option></select><small data-i18n id="housekeeping-email-content-count">Only sanitized body-only preview content is retained; attachment payloads are never retained.</small></label>
+                    <label><span data-i18n>Email processing history retention</span><select id="housekeeping-email-processing-days"><option data-i18n value="7">7 days</option><option data-i18n value="30">30 days</option><option data-i18n value="60">60 days</option><option data-i18n value="90">90 days — Recommended</option><option data-i18n value="180">180 days</option><option data-i18n value="365">365 days</option><option data-i18n value="0">Keep forever</option></select><small data-i18n id="housekeeping-email-processing-count">Rule-match and processing evidence uses its own retention policy.</small></label>
                   </div>
                 </section>
 
                 <section class="housekeeping-runs-panel">
                   <div class="housekeeping-panel-heading">
-                    <h3>Recent housekeeping runs</h3>
-                    <p>Shows the most recent automatic housekeeping executions.</p>
+                    <h3 data-i18n>Recent housekeeping runs</h3>
+                    <p data-i18n>Shows the most recent automatic housekeeping executions.</p>
                   </div>
                   <div id="housekeeping-recent-runs" class="housekeeping-recent-runs" aria-live="polite"></div>
                   <div id="housekeeping-schedule-note" class="housekeeping-schedule-note is-enabled">
                     <span id="housekeeping-schedule-note-icon" class="housekeeping-schedule-note-icon" aria-hidden="true"><svg class="housekeeping-symbol" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 7v5l3 2"></path><circle cx="12" cy="12" r="9"></circle></svg></span>
                     <span>
-                      <strong id="housekeeping-schedule-note-title">Housekeeping runs once per day.</strong>
-                      <small id="housekeeping-schedule-note-copy">Next run is being calculated.</small>
+                      <strong data-i18n id="housekeeping-schedule-note-title">Housekeeping runs once per day.</strong>
+                      <small data-i18n id="housekeeping-schedule-note-copy">Next run is being calculated.</small>
                     </span>
                   </div>
                 </section>
               </div>
 
               <div class="housekeeping-footer">
-                <button class="button primary" type="submit">Save housekeeping</button>
+                <button data-i18n class="button primary" type="submit">Save housekeeping</button>
                 <span class="housekeeping-footer-divider" aria-hidden="true"></span>
-                <span class="housekeeping-footer-note"><span class="housekeeping-footer-info" aria-hidden="true">i</span>Changes will be saved immediately and apply to the next scheduled run.</span>
+                <span data-i18n class="housekeeping-footer-note"><span class="housekeeping-footer-info" aria-hidden="true">i</span>Changes will be saved immediately and apply to the next scheduled run.</span>
               </div>
             </form>
           </article>
         </section>
 
         <section id="view-updates" class="view" data-page="updates" hidden>
-          <div class="section-toolbar"><div><h2>Updates</h2><p>Review the running version and any advertised Nowlert update.</p></div></div>
+          <div class="section-toolbar"><div><h2 data-i18n>Updates</h2><p data-i18n>Review the running version and any advertised Nowlert update.</p></div></div>
           <article class="panel update-panel">
-            <div><strong>Running version</strong><span id="running-version">—</span></div>
-            <div><strong>Available version</strong><span id="available-version">Not advertised</span></div>
-            <p id="update-status">Nowlert will show when a newer version is advertised.</p>
+            <div><strong data-i18n>Running version</strong><span id="running-version">—</span></div>
+            <div><strong data-i18n>Available version</strong><span data-i18n id="available-version">Not advertised</span></div>
+            <p data-i18n id="update-status">Nowlert will show when a newer version is advertised.</p>
           </article>
         </section>
 
         <section id="view-inputs" class="view" data-page="inputs" hidden>
-          <div class="section-toolbar"><div><h2>Inputs</h2><p>Inspect and manage the SMTP, HTTP, and Redfish listeners used to receive events.</p></div></div>
+          <div class="section-toolbar"><div><h2 data-i18n>Inputs</h2><p data-i18n>Inspect and manage the SMTP, HTTP, and Redfish listeners used to receive events.</p></div></div>
           <div class="data-tools-grid">
             <article class="panel data-tool-card configuration-card">
-              <div><p class="eyebrow">Inputs</p><h3 id="configuration-card-title">Configured inputs</h3><p id="configuration-card-copy">SMTP, HTTP, and Redfish are managed independently. Click a status to enable or disable an input; changes apply after Nowlert restarts.</p></div>
+              <div><p data-i18n class="eyebrow">Inputs</p><h3 data-i18n id="configuration-card-title">Configured inputs</h3><p data-i18n id="configuration-card-copy">SMTP, HTTP, and Redfish are managed independently. Click a status to enable or disable an input; changes apply after Nowlert restarts.</p></div>
               <div id="configuration-summary" class="configuration-summary"></div>
               <div id="configuration-inputs" class="configuration-inputs"></div>
               <div id="configuration-errors" class="form-error" role="alert" hidden></div>
@@ -421,15 +421,15 @@
         </section>
 
         <section id="view-data" class="view" data-page="data" hidden>
-          <div class="section-toolbar"><div><h2>Data tools</h2><p>Move user-created Nowlert configuration without moving credentials, accounts, history, or recovery data.</p></div></div>
+          <div class="section-toolbar"><div><h2 data-i18n>Data tools</h2><p data-i18n>Move user-created Nowlert configuration without moving credentials, accounts, history, or recovery data.</p></div></div>
           <div class="data-tools-grid">
             <article class="panel data-tool-card">
-              <div><p class="eyebrow">Portable configuration</p><h3>Export user configuration</h3><p>Downloads destinations, reusable routes, route assignments, destination filtering policies, and safe settings. Passwords, application tokens, destination credentials, users, delivery history, and audit history are excluded.</p></div>
-              <button class="button secondary" type="button" data-action="export-platform">Download safe JSON</button>
+              <div><p data-i18n class="eyebrow">Portable configuration</p><h3 data-i18n>Export user configuration</h3><p data-i18n>Downloads destinations, reusable routes, route assignments, destination filtering policies, and safe settings. Passwords, application tokens, destination credentials, users, delivery history, and audit history are excluded.</p></div>
+              <button data-i18n class="button secondary" type="button" data-action="export-platform">Download safe JSON</button>
             </article>
             <article class="panel data-tool-card">
-              <div><p class="eyebrow">Validated import</p><h3>Import user configuration</h3><p>Choose a Nowlert user-configuration export. The file is validated automatically before anything can be applied. Credentials remain unset and credential-dependent destinations stay disabled until their secret is supplied again.</p></div>
-              <label><span>JSON document</span><input id="portable-file" type="file" accept="application/json,.json"></label>
+              <div><p data-i18n class="eyebrow">Validated import</p><h3 data-i18n>Import user configuration</h3><p data-i18n>Choose a Nowlert user-configuration export. The file is validated automatically before anything can be applied. Credentials remain unset and credential-dependent destinations stay disabled until their secret is supplied again.</p></div>
+              <label><span data-i18n>JSON document</span><input id="portable-file" type="file" accept="application/json,.json"></label>
             </article>
           </div>
         </section>
@@ -437,49 +437,49 @@
         <section id="view-backups" class="view backup-dashboard" data-page="backups" data-page-description="Configure backup destinations, schedules, snapshots, restore operations, and portable configuration." hidden>
           <div class="backup-page-heading">
             <div class="backup-heading-status">
-              <div><small>Last backup</small><strong id="backup-last-backup">No backup yet</strong></div>
+              <div><small data-i18n>Last backup</small><strong data-i18n id="backup-last-backup">No backup yet</strong></div>
               <span class="backup-heading-divider" aria-hidden="true"></span>
-              <div><small>System status</small><strong id="backup-system-status">Checking</strong></div>
+              <div><small data-i18n>System status</small><strong data-i18n id="backup-system-status">Checking</strong></div>
             </div>
           </div>
 
           <div id="backup-overview-strip" class="backup-overview-strip">
             <div class="backup-summary-item">
               <span class="backup-summary-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><ellipse cx="12" cy="5" rx="7" ry="3"></ellipse><path d="M5 5v6c0 1.7 3.1 3 7 3s7-1.3 7-3V5"></path><path d="M5 11v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"></path></svg></span>
-              <div><strong id="backup-summary-destinations">0</strong><span>Backup destinations</span><small id="backup-summary-destinations-note">No destinations configured</small></div>
+              <div><strong id="backup-summary-destinations">0</strong><span data-i18n>Backup destinations</span><small data-i18n id="backup-summary-destinations-note">No destinations configured</small></div>
             </div>
             <div class="backup-summary-item">
               <span class="backup-summary-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 3h7l4 4v14H7z"></path><path d="M14 3v5h5"></path><path d="M10 12h5M10 16h5"></path></svg></span>
-              <div><strong id="backup-summary-snapshots">0</strong><span>Snapshots available</span><small id="backup-summary-snapshots-note">Across all destinations</small></div>
+              <div><strong id="backup-summary-snapshots">0</strong><span data-i18n>Snapshots available</span><small data-i18n id="backup-summary-snapshots-note">Across all destinations</small></div>
             </div>
             <div class="backup-summary-item">
               <span class="backup-summary-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M7 3v4M17 3v4M3 10h18"></path></svg></span>
-              <div><strong id="backup-summary-schedule">0</strong><span>Scheduled backup</span><small id="backup-summary-schedule-note">Loading…</small></div>
+              <div><strong id="backup-summary-schedule">0</strong><span data-i18n>Scheduled backup</span><small data-i18n id="backup-summary-schedule-note">Loading…</small></div>
             </div>
             <div class="backup-summary-item">
               <span class="backup-summary-icon success" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l7 3v5c0 4.7-2.9 8.2-7 10-4.1-1.8-7-5.3-7-10V6z"></path><path d="M9 12l2 2 4-4"></path></svg></span>
-              <div><strong id="backup-summary-health">Checking</strong><span>Backup system status</span><small id="backup-summary-health-note">Checking destinations</small></div>
+              <div><strong data-i18n id="backup-summary-health">Checking</strong><span data-i18n>Backup system status</span><small data-i18n id="backup-summary-health-note">Checking destinations</small></div>
             </div>
           </div>
 
           <article id="backup-destinations-panel" class="panel backup-dashboard-panel backup-destinations-panel">
             <div class="panel-heading backup-panel-heading">
-              <div class="backup-section-title"><span class="backup-section-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><ellipse cx="12" cy="5" rx="7" ry="3"></ellipse><path d="M5 5v6c0 1.7 3.1 3 7 3s7-1.3 7-3V5"></path><path d="M5 11v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"></path></svg></span><h3>Backup destinations</h3></div>
-              <button class="button primary backup-icon-button" type="button" data-action="new-backup-target"><span class="backup-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg></span><span>Add backup destination</span></button>
+              <div class="backup-section-title"><span class="backup-section-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><ellipse cx="12" cy="5" rx="7" ry="3"></ellipse><path d="M5 5v6c0 1.7 3.1 3 7 3s7-1.3 7-3V5"></path><path d="M5 11v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"></path></svg></span><h3 data-i18n>Backup destinations</h3></div>
+              <button class="button primary backup-icon-button" type="button" data-action="new-backup-target"><span class="backup-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg></span><span data-i18n>Add backup destination</span></button>
             </div>
-            <div class="table-scroll"><table class="backup-destination-table"><thead><tr><th>Type</th><th>Name</th><th>Host</th><th>Backup path</th><th>Status</th><th>Last test</th><th>Actions</th></tr></thead><tbody id="backup-target-table"></tbody></table></div>
+            <div class="table-scroll"><table class="backup-destination-table"><thead><tr><th data-i18n>Type</th><th data-i18n>Name</th><th data-i18n>Host</th><th data-i18n>Backup path</th><th data-i18n>Status</th><th data-i18n>Last test</th><th data-i18n>Actions</th></tr></thead><tbody id="backup-target-table"></tbody></table></div>
           </article>
 
           <div class="backup-dashboard-grid backup-dashboard-grid-top">
             <article id="backup-schedule-panel" class="panel backup-dashboard-panel">
-              <div class="panel-heading backup-panel-heading"><div class="backup-section-title"><span class="backup-section-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></span><h3>Scheduled backups</h3></div><button id="backup-schedule-save" class="button primary backup-icon-button" type="submit" form="backup-settings-form"><span class="backup-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 3h12l2 2v16H5z"></path><path d="M8 3v6h8V3M8 15h8v6H8z"></path></svg></span><span>Save</span></button></div>
+              <div class="panel-heading backup-panel-heading"><div class="backup-section-title"><span class="backup-section-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></span><h3 data-i18n>Scheduled backups</h3></div><button id="backup-schedule-save" class="button primary backup-icon-button" type="submit" form="backup-settings-form"><span class="backup-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 3h12l2 2v16H5z"></path><path d="M8 3v6h8V3M8 15h8v6H8z"></path></svg></span><span data-i18n>Save</span></button></div>
               <form id="backup-settings-form" class="backup-schedule-form">
-                <label class="backup-field"><span>Schedule</span><span class="backup-field-control"><span class="backup-field-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M7 3v4M17 3v4M3 10h18"></path></svg></span><select id="backup-schedule"><option value="disabled">Disabled</option><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select></span></label>
-                <label class="backup-field"><span>Day of week</span><span class="backup-field-control"><span class="backup-field-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M7 3v4M17 3v4M3 10h18"></path></svg></span><select id="backup-weekday"><option value="0">Monday</option><option value="1">Tuesday</option><option value="2">Wednesday</option><option value="3">Thursday</option><option value="4">Friday</option><option value="5">Saturday</option><option value="6">Sunday</option></select></span></label>
-                <label class="backup-field"><span>Run time</span><span class="backup-field-control"><span class="backup-field-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></span><select id="backup-time" required></select></span></label>
-                <label class="backup-field"><span>Day of month</span><span class="backup-field-control"><span class="backup-field-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M7 3v4M17 3v4M3 10h18"></path></svg></span><input id="backup-day" type="number" min="1" max="28" value="1"></span></label>
-                <label class="backup-field backup-schedule-destination"><span>Backup destination</span><span class="backup-field-control"><span class="backup-field-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 4h14l2 7v8H3v-8z"></path><path d="M3 12h18"></path><circle cx="17" cy="15.5" r="1"></circle></svg></span><select id="backup-target"><option value="">Local state only</option></select></span></label>
-                <div class="backup-schedule-actions"><small id="backup-time-display">Next run: Loading…</small></div>
+                <label class="backup-field"><span data-i18n>Schedule</span><span class="backup-field-control"><span class="backup-field-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M7 3v4M17 3v4M3 10h18"></path></svg></span><select id="backup-schedule"><option data-i18n value="disabled">Disabled</option><option data-i18n value="daily">Daily</option><option data-i18n value="weekly">Weekly</option><option data-i18n value="monthly">Monthly</option></select></span></label>
+                <label class="backup-field"><span data-i18n>Day of week</span><span class="backup-field-control"><span class="backup-field-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M7 3v4M17 3v4M3 10h18"></path></svg></span><select id="backup-weekday"><option data-i18n value="0">Monday</option><option data-i18n value="1">Tuesday</option><option data-i18n value="2">Wednesday</option><option data-i18n value="3">Thursday</option><option data-i18n value="4">Friday</option><option data-i18n value="5">Saturday</option><option data-i18n value="6">Sunday</option></select></span></label>
+                <label class="backup-field"><span data-i18n>Run time</span><span class="backup-field-control"><span class="backup-field-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></span><select id="backup-time" required></select></span></label>
+                <label class="backup-field"><span data-i18n>Day of month</span><span class="backup-field-control"><span class="backup-field-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M7 3v4M17 3v4M3 10h18"></path></svg></span><input id="backup-day" type="number" min="1" max="28" value="1"></span></label>
+                <label class="backup-field backup-schedule-destination"><span data-i18n>Backup destination</span><span class="backup-field-control"><span class="backup-field-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 4h14l2 7v8H3v-8z"></path><path d="M3 12h18"></path><circle cx="17" cy="15.5" r="1"></circle></svg></span><select id="backup-target"><option data-i18n value="">Local state only</option></select></span></label>
+                <div class="backup-schedule-actions"><small data-i18n id="backup-time-display">Next run: Loading…</small></div>
               </form>
             </article>
 
@@ -487,26 +487,26 @@
               <div class="panel-heading data-tools-reference-heading">
                 <div class="backup-section-title">
                   <span class="backup-section-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.7 6.3a4 4 0 0 0-5.5 5.5L4 17v3h3l5.2-5.2a4 4 0 0 0 5.5-5.5l-2.5 2.5-2-2z"></path></svg></span>
-                  <h3>Data tools</h3>
+                  <h3 data-i18n>Data tools</h3>
                 </div>
               </div>
               <div class="backup-data-tools-grid">
                 <div class="backup-tool-box data-tools-reference-card">
                   <div class="backup-tool-heading">
                     <span class="backup-tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 15V3"></path><path d="M8 7l4-4 4 4"></path><path d="M4 19h16"></path></svg></span>
-                    <strong>Export user configuration</strong>
+                    <strong data-i18n>Export user configuration</strong>
                   </div>
-                  <p>Download destinations, reusable routes, route assignments, destination filtering policies, and safe settings.</p>
-                  <button class="button primary backup-icon-button data-tools-reference-download" type="button" data-action="export-platform"><span class="backup-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v12"></path><path d="M8 11l4 4 4-4"></path><path d="M4 19h16"></path></svg></span><span>Download safe JSON</span></button>
+                  <p data-i18n>Download destinations, reusable routes, route assignments, destination filtering policies, and safe settings.</p>
+                  <button class="button primary backup-icon-button data-tools-reference-download" type="button" data-action="export-platform"><span class="backup-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v12"></path><path d="M8 11l4 4 4-4"></path><path d="M4 19h16"></path></svg></span><span data-i18n>Download safe JSON</span></button>
                 </div>
                 <div class="backup-tool-box data-tools-reference-card">
                   <div class="backup-tool-heading">
                     <span class="backup-tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v12"></path><path d="M8 11l4 4 4-4"></path><path d="M4 19h16"></path></svg></span>
-                    <strong>Import user configuration</strong>
+                    <strong data-i18n>Import user configuration</strong>
                   </div>
-                  <p>Choose a Nowlert user-configuration export. It is validated automatically before anything can be applied; credentials remain unset and stay disabled.</p>
-                  <label class="file-field compact data-tools-reference-file"><span class="sr-only">JSON document</span><input id="backup-portable-file" type="file" accept="application/json,.json"></label>
-                  <button class="button secondary backup-icon-button data-tools-reference-preview" type="button" data-action="preview-backup-portable-import"><span class="backup-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 3h7l4 4v14H7z"></path><path d="M14 3v5h5"></path></svg></span><span>Preview JSON import</span></button>
+                  <p data-i18n>Choose a Nowlert user-configuration export. It is validated automatically before anything can be applied; credentials remain unset and stay disabled.</p>
+                  <label class="file-field compact data-tools-reference-file"><span data-i18n class="sr-only">JSON document</span><input id="backup-portable-file" type="file" accept="application/json,.json"></label>
+                  <button class="button secondary backup-icon-button data-tools-reference-preview" type="button" data-action="preview-backup-portable-import"><span class="backup-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 3h7l4 4v14H7z"></path><path d="M14 3v5h5"></path></svg></span><span data-i18n>Preview JSON import</span></button>
                 </div>
               </div>
             </article>
@@ -515,24 +515,24 @@
           <div class="backup-dashboard-grid backup-dashboard-grid-bottom">
             <article id="backup-recovery-panel" class="panel backup-dashboard-panel">
               <div class="panel-heading backup-panel-heading">
-                <div class="backup-section-title"><span class="backup-section-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l9 5-9 5-9-5z"></path><path d="M3 12l9 5 9-5M3 16l9 5 9-5"></path></svg></span><h3>Recovery snapshots</h3></div>
+                <div class="backup-section-title"><span class="backup-section-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l9 5-9 5-9-5z"></path><path d="M3 12l9 5 9-5M3 16l9 5 9-5"></path></svg></span><h3 data-i18n>Recovery snapshots</h3></div>
                 <div class="button-row backup-heading-actions">
-                  <button class="button primary backup-icon-button" type="button" data-action="create-backup"><span class="backup-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 7h3l2-2h4l2 2h3v12H5z"></path><circle cx="12" cy="13" r="3"></circle></svg></span><span>Create local</span></button>
+                  <button class="button primary backup-icon-button" type="button" data-action="create-backup"><span class="backup-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 7h3l2-2h4l2 2h3v12H5z"></path><circle cx="12" cy="13" r="3"></circle></svg></span><span data-i18n>Create local</span></button>
                 </div>
               </div>
-              <div class="table-scroll"><table class="backup-recovery-table"><thead><tr><th>Date &amp; time</th><th>Type</th><th>Details</th><th>Size</th><th>Actions</th></tr></thead><tbody id="backup-recovery-table"></tbody></table></div>
-              <div class="backup-table-footer"><button id="backup-view-all" class="button secondary backup-view-all backup-icon-button" type="button" data-action="view-all-backups"><span class="backup-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="5" width="16" height="4" rx="1"></rect><path d="M6 9v10h12V9M10 13h4"></path></svg></span><span>View all snapshots</span></button><span id="backup-view-all-status" class="backup-table-count">0 snapshots shown <span aria-hidden="true">›</span></span></div>
+              <div class="table-scroll"><table class="backup-recovery-table"><thead><tr><th data-i18n>Date &amp; time</th><th data-i18n>Type</th><th data-i18n>Details</th><th data-i18n>Size</th><th data-i18n>Actions</th></tr></thead><tbody id="backup-recovery-table"></tbody></table></div>
+              <div class="backup-table-footer"><button id="backup-view-all" class="button secondary backup-view-all backup-icon-button" type="button" data-action="view-all-backups"><span class="backup-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="5" width="16" height="4" rx="1"></rect><path d="M6 9v10h12V9M10 13h4"></path></svg></span><span data-i18n>View all snapshots</span></button><span data-i18n id="backup-view-all-status" class="backup-table-count">0 snapshots shown <span aria-hidden="true">›</span></span></div>
             </article>
 
             <article id="backup-stored-panel" class="panel backup-dashboard-panel">
               <div class="panel-heading backup-panel-heading">
-                <div class="backup-section-title"><span class="backup-section-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><ellipse cx="12" cy="5" rx="7" ry="3"></ellipse><path d="M5 5v6c0 1.7 3.1 3 7 3s7-1.3 7-3V5"></path><path d="M5 11v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"></path></svg></span><h3>Stored copies</h3></div>
+                <div class="backup-section-title"><span class="backup-section-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><ellipse cx="12" cy="5" rx="7" ry="3"></ellipse><path d="M5 5v6c0 1.7 3.1 3 7 3s7-1.3 7-3V5"></path><path d="M5 11v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"></path></svg></span><h3 data-i18n>Stored copies</h3></div>
                 <div class="button-row backup-heading-actions">
-                  <button class="button primary backup-icon-button" type="button" data-action="create-remote-backup"><span class="backup-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5l11 7-11 7z"></path></svg></span><span>Create remote</span></button>
+                  <button class="button primary backup-icon-button" type="button" data-action="create-remote-backup"><span class="backup-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5l11 7-11 7z"></path></svg></span><span data-i18n>Create remote</span></button>
                 </div>
               </div>
-              <div class="table-scroll"><table class="backup-stored-table"><thead><tr><th>Date &amp; time</th><th>Destination</th><th>Type</th><th>Size</th><th>Actions</th></tr></thead><tbody id="backup-stored-table"></tbody></table></div>
-              <div class="backup-table-footer"><button id="backup-stored-view-all" class="button secondary backup-view-all backup-icon-button" type="button" data-action="view-all-stored-backups"><span class="backup-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><ellipse cx="12" cy="5" rx="7" ry="3"></ellipse><path d="M5 5v6c0 1.7 3.1 3 7 3s7-1.3 7-3V5"></path><path d="M5 11v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"></path></svg></span><span>View all stored copies</span></button><span id="backup-stored-view-all-status" class="backup-table-count">0 copies shown <span aria-hidden="true">›</span></span></div>
+              <div class="table-scroll"><table class="backup-stored-table"><thead><tr><th data-i18n>Date &amp; time</th><th data-i18n>Destination</th><th data-i18n>Type</th><th data-i18n>Size</th><th data-i18n>Actions</th></tr></thead><tbody id="backup-stored-table"></tbody></table></div>
+              <div class="backup-table-footer"><button id="backup-stored-view-all" class="button secondary backup-view-all backup-icon-button" type="button" data-action="view-all-stored-backups"><span class="backup-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><ellipse cx="12" cy="5" rx="7" ry="3"></ellipse><path d="M5 5v6c0 1.7 3.1 3 7 3s7-1.3 7-3V5"></path><path d="M5 11v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"></path></svg></span><span data-i18n>View all stored copies</span></button><span data-i18n id="backup-stored-view-all-status" class="backup-table-count">0 copies shown <span aria-hidden="true">›</span></span></div>
               <div id="external-backup-list" class="backup-list backup-errors-only" hidden></div>
               <div id="backup-list" class="backup-list" hidden></div>
             </article>
@@ -540,10 +540,10 @@
         </section>
 
         <section id="view-account" class="view" data-page="account" hidden>
-          <div class="section-toolbar"><div><h2>Security</h2><p>Manage your profile information and account access.</p></div></div>
+          <div class="section-toolbar"><div><h2 data-i18n>Security</h2><p data-i18n>Manage your profile information and account access.</p></div></div>
           <div class="account-grid">
-            <article class="panel identity-card"><span id="account-avatar" class="avatar large">N</span><div><h3 id="account-name">Account</h3><p id="account-role">User</p><small id="account-session">Session active</small><form id="avatar-form" class="avatar-form"><label class="button secondary small">Choose picture<input id="avatar-file" type="file" accept="image/png,image/jpeg,image/webp" hidden></label><div id="avatar-editor" class="avatar-editor" hidden><canvas id="avatar-canvas" width="256" height="256" aria-label="Circular profile picture crop preview"></canvas><label><span>Zoom</span><input id="avatar-zoom" type="range" min="1" max="3" step="0.01" value="1"></label><small>Drag the picture to position it inside the circle.</small></div><button id="avatar-save" class="button secondary small" type="submit" disabled hidden>Save picture</button><button class="text-button" type="button" data-action="remove-avatar">Remove</button></form></div></article>
-            <article class="panel"><div class="panel-heading"><div><h3>Change password</h3><p>This signs out every active session, including this one.</p></div></div><form id="password-form" class="stack compact"><label><span>Current password</span><input name="current_password" type="password" autocomplete="current-password" required></label><label><span>New password</span><input name="new_password" type="password" autocomplete="new-password" minlength="12" required></label><label><span>Confirm new password</span><input name="confirm_password" type="password" autocomplete="new-password" minlength="12" required></label><button class="button primary" type="submit">Update password</button></form></article>
+            <article class="panel identity-card"><span id="account-avatar" class="avatar large">N</span><div><h3 data-i18n id="account-name">Account</h3><p data-i18n id="account-role">User</p><small data-i18n id="account-session">Session active</small><form id="avatar-form" class="avatar-form"><label data-i18n class="button secondary small">Choose picture<input id="avatar-file" type="file" accept="image/png,image/jpeg,image/webp" hidden></label><div id="avatar-editor" class="avatar-editor" hidden><canvas data-i18n-attrs="aria-label" id="avatar-canvas" width="256" height="256" aria-label="Circular profile picture crop preview"></canvas><label><span data-i18n>Zoom</span><input id="avatar-zoom" type="range" min="1" max="3" step="0.01" value="1"></label><small data-i18n>Drag the picture to position it inside the circle.</small></div><button data-i18n id="avatar-save" class="button secondary small" type="submit" disabled hidden>Save picture</button><button data-i18n class="text-button" type="button" data-action="remove-avatar">Remove</button></form></div></article>
+            <article class="panel"><div class="panel-heading"><div><h3 data-i18n>Change password</h3><p data-i18n>This signs out every active session, including this one.</p></div></div><form id="password-form" class="stack compact"><label><span data-i18n>Current password</span><input name="current_password" type="password" autocomplete="current-password" required></label><label><span data-i18n>New password</span><input name="new_password" type="password" autocomplete="new-password" minlength="12" required></label><label><span data-i18n>Confirm new password</span><input name="confirm_password" type="password" autocomplete="new-password" minlength="12" required></label><button data-i18n class="button primary" type="submit">Update password</button></form></article>
           </div>
         </section>
       </main>
@@ -553,11 +553,11 @@
   <dialog id="mfa-dialog" class="modal reference-mfa-dialog" aria-labelledby="mfa-dialog-title">
     <div class="mfa-reference-heading">
       <div>
-        <h2 id="mfa-dialog-title">Multi-factor authentication</h2>
-        <p id="mfa-dialog-summary">Set up an authenticator app to add an extra layer of security to your account.</p>
-        <p id="mfa-dialog-detail">Scan the QR code or use the setup key below, then enter the 6-digit code from your app.</p>
+        <h2 data-i18n id="mfa-dialog-title">Multi-factor authentication</h2>
+        <p data-i18n id="mfa-dialog-summary">Set up an authenticator app to add an extra layer of security to your account.</p>
+        <p data-i18n id="mfa-dialog-detail">Scan the QR code or use the setup key below, then enter the 6-digit code from your app.</p>
       </div>
-      <button id="mfa-close" class="icon-button" type="button" aria-label="Close">×</button>
+      <button data-i18n-attrs="aria-label" id="mfa-close" class="icon-button" type="button" aria-label="Close">×</button>
     </div>
 
     <section id="mfa-setup-panel" class="mfa-panel mfa-reference-setup" hidden>
@@ -565,20 +565,20 @@
         <article class="mfa-reference-choice mfa-reference-qr-card">
           <div class="mfa-reference-choice-heading">
             <span class="mfa-reference-choice-icon" aria-hidden="true">▦</span>
-            <div><strong>Scan QR code</strong><p>Use your authenticator app to scan this QR code.</p></div>
+            <div><strong data-i18n>Scan QR code</strong><p data-i18n>Use your authenticator app to scan this QR code.</p></div>
           </div>
-          <img id="mfa-qr-code" class="mfa-reference-qr" alt="Authenticator setup QR code" hidden>
-          <small>Scan with your authenticator app</small>
+          <img data-i18n-attrs="alt" id="mfa-qr-code" class="mfa-reference-qr" alt="Authenticator setup QR code" hidden>
+          <small data-i18n>Scan with your authenticator app</small>
         </article>
 
         <article class="mfa-reference-choice mfa-reference-key-card">
           <div class="mfa-reference-choice-heading">
             <span class="mfa-reference-choice-icon mfa-reference-key-icon" aria-hidden="true">⌕</span>
-            <div><strong>Use setup key</strong><p>Can’t scan the code? Enter this setup key in your authenticator app instead.</p></div>
+            <div><strong data-i18n>Use setup key</strong><p data-i18n>Can’t scan the code? Enter this setup key in your authenticator app instead.</p></div>
           </div>
           <div class="mfa-reference-secret-row">
             <code id="mfa-secret-value"></code>
-            <button id="mfa-copy-secret" class="button secondary small" type="button"><span aria-hidden="true">▣</span> Copy</button>
+            <button data-i18n id="mfa-copy-secret" class="button secondary small" type="button"><span aria-hidden="true">▣</span> Copy</button>
           </div>
         </article>
       </div>
@@ -589,21 +589,21 @@
         <div class="mfa-reference-code-heading">
           <span class="mfa-reference-code-icon" aria-hidden="true">◇</span>
           <div>
-            <strong>Enter authenticator code</strong>
-            <p>Enter the 6-digit code from your authenticator app to complete setup.</p>
+            <strong data-i18n>Enter authenticator code</strong>
+            <p data-i18n>Enter the 6-digit code from your authenticator app to complete setup.</p>
           </div>
         </div>
         <input id="mfa-enable-code" type="hidden">
-        <div id="mfa-code-digits" class="mfa-reference-code-digits" aria-label="Six digit authenticator code">
-          <input class="mfa-code-digit" data-mfa-digit="0" inputmode="numeric" autocomplete="one-time-code" maxlength="1" pattern="[0-9]" aria-label="Authenticator code digit 1">
-          <input class="mfa-code-digit" data-mfa-digit="1" inputmode="numeric" maxlength="1" pattern="[0-9]" aria-label="Authenticator code digit 2">
-          <input class="mfa-code-digit" data-mfa-digit="2" inputmode="numeric" maxlength="1" pattern="[0-9]" aria-label="Authenticator code digit 3">
-          <input class="mfa-code-digit" data-mfa-digit="3" inputmode="numeric" maxlength="1" pattern="[0-9]" aria-label="Authenticator code digit 4">
-          <input class="mfa-code-digit" data-mfa-digit="4" inputmode="numeric" maxlength="1" pattern="[0-9]" aria-label="Authenticator code digit 5">
-          <input class="mfa-code-digit" data-mfa-digit="5" inputmode="numeric" maxlength="1" pattern="[0-9]" aria-label="Authenticator code digit 6">
+        <div data-i18n-attrs="aria-label" id="mfa-code-digits" class="mfa-reference-code-digits" aria-label="Six digit authenticator code">
+          <input data-i18n-attrs="aria-label" class="mfa-code-digit" data-mfa-digit="0" inputmode="numeric" autocomplete="one-time-code" maxlength="1" pattern="[0-9]" aria-label="Authenticator code digit 1">
+          <input data-i18n-attrs="aria-label" class="mfa-code-digit" data-mfa-digit="1" inputmode="numeric" maxlength="1" pattern="[0-9]" aria-label="Authenticator code digit 2">
+          <input data-i18n-attrs="aria-label" class="mfa-code-digit" data-mfa-digit="2" inputmode="numeric" maxlength="1" pattern="[0-9]" aria-label="Authenticator code digit 3">
+          <input data-i18n-attrs="aria-label" class="mfa-code-digit" data-mfa-digit="3" inputmode="numeric" maxlength="1" pattern="[0-9]" aria-label="Authenticator code digit 4">
+          <input data-i18n-attrs="aria-label" class="mfa-code-digit" data-mfa-digit="4" inputmode="numeric" maxlength="1" pattern="[0-9]" aria-label="Authenticator code digit 5">
+          <input data-i18n-attrs="aria-label" class="mfa-code-digit" data-mfa-digit="5" inputmode="numeric" maxlength="1" pattern="[0-9]" aria-label="Authenticator code digit 6">
         </div>
         <p id="mfa-enable-error" class="form-error" role="alert" hidden></p>
-        <button class="button primary mfa-reference-enable" type="submit">Enable MFA</button>
+        <button data-i18n class="button primary mfa-reference-enable" type="submit">Enable MFA</button>
       </form>
     </section>
 
@@ -612,103 +612,103 @@
         <span class="mfa-reference-code-icon mfa-reference-disable-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"></path></svg>
         </span>
-        <div><strong>Disable multi-factor authentication</strong><p>Confirm your current password and authenticator code to disable MFA.</p></div>
+        <div><strong data-i18n>Disable multi-factor authentication</strong><p data-i18n>Confirm your current password and authenticator code to disable MFA.</p></div>
       </div>
       <form id="mfa-disable-form" class="stack compact mfa-reference-disable-form">
-        <label><span>Current password</span><input id="mfa-disable-password" type="password" autocomplete="current-password" required></label>
-        <label><span>Authenticator or recovery code</span><input id="mfa-disable-code" autocomplete="one-time-code" pattern="[0-9]{6}|[0-9a-fA-F]{32}|([0-9a-fA-F]{4}-){7}[0-9a-fA-F]{4}" maxlength="39" required></label>
+        <label><span data-i18n>Current password</span><input id="mfa-disable-password" type="password" autocomplete="current-password" required></label>
+        <label><span data-i18n>Authenticator or recovery code</span><input id="mfa-disable-code" autocomplete="one-time-code" pattern="[0-9]{6}|[0-9a-fA-F]{32}|([0-9a-fA-F]{4}-){7}[0-9a-fA-F]{4}" maxlength="39" required></label>
         <p id="mfa-disable-error" class="form-error" role="alert" hidden></p>
-        <button class="button danger mfa-reference-disable-submit" type="submit">Disable MFA</button>
+        <button data-i18n class="button danger mfa-reference-disable-submit" type="submit">Disable MFA</button>
       </form>
       <form id="mfa-recovery-form" class="stack compact mfa-reference-disable-form">
-        <h3>Recovery codes</h3>
-        <p>Generate new one-time codes to keep somewhere safe in case you lose your authenticator. This replaces any previous recovery codes.</p>
-        <label><span>Current password</span><input id="mfa-recovery-password" type="password" autocomplete="current-password" required></label>
-        <label><span>Current authenticator code</span><input id="mfa-recovery-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
+        <h3 data-i18n>Recovery codes</h3>
+        <p data-i18n>Generate new one-time codes to keep somewhere safe in case you lose your authenticator. This replaces any previous recovery codes.</p>
+        <label><span data-i18n>Current password</span><input id="mfa-recovery-password" type="password" autocomplete="current-password" required></label>
+        <label><span data-i18n>Current authenticator code</span><input id="mfa-recovery-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
         <p id="mfa-recovery-error" class="form-error" role="alert" hidden></p>
-        <button class="button secondary" type="submit">Regenerate recovery codes</button>
+        <button data-i18n class="button secondary" type="submit">Regenerate recovery codes</button>
       </form>
     </section>
     <section id="mfa-recovery-panel" class="mfa-panel stack" hidden>
-      <h3>Save your recovery codes</h3>
-      <p>These codes are shown only once. Save them somewhere safe before closing this window. Each code can be used once with your password when your authenticator is unavailable.</p>
-      <label class="stack"><span>One-time recovery codes</span><textarea id="mfa-recovery-codes" rows="10" cols="39" readonly autocomplete="off" spellcheck="false" wrap="off"></textarea></label>
-      <button id="mfa-recovery-saved" class="button primary" type="button">I saved these codes</button>
+      <h3 data-i18n>Save your recovery codes</h3>
+      <p data-i18n>These codes are shown only once. Save them somewhere safe before closing this window. Each code can be used once with your password when your authenticator is unavailable.</p>
+      <label class="stack"><span data-i18n>One-time recovery codes</span><textarea id="mfa-recovery-codes" rows="10" cols="39" readonly autocomplete="off" spellcheck="false" wrap="off"></textarea></label>
+      <button data-i18n id="mfa-recovery-saved" class="button primary" type="button">I saved these codes</button>
     </section>
   </dialog>
 
   <dialog id="integration-settings-dialog" class="modal">
     <form id="integration-settings-form" method="dialog">
-      <div class="modal-heading"><div><p class="eyebrow">Database settings</p><h2 id="integration-settings-title">Integration settings</h2></div><button class="icon-button" value="cancel" formnovalidate aria-label="Close">×</button></div>
+      <div class="modal-heading"><div><p data-i18n class="eyebrow">Database settings</p><h2 data-i18n id="integration-settings-title">Integration settings</h2></div><button data-i18n-attrs="aria-label" class="icon-button" value="cancel" formnovalidate aria-label="Close">×</button></div>
       <input id="integration-settings-source" type="hidden">
       <p id="integration-settings-help" class="field-help"></p>
       <div id="integration-settings-fields" class="form-grid"></div>
       <p id="integration-settings-error" class="form-error" role="alert" hidden></p>
-      <div class="modal-actions"><button class="button secondary" value="cancel" formnovalidate>Cancel</button><button id="integration-settings-submit" class="button primary" value="default">Save settings</button></div>
+      <div class="modal-actions"><button data-i18n class="button secondary" value="cancel" formnovalidate>Cancel</button><button data-i18n id="integration-settings-submit" class="button primary" value="default">Save settings</button></div>
     </form>
   </dialog>
 
   <dialog id="destination-dialog" class="modal">
     <form id="destination-form" method="dialog">
-      <div class="modal-heading"><div><p class="eyebrow">Output</p><h2 id="destination-dialog-title">Add destination</h2></div><button class="icon-button" value="cancel" formnovalidate aria-label="Close">×</button></div>
+      <div class="modal-heading"><div><p data-i18n class="eyebrow">Output</p><h2 data-i18n id="destination-dialog-title">Add destination</h2></div><button data-i18n-attrs="aria-label" class="icon-button" value="cancel" formnovalidate aria-label="Close">×</button></div>
       <input id="destination-id" type="hidden">
       <input id="destination-original-type" type="hidden">
       <div class="form-grid">
-        <label class="wide"><span>Name</span><input id="destination-name" required maxlength="120" placeholder="Operations alerts"></label>
-        <label><span>Type</span><select id="destination-type" required><option value="discord">Discord</option><option value="teams">Microsoft Teams</option><option value="slack">Slack</option><option value="email">Email</option><option value="nowlert_mobile">Nowlert Mobile</option><option value="webhook">Generic webhook</option><option value="mqtt">MQTT</option><option value="ntfy">ntfy</option></select></label>
-        <label class="switch-field"><input id="destination-enabled" type="checkbox" checked><span>Enabled</span></label>
-        <label id="destination-shared-field" class="switch-field"><input id="destination-shared" type="checkbox"><span>Shared with users</span></label>
+        <label class="wide"><span data-i18n>Name</span><input data-i18n-attrs="placeholder" id="destination-name" required maxlength="120" placeholder="Operations alerts"></label>
+        <label><span data-i18n>Type</span><select id="destination-type" required><option data-i18n value="discord">Discord</option><option data-i18n value="teams">Microsoft Teams</option><option data-i18n value="slack">Slack</option><option data-i18n value="email">Email</option><option data-i18n value="nowlert_mobile">Nowlert Mobile</option><option data-i18n value="webhook">Generic webhook</option><option data-i18n value="mqtt">MQTT</option><option data-i18n value="ntfy">ntfy</option></select></label>
+        <label class="switch-field"><input id="destination-enabled" type="checkbox" checked><span data-i18n>Enabled</span></label>
+        <label id="destination-shared-field" class="switch-field"><input id="destination-shared" type="checkbox"><span data-i18n>Shared with users</span></label>
       </div>
-      <fieldset><legend>Connection and presentation</legend><p id="destination-help" class="field-help"></p><div id="destination-settings" class="form-grid"></div></fieldset>
-      <fieldset><legend>Write-only credentials</legend><p class="field-help">Stored credentials are never returned to this browser. Leave every credential field blank while editing to keep the current value.</p><div id="destination-secrets" class="form-grid"></div></fieldset>
+      <fieldset><legend data-i18n>Connection and presentation</legend><p id="destination-help" class="field-help"></p><div id="destination-settings" class="form-grid"></div></fieldset>
+      <fieldset><legend data-i18n>Write-only credentials</legend><p data-i18n class="field-help">Stored credentials are never returned to this browser. Leave every credential field blank while editing to keep the current value.</p><div id="destination-secrets" class="form-grid"></div></fieldset>
       <p id="destination-error" class="form-error" role="alert" hidden></p>
-      <div class="modal-actions"><button class="button secondary" value="cancel" formnovalidate>Cancel</button><button id="destination-submit" class="button primary" value="default">Save destination</button></div>
+      <div class="modal-actions"><button data-i18n class="button secondary" value="cancel" formnovalidate>Cancel</button><button data-i18n id="destination-submit" class="button primary" value="default">Save destination</button></div>
     </form>
   </dialog>
 
   <dialog id="route-dialog" class="modal">
     <form id="route-form" method="dialog">
-      <div class="modal-heading"><div><p class="eyebrow">Routing</p><h2 id="route-dialog-title">Add route</h2></div><button class="icon-button" value="cancel" formnovalidate aria-label="Close">×</button></div>
+      <div class="modal-heading"><div><p data-i18n class="eyebrow">Routing</p><h2 data-i18n id="route-dialog-title">Add route</h2></div><button data-i18n-attrs="aria-label" class="icon-button" value="cancel" formnovalidate aria-label="Close">×</button></div>
       <input id="route-id" type="hidden">
       <div class="form-grid">
-        <label class="wide"><span>Name</span><input id="route-name" required maxlength="120" placeholder="Critical Zabbix alerts"></label>
-        <label class="wide"><span>Integration and input</span><select id="route-source" required></select></label>
-        <label><span>Destination</span><select id="route-destination" required></select></label>
-        <label><span>Priority</span><select id="route-priority"><option value="critical">Critical</option><option value="high">High</option><option value="normal" selected>Normal</option><option value="low">Low</option><option value="lowest">Lowest</option></select></label>
-        <label class="switch-field"><input id="route-enabled" type="checkbox" checked><span>Enabled</span></label>
+        <label class="wide"><span data-i18n>Name</span><input data-i18n-attrs="placeholder" id="route-name" required maxlength="120" placeholder="Critical Zabbix alerts"></label>
+        <label class="wide"><span data-i18n>Integration and input</span><select id="route-source" required></select></label>
+        <label><span data-i18n>Destination</span><select id="route-destination" required></select></label>
+        <label><span data-i18n>Priority</span><select id="route-priority"><option data-i18n value="critical">Critical</option><option data-i18n value="high">High</option><option data-i18n value="normal" selected>Normal</option><option data-i18n value="low">Low</option><option data-i18n value="lowest">Lowest</option></select></label>
+        <label class="switch-field"><input id="route-enabled" type="checkbox" checked><span data-i18n>Enabled</span></label>
       </div>
-      <fieldset><legend>Optional route filters</legend><p class="field-help">Click to add or remove individual severities or statuses. Existing selections stay highlighted. Drag across options to add a range. Highlighted options are included. Hosts and events accept comma-separated shell-style wildcards.</p><div class="form-grid route-filter-grid"><label><span>Included severities</span><select id="route-severities" multiple size="6"></select></label><label><span>Included statuses</span><select id="route-statuses" multiple size="7"></select></label><label><span>Include hosts or devices</span><input id="route-hosts" placeholder="nas-*, hypervisor-01"></label><label><span>Exclude hosts or devices</span><input id="route-exclude_hosts" placeholder="test-*, maintenance-*"></label><label><span>Include events</span><input id="route-events" placeholder="backup.*, disk.*"></label><label><span>Exclude events</span><input id="route-exclude_events" placeholder="audit.noise.*, heartbeat"></label></div></fieldset>
+      <fieldset><legend data-i18n>Optional route filters</legend><p data-i18n class="field-help">Click to add or remove individual severities or statuses. Existing selections stay highlighted. Drag across options to add a range. Highlighted options are included. Hosts and events accept comma-separated shell-style wildcards.</p><div class="form-grid route-filter-grid"><label><span data-i18n>Included severities</span><select id="route-severities" multiple size="6"></select></label><label><span data-i18n>Included statuses</span><select id="route-statuses" multiple size="7"></select></label><label><span data-i18n>Include hosts or devices</span><input id="route-hosts" placeholder="nas-*, hypervisor-01"></label><label><span data-i18n>Exclude hosts or devices</span><input id="route-exclude_hosts" placeholder="test-*, maintenance-*"></label><label><span data-i18n>Include events</span><input id="route-events" placeholder="backup.*, disk.*"></label><label><span data-i18n>Exclude events</span><input id="route-exclude_events" placeholder="audit.noise.*, heartbeat"></label></div></fieldset>
       <p id="route-error" class="form-error" role="alert" hidden></p>
-      <div class="modal-actions"><button class="button secondary" value="cancel" formnovalidate>Cancel</button><button class="button primary" value="default">Save route</button></div>
+      <div class="modal-actions"><button data-i18n class="button secondary" value="cancel" formnovalidate>Cancel</button><button data-i18n class="button primary" value="default">Save route</button></div>
     </form>
   </dialog>
 
   <dialog id="token-dialog" class="modal">
     <form id="token-form" method="dialog">
-      <div class="modal-heading"><div><p class="eyebrow">Event API access</p><h2>Issue Event API token</h2></div><button class="icon-button" value="cancel" formnovalidate aria-label="Close">×</button></div>
-      <p class="field-help">Use this only for an external application that posts normalized events to <code>/api/v2/events</code>. The token value is shown once.</p>
-      <div class="form-grid"><label class="wide"><span>Name</span><input id="token-name" required maxlength="120" placeholder="Home Assistant event sender"></label><label class="wide"><span>Allowed integrations</span><select id="token-sources" multiple size="10"></select><small>Click to add or remove each integration this application may submit; drag across to add several. Administrators can choose All sources.</small></label><label class="wide"><span>Custom source identifiers</span><input id="token-custom-sources" placeholder="home_lab, backup_service"><small>Optional comma-separated identifiers for custom Event API producers.</small></label><label><span>Requests per minute</span><input id="token-rate" type="number" min="1" max="10000" value="60" required></label></div>
+      <div class="modal-heading"><div><p data-i18n class="eyebrow">Event API access</p><h2 data-i18n>Issue Event API token</h2></div><button data-i18n-attrs="aria-label" class="icon-button" value="cancel" formnovalidate aria-label="Close">×</button></div>
+      <p data-i18n class="field-help">Use this only for an external application that posts normalized events to <code>/api/v2/events</code>. The token value is shown once.</p>
+      <div class="form-grid"><label class="wide"><span data-i18n>Name</span><input data-i18n-attrs="placeholder" id="token-name" required maxlength="120" placeholder="Home Assistant event sender"></label><label class="wide"><span data-i18n>Allowed integrations</span><select id="token-sources" multiple size="10"></select><small data-i18n>Click to add or remove each integration this application may submit; drag across to add several. Administrators can choose All sources.</small></label><label class="wide"><span data-i18n>Custom source identifiers</span><input id="token-custom-sources" placeholder="home_lab, backup_service"><small data-i18n>Optional comma-separated identifiers for custom Event API producers.</small></label><label><span data-i18n>Requests per minute</span><input id="token-rate" type="number" min="1" max="10000" value="60" required></label></div>
       <p id="token-error" class="form-error" role="alert" hidden></p>
-      <div class="modal-actions"><button class="button secondary" value="cancel" formnovalidate>Cancel</button><button class="button primary" value="default">Issue token</button></div>
+      <div class="modal-actions"><button data-i18n class="button secondary" value="cancel" formnovalidate>Cancel</button><button data-i18n class="button primary" value="default">Issue token</button></div>
     </form>
   </dialog>
 
   <dialog id="user-dialog" class="modal small-modal">
     <form id="user-form" method="dialog">
-      <div class="modal-heading"><div><p class="eyebrow">Local account</p><h2>Add user</h2></div><button class="icon-button" value="cancel" formnovalidate aria-label="Close">×</button></div>
-      <div class="stack compact"><label><span>Username</span><input id="user-name" autocomplete="off" required maxlength="64"></label><label><span>Temporary password</span><input id="user-password" type="password" autocomplete="new-password" minlength="12" required></label><label><span>Role</span><select id="user-role"><option value="user">User</option><option value="admin">Administrator</option></select></label></div>
+      <div class="modal-heading"><div><p data-i18n class="eyebrow">Local account</p><h2 data-i18n>Add user</h2></div><button data-i18n-attrs="aria-label" class="icon-button" value="cancel" formnovalidate aria-label="Close">×</button></div>
+      <div class="stack compact"><label><span data-i18n>Username</span><input id="user-name" autocomplete="off" required maxlength="64"></label><label><span data-i18n>Temporary password</span><input id="user-password" type="password" autocomplete="new-password" minlength="12" required></label><label><span data-i18n>Role</span><select id="user-role"><option data-i18n value="user">User</option><option data-i18n value="admin">Administrator</option></select></label></div>
       <p id="user-error" class="form-error" role="alert" hidden></p>
-      <div class="modal-actions"><button class="button secondary" value="cancel" formnovalidate>Cancel</button><button class="button primary" value="default">Create user</button></div>
+      <div class="modal-actions"><button data-i18n class="button secondary" value="cancel" formnovalidate>Cancel</button><button data-i18n class="button primary" value="default">Create user</button></div>
     </form>
   </dialog>
 
   <dialog id="preview-dialog" class="modal preview-modal">
     <form id="preview-form" method="dialog">
-      <div class="modal-heading"><div><p class="eyebrow">Safe sample</p><h2 id="preview-title">Preview destination</h2></div><button class="icon-button" value="cancel" formnovalidate aria-label="Close">×</button></div>
+      <div class="modal-heading"><div><p data-i18n class="eyebrow">Safe sample</p><h2 data-i18n id="preview-title">Preview destination</h2></div><button data-i18n-attrs="aria-label" class="icon-button" value="cancel" formnovalidate aria-label="Close">×</button></div>
       <input id="preview-destination-id" type="hidden">
-      <div class="form-grid"><label><span>Source</span><input id="preview-source" value="zabbix" required></label><label><span>Severity</span><select id="preview-severity"><option>information</option><option>warning</option><option>critical</option></select></label><label class="wide"><span>Title</span><input id="preview-event-title" value="Synthetic Nowlert preview" required maxlength="256"></label><label class="wide"><span>Message</span><textarea id="preview-message" rows="3" required maxlength="4000">This is a safe sample event generated in the WebUI.</textarea></label></div>
-      <div class="preview-actions"><button id="preview-button" class="button primary" value="preview">Generate preview</button><button id="test-button" class="button danger" value="test">Send test delivery</button></div>
-      <p class="field-help">Test delivery contacts the configured destination. Preview never sends data.</p>
+      <div class="form-grid"><label><span data-i18n>Source</span><input id="preview-source" value="zabbix" required></label><label><span data-i18n>Severity</span><select id="preview-severity"><option data-i18n>information</option><option data-i18n>warning</option><option data-i18n>critical</option></select></label><label class="wide"><span data-i18n>Title</span><input id="preview-event-title" value="Synthetic Nowlert preview" required maxlength="256"></label><label class="wide"><span data-i18n>Message</span><textarea data-i18n id="preview-message" rows="3" required maxlength="4000">This is a safe sample event generated in the WebUI.</textarea></label></div>
+      <div class="preview-actions"><button data-i18n id="preview-button" class="button primary" value="preview">Generate preview</button><button data-i18n id="test-button" class="button danger" value="test">Send test delivery</button></div>
+      <p data-i18n class="field-help">Test delivery contacts the configured destination. Preview never sends data.</p>
       <p id="preview-error" class="form-error" role="alert" hidden></p>
       <pre id="preview-result" class="code-result" tabindex="0" hidden></pre>
     </form>
@@ -716,16 +716,16 @@
 
   <dialog id="backup-target-dialog" class="modal">
     <form id="backup-target-form" method="dialog">
-      <div class="modal-heading"><div><p class="eyebrow">Backup storage</p><h2 id="backup-target-dialog-title">Add backup destination</h2></div><button class="icon-button" value="cancel" formnovalidate aria-label="Close">×</button></div>
+      <div class="modal-heading"><div><p data-i18n class="eyebrow">Backup storage</p><h2 data-i18n id="backup-target-dialog-title">Add backup destination</h2></div><button data-i18n-attrs="aria-label" class="icon-button" value="cancel" formnovalidate aria-label="Close">×</button></div>
       <input id="backup-target-id" type="hidden">
       <div class="form-grid">
-        <label class="wide"><span>Name</span><input id="backup-target-name" required maxlength="120" placeholder="NAS backups"></label>
-        <label><span>Type</span><select id="backup-target-type"><option value="local">Local</option><option value="nfs">Host-mounted NFS</option><option value="smb">Host-mounted SMB</option></select></label>
-        <label class="switch-field"><input id="backup-target-enabled" type="checkbox" checked><span>Enabled</span></label>
-        <label class="wide"><span>Container-mounted backup path</span><input id="backup-target-local-path" required placeholder="/nowlert/external-backups"><small>Mount NFS or SMB on the host, then bind-mount it into the container at this path with write access. If the mount is unavailable, reconnect it on the host and test the destination again.</small></label>
+        <label class="wide"><span data-i18n>Name</span><input data-i18n-attrs="placeholder" id="backup-target-name" required maxlength="120" placeholder="NAS backups"></label>
+        <label><span data-i18n>Type</span><select id="backup-target-type"><option data-i18n value="local">Local</option><option data-i18n value="nfs">Host-mounted NFS</option><option data-i18n value="smb">Host-mounted SMB</option></select></label>
+        <label class="switch-field"><input id="backup-target-enabled" type="checkbox" checked><span data-i18n>Enabled</span></label>
+        <label class="wide"><span data-i18n>Container-mounted backup path</span><input id="backup-target-local-path" required placeholder="/nowlert/external-backups"><small data-i18n>Mount NFS or SMB on the host, then bind-mount it into the container at this path with write access. If the mount is unavailable, reconnect it on the host and test the destination again.</small></label>
       </div>
       <p id="backup-target-error" class="form-error" role="alert" hidden></p>
-      <div class="modal-actions"><button class="button secondary" value="cancel" formnovalidate>Cancel</button><button class="button primary" value="default">Save destination</button></div>
+      <div class="modal-actions"><button data-i18n class="button secondary" value="cancel" formnovalidate>Cancel</button><button data-i18n class="button primary" value="default">Save destination</button></div>
     </form>
   </dialog>
 
@@ -734,76 +734,76 @@
       <div class="restart-reference-heading">
         <div class="restart-reference-title">
           <span class="restart-reference-service-icon" aria-hidden="true">⚙</span>
-          <div><p class="eyebrow">SERVICE CONTROL</p><h2>Restart Nowlert</h2></div>
+          <div><p data-i18n class="eyebrow">SERVICE CONTROL</p><h2 data-i18n>Restart Nowlert</h2></div>
         </div>
-        <button class="icon-button restart-reference-close" value="cancel" formnovalidate aria-label="Close">×</button>
+        <button data-i18n-attrs="aria-label" class="icon-button restart-reference-close" value="cancel" formnovalidate aria-label="Close">×</button>
       </div>
       <div class="restart-reference-copy">
-        <strong>Confirm restart to apply changes and reload the service.</strong>
-        <p>During the restart, notifications and API requests may be temporarily delayed.</p>
+        <strong data-i18n>Confirm restart to apply changes and reload the service.</strong>
+        <p data-i18n>During the restart, notifications and API requests may be temporarily delayed.</p>
       </div>
-      <label class="restart-reference-reason"><span>Reason for restart</span><textarea id="restart-reason" rows="3" minlength="3" maxlength="500" required placeholder="Apply updated input configuration"></textarea></label>
+      <label class="restart-reference-reason"><span data-i18n>Reason for restart</span><textarea data-i18n-attrs="placeholder" id="restart-reason" rows="3" minlength="3" maxlength="500" required placeholder="Apply updated input configuration"></textarea></label>
       <div id="restart-reason-count" class="restart-reference-count" aria-live="polite">0/500</div>
       <p id="restart-error" class="form-error" role="alert" hidden></p>
-      <div class="restart-reference-context" aria-label="Restart context">
+      <div data-i18n-attrs="aria-label" class="restart-reference-context" aria-label="Restart context">
         <div class="restart-reference-context-item">
           <span class="restart-reference-context-icon" aria-hidden="true">♙</span>
-          <div><small>Triggered by:</small><strong id="restart-triggered-by">Admin</strong></div>
+          <div><small data-i18n>Triggered by:</small><strong data-i18n id="restart-triggered-by">Admin</strong></div>
         </div>
         <span class="restart-reference-context-divider" aria-hidden="true"></span>
         <div class="restart-reference-context-item">
           <span class="restart-reference-context-icon" aria-hidden="true">◉</span>
-          <div><small>Environment:</small><strong id="restart-environment">This instance</strong></div>
+          <div><small data-i18n>Environment:</small><strong data-i18n id="restart-environment">This instance</strong></div>
         </div>
       </div>
       <div class="modal-actions restart-reference-actions">
-        <button class="button secondary" value="cancel" formnovalidate>Cancel</button>
-        <button class="button danger" value="default"><svg class="button-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 12a8 8 0 1 1-2.34-5.66"></path><path d="M20 4v5h-5"></path></svg> Restart</button>
+        <button data-i18n class="button secondary" value="cancel" formnovalidate>Cancel</button>
+        <button data-i18n class="button danger" value="default"><svg class="button-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 12a8 8 0 1 1-2.34-5.66"></path><path d="M20 4v5h-5"></path></svg> Restart</button>
       </div>
     </form>
   </dialog>
 
   <dialog id="secret-dialog" class="modal small-modal">
-    <div class="modal-heading"><div><p class="eyebrow">Shown once</p><h2 id="secret-title">Application token</h2></div><button class="icon-button" type="button" data-close-dialog="secret-dialog" aria-label="Close">×</button></div>
-    <p>Copy this value now. Nowlert stores only its digest and cannot show it again.</p>
-    <div class="secret-value"><code id="secret-value"></code><button id="copy-secret" class="button secondary" type="button">Copy</button></div>
-    <div class="modal-actions"><button class="button primary" type="button" data-close-dialog="secret-dialog">I saved it</button></div>
+    <div class="modal-heading"><div><p data-i18n class="eyebrow">Shown once</p><h2 data-i18n id="secret-title">Application token</h2></div><button data-i18n-attrs="aria-label" class="icon-button" type="button" data-close-dialog="secret-dialog" aria-label="Close">×</button></div>
+    <p data-i18n>Copy this value now. Nowlert stores only its digest and cannot show it again.</p>
+    <div class="secret-value"><code id="secret-value"></code><button data-i18n id="copy-secret" class="button secondary" type="button">Copy</button></div>
+    <div class="modal-actions"><button data-i18n class="button primary" type="button" data-close-dialog="secret-dialog">I saved it</button></div>
   </dialog>
 
   <dialog id="confirm-dialog" class="modal small-modal">
-    <div class="modal-heading"><div><p class="eyebrow">Please confirm</p><h2 id="confirm-title">Confirm action</h2></div></div>
+    <div class="modal-heading"><div><p data-i18n class="eyebrow">Please confirm</p><h2 data-i18n id="confirm-title">Confirm action</h2></div></div>
     <p id="confirm-message"></p>
-    <div class="modal-actions"><button id="confirm-cancel" class="button secondary" type="button">Cancel</button><button id="confirm-accept" class="button danger" type="button">Confirm</button></div>
+    <div class="modal-actions"><button data-i18n id="confirm-cancel" class="button secondary" type="button">Cancel</button><button data-i18n id="confirm-accept" class="button danger" type="button">Confirm</button></div>
   </dialog>
 
   <dialog id="import-dialog" class="modal preview-modal reference-import-preview-dialog">
     <div class="modal-heading reference-import-preview-heading">
-      <div><p class="eyebrow">PREVIEW REQUIRED</p><h2 id="import-title">Import user configuration</h2></div>
-      <button class="icon-button" type="button" data-close-dialog="import-dialog" aria-label="Close">×</button>
+      <div><p data-i18n class="eyebrow">PREVIEW REQUIRED</p><h2 data-i18n id="import-title">Import user configuration</h2></div>
+      <button data-i18n-attrs="aria-label" class="icon-button" type="button" data-close-dialog="import-dialog" aria-label="Close">×</button>
     </div>
-    <p id="import-summary" class="reference-import-summary">Review every warning and error before applying the unchanged document.</p>
+    <p data-i18n id="import-summary" class="reference-import-summary">Review every warning and error before applying the unchanged document.</p>
 
-    <div class="reference-import-metrics" aria-label="Import preview summary">
-      <article class="reference-import-metric"><span class="reference-import-metric-icon">◉</span><div><small>Fingerprint</small><strong id="import-metric-fingerprint">—</strong><em id="import-metric-fingerprint-state">Missing</em></div></article>
-      <article class="reference-import-metric"><span class="reference-import-metric-icon">▱</span><div><small>Valid</small><strong id="import-metric-valid">—</strong><em id="import-metric-valid-state">Unknown</em></div></article>
-      <article class="reference-import-metric is-error"><span class="reference-import-metric-icon">!</span><div><small>Errors</small><strong id="import-metric-errors">0</strong></div></article>
-      <article class="reference-import-metric is-warning"><span class="reference-import-metric-icon">△</span><div><small>Warnings</small><strong id="import-metric-warnings">0</strong></div></article>
-      <article class="reference-import-metric"><span class="reference-import-metric-icon">▤</span><div><small>Destinations to import</small><strong id="import-metric-destinations">0</strong></div></article>
-      <article class="reference-import-metric"><span class="reference-import-metric-icon">⌘</span><div><small>Routes to import</small><strong id="import-metric-routes">0</strong></div></article>
+    <div data-i18n-attrs="aria-label" class="reference-import-metrics" aria-label="Import preview summary">
+      <article class="reference-import-metric"><span class="reference-import-metric-icon">◉</span><div><small data-i18n>Fingerprint</small><strong id="import-metric-fingerprint">—</strong><em data-i18n id="import-metric-fingerprint-state">Missing</em></div></article>
+      <article class="reference-import-metric"><span class="reference-import-metric-icon">▱</span><div><small data-i18n>Valid</small><strong id="import-metric-valid">—</strong><em data-i18n id="import-metric-valid-state">Unknown</em></div></article>
+      <article class="reference-import-metric is-error"><span class="reference-import-metric-icon">!</span><div><small data-i18n>Errors</small><strong id="import-metric-errors">0</strong></div></article>
+      <article class="reference-import-metric is-warning"><span class="reference-import-metric-icon">△</span><div><small data-i18n>Warnings</small><strong id="import-metric-warnings">0</strong></div></article>
+      <article class="reference-import-metric"><span class="reference-import-metric-icon">▤</span><div><small data-i18n>Destinations to import</small><strong id="import-metric-destinations">0</strong></div></article>
+      <article class="reference-import-metric"><span class="reference-import-metric-icon">⌘</span><div><small data-i18n>Routes to import</small><strong id="import-metric-routes">0</strong></div></article>
     </div>
 
     <div class="reference-import-workbench">
       <section class="reference-import-code-panel">
         <header>
-          <span class="reference-import-panel-title"><b aria-hidden="true">&lt;/&gt;</b> CONFIGURATION PREVIEW</span>
-          <span class="reference-import-code-actions"><small>JSON</small><button id="import-copy-preview" class="icon-button" type="button" aria-label="Copy configuration preview">▣</button></span>
+          <span data-i18n class="reference-import-panel-title"><b aria-hidden="true">&lt;/&gt;</b> CONFIGURATION PREVIEW</span>
+          <span class="reference-import-code-actions"><small data-i18n>JSON</small><button data-i18n-attrs="aria-label" id="import-copy-preview" class="icon-button" type="button" aria-label="Copy configuration preview">▣</button></span>
         </header>
         <pre id="import-result" class="code-result" tabindex="0"></pre>
       </section>
       <section class="reference-import-issues-panel">
         <header>
-          <span class="reference-import-panel-title is-error"><b aria-hidden="true">!</b> ISSUES (<span id="import-issue-count">0</span>)</span>
-          <select id="import-issue-filter" aria-label="Filter import issues"><option value="all">All issues</option><option value="error">Errors</option><option value="warning">Warnings</option></select>
+          <span data-i18n class="reference-import-panel-title is-error"><b aria-hidden="true">!</b> ISSUES (<span id="import-issue-count">0</span>)</span>
+          <select data-i18n-attrs="aria-label" id="import-issue-filter" aria-label="Filter import issues"><option data-i18n value="all">All issues</option><option data-i18n value="error">Errors</option><option data-i18n value="warning">Warnings</option></select>
         </header>
         <div id="import-issue-list" class="reference-import-issue-list"></div>
         <p id="import-issues-more" class="reference-import-issues-more" hidden></p>
@@ -811,7 +811,7 @@
     </div>
 
     <p id="import-error" class="form-error" role="alert" hidden></p>
-    <div class="modal-actions reference-import-actions"><button class="button secondary" type="button" data-close-dialog="import-dialog">Cancel</button><button id="import-apply" class="button danger" type="button" data-action="apply-import">Apply import</button></div>
+    <div class="modal-actions reference-import-actions"><button data-i18n class="button secondary" type="button" data-close-dialog="import-dialog">Cancel</button><button data-i18n id="import-apply" class="button danger" type="button" data-action="apply-import">Apply import</button></div>
   </dialog>
 
   <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>

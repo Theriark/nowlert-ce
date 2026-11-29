@@ -94,7 +94,7 @@ def test_ownership_sync_extension_loads_after_routing_flow_and_uses_distinct_col
     assert "policy.can_manage_filters" in script
     assert "policy.can_change_sharing" in script
     assert 'data-filter-sync-action' in script
-    assert '"Integrations", "Filters", "Destinations"' in script
+    assert 't("Integrations"), t("Filters"), t("Destinations")' in script
     assert "Managed by administrator" in script
     assert "filtering-sharing-cell" in script
     assert "filtering-status-stack" not in script

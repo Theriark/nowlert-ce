@@ -10,11 +10,11 @@
     teams: "/ui/icons/routing-teams.svg",
   };
   const DESTINATION_SUBTITLE_NAMES = {
-    nowlert_mobile: "Nowlert Mobile",
-    discord: "Discord",
-    slack: "Slack",
-    teams: "Teams",
-    webhook: "Webhook",
+    nowlert_mobile: t("Nowlert Mobile"),
+    discord: t("Discord"),
+    slack: t("Slack"),
+    teams: t("Teams"),
+    webhook: t("Webhook"),
   };
   const TRANSIENT_DESTINATION_TEST_ERRORS = new Set(["destination_unavailable"]);
   const privateDestinationMetadata = new Map();
@@ -107,11 +107,11 @@
     button.className = `button small destination-status-control is-${stateName}`;
     button.setAttribute(
       "aria-label",
-      enabled ? "Active destination. Click to disable." : "Disabled destination. Click to enable.",
+      enabled ? t("Active destination. Click to disable.") : t("Disabled destination. Click to enable."),
     );
     button.replaceChildren(
       span("destination-status-dot"),
-      span("destination-status-label", enabled ? "Active" : "Disabled"),
+      span("destination-status-label", enabled ? t("Active") : t("Disabled")),
     );
   }
 
@@ -136,12 +136,12 @@
     button.setAttribute(
       "aria-label",
       owned
-        ? (shared ? "Shared destination. Click to make private." : "Private destination. Click to share.")
-        : (shared ? "Shared destination. View only." : "Private destination. View only."),
+        ? (shared ? t("Shared destination. Click to make private.") : t("Private destination. Click to share."))
+        : (shared ? t("Shared destination. View only.") : t("Private destination. View only.")),
     );
     button.replaceChildren(
       shareIcon(),
-      span("destination-sharing-label", shared ? "Shared" : "Private"),
+      span("destination-sharing-label", shared ? t("Shared") : t("Private")),
     );
   }
 
@@ -159,17 +159,17 @@
 
     const item = destinationItemForCard(card);
     const enabled = item?.enabled === true;
-    const statusLabel = enabled ? "Active" : "Disabled";
+    const statusLabel = enabled ? t("Active") : t("Disabled");
     const statusState = enabled ? "active" : "disabled";
 
     const privateClass = "badge destination-sharing-control is-private destination-control-readonly";
-    const privateLabel = "Private destination. View only.";
+    const privateLabel = t("Private destination. View only.");
     let privateBadge = [...meta.children].find((candidate) => (
       uiTextIs(candidate.textContent, "Private", { ignoreCase: true })
     ));
     if (!privateBadge) {
       privateBadge = readOnlyStatus(
-        "Private",
+        t("Private"),
         "destination-sharing-control is-private destination-control-readonly",
         shareIcon(),
       );
@@ -180,7 +180,7 @@
         privateBadge.className === privateClass
         && uiTextIs(privateBadge.getAttribute("aria-label"), privateLabel)
         && privateBadge.querySelector(".destination-share-icon")
-        && uiTextIs(privateBadge.querySelector(".destination-sharing-label")?.textContent, "Private")
+        && uiTextIs(privateBadge.querySelector(".destination-sharing-label")?.textContent, t("Private"))
         && privateBadge.children.length === 2
       );
       if (!privateReady) {
@@ -188,13 +188,13 @@
         privateBadge.setAttribute("aria-label", privateLabel);
         privateBadge.replaceChildren(
           shareIcon(),
-          span("destination-sharing-label", "Private"),
+          span("destination-sharing-label", t("Private")),
         );
       }
     }
 
     const statusClass = `badge destination-status-control destination-private-status is-${statusState} destination-control-readonly`;
-    const statusAria = enabled ? "Active destination. View only." : "Disabled destination. View only.";
+    const statusAria = enabled ? t("Active destination. View only.") : t("Disabled destination. View only.");
     let status = meta.querySelector(".destination-private-status")
       || meta.querySelector(".destination-private-active");
     if (!status) {
@@ -225,7 +225,7 @@
 
     const owner = meta.querySelector(".destination-owner-badge")
       || [...meta.children].find((candidate) => (
-        String(candidate.textContent || "").trim().toLowerCase().startsWith("owner:")
+        ownerBadgeText(candidate.textContent)
       ));
     if (owner) owner.classList.add("destination-owner-badge");
 
@@ -235,7 +235,7 @@
     });
     if (viewOnly && !viewOnly.classList.contains("destination-view-only-badge")) {
       viewOnly.className = "badge destination-view-only-badge";
-      viewOnly.replaceChildren(eyeIcon(), span("destination-readonly-label", "View only"));
+      viewOnly.replaceChildren(eyeIcon(), span("destination-readonly-label", t("View only")));
     }
   }
 
@@ -269,12 +269,17 @@
     return String(item?.owner_username || knownOwner?.username || ownUsername || "").trim();
   }
 
+  // An older owner badge ("Owner: NAME").
+  function ownerBadgeText(text) {
+    return String(text || "").trim().toLowerCase().startsWith("owner:");
+  }
+
   function syncDestinationOwnerBadge(card) {
     const meta = card?.querySelector(".resource-meta");
     if (!meta) return;
     const existing = meta.querySelector(".destination-owner-badge")
       || [...meta.children].find((item) => (
-        String(item.textContent || "").trim().toLowerCase().startsWith("owner:")
+        ownerBadgeText(item.textContent)
       ));
     const item = destinationItemForCard(card);
     if (!item && !existing) return;
@@ -343,13 +348,11 @@
 
     const provider = DESTINATION_SUBTITLE_NAMES[type]
       || (typeof OUTPUT_NAMES === "object" && OUTPUT_NAMES[type])
-      || String(type || "Destination");
-    // The channel is the user's own name: marked so it is never translated.
-    const mark = typeof USER_DATA_MARK === "string" ? USER_DATA_MARK : "";
-    const rawChannel = destinationChannel(item).replaceAll("⁠", "").replace(/^#+/, "");
+      || String(type || t("Destination"));
+    const rawChannel = destinationChannel(item).replace(/^#+/, "");
     let channel = rawChannel;
     if (rawChannel && CHANNEL_DESTINATION_TYPES.has(type)) channel = `#${rawChannel}`;
-    const desired = channel ? `${provider} - ${channel}${mark}` : provider;
+    const desired = channel ? `${provider} - ${channel}` : provider;
     if (!uiTextIs(subtitle.textContent, desired)) subtitle.textContent = desired;
   }
 
@@ -396,7 +399,7 @@
     viewOnly.className = "badge destination-view-only-badge";
     viewOnly.replaceChildren(
       eyeIcon(),
-      span("destination-readonly-label", "View only"),
+      span("destination-readonly-label", t("View only")),
     );
   }
 
@@ -457,7 +460,7 @@
   function syncDestinations() {
     const add = document.getElementById("add-destination-button");
     if (add && !uiTextIs(add.textContent, "+ New destination")) {
-      add.textContent = "+ New destination";
+      add.textContent = t("+ New destination");
     }
 
     for (const card of document.querySelectorAll("#view-destinations #destination-list > .resource-card")) {
@@ -573,7 +576,7 @@
     if (!toolbar || !button) return;
 
     rememberUserActionHome(button);
-    if (!uiTextIs(button.textContent, "+ New user")) button.textContent = "+ New user";
+    if (!uiTextIs(button.textContent, "+ New user")) button.textContent = t("+ New user");
 
     const active = typeof state !== "undefined" && String(state.currentView || "") === "users";
     if (toolbar.hidden !== active) toolbar.hidden = active;
@@ -594,16 +597,18 @@
     const dashboard = document.getElementById("ops-feed-age");
     if (dashboard) {
       const detail = String(dashboard.textContent || "");
-      if (detail.startsWith("Data updated ")) {
-        dashboard.textContent = `Updated ${detail.slice("Data updated ".length)}`;
+      const prefix = t("Data updated {0}", "");
+      if (prefix && detail.startsWith(prefix)) {
+        dashboard.textContent = t("Updated {0}", detail.slice(prefix.length));
       }
     }
 
     const flow = document.getElementById("rf-live-age");
     if (flow) {
       const detail = String(flow.textContent || "");
-      if (detail.startsWith("Snapshot ")) {
-        flow.textContent = `Updated ${detail.slice("Snapshot ".length)}`;
+      const prefix = t("Snapshot {0}", "");
+      if (prefix && detail.startsWith(prefix)) {
+        flow.textContent = t("Updated {0}", detail.slice(prefix.length));
       }
     }
   }
@@ -619,7 +624,7 @@
   }
 
   function syncAssignedRoutesHelp() {
-    const expected = "Select which routes send alerts to this destination.";
+    const expected = t("Select which routes send alerts to this destination.");
     document.querySelectorAll(".route-assignment-drawer-heading small").forEach((node) => {
       if (uiTextIs(node.textContent, expected)) node.remove();
     });
@@ -647,7 +652,7 @@
 
     const count = panel.querySelectorAll(".settings-resource-card").length;
     const signature = String(count);
-    const expectedCount = (count === 1 ? "1 integration" : `${count} integrations`);
+    const expectedCount = (count === 1 ? t("1 integration") : t("{0} integrations", count));
     const currentTitle = heading.querySelector(".integration-behavior-heading-copy h3")?.textContent || "";
     const currentDescription = heading.querySelector(".integration-behavior-heading-copy p")?.textContent || "";
     const currentCount = heading.querySelector(".integration-behavior-count-label")?.textContent || "";
@@ -664,8 +669,8 @@
     const copy = document.createElement("div");
     copy.className = "integration-behavior-heading-copy";
     copy.append(
-      element("h3", { text: "Integration behavior" }),
-      element("p", { text: "Configure how each integration handles and maps incoming data." }),
+      element("h3", { text: t("Integration behavior") }),
+      element("p", { text: t("Configure how each integration handles and maps incoming data.") }),
     );
     main.append(copy);
 

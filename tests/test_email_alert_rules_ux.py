@@ -434,7 +434,7 @@ def test_phase7_email_alerts_webui_is_packaged_and_normal_user_visible(tmp_path)
     assert 'data-email-tab="rules">Rules</button>' in markup
     assert 'data-email-tab="groups">Groups</button>' in markup
     assert 'id="email-primary-action"' in markup
-    assert '"email-alerts": "Email Alerts"' in app
+    assert '"email-alerts": t("Email Alerts")' in app
 
     for endpoint in (
         "/email-overview",
@@ -507,9 +507,9 @@ def test_email_alerts_mailbox_connect_ux_exposes_provider_login_paths():
 
     assert '"+ Connect mailbox"' in script
     assert 'emailAction: "new-mailbox"' in script
-    assert 'emailMailboxConnectButton("gmail", "Connect Gmail", true)' in script
-    assert 'emailMailboxConnectButton("microsoft_365", "Connect Microsoft 365")' in script
-    assert 'emailMailboxConnectButton("imap", "Connect IMAP / IMAPS")' in script
+    assert 'emailMailboxConnectButton("gmail", t("Connect Gmail"), true)' in script
+    assert 'emailMailboxConnectButton("microsoft_365", t("Connect Microsoft 365"))' in script
+    assert 'emailMailboxConnectButton("imap", t("Connect IMAP / IMAPS"))' in script
     assert 'node?.dataset.provider || ""' in script
     assert 'request("/email-mailbox-providers")' in script
     assert '"Continue to Google"' in script
@@ -519,7 +519,7 @@ def test_email_alerts_mailbox_connect_ux_exposes_provider_login_paths():
     assert 'dataset: { emailAction: "edit-mailbox", id: mailbox.id }' in script
     assert 'data-email-action="edit-mailbox"' not in markup
     assert '/folders' in script
-    assert 'text: "Scan folders"' in script
+    assert 'text: t("Scan folders")' in script
     assert 'text: "Save changes"' not in script
     assert '"Save changes"' in script
     assert "email-gmail-label" not in script

@@ -97,16 +97,33 @@
 - Modern Card image errors: a destination test that fails because the Slack or
   Microsoft Teams Modern Card image cannot be published shows a readable,
   translated message instead of the error code (pull request 688).
-- Readiness fixes, round 7: the user's own data is never translated: every
-  name, title and similar value the API returns carries an invisible mark
-  that keeps it from matching an interface string, whatever page shows it; the
-  WebUI test now renders every page with user data named like interface words
-  ("User", "Backups", "Delete", "Dashboard") and compares with neutral names.
-  Delivery error messages and codes, the Audit log labels with underscores,
-  the health check's "more destinations" and deleted-destination lines, and
-  backup kinds are translated; long translated badges wrap inside their cell;
-  an untranslated server message is replaced by the translated general
-  message wherever it is shown, and the original goes to the browser console.
+- Readiness fixes, round 8 (pull request 693): translation is opt-in. The
+  server sends the catalogue of the installation's language with the page,
+  and only interface text is translated: the static page text marked
+  `data-i18n` and the strings the scripts pass to `t()`. Nothing on the page
+  is translated by matching its text any more, so the user's own data
+  (names, channels, event titles and descriptions, condition values) is shown
+  exactly as typed on every page, and the invisible mark of round 7 is gone
+  from the page, from copied text and from edit fields. Saving another
+  language reloads the page in it. Server messages (health check details,
+  configuration validation errors, mailbox and backup destination errors,
+  delivery errors, also in the Dashboard and Routing Flow tooltip) are shown
+  translated or replaced by a translated general message, and the
+  configuration validation errors are in the catalogues. Delivery history
+  labels carry each language's own colon ("Route :", "路由："); Event API
+  token actions say "Event API token"; a Slack error token is recognised
+  again. The WebUI page test names the user's data like catalogue keys and
+  fails on any invisible marker in the page, its attributes or its fields.
+- Readiness fixes, round 7 (pull request 689): names, titles and similar
+  values the API returned carried an invisible mark so that a page translating
+  in place would not translate them (replaced by opt-in translation in round
+  8); the WebUI test rendered every page with user data named like interface
+  words ("User", "Backups", "Delete", "Dashboard") and compared with neutral
+  names. Delivery error messages and codes, the Audit log labels with
+  underscores, the health check's "more destinations" and deleted-destination
+  lines, and backup kinds are translated; long translated badges wrap inside
+  their cell; an untranslated server message is replaced by the translated
+  general message, and the original goes to the browser console.
 - Readiness fixes after a live check of Development in German, Greek,
   Russian, Portuguese and Japanese: Email Alerts conditions read as whole
   translated sentences ("Betreff enthält „…“") with the user's value kept as
@@ -120,11 +137,15 @@
   and the latest health run shows two figures per row, and the Delivery
   history severity and Audit log result columns fit "Предупреждение"; a
   destination's channel name is never translated. The WebUI page test also
-  names Email Alerts condition values like interface words.
+  names Email Alerts condition values like interface words (pull request
+  690). The translated file picker fits the fixed-height import box on
+  Backups instead of pushing its button and file name out of view (pull
+  request 691).
 - Audit log: a platform settings change names its resource in the interface
   language (Regional settings, Scheduled backups, Housekeeping), with the raw
   ID such as `platform:regional` in small type under it, as the action code
-  is shown.
+  is shown (pull request 692); since round 8 the ID is shown whole and the
+  event details name the resource the same way.
 - Delivery history: the Source column keeps a 156px minimum and breaks a source
   name only between words, so "Checkmk", "Prometheus" and "Supermicro" no
   longer break mid-word at 1440 px; two-word names such as "Home Assistant"

@@ -19,9 +19,9 @@ def test_slack_destination_exposes_classic_and_modern_message_style():
     slack = app[slack_start:slack_end]
 
     assert 'key: "message_style"' in slack
-    assert 'label: "Message style"' in slack
-    assert '["classic", "Classic Card"]' in slack
-    assert '["modern", "Modern Card"]' in slack
+    assert 'label: t("Message style")' in slack
+    assert '["classic", t("Classic Card")]' in slack
+    assert '["modern", t("Modern Card")]' in slack
     assert 'default: "classic"' in slack
     assert 'key: "include_metadata"' in slack
 

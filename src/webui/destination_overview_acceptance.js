@@ -41,8 +41,8 @@
       actions = element("div", {
         className: "resource-actions acceptance-private-actions",
       }, [
-        actionButton("Send test", "test-private-destination-card", item.id, "primary"),
-        actionButton("Preview", "preview-private-destination", item.id),
+        actionButton(t("Send test"), "test-private-destination-card", item.id, "primary"),
+        actionButton(t("Preview"), "preview-private-destination", item.id),
       ]);
       card.append(actions);
     }
@@ -68,7 +68,7 @@
     if (!item) return;
     byId("preview-form").reset();
     byId("preview-destination-id").value = item.id;
-    byId("preview-title").textContent = `Preview ${item.name || "Private destination"}`;
+    byId("preview-title").textContent = t("Preview {0}", item.name || t("Private destination"));
     byId("preview-source").value = "home_assistant";
     byId("preview-result").hidden = true;
     byId("test-button").hidden = false;
@@ -86,15 +86,15 @@
       });
       const delivery = response.result || {};
       if (delivery.success) {
-        toast("Destination test delivered successfully.", "success");
+        toast(t("Destination test delivered successfully."), "success");
       } else {
         toast(
-          deliveryErrorText(delivery, "Destination test failed."),
+          deliveryErrorText(delivery, t("Destination test failed.")),
           "error",
         );
       }
     } catch (error) {
-      toast(uiErrorMessage(error, "Destination test failed."), "error");
+      toast(uiErrorMessage(error, t("Destination test failed.")), "error");
     } finally {
       if (button) button.disabled = false;
     }
@@ -131,10 +131,10 @@
       if (action === "test") {
         const delivery = response.result || {};
         if (delivery.success) {
-          toast("Destination test delivered successfully.", "success");
+          toast(t("Destination test delivered successfully."), "success");
         } else {
           toast(
-            deliveryErrorText(delivery, "Destination test failed."),
+            deliveryErrorText(delivery, t("Destination test failed.")),
             "error",
           );
         }
@@ -223,7 +223,7 @@
   }
 
   function deliveryTitle(item) {
-    const event = item?.event_name || item?.title || "Untitled event";
+    const event = item?.event_name || item?.title || t("Untitled event");
     if (item?.device_name) return `${item.device_name} | ${event}`;
     return event;
   }
@@ -233,7 +233,7 @@
       item?.event_description
       || deliveryErrorText(item)
       || item?.title
-      || "No message was recorded for this delivery attempt.",
+      || t("No message was recorded for this delivery attempt."),
     );
   }
 
@@ -286,28 +286,28 @@
     if (!search || !searchField || !legacyPanel || !list) return;
 
     view.classList.add("delivery-history-revamp");
-    search.placeholder = "Search source, title, message...";
+    search.placeholder = t("Search source, title, message...");
 
     const controls = element("div", {
       className: "delivery-history-filters",
-      attributes: { id: "delivery-history-filters", "aria-label": "Delivery history filters" },
+      attributes: { id: "delivery-history-filters", "aria-label": t("Delivery history filters") },
     });
     controls.append(searchField);
     controls.append(
-      selectControl("delivery-history-source-filter", "Filter by source", [["", "All sources"]]),
-      selectControl("delivery-history-severity-filter", "Filter by severity", [["", "All severities"]]),
-      selectControl("delivery-history-outcome-filter", "Filter by outcome", [["", "All outcomes"]]),
-      selectControl("delivery-history-range-filter", "Filter by date range", [
-        ["all", "All dates"],
-        ["1d", "Last 24 hours"],
-        ["7d", "Last 7 days"],
-        ["30d", "Last 30 days"],
+      selectControl("delivery-history-source-filter", t("Filter by source"), [["", t("All sources")]]),
+      selectControl("delivery-history-severity-filter", t("Filter by severity"), [["", t("All severities")]]),
+      selectControl("delivery-history-outcome-filter", t("Filter by outcome"), [["", t("All outcomes")]]),
+      selectControl("delivery-history-range-filter", t("Filter by date range"), [
+        ["all", t("All dates")],
+        ["1d", t("Last 24 hours")],
+        ["7d", t("Last 7 days")],
+        ["30d", t("Last 30 days")],
       ]),
     );
 
     const clear = element("button", {
       className: "button secondary delivery-history-clear",
-      text: "Clear filters",
+      text: t("Clear filters"),
       type: "button",
       attributes: { id: "delivery-history-clear-filters" },
     });
@@ -320,25 +320,25 @@
 
     const listPanel = element("section", {
       className: "delivery-history-list-panel",
-      attributes: { "aria-label": "Delivery events" },
+      attributes: { "aria-label": t("Delivery events") },
     });
     const listHeader = element("div", { className: "delivery-history-list-heading" });
     const listTitle = element("div", {}, [
-      element("strong", { text: "Delivery events" }),
-      element("span", { attributes: { id: "delivery-history-total" }, text: "0 events" }),
+      element("strong", { text: t("Delivery events") }),
+      element("span", { attributes: { id: "delivery-history-total" }, text: t("0 events") }),
     ]);
-    const sort = selectControl("delivery-history-sort", "Sort deliveries", [
-      ["newest", "Newest first"],
-      ["oldest", "Oldest first"],
+    const sort = selectControl("delivery-history-sort", t("Sort deliveries"), [
+      ["newest", t("Newest first")],
+      ["oldest", t("Oldest first")],
     ]);
     listHeader.append(listTitle, sort);
 
     const columns = element("div", { className: "delivery-history-columns", attributes: { "aria-hidden": "true" } }, [
-      element("span", { text: "Source" }),
-      element("span", { text: "Title" }),
-      element("span", { text: "Severity" }),
-      element("span", { text: "Outcome" }),
-      element("span", { text: "Time" }),
+      element("span", { text: t("Source") }),
+      element("span", { text: t("Title") }),
+      element("span", { text: t("Severity") }),
+      element("span", { text: t("Outcome") }),
+      element("span", { text: t("Time") }),
       element("span", { text: "" }),
     ]);
     const listScroll = element("div", { className: "delivery-history-list-scroll" });
@@ -352,7 +352,7 @@
 
     const detail = element("aside", {
       className: "delivery-history-detail",
-      attributes: { id: "delivery-history-detail", "aria-label": "Selected delivery details" },
+      attributes: { id: "delivery-history-detail", "aria-label": t("Selected delivery details") },
     });
     workbench.append(listPanel, detail);
 
@@ -415,17 +415,17 @@
     setSelectOptions(
       byId("delivery-history-source-filter"),
       state.deliveryFilterOptions?.sources || items.map((item) => item.source),
-      "All sources",
+      t("All sources"),
     );
     setSelectOptions(
       byId("delivery-history-severity-filter"),
       state.deliveryFilterOptions?.severities || items.map((item) => item.severity),
-      "All severities",
+      t("All severities"),
     );
     setSelectOptions(
       byId("delivery-history-outcome-filter"),
       state.deliveryFilterOptions?.outcomes || items.map((item) => item.outcome),
-      "All outcomes",
+      t("All outcomes"),
     );
   }
 
@@ -443,8 +443,8 @@
 
     if (!items.length) {
       list.append(element("div", { className: "delivery-history-empty" }, [
-        element("strong", { text: "No matching delivery events" }),
-        element("span", { text: "Change the search or filters to show delivery attempts." }),
+        element("strong", { text: t("No matching delivery events") }),
+        element("span", { text: t("Change the search or filters to show delivery attempts.") }),
       ]));
       return;
     }
@@ -459,7 +459,7 @@
       row.append(
         sourceCell(item),
         element("span", { className: "delivery-history-title-cell" }, [
-          element("strong", { text: deliveryTitle(item), attributes: item?.event_name || item?.title || item?.device_name ? USER_DATA : {} }),
+          element("strong", { text: deliveryTitle(item) }),
           element("small", { text: deliveryDescription(item) }),
         ]),
         badge(capitalize(item.severity || "unknown"), deliveryTone(item.severity)),
@@ -501,9 +501,9 @@
         document.execCommand("copy");
         helper.remove();
       }
-      toast("Delivery message copied.", "success");
+      toast(t("Delivery message copied."), "success");
     } catch (_error) {
-      toast("Delivery message could not be copied.", "error");
+      toast(t("Delivery message could not be copied."), "error");
     }
   }
 
@@ -525,12 +525,13 @@
     return wrapper;
   }
 
+  // The label comes with its colon, as each language writes it ("Route :", "路由：").
   function deliveryTag(label, value, kind, tone = "") {
     const tag = element("span", {
       className: `delivery-history-tag-pill${tone ? ` is-${tone}` : ""}`,
     });
     const copy = element("span", { className: "delivery-history-tag-copy" }, [
-      element("span", { text: `${uiText(label)}:` }),
+      element("span", { text: label }),
       element("strong", { text: String(value || "—") }),
     ]);
     tag.append(deliveryTagIcon(kind), copy);
@@ -544,8 +545,8 @@
 
     if (!item) {
       panel.append(element("div", { className: "delivery-history-detail-empty" }, [
-        element("strong", { text: "Select a delivery event" }),
-        element("span", { text: "Choose an event in the list to inspect its message and transport outcome." }),
+        element("strong", { text: t("Select a delivery event") }),
+        element("span", { text: t("Choose an event in the list to inspect its message and transport outcome.") }),
       ]));
       return;
     }
@@ -556,14 +557,14 @@
     const identity = element("div", { className: "delivery-history-detail-identity" });
     identity.append(sourceIcon(item.source));
     identity.append(element("div", {}, [
-      element("strong", { text: deliveryTitle(item), attributes: item?.event_name || item?.title || item?.device_name ? USER_DATA : {} }),
+      element("strong", { text: deliveryTitle(item) }),
       element("small", {}, [friendlyName(item.source), " • ", capitalize(item.outcome || "unknown"), " • ", formatTime(item.completed_at || item.created_at)]),
     ]));
     const close = element("button", {
       className: "icon-button delivery-history-detail-close",
       text: "×",
       type: "button",
-      attributes: { "aria-label": "Clear selected delivery" },
+      attributes: { "aria-label": t("Clear selected delivery") },
     });
     close.addEventListener("click", () => {
       selectedDeliveryId = "";
@@ -573,11 +574,11 @@
 
     const messageCard = element("section", { className: "delivery-history-detail-card" });
     const messageHeader = element("div", { className: "delivery-history-card-heading" }, [
-      element("strong", { text: "Message" }),
+      element("strong", { text: t("Message") }),
     ]);
     const copy = element("button", {
       className: "button secondary small",
-      text: "Copy",
+      text: t("Copy"),
       type: "button",
       attributes: { id: "delivery-history-copy" },
     });
@@ -586,33 +587,33 @@
     messageCard.append(messageHeader, element("pre", { className: "delivery-history-message", text: message }));
 
     const statusCard = element("section", { className: "delivery-history-detail-card" }, [
-      element("strong", { text: "Status & outcome" }),
+      element("strong", { text: t("Status & outcome") }),
       element("div", { className: "delivery-history-status-row" }, [
         badge(capitalize(item.outcome || "unknown"), deliveryTone(item.outcome)),
         badge(capitalize(item.event_status || item.severity || "unknown"), deliveryTone(item.event_status || item.severity)),
-        badge(`Attempt ${item.attempt_number || 1}`),
-        item.retryable ? badge("Retryable", "warning") : null,
+        badge(t("Attempt {0}", item.attempt_number || 1)),
+        item.retryable ? badge(t("Retryable"), "warning") : null,
       ]),
     ]);
 
     const transport = element("section", { className: "delivery-history-detail-card delivery-history-transport" }, [
-      element("strong", { text: "Transport information" }),
-      detailItem("Input", String(item.input_type || sourceInputType(item.source) || "—").toUpperCase()),
-      detailItem("Destination", destination?.name || shortId(item.destination_id)),
-      detailItem("Destination type", destination ? friendlyName(destination.output_type) : "Configured destination"),
-      detailItem("Response", item.response_status ? `HTTP ${item.response_status}` : "—"),
-      detailItem("Error", deliveryErrorText(item, "None")),
+      element("strong", { text: t("Transport information") }),
+      detailItem(t("Input"), String(item.input_type || sourceInputType(item.source) || "—").toUpperCase()),
+      detailItem(t("Destination"), destination?.name || shortId(item.destination_id)),
+      detailItem(t("Destination type"), destination ? friendlyName(destination.output_type) : t("Configured destination")),
+      detailItem(t("Response"), item.response_status ? t("HTTP {0}", item.response_status) : "—"),
+      detailItem(t("Error"), deliveryErrorText(item, t("None"))),
     ]);
 
     const timeline = element("section", { className: "delivery-history-detail-card delivery-history-detail-timeline" }, [
-      element("strong", { text: "Timeline" }),
+      element("strong", { text: t("Timeline") }),
       element("div", { className: "delivery-history-timeline-step success" }, [
         element("span", { className: "delivery-history-timeline-dot" }),
-        element("div", {}, [element("strong", { text: "Delivery attempt created" }), element("small", { text: formatTime(item.created_at) })]),
+        element("div", {}, [element("strong", { text: t("Delivery attempt created") }), element("small", { text: formatTime(item.created_at) })]),
       ]),
       element("div", { className: `delivery-history-timeline-step ${deliveryTone(item.outcome)}` }, [
         element("span", { className: "delivery-history-timeline-dot" }),
-        element("div", {}, [element("strong", { text: capitalize(item.outcome || "Completed") }), element("small", { text: formatTime(item.completed_at || item.created_at) })]),
+        element("div", {}, [element("strong", { text: capitalize(item.outcome || t("Completed")) }), element("small", { text: formatTime(item.completed_at || item.created_at) })]),
       ]),
     ]);
 
@@ -629,19 +630,19 @@
         ? "danger"
         : "";
     const tagBadges = [
-      deliveryTag("Source", friendlyName(item.source || "unknown"), "source"),
+      deliveryTag(t("Source:"), friendlyName(item.source || "unknown"), "source"),
       item.severity
-        ? deliveryTag("Severity", friendlyName(item.severity), "severity", deliveryTone(item.severity))
+        ? deliveryTag(t("Severity:"), friendlyName(item.severity), "severity", deliveryTone(item.severity))
         : null,
       item.event_status
-        ? deliveryTag("Status", friendlyName(item.event_status), "status", deliveryTone(item.event_status))
+        ? deliveryTag(t("Status:"), friendlyName(item.event_status), "status", deliveryTone(item.event_status))
         : null,
-      inputType ? deliveryTag("Input", inputLabel(inputType), "input") : null,
+      inputType ? deliveryTag(t("Input:"), inputLabel(inputType), "input") : null,
       item.response_status
-        ? deliveryTag("HTTP", item.response_status, "response", responseTone)
+        ? deliveryTag(t("HTTP:"), item.response_status, "response", responseTone)
         : null,
       item.route_id
-        ? deliveryTag("Route", item.route_name || route?.name || shortId(item.route_id), "route")
+        ? deliveryTag(t("Route:"), item.route_name || route?.name || shortId(item.route_id), "route")
         : null,
     ].filter(Boolean);
     const tagCard = element("section", {
@@ -649,7 +650,7 @@
     }, [
       element("div", { className: "delivery-history-tags-heading" }, [
         deliveryTagIcon("tag"),
-        element("strong", { text: "Tags" }),
+        element("strong", { text: t("Tags") }),
       ]),
       element("div", { className: "delivery-history-tags" }, tagBadges),
     ]);
@@ -685,7 +686,7 @@
       ? Number(qaDeliveryPagination.total ?? state.deliveries.length)
       : state.deliveries.length;
     const totalLabel = byId("delivery-history-total");
-    if (totalLabel) totalLabel.textContent = (total === 1 ? "1 event" : `${total} events`);
+    if (totalLabel) totalLabel.textContent = (total === 1 ? t("1 event") : t("{0} events", total));
 
     renderRows(items);
     renderDetail(items.find((item) => deliveryId(item) === selectedDeliveryId));

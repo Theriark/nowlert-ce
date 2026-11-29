@@ -22,12 +22,12 @@ def test_management_consistency_assets_are_registered_and_loaded_last():
 def test_management_consistency_runtime_matches_selected_ui_contract():
     script = JS.read_text(encoding="utf-8")
 
-    assert 'add.textContent = "+ New destination"' in script
-    assert 'button.textContent = "+ New user"' in script
+    assert 'add.textContent = t("+ New destination")' in script
+    assert 'button.textContent = t("+ New user")' in script
     assert 'span("destination-status-dot")' in script
     assert 'shareIcon()' in script
-    assert 'span("destination-status-label", enabled ? "Active" : "Disabled")' in script
-    assert 'span("destination-sharing-label", shared ? "Shared" : "Private")' in script
+    assert 'span("destination-status-label", enabled ? t("Active") : t("Disabled"))' in script
+    assert 'span("destination-sharing-label", shared ? t("Shared") : t("Private"))' in script
     assert 'acceptance-private-destination' in script
     assert 'privateBadge.className = privateClass' in script
     assert 'const privateReady = (' in script
@@ -43,7 +43,7 @@ def test_management_consistency_runtime_matches_selected_ui_contract():
     assert '"/ui/icons/routing-slack.svg"' in script
     assert '"/ui/icons/routing-teams.svg"' in script
     assert 'destination-webhook-icon' in script
-    assert '`${provider} - ${channel}${mark}`' in script
+    assert '`${provider} - ${channel}`' in script
     assert 'TRANSIENT_DESTINATION_TEST_ERRORS' in script
     assert '"destination_unavailable"' in script
     assert 'syncDestinationTransientFailure(card)' in script
@@ -56,14 +56,14 @@ def test_management_consistency_runtime_matches_selected_ui_contract():
     assert 'actions.dataset.consistencyOrder = "edit-test-preview-delete"' in script
     assert 'Select which routes send alerts to this destination.' in script
     assert 'installAssignedRoutesHelpRemoval()' in script
-    assert 'dashboard.textContent = `Updated ${detail.slice("Data updated ".length)}`' in script
-    assert 'flow.textContent = `Updated ${detail.slice("Snapshot ".length)}`' in script
+    assert 'dashboard.textContent = t("Updated {0}", detail.slice(prefix.length))' in script
+    assert 'flow.textContent = t("Updated {0}", detail.slice(prefix.length))' in script
     assert '"#view-deliveries .delivery-history-detail-close"' in script
     assert '[data-delivery-workbench-action="close-detail"]' not in script
     assert '"#view-audit .audit-log-detail-close"' in script
     assert '"#view-users .private-resource-count"' in script
     assert "syncFilteringTableHeading" not in script
-    assert 'element("h3", { text: "Integration behavior" })' in script
+    assert 'element("h3", { text: t("Integration behavior") })' in script
     assert 'Configure how each integration handles and maps incoming data.' in script
     assert 'integration-behavior-count' in script
     assert 'database-stack' in script

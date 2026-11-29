@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def test_sources_are_built_in_integrations_without_status_removal_or_ids():
     markup = (ROOT / "src/webui/index.html").read_text(encoding="utf-8")
     script = (ROOT / "src/webui/app.js").read_text(encoding="utf-8")
-    assert "<th>Integration</th><th>Available inputs</th><th>Category</th>" in markup
+    assert "<th data-i18n>Integration</th><th data-i18n>Available inputs</th><th data-i18n>Category</th>" in markup
     source_block = script[script.index("function renderSources") : script.index("async function saveSourceCategory")]
     assert "state.integrations" in source_block
     assert "integration.inputs" in source_block

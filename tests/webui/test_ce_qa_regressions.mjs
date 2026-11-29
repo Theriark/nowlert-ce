@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
+import {ENGLISH_I18N, ENGLISH_I18N_SOURCE} from "./english_t.mjs";
 
 const read = name => readFileSync(new URL(`../../src/webui/${name}`, import.meta.url), 'utf8');
 function functionSource(file, name, indent = '') {
@@ -14,7 +15,7 @@ function functionSource(file, name, indent = '') {
 
 test('security page refresh redraws tokens after a workspace mutation', () => {
   let rendered = 0;
-  const context = {
+  const context = {...ENGLISH_I18N, 
     state: {currentView: 'account'}, renderWorkspaceErrors() {}, applyLanguage() {},
     document: {querySelector() { return {}; }, body: {}},
     renderTokens() { rendered++; },
@@ -34,7 +35,7 @@ test('repeated destination field refresh installs only one style control', () =>
     },
     append(wrapper) { wrappers.push(wrapper); },
   };
-  const context = {
+  const context = {...ENGLISH_I18N, 
     byId: id => id === 'destination-settings' ? settings : {value: 'discord'},
     element() { return {append() {}, addEventListener() {}}; },
   };
@@ -44,7 +45,7 @@ test('repeated destination field refresh installs only one style control', () =>
 
 test('filter validation errors are placed in the modal top layer', () => {
   const outside = [], inside = [];
-  const context = {
+  const context = {...ENGLISH_I18N, 
     element: () => ({remove() {}, setAttribute() {}}),
     byId: () => ({append: item => outside.push(item)}),
     document: {querySelector: () => ({append: item => inside.push(item)})},
@@ -56,7 +57,7 @@ test('filter validation errors are placed in the modal top layer', () => {
 });
 
 test('dashboard uses complete server totals instead of its recent activity page', () => {
-  const context = {state: {metrics: {history: {total: 250, delivered: 245, failed: 5, retry: 0, successRate: 98}}}};
+  const context = {...ENGLISH_I18N, state: {metrics: {history: {total: 250, delivered: 245, failed: 5, retry: 0, successRate: 98}}}};
   const result = vm.runInNewContext(`${functionSource('operations_dashboard.js', 'successStats', '  ')}\nsuccessStats([]);`, context);
   assert.equal(result.total, 250);
   assert.equal(result.successRate, 98);
@@ -65,7 +66,7 @@ test('dashboard uses complete server totals instead of its recent activity page'
 test('history forwards search and sort to the server and ignores an older response', async () => {
   const requests = [];
   const applied = [];
-  const context = {
+  const context = {...ENGLISH_I18N, 
     state: {user: {id: 'qa-a'}},
     qaDeliveryRequestId: 0, qaDeliveryPageSize: 25, URLSearchParams,
     window: {nowlertDeliveryQuery: () => ({search: 'host & backup', sort: 'oldest', range: 'all'})},
@@ -86,7 +87,7 @@ test('history forwards search and sort to the server and ignores an older respon
 
 test('history discards a response belonging to the previous account', async () => {
   let resolve, applied = false;
-  const context = {
+  const context = {...ENGLISH_I18N, 
     state: {user: {id: 'qa-a'}}, qaDeliveryRequestId: 0, qaDeliveryPageSize: 25, URLSearchParams,
     window: {}, request: () => new Promise(done => {resolve = done;}),
     qaApplyDeliveryPage: () => {applied = true;},
@@ -102,7 +103,7 @@ test('history discards a response belonging to the previous account', async () =
 test('dashboard discards an in-flight batch after an account switch', async () => {
   const jobs = [];
   let painted = false;
-  const context = {
+  const context = {...ENGLISH_I18N, 
     state: {user: {id: 'qa-a'}, historyRange: '1h', currentView: 'dashboard'},
     DASHBOARD_VIEW: 'dashboard', refreshBusy: false, refreshPending: false, refreshGeneration: 0,
     dashboardSnapshotIdentity: () => context.state.user?.id,
@@ -121,7 +122,7 @@ test('dashboard discards an in-flight batch after an account switch', async () =
 
 test('MFA disable response cannot replace a different signed-in user', async () => {
   let resolve;
-  const context = {
+  const context = {...ENGLISH_I18N, 
     state: {user: {id: 'qa-a'}}, mfaDialogVersion: 1,
     clearError() {}, byId: () => ({value: 'test'}),
     request: () => new Promise(done => {resolve = done;}),
@@ -136,14 +137,14 @@ test('MFA disable response cannot replace a different signed-in user', async () 
 });
 
 test('destination selection preserves actual disabled route without adding its grouped representative', () => {
-  const context = {Set};
+  const context = {...ENGLISH_I18N, Set};
   const result = vm.runInNewContext(`${functionSource('destination_routes.js', 'destinationRouteSelectionForItem')}\ndestinationRouteSelectionForItem({id:'dest',route_ids:['grouped'],actual_route_ids:['disabled']},[{id:'disabled',enabled:false,destination_ids:['dest']}]);`, context);
   assert.deepEqual([...result], ['disabled']);
 });
 
 test('same-account keepalive does not discard pending history', async () => {
   let resolve, applied = false;
-  const context = {
+  const context = {...ENGLISH_I18N, 
     state: {user: {id: 'qa-a'}}, qaDeliveryRequestId: 0, qaDeliveryPageSize: 25, URLSearchParams,
     window: {}, renderSessionExpiryLabel() {}, updateSessionWarning() {},
     request: () => new Promise(done => {resolve = done;}),
@@ -158,7 +159,7 @@ test('same-account keepalive does not discard pending history', async () => {
 
 test('range change cannot apply an old session response after logout and same-account login', async () => {
   let resolve;
-  const context = {
+  const context = {...ENGLISH_I18N, 
     state: {user: {id: 'qa-a'}, sessionGeneration: 1, historyRange: '1h'},
     byId: () => ({value: '1h'}), request: () => new Promise(done => {resolve = done;}),
     renderDashboard() {}, toast() {},

@@ -44,9 +44,9 @@ def test_destinations_overview_keeps_private_metadata_card_read_only():
     private_block = script[start:end]
 
     assert "acceptance-private-destination" in private_block
-    assert 'badge("Private", "warning")' in private_block
+    assert 'badge(t("Private"), "warning")' in private_block
     assert 'badge(item.owner_username, "destination-owner-badge")' in private_block
-    assert 'badge("View only", "destination-view-only-badge")' in private_block
+    assert 'badge(t("View only"), "destination-view-only-badge")' in private_block
     assert "resource-actions" not in private_block
     assert "actionButton(" not in private_block
 
@@ -73,4 +73,4 @@ def test_destination_cards_use_prototype_title_band_and_compact_active_status():
     assert "#view-destinations#view-destinations #destination-list > .resource-card.destination-reference-card > .resource-heading" in theme
     assert 'status.classList.toggle("is-active", enabled.checked)' in script
     assert 'className: "destination-status-dot"' in script
-    assert 'enabled.checked ? "Active" : "Disabled"' in script
+    assert 'enabled.checked ? t("Active") : t("Disabled")' in script

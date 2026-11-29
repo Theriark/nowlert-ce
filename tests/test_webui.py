@@ -242,9 +242,9 @@ def test_teams_destination_editor_exposes_modern_and_classic_message_style():
     teams_block = script[teams_start:slack_start]
 
     assert 'key: "message_style"' in teams_block
-    assert 'label: "Message style"' in teams_block
-    assert '["modern", "Modern Card"]' in teams_block
-    assert '["classic", "Classic Card"]' in teams_block
+    assert 'label: t("Message style")' in teams_block
+    assert '["modern", t("Modern Card")]' in teams_block
+    assert '["classic", t("Classic Card")]' in teams_block
     assert 'default: "modern"' in teams_block
 
 
@@ -355,14 +355,14 @@ def test_webui_uses_same_origin_api_without_unsafe_dom_or_secret_persistence():
     assert "function destinationTestToast(delivery, outputType)" in script
     assert "Microsoft Teams accepted the test (HTTP 202)." in script
     assert "Delivery is not confirmed; check the channel." in script
-    assert 'actionButton("Reset password", "reset-user", item.id)' in script
+    assert 'actionButton(t("Reset password"), "reset-user", item.id)' in script
     assert 'dataset: { action: "toggle-token", id: item.id }' in script
     assert 'dataset: { action: "toggle-input", id: item.name }' in script
     assert 'outputIcon(item.output_type)' in script
     assert 'capitalize(item.priority_name || "normal")' in script
     assert "Promise.allSettled" in script
     assert "state.workspaceErrors.push" in script
-    assert 'component: "Workspace"' in script
+    assert 'component: t("Workspace")' in script
     assert "const values = await Promise.all" not in script
     assert 'if (!self)' in script
     assert 'headers["X-CSRF-Token"]' in script
@@ -395,9 +395,9 @@ def test_webui_keeps_workspace_visible_and_identifies_partial_api_failures():
         "Configuration inventory",
         "Backup settings",
     ):
-        assert f'["{component}", request(' in script
-    assert 'deliveries: ["Delivery history", initialDeliveryRequest' in script
-    assert 'audit: ["Audit log", initialAuditRequest' in script
+        assert f'[t("{component}"), request(' in script
+    assert 'deliveries: [t("Delivery history"), initialDeliveryRequest' in script
+    assert 'audit: [t("Audit log"), initialAuditRequest' in script
     session_request = script.index('session = await request("/session")')
     session_show = script.index("showApp(session);", session_request)
     workspace_load = script.index("await loadWorkspace();", session_show)
@@ -508,8 +508,8 @@ def test_regional_i18n_save_boundary():
         "pt", "es", "fr", "de", "it", "nl", "pl", "cs", "ro",
         "sv", "da", "nb", "fi", "el", "tr", "ru", "uk", "ja", "zh",
     ):
-        # Each offered language has its own catalogue, served next to i18n.js.
-        assert f'"{locale}"' in script.split("const CATALOGUE_CODES", 1)[1].split("]);", 1)[0]
+        # Each offered language has its own catalogue (CATALOGUE_CODES in app.js).
+        assert f'"{locale}"' in app.split("const CATALOGUE_CODES", 1)[1].split("]);", 1)[0]
         assert (ROOT / "src" / "webui" / "i18n" / f"{locale}.json").is_file()
         response = WebUIService(enabled_config(), root=ROOT).response(f"/ui/i18n/{locale}.json")
         assert response.status == 200
@@ -563,8 +563,8 @@ def test_delivery_and_audit_direct_pagination_controls():
     assert "if (!directNavigation)" in script
 
     # First / Last navigation.
-    assert 'text: "First"' in script
-    assert 'text: "Last"' in script
+    assert 'text: t("First")' in script
+    assert 'text: t("Last")' in script
     assert "disabled: page <= 1" in script
     assert "disabled: page >= totalPages" in script
 
@@ -599,8 +599,8 @@ def test_delivery_and_audit_direct_pagination_controls():
     # true document-bottom scrolling.
     assert "function qaCreateTopShortcut()" in script
     assert 'className: "button secondary small qa-top-shortcut"' in script
-    assert 'text: "Top"' in script
-    assert 'text: "Bottom"' in script
+    assert 'text: t("Top")' in script
+    assert 'text: t("Bottom")' in script
     assert "function qaArrangePaginationFooter(" in script
     assert 'className: "qa-pagination-left"' in script
     assert "footer.append(label);" in script
@@ -653,7 +653,7 @@ def test_audit_pagination_error_does_not_expose_request_details():
     handler_end = script.index("\n}\n", handler_start) + 3
     handler = script[handler_start:handler_end]
 
-    assert 'toast("Audit page could not be loaded.", "error");' in handler
+    assert 'toast(t("Audit page could not be loaded."), "error");' in handler
     assert "error.message" not in handler
     assert "error.stack" not in handler
 
@@ -665,8 +665,8 @@ def test_audit_context_and_explicit_health_checks():
     # Audit Log exposes actor, precise action, affected resource,
     # resource identifier, outcome, and safe details.
     assert (
-        "<th>Time</th><th>Action</th><th>User</th><th>Resource</th>"
-        "<th>Outcome</th><th>Details</th>"
+        "<th data-i18n>Time</th><th data-i18n>Action</th><th data-i18n>User</th><th data-i18n>Resource</th>"
+        "<th data-i18n>Outcome</th><th data-i18n>Details</th>"
     ) in markup
     assert "function auditActionLabel(value)" in script
     assert "function auditActorLabel(item)" in script
@@ -703,11 +703,11 @@ def test_admin_delete_controls():
     assert '"delete-backup"' in script
 
     assert (
-        'actionButton("Delete", "delete-user", item.id, "danger")'
+        'actionButton(t("Delete"), "delete-user", item.id, "danger")'
         in script
     )
     assert (
-        'backupIconAction("delete-backup", item.id, "Delete", "trash", "danger")'
+        'backupIconAction("delete-backup", item.id, t("Delete"), "trash", "danger")'
         in script
     )
 
@@ -735,7 +735,7 @@ def test_development_followups():
     )
 
     # Destructive backup action has an explicit confirmation.
-    assert "`Delete recovery snapshot ${id}?`" in app
+    assert "t(\"Delete recovery snapshot {0}?\", id)" in app
     assert '"Delete snapshot"' in app
     assert "It cannot be restored after deletion." in app
 
@@ -743,12 +743,12 @@ def test_development_followups():
     # cannot be reset to the static HTML User value by the i18n layer.
     assert "const admin = isAdmin();" in app
     assert (
-        'profileRole.textContent = admin ? "Admin" : "User";'
+        'profileRole.textContent = admin ? t("Admin") : t("User");'
         in app
     )
     assert "delete profileRole.dataset.i18nSource;" in app
     assert (
-        'accountRole.textContent = admin ? "Administrator" : "User";'
+        'accountRole.textContent = admin ? t("Administrator") : t("User");'
         in app
     )
 
@@ -760,7 +760,7 @@ def test_development_followups():
     # Direct page box is embedded in Page [n] of N, Go is gone,
     # and Enter remains the explicit direct navigation action.
     assert 'className: "qa-page-status"' in patch
-    assert '"Page ",' in patch
+    assert 't("Page "),' in patch
     assert "pageInput," in patch
     assert 'text: "Go"' not in patch
     assert 'go.addEventListener(' not in patch
@@ -809,12 +809,12 @@ def test_20260918_webui_polish_regressions():
     assert "function openUserActivityDialog()" in reference
     assert "reference-users-recent-toggle" in reference
     assert "reference-users-page-size" not in reference
-    assert 'textContent = `Showing ${start}–${end} of ${matching.length} users`' in reference
+    assert 'textContent = t("Showing {0}–{1} of {2} users", start, end, matching.length)' in reference
     assert ".reference-settings-grid > *" in reference_css
     assert "restart-header-button" not in reference_css
 
-    assert 'account: "Security",' in app
-    assert "<h2>Security</h2>" in markup
+    assert 'account: t("Security"),' in app
+    assert "<h2 data-i18n>Security</h2>" in markup
 
 
 def test_20260918_round_two_screenshot_regressions():
@@ -842,7 +842,7 @@ def test_20260918_round_two_screenshot_regressions():
     assert "function updateRestartDialogContext()" in app
 
     # Restart lives in the profile menu only; Security has no second restart button.
-    assert 'if (view === "account") return "Security";' in headers
+    assert 'if (view === "account") return t("Security");' in headers
     assert 'restart-header-button' not in headers
     assert 'restart-header-button' not in reference
 
@@ -855,7 +855,7 @@ def test_20260918_round_two_screenshot_regressions():
     # Users no longer renders a page-size chip or trailing punctuation.
     assert "reference-users-page-size" not in reference
     assert 'Showing 0 users</span>' in reference
-    assert 'Showing ${start}–${end} of ${matching.length} users`' in reference
+    assert 't("Showing {0}–{1} of {2} users", start, end, matching.length)' in reference
 
     # Settings and Security are explicitly compact instead of stretching.
     assert ".reference-settings-grid {" in styles
@@ -895,8 +895,8 @@ def test_20260918_round_three_screenshot_regressions():
 
     # Security is forced after i18n/runtime layers, including later mutations.
     assert "function forceProfileTitle()" in reference
-    assert 'title.textContent = "Security";' in reference
-    assert 'localTitle.textContent = "Security";' in reference
+    assert 'title.textContent = t("Security");' in reference
+    assert 'localTitle.textContent = t("Security");' in reference
     assert "const titleObserver = new MutationObserver" in reference
 
     # Uploaded avatar images do not inherit the amber avatar gradient/glow.
@@ -1086,11 +1086,11 @@ def test_private_destination_admin_card_tracks_owner_state_and_matches_read_only
         management.index("function destinationCardId(card)")
     ]
     assert 'const enabled = item?.enabled === true;' in private_sync
-    assert 'const statusLabel = enabled ? "Active" : "Disabled";' in private_sync
+    assert 'const statusLabel = enabled ? t("Active") : t("Disabled");' in private_sync
     assert 'const statusState = enabled ? "active" : "disabled";' in private_sync
     assert "destination-control-readonly" in private_sync
     assert 'Private destination. View only.' in private_sync
-    assert '"Active destination. View only." : "Disabled destination. View only."' in private_sync
+    assert 't("Active destination. View only.") : t("Disabled destination. View only.")' in private_sync
 
     # Read-only controls use the same dimmed treatment as disabled controls.
     assert ".acceptance-private-destination .destination-control-readonly" in management_css
@@ -1103,7 +1103,7 @@ def test_private_destination_admin_card_tracks_owner_state_and_matches_read_only
         destination.index('className: "resource-actions acceptance-private-actions"'):
         destination.index("card.append(actions);")
     ]
-    assert action_block.index('actionButton("Send test"') < action_block.index('actionButton("Preview"')
+    assert action_block.index('actionButton(t("Send test")') < action_block.index('actionButton(t("Preview")')
     assert "grid-template-columns: repeat(4, minmax(0, 1fr)) !important;" in destination_css
     assert "@media (max-width: 620px)" in destination_css
     assert "grid-template-columns: repeat(2, minmax(0, 1fr)) !important;" in destination_css
@@ -1120,7 +1120,7 @@ def test_refresh_request_budget_and_dashboard_first_paint_regressions():
 
     # The base workspace owns the initial Dashboard data request set, including
     # filtering, and publishes one readiness event for layered presentation.
-    assert 'filters: ["Filtering", request("/filters"), (value) => {' in app
+    assert 'filters: [t("Filtering"), request("/filters"), (value) => {' in app
     assert "state.workspaceLoadedAt = Date.now();" in app
     assert 'new CustomEvent("nowlert:workspace-loaded"' in app
 

@@ -2,12 +2,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import vm from "node:vm";
+import {ENGLISH_I18N, ENGLISH_I18N_SOURCE} from "./english_t.mjs";
 
 const source = readFileSync(new URL("../../src/webui/app.js", import.meta.url), "utf8");
 const start = source.indexOf("function prepareMobileDestinationPayload(");
 const end = source.indexOf("function renderDestinationFields(", start);
 function run(payload, { connection = null, destinations = [], id = "" } = {}) {
-  const context = { payload, id, mobileConnection: connection, state: { destinations } };
+  const context = {...ENGLISH_I18N,  payload, id, mobileConnection: connection, state: { destinations } };
   vm.runInNewContext(source.slice(start, end) + "prepareMobileDestinationPayload(payload, id);", context);
   return payload;
 }
@@ -40,7 +41,7 @@ test("closing the editor cancels polling and invalidates an in-flight response",
   const resetStart = source.indexOf("function resetMobileConnection(");
   const resetEnd = source.indexOf("function renderMobileConnection(", resetStart);
   const cancelledTimers = [];
-  const context = {
+  const context = {...ENGLISH_I18N, 
     mobileConnection: { id: "pending-connection", approved: false },
     mobileConnectionTimer: 123,
     mobileConnectionGeneration: 4,
@@ -59,7 +60,7 @@ function saveState({ connection = null, destinations = [], id = "", type = "nowl
     "destination-submit": { disabled: false },
     "destination-name": { value: "My phone" },
   };
-  const context = { mobileConnection: connection, state: { destinations }, byId: (key) => nodes[key] };
+  const context = {...ENGLISH_I18N,  mobileConnection: connection, state: { destinations }, byId: (key) => nodes[key] };
   const helpersStart = source.indexOf("function mobileDestinationValidationMessage(");
   const helpersEnd = source.indexOf("function resetMobileConnection(", helpersStart);
   vm.runInNewContext(source.slice(helpersStart, helpersEnd) + "updateMobileDestinationSaveAvailability();", context);

@@ -129,7 +129,7 @@ def test_filtering_webui_matches_reference_controls_and_icons():
     assert "outputIcon(policy.output_type)" in script
     assert "filtering-switch" in script
     assert "filter_enabled" in script
-    assert "Configure filter — ${integration.name" in script
+    assert 't("Configure filter — {0}", integration.name' in script
     assert "matches wildcard" in script
     assert "filtering-overview-chip" in script
     assert "filtering-integration-mark" not in script

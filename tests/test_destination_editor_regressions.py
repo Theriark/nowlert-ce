@@ -5,6 +5,18 @@ import subprocess
 
 from webui.service import WebUIService
 
+# English t() of the WebUI (no catalogue), for scripts that run WebUI code
+# in node without app.js.
+ENGLISH_T = r"""
+function t(english, ...values) {
+  const text = String(english ?? "");
+  return values.length ? text.replace(/\{(\d+)\}/g, (whole, slot) => (slot in values ? String(values[slot] ?? "") : whole)) : text;
+}
+function tHtml(markup) { return String(markup ?? ""); }
+function translatable() { return true; }
+function serverText(message, fallback) { const text = typeof message === "string" ? message.trim() : ""; return text || fallback; }
+"""
+
 
 ROOT = Path(__file__).resolve().parents[1]
 FIX_SCRIPT = ROOT / "src" / "webui" / "destination_editor_fix.js"
@@ -40,7 +52,7 @@ def test_destination_editor_fix_removes_duplicate_message_style_and_duplicate_ti
 
     assert 'querySelectorAll(".destination-message-style")' in source
     assert "controls.slice(1)" in source
-    assert 'editing ? `Edit ${name}` : "Add destination"' in source
+    assert 'editing ? t("Edit {0}", name) : t("Add destination")' in source
 
 
 def test_destination_editor_fix_moves_sharing_to_provider_header():
@@ -48,7 +60,7 @@ def test_destination_editor_fix_moves_sharing_to_provider_header():
     stylesheet = FIX_STYLE.read_text(encoding="utf-8")
 
     assert 'sharing.id = "destination-provider-sharing"' in source
-    assert 'label.textContent = shared ? "Shared" : "Private"' in source
+    assert 'label.textContent = shared ? t("Shared") : t("Private")' in source
     assert 'sharedInput.checked = !sharedInput.checked' in source
     assert "credentials.append(shared);" not in source
     assert ".destination-shared-native" in stylesheet
@@ -206,7 +218,7 @@ const routeSources = helpers.destinationRouteSourcesForItem(
 assert.deepEqual(routeSources.map(item => item.source), ["home_assistant", "*"]);
 '''
     result = subprocess.run(
-        ["node", "-e", program],
+        ["node", "-e", ENGLISH_T + program],
         cwd=ROOT,
         capture_output=True,
         text=True,

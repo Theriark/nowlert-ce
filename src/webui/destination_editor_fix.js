@@ -31,7 +31,7 @@
 
     const copy = document.querySelector("#view-destinations .section-toolbar p");
     if (copy) {
-      copy.textContent = "Configure delivery targets for Discord, Microsoft Teams, Slack, Email, Nowlert Mobile, and generic webhooks.";
+      copy.textContent = t("Configure delivery targets for Discord, Microsoft Teams, Slack, Email, Nowlert Mobile, and generic webhooks.");
     }
   }
 
@@ -71,14 +71,14 @@
     if (!label.querySelector(".destination-message-options-title")) {
       const heading = document.createElement("strong");
       heading.className = "destination-message-options-title";
-      heading.textContent = "Message options";
+      heading.textContent = t("Message options");
       label.prepend(heading);
     }
 
     if (!label.querySelector(".destination-message-options-help")) {
       const helper = document.createElement("small");
       helper.className = "destination-message-options-help";
-      helper.textContent = "Controls Slack Classic Card detail; it does not filter events. Modern Card uses the shared rendered card.";
+      helper.textContent = t("Controls Slack Classic Card detail; it does not filter events. Modern Card uses the shared rendered card.");
       label.append(helper);
     }
 
@@ -135,7 +135,7 @@
     }
 
     const channelTitle = channel.querySelector("span");
-    if (channelTitle) channelTitle.textContent = "Destination label";
+    if (channelTitle) channelTitle.textContent = t("Destination label");
     channel.className = "";
 
     let styleField = settings.querySelector(".destination-message-style");
@@ -143,15 +143,15 @@
       styleField = document.createElement("label");
       styleField.className = "destination-message-style";
       const title = document.createElement("span");
-      title.textContent = "Message style";
+      title.textContent = t("Message style");
       const select = document.createElement("select");
       select.dataset.field = "message_style";
       const modern = document.createElement("option");
       modern.value = "modern";
-      modern.textContent = "Modern Card";
+      modern.textContent = t("Modern Card");
       const classic = document.createElement("option");
       classic.value = "classic";
-      classic.textContent = "Classic Card";
+      classic.textContent = t("Classic Card");
       select.append(modern, classic);
       styleField.append(title, select);
     }
@@ -166,7 +166,7 @@
 
     const help = document.getElementById("destination-help");
     if (help) {
-      help.textContent = "Choose how Nowlert prepares the notification payload for this webhook.";
+      help.textContent = t("Choose how Nowlert prepares the notification payload for this webhook.");
     }
   }
 
@@ -187,11 +187,11 @@
     }
     secrets.replaceChildren(urlField);
     const urlTitle = urlField.querySelector("span");
-    if (urlTitle) urlTitle.textContent = "Webhook URL";
+    if (urlTitle) urlTitle.textContent = t("Webhook URL");
 
     const heading = document.getElementById("destination-credentials-heading");
     const title = heading?.querySelector(".destination-section-copy strong");
-    if (title) title.textContent = "Credentials";
+    if (title) title.textContent = t("Credentials");
     if (credentials.previousElementSibling !== routing) routing.after(credentials);
   }
 
@@ -215,7 +215,7 @@
     if (!title) return;
     const editing = Boolean(document.getElementById("destination-id")?.value);
     const name = document.getElementById("destination-name")?.value.trim() || "destination";
-    const desired = editing ? `Edit ${name}` : "Add destination";
+    const desired = editing ? t("Edit {0}", name) : t("Add destination");
     if (!uiTextIs(title.textContent, desired)) title.textContent = desired;
   }
 
@@ -233,13 +233,13 @@
     icon.innerHTML = '<svg viewBox="0 0 24 24" focusable="false" aria-hidden="true"><circle cx="18" cy="5" r="2"></circle><circle cx="6" cy="12" r="2"></circle><circle cx="18" cy="19" r="2"></circle><path d="m8 11 8-5M8 13l8 5"></path></svg>';
     const label = document.createElement("span");
     label.className = "destination-sharing-label";
-    label.textContent = shared ? "Shared" : "Private";
+    label.textContent = shared ? t("Shared") : t("Private");
     status.replaceChildren(icon, label);
     status.classList.toggle("is-private", !sharedInput.checked);
     status.setAttribute("aria-pressed", sharedInput.checked ? "true" : "false");
     status.title = sharedInput.checked
-      ? "Make this destination private"
-      : "Share this destination with users";
+      ? t("Make this destination private")
+      : t("Share this destination with users");
     status.hidden = Boolean(sharedField?.hidden);
   }
 

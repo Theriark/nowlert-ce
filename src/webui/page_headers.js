@@ -5,18 +5,18 @@
   const ADMIN_VIEWS = new Set(["users", "settings", "updates", "data"]);
   const DATA_TOOLBAR_VIEWS = new Set(["audit"]);
   const PAGE_COPY = {
-    dashboard: "Monitor your alert delivery pipeline and system health.",
-    "routing-flow": "Visualize active routes, filters, and destinations.",
-    destinations: "Configure delivery targets for Discord, Microsoft Teams, Slack, and generic webhooks.",
-    filtering: "Control which notifications can reach each destination.",
-    deliveries: "Review final delivery outcomes, retries, response status, and safe transport errors for routed events.",
-    "email-alerts": "Connect mailboxes, organise alert groups, classify messages with rules, and review email processing activity.",
-    audit: "Review security-relevant actions, health checks, outcomes, and operational details.",
-    backups: "Configure backup destinations, schedules, snapshots, restore operations, and portable configuration.",
-    tokens: "Allow external applications to submit events to /api/v2/events.",
-    account: "Manage your profile information and account access.",
+    dashboard: t("Monitor your alert delivery pipeline and system health."),
+    "routing-flow": t("Visualize active routes, filters, and destinations."),
+    destinations: t("Configure delivery targets for Discord, Microsoft Teams, Slack, and generic webhooks."),
+    filtering: t("Control which notifications can reach each destination."),
+    deliveries: t("Review final delivery outcomes, retries, response status, and safe transport errors for routed events."),
+    "email-alerts": t("Connect mailboxes, organise alert groups, classify messages with rules, and review email processing activity."),
+    audit: t("Review security-relevant actions, health checks, outcomes, and operational details."),
+    backups: t("Configure backup destinations, schedules, snapshots, restore operations, and portable configuration."),
+    tokens: t("Allow external applications to submit events to /api/v2/events."),
+    account: t("Manage your profile information and account access."),
   };
-  const ADMIN_COPY = "Manage Nowlert users, settings, updates, and portable configuration.";
+  const ADMIN_COPY = t("Manage Nowlert users, settings, updates, and portable configuration.");
   const homes = new Map();
   const moved = new Set();
   let scheduled = false;
@@ -104,10 +104,10 @@
   }
 
   function expectedTitle(view) {
-    if (ADMIN_VIEWS.has(view)) return "Administration";
-    if (view === "tokens") return "API access";
-    if (view === "account") return "Security";
-    return VIEW_TITLES?.[view] || document.getElementById("page-title")?.textContent || "Nowlert";
+    if (ADMIN_VIEWS.has(view)) return t("Administration");
+    if (view === "tokens") return t("API access");
+    if (view === "account") return t("Security");
+    return VIEW_TITLES?.[view] || document.getElementById("page-title")?.textContent || t("Nowlert");
   }
 
   function expectedSubtitle(view, toolbar) {
@@ -378,12 +378,12 @@
 
   function auditActor(item) {
     if (typeof auditActorLabel === "function") return auditActorLabel(item);
-    return item?.actor_username || item?.actor_user_id || "System";
+    return item?.actor_username || item?.actor_user_id || t("System");
   }
 
   function auditDetails(item) {
     if (typeof auditDetailsText === "function") return auditDetailsText(item?.details);
-    if (!item?.details) return "No additional details";
+    if (!item?.details) return t("No additional details");
     if (typeof item.details === "string") return item.details;
     return Object.entries(item.details)
       .map(([key, value]) => `${friendlyName(key)}: ${detailValue(value)}`)
@@ -392,7 +392,7 @@
 
   function detailValue(value) {
     if (value === null || value === undefined || value === "") return "—";
-    if (typeof value === "boolean") return value ? "Yes" : "No";
+    if (typeof value === "boolean") return value ? t("Yes") : t("No");
     if (typeof value === "object") {
       try {
         return JSON.stringify(value);
@@ -454,26 +454,26 @@
     if (!search || !searchField || !legacyTablePanel || !auditFooter) return;
 
     view.classList.add("audit-log-revamp");
-    search.placeholder = "Search action, outcome, user, resource, or details...";
+    search.placeholder = t("Search action, outcome, user, resource, or details...");
 
     const summary = element("section", {
       className: "audit-log-summary",
-      attributes: { id: "audit-log-summary", "aria-label": "Audit event summary" },
+      attributes: { id: "audit-log-summary", "aria-label": t("Audit event summary") },
     }, [
-      summaryCard("audit-log-success-count", "✓", "Successful events", "success", "Loaded page"),
-      summaryCard("audit-log-warning-count", "!", "Warning events", "warning", "Loaded page"),
-      summaryCard("audit-log-failed-count", "×", "Failed events", "danger", "Loaded page"),
-      summaryCard("audit-log-total-count", "▥", "Total events", "total", "All pages"),
+      summaryCard("audit-log-success-count", "✓", t("Successful events"), "success", t("Loaded page")),
+      summaryCard("audit-log-warning-count", "!", t("Warning events"), "warning", t("Loaded page")),
+      summaryCard("audit-log-failed-count", "×", t("Failed events"), "danger", t("Loaded page")),
+      summaryCard("audit-log-total-count", "▥", t("Total events"), "total", t("All pages")),
     ]);
 
     const healthStrip = element("section", {
       className: "audit-log-health-strip",
       hidden: true,
-      attributes: { id: "audit-log-health-strip", "aria-label": "Latest Nowlert health checks" },
+      attributes: { id: "audit-log-health-strip", "aria-label": t("Latest Nowlert health checks") },
     });
     const healthHeading = element("div", { className: "audit-log-health-heading" }, [
-      element("strong", { text: "Health checks" }),
-      element("span", { attributes: { id: "audit-log-health-count" }, text: "0 checks" }),
+      element("strong", { text: t("Health checks") }),
+      element("span", { attributes: { id: "audit-log-health-count" }, text: t("0 checks") }),
     ]);
     healthStrip.append(healthHeading);
     if (healthList) healthStrip.append(healthList);
@@ -485,22 +485,22 @@
 
     const controls = element("div", {
       className: "audit-log-filters",
-      attributes: { id: "audit-log-filters", "aria-label": "Audit log filters" },
+      attributes: { id: "audit-log-filters", "aria-label": t("Audit log filters") },
     });
     controls.append(searchField);
     controls.append(
-      selectControl("audit-log-action-filter", "Filter by action", [["", "All actions"]]),
-      selectControl("audit-log-outcome-filter", "Filter by outcome", [["", "All outcomes"]]),
-      selectControl("audit-log-range-filter", "Filter by date range", [
-        ["all", "All dates"],
-        ["1d", "Last 24 hours"],
-        ["7d", "Last 7 days"],
-        ["30d", "Last 30 days"],
+      selectControl("audit-log-action-filter", t("Filter by action"), [["", t("All actions")]]),
+      selectControl("audit-log-outcome-filter", t("Filter by outcome"), [["", t("All outcomes")]]),
+      selectControl("audit-log-range-filter", t("Filter by date range"), [
+        ["all", t("All dates")],
+        ["1d", t("Last 24 hours")],
+        ["7d", t("Last 7 days")],
+        ["30d", t("Last 30 days")],
       ]),
     );
     const clear = element("button", {
       className: "button secondary audit-log-clear",
-      text: "Clear filters",
+      text: t("Clear filters"),
       type: "button",
       attributes: { id: "audit-log-clear-filters" },
     });
@@ -513,14 +513,14 @@
 
     const listPanel = element("section", {
       className: "audit-log-list-panel",
-      attributes: { "aria-label": "Audit events" },
+      attributes: { "aria-label": t("Audit events") },
     });
     const columns = element("div", { className: "audit-log-columns", attributes: { "aria-hidden": "true" } }, [
-      element("button", { className: "audit-log-sort-time", text: "Time ↓", type: "button", attributes: { id: "audit-log-time-sort", tabindex: "-1" } }),
-      element("span", { text: "Action" }),
-      element("span", { text: "User" }),
-      element("span", { text: "Resource" }),
-      element("span", { text: "Outcome" }),
+      element("button", { className: "audit-log-sort-time", text: t("Time ↓"), type: "button", attributes: { id: "audit-log-time-sort", tabindex: "-1" } }),
+      element("span", { text: t("Action") }),
+      element("span", { text: t("User") }),
+      element("span", { text: t("Resource") }),
+      element("span", { text: t("Outcome") }),
       element("span", { text: "" }),
     ]);
     const listScroll = element("div", { className: "audit-log-list-scroll" });
@@ -535,7 +535,7 @@
 
     const detail = element("aside", {
       className: "audit-log-detail",
-      attributes: { id: "audit-log-detail", "aria-label": "Selected audit event details" },
+      attributes: { id: "audit-log-detail", "aria-label": t("Selected audit event details") },
     });
     workbench.append(listPanel, detail);
 
@@ -596,12 +596,12 @@
     setSelectOptions(
       byId("audit-log-action-filter"),
       state.auditFilterOptions?.actions || items.map((item) => item.action),
-      "All actions",
+      t("All actions"),
     );
     setSelectOptions(
       byId("audit-log-outcome-filter"),
       state.auditFilterOptions?.outcomes || items.map((item) => item.outcome),
-      "All outcomes",
+      t("All outcomes"),
     );
   }
 
@@ -653,8 +653,8 @@
 
     if (!items.length) {
       list.append(element("div", { className: "audit-log-empty" }, [
-        element("strong", { text: "No matching audit events" }),
-        element("span", { text: "Change the search or filters to show audit activity." }),
+        element("strong", { text: t("No matching audit events") }),
+        element("span", { text: t("Change the search or filters to show audit activity.") }),
       ]));
       return;
     }
@@ -676,11 +676,12 @@
         auditActionCell(item),
         element("span", { className: "audit-log-user-cell" }, [
           element("strong", { text: user }),
-          item.actor_user_id ? element("small", { text: `ID ${shortAuditId(item.actor_user_id, 10)}` }) : null,
+          item.actor_user_id ? element("small", { text: t("ID {0}", shortAuditId(item.actor_user_id, 10)) }) : null,
         ]),
         element("span", { className: "audit-log-resource-cell" }, [
           element("strong", { text: typeof auditResourceTitle === "function" ? auditResourceTitle(item) : auditResourceLabel(item.resource_type) }),
-          element("small", { text: item.resource_id ? shortAuditId(item.resource_id) : "Platform-level action" }),
+          // A settings ID ("platform:housekeeping") is shown whole under its label.
+          element("small", { text: item.resource_id ? shortAuditId(item.resource_id, String(item.resource_id).startsWith("platform:") ? 32 : 16) : t("Platform-level action") }),
         ]),
         badge(capitalize(item.outcome || "unknown"), auditTone(item.outcome)),
       );
@@ -688,7 +689,7 @@
         className: "audit-log-row-more",
         text: "⋮",
         type: "button",
-        attributes: { "aria-label": `Inspect ${uiText(auditActionLabel(item.action))} audit event` },
+        attributes: { "aria-label": t("Inspect {0} audit event", t(auditActionLabel(item.action))) },
       });
       more.addEventListener("click", (event) => {
         event.stopPropagation();
@@ -736,9 +737,9 @@
         document.execCommand("copy");
         helper.remove();
       }
-      toast(`${label} copied.`, "success");
+      toast(t("{0} copied.", label), "success");
     } catch (_error) {
-      toast(`${label} could not be copied.`, "error");
+      toast(t("{0} could not be copied.", label), "error");
     }
   }
 
@@ -751,7 +752,7 @@
     const entries = detailEntries(item).filter(([key]) => predicate(key));
     if (!entries.length) {
       return element("div", { className: "audit-log-detail-empty-card" }, [
-        element("strong", { text: "No additional data" }),
+        element("strong", { text: t("No additional data") }),
         element("span", { text: emptyCopy }),
       ]);
     }
@@ -762,27 +763,27 @@
 
   function renderOverviewTab(item) {
     const resourceCopy = item.resource_id
-      ? element("button", { className: "audit-log-copy-icon", text: "⧉", type: "button", attributes: { "aria-label": "Copy resource ID" } })
+      ? element("button", { className: "audit-log-copy-icon", text: "⧉", type: "button", attributes: { "aria-label": t("Copy resource ID") } })
       : null;
-    if (resourceCopy) resourceCopy.addEventListener("click", () => copyAuditValue(item.resource_id, "Resource ID"));
+    if (resourceCopy) resourceCopy.addEventListener("click", () => copyAuditValue(item.resource_id, t("Resource ID")));
 
     const details = item.details && typeof item.details === "object" ? item.details : {};
     const duration = details.duration_ms ?? details.duration ?? item.duration_ms ?? "";
     return element("div", { className: "audit-log-overview" }, [
       element("section", { className: "audit-log-detail-card audit-log-detail-kv" }, [
-        detailRow("Timestamp", formatTime(item.created_at)),
-        detailRow("Action", auditActionLabel(item.action)),
-        detailRow("User", auditActor(item)),
-        detailRow("Resource type", auditResourceLabel(item.resource_type)),
-        detailRow("Resource ID", item.resource_id || "Platform-level action", resourceCopy),
-        detailRow("Outcome", capitalize(item.outcome || "unknown")),
-        duration !== "" ? detailRow("Duration", `${detailValue(duration)}${String(duration).match(/^\d+(\.\d+)?$/) ? " ms" : ""}`) : null,
-        detailRow("Details", auditDetails(item)),
+        detailRow(t("Timestamp"), formatTime(item.created_at)),
+        detailRow(t("Action"), auditActionLabel(item.action)),
+        detailRow(t("User"), auditActor(item)),
+        detailRow(t("Resource type"), auditResourceTitle(item)),
+        detailRow(t("Resource ID"), item.resource_id || t("Platform-level action"), resourceCopy),
+        detailRow(t("Outcome"), capitalize(item.outcome || "unknown")),
+        duration !== "" ? detailRow(t("Duration"), `${detailValue(duration)}${String(duration).match(/^\d+(\.\d+)?$/) ? " ms" : ""}`) : null,
+        detailRow(t("Details"), auditDetails(item)),
       ]),
       element("section", { className: "audit-log-detail-card audit-log-additional" }, [
-        element("strong", { text: "Additional information" }),
+        element("strong", { text: t("Additional information") }),
         element("div", { className: "audit-log-detail-empty-card compact" }, [
-          element("span", { text: detailEntries(item).length ? "Use the Details, Request, and Response tabs to inspect recorded safe metadata." : "No additional details were recorded for this event." }),
+          element("span", { text: detailEntries(item).length ? t("Use the Details, Request, and Response tabs to inspect recorded safe metadata.") : t("No additional details were recorded for this event.") }),
         ]),
       ]),
     ]);
@@ -792,7 +793,7 @@
     const entries = detailEntries(item);
     if (!entries.length) {
       return element("div", { className: "audit-log-detail-empty-card" }, [
-        element("strong", { text: "No structured details" }),
+        element("strong", { text: t("No structured details") }),
         element("span", { text: auditDetails(item) }),
       ]);
     }
@@ -803,18 +804,18 @@
 
   function renderRelatedTab(item) {
     const card = element("section", { className: "audit-log-detail-card audit-log-detail-kv" }, [
-      detailRow("Action", item.action || "unknown"),
-      detailRow("Actor ID", item.actor_user_id || "—"),
-      detailRow("Resource type", item.resource_type || "Platform"),
-      detailRow("Resource ID", item.resource_id || "—"),
+      detailRow(t("Action"), item.action || "unknown"),
+      detailRow(t("Actor ID"), item.actor_user_id || "—"),
+      detailRow(t("Resource type"), item.resource_type || t("Platform")),
+      detailRow(t("Resource ID"), item.resource_id || "—"),
     ]);
     if (item.resource_id) {
       const copy = element("button", {
         className: "button secondary small audit-log-related-copy",
-        text: "Copy resource ID",
+        text: t("Copy resource ID"),
         type: "button",
       });
-      copy.addEventListener("click", () => copyAuditValue(item.resource_id, "Resource ID"));
+      copy.addEventListener("click", () => copyAuditValue(item.resource_id, t("Resource ID")));
       card.append(copy);
     }
     return card;
@@ -830,7 +831,7 @@
       container.append(renderKeyValueTab(
         item,
         (key) => /request|method|path|endpoint|ip|user_agent|client|source|url/i.test(key),
-        "This event did not record safe request context.",
+        t("This event did not record safe request context."),
       ));
       return;
     }
@@ -838,7 +839,7 @@
       container.append(renderKeyValueTab(
         item,
         (key) => /response|status|error|retry|safe|code|result/i.test(key),
-        "This event did not record safe response context.",
+        t("This event did not record safe response context."),
       ));
       return;
     }
@@ -856,23 +857,23 @@
 
     if (!item) {
       panel.append(element("div", { className: "audit-log-detail-empty" }, [
-        element("strong", { text: "Select an audit event" }),
-        element("span", { text: "Choose an event in the list to inspect the recorded security and operational context." }),
+        element("strong", { text: t("Select an audit event") }),
+        element("span", { text: t("Choose an event in the list to inspect the recorded security and operational context.") }),
       ]));
       return;
     }
 
     const header = element("div", { className: "audit-log-detail-heading" }, [
       element("div", {}, [
-        element("strong", { text: "Event details" }),
-        element("small", { text: "Detailed information about the selected audit event." }),
+        element("strong", { text: t("Event details") }),
+        element("small", { text: t("Detailed information about the selected audit event.") }),
       ]),
     ]);
     const close = element("button", {
       className: "icon-button audit-log-detail-close",
       text: "×",
       type: "button",
-      attributes: { "aria-label": "Clear selected audit event" },
+      attributes: { "aria-label": t("Clear selected audit event") },
     });
     close.addEventListener("click", () => {
       selectedAuditKey = "";
@@ -893,14 +894,14 @@
 
     const tabs = element("div", {
       className: "audit-log-detail-tabs",
-      attributes: { id: "audit-log-detail-tabs", role: "tablist", "aria-label": "Audit event detail sections" },
+      attributes: { id: "audit-log-detail-tabs", role: "tablist", "aria-label": t("Audit event detail sections") },
     });
     for (const [key, label] of [
-      ["overview", "Overview"],
-      ["details", "Details"],
-      ["request", "Request"],
-      ["response", "Response"],
-      ["related", "Related"],
+      ["overview", t("Overview")],
+      ["details", t("Details")],
+      ["request", t("Request")],
+      ["response", t("Response")],
+      ["related", t("Related")],
     ]) {
       const tab = element("button", {
         className: key === activeAuditTab ? "active" : "",
@@ -934,7 +935,7 @@
     const checks = Array.isArray(state.healthChecks) ? state.healthChecks : [];
     strip.hidden = checks.length === 0;
     const count = byId("audit-log-health-count");
-    if (count) count.textContent = (checks.length === 1 ? "1 check" : `${checks.length} checks`);
+    if (count) count.textContent = (checks.length === 1 ? t("1 check") : t("{0} checks", checks.length));
   }
 
   function renderAuditWorkbench() {
@@ -947,7 +948,7 @@
     filters.range = byId("audit-log-range-filter")?.value || filters.range;
 
     const sortButton = byId("audit-log-time-sort");
-    if (sortButton) sortButton.textContent = filters.sort === "newest" ? "Time ↓" : "Time ↑";
+    if (sortButton) sortButton.textContent = filters.sort === "newest" ? t("Time ↓") : t("Time ↑");
 
     const items = filteredAuditItems();
     const keyed = items.map((item, index) => [auditKey(item, index), item]);

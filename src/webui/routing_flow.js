@@ -48,8 +48,8 @@
     return n;
   }
   function dot(kind = "") { return el("span", `rf-dot ${kind}`); }
-  // The user's own names are never translated (see USER_DATA in app.js).
-  function userData(node) { node.setAttribute("data-i18n-skip", ""); return node; }
+  // The user's own names are shown as they are; only t() text is translated.
+  function userData(node) { return node; }
   function metricText(value) { return value === null || value === undefined ? "—" : Number(value).toLocaleString(); }
   function active() { return Boolean(state.user && state.currentView === PAGE && !document.hidden); }
   function linkKey(route, destination) { return JSON.stringify([route, destination]); }
@@ -62,19 +62,19 @@
     return image;
   }
 
-  VIEW_TITLES[PAGE] = "Routing Flow";
+  VIEW_TITLES[PAGE] = t("Routing Flow");
   let nav = document.querySelector('#primary-nav [data-view="routing-flow"]');
   if (!nav) {
     nav = button("", () => {}, "nav-item");
     nav.dataset.view = PAGE;
-    nav.append(icon("flow"), el("span", "", "Routing Flow"));
+    nav.append(icon("flow"), el("span", "", t("Routing Flow")));
     document.querySelector('#primary-nav [data-view="dashboard"]').after(nav);
   }
   const section = el("section", "view rf-page");
   section.id = "view-routing-flow";
   section.dataset.page = PAGE;
   section.hidden = true;
-  section.innerHTML = `
+  section.innerHTML = tHtml(`
     <div class="section-toolbar rf-toolbar">
       <div><h2>Routing Flow</h2><p>Visualize active routes, filters, and destinations.</p></div>
       <label class="rf-range ops-dashboard-range-control"><span class="sr-only">History window</span><select id="rf-range"><option value="10m">Last 10 minutes</option><option value="1h">Last 1 hour</option><option value="1d" selected>Last 24 hours</option><option value="1m">Last 1 month</option><option value="1y">Last 1 year</option></select></label>
@@ -87,7 +87,7 @@
       <div class="rf-canvas-footer"><div class="rf-controls"><div class="rf-zoom"><button id="rf-minus" type="button" aria-label="Zoom out">−</button><span id="rf-zoom-value">100%</span><button id="rf-plus" type="button" aria-label="Zoom in">+</button></div><button id="rf-fit" class="rf-control" type="button">Fit to view</button></div><svg id="rf-minimap" class="rf-minimap" viewBox="0 0 130 46" role="img" aria-label="Routing overview minimap"></svg></div>
     </div>
     <div class="rf-history"><div class="rf-history-heading"><h3>Recent Deliveries</h3><button id="rf-history-toggle" class="rf-control" type="button">View all</button></div><div class="rf-table-scroll"><table><thead><tr><th>Time</th><th>Integration</th><th>Destination</th><th>Status</th><th>Attempt</th></tr></thead><tbody id="rf-history-body"></tbody></table></div><p id="rf-history-empty" class="rf-empty" hidden>No deliveries recorded in this window.</p></div>
-  `;
+  `);
   byId("view-dashboard").after(section);
   const routingRangeSelect = section.querySelector("#rf-range");
   const $ = id => id === "rf-range" ? routingRangeSelect : section.querySelector(`#${id}`);
@@ -105,7 +105,7 @@
   dialogTitle.id = "rf-details-title";
   const dialogBody = el("div", "rf-dialog-body");
   const close = button("×", () => dialog.close());
-  close.setAttribute("aria-label", "Close routing details");
+  close.setAttribute("aria-label", t("Close routing details"));
   dialogTop.append(dialogTitle, close);
   dialog.append(dialogTop, dialogBody);
   document.body.append(dialog);
@@ -136,7 +136,7 @@
     return row;
   }
   function appendMetricRows(target, metrics) {
-    [["Delivered", "delivered"], ["Retry scheduled", "pending"], ["Failed", "failed"]].forEach(([label, key]) => {
+    [[t("Delivered"), "delivered"], [t("Retry scheduled"), "pending"], [t("Failed"), "failed"]].forEach(([label, key]) => {
       target.append(detailRow(label, metricText((metrics || {})[key])));
     });
   }
@@ -144,13 +144,13 @@
     const entries = [];
     for (const p of link.policies) {
       const prefix = link.fallback ? `${p.name}: ` : "";
-      if (!p.configured) { if (!link.fallback) entries.push("All notifications"); continue; }
-      if (!p.enabled) { entries.push(`${prefix}Filter disabled · all notifications`); continue; }
+      if (!p.configured) { if (!link.fallback) entries.push(t("All notifications")); continue; }
+      if (!p.enabled) { entries.push(t("{0}Filter disabled · all notifications", prefix)); continue; }
       const clauses = p.legacy_clauses.length ? p.legacy_clauses : [p.rules];
       const summary = clauses.map(c => Object.entries(c).map(([key, values]) => `${p.labels[key] || key.replaceAll("_", " ")}: ${values.join(", ")}`).join(" AND ")).join(" OR ");
       entries.push(prefix + summary);
     }
-    return entries.length ? entries : ["All notifications"];
+    return entries.length ? entries : [t("All notifications")];
   }
   function activePolicies(link) {
     return (link.policies || []).filter(p => !p.restricted && p.configured && p.enabled);
@@ -162,21 +162,21 @@
   function policyDetailRows(link) {
     const policies = activePolicies(link);
     return policies.map((policy, index) => {
-      const line = policyLines({ ...link, policies: [policy] })[0] || "All notifications";
+      const line = policyLines({ ...link, policies: [policy] })[0] || t("All notifications");
       const prefix = `${policy.name}: `;
       const summary = link.fallback && line.startsWith(prefix) ? line.slice(prefix.length) : line;
-      const label = link.fallback ? policy.name : (policies.length > 1 ? `Rule ${index + 1}` : "Rules");
+      const label = link.fallback ? policy.name : (policies.length > 1 ? t("Rule {0}", index + 1) : t("Rules"));
       return detailRow(label, summary);
     });
   }
   function rangeLabel(value = range) {
     return {
-      "10m": "Last 10 minutes",
-      "15m": "Last 15 minutes",
-      "1h": "Last 1 hour",
-      "1d": "Last 24 hours",
-      "1m": "Last 1 month",
-      "1y": "Last 1 year",
+      "10m": t("Last 10 minutes"),
+      "15m": t("Last 15 minutes"),
+      "1h": t("Last 1 hour"),
+      "1d": t("Last 24 hours"),
+      "1m": t("Last 1 month"),
+      "1y": t("Last 1 year"),
     }[value] || value;
   }
   function filterMetricText(value) {
@@ -237,7 +237,7 @@
     const groups = new Map();
 
     const addValue = (label, value) => {
-      const cleanLabel = String(label || "Filter").trim();
+      const cleanLabel = String(label || t("Filter")).trim();
       const cleanValue = String(value || "").trim();
       if (!cleanValue) return;
       const key = cleanLabel.toLowerCase();
@@ -314,7 +314,7 @@
     visual.append(icon("filter"));
     const headingCopy = el("span", "rf-filter-card-heading-copy");
     const configuredName = String(filter?.filter_name || filter?.name || "").trim();
-    const title = el("strong", "rf-filter-card-title", configuredName || descriptor.title || "Filter");
+    const title = el("strong", "rf-filter-card-title", configuredName || descriptor.title || t("Filter"));
     headingCopy.append(title);
     if (configuredName && descriptor.title) {
       headingCopy.append(el("small", "rf-filter-card-summary", descriptor.title));
@@ -394,7 +394,7 @@
       }
 
       toggle.textContent = `+${hiddenValues.length}`;
-      toggle.setAttribute("aria-label", `Show ${hiddenValues.length} more filter values`);
+      toggle.setAttribute("aria-label", t("Show {0} more filter values", hiddenValues.length));
       popover.replaceChildren();
       for (const value of hiddenValues) {
         const item = el("span", "rf-filter-value-popover-item");
@@ -424,7 +424,7 @@
     valueToggle.type = "button";
     valueToggle.setAttribute("aria-expanded", "false");
     valueToggle.setAttribute("aria-haspopup", "menu");
-    valueToggle.setAttribute("aria-label", "Show more filter values");
+    valueToggle.setAttribute("aria-label", t("Show more filter values"));
     const valuePopover = el("span", "rf-filter-value-popover");
     valuePopover.id = `rf-filter-values-${filter.id}`;
     valuePopover.hidden = true;
@@ -493,11 +493,11 @@
     scheduleValueFit();
 
     const stats = el("div", "rf-filter-card-stats");
-    stats.setAttribute("aria-label", `Filter metrics for ${rangeLabel()}`);
+    stats.setAttribute("aria-label", t("Filter metrics for {0}", rangeLabel()));
     [
-      ["Events in", filterMetricText(filter.metrics?.received), "yellow"],
-      ["Filtered out", filterMetricText(filter.metrics?.filtered), "cyan"],
-      ["Reduction", filterReductionText(filter.metrics), "green"],
+      [t("Events in"), filterMetricText(filter.metrics?.received), "yellow"],
+      [t("Filtered out"), filterMetricText(filter.metrics?.filtered), "cyan"],
+      [t("Reduction"), filterReductionText(filter.metrics), "green"],
     ].forEach(([label, value, tone]) => {
       const metric = el("span", `rf-filter-card-stat rf-filter-card-stat-${tone}`);
       metric.append(el("small", "", label), el("strong", "", value));
@@ -506,7 +506,7 @@
 
     const footer = el("div", "rf-filter-card-footer");
     const sourceGroup = el("span", "rf-filter-card-source-group");
-    sourceGroup.append(el("b", "", "Sources"));
+    sourceGroup.append(el("b", "", t("Sources")));
     const sourceSummary = el("span", "rf-filter-card-sources");
     const configuredSources = [...new Set((filter.sources || []).filter(Boolean))];
     let sourceMenuOpen = false;
@@ -565,7 +565,7 @@
       }
 
       toggle.textContent = `+${hiddenSources.length}`;
-      toggle.setAttribute("aria-label", `Show ${hiddenSources.length} more filter sources`);
+      toggle.setAttribute("aria-label", t("Show {0} more filter sources", hiddenSources.length));
       popover.replaceChildren();
       for (const source of hiddenSources) {
         const item = el("span", "rf-filter-source-popover-item");
@@ -597,7 +597,7 @@
       toggle.type = "button";
       toggle.setAttribute("aria-expanded", "false");
       toggle.setAttribute("aria-haspopup", "menu");
-      toggle.setAttribute("aria-label", "Show more filter sources");
+      toggle.setAttribute("aria-label", t("Show more filter sources"));
 
       const popover = el("span", "rf-filter-source-popover");
       popover.hidden = true;
@@ -615,7 +615,7 @@
       sourceSummary.append(overflowWrap);
       sourceSummary.setAttribute(
         "aria-label",
-        (configuredSources.length === 1 ? "1 configured filter source" : `${configuredSources.length} configured filter sources`),
+        (configuredSources.length === 1 ? t("1 configured filter source") : t("{0} configured filter sources", configuredSources.length)),
       );
       scheduleSourceFit();
     };
@@ -623,7 +623,7 @@
     sourceGroup.append(sourceSummary);
 
     const destinationGroup = el("span", "rf-filter-card-destination-group");
-    destinationGroup.append(el("b", "", "Destination"));
+    destinationGroup.append(el("b", "", t("Destination")));
     const destinationSummary = el("span", "rf-filter-card-destination");
     destinationSummary.append(destinationLogo(destination), el("span", "", destination.name));
     destinationGroup.append(destinationSummary);
@@ -683,12 +683,12 @@
       if (!route) return;
       const targets = current.links.filter(l => l.route_id === identity);
       const destinationNames = targets.map(link => current.destinations.find(d => d.id === link.destination_id)?.name).filter(Boolean);
-      setDialogTitle(route.integration_name, sourceIcon(route.source));
+      setDialogTitle(t(route.integration_name), sourceIcon(route.source));
       dialogBody.append(
-        detailRow("Route", route.name),
-        detailRow("Integration", route.integration_name),
-        detailRow("Input / protocol", route.input_type || "Any input"),
-        detailRow("Active destinations", destinationNames.join(", ") || "None"),
+        detailRow(t("Route"), route.name),
+        detailRow(t("Integration"), t(route.integration_name)),
+        detailRow(t("Input / protocol"), route.input_type || t("Any input")),
+        detailRow(t("Active destinations"), destinationNames.join(", ") || t("None")),
       );
       appendMetricRows(dialogBody, route.metrics);
     } else if (kind === "destination") {
@@ -697,10 +697,10 @@
       const targets = current.links.filter(l => l.destination_id === identity);
       setDialogTitle(d.name, destinationLogo(d));
       dialogBody.append(
-        detailRow("Platform", OUTPUT_NAMES[d.output_type] || d.output_type),
-        detailRow("Channel", d.channel || "Not labelled"),
-        detailRow("Visibility", d.shared ? "Shared" : "Private"),
-        detailRow("Active routes", String(targets.length)),
+        detailRow(t("Platform"), OUTPUT_NAMES[d.output_type] || d.output_type),
+        detailRow(t("Channel"), d.channel || t("Not labelled")),
+        detailRow(t("Visibility"), d.shared ? t("Shared") : t("Private")),
+        detailRow(t("Active routes"), String(targets.length)),
       );
       appendMetricRows(dialogBody, d.metrics);
     } else {
@@ -710,18 +710,18 @@
       if (!d) return;
       const sourceNames = (filter.sources || []).map(source => friendlyName(source));
       const descriptor = filterCardDescriptor(filter);
-      setDialogTitle(String(filter.filter_name || filter.name || "").trim() || "Active filter", icon("filter"));
+      setDialogTitle(String(filter.filter_name || filter.name || "").trim() || t("Active filter"), icon("filter"));
       const detailRows = [
-        detailRow("Sources", sourceNames.join(", ") || "Managed"),
-        detailIdentityRow("Destination", destinationLogo(d), d.name),
+        detailRow(t("Sources"), sourceNames.join(", ") || t("Managed")),
+        detailIdentityRow(t("Destination"), destinationLogo(d), d.name),
       ];
       for (const group of descriptor.groups) {
         detailRows.push(detailRow(group.label, group.values.join(", ")));
       }
       detailRows.push(
-        detailRow("Total events", filterMetricText(filter.metrics?.received)),
-        detailRow("Filtered out", filterMetricText(filter.metrics?.filtered)),
-        detailRow("Reduction", filterReductionText(filter.metrics)),
+        detailRow(t("Total events"), filterMetricText(filter.metrics?.received)),
+        detailRow(t("Filtered out"), filterMetricText(filter.metrics?.filtered)),
+        detailRow(t("Reduction"), filterReductionText(filter.metrics)),
       );
       dialogBody.append(...detailRows);
       if (!descriptor.groups.length) {
@@ -762,12 +762,12 @@
   }
   function renderMetrics() {
     $("rf-metrics").replaceChildren();
-    const spec = [["received", "Received", "Source events", "pulse"], ["delivered", "Delivered", "Destination deliveries", "green"], ["filtered", "Filtered out", "Destination decisions", "filter"], ["pending", "Retry scheduled", "Latest recorded status", "amber"], ["failed", "Failed", "Terminal failures", "red"]];
+    const spec = [["received", t("Received"), t("Source events"), "pulse"], ["delivered", t("Delivered"), t("Destination deliveries"), "green"], ["filtered", t("Filtered out"), t("Destination decisions"), "filter"], ["pending", t("Retry scheduled"), t("Latest recorded status"), "amber"], ["failed", t("Failed"), t("Terminal failures"), "red"]];
     for (const [key, label, note, symbol] of spec) {
       const box = el("div", "rf-metric"), content = el("div");
-      if (key === "received" && data.metrics.received === null) box.title = "Source event counts were not recorded for part of this period. Choose a period after the source receipt upgrade for exact counts.";
+      if (key === "received" && data.metrics.received === null) box.title = t("Source event counts were not recorded for part of this period. Choose a period after the source receipt upgrade for exact counts.");
       box.append(["pulse", "filter"].includes(symbol) ? icon(symbol) : dot(symbol));
-      content.append(el("strong", "", metricText(data.metrics[key])), el("span", "", label), el("small", "", data.metrics[key] === null ? "Not recorded" : note));
+      content.append(el("strong", "", metricText(data.metrics[key])), el("span", "", label), el("small", "", data.metrics[key] === null ? t("Not recorded") : note));
       box.append(content);
       $("rf-metrics").append(box);
     }
@@ -1001,15 +1001,15 @@
     const current = graphModel;
     const ordered = orderFlowGraph(current);
     const headingNodes = new Map();
-    [["route", "Integration routes"], ["filter", "Active filters"], ["destination", "Destinations"]].forEach(([kind, label]) => {
+    [["route", t("Integration routes")], ["filter", t("Active filters")], ["destination", t("Destinations")]].forEach(([kind, label]) => {
       const head = el("div", "rf-column-heading", label); graph.append(head); headingNodes.set(kind, head);
     });
 
     for (const r of ordered.routeOrder) {
-      const node = createNode("route", r.id, `${uiText(r.integration_name)}: ${r.name}. View details`);
+      const node = createNode("route", r.id, t("{0}: {1}. View details", t(r.integration_name), r.name));
       node.append(sourceIcon(r.source));
       const text = el("div", "rf-node-copy");
-      text.append(el("strong", "", r.integration_name), userData(el("small", "", r.name)), el("span", "rf-green", `Enabled · ${r.input_type || "Any input"}`));
+      text.append(el("strong", "", t(r.integration_name)), userData(el("small", "", r.name)), el("span", "rf-green", t("Enabled · {0}", r.input_type || t("Any input"))));
       node.append(text);
     }
 
@@ -1017,32 +1017,32 @@
       const destination = current.destinations.find(item => item.id === filter.destination_id);
       if (!destination) continue;
       const routes = filter.route_ids.map(routeId => current.routes.find(route => route.id === routeId)).filter(Boolean);
-      const node = createNode("filter", filter.id, `Active filter for ${destination.name}`);
+      const node = createNode("filter", filter.id, t("Active filter for {0}", destination.name));
       renderFilterCard(node, filter, routes, destination);
     }
 
     for (const d of ordered.destinationOrder) {
-      const node = createNode("destination", d.id, `${d.name}. View destination details`);
+      const node = createNode("destination", d.id, t("{0}. View destination details", d.name));
       const top = el("div", "rf-destination-top"), copy = el("div", "rf-node-copy");
       copy.append(userData(el("strong", "", d.name)), el("small", "", d.channel || OUTPUT_NAMES[d.output_type] || d.output_type));
       top.append(destinationLogo(d), copy);
       const counts = el("div", "rf-destination-metrics");
       // Whole sentences per count, so each language words them correctly.
       const counted = {
-        delivered: (n) => (n === "1" ? "1 delivered" : `${n} delivered`),
-        pending: (n) => (n === "1" ? "1 retry scheduled" : `${n} retries scheduled`),
-        failed: (n) => (n === "1" ? "1 failed" : `${n} failed`),
+        delivered: (n) => (n === "1" ? t("1 delivered") : t("{0} delivered", n)),
+        pending: (n) => (n === "1" ? t("1 retry scheduled") : t("{0} retries scheduled", n)),
+        failed: (n) => (n === "1" ? t("1 failed") : t("{0} failed", n)),
       };
       [["delivered", "green"], ["pending", "amber"], ["failed", "red"]].forEach(([k, color]) => {
         const n = el("span", `rf-${color}`); n.append(dot(color), document.createTextNode(counted[k](metricText(d.metrics[k])))); counts.append(n);
       });
       const assigned = current.links.filter(link => link.destination_id === d.id).length;
-      node.append(top, counts, el("small", "rf-last", (assigned === 1 ? "Enabled · 1 active route" : `Enabled · ${assigned} active routes`)));
+      node.append(top, counts, el("small", "rf-last", (assigned === 1 ? t("Enabled · 1 active route") : t("Enabled · {0} active routes", assigned))));
     }
 
     const hasGraph = current.routes.length > 0 || current.destinations.length > 0;
     $("rf-empty").hidden = hasGraph;
-    $("rf-empty").textContent = "No enabled routes or destinations.";
+    $("rf-empty").textContent = t("No enabled routes or destinations.");
     graph.hidden = !hasGraph;
 
     if (hasGraph && window.innerWidth > 640) {
@@ -1068,15 +1068,15 @@
       const source = el("td"), sourceWrap = el("span", "rf-history-identity"); sourceWrap.append(sourceIcon(item.source), document.createTextNode(friendlyName(item.source))); source.append(sourceWrap);
       const target = el("td"), dest = data.destinations.find(d => d.id === item.destination_id);
       if (dest) { const wrap = el("span", "rf-history-identity"); wrap.append(destinationLogo(dest), userData(el("span", "", dest.name))); target.append(wrap); }
-      else target.textContent = "Removed or unavailable";
-      const label = { delivered: "Delivered", retry_scheduled: "Retry scheduled", failed: "Failed" }[item.outcome] || item.outcome;
+      else target.textContent = t("Removed or unavailable");
+      const label = { delivered: t("Delivered"), retry_scheduled: t("Retry scheduled"), failed: t("Failed") }[item.outcome] || item.outcome;
       const status = el("td", {delivered:"rf-green", retry_scheduled:"rf-amber", failed:"rf-red"}[item.outcome] || "");
       if (item.outcome === "delivered") status.append(el("span", "ops-outcome delivered", label));
       else status.textContent = label;
       row.append(time, source, target, status, el("td", "", item.attempt_number)); body.append(row);
     }
     $("rf-history-empty").hidden = Boolean(items.length);
-    $("rf-history-toggle").textContent = allHistory ? "Show less" : `View all (${data.history.length})`;
+    $("rf-history-toggle").textContent = allHistory ? t("Show less") : t("View all ({0})", data.history.length);
     $("rf-history-toggle").disabled = data.history.length <= 4;
   }
   function render() {
@@ -1259,7 +1259,7 @@
         return;
       }
       if (!response.ok) return;
-      const next = markUserData(await response.json());
+      const next = await response.json();
       if (
         token !== generation
         || state.user?.id !== userId
@@ -1284,13 +1284,13 @@
         render();
         $("rf-error").hidden = !next.errors?.length;
         $("rf-error").textContent = (next.errors || [])
-          .map(() => "A route could not be loaded.")
+          .map(() => t("A route could not be loaded."))
           .join(" · ");
       }
     } catch (error) {
       if (error.name !== "AbortError" && active()) {
         $("rf-error").hidden = false;
-        $("rf-error").textContent = "Routing Flow could not be refreshed.";
+        $("rf-error").textContent = t("Routing Flow could not be refreshed.");
       }
     } finally {
       clearTimeout(timeout);
@@ -1376,7 +1376,7 @@
         return;
       }
       if(!response.ok) throw new Error(`Overview request failed (${response.status}).`);
-      const next=markUserData(await response.json());
+      const next=await response.json();
       if(token!==generation || !active() || state.user?.id!==userId || requestRange!==selectedRoutingRange()) return;
       if (String(next.range || "") !== requestRange) throw new Error(`Overview response range mismatch (requested ${requestRange}, received ${next.range || "missing"}).`);
       if(!Array.isArray(next.routes)||!Array.isArray(next.destinations)||!Array.isArray(next.filters)||!Array.isArray(next.links)||!Array.isArray(next.history)||!next.metrics) throw new Error("The overview response is invalid.");
@@ -1393,12 +1393,12 @@
         render();
       }
       $("rf-error").hidden=!next.errors?.length;
-      $("rf-error").textContent=(next.errors||[]).map(()=>"A route could not be loaded.").join(" · ");
+      $("rf-error").textContent=(next.errors||[]).map(()=>t("A route could not be loaded.")).join(" · ");
       animateAttempts(fresh);
     } catch(error) {
       if(token!==generation || !active()) return;
       $("rf-error").hidden=false;
-      $("rf-error").textContent=`${error.name==='AbortError'?'Overview request timed out.':uiErrorMessage(error, 'Overview could not be loaded.')} ${data?'Showing the last successful snapshot.':'No overview loaded.'} Retrying automatically.`;
+      $("rf-error").textContent=t("{0} {1} Retrying automatically.", error.name==='AbortError'?t('Overview request timed out.'):uiErrorMessage(error, t('Overview could not be loaded.')), data?t('Showing the last successful snapshot.'):t('No overview loaded.'));
     } finally {
       clearTimeout(timeout);
       if(controller===abort)controller=null;

@@ -118,7 +118,7 @@ def test_routes_are_created_in_routing_flow_not_from_destination_drawer():
     )[0]
 
     assert '"No routes are available to this account. Every account gets the built-in routes when it is created; ask an administrator if they are missing."' in route_source
-    assert 'toast(id ? "Route updated." : "Route added.")' in save_route
+    assert 'toast(id ? t("Route updated.") : t("Route added."))' in save_route
     assert "routeAssignmentPendingDestinationId" not in save_route
 
 

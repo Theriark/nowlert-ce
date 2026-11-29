@@ -48,7 +48,8 @@ Settings and Audit log captures, nine more after the round-3 readiness fixes,
 and the Users capture), which are signed in as the neutral Development test
 administrator `nowlert-admin` (or, for the regular-user Security capture, the
 temporary user `nowlert-user`). Apart from the Users capture, which shows
-only accounts, they show the Development test destinations described under
+accounts and their recent sign-in activity, they show the Development test
+destinations described under
 "Names shown in the captures" below and test events. No credential,
 token, private address, personal name or customer data is shown; pages that
 would have exposed such data were left out (see the end of this file).

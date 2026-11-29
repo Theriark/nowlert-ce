@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 // List the English interface strings of the WebUI.
 //
-// Scans src/webui/*.js string and template literals and the text and
-// translatable attributes of src/webui/index.html, keeps what reads as
-// interface text, and prints the sorted list as JSON. Template literals become
-// patterns with {0}, {1}, ... in place of each ${...} expression.
+// Translation is opt-in, so the list holds exactly what the WebUI translates:
+// the literals the scripts pass to t() (template literals become patterns
+// with {0}, {1}, ... in place of each ${...} expression), the English text
+// uiTextIs() compares with, the markup passed to tHtml(), the static text of
+// src/webui/index.html (marked data-i18n), CSS content labels, and the
+// messages, health check texts and Audit log labels the server sends.
 //
 //   node tools/i18n_extract.mjs            print the list
 //   node tools/i18n_extract.mjs --write    rewrite src/webui/i18n/source.json
@@ -19,8 +21,11 @@ const WEBUI = join(ROOT, "src", "webui");
 // Files that hold no interface text of their own.
 const SKIP_FILES = new Set(["i18n.js", "routing_pulse_model.js", "delivery_chart_model.js"]);
 
-export function literals(source) {
+// Every string and template literal of a script (template literals as
+// patterns with {0}, {1}, ...), optionally with the offset it starts at.
+export function literals(source, withOffsets = false) {
   const found = [];
+  const add = (value, start) => found.push(withOffsets ? {value, start} : value);
   let index = 0;
   const length = source.length;
   function readQuoted(quote) {
@@ -60,12 +65,14 @@ export function literals(source) {
           if (char === "{") depth += 1;
           else if (char === "}") depth -= 1;
           else if (char === "'" || char === '"') {
+            const start = index;
             const value = readQuoted(char);
-            if (value !== null) found.push(value);
+            if (value !== null) add(value, start);
             continue;
           } else if (char === "`") {
+            const start = index;
             const nested = readTemplate();
-            if (nested !== null) found.push(nested);
+            if (nested !== null) add(nested, start);
             continue;
           }
           if (depth > 0) inner += char;
@@ -110,71 +117,20 @@ export function literals(source) {
       continue;
     }
     if (char === "'" || char === '"') {
+      const start = index;
       const value = readQuoted(char);
-      if (value !== null) found.push(value);
+      if (value !== null) add(value, start);
       continue;
     }
     if (char === "`") {
+      const start = index;
       const value = readTemplate();
-      if (value !== null) found.push(value);
+      if (value !== null) add(value, start);
       continue;
     }
     index += 1;
   }
   return found;
-}
-
-const NOT_TEXT = [
-  /^\s*$/,
-  /^[\w.-]+$/, // identifiers, keys, class names, single words in lower case
-  /^[#./\\]/, // selectors, paths
-  /^(https?:|mailto:|data:|\/\/)/,
-  /[<>]/, // markup
-  /^[\[(]|^\{(?!\d+\})/, // code, but not a leading {0} placeholder
-  /;\s*$/, /:\s*[^ ]+;/, // CSS
-  /^[a-z0-9-]+(\s+[a-z0-9-]+)+$/, // space-separated class lists
-  /^[a-z][\w-]*\[/, // attribute selectors
-  /^(GET|POST|PUT|PATCH|DELETE)$/,
-  /^\{\d+\}$/, // a lone placeholder
-  /^[\d\s.,:%{}()+-]+$/, // numbers and placeholders only
-  /^[a-z0-9_{}-]+( [a-z0-9_{}-]+)*$/, // class lists, also with placeholders
-  /^[a-z][\w-]*(\s*[,>+~]\s*[a-z][\w-]*)+/, // CSS selector lists
-  /^[a-z]+ [a-z]+:[a-z-]+/, // "thead th:last-child"
-];
-// Single capitalised words are interface text ("Dashboard", "Delete").
-const SINGLE_WORD = /^[A-Z][a-zA-Z]+(-[a-z]+)?$/;
-// Short runtime texts: "(No subject)", "{0} (legacy)", "{0}/min", "{0}s ago".
-const SHORT_TEXT = [/^\([A-Z][^()]*\)$/, /^\{\d+\} \([a-z][a-z ]*\)$/, /^\{\d+\}\/[a-z]+$/, /^\{\d+\}[smhd] ago$/];
-// Counts are interface text even in lower case ("1 destination",
-// "{0} of {1} selected"); class lists have more hyphens than words.
-const COUNT_PHRASE = /^(\d+|\{\d+\})( of (\d+|\{\d+\}))?( [a-z]+(-[a-z]+)?)+\.?$/;
-// Text that the code passes to uiText() is interface text, whatever it looks like.
-const UI_TEXT_CALL = /\buiText\(\s*(["'`])((?:\\.|(?!\1)[^\\])*)\1\s*\)/g;
-
-// Lower-case phrases of plain words are interface text ("enabled rules",
-// "this mailbox") unless every word is a CSS class of the WebUI ("button
-// small primary") or the phrase is one of these.
-const NOT_PHRASES = new Set(["use strict", "noopener noreferrer", "thead tr"]);
-const PLAIN_PHRASE = /^[a-z]+\.?( [a-z]+\.?)+$/;
-let cssClasses = null;
-function isClassList(text) {
-  if (!cssClasses) {
-    const styles = readdirSync(WEBUI).filter((name) => name.endsWith(".css"))
-      .map((name) => readFileSync(join(WEBUI, name), "utf8")).join("\n");
-    cssClasses = new Set([...styles.matchAll(/\.([a-zA-Z_][\w-]*)/g)].map((match) => match[1]));
-  }
-  return text.split(" ").every((word) => cssClasses.has(word));
-}
-
-export function isText(value) {
-  const text = value.trim();
-  if (text.length < 2 || text.length > 400) return false;
-  if (SINGLE_WORD.test(text) || COUNT_PHRASE.test(text) || SHORT_TEXT.some((pattern) => pattern.test(text))) return true;
-  if (PLAIN_PHRASE.test(text)) return !NOT_PHRASES.has(text) && !isClassList(text);
-  if (NOT_TEXT.some((pattern) => pattern.test(text))) return false;
-  if (!/[A-Za-z]{2}/.test(text)) return false;
-  // Needs a capital letter or a sentence-like space: "No routes", "Save".
-  return /[A-Z]/.test(text) || / [a-z]+ /.test(` ${text} `);
 }
 
 // Text between tags and in placeholder/title/aria-label/alt is interface
@@ -284,7 +240,9 @@ export function serverMessages() {
   const messages = new Set();
   for (const file of pythonFiles(join(ROOT, "src"))) {
     const code = readFileSync(file, "utf8");
-    for (const match of code.matchAll(/\braise\s+\w+\(/g)) {
+    // Exceptions, and the validation errors collected in a list (the
+    // configuration check shows them, src/api/schema.py).
+    for (const match of code.matchAll(/\b(?:raise\s+\w+|errors\.append)\(/g)) {
       // The call's arguments up to the matching parenthesis.
       let depth = 1;
       let index = match.index + match[0].length;
@@ -301,7 +259,8 @@ export function serverMessages() {
       }
       const args = code.slice(start, index - 1);
       // Adjacent literals join into one message; the message is the last group with a space.
-      const groups = args.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map((part) => [...part.matchAll(/(f?)"((?:\\.|[^"\\])*)"/g)]
+      // Dictionary keys ({"message": f"..."}) are not part of the message.
+      const groups = args.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map((part) => [...part.matchAll(/(f?)"((?:\\.|[^"\\])*)"(?!\s*:)/g)]
         .map((literal) => (literal[1] ? pythonMessage(literal[2]) : literal[2].replace(/\\"/g, '"'))).join(""));
       const message = groups.reverse().find((text) => / /.test(text) && /[A-Za-z]{2}/.test(text));
       if (message) messages.add(numberSlots(message).trim());
@@ -343,7 +302,35 @@ export function serverMessages() {
   for (const match of filtering.matchAll(/\("[a-z0-9_]+",\s*"([^"]+)",\s*\(/g)) messages.add(match[1]);
   // Error codes ("slack_modern_image_unavailable") are identifiers, not text;
   // the WebUI shows a readable message for them (ERROR_CODE_MESSAGES in app.js).
-  return [...messages].filter((text) => text.length <= 400 && !/^[a-z0-9]+(_[a-z0-9]+)+$/.test(text));
+  // A fragment of an expression (": str(row[") is not a message.
+  return [...messages].filter((text) => text.length <= 400 && !/^[a-z0-9]+(_[a-z0-9]+)+$/.test(text)
+    && /^[\p{L}{]/u.test(text) && !/\bstr\(/.test(text));
+}
+
+// The interface strings of a script: the literals it passes to t() (a
+// template literal as its pattern), the English text uiTextIs() compares with
+// and the markup it passes to tHtml().
+export function interfaceStrings(source) {
+  const strings = [];
+  for (const {value, start} of literals(source, true)) {
+    const before = source.slice(Math.max(0, start - 200), start);
+    if (/\btHtml\(\s*$/.test(before)) {
+      for (const part of htmlStrings(value)) {
+        const text = part.replace(/\s+/g, " ").trim();
+        if (isMarkupText(text)) strings.push(text);
+      }
+      continue;
+    }
+    // A message of a client-side APIError is shown like a server message
+    // (uiErrorMessage in app.js translates it).
+    if (!/(?<![\w.])t\(\s*$/.test(before) && !/\buiTextIs\([^()]*,\s*$/.test(before)
+      && !/\bnew APIError\([^(),]*,\s*$/.test(before)) continue;
+    const text = value.replace(/\s+/g, " ").trim();
+    // Also punctuation patterns such as "{0}: {1}", which each language
+    // writes its own way ("{0} : {1}", "{0}：{1}").
+    if (/\p{L}/u.test(text) || /\{\d+\}\s*\p{P}/u.test(text)) strings.push(text);
+  }
+  return strings;
 }
 
 export function extract() {
@@ -352,23 +339,7 @@ export function extract() {
     if (!name.endsWith(".js") || SKIP_FILES.has(name)) continue;
     const source = readFileSync(join(WEBUI, name), "utf8")
       .replace(/\/\/ i18n-extract: skip-start[\s\S]*?\/\/ i18n-extract: skip-end/g, "");
-    for (const match of source.matchAll(UI_TEXT_CALL)) {
-      let slot = 0;
-      const text = match[2].replace(/\$\{[^}]*\}/g, () => `{${slot++}}`).replace(/\s+/g, " ").trim();
-      if (/[A-Za-z]{2}/.test(text)) strings.add(text);
-    }
-    for (const value of literals(source)) {
-      // Markup written into innerHTML: its text and attributes are interface text.
-      if (/<[a-z][^>]*>/i.test(value)) {
-        for (const part of htmlStrings(value)) {
-          const text = part.replace(/\s+/g, " ").trim();
-          if (isMarkupText(text)) strings.add(text);
-        }
-        continue;
-      }
-      const text = value.replace(/\s+/g, " ").trim();
-      if (isText(text)) strings.add(text);
-    }
+    for (const text of interfaceStrings(source)) strings.add(text);
   }
   for (const value of htmlStrings(readFileSync(join(WEBUI, "index.html"), "utf8"))) {
     if (isMarkupText(value)) strings.add(value.trim());
