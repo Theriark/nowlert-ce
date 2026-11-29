@@ -679,7 +679,7 @@
           item.actor_user_id ? element("small", { text: `ID ${shortAuditId(item.actor_user_id, 10)}` }) : null,
         ]),
         element("span", { className: "audit-log-resource-cell" }, [
-          element("strong", { text: auditResourceLabel(item.resource_type) }),
+          element("strong", { text: typeof auditResourceTitle === "function" ? auditResourceTitle(item) : auditResourceLabel(item.resource_type) }),
           element("small", { text: item.resource_id ? shortAuditId(item.resource_id) : "Platform-level action" }),
         ]),
         badge(capitalize(item.outcome || "unknown"), auditTone(item.outcome)),

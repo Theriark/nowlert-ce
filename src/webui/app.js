@@ -3195,6 +3195,18 @@ function auditResourceLabel(value) {
   return AUDIT_RESOURCE_LABELS[key] || friendlyName(value);
 }
 
+// The platform settings the server can change (SettingsStore.validate in
+// src/storage/settings.py); the audit log writes them as "platform:<key>".
+const AUDIT_SETTINGS_RESOURCE_LABELS = {
+  "platform:regional": "Regional settings",
+  "platform:backups": "Scheduled backups",
+  "platform:housekeeping": "Housekeeping",
+};
+// The readable name of an audit event's resource; the raw ID is shown under it.
+function auditResourceTitle(item) {
+  return AUDIT_SETTINGS_RESOURCE_LABELS[String(item?.resource_id || "")] || auditResourceLabel(item?.resource_type);
+}
+
 function auditActorLabel(item) {
   if (item.actor_username) return item.actor_username;
 
@@ -3262,7 +3274,7 @@ function renderAudit() {
 
   for (const item of items) {
     const actor = auditActorLabel(item);
-    const resource = auditResourceLabel(item.resource_type);
+    const resource = auditResourceTitle(item);
     const resourceId = String(item.resource_id || "");
 
     body.append(element("tr", {}, [
