@@ -1928,8 +1928,18 @@ function destinationTestDetail(result) {
     return "Destination accepted the request with HTTP 202; delivery is not confirmed";
   }
   if (result.response_status) return `Destination returned HTTP ${result.response_status}`;
-  if (result.error_code) return friendlyName(result.error_code);
+  if (result.error_code) return errorCodeMessage(result.error_code);
   return result.success ? "Destination test passed" : "Destination test failed";
+}
+
+// Readable messages for the error codes the server reports without a
+// message of its own; a code is never shown raw.
+const ERROR_CODE_MESSAGES = {
+  slack_modern_image_unavailable: "The Slack Modern Card image is not available: Nowlert must publish it from its public media address.",
+  teams_modern_image_unavailable: "The Microsoft Teams Modern Card image is not available: Nowlert must publish it from a credential-free HTTPS address.",
+};
+function errorCodeMessage(code) {
+  return ERROR_CODE_MESSAGES[code] || friendlyName(code);
 }
 
 function destinationFlowState(destination) {

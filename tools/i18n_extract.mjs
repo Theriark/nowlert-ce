@@ -302,7 +302,9 @@ export function serverMessages() {
   }
   const filtering = readFileSync(join(ROOT, "src", "integrations", "filtering.py"), "utf8");
   for (const match of filtering.matchAll(/\("[a-z0-9_]+",\s*"([^"]+)",\s*\(/g)) messages.add(match[1]);
-  return [...messages].filter((text) => text.length <= 400);
+  // Error codes ("slack_modern_image_unavailable") are identifiers, not text;
+  // the WebUI shows a readable message for them (ERROR_CODE_MESSAGES in app.js).
+  return [...messages].filter((text) => text.length <= 400 && !/^[a-z0-9]+(_[a-z0-9]+)+$/.test(text));
 }
 
 export function extract() {

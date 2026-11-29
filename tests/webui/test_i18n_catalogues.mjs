@@ -100,3 +100,12 @@ test("sentences that used to carry an English fragment are translated whole", ()
     assert.ok(label && label !== "User · Create" || code === "en", `${code}: ${label}`);
   }
 });
+
+test("no catalogue shows a raw error code", () => {
+  const code = /^[a-z0-9]+(_[a-z0-9]+)+$/;
+  assert.deepEqual(source.filter((key) => code.test(key)), [], "source.json lists an error code as text");
+  for (const language of offeredCatalogues()) {
+    const values = Object.entries(catalogue(language)).filter(([, value]) => code.test(value.trim()));
+    assert.deepEqual(values, [], `${language}.json`);
+  }
+});
