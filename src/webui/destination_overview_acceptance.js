@@ -89,7 +89,7 @@
         toast("Destination test delivered successfully.", "success");
       } else {
         toast(
-          delivery.safe_error || delivery.error_code || "Destination test failed.",
+          deliveryErrorText(delivery, "Destination test failed."),
           "error",
         );
       }
@@ -134,7 +134,7 @@
           toast("Destination test delivered successfully.", "success");
         } else {
           toast(
-            delivery.safe_error || delivery.error_code || "Destination test failed.",
+            deliveryErrorText(delivery, "Destination test failed."),
             "error",
           );
         }
@@ -231,8 +231,7 @@
   function deliveryDescription(item) {
     return String(
       item?.event_description
-      || item?.safe_error
-      || item?.error_code
+      || deliveryErrorText(item)
       || item?.title
       || "No message was recorded for this delivery attempt.",
     );
@@ -531,7 +530,7 @@
       className: `delivery-history-tag-pill${tone ? ` is-${tone}` : ""}`,
     });
     const copy = element("span", { className: "delivery-history-tag-copy" }, [
-      element("span", {}, [label, ":"]),
+      element("span", { text: `${uiText(label)}:` }),
       element("strong", { text: String(value || "—") }),
     ]);
     tag.append(deliveryTagIcon(kind), copy);
@@ -602,7 +601,7 @@
       detailItem("Destination", destination?.name || shortId(item.destination_id)),
       detailItem("Destination type", destination ? friendlyName(destination.output_type) : "Configured destination"),
       detailItem("Response", item.response_status ? `HTTP ${item.response_status}` : "—"),
-      detailItem("Error", item.safe_error || item.error_code || "None"),
+      detailItem("Error", deliveryErrorText(item, "None")),
     ]);
 
     const timeline = element("section", { className: "delivery-history-detail-card delivery-history-detail-timeline" }, [

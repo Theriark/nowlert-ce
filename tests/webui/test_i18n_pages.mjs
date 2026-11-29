@@ -1,17 +1,23 @@
-// Renders every main page in Portuguese in headless Chrome, against stub API
-// data (tests/webui/fixtures/i18n-stub.json: neutral, sanitized responses), and
-// fails when the page shows English interface text: a source string that the
-// catalogue translates, or a runtime-built text made of English interface
-// words. Names that belong to the user (a destination called "Backups", a rule
-// called "Delete", a group called "Settings") must stay as they are.
+// Renders every main page in headless Chrome against stub API data
+// (tests/webui/fixtures/i18n-stub.json: neutral, sanitized responses) and
+// fails when a page:
+// - shows English interface text: a source string that the catalogue
+//   translates, or runtime-built text made of English interface words;
+// - translates the user's own data: every name, title and similar value in
+//   the stub is set to an interface string ("User", "Backups", "Delete",
+//   "Dashboard", ...), and each page must show the translation of those words
+//   no more often than when the same data has neutral names;
+// - lets a badge run into the next column;
+// - throws a script error.
 //
-// Chrome is found through CHROME_BIN or the usual install paths. Without it the
-// test is skipped locally and fails in CI.
+// Portuguese is checked by default; I18N_PAGES_LANGUAGES=de-DE,el-GR,ru-RU,ja-JP
+// checks other languages too. Chrome is found through CHROME_BIN or the usual
+// install paths; without it the test is skipped locally and fails in CI.
 import test from "node:test";
 import assert from "node:assert/strict";
 import {spawn} from "node:child_process";
 import {createServer} from "node:http";
-import {existsSync, mkdtempSync, readFileSync, rmSync} from "node:fs";
+import {existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {extname, join} from "node:path";
 import {fileURLToPath} from "node:url";
@@ -20,28 +26,22 @@ const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const WEBUI = join(ROOT, "src", "webui");
 const STUB = JSON.parse(readFileSync(join(ROOT, "tests", "webui", "fixtures", "i18n-stub.json"), "utf8"));
 const SOURCE = JSON.parse(readFileSync(join(WEBUI, "i18n", "source.json"), "utf8"));
-const LANGUAGE = "pt-PT";
-const MISSING = new Set();
-const CATALOGUE = JSON.parse(readFileSync(join(WEBUI, "i18n", "pt.json"), "utf8"));
+const LANGUAGES = (process.env.I18N_PAGES_LANGUAGES || "pt-PT").split(",").map((item) => item.trim()).filter(Boolean);
 const VIEWS = [
   "dashboard", "routing-flow", "destinations", "filtering", "email-alerts", "email-alerts?groups",
   "email-alerts?mailboxes", "email-alerts?activity", "deliveries", "audit", "backups", "users", "settings", "account",
 ];
-// User data in the stub that equals an interface string; it must not be translated.
-const USER_NAMES = {
-  dashboard: "Dashboard", "routing-flow": "Backups", destinations: "Backups", "email-alerts": "Delete",
-  "email-alerts?groups": "Settings", "email-alerts?mailboxes": "Audit log", deliveries: "Dashboard", backups: "Housekeeping",
-};
-// Words of the English interface that the catalogue never keeps; a text that
-// contains one was built at run time from untranslated parts.
-const words = (text) => String(text).toLowerCase().match(/\p{L}{3,}/gu) || [];
-const KEPT = new Set(Object.values(CATALOGUE).flatMap(words));
-const ENGLISH_WORDS = new Set(SOURCE.flatMap(words).filter((word) => !KEPT.has(word)));
-const englishWord = (text) => words(text).find((word) => ENGLISH_WORDS.has(word));
-// Text that is test data, product names or identifiers, not interface text.
-// Action codes ("session.login") are shown under their translated label as
-// identifiers, the same in every language.
-const DATA = /Sample|sample-|person\d|example\.test|192\.0\.2|^#|^\/|^v\d+\.\d|nowlert-admin|user-\d|state-\d|^[a-z_]+(\.[a-z_-]+)+$/;
+// The user-data fields of the API (USER_DATA_KEYS in app.js) and the interface
+// strings the test gives them.
+const USER_DATA_KEYS = new Set([
+  "name", "username", "actor_username", "owner_username", "display_name", "title", "event_name",
+  "device_name", "subject", "sender", "filter_name", "destination_name", "route_name", "group_name",
+  "mailbox_name", "channel_name", "topic_name", "description",
+]);
+const USER_DATA_SKIP_KEYS = new Set(["settings", "credentials", "metadata", "details", "conditions", "payload"]);
+const USER_DATA_SKIP_PATHS = [/^\/api\/v2\/health-checks/, /^\/api\/v2\/integrations/, /^\/api\/v2\/integration-settings/, /^\/api\/v2\/email-mailbox-providers/, /^\/api\/v2\/version/, /^\/api\/v2\/bootstrap/, /^\/api\/v2\/preferences/];
+const KEY_NAMES = ["User", "Backups", "Delete", "Dashboard", "Settings", "Filtering", "Audit log", "Users", "Destinations", "Security", "Active", "Disabled", "Critical", "Warning"];
+const MISSING = new Set();
 
 function chromePath() {
   const candidates = [
@@ -63,14 +63,35 @@ function indexPage() {
 
 const TYPES = {".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".html": "text/html", ".png": "image/png", ".svg": "image/svg+xml", ".jpg": "image/jpeg"};
 function staticFile(pathname) {
-  if (pathname === "/" || pathname === "/ui" || pathname === "/ui/") return join(WEBUI, "index.html");
   if (pathname.startsWith("/ui/source-icons/") || pathname.startsWith("/ui/icons/")) return join(ROOT, "assets", "icons", pathname.split("/").pop());
   if (pathname.startsWith("/ui/brand/") || pathname === "/ui/icon.png") return join(ROOT, "assets", "icons", "nowlert.png");
   if (pathname.startsWith("/ui/")) return join(WEBUI, ...pathname.slice(4).split("/").filter((part) => part && part !== ".."));
   return null;
 }
 
-function stubResponse(method, url) {
+// Gives every user-data value either an interface string ("keys") or a
+// neutral token ("neutral"), the same replacement for the same value.
+function renameUserData(value, mode, names, key = "") {
+  if (typeof value === "string") {
+    if (!USER_DATA_KEYS.has(key) || !value || value === "nowlert-admin") return value;
+    if (!names.has(value)) {
+      // Neutral names keep the same order as the interface-string names, so
+      // sorted lists show the same rows in both runs.
+      const name = KEY_NAMES[names.size % KEY_NAMES.length];
+      names.set(value, mode === "keys" ? name : `${name} Zq`);
+    }
+    return names.get(value);
+  }
+  if (Array.isArray(value)) return value.map((item) => renameUserData(item, mode, names, key));
+  if (value && typeof value === "object") {
+    return Object.fromEntries(Object.entries(value).map(([childKey, child]) => [
+      childKey, USER_DATA_SKIP_KEYS.has(childKey) ? child : renameUserData(child, mode, names, childKey),
+    ]));
+  }
+  return value;
+}
+
+function stubResponse(method, url, setup) {
   if (method !== "GET") return {status: 200, body: {}};
   const record = STUB[`${url.pathname}${url.search}`] || STUB[url.pathname]
     || Object.entries(STUB).find(([key]) => key.split("?")[0] === url.pathname)?.[1];
@@ -78,8 +99,9 @@ function stubResponse(method, url) {
     MISSING.add(url.pathname);
     return {status: 404, body: {error: "not found"}};
   }
-  const body = structuredClone(record.body);
-  if (url.pathname === "/api/v2/preferences") body.preferences.language = LANGUAGE;
+  let body = structuredClone(record.body);
+  if (!USER_DATA_SKIP_PATHS.some((pattern) => pattern.test(url.pathname))) body = renameUserData(body, setup.mode, setup.names);
+  if (url.pathname === "/api/v2/preferences") body.preferences.language = setup.language;
   if (url.pathname === "/api/v2/session") {
     // The recorded session would already have expired.
     const now = Math.floor(Date.now() / 1000);
@@ -88,11 +110,11 @@ function stubResponse(method, url) {
   return {status: record.status, body};
 }
 
-function startServer() {
+function startServer(setup) {
   const server = createServer((request, response) => {
     const url = new URL(request.url, "http://localhost");
     if (url.pathname.startsWith("/api/")) {
-      const {status, body} = stubResponse(request.method, url);
+      const {status, body} = stubResponse(request.method, url, setup);
       response.writeHead(status, {"Content-Type": "application/json"});
       response.end(JSON.stringify(body));
       return;
@@ -173,58 +195,69 @@ function cdp(url) {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-// Visible text nodes and translatable attributes of the signed-in page.
-// Interface text (text nodes and translatable attributes outside user data),
-// and every visible text including the user's data.
-function collectText() {
+// The page's visible text: interface text (text nodes and translatable
+// attributes without the user-data mark and outside data-i18n-skip), every
+// visible text, and badges that overlap the next cell.
+function collectPage() {
   const hidden = "script, style, code, pre, textarea, #preference-language, [hidden]";
   const data = "[data-i18n-skip]";
+  const mark = "\u2060";
   const root = document.querySelector("#app-shell") || document.body;
   const ui = [];
   const all = [];
+  const places = [];
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const element = node.parentElement;
     if (!element || element.closest(hidden) || !element.getClientRects().length) continue;
     const text = node.data.replace(/\s+/g, " ").trim();
-    if (!/[A-Za-z]{2}/.test(text)) continue;
-    all.push(text);
-    if (!element.closest(data)) ui.push(text);
+    if (!/\p{L}{2}/u.test(text)) continue;
+    all.push(text.replaceAll(mark, ""));
+    places.push(`${text.replaceAll(mark, "")} @ ${element.tagName.toLowerCase()}.${String(element.className).split(" ")[0]} in ${element.closest("[id]")?.id || "page"}`);
+    if (!element.closest(data) && !text.includes(mark)) ui.push(text);
   }
   for (const element of root.querySelectorAll("[aria-label], [title], [placeholder]")) {
     if (element.closest(hidden) || element.closest(data) || !element.getClientRects().length) continue;
     for (const name of ["aria-label", "title", "placeholder"]) {
       const text = (element.getAttribute(name) || "").replace(/\s+/g, " ").trim();
-      if (/[A-Za-z]{2}/.test(text)) ui.push(text);
+      if (/\p{L}{2}/u.test(text) && !text.includes(mark)) ui.push(text);
     }
   }
-  return {ui, all};
+  const overlaps = [];
+  for (const badge of root.querySelectorAll(".badge, .ops-outcome, .filtering-status-control")) {
+    if (!badge.getClientRects().length) continue;
+    const box = badge.getBoundingClientRect();
+    const cell = badge.closest("td, th") || badge.parentElement;
+    const next = cell?.nextElementSibling;
+    if (badge.scrollWidth > badge.clientWidth + 1) overlaps.push(`cut: ${badge.textContent.trim()}`);
+    if (next && next.getClientRects().length) {
+      const other = next.getBoundingClientRect();
+      if (box.right > other.left + 1 && box.left < other.left && box.bottom > other.top && box.top < other.bottom) {
+        overlaps.push(`overlaps the next column: ${badge.textContent.trim()}`);
+      }
+    }
+  }
+  return {ui, all, places, overlaps};
 }
 
-test(`every main page is translated in ${LANGUAGE}, and user data is not`, {timeout: 300000}, async (t) => {
-  const binary = chromePath();
-  if (!binary) {
-    if (process.env.CI) assert.fail("Chrome is needed for the page translation test (set CHROME_BIN)");
-    t.skip("Chrome not found");
-    return;
-  }
-  const server = await startServer();
+async function renderPages(binary, language, mode) {
+  const setup = {language, mode, names: new Map()};
+  const server = await startServer(setup);
   const base = `http://127.0.0.1:${server.address().port}`;
   const chrome = await startChrome(binary);
   const browser = cdp(chrome.endpoint);
+  const pages = {};
+  const errors = [];
   try {
     await browser.ready;
     const {targetId} = await browser.send("Target.createTarget", {url: "about:blank"});
     const {sessionId} = await browser.send("Target.attachToTarget", {targetId, flatten: true});
-    const errors = [];
     browser.on((message) => {
       if (message.sessionId !== sessionId) return;
       if (message.method === "Runtime.exceptionThrown") errors.push(message.params.exceptionDetails?.exception?.description || message.params.exceptionDetails?.text);
     });
     await browser.send("Runtime.enable", {}, sessionId);
     const evaluate = async (expression) => (await browser.send("Runtime.evaluate", {expression, awaitPromise: true, returnByValue: true}, sessionId)).result.value;
-    const english = new Set(SOURCE.filter((key) => !/\{\d+\}/.test(key) && CATALOGUE[key] !== key));
-    const problems = [];
     for (const entry of VIEWS) {
       const [view, tab] = entry.split("?");
       // A new query string makes every page a full load, like opening the link.
@@ -232,22 +265,24 @@ test(`every main page is translated in ${LANGUAGE}, and user data is not`, {time
       await browser.send("Page.navigate", {url: `${base}/${query}#${view}`}, sessionId);
       for (let tries = 0; tries < 60; tries += 1) {
         await sleep(250);
-        const ready = await evaluate("Boolean(document.querySelector('#app-shell:not([hidden])') && window.nowlertI18n && document.documentElement.lang === 'pt-PT' && typeof state === 'object' && state.workspaceLoadedAt)").catch(() => false);
+        const ready = await evaluate(`Boolean(document.querySelector('#app-shell:not([hidden])') && window.nowlertI18n && document.documentElement.lang === ${JSON.stringify(language)} && typeof state === 'object' && state.workspaceLoadedAt && window.nowlertTranslate('Settings') !== 'Settings')`).catch(() => false);
         if (ready) break;
       }
-      await sleep(2500);
-      const {ui: texts, all} = await evaluate(`(${collectText})()`);
-      for (const text of texts) {
-        if (english.has(text)) problems.push(`${entry}: untranslated "${text}"`);
-        else if (englishWord(text) && !DATA.test(text) && !Object.values(USER_NAMES).some((name) => text.includes(name))) problems.push(`${entry}: English word "${englishWord(text)}" in "${text}"`);
+      // Wait until the page stops changing (late panels, translation).
+      let last = "";
+      for (let tries = 0; tries < 16; tries += 1) {
+        await sleep(500);
+        const now = await evaluate("document.body.innerText.length + ':' + document.querySelectorAll('*').length").catch(() => "");
+        if (now === last && tries >= 4) break;
+        last = now;
       }
-      if (USER_NAMES[entry] && !all.includes(USER_NAMES[entry])) {
-        problems.push(`${entry}: the user's name "${USER_NAMES[entry]}" is not shown as it is`);
+      pages[entry] = await evaluate(`(${collectPage})()`);
+      if (process.env.I18N_PAGES_SHOTS && mode === "keys") {
+        // Optional screenshots for a visual check: I18N_PAGES_SHOTS=<folder>.
+        const shot = await browser.send("Page.captureScreenshot", {format: "png"}, sessionId);
+        writeFileSync(join(process.env.I18N_PAGES_SHOTS, `${language}-${entry.replace("?", "-")}.png`), Buffer.from(shot.data, "base64"));
       }
     }
-    if (MISSING.size) console.log(`stub data has no response for: ${[...MISSING].join(", ")}`);
-    assert.deepEqual([...new Set(problems)], []);
-    assert.deepEqual(errors, [], "no script errors");
   } finally {
     browser.close();
     chrome.child.kill();
@@ -255,4 +290,56 @@ test(`every main page is translated in ${LANGUAGE}, and user data is not`, {time
     await sleep(500);
     try { rmSync(chrome.profile, {recursive: true, force: true}); } catch {}
   }
-});
+  return {pages, errors};
+}
+
+for (const language of LANGUAGES) {
+  test(`every main page is translated in ${language}, and user data is not`, {timeout: 600000}, async (t) => {
+    const binary = chromePath();
+    if (!binary) {
+      if (process.env.CI) assert.fail("Chrome is needed for the page translation test (set CHROME_BIN)");
+      t.skip("Chrome not found");
+      return;
+    }
+    const catalogue = JSON.parse(readFileSync(join(WEBUI, "i18n", `${language.split("-")[0]}.json`), "utf8"));
+    // Words of the English interface that the catalogue never keeps; a text
+    // that contains one was built at run time from untranslated parts.
+    const words = (text) => String(text).toLowerCase().match(/\p{L}{3,}/gu) || [];
+    const kept = new Set(Object.values(catalogue).flatMap(words));
+    const englishWords = new Set(SOURCE.flatMap(words).filter((word) => !kept.has(word)));
+    const englishWord = (text) => words(text).find((word) => englishWords.has(word));
+    // Identifiers and stub values that are not interface text: action codes
+    // ("session.login"), versions, sample addresses and hosts.
+    const data = /^[a-z_]+(\.[a-z_-]+)+$|^v\d+\.\d|nowlert-admin|person\d|example\.test|192\.0\.2|^#|^\/|sample-|Sample|state-\d| Zq$/;
+    const english = new Set(SOURCE.filter((key) => !/\{\d+\}/.test(key) && catalogue[key] !== key));
+
+    const neutral = await renderPages(binary, language, "neutral");
+    const keyed = await renderPages(binary, language, "keys");
+    const problems = [];
+    for (const entry of VIEWS) {
+      const page = keyed.pages[entry];
+      for (const text of page.ui) {
+        if (english.has(text)) problems.push(`${entry}: untranslated "${text}"`);
+        else if (englishWord(text) && !data.test(text)) problems.push(`${entry}: English word "${englishWord(text)}" in "${text}"`);
+      }
+      for (const overlap of page.overlaps) problems.push(`${entry}: badge ${overlap}`);
+      // The user's data named like interface strings must not add translations:
+      // a translated word may appear only where it also appears with neutral
+      // names (an element of the same kind in the same section).
+      for (const name of KEY_NAMES) {
+        const translated = catalogue[name];
+        if (!translated || translated === name) continue;
+        const where = (run) => new Set(run.pages[entry].places.filter((place) => place.startsWith(`${translated} @`)));
+        const usual = where(neutral);
+        // Page and section headings are interface text that a slow page may not
+        // have rendered yet in one of the runs.
+        const extra = [...where(keyed)].filter((place) => !usual.has(place) && !/ @ h[12]./.test(place));
+        if (extra.length) problems.push(`${entry}: user data "${name}" is shown translated as "${translated}" (${extra.join("; ")})`);
+      }
+    }
+    if (MISSING.size) console.log(`stub data has no response for: ${[...MISSING].join(", ")}`);
+    if (problems.length) console.log([`${language}:`, ...new Set(problems)].join("\n"));
+    assert.deepEqual([...new Set(problems)], []);
+    assert.deepEqual([...new Set([...neutral.errors, ...keyed.errors])], [], "no script errors");
+  });
+}

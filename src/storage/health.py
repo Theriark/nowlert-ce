@@ -297,34 +297,47 @@ class HealthCheckService:
                 """,
                 (since,),
             ).fetchall()
+        # Every part is a whole sentence (the WebUI translates each one and
+        # shows it on its own line); only names and numbers are inserted.
         visible = []
         hidden = {}
+        hidden_total = 0
+        deleted = 0
         for row in rows:
             count = int(row["failures"])
-            name = str(row["name"]) if row["name"] is not None else "a deleted destination"
-            owner = str(row["owner"] or "unknown owner")
+            if row["name"] is None:
+                deleted += count
+                continue
+            name = str(row["name"])
             mine = actor is not None and str(row["owner_id"] or "") == str(actor.user_id)
-            if actor is None or mine or (row["name"] is not None and bool(row["shared"])):
+            if actor is None or mine or bool(row["shared"]):
                 visible.append((name, count))
-            else:
+                continue
+            hidden_total += count
+            if row["owner"] is not None:
+                owner = str(row["owner"])
                 hidden[owner] = hidden.get(owner, 0) + count
+        administrator = actor is None or actor.is_admin
         parts = []
         if visible:
             total = sum(count for _name, count in visible)
             listed = ", ".join(
                 f"{name} ({count})" for name, count in visible[: self.RECENT_DELIVERY_LIMIT]
             )
+            parts.append(f"{total} failed attempt(s) in the last hour: {listed}")
             more = len(visible) - self.RECENT_DELIVERY_LIMIT
             if more > 0:
-                listed += f" and {more} more"
-            parts.append(f"{total} failed attempt(s) in the last hour: {listed}")
-        if hidden and (actor is None or actor.is_admin):
-            total = sum(hidden.values())
-            owners = ", ".join(f"{owner} ({count})" for owner, count in sorted(hidden.items()))
+                parts.append(f"{more} more destination(s) with failed attempts")
+        if hidden_total and administrator:
             parts.append(
-                f"{total} failed attempt(s) to other accounts' private destinations, "
-                f"which your Delivery history does not show; owners: {owners}"
+                f"{hidden_total} failed attempt(s) to other accounts' private destinations, "
+                "which your Delivery history does not show"
             )
+            if hidden:
+                owners = ", ".join(f"{owner} ({count})" for owner, count in sorted(hidden.items()))
+                parts.append(f"owners: {owners}")
+        if deleted and administrator:
+            parts.append(f"{deleted} failed attempt(s) to deleted destinations")
         return self._check(
             "recent_delivery",
             not parts,

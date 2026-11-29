@@ -226,3 +226,60 @@ dialog:not(#destination-dialog) form > .modal-actions {
   #view-backups#view-backups table.backup-destination-table td:nth-child(6)::before { content: "Last test"; }
   #view-backups#view-backups table.backup-destination-table td:nth-child(7)::before { content: "Actions"; }
 }
+
+/* Long translations (German, Greek, Russian): in the grid rows of Delivery
+ * history and Audit log a badge wraps between words inside its column; in the
+ * Filtering and Backups tables a badge stays on one line and its column grows,
+ * instead of the word running into the next column or past its border. */
+#view-deliveries .delivery-history-row > * {
+  min-width: 0;
+}
+
+#view-deliveries .delivery-history-row .badge,
+#view-audit .audit-log-row .badge {
+  max-width: 100%;
+  white-space: normal !important;
+  overflow-wrap: break-word;
+  text-overflow: clip;
+  line-height: 1.25;
+  text-align: center;
+}
+
+#view-backups table .badge,
+.filtering-table td .badge,
+.filtering-table td .filtering-status-control {
+  max-width: none;
+  white-space: nowrap !important;
+}
+
+#view-audit input,
+#view-audit select {
+  text-overflow: ellipsis;
+}
+
+/* Other languages need more room for the status and outcome words than
+ * English ("Προειδοποίηση", "Предупреждение", "Deaktiviert"); the English
+ * layout is unchanged. */
+html:not([lang^="en"]) #view-audit .audit-log-columns,
+html:not([lang^="en"]) #view-audit .audit-log-row {
+  grid-template-columns: minmax(118px, 0.7fr) minmax(190px, 1.15fr) minmax(118px, 0.7fr) minmax(150px, 0.9fr) minmax(140px, 0.7fr) !important;
+}
+
+@media (min-width: 821px) {
+  html:not([lang^="en"]) #view-deliveries .delivery-history-columns,
+  html:not([lang^="en"]) #view-deliveries .delivery-history-row {
+    grid-template-columns: minmax(140px, 0.8fr) minmax(140px, 1.2fr) minmax(132px, 0.7fr) minmax(132px, 0.7fr) minmax(120px, 0.7fr) 16px;
+  }
+}
+
+/* Columns sized by their content, so a longer status word widens its column. */
+html:not([lang^="en"]) .filtering-table,
+html:not([lang^="en"]) #view-backups .backup-dashboard-panel table {
+  table-layout: auto !important;
+}
+
+html:not([lang^="en"]) #view-audit .audit-refine-trend small {
+  max-width: 11rem;
+  text-align: right;
+  white-space: normal;
+}

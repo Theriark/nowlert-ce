@@ -138,8 +138,15 @@ release material.
   resources and actions, Filtering field labels and server messages are
   translated (an untranslated server message falls back to a translated
   general message); counters, ages and weekday names too; health check details
-  show one part per line; the user's own names are never translated, and a
-  test renders every main page in Portuguese to check both.
+  show one part per line; and a test renders every main page in Portuguese.
+- Modern Card image errors (pull request 688): a failed destination test
+  shows a readable, translated message instead of the error code.
+- Readiness fixes, round 7 (29 November 2026): the user's own data (names,
+  titles, subjects) is marked when it arrives from the API and is never
+  translated on any page; delivery error texts and codes, underscore Audit log
+  labels, the health check's "more destinations" and deleted-destination
+  lines and backup kinds are translated; long badges wrap; the page test uses
+  user data named like interface words.
 
 ### Operations
 
