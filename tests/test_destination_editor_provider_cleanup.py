@@ -20,7 +20,7 @@ def test_destination_editor_hides_artificial_provider_chevron():
 def test_slack_metadata_is_presented_as_message_options_not_filtering():
     assert 'data-field="include_metadata"' in SCRIPT
     assert 'destination-message-options' in SCRIPT
-    assert 'heading.textContent = "Message options"' in SCRIPT
+    assert 'heading.textContent = t("Message options")' in SCRIPT
     assert "it does not filter events" in SCRIPT
     assert ".destination-message-options" in STYLE
     assert "grid-column: 1 / -1" in STYLE
@@ -53,10 +53,10 @@ def test_generic_webhook_removes_raw_http_controls_from_normal_editor():
 
 
 def test_generic_webhook_uses_destination_label_message_style_and_credentials():
-    assert 'channelTitle.textContent = "Destination label"' in SCRIPT
-    assert 'title.textContent = "Message style"' in SCRIPT
-    assert 'modern.textContent = "Modern Card"' in SCRIPT
-    assert 'classic.textContent = "Classic Card"' in SCRIPT
-    assert 'urlTitle.textContent = "Webhook URL"' in SCRIPT
-    assert 'title.textContent = "Credentials"' in SCRIPT
+    assert 'channelTitle.textContent = t("Destination label")' in SCRIPT
+    assert 'title.textContent = t("Message style")' in SCRIPT
+    assert 'modern.textContent = t("Modern Card")' in SCRIPT
+    assert 'classic.textContent = t("Classic Card")' in SCRIPT
+    assert 'urlTitle.textContent = t("Webhook URL")' in SCRIPT
+    assert 'title.textContent = t("Credentials")' in SCRIPT
     assert 'routing.after(credentials)' in SCRIPT

@@ -61,7 +61,7 @@ def test_v234_runtime_polish_keeps_reload_source_tests_clock_and_delete_payloads
     assert "route.enabled && route.source === source" in script
     assert 'route.source !== "*"' in script
     assert 'sourceTestSample(route ? route.source : "nowlert"' not in script
-    assert 'provider: "Supermicro BMC"' in script
+    assert 'provider: t("Supermicro BMC")' in script
     assert "parseCanonicalTime" in script
     assert "displayClockTime" in script
     assert ".flow-node.source-node .source-product-icon" in css

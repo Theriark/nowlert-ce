@@ -30,7 +30,7 @@ def test_reference_acceptance_runtime_contract():
     assert "function ensurePreviewReferenceLayout()" in script
     assert "function openPreviewRoutes()" in script
     assert '"Assigned routes"' in script
-    assert 'placeholder = "Search assigned routes..."' in script
+    assert 'placeholder = t("Search assigned routes...")' in script
     assert "function ensureUsersReferenceLayout()" in script
     assert "Recent activity" in script
     assert '"Never logged in"' in script
@@ -41,7 +41,7 @@ def test_reference_acceptance_runtime_contract():
     assert "Profile" in script
     assert "Password & sessions" in script
     assert "Security posture" in script
-    assert 'title.textContent = "Event API tokens"' in script
+    assert 'title.textContent = t("Event API tokens")' in script
     assert 'restart-header-button' not in script
     assert 'restart.textContent = "⏻ Restart Nowlert"' not in script
 
@@ -158,7 +158,7 @@ def test_preview_compacts_editable_fields_and_renders_only_applicable_outputs():
 
     assert '"reference-preview-name"' not in script
     assert '"reference-preview-channel"' not in script
-    assert 'textContent = `Preview ${destination.name}`' in script
+    assert 'textContent = t("Preview {0}", destination.name)' in script
     assert "window.nowlertSourceTestSample = sourceTestSample;" in enhancements
     assert 'previewScenarioEvent(route, severity, destination)' in script
     assert 'String(byId("preview-message")?.value || "").trim()' in script

@@ -96,8 +96,8 @@ def test_webhook_editor_exposes_message_style_instead_of_legacy_http_controls():
     block = script[start:end]
 
     assert 'key: "message_style"' in block
-    assert '["modern", "Modern Card"]' in block
-    assert '["classic", "Classic Card"]' in block
+    assert '["modern", t("Modern Card")]' in block
+    assert '["classic", t("Classic Card")]' in block
     for legacy_key in (
         "method",
         "timeout_seconds",

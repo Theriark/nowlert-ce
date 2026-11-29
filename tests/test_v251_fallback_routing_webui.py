@@ -391,7 +391,7 @@ def test_webui_uses_normalized_inputs_and_clickable_destination_states():
 
     assert "SOURCE_TRANSPORTS" not in script
     assert "events received through" not in script
-    assert 'text: item.enabled ? "Enabled" : "Disabled"' in script
+    assert 'text: item.enabled ? t("Enabled") : t("Disabled")' in script
     assert 'action: "toggle-destination-shared"' in script
     assert "Credentials set" not in script
     assert "Credentials required" in script
@@ -483,7 +483,7 @@ def test_route_filter_ui():
     # Existing compatibility helpers remain stable for old saved data/imports.
     assert "const ROUTE_ALL_EVENT_FILTERS = {" in script
     assert 'function routeFilterHasAllEvents(key, values, source = "")' in script
-    assert 'return parts.join(" · ") || "All Events";' in script
+    assert 'return parts.join(" · ") || t("All Events");' in script
     assert "function routeAllowedFilterValues(" in script
     assert 'const excludedKey = `exclude_${key}`;' in script
     assert 'function routeFilterValuesForSource(source = "", key)' in script

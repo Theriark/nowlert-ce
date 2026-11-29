@@ -3,32 +3,32 @@
 (() => {
   const ADMIN_VIEWS = ["users", "settings", "updates", "data"];
   const LABELS = {
-    users: "Users",
-    settings: "Settings",
-    updates: "Updates",
-    data: "Data tools",
+    users: t("Users"),
+    settings: t("Settings"),
+    updates: t("Updates"),
+    data: t("Data tools"),
   };
   const SETTING_GROUPS = [
     [
-      "Aliases & normalization",
-      "Turn stable infrastructure identifiers into readable names before Filtering and formatting.",
+      t("Aliases & normalization"),
+      t("Turn stable infrastructure identifiers into readable names before Filtering and formatting."),
       ["unifi_protect", "home_assistant"],
     ],
     [
-      "Event processing",
-      "Control deterministic transport processing that happens before destination Filtering.",
+      t("Event processing"),
+      t("Control deterministic transport processing that happens before destination Filtering."),
       ["redfish"],
     ],
   ];
   const SETTING_LABELS = {
-    unifi_protect: "UniFi Protect",
-    home_assistant: "Home Assistant",
-    redfish: "Redfish transport",
+    unifi_protect: t("UniFi Protect"),
+    home_assistant: t("Home Assistant"),
+    redfish: t("Redfish transport"),
   };
   const SETTING_DESCRIPTIONS = {
-    unifi_protect: "Map camera and console identifiers to readable device names.",
-    home_assistant: "Map Home Assistant endpoints and components to readable device names.",
-    redfish: "Suppress duplicate Redfish events before destination Filtering.",
+    unifi_protect: t("Map camera and console identifiers to readable device names."),
+    home_assistant: t("Map Home Assistant endpoints and components to readable device names."),
+    redfish: t("Suppress duplicate Redfish events before destination Filtering."),
   };
 
   let filterDestinationId = "";
@@ -60,16 +60,16 @@
   function syncProfile() {
     document.querySelector("#profile-menu-button .profile-chevron")?.remove();
     document.getElementById("profile-settings")?.remove();
-    profileRow(document.getElementById("profile-api-access"), "◇", "API access");
+    profileRow(document.getElementById("profile-api-access"), "◇", t("API access"));
     profileRow(
       document.querySelector('#profile-menu-popover [data-view="account"]'),
       "◇",
-      "Security",
+      t("Security"),
     );
     profileRow(
       document.querySelector('#profile-menu-popover [data-action="logout"]'),
       "↪",
-      "Sign out",
+      t("Sign out"),
     );
   }
 
@@ -77,7 +77,7 @@
     section.querySelector(".administration-tabs")?.remove();
     const tabs = element("div", {
       className: "row-actions administration-tabs",
-      attributes: { "aria-label": "Administration sections" },
+      attributes: { "aria-label": t("Administration sections") },
     });
     for (const view of ADMIN_VIEWS) {
       tabs.append(element("button", {
@@ -112,7 +112,7 @@
     if (nav) nav.classList.toggle("active", ADMIN_VIEWS.includes(view));
     if (ADMIN_VIEWS.includes(view)) {
       const pageTitle = document.getElementById("page-title");
-      if (pageTitle) pageTitle.textContent = "Administration";
+      if (pageTitle) pageTitle.textContent = t("Administration");
     }
   }
 
@@ -132,15 +132,15 @@
           }),
           element("small", { className: "settings-card-summary", text: summary }),
         ]),
-        error ? badge("Needs repair", "danger") : badge("Database", "success"),
+        error ? badge(t("Needs repair"), "danger") : badge(t("Database"), "success"),
       ]),
       // Only administrators may change integration behavior (the API answers
       // 403 to everyone else), so other users get a read-only card.
       isAdmin()
         ? element("div", { className: "resource-actions" }, [
-          actionButton("Edit", "edit-integration-settings", source),
+          actionButton(t("Edit"), "edit-integration-settings", source),
         ])
-        : element("small", { className: "settings-card-admin-note", text: "Only an administrator can change this." }),
+        : element("small", { className: "settings-card-admin-note", text: t("Only an administrator can change this.") }),
     ]);
   }
 
@@ -167,10 +167,10 @@
       const eyebrow = heading.querySelector(".eyebrow");
       const title = heading.querySelector("h3");
       const description = heading.querySelector("p:not(.eyebrow)");
-      if (eyebrow) eyebrow.textContent = "Deterministic processing";
-      if (title) title.textContent = "Normalization and event processing";
+      if (eyebrow) eyebrow.textContent = t("Deterministic processing");
+      if (title) title.textContent = t("Normalization and event processing");
       if (description) {
-        description.textContent = "Configure readable aliases and transport processing. Delivery decisions belong only to Filtering.";
+        description.textContent = t("Configure readable aliases and transport processing. Delivery decisions belong only to Filtering.");
       }
     }
   }
@@ -317,13 +317,13 @@
       attributes: { id: "filter-dell-session-policy" },
     }, [
       element("div", { className: "filtering-source-policy-heading" }, [
-        element("strong", { text: "Session audit suppression" }),
+        element("strong", { text: t("Session audit suppression") }),
         element("p", {
-          text: "Ignore successful iDRAC session login/logout events from trusted management clients. Failed authentication is never suppressed.",
+          text: t("Ignore successful iDRAC session login/logout events from trusted management clients. Failed authentication is never suppressed."),
         }),
       ]),
       element("label", { className: "filtering-source-policy-field" }, [
-        element("span", { text: "Trusted management client IPs" }),
+        element("span", { text: t("Trusted management client IPs") }),
         element("textarea", {
           value: dellTrustedIps(integration).join("\n"),
           attributes: {
@@ -333,7 +333,7 @@
           },
         }),
         element("small", {
-          text: "One address per line. This policy applies only to USR0030 and USR0032 session audit events.",
+          text: t("One address per line. This policy applies only to USR0030 and USR0032 session audit events."),
         }),
       ]),
     ]);
@@ -458,7 +458,7 @@
         if (editorToggle) editorToggle.checked = expectedEnabled;
         if (source === "dell_idrac") {
           loadDellPolicyEditor(filterDestinationId).catch((error) => {
-            toast(uiErrorMessage(error, "Dell filtering policy could not be loaded."), "error");
+            toast(uiErrorMessage(error, t("Dell filtering policy could not be loaded.")), "error");
           });
         } else {
           removeDellPolicyPanel();
@@ -492,7 +492,7 @@
       if (editorToggle) editorToggle.checked = true;
       if (source === "dell_idrac") {
         loadDellPolicyEditor(filterDestinationId).catch((error) => {
-          toast(uiErrorMessage(error, "Dell filtering policy could not be loaded."), "error");
+          toast(uiErrorMessage(error, t("Dell filtering policy could not be loaded.")), "error");
         });
       } else {
         removeDellPolicyPanel();

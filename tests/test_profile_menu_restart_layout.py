@@ -50,7 +50,7 @@ def test_profile_menu_carries_one_admin_only_restart_item_between_profile_and_si
     # lays out on the same icon/label grid as its siblings.
     assert 'class="profile-menu-item"' in item
     assert '<span class="profile-menu-icon profile-menu-glyph" aria-hidden="true">' in item
-    assert '<span class="profile-menu-label">Restart Nowlert</span>' in item
+    assert '<span data-i18n class="profile-menu-label">Restart Nowlert</span>' in item
     assert menu.index('data-view="account"') < item_start < menu.index('data-action="logout"')
 
 

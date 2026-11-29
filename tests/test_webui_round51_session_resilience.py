@@ -42,8 +42,8 @@ def test_webui_reauthenticates_in_place_and_retries_pending_request():
     assert "function submitReauthentication(" in app
     assert 'String(session.user?.id || "") !== String(expectedUserId || "")' in app
     assert 'className: "modal small-modal session-reauth-modal"' in app
-    assert 'text: "Your work is still here. Sign in again to continue."' in app
-    assert 'text: "Stay signed in"' in app
+    assert 'text: t("Your work is still here. Sign in again to continue.")' in app
+    assert 'text: t("Stay signed in")' in app
     assert "SESSION_IDLE_WARNING_MS = 5 * 60 * 1000" in app
     assert "SESSION_KEEPALIVE_MIN_INTERVAL_MS = 5 * 60 * 1000" in app
     assert 'for (const eventName of ["pointerdown", "keydown", "input"])' in app

@@ -375,7 +375,7 @@ function qaPager(containerId, pagination, onPage) {
   if (!container) {
     container = element("div", {
       className: "qa-pagination",
-      attributes: { id: containerId, "aria-label": "Pagination" },
+      attributes: { id: containerId, "aria-label": t("Pagination") },
     });
     return container;
   }
@@ -391,13 +391,13 @@ function qaPager(containerId, pagination, onPage) {
 
   const previous = element("button", {
     className: "button secondary small",
-    text: "Previous",
+    text: t("Previous"),
     type: "button",
     disabled: page <= 1,
   });
   const next = element("button", {
     className: "button secondary small",
-    text: "Next",
+    text: t("Next"),
     type: "button",
     disabled: page >= totalPages,
   });
@@ -428,7 +428,7 @@ function qaPager(containerId, pagination, onPage) {
   // Routes retain the compact pager.
   if (!directNavigation) {
     const status = element("span", {
-      text: (total === 1 ? `Page ${page} of ${totalPages} · 1 item` : `Page ${page} of ${totalPages} · ${Number(total).toLocaleString()} items`),
+      text: (total === 1 ? t("Page {0} of {1} · 1 item", page, totalPages) : t("Page {0} of {1} · {2} items", page, totalPages, Number(total).toLocaleString())),
     });
     container.append(previous, status, next);
     return container;
@@ -436,17 +436,17 @@ function qaPager(containerId, pagination, onPage) {
 
   const first = element("button", {
     className: "button secondary small",
-    text: "First",
+    text: t("First"),
     type: "button",
     disabled: page <= 1,
-    attributes: { "aria-label": "First page" },
+    attributes: { "aria-label": t("First page") },
   });
   const last = element("button", {
     className: "button secondary small",
-    text: "Last",
+    text: t("Last"),
     type: "button",
     disabled: page >= totalPages,
-    attributes: { "aria-label": "Last page" },
+    attributes: { "aria-label": t("Last page") },
   });
 
   const pageInput = element("input", {
@@ -458,7 +458,7 @@ function qaPager(containerId, pagination, onPage) {
       max: String(totalPages),
       step: "1",
       inputmode: "numeric",
-      "aria-label": `Page number, 1 to ${totalPages}`,
+      "aria-label": t("Page number, 1 to {0}", totalPages),
     },
   });
 
@@ -466,9 +466,9 @@ function qaPager(containerId, pagination, onPage) {
     "span",
     { className: "qa-page-status" },
     [
-      "Page ",
+      t("Page "),
       pageInput,
-      (total === 1 ? ` of ${totalPages} · 1 item` : ` of ${totalPages} · ${Number(total).toLocaleString()} items`),
+      (total === 1 ? t(" of {0} · 1 item", totalPages) : t(" of {0} · {1} items", totalPages, Number(total).toLocaleString())),
     ],
   );
 
@@ -528,7 +528,7 @@ function qaMountPager(viewId, containerId, pagination, onPage) {
   if (!view) return;
   let pager = byId(containerId);
   if (!pager) {
-    pager = element("div", { className: "qa-pagination", attributes: { id: containerId, "aria-label": "Pagination" } });
+    pager = element("div", { className: "qa-pagination", attributes: { id: containerId, "aria-label": t("Pagination") } });
     view.append(pager);
   }
   qaPager(containerId, pagination, onPage);
@@ -569,9 +569,9 @@ renderDestinationFields = function renderDestinationFieldsWithCredentialState(se
   if (!destination || !destination.secret_configured) return;
   const urlInput = byId("destination-secrets").querySelector('[data-field="url"]');
   if (!urlInput) return;
-  urlInput.placeholder = "Configured (hidden) - enter a new URL to replace it";
-  urlInput.setAttribute("aria-label", "Configured URL is hidden; enter a new URL to replace it");
-  const help = element("small", { className: "qa-credential-state", text: "A URL is already configured. It is hidden for security; leave this field empty to keep it, or enter a new URL to replace it." });
+  urlInput.placeholder = t("Configured (hidden) - enter a new URL to replace it");
+  urlInput.setAttribute("aria-label", t("Configured URL is hidden; enter a new URL to replace it"));
+  const help = element("small", { className: "qa-credential-state", text: t("A URL is already configured. It is hidden for security; leave this field empty to keep it, or enter a new URL to replace it.") });
   urlInput.parentElement.append(help);
 };
 
@@ -626,7 +626,7 @@ async function qaLoadDeliveryPage(page) {
     qaMountPager("view-deliveries", "delivery-pagination", qaDeliveryPagination, qaLoadDeliveryPage);
     qaSaveWorkspaceCache();
   } catch {
-    toast("Delivery history page could not be loaded.", "error");
+    toast(t("Delivery history page could not be loaded."), "error");
   }
 }
 
@@ -637,7 +637,7 @@ async function qaLoadAuditPage(page) {
     qaMountPager("view-audit", "audit-pagination", qaAuditPagination, qaLoadAuditPage);
     qaSaveWorkspaceCache();
   } catch {
-    toast("Audit page could not be loaded.", "error");
+    toast(t("Audit page could not be loaded."), "error");
   }
 }
 
@@ -663,9 +663,9 @@ loadWorkspace = async function loadWorkspaceWithPagination() {
 function qaCreateTopShortcut() {
   const button = element("button", {
     className: "button secondary small qa-top-shortcut",
-    text: "Top",
+    text: t("Top"),
     type: "button",
-    attributes: { "aria-label": "Go to top" },
+    attributes: { "aria-label": t("Go to top") },
   });
 
   button.addEventListener("click", () => {
@@ -754,11 +754,11 @@ function qaBindDeliveryPageSize() {
     hidden: true,
   });
   const label = element("label");
-  const caption = element("span", { text: "Entries" });
+  const caption = element("span", { text: t("Entries") });
   const select = element("select", {
     attributes: {
       id: "delivery-page-size",
-      "aria-label": "Delivery History entries per page",
+      "aria-label": t("Delivery History entries per page"),
     },
   });
 
@@ -815,11 +815,11 @@ function qaBindBottomShortcuts() {
 
     const button = element("button", {
       className: "button secondary small",
-      text: "Bottom",
+      text: t("Bottom"),
       type: "button",
       attributes: {
         "data-qa-bottom": pagerId,
-        "aria-label": "Go to bottom pagination controls",
+        "aria-label": t("Go to bottom pagination controls"),
       },
     });
 
@@ -846,7 +846,7 @@ function qaRefreshRouteChoiceAccessibility(select) {
   for (const option of select.options) {
     option.setAttribute(
       "aria-label",
-      option.selected ? `${option.textContent.trim()}: included` : `${option.textContent.trim()}: not included`,
+      option.selected ? t("{0}: included", option.textContent.trim()) : t("{0}: not included", option.textContent.trim()),
     );
   }
 }
@@ -1055,12 +1055,12 @@ function qaAddSelectActions(selectId) {
   const actions = element("div", { className: "qa-select-actions" });
   const all = element("button", {
     className: "text-button",
-    text: "Select all",
+    text: t("Select all"),
     type: "button",
   });
   const clear = element("button", {
     className: "text-button",
-    text: "Clear",
+    text: t("Clear"),
     type: "button",
   });
 
@@ -1087,9 +1087,9 @@ function qaAddCounter(inputId, maximum) {
   input.maxLength = maximum;
   const counter = element("small", { className: "qa-char-count" });
   const update = () => {
-    const length = input.value.replaceAll("\u2060", "").length;
+    const length = input.value.length;
     counter.textContent = `${length}/${maximum}`;
-    input.setCustomValidity(length > maximum ? uiText(`Maximum ${maximum} characters.`) : "");
+    input.setCustomValidity(length > maximum ? t(`Maximum ${maximum} characters.`) : "");
   };
   input.addEventListener("input", update);
   input.parentElement.append(counter);
@@ -1142,7 +1142,7 @@ openToken = function openTokenWithChoiceState() {
       icon.className = 'empty-state-icon';
       const img = document.createElement('img');
       img.src = ICON_PATH;
-      img.alt = 'Nowlert';
+      img.alt = t('Nowlert');
       icon.appendChild(img);
       node.insertBefore(icon, node.firstChild);
     });
@@ -1221,12 +1221,12 @@ function qaApplyDiscordMessageStyle() {
 
   const select = element("select", {
     attributes: {
-      "aria-label": "Message style",
+      "aria-label": t("Message style"),
     },
   });
   select.append(
-    element("option", { value: "modern", text: "Modern Card" }),
-    element("option", { value: "classic", text: "Classic Card" }),
+    element("option", { value: "modern", text: t("Modern Card") }),
+    element("option", { value: "classic", text: t("Classic Card") }),
   );
   select.value = checkbox.checked ? "modern" : "classic";
   select.addEventListener("change", () => {
@@ -1237,17 +1237,17 @@ function qaApplyDiscordMessageStyle() {
   checkbox.setAttribute("aria-hidden", "true");
   field.className = "";
   field.replaceChildren(
-    element("span", { text: "Message style" }),
+    element("span", { text: t("Message style") }),
     select,
     element("small", {
-      text: "Modern Card uses responsive structured sections; Classic Card uses the traditional Discord embed layout.",
+      text: t("Modern Card uses responsive structured sections; Classic Card uses the traditional Discord embed layout."),
     }),
     checkbox,
   );
 
   const help = byId("destination-help");
   if (help) {
-    help.textContent = "Choose how Nowlert notifications are presented in Discord.";
+    help.textContent = t("Choose how Nowlert notifications are presented in Discord.");
   }
 }
 

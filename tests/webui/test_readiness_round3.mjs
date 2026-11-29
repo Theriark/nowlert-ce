@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import vm from 'node:vm';
+import {ENGLISH_I18N, ENGLISH_I18N_SOURCE} from "./english_t.mjs";
 
 // WebUI fixes of the third v27.0.0 readiness check.
 const read = name => readFileSync(new URL(`../../src/webui/${name}`, import.meta.url), 'utf8');
@@ -18,7 +19,7 @@ function apiErrorContext() {
   const source = read('app.js');
   const start = source.indexOf('class APIError extends Error');
   const end = source.indexOf('\nasync function request(', start);
-  return vm.createContext({Error, source: source.slice(start, end)});
+  return vm.createContext({...ENGLISH_I18N, Error, source: source.slice(start, end)});
 }
 
 test('short server validation phrases become sentences that say what to do', () => {
@@ -36,6 +37,7 @@ test('short server validation phrases become sentences that say what to do', () 
 
 test('the route picker says whose copy a route is', () => {
   const require = createRequire(import.meta.url);
+  globalThis.t ??= ENGLISH_I18N.t;
   const {routeOwnerSuffix} = require('../../src/webui/destination_routes.js');
   const user = {id: 'u1'};
   assert.equal(routeOwnerSuffix({owner_user_id: 'u1', owner_username: 'alice'}, user), ' · Owner: you');
@@ -48,7 +50,7 @@ function navigateContext(url, view) {
   const location = new URL(url);
   const calls = [];
   const node = {classList: {remove() {}, toggle() {}, contains: () => false}, setAttribute() {}, removeAttribute() {}, focus() {}, dataset: {}, textContent: ''};
-  const context = {
+  const context = {...ENGLISH_I18N, 
     VIEW_TITLES: {dashboard: 'Dashboard', settings: 'Settings', 'email-alerts': 'Email Alerts'},
     state: {user: {id: 'u1'}, currentView: ''},
     isAdmin: () => true,
@@ -88,7 +90,7 @@ test('creating a user closes the dialog before the confirmation toast', async ()
   const events = [];
   const values = {'user-name': ' new-user ', 'user-password': 'long enough password', 'user-role': 'user'};
   const form = {dataset: {mode: 'create'}};
-  const context = {
+  const context = {...ENGLISH_I18N, 
     byId: id => (id === 'user-form' ? form : id === 'user-dialog' ? {close: () => events.push('close')} : {value: values[id]}),
     clearError() {},
     showError(_id, error) { throw error; },
@@ -107,7 +109,7 @@ test('creating a user closes the dialog before the confirmation toast', async ()
 });
 
 test('the Email Alerts cards count the enabled rules of each classification', () => {
-  const context = {};
+  const context = {...ENGLISH_I18N};
   vm.runInNewContext(`${fn('email_alerts.js', 'emailEnabledRuleCounts')}\n${fn('email_alerts.js', 'emailEnabledRuleCaption')}`, context);
   const counts = context.emailEnabledRuleCounts([
     {classification: 'warning', enabled: true},
@@ -123,7 +125,7 @@ test('the Email Alerts cards count the enabled rules of each classification', ()
 test('Remove is offered only when the account has a profile picture', () => {
   const remove = {hidden: false};
   const avatar = {classList: {contains: () => true}, replaceWith() {}};
-  const context = {
+  const context = {...ENGLISH_I18N, 
     byId: () => avatar,
     element: () => ({}),
     initials: () => "N",
@@ -138,7 +140,7 @@ test('Remove is offered only when the account has a profile picture', () => {
 
 test('the new token dialog does not repeat the word token', () => {
   const nodes = {'secret-title': {}, 'secret-value': {}, 'secret-dialog': {showModal() {}}};
-  const context = {byId: id => nodes[id]};
+  const context = {...ENGLISH_I18N, byId: id => nodes[id]};
   vm.runInNewContext(fn('app.js', 'revealSecret'), context);
   context.revealSecret('value', 'Grafana token');
   assert.equal(nodes['secret-title'].textContent, 'Event API token: Grafana token');

@@ -37,7 +37,7 @@ def test_integration_behavior_edit_is_offered_only_to_administrators():
 
     for source in (card, legacy):
         assert "isAdmin()" in source
-        assert 'actionButton("Edit", "edit-integration-settings", source)' in source
+        assert 'actionButton(t("Edit"), "edit-integration-settings", source)' in source
         assert "Only an administrator can change this." in source
 
 

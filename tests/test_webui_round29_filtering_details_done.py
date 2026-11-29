@@ -146,9 +146,9 @@ def test_routing_flow_filter_details_show_fields_and_filter_metrics():
 
     assert "const descriptor = filterCardDescriptor(filter);" in block
     assert 'detailRow(group.label, group.values.join(", "))' in block
-    assert 'detailRow("Total events", filterMetricText(filter.metrics?.received))' in block
-    assert 'detailRow("Filtered out", filterMetricText(filter.metrics?.filtered))' in block
-    assert 'detailRow("Reduction", filterReductionText(filter.metrics))' in block
+    assert 'detailRow(t("Total events"), filterMetricText(filter.metrics?.received))' in block
+    assert 'detailRow(t("Filtered out"), filterMetricText(filter.metrics?.filtered))' in block
+    assert 'detailRow(t("Reduction"), filterReductionText(filter.metrics))' in block
 
 
 def test_routing_flow_filter_value_tags_show_values_without_field_prefixes():
@@ -177,7 +177,7 @@ def test_destination_route_done_keeps_changes_for_destination_save():
     routes = read("src/webui/destination_routes.js")
     dashboard = read("src/webui/dashboard.js")
 
-    assert 'text: "Done"' in routes
+    assert 'text: t("Done")' in routes
     assert 'type: "button"' in routes
     assert 'done.addEventListener("click", routeAssignmentCloseDrawer);' in routes
     assert 'event.submitter?.value === "routes-done"' not in dashboard

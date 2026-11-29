@@ -177,22 +177,22 @@ def test_f7_buttons_use_ascii_or_inline_svg_instead_of_symbol_glyphs():
 
     assert 'data-action="new-token">+ New token</button>' in markup
     assert "+ New filter</button>" in filtering
-    assert 'add.textContent = "+ New token";' in reference
-    assert 'button.textContent = "Check for updates";' in reference
+    assert 'add.textContent = t("+ New token");' in reference
+    assert 'button.textContent = t("Check for updates");' in reference
     for glyph in ("＋", "⟳", "⏻"):
         assert glyph not in markup
         assert glyph not in filtering
         assert glyph not in reference
     # The Restart dialog button draws the glyph with an inline SVG that
     # inherits the button colour (the Security-header duplicate was removed).
-    assert '<button class="button danger" value="default"><svg class="button-glyph"' in markup
+    assert '<button data-i18n class="button danger" value="default"><svg class="button-glyph"' in markup
     assert "restart-header-button" not in reference
 
 
 def test_f7_security_posture_follows_the_mfa_state():
     reference = _read("reference_acceptance.js")
     assert 'id="reference-security-posture-value"' in reference
-    assert 'postureValue.textContent = enabled ? "Good" : "Fair";' in reference
+    assert 'postureValue.textContent = enabled ? t("Good") : t("Fair");' in reference
     assert 'postureValue.classList.toggle("reference-good", enabled);' in reference
     assert 'postureValue.classList.toggle("reference-fair", !enabled);' in reference
 
@@ -206,5 +206,5 @@ def test_f7_email_alert_destructive_actions_use_the_app_confirm_dialog():
         '"Create Ignore rule"',
         '"Delete mailbox"',
     ):
-        assert f"await confirmAction({title}," in script
-    assert 'await confirmAction(\n          "Force replay",' in script
+        assert f"await confirmAction(t({title})," in script
+    assert 'await confirmAction(\n          t("Force replay"),' in script

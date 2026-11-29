@@ -166,15 +166,15 @@ def test_v232_webui_uses_vendor_icons_safe_removal_and_header_restart():
         markup.index('id="view-updates"')
     ]
     assert "Restart Nowlert" not in settings
-    assert "<th>Category</th>" in markup
+    assert "<th data-i18n>Category</th>" in markup
     assert "<th>Management</th>" not in markup
-    assert "<th>Available inputs</th>" in markup
+    assert "<th data-i18n>Available inputs</th>" in markup
     assert 'actionButton("Remove", "remove-source"' not in script
     assert 'route.source === source || route.source === "*"' in script
     assert 'source: "nowlert"' in script
     assert 'schema: "nowlert.event.v1"' in script
-    assert 'provider: "Nowlert"' in script
-    assert 'component: "Destination test"' in script
+    assert 'provider: t("Nowlert")' in script
+    assert 'component: t("Destination test")' in script
     assert 'output: destination.output_type' in script
     assert 'source: "home_assistant"' not in script[
         script.index("function cardSampleEvent"):

@@ -2,6 +2,18 @@
 from pathlib import Path
 import subprocess
 
+# English t() of the WebUI (no catalogue), for scripts that run WebUI code
+# in node without app.js.
+ENGLISH_T = r"""
+function t(english, ...values) {
+  const text = String(english ?? "");
+  return values.length ? text.replace(/\{(\d+)\}/g, (whole, slot) => (slot in values ? String(values[slot] ?? "") : whole)) : text;
+}
+function tHtml(markup) { return String(markup ?? ""); }
+function translatable() { return true; }
+function serverText(message, fallback) { const text = typeof message === "string" ? message.trim() : ""; return text || fallback; }
+"""
+
 
 def test_activity_time_uses_epoch_seconds_and_account_preferences():
     source = (Path(__file__).resolve().parents[1] / 'src/webui/email_alerts.js').read_text(encoding='utf-8')
@@ -28,5 +40,5 @@ for (const value of [null, undefined, '', 'invalid', Infinity]) {
 }
 assert.equal(emailActivityTime(0).date, '31 Dec 1969');
 '''
-    result = subprocess.run(['node', '-e', program], capture_output=True, text=True)
+    result = subprocess.run(['node', '-e', ENGLISH_T + program], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr

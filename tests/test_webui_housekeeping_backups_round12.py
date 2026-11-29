@@ -50,7 +50,7 @@ def test_backups_page_matches_management_dashboard_reference_structure():
     ):
         assert f'id="{identifier}"' in markup
 
-    assert "<th>Last test</th>" in markup
+    assert "<th data-i18n>Last test</th>" in markup
     assert 'data-action="view-all-backups"' in markup
     assert 'data-action="view-all-stored-backups"' in markup
     assert 'id="backup-portable-file"' in markup

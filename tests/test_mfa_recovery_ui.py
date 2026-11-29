@@ -3,6 +3,18 @@ from pathlib import Path
 import subprocess
 import json
 
+# English t() of the WebUI (no catalogue), for scripts that run WebUI code
+# in node without app.js.
+ENGLISH_T = r"""
+function t(english, ...values) {
+  const text = String(english ?? "");
+  return values.length ? text.replace(/\{(\d+)\}/g, (whole, slot) => (slot in values ? String(values[slot] ?? "") : whole)) : text;
+}
+function tHtml(markup) { return String(markup ?? ""); }
+function translatable() { return true; }
+function serverText(message, fallback) { const text = typeof message === "string" ? message.trim() : ""; return text || fallback; }
+"""
+
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -83,7 +95,7 @@ let request = async (path, options) => {
   assert.equal(byId('mfa-dialog').open, false);
 })().catch(error => {console.error(error); process.exitCode = 1;});
 '''
-    result = subprocess.run(["node", "-e", program], capture_output=True, text=True)
+    result = subprocess.run(["node", "-e", ENGLISH_T + program], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
 
 
@@ -115,5 +127,5 @@ for (const field of fields) {
   assert.notEqual(field.inputmode, 'numeric');
 }
 '''
-    result = subprocess.run(["node", "-e", program], capture_output=True, text=True)
+    result = subprocess.run(["node", "-e", ENGLISH_T + program], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr

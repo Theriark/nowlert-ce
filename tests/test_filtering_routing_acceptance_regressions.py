@@ -16,7 +16,7 @@ def test_filtering_keeps_status_and_sharing_in_distinct_columns():
     style = _read("src/webui/filtering_ownership_sync.css")
 
     assert "filtering-sharing-cell" in sync
-    assert 'heading.textContent = "Sharing"' in sync
+    assert 'heading.textContent = t("Sharing")' in sync
     assert "statusCell.replaceChildren" in sync
     assert "sharingCell.replaceChildren" in sync
     assert "filtering-status-stack" not in sync
@@ -55,7 +55,7 @@ def test_filtering_uses_destination_permissions_and_real_read_only_view():
     assert "openReadOnlyDestinationFilter" in script
     assert "policy.managed_by_admin" in script
     assert 'text: "Read only"' not in script
-    assert 'badge("Read only", "warning")' in script
+    assert 'badge(t("Read only"), "warning")' in script
     assert "Read-only view. Filter rules remain private to the destination owner." in script
     assert "!currentDestinationCanManage()" in script
 
@@ -75,12 +75,12 @@ def test_filtering_actions_stay_on_one_line_with_room_for_all_controls():
 def test_filtering_approved_actions_are_role_specific_and_icon_labeled():
     sync = _read("src/webui/filtering_ownership_sync.js")
 
-    assert 'rowAction("View", "eye", "secondary", policy, "view-filter", true)' in sync
-    assert 'rowAction("Configure", "configure", "primary", policy, "manage-destination")' in sync
-    assert 'rowAction("Delete", "delete", "danger", policy, "delete-destination-filter")' in sync
+    assert 'rowAction(t("View"), "eye", "secondary", policy, "view-filter", true)' in sync
+    assert 'rowAction(t("Configure"), "configure", "primary", policy, "manage-destination")' in sync
+    assert 'rowAction(t("Delete"), "delete", "danger", policy, "delete-destination-filter")' in sync
     assert "else if (policy.managed_by_admin)" in sync
-    assert 'actions.append(rowAction("View", "eye", "secondary", policy, "view-filter", true));' in sync
-    assert 'badge("Read only", "warning")' not in sync
+    assert 'actions.append(rowAction(t("View"), "eye", "secondary", policy, "view-filter", true));' in sync
+    assert 'badge(t("Read only"), "warning")' not in sync
     for icon_name in ("eye", "share", "configure", "delete"):
         assert f"{icon_name}:" in sync
 
@@ -102,7 +102,7 @@ def test_read_only_filter_modal_has_one_footer_close_action():
     assert 'const cancel = footer?.querySelector(\'[data-filter-action="close"]\');' in sync
     assert 'const finish = footer?.querySelector(\'[data-filter-action="finish"]\');' in sync
     assert "if (cancel) cancel.hidden = true;" in sync
-    assert 'finish.textContent = "Close";' in sync
+    assert 'finish.textContent = t("Close");' in sync
     assert "filtering-readonly-view" in sync
     assert "readOnlyDestinationId" in sync
 

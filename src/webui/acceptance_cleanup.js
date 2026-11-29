@@ -90,19 +90,19 @@
           element("div", { className: "resource-identity" }, [
             element("span", { className: "resource-icon" }, [icon]),
             element("div", {}, [
-              element("strong", { text: item.name || "Private destination", attributes: item.name ? USER_DATA : {} }),
+              element("strong", { text: item.name || t("Private destination") }),
               element("small", { text: friendlyName(item.output_type) }),
             ]),
           ]),
         ]),
         element("div", { className: "resource-meta" }, [
-          badge("Private", "warning"),
+          badge(t("Private"), "warning"),
           badge(item.owner_username, "destination-owner-badge"),
-          badge("View only", "destination-view-only-badge"),
+          badge(t("View only"), "destination-view-only-badge"),
         ]),
         element("p", {
           className: "field-help",
-          text: "Configuration, credentials, integrations and filtering remain private to the owner.",
+          text: t("Configuration, credentials, integrations and filtering remain private to the owner."),
         }),
       ]);
       list.append(card);
@@ -153,8 +153,8 @@
     const summary = row.querySelector(".filtering-overview-header strong");
     if (summary) {
       summary.textContent = activeCount
-        ? `${configuredCount} configured · ${activeCount} active`
-        : `${configuredCount} configured · disabled`;
+        ? t("{0} configured · {1} active", configuredCount, activeCount)
+        : t("{0} configured · disabled", configuredCount);
     }
     const detailRow = row.nextElementSibling?.matches(".filtering-expanded-row")
       && row.nextElementSibling.dataset.filterDetailId === String(policy.destination_id)
@@ -167,11 +167,11 @@
       if (!marker || !integration) return;
       if (integration.filter_enabled === false) {
         marker.textContent = "○";
-        marker.setAttribute("aria-label", "Filter disabled");
+        marker.setAttribute("aria-label", t("Filter disabled"));
         card.classList.add("acceptance-filter-disabled");
       } else {
         marker.textContent = "✓";
-        marker.setAttribute("aria-label", "Filter enabled");
+        marker.setAttribute("aria-label", t("Filter enabled"));
         card.classList.remove("acceptance-filter-disabled");
       }
     });
@@ -187,21 +187,21 @@
       const destination = element("div", { className: "filtering-destination-summary" }, [
         icon,
         element("div", {}, [
-          element("strong", { text: item.destination_name || "Private destination" }),
+          element("strong", { text: item.destination_name || t("Private destination") }),
           element("small", { text: friendlyName(item.output_type) }),
         ]),
       ]);
       const row = element("tr", { className: "acceptance-private-filter" }, [
         element("td", {}, [destination]),
         element("td", {}, [
-          element("strong", { text: "Private filtering configuration" }),
-          element("small", { text: "Rules and integration assignments are hidden from administrators." }),
+          element("strong", { text: t("Private filtering configuration") }),
+          element("small", { text: t("Rules and integration assignments are hidden from administrators.") }),
         ]),
         element("td", {}, [
-          badge("Private", "warning"),
+          badge(t("Private"), "warning"),
           badge(item.owner_username, ""),
         ]),
-        element("td", {}, [badge("Metadata only", "")]),
+        element("td", {}, [badge(t("Metadata only"), "")]),
       ]);
       body.append(row);
     }

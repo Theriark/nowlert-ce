@@ -1,0 +1,23 @@
+// The interface translation functions of app.js as an English page has
+// them (no catalogue), for tests that run slices of the WebUI scripts in a
+// vm context: spread ENGLISH_I18N into the context, or prepend
+// ENGLISH_I18N_SOURCE to the code.
+export const ENGLISH_I18N_SOURCE = `
+function t(english, ...values) {
+  const text = String(english ?? "");
+  return values.length ? text.replace(/\\{(\\d+)\\}/g, (whole, slot) => (slot in values ? String(values[slot] ?? "") : whole)) : text;
+}
+function tHtml(markup) { return String(markup ?? ""); }
+function translatable() { return true; }
+function uiText(english) { return t(english); }
+`;
+
+export const ENGLISH_I18N = {
+  t(english, ...values) {
+    const text = String(english ?? "");
+    return values.length ? text.replace(/\{(\d+)\}/g, (whole, slot) => (slot in values ? String(values[slot] ?? "") : whole)) : text;
+  },
+  tHtml(markup) { return String(markup ?? ""); },
+  translatable() { return true; },
+  uiText(english) { return String(english ?? ""); },
+};

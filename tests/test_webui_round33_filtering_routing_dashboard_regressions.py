@@ -102,7 +102,7 @@ def test_routing_layout_caps_connection_slack_and_filter_cards_use_saved_names()
     card_end = script.index("function activeFlowGraph", card_start)
     card = script[card_start:card_end]
     assert 'String(filter?.filter_name || filter?.name || "").trim()' in card
-    assert 'configuredName || descriptor.title || "Filter"' in card
+    assert 'configuredName || descriptor.title || t("Filter")' in card
     assert 'document.createTextNode("Filter: ")' not in card
     assert ".rf-filter-card-summary" in styles
 

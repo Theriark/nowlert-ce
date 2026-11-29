@@ -5,9 +5,9 @@ const DESTINATION_ROUTE_SUMMARY_PILL_LIMIT = 3;
 function destinationRouteSummaryLabel(selectedCount, totalCount) {
   const selected = Math.max(0, Number(selectedCount) || 0);
   const total = Math.max(0, Number(totalCount) || 0);
-  if (selected === 0) return "No routes assigned";
-  if (total > 0 && selected === total) return "All routes assigned";
-  return selected === 1 ? "1 route assigned" : `${selected} routes assigned`;
+  if (selected === 0) return t("No routes assigned");
+  if (total > 0 && selected === total) return t("All routes assigned");
+  return selected === 1 ? t("1 route assigned") : t("{0} routes assigned", selected);
 }
 
 function destinationRouteSelectedItems(routes, selectedIds) {
@@ -70,9 +70,9 @@ function destinationRouteSourcesForItem(item, routes, canonicalizeSource = (sour
 function routeOwnerSuffix(route, user) {
   const ownerId = String(route?.owner_user_id || "");
   if (!ownerId) return "";
-  if (user && ownerId === String(user.id || "")) return " · Owner: you";
+  if (user && ownerId === String(user.id || "")) return t(" · Owner: you");
   const name = String(route?.owner_username || "").trim();
-  return name ? ` · Owner: ${name}` : "";
+  return name ? t(" · Owner: {0}", name) : "";
 }
 
 function destinationRouteSummaryModel(routes, selectedIds, limit = DESTINATION_ROUTE_SUMMARY_PILL_LIMIT) {
@@ -106,44 +106,44 @@ if (typeof module !== "undefined" && module.exports) {
 
   const DESTINATION_EDITOR_META = {
     nowlert_mobile: {
-      label: "Nowlert Mobile",
-      description: "Send alerts to a subscribed topic in the native mobile app",
-      presentation: "Destination label",
+      label: t("Nowlert Mobile"),
+      description: t("Send alerts to a subscribed topic in the native mobile app"),
+      presentation: t("Destination label"),
     },
     discord: {
-      label: "Discord",
-      description: "Send alerts to a Discord channel",
-      presentation: "Channel",
+      label: t("Discord"),
+      description: t("Send alerts to a Discord channel"),
+      presentation: t("Channel"),
     },
     teams: {
-      label: "Microsoft Teams",
-      description: "Send alerts to a Microsoft Teams channel",
-      presentation: "Channel / workflow",
+      label: t("Microsoft Teams"),
+      description: t("Send alerts to a Microsoft Teams channel"),
+      presentation: t("Channel / workflow"),
     },
     slack: {
-      label: "Slack",
-      description: "Send alerts to a Slack channel",
-      presentation: "Channel",
+      label: t("Slack"),
+      description: t("Send alerts to a Slack channel"),
+      presentation: t("Channel"),
     },
     webhook: {
-      label: "Generic webhook",
-      description: "Send structured events to a webhook endpoint",
-      presentation: "Destination label",
+      label: t("Generic webhook"),
+      description: t("Send structured events to a webhook endpoint"),
+      presentation: t("Destination label"),
     },
     email: {
-      label: "Email",
-      description: "Send routed alerts through an SMTP server",
-      presentation: "Recipients",
+      label: t("Email"),
+      description: t("Send routed alerts through an SMTP server"),
+      presentation: t("Recipients"),
     },
     mqtt: {
-      label: "MQTT",
-      description: "Publish alerts to a bounded MQTT topic",
-      presentation: "Destination label",
+      label: t("MQTT"),
+      description: t("Publish alerts to a bounded MQTT topic"),
+      presentation: t("Destination label"),
     },
     ntfy: {
       label: "ntfy",
-      description: "Publish alerts to an ntfy topic",
-      presentation: "Destination label",
+      description: t("Publish alerts to an ntfy topic"),
+      presentation: t("Destination label"),
     },
   };
 
@@ -171,8 +171,8 @@ if (typeof module !== "undefined" && module.exports) {
     const type = byId("destination-type")?.value || "discord";
     return DESTINATION_EDITOR_META[type] || {
       label: friendlyName(type),
-      description: "Deliver routed alerts to this destination",
-      presentation: "Channel / destination",
+      description: t("Deliver routed alerts to this destination"),
+      presentation: t("Channel / destination"),
     };
   }
 
@@ -187,8 +187,8 @@ if (typeof module !== "undefined" && module.exports) {
     const meta = destinationEditorMeta();
     const name = byId("destination-name")?.value.trim() || "destination";
     title.textContent = byId("destination-id")?.value
-      ? `Edit ${name} - ${meta.label}`
-      : `Add destination - ${meta.label}`;
+      ? t("Edit {0} - {1}", name, meta.label)
+      : t("Add destination - {0}", meta.label);
   }
 
   function destinationEditorRefreshProvider() {
@@ -206,13 +206,13 @@ if (typeof module !== "undefined" && module.exports) {
       status.className = "button small destination-provider-status";
       status.classList.toggle("is-active", enabled.checked);
       status.classList.toggle("is-disabled", !enabled.checked);
-      const label = enabled.checked ? "Active" : "Disabled";
+      const label = enabled.checked ? t("Active") : t("Disabled");
       status.replaceChildren(
         element("span", { className: "destination-status-dot", attributes: { "aria-hidden": "true" } }),
         element("span", { className: "destination-status-label", text: label }),
       );
       status.setAttribute("aria-pressed", enabled.checked ? "true" : "false");
-      status.title = enabled.checked ? "Disable this destination" : "Enable this destination";
+      status.title = enabled.checked ? t("Disable this destination") : t("Enable this destination");
     }
     destinationEditorSetTitle();
   }
@@ -227,7 +227,7 @@ if (typeof module !== "undefined" && module.exports) {
     const originalType = byId("destination-original-type")?.value || "";
     const typeChanged = Boolean(item && originalType && originalType !== type);
     if (item && item.secret_configured && !typeChanged) {
-      status.textContent = "Configured";
+      status.textContent = t("Configured");
       status.className = "destination-credential-status configured";
     } else if (
       REQUIRED_CREDENTIAL_TYPES.has(type)
@@ -240,10 +240,10 @@ if (typeof module !== "undefined" && module.exports) {
         )
       )
     ) {
-      status.textContent = "Required";
+      status.textContent = t("Required");
       status.className = "destination-credential-status required";
     } else {
-      status.textContent = "Optional";
+      status.textContent = t("Optional");
       status.className = "destination-credential-status optional";
     }
   }
@@ -258,13 +258,13 @@ if (typeof module !== "undefined" && module.exports) {
     if (nativeLabel) nativeLabel.classList.add("destination-native-control-hidden");
 
     const wrapper = element("label", { className: "destination-message-style" });
-    const caption = element("span", { text: "Message style" });
+    const caption = element("span", { text: t("Message style") });
     const select = element("select", {
-      attributes: { id: "destination-discord-style", "aria-label": "Discord message style" },
+      attributes: { id: "destination-discord-style", "aria-label": t("Discord message style") },
     });
     select.append(
-      element("option", { value: "modern", text: "Modern Card" }),
-      element("option", { value: "classic", text: "Classic Card" }),
+      element("option", { value: "modern", text: t("Modern Card") }),
+      element("option", { value: "classic", text: t("Classic Card") }),
     );
     select.value = native.checked ? "modern" : "classic";
     select.addEventListener("change", () => {
@@ -334,14 +334,14 @@ if (typeof module !== "undefined" && module.exports) {
     providerIcon.id = "destination-provider-icon";
     const providerCopy = element("div", { className: "destination-provider-copy" });
     const providerType = element("label", { className: "destination-provider-type" });
-    providerType.append(element("span", { className: "sr-only", text: "Destination type" }));
+    providerType.append(element("span", { className: "sr-only", text: t("Destination type") }));
     if (typeSelect) providerType.append(typeSelect);
     const providerDescription = element("small", { text: "" });
     providerDescription.id = "destination-provider-description";
     providerCopy.append(providerType, providerDescription);
     const providerStatus = element("button", {
       className: "destination-provider-status",
-      text: "Enabled",
+      text: t("Enabled"),
       type: "button",
       attributes: { id: "destination-provider-status", "aria-pressed": "true" },
     });
@@ -370,11 +370,11 @@ if (typeof module !== "undefined" && module.exports) {
       credentialHeading.append(
         element("span", { className: "destination-section-icon", text: "⌕", attributes: { "aria-hidden": "true" } }),
         element("div", { className: "destination-section-copy" }, [
-          element("strong", { text: "Credentials" }),
-          element("small", { text: "Stored securely and never returned to this browser." }),
+          element("strong", { text: t("Credentials") }),
+          element("small", { text: t("Stored securely and never returned to this browser.") }),
         ]),
       );
-      const credentialStatus = element("span", { className: "destination-credential-status", text: "Required" });
+      const credentialStatus = element("span", { className: "destination-credential-status", text: t("Required") });
       credentialStatus.id = "destination-credential-status";
       credentialHeading.append(credentialStatus);
       credentials.querySelector("legend")?.after(credentialHeading);
@@ -384,13 +384,13 @@ if (typeof module !== "undefined" && module.exports) {
     routing.id = "destination-routing-summary";
     const routingIcon = element("span", { className: "destination-section-icon", text: "⌘", attributes: { "aria-hidden": "true" } });
     const routingCopy = element("div", { className: "destination-section-copy" }, [
-      element("strong", { text: "Routing" }),
-      element("span", { text: "No routes assigned", attributes: { id: "destination-route-summary-count" } }),
-      element("small", { text: "Choose routes that may deliver to this destination.", attributes: { id: "destination-route-summary-detail" } }),
+      element("strong", { text: t("Routing") }),
+      element("span", { text: t("No routes assigned"), attributes: { id: "destination-route-summary-count" } }),
+      element("small", { text: t("Choose routes that may deliver to this destination."), attributes: { id: "destination-route-summary-detail" } }),
     ]);
     const manage = element("button", {
       className: "button primary destination-manage-routes",
-      text: "Manage routes",
+      text: t("Manage routes"),
       type: "button",
       attributes: { id: "destination-routes-toggle", "aria-expanded": "false" },
     });
@@ -403,9 +403,9 @@ if (typeof module !== "undefined" && module.exports) {
     if (shared) {
       shared.classList.add("destination-share-row");
       const copy = shared.querySelector(":scope > span");
-      if (copy) copy.textContent = "Shared with users";
+      if (copy) copy.textContent = t("Shared with users");
       if (!shared.querySelector("small")) {
-        shared.append(element("small", { text: "Make this destination available to other team members." }));
+        shared.append(element("small", { text: t("Make this destination available to other team members.") }));
       }
       const error = byId("destination-error");
       if (error) error.before(shared);
@@ -493,8 +493,8 @@ if (typeof module !== "undefined" && module.exports) {
       className: `destination-route-pill${extraClass ? ` ${extraClass}` : ""}`,
       type: "button",
       attributes: {
-        "aria-label": `Remove ${route.name || label} from this destination`,
-        title: `Remove ${route.name || label} from this destination`,
+        "aria-label": t("Remove {0} from this destination", route.name || label),
+        title: t("Remove {0} from this destination", route.name || label),
       },
       dataset: { routeId: route.id },
     });
@@ -503,10 +503,10 @@ if (typeof module !== "undefined" && module.exports) {
     const status = element("span", {
       className: `destination-route-pill-status ${route.enabled === false ? "disabled" : "enabled"}`,
     });
-    if (route.enabled === false) status.textContent = "Disabled";
+    if (route.enabled === false) status.textContent = t("Disabled");
     else status.append(
       element("span", { className: "destination-status-dot", attributes: { "aria-hidden": "true" } }),
-      element("span", { className: "destination-status-label", text: "Active" }),
+      element("span", { className: "destination-status-label", text: t("Active") }),
     );
     button.append(icon, name, status);
     button.addEventListener("click", () => {
@@ -522,7 +522,7 @@ if (typeof module !== "undefined" && module.exports) {
     const wrapper = element("span", { className: "destination-route-more-wrap" });
     const trigger = element("button", {
       className: "destination-route-pill-more",
-      text: `+${model.remainder} more`,
+      text: t("+{0} more", model.remainder),
       type: "button",
       attributes: {
         id: "destination-route-more-toggle",
@@ -567,7 +567,7 @@ if (typeof module !== "undefined" && module.exports) {
     const toggle = byId("destination-routes-toggle");
 
     if (!model.showPills || model.remainder === 0) routeAssignmentMoreMenuOpen = false;
-    if (count) count.textContent = `${model.selectedRoutes.length} of ${allRoutes.length} selected`;
+    if (count) count.textContent = t("{0} of {1} selected", model.selectedRoutes.length, allRoutes.length);
     if (summary) {
       summary.textContent = model.label;
       const pills = routeAssignmentSummaryPillsContainer(summary);
@@ -594,23 +594,23 @@ if (typeof module !== "undefined" && module.exports) {
 
       const fieldset = element("fieldset", { className: "route-assignment-drawer", hidden: true });
       fieldset.id = "destination-routes-fieldset";
-      const legend = element("legend", { className: "sr-only", text: "Assigned routes" });
+      const legend = element("legend", { className: "sr-only", text: t("Assigned routes") });
 
       const drawerHeading = element("div", { className: "route-assignment-drawer-heading" });
       const drawerCopy = element("div");
       drawerCopy.append(
-        element("strong", { text: "Assigned routes" }),
-        element("small", { text: "Select which routes send alerts to this destination." }),
+        element("strong", { text: t("Assigned routes") }),
+        element("small", { text: t("Select which routes send alerts to this destination.") }),
       );
       const close = element("button", {
         className: "icon-button route-assignment-close",
         text: "×",
         type: "button",
-        attributes: { id: "destination-routes-close", "aria-label": "Close assigned routes" },
+        attributes: { id: "destination-routes-close", "aria-label": t("Close assigned routes") },
       });
       close.addEventListener("click", routeAssignmentCloseDrawer);
       drawerHeading.append(drawerCopy, close);
-      const count = element("strong", { className: "route-assignment-count", text: "0 of 0 selected" });
+      const count = element("strong", { className: "route-assignment-count", text: t("0 of 0 selected") });
       count.id = "destination-routes-count";
 
       picker = element("div", { className: "route-assignment-picker" });
@@ -623,18 +623,18 @@ if (typeof module !== "undefined" && module.exports) {
       const toolbar = element("div", { className: "route-assignment-toolbar" });
       const search = element("input", {
         type: "search",
-        attributes: { id: "destination-route-search", placeholder: "Search routes...", "aria-label": "Search routes" },
+        attributes: { id: "destination-route-search", placeholder: t("Search routes..."), "aria-label": t("Search routes") },
       });
       const actions = element("div", { className: "route-assignment-actions" });
       const selectAll = element("button", {
         className: "text-button",
-        text: "Select all",
+        text: t("Select all"),
         type: "button",
         attributes: { id: "destination-routes-select-all" },
       });
       const clear = element("button", {
         className: "text-button",
-        text: "Clear",
+        text: t("Clear"),
         type: "button",
         attributes: { id: "destination-routes-clear" },
       });
@@ -643,7 +643,7 @@ if (typeof module !== "undefined" && module.exports) {
       const footer = element("div", { className: "route-assignment-footer" });
       const done = element("button", {
         className: "button primary full",
-        text: "Done",
+        text: t("Done"),
         type: "button",
         attributes: { id: "destination-routes-done" },
       });
@@ -690,8 +690,8 @@ if (typeof module !== "undefined" && module.exports) {
     options.replaceChildren();
     if (!routes.length) {
       const emptyMessage = !(state.actualRoutes || state.routes)?.length
-        ? "No routes are available to this account. Every account gets the built-in routes when it is created; ask an administrator if they are missing."
-        : "No matching routes.";
+        ? t("No routes are available to this account. Every account gets the built-in routes when it is created; ask an administrator if they are missing.")
+        : t("No matching routes.");
       options.append(element("div", {
         className: "route-assignment-empty",
         text: emptyMessage,
@@ -702,16 +702,16 @@ if (typeof module !== "undefined" && module.exports) {
       const descriptor = routeSourceDescriptor(route.source, route.input_type);
       const checkbox = element("input", { type: "checkbox", value: route.id });
       checkbox.checked = routeAssignmentSelection.has(route.id);
-      checkbox.setAttribute("aria-label", `Assign ${route.name}`);
+      checkbox.setAttribute("aria-label", t("Assign {0}", route.name));
       const icon = element("span", { className: "route-assignment-source-icon" }, sourceIcon(route.source));
       const status = element("small", {
         className: `route-assignment-option-state ${route.enabled ? "enabled" : "disabled"}`,
       });
       if (route.enabled) status.append(
         element("span", { className: "destination-status-dot", attributes: { "aria-hidden": "true" } }),
-        element("span", { className: "destination-status-label", text: "Active" }),
+        element("span", { className: "destination-status-label", text: t("Active") }),
       );
-      else status.textContent = "Disabled";
+      else status.textContent = t("Disabled");
       const leading = element("span", { className: "route-assignment-option-leading" }, [checkbox, icon]);
       const row = element("label", { className: "route-assignment-option" }, [
         leading,

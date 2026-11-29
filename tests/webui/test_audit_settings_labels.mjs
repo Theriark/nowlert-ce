@@ -15,7 +15,7 @@ function labelMap() {
   const source = read("src", "webui", "app.js");
   const match = source.match(/const AUDIT_SETTINGS_RESOURCE_LABELS = (\{[\s\S]*?\});/);
   assert.ok(match, "app.js defines AUDIT_SETTINGS_RESOURCE_LABELS");
-  return vm.runInNewContext(`(${match[1]})`);
+  return vm.runInNewContext(`(${match[1]})`, {t: (text) => text});
 }
 
 test("every platform setting the server writes has an Audit log label", () => {
@@ -39,7 +39,7 @@ test("the Audit log settings labels are translated in every language", () => {
 });
 
 test("the Audit log shows the readable label with the raw ID under it", () => {
-  const context = {AUDIT_RESOURCE_LABELS: {settings: "Settings"}, friendlyName: (value) => String(value)};
+  const context = {t: (text) => text, AUDIT_RESOURCE_LABELS: {settings: "Settings"}, friendlyName: (value) => String(value)};
   const source = read("src", "webui", "app.js");
   const start = source.indexOf("const AUDIT_SETTINGS_RESOURCE_LABELS");
   const end = source.indexOf("\n}\n", source.indexOf("function auditResourceTitle")) + 2;
@@ -49,5 +49,6 @@ test("the Audit log shows the readable label with the raw ID under it", () => {
   assert.equal(context.title({resource_type: "settings", resource_id: "integration:unifi"}), "Settings");
   const row = read("src", "webui", "page_headers.js");
   assert.match(row, /auditResourceTitle\(item\)/);
-  assert.match(row, /element\("small", \{ text: item\.resource_id \? shortAuditId\(item\.resource_id\)/);
+  // The settings ID is shown whole ("platform:housekeeping" has 21 characters).
+  assert.match(row, /element\("small", \{ text: item\.resource_id \? shortAuditId\(item\.resource_id, String\(item\.resource_id\)\.startsWith\("platform:"\) \? 32 : 16\)/);
 });

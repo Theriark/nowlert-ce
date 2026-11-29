@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
+import {ENGLISH_I18N, ENGLISH_I18N_SOURCE} from "./english_t.mjs";
 
 const read = name => readFileSync(new URL(`../../src/webui/${name}`, import.meta.url), 'utf8');
 class Node {
@@ -26,7 +27,7 @@ for (const nested of [false, true]) {
     const windowCalls = [];
     const workspaceCalls = [];
     const workspace = {scrollHeight: 4200, scrollTo: value => workspaceCalls.push(value.top)};
-    const context = {
+    const context = {...ENGLISH_I18N, 
       window: {scrollTo: value => windowCalls.push(value.top), requestAnimationFrame: callback => callback()},
       document: {
         documentElement: {scrollHeight: 900}, body: {scrollHeight: 900},
@@ -47,7 +48,7 @@ for (const id of ['delivery-pagination', 'audit-pagination']) {
     const pager = new Node('div');
     const visited = [];
     let scrolled = 0;
-    const context = {
+    const context = {...ENGLISH_I18N, 
       byId: () => pager,
       element: (tag, options, children) => new Node(tag, options, children),
       span: (className, text) => new Node('span', {className, text}),
@@ -90,7 +91,7 @@ for (const view of ['deliveries', 'audit']) {
     const start = source.indexOf('  function normalActionNodes(');
     const end = source.indexOf('\n  function syncPageHeader(', start);
     const pagerId = view === 'deliveries' ? 'delivery-pagination' : 'audit-pagination';
-    const context = {document: {
+    const context = {...ENGLISH_I18N, document: {
       getElementById: () => null,
       querySelector: selector => selector === `[data-qa-bottom="${pagerId}"]` ? bottom : null,
     }};

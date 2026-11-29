@@ -150,8 +150,8 @@ def test_private_destination_matches_normal_destination_identity_layout():
     assert 'className: "resource-heading"' in script
     assert 'className: "resource-identity"' in script
     assert 'className: "resource-icon"' in script
-    assert 'badge("Private", "warning")' in script
-    assert 'badge("Metadata only", "")' in script
+    assert 'badge(t("Private"), "warning")' in script
+    assert 'badge(t("Metadata only"), "")' in script
 
 
 def test_generic_webhook_uses_dedicated_network_icon():

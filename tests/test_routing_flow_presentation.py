@@ -19,7 +19,7 @@ def test_header_matches_management_page_pattern_and_keeps_only_range_control():
 
 
 def test_canvas_headings_have_no_explanatory_subtitles():
-    assert '[["route", "Integration routes"], ["filter", "Active filters"], ["destination", "Destinations"]]' in SCRIPT
+    assert '[["route", t("Integration routes")], ["filter", t("Active filters")], ["destination", t("Destinations")]]' in SCRIPT
     assert "Event sources with configured routes" not in SCRIPT
     assert "Per destination and integration" not in SCRIPT
     assert "Alert channels receiving events" not in SCRIPT
@@ -27,9 +27,9 @@ def test_canvas_headings_have_no_explanatory_subtitles():
 
 def test_route_dialog_is_icon_led_and_contains_only_route_information():
     route_branch = SCRIPT.split('if (kind === "route") {', 1)[1].split('} else if (kind === "destination") {', 1)[0]
-    assert 'setDialogTitle(route.integration_name, sourceIcon(route.source))' in route_branch
+    assert 'setDialogTitle(t(route.integration_name), sourceIcon(route.source))' in route_branch
     for label in ["Route", "Integration", "Input / protocol", "Active destinations"]:
-        assert f'detailRow("{label}"' in route_branch
+        assert f'detailRow(t("{label}")' in route_branch
     assert "appendMetricRows(dialogBody, route.metrics)" in route_branch
     assert 'detailRow("State"' not in route_branch
     assert "policyLines(link)" not in route_branch
@@ -39,9 +39,9 @@ def test_filter_dialog_has_identity_icons_status_and_policy_rows():
     filter_branch = SCRIPT.split(
         "const filter = current.filters.find(item => item.id === identity);", 1
     )[1].split("    drawEdges();", 1)[0]
-    assert 'setDialogTitle(String(filter.filter_name || filter.name || "").trim() || "Active filter", icon("filter"))' in filter_branch
-    assert 'detailRow("Sources", sourceNames.join(", ") || "Managed")' in filter_branch
-    assert 'detailIdentityRow("Destination", destinationLogo(d), d.name)' in filter_branch
+    assert 'setDialogTitle(String(filter.filter_name || filter.name || "").trim() || t("Active filter"), icon("filter"))' in filter_branch
+    assert 'detailRow(t("Sources"), sourceNames.join(", ") || t("Managed"))' in filter_branch
+    assert 'detailIdentityRow(t("Destination"), destinationLogo(d), d.name)' in filter_branch
     assert 'detailRow("Status", "Active")' not in filter_branch
     assert "policyDetailRows({ policies: filter.policies || [], fallback: true }).forEach" in filter_branch
     assert 'detailRow("Connection"' not in filter_branch
@@ -51,7 +51,7 @@ def test_destination_dialog_has_destination_information_without_filter_rules():
     branch = SCRIPT.split('} else if (kind === "destination") {', 1)[1].split('    } else {', 1)[0]
     assert 'setDialogTitle(d.name, destinationLogo(d))' in branch
     for label in ["Platform", "Channel", "Visibility", "Active routes"]:
-        assert f'detailRow("{label}"' in branch
+        assert f'detailRow(t("{label}")' in branch
     assert "appendMetricRows(dialogBody, d.metrics)" in branch
     assert "policyLines(" not in branch
     assert 'detailRow("State"' not in branch

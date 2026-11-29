@@ -22,8 +22,8 @@ def test_destination_cards_use_dynamic_owner_identity_and_owner_scoped_controls(
 
     assert "const editable = ownResource(item);" in render
     assert "const canTest = editable || isAdmin();" in render
-    assert 'actionButton("Edit", "edit-destination", item.id)' in render
-    assert 'actionButton("Send test", "test-destination-card", item.id, "primary")' in render
+    assert 'actionButton(t("Edit"), "edit-destination", item.id)' in render
+    assert 'actionButton(t("Send test"), "test-destination-card", item.id, "primary")' in render
     assert 'className: "badge destination-owner-badge"' in render
     assert "item.owner_username" in render
     assert "Owner:" not in render
@@ -40,7 +40,7 @@ def test_destination_cards_use_dynamic_owner_identity_and_owner_scoped_controls(
     assert "if (isAdmin()) payload.shared" not in save
 
     assert "Owner: ${destinationOwnerName(item)}" not in consistency
-    assert '|| "User"' not in consistency
+    assert '|| t("User")' not in consistency
     assert '.replace(/^owner:\\s*/i, "")' in consistency
     assert "status.hidden = Boolean(sharedField?.hidden);" in editor
     assert 'badge(item.owner_username, "destination-owner-badge")' in cleanup

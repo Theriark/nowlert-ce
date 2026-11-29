@@ -4,11 +4,17 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import hashlib
+import json
 from pathlib import Path
 import re
 from urllib.parse import urlsplit
 
 
+# Interface languages with a catalogue in src/webui/i18n (English needs none).
+CATALOGUE_CODES = (
+    "cs", "da", "de", "el", "es", "fi", "fr", "it", "ja", "nb",
+    "nl", "pl", "pt", "ro", "ru", "sv", "tr", "uk", "zh",
+)
 TEAMS_MODERN_CARD_ROUTE_PREFIX = "/ui/teams-modern-cards/"
 ASSET_LINK = re.compile(
     r'(?P<attr>href|src)="(?P<route>/ui/[A-Za-z0-9_./-]+\.(?:css|js))(?P<query>\?v=[A-Za-z0-9_.-]+)?"'
@@ -374,14 +380,19 @@ class WebUIService:
                 "image/png",
                 "public, max-age=86400",
             )
-        # Interface translations, one catalogue per offered language.
-        for code in (
-            "cs", "da", "de", "el", "es", "fi", "fr", "it", "ja", "nb",
-            "nl", "pl", "pt", "ro", "ru", "sv", "tr", "uk", "zh",
-        ):
+        # Interface translations, one catalogue per offered language. The
+        # page loads the catalogue of the installation's language as a script
+        # (/ui/i18n/<code>.js) before its own scripts, so they draw every
+        # interface string translated from the start.
+        for code in CATALOGUE_CODES:
             self.assets[f"/ui/i18n/{code}.json"] = (
                 f"src/webui/i18n/{code}.json",
                 "application/json; charset=utf-8",
+                "no-cache",
+            )
+            self.assets[f"/ui/i18n/{code}.js"] = (
+                f"src/webui/i18n/{code}.json",
+                "text/javascript; charset=utf-8",
                 "no-cache",
             )
 
@@ -425,8 +436,14 @@ class WebUIService:
             body = asset.read_bytes()
         except OSError:
             return WebUIResponse(404)
+        if route.startswith("/ui/i18n/") and route.endswith(".js"):
+            code = route[len("/ui/i18n/"):-len(".js")]
+            prefix = "window.nowlertCatalogueLanguage = {};\nwindow.nowlertCatalogue = ".format(
+                json.dumps(code)
+            )
+            body = prefix.encode("utf-8") + body.strip() + b";\n"
         if route in {"/", "/ui", "/ui/"}:
-            text = body.decode("utf-8")
+            text = self._with_language(body.decode("utf-8"))
             version = f"?v={UI_BUILD}"
             routing_flow_css_version = f"?v={ROUTING_FLOW_CSS_BUILD}"
             routing_flow_js_version = f"?v={ROUTING_FLOW_JS_BUILD}"
@@ -470,6 +487,22 @@ class WebUIService:
             text = text.replace("</head>", extension + "</head>", 1)
             body = ASSET_LINK.sub(self._fingerprinted_link, text).encode("utf-8")
         return WebUIResponse(200, body, content_type, cache_control)
+
+    def _with_language(self, text: str) -> str:
+        """Mark the page with the installation's language and its catalogue."""
+
+        language = str(
+            self.configuration.get("webui", "language", default="en-GB") or "en-GB"
+        )
+        if not re.fullmatch(r"[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})?", language):
+            language = "en-GB"
+        text = text.replace('<html lang="en">', f'<html lang="{language}">', 1)
+        code = language.split("-")[0].lower()
+        if code not in CATALOGUE_CODES:
+            return text
+        # Not an f-string: the WebUI page test reads the f-string tags above.
+        tag = '  <script src="/ui/i18n/{}.js" defer></script>\n'.format(code)
+        return text.replace('  <script src="/ui/app.js', tag + '  <script src="/ui/app.js', 1)
 
     def _fingerprinted_link(self, match: re.Match[str]) -> str:
         # Proxies such as Cloudflare can replace "no-cache" with a long browser

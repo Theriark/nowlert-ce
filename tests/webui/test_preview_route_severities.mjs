@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
+import {ENGLISH_I18N, ENGLISH_I18N_SOURCE} from "./english_t.mjs";
 
 const source = readFileSync(new URL('../../src/webui/reference_acceptance.js', import.meta.url), 'utf8');
 
@@ -21,7 +22,7 @@ const catalog = {
 };
 
 function build(routes) {
-  const context = {
+  const context = {...ENGLISH_I18N, 
     state: {routes},
     previewRouteSelection: new Set(routes.map((route) => route.id)),
     routeFilterValuesForSource: (name) => (catalog[name] || []).slice(),
@@ -76,7 +77,7 @@ test('no selected route means no severities', () => {
 });
 
 test('preview requests run in order with a bounded number in flight', async () => {
-  const run = vm.runInNewContext(`${extract('previewRunLimited')}\npreviewRunLimited;`);
+  const run = vm.runInNewContext(`${ENGLISH_I18N_SOURCE}${extract('previewRunLimited')}\npreviewRunLimited;`);
   let inFlight = 0;
   let peak = 0;
   const items = Array.from({length: 20}, (_, index) => index);
@@ -104,6 +105,7 @@ test('a server failure reports its status and support reference, client errors k
   const message = vm.runInNewContext(
     `${extract('previewRequestFailure')}\npreviewRequestFailure;`,
     {
+      ...ENGLISH_I18N,
       APIError,
       uiErrorMessage: (error, fallback) => (error instanceof APIError && error.publicMessage ? error.publicMessage : fallback),
     },

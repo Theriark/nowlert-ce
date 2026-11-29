@@ -2,11 +2,16 @@
 // (tests/webui/fixtures/i18n-stub.json: neutral, sanitized responses) and
 // fails when a page:
 // - shows English interface text: a source string that the catalogue
-//   translates, or runtime-built text made of English interface words;
-// - translates the user's own data: every name, title and similar value in
-//   the stub is set to an interface string ("User", "Backups", "Delete",
-//   "Dashboard", ...), and each page must show the translation of those words
-//   no more often than when the same data has neutral names;
+//   translates, or runtime-built text made of English interface words
+//   (checked with neutral names for the user's data);
+// - translates the user's own data: every name, title, channel and similar
+//   value in the stub is renamed to a catalogue key ("Monitoring",
+//   "Offline", "Test", "Backups", "Settings", "Delete", "User", "Critical",
+//   then the other short catalogue keys in turn), and no page may show the
+//   translation of one of those names where the same page with neutral names
+//   does not;
+// - contains an invisible marker character (U+200B to U+200F, U+2060 to
+//   U+2064, U+FEFF) in its text, its attributes or a field value;
 // - lets a badge run into the next column;
 // - throws a script error.
 //
@@ -31,16 +36,22 @@ const VIEWS = [
   "dashboard", "routing-flow", "destinations", "filtering", "email-alerts", "email-alerts?groups",
   "email-alerts?mailboxes", "email-alerts?activity", "deliveries", "audit", "backups", "users", "settings", "account",
 ];
-// The user-data fields of the API (USER_DATA_KEYS in app.js) and the interface
-// strings the test gives them.
+// The fields of the API that hold the user's own data, and the objects whose
+// values are settings or secrets the test leaves alone.
 const USER_DATA_KEYS = new Set([
   "name", "username", "actor_username", "owner_username", "display_name", "title", "event_name",
   "device_name", "subject", "sender", "filter_name", "destination_name", "route_name", "group_name",
-  "mailbox_name", "channel_name", "topic_name", "description",
+  "mailbox_name", "channel_name", "topic_name", "description", "channel", "event_description",
 ]);
-const USER_DATA_SKIP_KEYS = new Set(["settings", "credentials", "metadata", "details", "conditions", "payload"]);
+const USER_DATA_SKIP_KEYS = new Set(["settings", "credentials", "payload"]);
+// Responses whose names are interface text the server sends (health check
+// names, integration and provider names, the version, the bootstrap state).
 const USER_DATA_SKIP_PATHS = [/^\/api\/v2\/health-checks/, /^\/api\/v2\/integrations/, /^\/api\/v2\/integration-settings/, /^\/api\/v2\/email-mailbox-providers/, /^\/api\/v2\/version/, /^\/api\/v2\/bootstrap/, /^\/api\/v2\/preferences/];
-const KEY_NAMES = ["User", "Backups", "Delete", "Dashboard", "Settings", "Filtering", "Audit log", "Users", "Destinations", "Security", "Active", "Disabled", "Critical", "Warning"];
+// The names the user's data gets: the words of earlier findings first, then
+// every other catalogue key of up to 32 characters without a placeholder.
+const PRIORITY_NAMES = ["Monitoring", "Offline", "Test", "Backups", "Settings", "Delete", "User", "Critical"];
+const KEY_NAMES = [...new Set([...PRIORITY_NAMES, ...SOURCE.filter((key) => key.length <= 32 && !/\{\d+\}/.test(key) && /^\p{L}/u.test(key))])];
+const INVISIBLE = /[\u200B-\u200F\u2060-\u2064\uFEFF]/;
 const MISSING = new Set();
 
 function chromePath() {
@@ -54,11 +65,20 @@ function chromePath() {
 }
 
 // The WebUI service adds the extension layers to index.html when it serves the
-// page (src/webui/service.py); the stub server adds the same tags.
+// page and puts the catalogue of the installation's language before the
+// scripts (src/webui/service.py); the stub server does the same.
 const EXTENSION = [...readFileSync(join(WEBUI, "service.py"), "utf8").matchAll(/^\s*f'(\s*<(?:link|script)[^']*?)(?:\\n)?'/gm)]
   .map((match) => match[1].replace(/\{[^}]*\}/g, "")).join("\n");
-function indexPage() {
-  return readFileSync(join(WEBUI, "index.html"), "utf8").replace("</head>", `${EXTENSION}\n</head>`);
+function indexPage(language) {
+  const code = language.split("-")[0];
+  return readFileSync(join(WEBUI, "index.html"), "utf8")
+    .replace('<html lang="en">', `<html lang="${language}">`)
+    .replace('  <script src="/ui/app.js', `  <script src="/ui/i18n/${code}.js" defer></script>\n  <script src="/ui/app.js`)
+    .replace("</head>", `${EXTENSION}\n</head>`);
+}
+function catalogueScript(code) {
+  const data = readFileSync(join(WEBUI, "i18n", `${code}.json`), "utf8").trim();
+  return `window.nowlertCatalogueLanguage = ${JSON.stringify(code)};\nwindow.nowlertCatalogue = ${data};\n`;
 }
 
 const TYPES = {".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".html": "text/html", ".png": "image/png", ".svg": "image/svg+xml", ".jpg": "image/jpeg"};
@@ -128,7 +148,13 @@ function startServer(setup) {
     }
     if (["/", "/ui", "/ui/"].includes(url.pathname)) {
       response.writeHead(200, {"Content-Type": "text/html"});
-      response.end(indexPage());
+      response.end(indexPage(setup.language));
+      return;
+    }
+    const catalogue = url.pathname.match(/^\/ui\/i18n\/([a-z]{2})\.js$/);
+    if (catalogue) {
+      response.writeHead(200, {"Content-Type": "text/javascript"});
+      response.end(catalogueScript(catalogue[1]));
       return;
     }
     const file = staticFile(url.pathname);
@@ -202,32 +228,41 @@ function cdp(url) {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-// The page's visible text: interface text (text nodes and translatable
-// attributes without the user-data mark and outside data-i18n-skip), every
-// visible text, and badges that overlap the next cell.
+// The page's visible text (every text node and the aria-label, title and
+// placeholder attributes), where each text is, invisible marker characters
+// anywhere in the page, its fields or attributes, and badges that overlap the
+// next cell.
 function collectPage() {
   const hidden = "script, style, code, pre, textarea, #preference-language, [hidden]";
-  const data = "[data-i18n-skip]";
-  const mark = "\u2060";
+  const invisible = /[\u200B-\u200F\u2060-\u2064\uFEFF]/;
   const root = document.querySelector("#app-shell") || document.body;
-  const ui = [];
   const all = [];
   const places = [];
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const markers = [];
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (invisible.test(node.data)) markers.push(`text "${node.data.trim().slice(0, 60)}"`);
     const element = node.parentElement;
-    if (!element || element.closest(hidden) || !element.getClientRects().length) continue;
+    if (!root.contains(node) || !element || element.closest(hidden) || !element.getClientRects().length) continue;
     const text = node.data.replace(/\s+/g, " ").trim();
     if (!/\p{L}{2}/u.test(text)) continue;
-    all.push(text.replaceAll(mark, ""));
-    places.push(`${text.replaceAll(mark, "")} @ ${element.tagName.toLowerCase()}.${String(element.className).split(" ")[0]} in ${element.closest("[id]")?.id || "page"}`);
-    if (!element.closest(data) && !text.includes(mark)) ui.push(text);
+    all.push(text);
+    places.push(`${text} @ ${element.tagName.toLowerCase()}.${String(element.className).split(" ")[0]} in ${element.closest("[id]")?.id || "page"}`);
+  }
+  for (const element of document.querySelectorAll("*")) {
+    for (const attribute of element.attributes) {
+      if (invisible.test(attribute.value)) markers.push(`${attribute.name} of ${element.tagName.toLowerCase()} "${attribute.value.slice(0, 60)}"`);
+    }
+    if ("value" in element && typeof element.value === "string" && invisible.test(element.value)) markers.push(`value of ${element.tagName.toLowerCase()}#${element.id} "${element.value.slice(0, 60)}"`);
   }
   for (const element of root.querySelectorAll("[aria-label], [title], [placeholder]")) {
-    if (element.closest(hidden) || element.closest(data) || !element.getClientRects().length) continue;
+    if (element.closest(hidden) || !element.getClientRects().length) continue;
     for (const name of ["aria-label", "title", "placeholder"]) {
       const text = (element.getAttribute(name) || "").replace(/\s+/g, " ").trim();
-      if (/\p{L}{2}/u.test(text) && !text.includes(mark)) ui.push(text);
+      if (/\p{L}{2}/u.test(text)) {
+        all.push(text);
+        places.push(`${text} @ [${name}] in ${element.closest("[id]")?.id || "page"}`);
+      }
     }
   }
   const overlaps = [];
@@ -244,7 +279,7 @@ function collectPage() {
       }
     }
   }
-  return {ui, all, places, overlaps};
+  return {all, places, markers, overlaps};
 }
 
 async function renderPages(binary, language, mode) {
@@ -272,7 +307,7 @@ async function renderPages(binary, language, mode) {
       await browser.send("Page.navigate", {url: `${base}/${query}#${view}`}, sessionId);
       for (let tries = 0; tries < 60; tries += 1) {
         await sleep(250);
-        const ready = await evaluate(`Boolean(document.querySelector('#app-shell:not([hidden])') && window.nowlertI18n && document.documentElement.lang === ${JSON.stringify(language)} && typeof state === 'object' && state.workspaceLoadedAt && window.nowlertTranslate('Settings') !== 'Settings')`).catch(() => false);
+        const ready = await evaluate(`Boolean(document.querySelector('#app-shell:not([hidden])') && document.documentElement.lang === ${JSON.stringify(language)} && typeof state === 'object' && state.workspaceLoadedAt && typeof t === 'function' && t('Settings') !== 'Settings')`).catch(() => false);
         if (ready) break;
       }
       // Wait until the page stops changing (late panels, translation).
@@ -297,7 +332,7 @@ async function renderPages(binary, language, mode) {
     await sleep(500);
     try { rmSync(chrome.profile, {recursive: true, force: true}); } catch {}
   }
-  return {pages, errors};
+  return {pages, errors, names: [...new Set(setup.names.values())].filter((name) => !name.endsWith(" Zq"))};
 }
 
 for (const language of LANGUAGES) {
@@ -316,38 +351,39 @@ for (const language of LANGUAGES) {
     const englishWords = new Set(SOURCE.flatMap(words).filter((word) => !kept.has(word)));
     const englishWord = (text) => words(text).find((word) => englishWords.has(word));
     // Identifiers and stub values that are not interface text: action codes
-    // ("session.login"), versions, sample addresses and hosts.
-    const data = /^[a-z_]+(\.[a-z_-]+)+$|^v\d+\.\d|nowlert-admin|person\d|example\.test|192\.0\.2|^#|^\/|sample-|Sample|state-\d| Zq$/;
+    // ("session.login"), versions, sample addresses and hosts, and anything
+    // holding a neutral name.
+    const data = /^[a-z_]+(\.[a-z_-]+)+$|^v\d+\.\d|nowlert-admin|person\d|example\.test|192\.0\.2|^#|^\/|sample-|Sample|state-\d| Zq/;
     const english = new Set(SOURCE.filter((key) => !/\{\d+\}/.test(key) && catalogue[key] !== key));
 
     const neutral = await renderPages(binary, language, "neutral");
     const keyed = await renderPages(binary, language, "keys");
     const problems = [];
     for (const entry of VIEWS) {
-      const page = keyed.pages[entry];
-      for (const text of page.ui) {
+      // Interface text, with neutral names for the user's data.
+      for (const text of neutral.pages[entry].all) {
+        if (data.test(text)) continue;
         if (english.has(text)) problems.push(`${entry}: untranslated "${text}"`);
-        else if (englishWord(text) && !data.test(text)) problems.push(`${entry}: English word "${englishWord(text)}" in "${text}"`);
+        else if (englishWord(text)) problems.push(`${entry}: English word "${englishWord(text)}" in "${text}"`);
       }
-      for (const overlap of page.overlaps) problems.push(`${entry}: badge ${overlap}`);
-      // The user's data named like interface strings must not add translations:
-      // a translated word may appear only where it also appears with neutral
-      // names (an element of the same kind in the same section).
-      for (const name of KEY_NAMES) {
+      for (const run of [neutral, keyed]) {
+        for (const marker of run.pages[entry].markers) problems.push(`${entry}: invisible marker in ${marker}`);
+      }
+      for (const overlap of keyed.pages[entry].overlaps) problems.push(`${entry}: badge ${overlap}`);
+      // The user's data named like catalogue keys must never come out
+      // translated: the translation of a name may appear only where the
+      // same page with neutral names shows it too (the same kind of element in
+      // the same section), whole or quoted in a sentence.
+      const usualPlaces = new Set(neutral.pages[entry].places);
+      const usualTexts = new Set(neutral.pages[entry].all);
+      for (const name of keyed.names) {
         const translated = catalogue[name];
         if (!translated || translated === name) continue;
-        const where = (run) => new Set(run.pages[entry].places.filter((place) => place.startsWith(`${translated} @`)));
-        const usual = where(neutral);
-        // Page and section headings are interface text that a slow page may not
-        // have rendered yet in one of the runs.
-        const extra = [...where(keyed)].filter((place) => !usual.has(place) && !/ @ h[12]./.test(place));
+        const extra = keyed.pages[entry].places.filter((place) => place.startsWith(`${translated} @`) && !usualPlaces.has(place) && !/ @ h[12]\./.test(place));
         if (extra.length) problems.push(`${entry}: user data "${name}" is shown translated as "${translated}" (${extra.join("; ")})`);
-        // A quoted value inside a sentence ("Betreff enthält „Kritisch“") that
-        // the neutral run does not show (interface text may quote a page name).
         const escaped = translated.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-        const quoted = new RegExp(`[“„«「”]\\s?${escaped}\\s?[”“»」]`);
-        const neutralTexts = new Set(neutral.pages[entry].all);
-        const inSentence = page.all.filter((text) => quoted.test(text) && !neutralTexts.has(text));
+        const quoted = new RegExp(`[“„«「”"]\\s?${escaped}\\s?[”“»」"]`);
+        const inSentence = keyed.pages[entry].all.filter((text) => quoted.test(text) && !usualTexts.has(text));
         if (inSentence.length) problems.push(`${entry}: quoted user data "${name}" is shown translated (${inSentence.join("; ")})`);
       }
     }

@@ -61,7 +61,7 @@ def test_user_role_can_manage_owned_routes_and_filtering_survives_refresh():
     index = _read("src/webui/index.html")
     cache = _read("src/webui/qa_patch.js")
 
-    assert 'filtering: "Filtering"' in app
+    assert 'filtering: t("Filtering")' in app
     assert 'byId("add-route-button").hidden = !isAdmin()' not in app
     assert "const canManage = isAdmin() || ownResource(item);" in app
     assert 'payload.route_ids = window.nowlertDestinationRouteIds()' in app

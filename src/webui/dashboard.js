@@ -4,11 +4,11 @@
 (() => {
   const SVG_NS = "http://www.w3.org/2000/svg";
   const WINDOWS = {
-    "10m": { seconds: 600, buckets: 10, label: "10 minutes" },
-    "1h": { seconds: 3600, buckets: 12, label: "1 hour" },
-    "1d": { seconds: 86400, buckets: 12, label: "1 day" },
-    "1m": { seconds: 31 * 86400, buckets: 15, label: "1 month" },
-    "1y": { seconds: 366 * 86400, buckets: 12, label: "1 year" },
+    "10m": { seconds: 600, buckets: 10, label: t("10 minutes") },
+    "1h": { seconds: 3600, buckets: 12, label: t("1 hour") },
+    "1d": { seconds: 86400, buckets: 12, label: t("1 day") },
+    "1m": { seconds: 31 * 86400, buckets: 15, label: t("1 month") },
+    "1y": { seconds: 366 * 86400, buckets: 12, label: t("1 year") },
   };
 
   function node(tag, className = "", text = "") {
@@ -100,7 +100,7 @@
     const svg = svgNode("svg", {
       viewBox: `0 0 ${width} ${height}`,
       role: "img",
-      "aria-label": `Delivery history for ${spec.label}`,
+      "aria-label": t("Delivery history for {0}", spec.label),
       preserveAspectRatio: "none",
     });
     const defs = svgNode("defs");
@@ -191,14 +191,14 @@
 
     const delivered = attempts.filter((item) => ["delivered", "success"].includes(item.outcome)).length;
     const failed = Math.max(0, attempts.length - delivered);
-    const keyDelivered = node("span", "dashboard-chart-key delivered", `${delivered} delivered`);
-    const keyFailed = node("span", "dashboard-chart-key failed", `${failed} failed`);
+    const keyDelivered = node("span", "dashboard-chart-key delivered", t("{0} delivered", delivered));
+    const keyFailed = node("span", "dashboard-chart-key failed", t("{0} failed", failed));
     const note = node(
       "span",
       "",
       attempts.length
-        ? (attempts.length === 1 ? "1 final delivery outcome available in recent history." : `${attempts.length} final delivery outcomes available in recent history.`)
-        : `No delivery outcomes are available for ${spec.label}.`,
+        ? (attempts.length === 1 ? t("1 final delivery outcome available in recent history.") : t("{0} final delivery outcomes available in recent history.", attempts.length))
+        : t("No delivery outcomes are available for {0}.", spec.label),
     );
     summary.append(keyDelivered, keyFailed, note);
   }
@@ -248,7 +248,7 @@
     for (const item of attempts) {
       const source = friendlyName(item.source);
       sources.set(source, (sources.get(source) || 0) + 1);
-      const destination = destinationNames.get(item.destination_id) || "Unresolved destination";
+      const destination = destinationNames.get(item.destination_id) || t("Unresolved destination");
       destinations.set(destination, (destinations.get(destination) || 0) + 1);
     }
     const sorted = (map) => [...map.entries()]
@@ -257,14 +257,14 @@
     renderRanking(
       "dashboard-top-sources",
       sorted(sources),
-      "No top sources",
-      "Source activity will appear after events are delivered.",
+      t("No top sources"),
+      t("Source activity will appear after events are delivered."),
     );
     renderRanking(
       "dashboard-top-destinations",
       sorted(destinations),
-      "No top destinations",
-      "Destination activity will appear after events are delivered.",
+      t("No top destinations"),
+      t("Destination activity will appear after events are delivered."),
     );
   }
 
@@ -277,19 +277,19 @@
     const warnings = checks.filter((item) => item.status === "warning");
     const status = errors.length ? "error" : warnings.length ? "warning" : checks.length ? "healthy" : "warning";
     const title = errors.length
-      ? "Attention required"
+      ? t("Attention required")
       : warnings.length
-        ? "Review recommended"
+        ? t("Review recommended")
         : checks.length
-          ? "All systems operational"
-          : "Health status unavailable";
+          ? t("All systems operational")
+          : t("Health status unavailable");
     const detail = errors.length
-      ? (errors.length === 1 ? "1 health check failed." : `${errors.length} health checks failed.`)
+      ? (errors.length === 1 ? t("1 health check failed.") : t("{0} health checks failed.", errors.length))
       : warnings.length
-        ? (warnings.length === 1 ? "1 health warning detected." : `${warnings.length} health warnings detected.`)
+        ? (warnings.length === 1 ? t("1 health warning detected.") : t("{0} health warnings detected.", warnings.length))
         : checks.length
-          ? `${checks.length} operational checks are healthy.`
-          : "Run the health checks from the Audit Log.";
+          ? t("{0} operational checks are healthy.", checks.length)
+          : t("Run the health checks from the Audit Log.");
     const summary = node("div", "dashboard-health-summary");
     const icon = node("span", `dashboard-health-icon ${status === "healthy" ? "" : status}`.trim(), status === "healthy" ? "✓" : status === "warning" ? "!" : "×");
     const copy = node("div");
@@ -325,8 +325,8 @@
 let routeAssignmentSelection = new Set();
 
 function routeAssignmentSummary(count) {
-  if (!count) return "No routes selected";
-  return count === 1 ? "1 route selected" : `${count} routes selected`;
+  if (!count) return t("No routes selected");
+  return count === 1 ? t("1 route selected") : t("{0} routes selected", count);
 }
 
 function routeAssignmentEnsureDestinationPicker() {
@@ -334,21 +334,21 @@ function routeAssignmentEnsureDestinationPicker() {
   const form = byId("destination-form");
   if (!form) return;
   const fieldsets = form.querySelectorAll("fieldset");
-  const credentials = [...fieldsets].find((item) => uiTextIs(item.querySelector("legend")?.textContent, "Write-only credentials"));
+  const credentials = [...fieldsets].find((item) => uiTextIs(item.querySelector("legend")?.textContent, t("Write-only credentials")));
   if (!credentials) return;
 
   const fieldset = element("fieldset", { className: "route-assignment-fieldset" });
   fieldset.id = "destination-routes-fieldset";
-  const legend = element("legend", { text: "Routes" });
+  const legend = element("legend", { text: t("Routes") });
   const help = element("p", {
     className: "field-help",
-    text: "Select which reusable routes may deliver notifications to this destination.",
+    text: t("Select which reusable routes may deliver notifications to this destination."),
   });
   const picker = element("div", { className: "route-assignment-picker" });
   picker.id = "destination-routes";
   const toggle = element("button", {
     className: "button secondary route-assignment-toggle",
-    text: "No routes selected",
+    text: t("No routes selected"),
     type: "button",
     attributes: { id: "destination-routes-toggle", "aria-expanded": "false" },
   });
@@ -360,18 +360,18 @@ function routeAssignmentEnsureDestinationPicker() {
   const toolbar = element("div", { className: "route-assignment-toolbar" });
   const search = element("input", {
     type: "search",
-    attributes: { id: "destination-route-search", placeholder: "Search routes", "aria-label": "Search routes" },
+    attributes: { id: "destination-route-search", placeholder: t("Search routes"), "aria-label": t("Search routes") },
   });
   const actions = element("div", { className: "route-assignment-actions" });
   const selectAll = element("button", {
     className: "text-button",
-    text: "Select all",
+    text: t("Select all"),
     type: "button",
     dataset: { action: "destination-routes-select-all" },
   });
   const clear = element("button", {
     className: "text-button",
-    text: "Clear",
+    text: t("Clear"),
     type: "button",
     dataset: { action: "destination-routes-clear" },
   });
@@ -414,13 +414,13 @@ function routeAssignmentRenderOptions() {
   });
   options.replaceChildren();
   if (!routes.length) {
-    options.append(element("div", { className: "route-assignment-empty", text: state.routes.length ? "No matching routes." : "No routes are available yet." }));
+    options.append(element("div", { className: "route-assignment-empty", text: state.routes.length ? t("No matching routes.") : t("No routes are available yet.") }));
   }
   for (const route of routes) {
     const descriptor = routeSourceDescriptor(route.source, route.input_type);
     const checkbox = element("input", { type: "checkbox", value: route.id });
     checkbox.checked = routeAssignmentSelection.has(route.id);
-    const status = badge(route.enabled ? "Enabled" : "Disabled", route.enabled ? "success" : "warning");
+    const status = badge(route.enabled ? t("Enabled") : t("Disabled"), route.enabled ? "success" : "warning");
     const row = element("label", { className: "route-assignment-option" }, [
       checkbox,
       element("span", { className: "route-assignment-option-copy" }, [
@@ -538,7 +538,7 @@ saveDestination = async function saveDestinationWithRoutes(event) {
       await refreshDestinationState();
     }
     byId("destination-dialog").close();
-    toast(id ? "Destination updated." : "Destination added.");
+    toast(id ? t("Destination updated.") : t("Destination added."));
   } catch (error) {
     showError("destination-error", error);
   } finally {
@@ -557,24 +557,24 @@ function routeAssignmentInstallRouteDefinitionUi() {
   const routeForm = byId("route-form");
   if (routeForm) {
     for (const fieldset of routeForm.querySelectorAll("fieldset")) {
-      if (uiTextIs(fieldset.querySelector("legend")?.textContent, "Optional route filters")) {
+      if (uiTextIs(fieldset.querySelector("legend")?.textContent, t("Optional route filters"))) {
         fieldset.hidden = true;
         for (const input of fieldset.querySelectorAll("input, select, textarea")) input.disabled = true;
       }
     }
   }
   const copy = byId("view-routes")?.querySelector(".section-toolbar p");
-  if (copy) copy.textContent = "Define which integration and input traffic qualifies for delivery.";
+  if (copy) copy.textContent = t("Define which integration and input traffic qualifies for delivery.");
   const heading = byId("view-routes")?.querySelector("thead tr");
   if (heading) {
     heading.replaceChildren(
-      element("th", { text: "Name" }),
-      element("th", { text: "Integration" }),
-      element("th", { text: "Input" }),
-      element("th", { text: "Used by" }),
-      element("th", { text: "Priority" }),
-      element("th", { text: "Status" }),
-      element("th", {}, element("span", { className: "sr-only", text: "Delete" })),
+      element("th", { text: t("Name") }),
+      element("th", { text: t("Integration") }),
+      element("th", { text: t("Input") }),
+      element("th", { text: t("Used by") }),
+      element("th", { text: t("Priority") }),
+      element("th", { text: t("Status") }),
+      element("th", {}, element("span", { className: "sr-only", text: t("Delete") })),
     );
   }
 }
@@ -586,24 +586,24 @@ renderRoutes = function renderIndependentRoutes() {
   byId("route-empty").hidden = state.routes.length > 0;
   if (!state.routes.length) {
     byId("route-empty").replaceChildren(
-      element("strong", { text: "No routes" }),
-      element("span", { text: "Create a reusable route to define which integration traffic qualifies for delivery." }),
+      element("strong", { text: t("No routes") }),
+      element("span", { text: t("Create a reusable route to define which integration traffic qualifies for delivery.") }),
     );
   } else {
     for (const item of state.routes) {
       const descriptor = routeSourceDescriptor(item.source, item.input_type);
       const name = isAdmin()
-        ? element("button", { className: "route-name-button", text: item.name, type: "button", dataset: { action: "edit-route", id: item.id }, attributes: USER_DATA })
-        : element("strong", { text: item.name, attributes: USER_DATA });
+        ? element("button", { className: "route-name-button", text: item.name, type: "button", dataset: { action: "edit-route", id: item.id } })
+        : element("strong", { text: item.name });
       const status = element("button", {
         className: `badge status-button ${item.enabled ? "success" : "warning"}`,
-        text: item.enabled ? "Enabled" : "Disabled",
+        text: item.enabled ? t("Enabled") : t("Disabled"),
         type: "button",
         disabled: !isAdmin(),
         dataset: { action: "toggle-route", id: item.id },
       });
       const count = Number(item.destination_count || 0);
-      const usedBy = count === 0 ? "Unassigned" : count === 1 ? "1 destination" : `${count} destinations`;
+      const usedBy = count === 0 ? t("Unassigned") : count === 1 ? t("1 destination") : t("{0} destinations", count);
       body.append(element("tr", {}, [
         element("td", {}, name),
         element("td", { text: descriptor.integration }),
@@ -611,7 +611,7 @@ renderRoutes = function renderIndependentRoutes() {
         element("td", { text: usedBy }),
         element("td", { text: capitalize(item.priority_name || "normal") }),
         element("td", {}, status),
-        element("td", {}, isAdmin() ? actionButton("Delete", "delete-route", item.id, "danger") : null),
+        element("td", {}, isAdmin() ? actionButton(t("Delete"), "delete-route", item.id, "danger") : null),
       ]));
     }
   }
@@ -645,7 +645,7 @@ openRoute = function openIndependentRoute(id = "") {
   byId("route-priority").value = item ? (item.priority_name || "normal") : "normal";
   byId("route-enabled").checked = item ? item.enabled : true;
   routeAssignmentInstallRouteDefinitionUi();
-  byId("route-dialog-title").textContent = item ? `Edit ${item.name}` : "Add route";
+  byId("route-dialog-title").textContent = item ? t("Edit {0}", item.name) : t("Add route");
   byId("route-dialog").showModal();
 };
 
@@ -671,7 +671,7 @@ saveRoute = async function saveIndependentRoute(event) {
     });
     byId("route-dialog").close();
     await loadWorkspace();
-    toast(id ? "Route updated." : "Route added.");
+    toast(id ? t("Route updated.") : t("Route added."));
   } catch (error) {
     showError("route-error", error);
   }
@@ -702,7 +702,7 @@ renderFlow = function renderAssignmentFlow() {
           title: routeStatus.detail,
         }, [
           flowSignal(firstStatus, `${inputStatus.detail}; ${routeStatus.detail}`),
-          element("div", {}, [element("strong", { text: route.name, attributes: USER_DATA }), element("small", { text: (Number(route.destination_count || 0) === 1 ? "1 destination" : `${route.destination_count || 0} destinations`) })]),
+          element("div", {}, [element("strong", { text: route.name }), element("small", { text: (Number(route.destination_count || 0) === 1 ? t("1 destination") : t("{0} destinations", route.destination_count || 0)) })]),
           flowSignal(destinationStatus.state, destinationStatus.detail, true),
         ]),
         element("div", {
@@ -712,7 +712,7 @@ renderFlow = function renderAssignmentFlow() {
       ]));
     }
   }
-  if (!container.children.length) empty(container, "No routing flow", "Assign one or more routes to a destination to display the delivery flow here.");
+  if (!container.children.length) empty(container, t("No routing flow"), t("Assign one or more routes to a destination to display the delivery flow here."));
 };
 
 openPreview = function openAssignmentAwarePreview(id) {
@@ -720,7 +720,7 @@ openPreview = function openAssignmentAwarePreview(id) {
   if (!item) return;
   byId("preview-form").reset();
   byId("preview-destination-id").value = id;
-  byId("preview-title").textContent = `Preview ${item.name}`;
+  byId("preview-title").textContent = t("Preview {0}", item.name);
   const route = state.routes.find((candidate) => (candidate.destination_ids || []).includes(id) && candidate.source !== "*");
   byId("preview-source").value = route ? route.source : "home_assistant";
   byId("preview-result").hidden = true;
@@ -735,12 +735,12 @@ cardSampleEvent = function assignmentAwareCardSampleEvent(destination) {
   return {
     schema: "nowlert.event.v1",
     source,
-    title: `${destination.name} test delivery`,
-    message: `This is a safe Nowlert test for the ${OUTPUT_NAMES[destination.output_type] || friendlyName(destination.output_type)} destination "${destination.name}".`,
+    title: t("{0} test delivery", destination.name),
+    message: t("This is a safe Nowlert test for the {0} destination \"{1}\".", OUTPUT_NAMES[destination.output_type] || friendlyName(destination.output_type), destination.name),
     severity: "information",
     status: "active",
     provider: friendlyName(source),
-    metadata: { host: destination.name, component: "Destination test" },
+    metadata: { host: destination.name, component: t("Destination test") },
   };
 };
 

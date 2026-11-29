@@ -22,7 +22,7 @@ def test_security_role_does_not_sync_before_authentication_or_keep_i18n_source()
     assert "if (!state.user) return;" in sync
     assert 'const roleValue = byId("reference-account-role-value");' in sync
     assert "delete roleValue.dataset.i18nSource;" in sync
-    assert 'roleValue.textContent = admin ? "Administrator" : "User";' in sync
+    assert 'roleValue.textContent = admin ? t("Administrator") : t("User");' in sync
 
 
 def test_routing_value_overflow_uses_browser_top_layer_popover():

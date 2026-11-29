@@ -17,7 +17,7 @@ def test_destination_editor_owns_route_assignment_ui():
     assert 'action: "destination-routes-select-all"' in source
     assert 'action: "destination-routes-clear"' in source
     assert 'route_ids: [...routeAssignmentSelection]' in source
-    assert 'text: "No routes selected"' in source or 'return "No routes selected"' in source
+    assert 'text: t("No routes selected")' in source or 'return t("No routes selected")' in source
 
 
 def test_routes_ui_is_traffic_definition_only():
@@ -27,7 +27,7 @@ def test_routes_ui_is_traffic_definition_only():
     assert 'label.hidden = true' in source
     assert '"Optional route filters"' in source
     assert 'fieldset.hidden = true' in source
-    assert 'text: "Used by"' in source
+    assert 'text: t("Used by")' in source
     assert '"Unassigned"' in source
     assert 'destination_id:' not in source[source.index("saveRoute = async function saveIndependentRoute"):source.index("renderFlow = function renderAssignmentFlow")]
     assert 'Define which integration and input traffic qualifies for delivery.' in source

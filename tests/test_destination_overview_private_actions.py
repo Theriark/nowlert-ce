@@ -122,8 +122,8 @@ def test_destination_overview_statuses_fill_row_and_private_card_has_only_safe_a
     assert ".acceptance-private-actions" in css
     assert "repeat(2, minmax(0, 1fr))" in css
 
-    assert 'actionButton("Preview", "preview-private-destination"' in script
-    assert 'actionButton("Send test", "test-private-destination-card"' in script
+    assert 'actionButton(t("Preview"), "preview-private-destination"' in script
+    assert 'actionButton(t("Send test"), "test-private-destination-card"' in script
     assert "edit-private-destination" not in script
     assert "delete-private-destination" not in script
     assert 'card.querySelector(".field-help")?.remove();' in script

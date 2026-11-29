@@ -3,6 +3,18 @@
 from pathlib import Path
 import subprocess
 
+# English t() of the WebUI (no catalogue), for scripts that run WebUI code
+# in node without app.js.
+ENGLISH_T = r"""
+function t(english, ...values) {
+  const text = String(english ?? "");
+  return values.length ? text.replace(/\{(\d+)\}/g, (whole, slot) => (slot in values ? String(values[slot] ?? "") : whole)) : text;
+}
+function tHtml(markup) { return String(markup ?? ""); }
+function translatable() { return true; }
+function serverText(message, fallback) { const text = typeof message === "string" ? message.trim() : ""; return text || fallback; }
+"""
+
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -48,7 +60,7 @@ for (const secret of [
 showValidationError("validation-error", "The passwords do not match.");
 assert.equal(byId("validation-error").textContent, "The passwords do not match.");
 """
-    subprocess.run(["node", "-e", program], cwd=ROOT, check=True)
+    subprocess.run(["node", "-e", ENGLISH_T + program], cwd=ROOT, check=True)
 
     assert "error.message" not in renderers
     assert "error.stack" not in renderers
@@ -60,6 +72,6 @@ def test_delivery_pagination_error_does_not_expose_request_details():
     handler_end = script.index("\n}\n", handler_start) + 3
     handler = script[handler_start:handler_end]
 
-    assert 'toast("Delivery history page could not be loaded.", "error");' in handler
+    assert 'toast(t("Delivery history page could not be loaded."), "error");' in handler
     assert "error.message" not in handler
     assert "error.stack" not in handler

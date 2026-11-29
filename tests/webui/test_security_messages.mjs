@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
+import {ENGLISH_I18N, ENGLISH_I18N_SOURCE} from "./english_t.mjs";
 
 const read = name => readFileSync(new URL(`../../src/webui/${name}`, import.meta.url), 'utf8');
 function fn(file, name) {
@@ -15,7 +16,7 @@ function context(extra = {}) {
   const source = read('app.js');
   const start = source.indexOf('class APIError extends Error');
   const end = source.indexOf('\nasync function request(', start);
-  return vm.createContext({API: '/api', Error, URL, ...extra, securitySource: source.slice(start, end)});
+  return vm.createContext({...ENGLISH_I18N, API: '/api', Error, URL, ...extra, securitySource: source.slice(start, end)});
 }
 function evaluate(ctx, expression) {
   return vm.runInContext(`${ctx.securitySource}\n${expression}`, ctx);

@@ -64,7 +64,7 @@
     if (!match) return String(value || "02:00");
     const hour = Number(match[1]);
     if (format !== "12") return `${match[1]}:${match[2]}`;
-    return `${String(hour % 12 || 12).padStart(2, "0")}:${match[2]} ${hour < 12 ? "AM" : "PM"}`;
+    return `${String(hour % 12 || 12).padStart(2, "0")}:${match[2]} ${hour < 12 ? t("AM") : t("PM")}`;
   }
 
   function routeForDestination(destinationId) {
@@ -80,89 +80,89 @@
     const systemName = destination.name || friendlyName(source);
     const baseMetadata = {
       host: systemName,
-      component: "Destination test",
+      component: t("Destination test"),
       severity: "information",
       synthetic: true,
     };
     // i18n-extract: skip-start (test event content sent to the destination, not interface text)
     const samples = {
       supermicro: {
-        title: "Supermicro test alert",
-        message: "Safe WebUI test: Supermicro hardware monitoring is routed to this destination.",
+        title: t("Supermicro test alert"),
+        message: t("Safe WebUI test: Supermicro hardware monitoring is routed to this destination."),
         category: "hardware",
         metadata: {
-          provider: "Supermicro BMC",
+          provider: t("Supermicro BMC"),
           system: systemName,
-          sensor: "Power Supply 1",
+          sensor: t("Power Supply 1"),
           registry: "Nowlert.Test.1.0",
           message_id: "Nowlert.1.0.Test",
-          recommended_action: "No action is required. This is a safe destination test.",
+          recommended_action: t("No action is required. This is a safe destination test."),
         },
       },
       hpe_ilo: {
-        title: "HPE iLO test alert",
-        message: "Safe WebUI test: HPE iLO hardware monitoring is routed to this destination.",
+        title: t("HPE iLO test alert"),
+        message: t("Safe WebUI test: HPE iLO hardware monitoring is routed to this destination."),
         category: "hardware",
-        metadata: { provider: "HPE iLO", system: systemName, sensor: "System Health" },
+        metadata: { provider: t("HPE iLO"), system: systemName, sensor: t("System Health") },
       },
       dell_idrac: {
-        title: "Dell iDRAC test alert",
-        message: "Safe WebUI test: Dell iDRAC hardware monitoring is routed to this destination.",
+        title: t("Dell iDRAC test alert"),
+        message: t("Safe WebUI test: Dell iDRAC hardware monitoring is routed to this destination."),
         category: "hardware",
-        metadata: { provider: "Dell iDRAC", system: systemName, sensor: "System Board" },
+        metadata: { provider: t("Dell iDRAC"), system: systemName, sensor: t("System Board") },
       },
       home_assistant: {
-        title: "Home Assistant test alert",
-        message: "Safe WebUI test: Home Assistant events are routed to this destination.",
+        title: t("Home Assistant test alert"),
+        message: t("Safe WebUI test: Home Assistant events are routed to this destination."),
         category: "automation",
         metadata: { device: systemName, entity_id: "sensor.nowlert_test" },
       },
       grafana: {
-        title: "Grafana test alert",
-        message: "Safe WebUI test: Grafana alerts are routed to this destination.",
+        title: t("Grafana test alert"),
+        message: t("Safe WebUI test: Grafana alerts are routed to this destination."),
         category: "monitoring",
-        metadata: { rule: "Nowlert destination test", dashboard: "WebUI validation" },
+        metadata: { rule: t("Nowlert destination test"), dashboard: t("WebUI validation") },
       },
       portainer: {
-        title: "Portainer test alert",
-        message: "Safe WebUI test: Portainer events are routed to this destination.",
+        title: t("Portainer test alert"),
+        message: t("Safe WebUI test: Portainer events are routed to this destination."),
         category: "containers",
         metadata: { environment: systemName, resource: "nowlert-test" },
       },
       proxmox: {
-        title: "Proxmox test alert",
-        message: "Safe WebUI test: Proxmox events are routed to this destination.",
+        title: t("Proxmox test alert"),
+        message: t("Safe WebUI test: Proxmox events are routed to this destination."),
         category: "virtualization",
         metadata: { node: systemName, resource: "vm/nowlert-test" },
       },
       unifi_drive: {
-        title: "UniFi Drive test alert",
-        message: "Safe WebUI test: UniFi Drive events are routed to this destination.",
+        title: t("UniFi Drive test alert"),
+        message: t("Safe WebUI test: UniFi Drive events are routed to this destination."),
         category: "storage",
         metadata: { device: systemName, event_type: "destination_test" },
       },
       unifi_network: {
-        title: "UniFi Network test alert",
-        message: "Safe WebUI test: UniFi Network events are routed to this destination.",
+        title: t("UniFi Network test alert"),
+        message: t("Safe WebUI test: UniFi Network events are routed to this destination."),
         category: "networking",
         metadata: { device: systemName, event_type: "destination_test" },
       },
       unifi_protect: {
-        title: "UniFi Protect test alert",
-        message: "Safe WebUI test: UniFi Protect events are routed to this destination.",
+        title: t("UniFi Protect test alert"),
+        message: t("Safe WebUI test: UniFi Protect events are routed to this destination."),
         category: "security",
         metadata: { camera: systemName, event_type: "destination_test" },
       },
       zabbix: {
-        title: "Zabbix test alert",
-        message: "Safe WebUI test: Zabbix monitoring events are routed to this destination.",
+        title: t("Zabbix test alert"),
+        message: t("Safe WebUI test: Zabbix monitoring events are routed to this destination."),
         category: "monitoring",
-        metadata: { host: systemName, trigger: "Nowlert destination test" },
+        metadata: { host: systemName, trigger: t("Nowlert destination test") },
       },
     };
     const sample = samples[source] || {
-      title: `${friendlyName(source)} test alert`,
-      message: `Safe WebUI test: ${friendlyName(source)} events are routed to this destination.`,
+      title: t("{0} test alert", friendlyName(source)),
+      message: t("Safe WebUI test: {0} events are routed to this destination.", friendlyName(source)),
       category: sourceCategory(source).key,
       metadata: {},
     };
@@ -202,15 +202,15 @@
   // "up to date" beside the "Update status unavailable" headline.
   function updateStatusMessage(version) {
     if (version.check_error) {
-      return "The last update check could not be completed, so Nowlert cannot confirm whether a newer version exists. Check the GitHub releases page or try again later.";
+      return t("The last update check could not be completed, so Nowlert cannot confirm whether a newer version exists. Check the GitHub releases page or try again later.");
     }
     if (version.update_available) {
-      return `Version ${version.available} is available. Review the release notes and deploy the versioned image.`;
+      return t("Version {0} is available. Review the release notes and deploy the versioned image.", version.available);
     }
     if (!version.available) {
-      return "No newer version is advertised for this installation. The automatic check runs every 6 hours.";
+      return t("No newer version is advertised for this installation. The automatic check runs every 6 hours.");
     }
-    return "Nowlert is up to date with the advertised version.";
+    return t("Nowlert is up to date with the advertised version.");
   }
 
   function updateCheckMetadata() {
@@ -225,13 +225,13 @@
       updatePanel.append(metadata);
     }
     if (status.check_error) {
-      metadata.textContent = `Last update check failed: ${status.check_error}`;
+      metadata.textContent = t("Last update check failed: {0}", status.check_error);
       metadata.classList.add("error");
     } else if (status.checked_at) {
-      metadata.textContent = `Last checked ${formatTime(status.checked_at)} · automatic check every 6 hours`;
+      metadata.textContent = t("Last checked {0} · automatic check every 6 hours", formatTime(status.checked_at));
       metadata.classList.remove("error");
     } else {
-      metadata.textContent = "Update status has not been checked against GitHub yet.";
+      metadata.textContent = t("Update status has not been checked against GitHub yet.");
       metadata.classList.remove("error");
     }
   }
@@ -267,8 +267,8 @@
       if (manual) {
         toast(
           state.versionStatus.update_available
-            ? `Nowlert ${available} is available.`
-            : `Nowlert ${running || ""} is up to date.`,
+            ? t("Nowlert {0} is available.", available)
+            : t("Nowlert {0} is up to date.", running || ""),
           state.versionStatus.update_available ? "warning" : "success",
         );
       }
@@ -277,7 +277,7 @@
       state.versionStatus = {
         ...(state.versionStatus || {}),
         checked_at: Date.now(),
-        check_error: uiErrorMessage(error, "Update check failed"),
+        check_error: uiErrorMessage(error, t("Update check failed")),
       };
       // Remember a failed check too, so a browser that cannot reach GitHub
       // waits for the next 6-hour check instead of retrying on every load.
@@ -302,7 +302,7 @@
       text: "⋮",
       type: "button",
       attributes: {
-        "aria-label": "Open system menu",
+        "aria-label": t("Open system menu"),
         "aria-haspopup": "menu",
         "aria-expanded": "false",
       },
@@ -319,7 +319,7 @@
       attributes: { role: "menuitem" },
     }, [
       element("span", { text: "↻", attributes: { "aria-hidden": "true" } }),
-      element("span", { text: "Check for updates" }),
+      element("span", { text: t("Check for updates") }),
     ]);
     updateButton.id = "platform-check-updates";
     // Restart Nowlert is not created here any more. The only restart

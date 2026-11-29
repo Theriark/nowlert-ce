@@ -104,7 +104,7 @@ def test_cells_do_not_wrap_and_delete_is_icon_only_from_1600():
     # The button keeps its accessible name: app.js sets title and aria-label.
     app = _read("app.js")
     assert "title: label," in app and "\"aria-label\": label" in app
-    assert "backupIconAction(\"delete-backup\", item.id, \"Delete\", \"trash\", \"danger\")" in app
+    assert "backupIconAction(\"delete-backup\", item.id, t(\"Delete\"), \"trash\", \"danger\")" in app
 
 
 def test_destinations_table_narrow_widths_and_filtering_pin_are_untouched():

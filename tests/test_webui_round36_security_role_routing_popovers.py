@@ -20,7 +20,7 @@ def test_security_account_role_uses_same_live_admin_authority_as_profile():
     sync_end = script.index("function syncAll()", sync_start)
     sync = script[sync_start:sync_end]
     assert 'const admin = typeof isAdmin === "function" && isAdmin();' in sync
-    assert 'roleValue.textContent = admin ? "Administrator" : "User";' in sync
+    assert 'roleValue.textContent = admin ? t("Administrator") : t("User");' in sync
 
 
 def test_routing_flow_nodes_do_not_nest_overflow_buttons_inside_a_button():

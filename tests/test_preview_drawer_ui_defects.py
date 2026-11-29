@@ -16,6 +16,18 @@ from formatters.discord_common import DiscordCardFormatter
 from formatters.discord_generic import GenericDiscordFormatter
 from models import Notification
 
+# English t() of the WebUI (no catalogue), for scripts that run WebUI code
+# in node without app.js.
+ENGLISH_T = r"""
+function t(english, ...values) {
+  const text = String(english ?? "");
+  return values.length ? text.replace(/\{(\d+)\}/g, (whole, slot) => (slot in values ? String(values[slot] ?? "") : whole)) : text;
+}
+function tHtml(markup) { return String(markup ?? ""); }
+function translatable() { return true; }
+function serverText(message, fallback) { const text = typeof message === "string" ? message.trim() : ""; return text || fallback; }
+"""
+
 
 ROOT = Path(__file__).resolve().parents[1]
 WEBUI = ROOT / "src" / "webui"
@@ -198,7 +210,7 @@ def test_user_record_sync_renders_the_users_view_immediately():
         "})().catch((error) => { console.error(error); process.exit(1); });\n"
     )
     result = subprocess.run(
-        ["node", "-e", program],
+        ["node", "-e", ENGLISH_T + program],
         cwd=ROOT,
         capture_output=True,
         text=True,
@@ -214,7 +226,7 @@ def test_rules_table_stacks_into_cards_below_900px():
     script = _read("email_alerts.js")
     table = script[script.index("function emailRenderRuleTable()"):script.index("function emailUpdateRuleRow(")]
     # The CSS labels follow this column order.
-    assert '["RULE", "GROUP", "CLASSIFICATION", "MATCH", "CONDITIONS", "PRIORITY", "STATUS", "ACTIONS"]' in table
+    assert '[t("RULE"), t("GROUP"), t("CLASSIFICATION"), t("MATCH"), t("CONDITIONS"), t("PRIORITY"), t("STATUS"), t("ACTIONS")]' in table
 
     css = _read("email_alerts.css")
     narrow = css[css.index("/* Rules table narrow layout"):]

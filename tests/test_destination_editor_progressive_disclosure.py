@@ -8,17 +8,17 @@ CSS = (ROOT / "src/webui/destination_editor_fix.css").read_text(encoding="utf-8"
 def test_webhook_uses_backend_owned_message_styles():
     assert 'const WEBHOOK_ADVANCED_FIELDS = new Set([' in SCRIPT
     assert 'select.dataset.field = "message_style"' in SCRIPT
-    assert 'modern.textContent = "Modern Card"' in SCRIPT
-    assert 'classic.textContent = "Classic Card"' in SCRIPT
+    assert 'modern.textContent = t("Modern Card")' in SCRIPT
+    assert 'classic.textContent = t("Classic Card")' in SCRIPT
     assert 'settings.replaceChildren(channel, styleField)' in SCRIPT
     assert 'Advanced request options' not in SCRIPT
     assert 'PROGRESSIVE_DESTINATION_LAYOUTS' not in SCRIPT
 
 
 def test_webhook_credentials_stay_last_and_use_webhook_url_label():
-    assert 'title.textContent = "Credentials"' in SCRIPT
+    assert 'title.textContent = t("Credentials")' in SCRIPT
     assert 'routing.after(credentials)' in SCRIPT
-    assert 'urlTitle.textContent = "Webhook URL"' in SCRIPT
+    assert 'urlTitle.textContent = t("Webhook URL")' in SCRIPT
     assert 'title.textContent = "Endpoint"' not in SCRIPT
     assert 'WEBHOOK_ADVANCED_SECRETS = new Set(["hmac_secret", "headers"])' in SCRIPT
 

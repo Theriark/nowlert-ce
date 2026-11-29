@@ -29,8 +29,8 @@ def test_round_six_initial_history_uses_single_paged_request_and_hides_construct
 
     assert 'typeof window.nowlertInitialDeliveryRequest === "function"' in app
     assert 'typeof window.nowlertInitialAuditRequest === "function"' in app
-    assert 'deliveries: ["Delivery history", initialDeliveryRequest' in app
-    assert 'audit: ["Audit log", initialAuditRequest' in app
+    assert 'deliveries: [t("Delivery history"), initialDeliveryRequest' in app
+    assert 'audit: [t("Audit log"), initialAuditRequest' in app
 
     assert "function qaFetchDeliveryPage(page)" in patch
     assert "function qaFetchAuditPage(page)" in patch

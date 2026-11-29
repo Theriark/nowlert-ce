@@ -32,8 +32,8 @@ def test_v235_serves_rest_and_redfish_icons_and_uses_source_aliases():
     assert 'restful: "/ui/source-icons/rest-api.svg"' in script
     assert 'rest_api: "/ui/source-icons/rest-api.svg"' in script
     assert 'dataset: { sourceKey: key }' in script
-    assert 'xo: "Xen Orchestra"' in script
-    assert 'redfish: "Redfish"' in script
+    assert 'xo: t("Xen Orchestra")' in script
+    assert 'redfish: t("Redfish")' in script
 
 
 def test_v235_overview_keeps_source_key_dataset_and_base_icon_rule():

@@ -52,7 +52,7 @@ const acceptanceCss = readFileSync(new URL("../../src/webui/operations_acceptanc
 
 test("dashboard draws per-slot stacked columns at the card's real width", () => {
   assert.match(dashboardSource, /chartModel\.buildColumns\(buckets\)/);
-  assert.match(dashboardSource, /Deliveries per \$\{unit\}/);
+  assert.match(dashboardSource, /t\("Deliveries per \{0\}", unit\)/);
   assert.match(dashboardSource, /ops-chart-col-\$\{kind\}/);
   assert.doesNotMatch(dashboardSource, /buildCumulativeSeries|Cumulative outcome/);
   // A fixed viewBox stretched with preserveAspectRatio="none" distorted the axis text.

@@ -142,8 +142,8 @@
       ? String(Boolean(policy.filtering_enabled))
       : String(Boolean(policy.shared));
     item.setAttribute("aria-label", action === "filtering"
-      ? `${label}. Change destination filtering state`
-      : `${label}. Change destination sharing`);
+      ? t("{0}. Change destination filtering state", label)
+      : t("{0}. Change destination sharing", label));
     return item;
   }
 
@@ -172,14 +172,14 @@
     const headerRow = document.querySelector(".filtering-table thead tr");
     if (!headerRow) return;
     const nameHeading = headerRow.children[1];
-    if (nameHeading && !uiTextIs(nameHeading.textContent, "Name")) nameHeading.textContent = "Name";
+    if (nameHeading && !uiTextIs(nameHeading.textContent, "Name")) nameHeading.textContent = t("Name");
     let heading = headerRow.querySelector('[data-filter-sync-column="sharing"]');
     if (!heading) {
-      heading = node("th", "", "Sharing");
+      heading = node("th", "", t("Sharing"));
       heading.dataset.filterSyncColumn = "sharing";
       headerRow.insertBefore(heading, headerRow.lastElementChild);
     }
-    if (!uiTextIs(heading.textContent, "Sharing")) heading.textContent = "Sharing";
+    if (!uiTextIs(heading.textContent, "Sharing")) heading.textContent = t("Sharing");
   }
 
   function sharingCellFor(row) {
@@ -210,7 +210,7 @@
         marker.textContent = integration.filter_enabled ? "✓" : "○";
         marker.setAttribute(
           "aria-label",
-          integration.filter_enabled ? "Filter enabled" : "Filter disabled",
+          integration.filter_enabled ? t("Filter enabled") : t("Filter disabled"),
         );
         card.classList.toggle("acceptance-filter-disabled", !integration.filter_enabled);
       }
@@ -218,7 +218,7 @@
       let note = copy?.querySelector(".filtering-managed-note");
       if (integration.restricted) {
         if (!note && copy) {
-          note = node("small", "filtering-managed-note", "Managed by administrator");
+          note = node("small", "filtering-managed-note", t("Managed by administrator"));
           copy.append(note);
         }
         card.classList.add("filtering-managed-integration");
@@ -244,12 +244,12 @@
 
     if (policy.can_manage_filters) {
       actions.append(
-        rowAction("View", "eye", "secondary", policy, "view-filter", true),
-        rowAction("Configure", "configure", "primary", policy, "manage-destination"),
-        rowAction("Delete", "delete", "danger", policy, "delete-destination-filter"),
+        rowAction(t("View"), "eye", "secondary", policy, "view-filter", true),
+        rowAction(t("Configure"), "configure", "primary", policy, "manage-destination"),
+        rowAction(t("Delete"), "delete", "danger", policy, "delete-destination-filter"),
       );
     } else if (policy.managed_by_admin) {
-      actions.append(rowAction("View", "eye", "secondary", policy, "view-filter", true));
+      actions.append(rowAction(t("View"), "eye", "secondary", policy, "view-filter", true));
     }
     cell.replaceChildren(actions);
   }
@@ -293,8 +293,8 @@
       const configured = Number(policy.configured_count || policy.integrations.length || 0);
       const active = Number(policy.active_count || 0);
       summary.textContent = policy.filtering_enabled
-        ? `${configured} configured · ${active} active`
-        : `${configured} configured · disabled`;
+        ? t("{0} configured · {1} active", configured, active)
+        : t("{0} configured · disabled", configured);
     }
     decorateManagedIntegrations(row, policy);
     renderActions(row, policy);
@@ -304,7 +304,7 @@
     if (!statusCell || !sharingCell) return;
     statusCell.replaceChildren(
       statusControl(
-        policy.filtering_enabled ? "Active" : "Disabled",
+        policy.filtering_enabled ? t("Active") : t("Disabled"),
         "filtering",
         policy.can_manage_filters ? "filtering" : "",
         policy,
@@ -312,7 +312,7 @@
     );
     sharingCell.replaceChildren(
       statusControl(
-        policy.shared ? "Shared" : "Private",
+        policy.shared ? t("Shared") : t("Private"),
         "sharing",
         policy.can_change_sharing ? "sharing" : "",
         policy,
@@ -394,7 +394,7 @@
     if (dialog) return dialog;
     dialog = node("dialog", "modal filtering-owner-picker");
     dialog.id = "filter-owner-picker";
-    dialog.innerHTML = `
+    dialog.innerHTML = tHtml(`
       <div class="modal-heading filtering-modal-heading">
         <div><p class="eyebrow">Destination filtering</p><h2>New filter</h2></div>
         <button class="icon-button" type="button" data-filter-owner-close aria-label="Close">×</button>
@@ -404,7 +404,7 @@
       <div class="modal-actions">
         <button class="button secondary" type="button" data-filter-owner-close>Cancel</button>
         <button class="button primary" type="button" data-filter-owner-continue>Continue</button>
-      </div>`;
+      </div>`);
     document.body.append(dialog);
     dialog.addEventListener("click", event => {
       if (event.target.closest("[data-filter-owner-close]")) dialog.close();
@@ -425,12 +425,12 @@
       document.dispatchEvent(new CustomEvent("nowlert:filtering-overview-updated", { detail: payload }));
       decorate(payload);
     } catch (error) {
-      toast(uiErrorMessage(error, "Your destinations could not be loaded. Try again."), "error");
+      toast(uiErrorMessage(error, t("Your destinations could not be loaded. Try again.")), "error");
       return;
     }
     const choices = ownedChoices(payload);
     if (!choices.length) {
-      toast("You need a destination you can manage with at least one enabled integration before adding a filter.", "warning");
+      toast(t("You need a destination you can manage with at least one enabled integration before adding a filter."), "warning");
       return;
     }
     if (choices.length === 1) {
@@ -499,14 +499,14 @@
     const finish = footer?.querySelector('[data-filter-action="finish"]');
 
     if (readOnly) {
-      if (title && integrationStep && !integrationStep.hidden) title.textContent = "View filter";
+      if (title && integrationStep && !integrationStep.hidden) title.textContent = t("View filter");
       if (note && integrationStep && !integrationStep.hidden) {
-        note.textContent = "Read-only view. Filter rules remain private to the destination owner.";
+        note.textContent = t("Read-only view. Filter rules remain private to the destination owner.");
       }
       if (cancel) cancel.hidden = true;
       if (finish) {
         finish.hidden = false;
-        finish.textContent = "Close";
+        finish.textContent = t("Close");
       }
       dialog.querySelectorAll('input[data-filter-toggle]').forEach(input => {
         input.disabled = true;
@@ -524,7 +524,7 @@
             const source = row.querySelector('input[data-filter-toggle]')?.dataset.filterToggle;
             const actions = row.querySelector(".filtering-integration-actions");
             if (!source || !actions || actions.querySelector('[data-filter-action="configure-integration"]')) continue;
-            const configure = node("button", "button small secondary", "Configure");
+            const configure = node("button", "button small secondary", t("Configure"));
             configure.type = "button";
             configure.dataset.filterAction = "configure-integration";
             configure.dataset.filterId = source;
@@ -540,7 +540,7 @@
         masterNotice = node(
           "p",
           "filtering-warning filtering-master-disabled-note",
-          "Destination filtering is disabled; all integration filters are disabled and must be re-enabled individually when filtering is enabled. Saved filter rules are kept.",
+          t("Destination filtering is disabled; all integration filters are disabled and must be re-enabled individually when filtering is enabled. Saved filter rules are kept."),
         );
         const visibleSection = [...dialog.querySelectorAll(":scope > section")].find(section => !section.hidden);
         visibleSection?.prepend(masterNotice);
@@ -559,7 +559,7 @@
     });
     await refresh();
     document.dispatchEvent(new CustomEvent("nowlert:routing-topology-changed"));
-    toast(!current ? "Destination filtering enabled. Integration filters remain off until you enable them." : "Destination filtering disabled; all integration filters were turned off.", "success");
+    toast(!current ? t("Destination filtering enabled. Integration filters remain off until you enable them.") : t("Destination filtering disabled; all integration filters were turned off."), "success");
   }
 
   async function toggleSharing(button) {
@@ -574,12 +574,12 @@
       if (index >= 0) state.destinations[index] = { ...state.destinations[index], ...response.destination };
     }
     await Promise.all([refresh(), refreshDestinationsState()]);
-    toast(!current ? "Destination is now shared." : "Destination is now private.", "success");
+    toast(!current ? t("Destination is now shared.") : t("Destination is now private."), "success");
   }
 
   function normalizeRoutingHeadings() {
     const headings = [...document.querySelectorAll("#rf-graph > .rf-column-heading")];
-    const labels = ["Integrations", "Filters", "Destinations"];
+    const labels = [t("Integrations"), t("Filters"), t("Destinations")];
     headings.slice(0, 3).forEach((heading, index) => {
       if (!uiTextIs(heading.textContent, labels[index])) heading.textContent = labels[index];
       heading.dataset.routingColumn = ["integration", "filter", "destination"][index];
@@ -618,12 +618,12 @@
     }
     if (action === "filtering") {
       event.preventDefault();
-      toggleFiltering(sync).catch(error => toast(uiErrorMessage(error, "Filtering state could not be changed."), "error"));
+      toggleFiltering(sync).catch(error => toast(uiErrorMessage(error, t("Filtering state could not be changed.")), "error"));
       return;
     }
     if (action === "sharing") {
       event.preventDefault();
-      toggleSharing(sync).catch(error => toast(uiErrorMessage(error, "Destination visibility could not be changed."), "error"));
+      toggleSharing(sync).catch(error => toast(uiErrorMessage(error, t("Destination visibility could not be changed.")), "error"));
     }
   }, true);
 

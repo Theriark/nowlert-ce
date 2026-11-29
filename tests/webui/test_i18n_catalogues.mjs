@@ -7,7 +7,7 @@ import {extract} from "../../tools/i18n_extract.mjs";
 import {catalogueProblems, offeredCatalogues, readSource} from "../../tools/i18n_check.mjs";
 
 const webui = (name) => new URL(`../../src/webui/${name}`, import.meta.url);
-const engineSource = readFileSync(webui("i18n.js"), "utf8");
+const appSource = readFileSync(webui("app.js"), "utf8");
 const source = readSource();
 const catalogue = (code) => JSON.parse(readFileSync(webui(`i18n/${code}.json`), "utf8"));
 
@@ -25,10 +25,12 @@ test("the source list holds every English interface string of the scripts and th
 test("every language the picker offers has a complete catalogue", () => {
   const offered = offeredCatalogues();
   assert.equal(offered.length, 19);
-  const engineCodes = [...engineSource.split("const CATALOGUE_CODES", 2)[1].split("]);", 1)[0].matchAll(/"([a-z]{2})"/g)]
+  const codes = (text, marker, end) => [...text.split(marker, 2)[1].split(end, 1)[0].matchAll(/"([a-z]{2})"/g)]
     .map((match) => match[1])
     .sort();
-  assert.deepEqual(engineCodes, offered);
+  assert.deepEqual(codes(appSource, "const CATALOGUE_CODES", "]);"), offered);
+  const service = readFileSync(new URL("../../src/webui/service.py", import.meta.url), "utf8");
+  assert.deepEqual(codes(service, "CATALOGUE_CODES = (", ")"), offered);
   for (const code of offered) {
     assert.deepEqual(catalogueProblems(source, catalogue(code)), [], `${code}.json`);
   }
@@ -44,60 +46,49 @@ test("the checker reports a missing key and a changed placeholder", () => {
   );
 });
 
-function engine() {
-  const window = {};
-  const context = vm.createContext({
-    window,
-    state: {preferences: {language: "en-GB"}},
-    byId: () => null,
-    navigate() {},
-    renderPreferences() {},
-    applyLanguage() {},
-    document: {readyState: "loading", documentElement: {}, addEventListener() {}},
-  });
-  vm.runInContext(engineSource, context);
-  return window.nowlertI18n;
+// The translation functions of app.js with a catalogue on the page.
+function engine(data) {
+  const start = appSource.indexOf("const I18N_CATALOGUE = ");
+  const end = appSource.indexOf("// The languages with a catalogue");
+  const context = vm.createContext({window: {nowlertCatalogue: data}});
+  vm.runInContext(`${appSource.slice(start, end)}
+this.t = t; this.translatable = translatable;`, context);
+  return {t: context.t, translatable: context.translatable};
 }
 
 test("catalogue patterns keep names and numbers and translate known parts", () => {
-  const {compile, translateText} = engine();
-  const compiled = compile(catalogue("pt"));
   const pt = catalogue("pt");
-  assert.equal(translateText("Dashboard", compiled), pt.Dashboard);
-  assert.equal(translateText("Enabled · 1 active route", compiled), pt["Enabled · 1 active route"]);
+  const {t, translatable} = engine(pt);
+  assert.equal(t("Dashboard"), pt.Dashboard);
+  assert.equal(t("Enabled · 1 active route"), pt["Enabled · 1 active route"]);
   assert.equal(
-    translateText("Page 2 of 7 · 140 items", compiled),
+    t("Page {0} of {1} · {2} items", 2, 7, 140),
     pt["Page {0} of {1} · {2} items"].replace("{0}", "2").replace("{1}", "7").replace("{2}", "140"),
   );
-  // Text that is not an interface string (a name, user data) stays as it is.
-  assert.equal(translateText("ops-alerts-primary", compiled), null);
+  // A value inserted into a pattern is never translated itself.
+  assert.equal(t("User {0} created.", "Dashboard"), pt["User {0} created."].replace("{0}", "Dashboard"));
+  // Text that is not an interface string comes back as it is.
+  assert.equal(t("ops-alerts-primary"), "ops-alerts-primary");
+  assert.equal(translatable("ops-alerts-primary"), false);
+  // Spaces around a string are kept.
+  assert.equal(t(" Dashboard "), ` ${pt.Dashboard} `);
   // A pattern made only of placeholders never matches arbitrary text.
-  assert.equal(compile({"{0} {1}": "{1} {0}"}).patterns.length, 0);
+  assert.equal(engine({"{0} {1}": "{1} {0}"}).t("alpha beta"), "alpha beta");
 });
 
 test("sentences that used to carry an English fragment are translated whole", () => {
-  const {compile, translateText} = engine();
   for (const code of offeredCatalogues()) {
-    const compiled = compile(catalogue(code));
-    // The chart's screen-reader label: the time unit is part of a translated title.
-    // The page inserts the translated title and range (uiText); inserted values
-    // are never translated by the pattern itself.
-    const title = translateText("Deliveries per 5 minutes", compiled);
-    const range = translateText("Last 1 hour", compiled);
-    assert.ok(title && range, code);
-    const chart = translateText(`${title}. Selected window: ${range}. Delivered: 3, failed: 0, retry: 1. Busiest slot: 2.`, compiled);
-    assert.equal(translateText("Backups. View destination details", compiled)?.includes("Backups"), true, `${code}: an inserted name stays as it is`);
-    assert.ok(chart && !/Deliveries per|Selected window|Last 1 hour/.test(chart), `${code}: ${chart}`);
+    const {t} = engine(catalogue(code));
     // The backup schedule is part of the server's sentence, not an inserted word.
     for (const schedule of ["daily", "weekly", "monthly"]) {
-      const local = translateText(`${schedule} backups are kept in local state only`, compiled);
+      const local = t(`${schedule} backups are kept in local state only`);
       assert.ok(local && !local.includes(schedule), `${code}: ${local}`);
-      const target = translateText(`${schedule} backups to Weekly archive: mounted`, compiled);
-      assert.ok(target && target.includes("Weekly archive") && !target.includes(`${schedule} backups`), `${code}: ${target}`);
+      const target = t(`${schedule} backups to Weekly archive: mounted`);
+      assert.ok(target.includes("Weekly archive") && !target.includes(`${schedule} backups`), `${code}: ${target}`);
     }
     // Audit log action labels.
-    const label = translateText("User · Create", compiled);
-    assert.ok(label && label !== "User · Create" || code === "en", `${code}: ${label}`);
+    const label = t("User · Create");
+    assert.ok(label !== "User · Create", `${code}: ${label}`);
   }
 });
 

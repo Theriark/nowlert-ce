@@ -233,7 +233,7 @@ def test_https_redirect_and_v230_webui_contract():
     assert '<th>Order</th>' not in markup
     assert 'request("/notices")' not in script
     assert "renderNotices" not in script
-    assert 'actionButton("Send test", "test-destination-card"' in script
+    assert 'actionButton(t("Send test"), "test-destination-card"' in script
     assert 'state.auditPageSize = Number' in script
     assert 'toDataURL("image/png")' in script
     assert "Send a real test delivery?" not in script

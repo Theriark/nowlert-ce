@@ -110,7 +110,7 @@
     const panel = tokenSection.querySelector(":scope > .table-panel")
       || container.querySelector(":scope > .table-panel");
     if (toolbar) {
-      prepareEmbeddedToolbar(toolbar, "Event API tokens");
+      prepareEmbeddedToolbar(toolbar, t("Event API tokens"));
       const action = tokenSection.querySelector('[data-action="new-token"]')
         || container.querySelector('[data-action="new-token"]')
         || document.querySelector('[data-action="new-token"]');
@@ -146,7 +146,7 @@
     const dataGrid = dataSection.querySelector(":scope > .data-tools-grid")
       || container.querySelector(":scope > .data-tools-grid");
     if (toolbar) {
-      prepareEmbeddedToolbar(toolbar, "Data tools");
+      prepareEmbeddedToolbar(toolbar, t("Data tools"));
       if (toolbar.parentElement !== container) container.append(toolbar);
     }
     if (dataGrid && dataGrid.parentElement !== container) container.append(dataGrid);
@@ -176,12 +176,12 @@
     const panel = updatesSection.querySelector(":scope > .update-panel")
       || container.querySelector(":scope > .update-panel");
     if (toolbar) {
-      prepareEmbeddedToolbar(toolbar, "Updates");
+      prepareEmbeddedToolbar(toolbar, t("Updates"));
       const action = document.getElementById("platform-check-updates");
       if (action) {
         action.className = "button secondary";
         action.removeAttribute("role");
-        action.textContent = "Check for updates";
+        action.textContent = t("Check for updates");
         if (action.parentElement !== toolbar) toolbar.append(action);
       }
       if (toolbar.parentElement !== container) container.append(toolbar);
@@ -220,7 +220,7 @@
     if (!admin && !note) {
       note = document.createElement("p");
       note.className = "regional-settings-admin-note wide";
-      note.textContent = "Only an administrator can change the regional settings.";
+      note.textContent = t("Only an administrator can change the regional settings.");
       form.append(note);
     }
     if (note) note.hidden = admin;
@@ -278,8 +278,8 @@
 
     if (view === "account") {
       setPageCopy(
-        "Security",
-        "Manage your profile picture, password, API tokens, and active account security settings.",
+        t("Security"),
+        t("Manage your profile picture, password, API tokens, and active account security settings."),
       );
       if (toolbar) {
         toolbar.hidden = true;
@@ -288,8 +288,8 @@
       }
     } else if (view === "backups") {
       setPageCopy(
-        "Backups",
-        "Configure backup destinations, schedules, snapshots, restore operations, and portable configuration.",
+        t("Backups"),
+        t("Configure backup destinations, schedules, snapshots, restore operations, and portable configuration."),
       );
       if (toolbar) {
         toolbar.hidden = true;
@@ -297,7 +297,7 @@
         toolbar.classList.remove("administration-section-header", "page-data-toolbar");
       }
     } else if (view === "users") {
-      setPageCopy("Users", "Manage local accounts, roles, access state, and password resets.");
+      setPageCopy(t("Users"), t("Manage local accounts, roles, access state, and password resets."));
       if (toolbar) {
         toolbar.hidden = false;
         toolbar.removeAttribute("aria-hidden");
@@ -305,7 +305,7 @@
         if (toolbarCopy) toolbarCopy.hidden = true;
       }
     } else if (view === "settings") {
-      setPageCopy("Settings", "Configure regional preferences and updates.");
+      setPageCopy(t("Settings"), t("Configure regional preferences and updates."));
       if (toolbar) {
         toolbar.hidden = true;
         toolbar.setAttribute("aria-hidden", "true");
@@ -388,16 +388,16 @@
       if (statusButtons[1]) statusButtons[1].disabled = true;
       if (canEdit && actions) {
         if (!actions.querySelector('[data-action="test-destination-card"]')) {
-          actions.append(actionButton("Send test", "test-destination-card", item.id, "primary"));
+          actions.append(actionButton(t("Send test"), "test-destination-card", item.id, "primary"));
         }
         if (!actions.querySelector('[data-action="edit-destination"]')) {
-          actions.append(actionButton("Edit", "edit-destination", item.id));
+          actions.append(actionButton(t("Edit"), "edit-destination", item.id));
         }
         if (item.owned === true && !actions.querySelector('[data-action="delete-destination"]')) {
-          actions.append(actionButton("Delete", "delete-destination", item.id, "danger"));
+          actions.append(actionButton(t("Delete"), "delete-destination", item.id, "danger"));
         }
       } else if (item.shared && meta && !meta.querySelector(".destination-read-only")) {
-        const readOnly = badge("Read only", "warning");
+        const readOnly = badge(t("Read only"), "warning");
         readOnly.classList.add("destination-read-only");
         meta.append(readOnly);
       }
@@ -416,13 +416,13 @@
       if (identity && item.role === "user" && !identity.querySelector(".private-resource-count")) {
         const count = document.createElement("small");
         count.className = "private-resource-count";
-        count.textContent = (Number(item.private_destination_count || 0) === 1 ? "1 private destination" : `${Number(item.private_destination_count || 0)} private destinations`);
+        count.textContent = (Number(item.private_destination_count || 0) === 1 ? t("1 private destination") : t("{0} private destinations", Number(item.private_destination_count || 0)));
         identity.append(count);
       }
       if (item.role !== "user") return;
       const actions = row.querySelector(".row-actions");
       if (!actions || actions.querySelector('[data-action="destination-access"]')) return;
-      const access = actionButton("Destination access", "destination-access", item.id);
+      const access = actionButton(t("Destination access"), "destination-access", item.id);
       actions.prepend(access);
     });
   };
@@ -438,13 +438,13 @@
     const copy = document.createElement("div");
     const eyebrow = document.createElement("p");
     eyebrow.className = "eyebrow";
-    eyebrow.textContent = "Shared destination permissions";
+    eyebrow.textContent = t("Shared destination permissions");
     const title = document.createElement("h2");
     title.id = "destination-access-title";
-    title.textContent = "Destination access";
+    title.textContent = t("Destination access");
     copy.append(eyebrow, title);
     const closeTop = makeButton("×", "icon-button");
-    closeTop.setAttribute("aria-label", "Close");
+    closeTop.setAttribute("aria-label", t("Close"));
     closeTop.addEventListener("click", () => dialog.close());
     heading.append(copy, closeTop);
 
@@ -457,7 +457,7 @@
     const scroll = document.createElement("div");
     scroll.className = "table-scroll";
     const table = document.createElement("table");
-    table.innerHTML = "<thead><tr><th>Shared destination</th><th>Edit destination</th><th>Manage filtering</th></tr></thead><tbody id=\"destination-access-table\"></tbody>";
+    table.innerHTML = tHtml("<thead><tr><th>Shared destination</th><th>Edit destination</th><th>Manage filtering</th></tr></thead><tbody id=\"destination-access-table\"></tbody>");
     scroll.append(table);
     panel.append(scroll);
 
@@ -468,7 +468,7 @@
 
     const actions = document.createElement("div");
     actions.className = "modal-actions";
-    const close = makeButton("Close", "button secondary");
+    const close = makeButton(t("Close"), "button secondary");
     close.addEventListener("click", () => dialog.close());
     actions.append(close);
 
@@ -484,9 +484,9 @@
       const payload = await request(`/users/${userId}/destination-permissions`);
       const dialog = document.getElementById("destination-access-dialog");
       const user = payload.user || {};
-      document.getElementById("destination-access-title").textContent = `Destination access — ${user.username || "User"}`;
+      document.getElementById("destination-access-title").textContent = t("Destination access — {0}", user.username || t("User"));
       const count = Number(user.private_destination_count || 0);
-      document.getElementById("destination-access-private-summary").textContent = (count === 1 ? "1 private destination owned by this user. Private names, configuration, credentials, routing, filters and delivery contents are hidden from administrators." : `${count} private destinations owned by this user. Private names, configuration, credentials, routing, filters and delivery contents are hidden from administrators.`);
+      document.getElementById("destination-access-private-summary").textContent = (count === 1 ? t("1 private destination owned by this user. Private names, configuration, credentials, routing, filters and delivery contents are hidden from administrators.") : t("{0} private destinations owned by this user. Private names, configuration, credentials, routing, filters and delivery contents are hidden from administrators.", count));
       const body = document.getElementById("destination-access-table");
       const emptyState = document.getElementById("destination-access-empty");
       body.replaceChildren();
@@ -494,8 +494,8 @@
       emptyState.hidden = destinations.length > 0;
       if (!destinations.length) {
         emptyState.replaceChildren(
-          Object.assign(document.createElement("strong"), { textContent: "No shared destinations" }),
-          Object.assign(document.createElement("span"), { textContent: "Create or share an administrator destination before granting delegated access." }),
+          Object.assign(document.createElement("strong"), { textContent: t("No shared destinations") }),
+          Object.assign(document.createElement("span"), { textContent: t("Create or share an administrator destination before granting delegated access.") }),
         );
       }
       for (const item of destinations) {
@@ -511,11 +511,11 @@
         const edit = document.createElement("input");
         edit.type = "checkbox";
         edit.checked = item.can_edit_destination === true;
-        edit.setAttribute("aria-label", `Allow destination editing for ${item.name}`);
+        edit.setAttribute("aria-label", t("Allow destination editing for {0}", item.name));
         const filtering = document.createElement("input");
         filtering.type = "checkbox";
         filtering.checked = item.can_manage_filters === true;
-        filtering.setAttribute("aria-label", `Allow filtering management for ${item.name}`);
+        filtering.setAttribute("aria-label", t("Allow filtering management for {0}", item.name));
         const save = async () => {
           edit.disabled = true;
           filtering.disabled = true;
@@ -528,9 +528,9 @@
                 can_manage_filters: filtering.checked,
               },
             });
-            toast(`Access updated for ${item.name}.`);
+            toast(t("Access updated for {0}.", item.name));
           } catch (error) {
-            toast(uiErrorMessage(error, "Destination access could not be updated."), "error");
+            toast(uiErrorMessage(error, t("Destination access could not be updated.")), "error");
             await openDestinationAccess(permissionDialogUserId);
           } finally {
             edit.disabled = false;
@@ -546,7 +546,7 @@
       }
       if (!dialog.open) dialog.showModal();
     } catch (error) {
-      toast(uiErrorMessage(error, "Destination access could not be loaded."), "error");
+      toast(uiErrorMessage(error, t("Destination access could not be loaded.")), "error");
     }
   }
 

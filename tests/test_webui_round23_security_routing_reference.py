@@ -13,11 +13,11 @@ def test_account_page_title_is_security_without_profile_fallback():
     markup = read("src/webui/index.html")
     reference = read("src/webui/reference_acceptance.js")
 
-    assert 'account: "Security"' in app
-    assert 'if (view === "account") return "Security";' in headers
+    assert 'account: t("Security")' in app
+    assert 'if (view === "account") return t("Security");' in headers
     assert '<section id="view-account"' in markup
-    assert '<h2>Security</h2><p>Manage your profile information and account access.</p>' in markup
-    assert 'title.textContent = "Security";' in reference
+    assert '<h2 data-i18n>Security</h2><p data-i18n>Manage your profile information and account access.</p>' in markup
+    assert 'title.textContent = t("Security");' in reference
 
 
 def test_profile_card_matches_approved_left_status_right_and_three_bottom_cards():

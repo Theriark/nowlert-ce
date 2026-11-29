@@ -152,7 +152,7 @@ def test_filtering_overview_final_polish_contract():
     assert "policy.active_count" in script
     assert "policy.filtering_enabled === false" in script
     assert "configured · disabled" in script
-    assert 'actionButtonForFilter("✎ Configure", "manage-destination", policy.destination_id, "primary")' in script
+    assert 'actionButtonForFilter(t("✎ Configure"), "manage-destination", policy.destination_id, "primary")' in script
     assert ".filtering-overview-integration:hover {" in styles
     assert '.filtering-source-icon[data-source-key="qnap"]' in styles
     assert '.filtering-source-icon[data-source-key="synology"]' in styles
@@ -172,12 +172,12 @@ def test_filtering_overview_shows_only_active_filters_and_full_width_expand():
     assert 'className: "filtering-expanded-row"' in script
     assert 'attributes: { colspan: "6" }' in script
     assert 'detailRow.hidden = !expanded;' in script
-    assert '? badge("Disabled", "warning")' in script
-    assert ': badge("Active", "success");' in script
+    assert '? badge(t("Disabled"), "warning")' in script
+    assert ': badge(t("Active"), "success");' in script
     assert '.filter((policy) => Array.isArray(policy.integrations) && policy.integrations.length > 0)' in script
     assert "unconfiguredIntegrations.forEach" not in script
-    assert 'configured ? "Filter off" : "No filter / All notifications"' in script
-    assert 'toast(enabled ? "Filter enabled." : "Filter disabled; saved rules were kept.", "success");' in script
+    assert 'configured ? t("Filter off") : t("No filter / All notifications")' in script
+    assert 'toast(enabled ? t("Filter enabled.") : t("Filter disabled; saved rules were kept."), "success");' in script
     assert '.filtering-overview-header[aria-expanded="true"]::after' in styles
     assert "font-size: 0.6rem;" in styles
 

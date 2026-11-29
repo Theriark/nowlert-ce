@@ -75,7 +75,7 @@ def test_account_reference_role_uses_live_admin_authority():
     sync_end = script.index("function syncAll()", sync_start)
     sync = script[sync_start:sync_end]
     assert 'const admin = typeof isAdmin === "function" && isAdmin();' in sync
-    assert 'admin ? "Administrator" : "User"' in sync
+    assert 'admin ? t("Administrator") : t("User")' in sync
 
 
 def test_round35_build_versions_the_changed_webui_bundle():

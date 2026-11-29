@@ -111,10 +111,10 @@ def test_round_seven_security_api_tokens_matches_reference_table():
     assert "const TOKEN_PAGE_SIZE = 6;" in script
     assert "function ensureApiTokenReferenceLayout()" in script
     assert "function syncApiTokensReference()" in script
-    assert 'input.placeholder = "Search tokens by name or ID...";' in script
+    assert 'input.placeholder = t("Search tokens by name or ID...");' in script
     assert 'const haystack = `${item.name || ""} ${item.id || ""}`.toLowerCase();' in script
     assert "range.textContent = matching.length" in script
-    assert "of ${matching.length} API tokens" in script
+    assert 't("Showing {0}–{1} of {2} API tokens", start, end, matching.length)' in script
     assert 'previous.dataset.referenceTokenPage = "previous";' in script
     assert 'next.dataset.referenceTokenPage = "next";' in script
     assert "syncApiTokensReference();" in script

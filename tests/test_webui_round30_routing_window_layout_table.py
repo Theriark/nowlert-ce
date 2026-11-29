@@ -26,10 +26,10 @@ def test_filter_details_do_not_repeat_generic_active_status():
     block = script[start:script.index("drawEdges();", start)]
 
     assert 'detailRow("Status", "Active")' not in block
-    assert 'detailRow("Sources", sourceNames.join(", ") || "Managed")' in block
-    assert 'detailIdentityRow("Destination", destinationLogo(d), d.name)' in block
-    assert 'detailRow("Total events", filterMetricText(filter.metrics?.received))' in block
-    assert 'detailRow("Filtered out", filterMetricText(filter.metrics?.filtered))' in block
+    assert 'detailRow(t("Sources"), sourceNames.join(", ") || t("Managed"))' in block
+    assert 'detailIdentityRow(t("Destination"), destinationLogo(d), d.name)' in block
+    assert 'detailRow(t("Total events"), filterMetricText(filter.metrics?.received))' in block
+    assert 'detailRow(t("Filtered out"), filterMetricText(filter.metrics?.filtered))' in block
 
 
 def test_range_change_uses_visible_selection_and_preserves_matching_cache():

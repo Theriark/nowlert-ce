@@ -9,9 +9,9 @@ ROOT = Path(__file__).resolve().parents[1]
 def test_discord_destination_uses_user_facing_message_style_selector():
     script = (ROOT / "src" / "webui" / "qa_patch.js").read_text(encoding="utf-8")
 
-    assert 'text: "Message style"' in script
-    assert 'value: "modern", text: "Modern Card"' in script
-    assert 'value: "classic", text: "Classic Card"' in script
+    assert 'text: t("Message style")' in script
+    assert 'value: "modern", text: t("Modern Card")' in script
+    assert 'value: "classic", text: t("Classic Card")' in script
     assert 'checkbox.checked = select.value === "modern";' in script
     assert 'checkbox.hidden = true;' in script
     assert 'Choose how Nowlert notifications are presented in Discord.' in script

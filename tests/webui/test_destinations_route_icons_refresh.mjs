@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
+import {ENGLISH_I18N, ENGLISH_I18N_SOURCE} from "./english_t.mjs";
 
 // The assigned-integration icon row of a destination card is built from
 // state.routes, but the card reconciliation signature only covered the destination
@@ -120,7 +121,7 @@ const destinationRouteSourcesForItem = vm.runInNewContext(
 
 function harness(destinations, routes) {
   const container = new FakeNode('div');
-  const context = {
+  const context = {...ENGLISH_I18N, 
     JSON, String, Array, Map, WeakMap, Number, Object,
     state: {destinations, routes, integrations: [], destinationTestResults: {}, user: {id: 'admin', role: 'admin'}},
     byId: () => container,

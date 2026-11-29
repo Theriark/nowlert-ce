@@ -37,26 +37,26 @@ const emailAlertsState = {
 };
 
 const EMAIL_CLASSIFICATIONS = [
-  ["urgent", "Urgent"],
-  ["warning", "Warning"],
-  ["information", "Information"],
-  ["ignore", "Ignore"],
+  ["urgent", t("Urgent")],
+  ["warning", t("Warning")],
+  ["information", t("Information")],
+  ["ignore", t("Ignore")],
 ];
 
 const EMAIL_RULE_FIELDS = [
-  ["sender", "Sender"],
-  ["sender_domain", "Sender domain"],
-  ["recipient", "Recipient"],
-  ["subject", "Subject"],
-  ["body", "Body"],
-  ["mailbox", "Mailbox"],
+  ["sender", t("Sender")],
+  ["sender_domain", t("Sender domain")],
+  ["recipient", t("Recipient")],
+  ["subject", t("Subject")],
+  ["body", t("Body")],
+  ["mailbox", t("Mailbox")],
 ];
 
 const EMAIL_RULE_OPERATORS = [
-  ["equals", "Equals"],
-  ["contains", "Contains"],
-  ["starts_with", "Starts with"],
-  ["ends_with", "Ends with"],
+  ["equals", t("Equals")],
+  ["contains", t("Contains")],
+  ["starts_with", t("Starts with")],
+  ["ends_with", t("Ends with")],
 ];
 
 function emailOption(value, label) {
@@ -82,7 +82,7 @@ function emailGroupStatus(enabled) {
   });
   status.append(
     element("i", { className: "ops-config-status-dot", attributes: { "aria-hidden": "true" } }),
-    document.createTextNode(enabled ? "Active" : "Disabled"),
+    document.createTextNode(enabled ? t("Active") : t("Disabled")),
   );
   return status;
 }
@@ -166,32 +166,32 @@ function emailClassificationBadge(value) {
 
 function emailClassificationLabel(value) {
   return EMAIL_CLASSIFICATIONS.find(([key]) => key === value)?.[1]
-    || "Unclassified";
+    || t("Unclassified");
 }
 
 function emailConnectionBadge(value, enabled = true) {
-  if (!enabled) return emailBadge("Disabled", "state-disabled");
+  if (!enabled) return emailBadge(t("Disabled"), "state-disabled");
   const labels = {
-    healthy: "Healthy",
-    connecting: "Connecting",
-    degraded: "Degraded",
-    error: "Error",
-    disconnected: "Disconnected",
+    healthy: t("Healthy"),
+    connecting: t("Connecting"),
+    degraded: t("Degraded"),
+    error: t("Error"),
+    disconnected: t("Disconnected"),
   };
-  return emailBadge(labels[value] || "Disconnected", `state-${value || "disconnected"}`);
+  return emailBadge(labels[value] || t("Disconnected"), `state-${value || "disconnected"}`);
 }
 
 function emailGroupName(id) {
-  return emailAlertsState.groups.find((item) => item.id === id)?.name || "Unknown group";
+  return emailAlertsState.groups.find((item) => item.id === id)?.name || t("Unknown group");
 }
 
 function emailMailboxName(id) {
   const item = emailAlertsState.mailboxes.find((mailbox) => mailbox.id === id);
-  return item ? (item.name || item.address) : "Unknown mailbox";
+  return item ? (item.name || item.address) : t("Unknown mailbox");
 }
 
 function emailRuleName(id) {
-  return emailAlertsState.rules.find((item) => item.id === id)?.name || "Unknown rule";
+  return emailAlertsState.rules.find((item) => item.id === id)?.name || t("Unknown rule");
 }
 
 function emailSetTab(tab) {
@@ -297,8 +297,8 @@ async function emailLoad(force = false) {
   } catch (error) {
     const box = byId("email-alerts-error");
     box.textContent = error instanceof APIError && error.status === 429
-      ? "Email Alerts is temporarily rate limited after repeated refreshes. Wait up to one minute, then refresh once."
-      : uiErrorMessage(error, "Email Alerts could not be loaded.");
+      ? t("Email Alerts is temporarily rate limited after repeated refreshes. Wait up to one minute, then refresh once.")
+      : uiErrorMessage(error, t("Email Alerts could not be loaded."));
     box.hidden = false;
   } finally {
     emailAlertsState.loadingTabs.delete(tab);
@@ -344,15 +344,15 @@ function emailRender() {
   if (!root) return;
   if (!emailAlertsState.loadedTabs.has(emailAlertsState.tab)) {
     const labels = {
-      rules: "Loading Email Alert rules…",
-      groups: "Loading Email Alert groups…",
-      mailboxes: "Loading mailboxes…",
-      activity: "Loading Email Alert activity…",
+      rules: t("Loading Email Alert rules…"),
+      groups: t("Loading Email Alert groups…"),
+      mailboxes: t("Loading mailboxes…"),
+      activity: t("Loading Email Alert activity…"),
     };
     root.replaceChildren(element("div", {
       className: "email-tab-loading",
       attributes: { role: "status" },
-      text: labels[emailAlertsState.tab] || "Loading Email Alerts…",
+      text: labels[emailAlertsState.tab] || t("Loading Email Alerts…"),
     }));
     return;
   }
@@ -404,17 +404,17 @@ function emailSyncRulesHeader() {
         ? "new-group"
         : "new-rule";
     primaryAction.textContent = mailboxesActive
-      ? "+ Connect mailbox"
+      ? t("+ Connect mailbox")
       : groupsActive
-        ? "+ Add group"
-        : "+ Add rule";
+        ? t("+ Add group")
+        : t("+ Add rule");
     primaryAction.title = mailboxesActive
-      ? "Connect Email Alert mailbox"
+      ? t("Connect Email Alert mailbox")
       : groupsActive
-        ? "Add Email Alert group"
+        ? t("Add Email Alert group")
         : emailAlertsState.groups.length
-          ? "Add Email Alert rule"
-          : "Add a group before creating a rule";
+          ? t("Add Email Alert rule")
+          : t("Add a group before creating a rule");
   }
   if (subtitle) subtitle.hidden = rulesActive;
 }
@@ -430,31 +430,31 @@ function emailMetric(label, value, copy) {
 function emailRenderGroups() {
   const container = element("div", { className: "email-card-grid email-groups-grid" });
   if (!emailAlertsState.groups.length) {
-    empty(container, "No Email Alert groups", "Groups organise related rules and control the quiet window for repeated email alerts.");
+    empty(container, t("No Email Alert groups"), t("Groups organise related rules and control the quiet window for repeated email alerts."));
     return container;
   }
   for (const group of emailAlertsState.groups) {
     const rules = emailAlertsState.rules.filter((rule) => rule.group_id === group.id);
     const enabledRules = rules.filter((rule) => rule.enabled).length;
     const quietWindow = group.quiet_window_seconds
-      ? `${Math.round(group.quiet_window_seconds / 60)} min`
-      : "Off";
+      ? t("{0} min", Math.round(group.quiet_window_seconds / 60))
+      : t("Off");
     const actions = element("div", { className: "email-card-actions email-group-card-actions" }, [
-      emailGroupActionButton("Edit", "edit", "edit-group", group.id),
-      emailGroupActionButton(group.enabled ? "Disable" : "Enable", group.enabled ? "disable" : "enable", "toggle-group", group.id),
-      emailGroupActionButton("Delete", "delete", "delete-group", group.id, "danger"),
+      emailGroupActionButton(t("Edit"), "edit", "edit-group", group.id),
+      emailGroupActionButton(group.enabled ? t("Disable") : t("Enable"), group.enabled ? "disable" : "enable", "toggle-group", group.id),
+      emailGroupActionButton(t("Delete"), "delete", "delete-group", group.id, "danger"),
     ]);
     container.append(
       element("article", { className: "panel email-resource-card email-group-card" }, [
         element("div", { className: "email-group-card-heading" }, [
-          element("h3", { text: group.name, attributes: USER_DATA }),
+          element("h3", { text: group.name }),
           emailGroupStatus(group.enabled),
         ]),
         element("div", { className: "email-group-card-divider", attributes: { "aria-hidden": "true" } }),
         element("div", { className: "email-group-details" }, [
-          emailGroupDetail("rules", "Rules", rules.length),
-          emailGroupDetail("active", "Active", enabledRules),
-          emailGroupDetail("quiet", "Quiet window", quietWindow),
+          emailGroupDetail("rules", t("Rules"), rules.length),
+          emailGroupDetail("active", t("Active"), enabledRules),
+          emailGroupDetail("quiet", t("Quiet window"), quietWindow),
         ]),
         actions,
       ]),
@@ -466,34 +466,34 @@ function emailRenderGroups() {
 // Each condition reads as one whole sentence, so every language can order
 // the words its own way; the value is the user's text and stays as typed.
 const EMAIL_CONDITION_SENTENCES = {
-  "sender:equals": (value) => `Sender equals “${value}”`,
-  "sender:contains": (value) => `Sender contains “${value}”`,
-  "sender:starts_with": (value) => `Sender starts with “${value}”`,
-  "sender:ends_with": (value) => `Sender ends with “${value}”`,
-  "sender_domain:equals": (value) => `Sender domain equals “${value}”`,
-  "sender_domain:contains": (value) => `Sender domain contains “${value}”`,
-  "sender_domain:starts_with": (value) => `Sender domain starts with “${value}”`,
-  "sender_domain:ends_with": (value) => `Sender domain ends with “${value}”`,
-  "recipient:equals": (value) => `Recipient equals “${value}”`,
-  "recipient:contains": (value) => `Recipient contains “${value}”`,
-  "recipient:starts_with": (value) => `Recipient starts with “${value}”`,
-  "recipient:ends_with": (value) => `Recipient ends with “${value}”`,
-  "subject:equals": (value) => `Subject equals “${value}”`,
-  "subject:contains": (value) => `Subject contains “${value}”`,
-  "subject:starts_with": (value) => `Subject starts with “${value}”`,
-  "subject:ends_with": (value) => `Subject ends with “${value}”`,
-  "body:equals": (value) => `Body equals “${value}”`,
-  "body:contains": (value) => `Body contains “${value}”`,
-  "body:starts_with": (value) => `Body starts with “${value}”`,
-  "body:ends_with": (value) => `Body ends with “${value}”`,
-  "mailbox:equals": (value) => `Mailbox equals “${value}”`,
-  "mailbox:contains": (value) => `Mailbox contains “${value}”`,
-  "mailbox:starts_with": (value) => `Mailbox starts with “${value}”`,
-  "mailbox:ends_with": (value) => `Mailbox ends with “${value}”`,
+  "sender:equals": (value) => t("Sender equals “{0}”", value),
+  "sender:contains": (value) => t("Sender contains “{0}”", value),
+  "sender:starts_with": (value) => t("Sender starts with “{0}”", value),
+  "sender:ends_with": (value) => t("Sender ends with “{0}”", value),
+  "sender_domain:equals": (value) => t("Sender domain equals “{0}”", value),
+  "sender_domain:contains": (value) => t("Sender domain contains “{0}”", value),
+  "sender_domain:starts_with": (value) => t("Sender domain starts with “{0}”", value),
+  "sender_domain:ends_with": (value) => t("Sender domain ends with “{0}”", value),
+  "recipient:equals": (value) => t("Recipient equals “{0}”", value),
+  "recipient:contains": (value) => t("Recipient contains “{0}”", value),
+  "recipient:starts_with": (value) => t("Recipient starts with “{0}”", value),
+  "recipient:ends_with": (value) => t("Recipient ends with “{0}”", value),
+  "subject:equals": (value) => t("Subject equals “{0}”", value),
+  "subject:contains": (value) => t("Subject contains “{0}”", value),
+  "subject:starts_with": (value) => t("Subject starts with “{0}”", value),
+  "subject:ends_with": (value) => t("Subject ends with “{0}”", value),
+  "body:equals": (value) => t("Body equals “{0}”", value),
+  "body:contains": (value) => t("Body contains “{0}”", value),
+  "body:starts_with": (value) => t("Body starts with “{0}”", value),
+  "body:ends_with": (value) => t("Body ends with “{0}”", value),
+  "mailbox:equals": (value) => t("Mailbox equals “{0}”", value),
+  "mailbox:contains": (value) => t("Mailbox contains “{0}”", value),
+  "mailbox:starts_with": (value) => t("Mailbox starts with “{0}”", value),
+  "mailbox:ends_with": (value) => t("Mailbox ends with “{0}”", value),
 };
 
 function emailConditionSummary(condition) {
-  const value = `${stripUserDataMark(String(condition.value ?? ""))}${USER_DATA_MARK}`;
+  const value = String(condition.value ?? "");
   const sentence = EMAIL_CONDITION_SENTENCES[`${condition.field}:${condition.operator}`];
   if (sentence) return sentence(value);
   return `${condition.field} ${condition.operator} “${value}”`;
@@ -502,15 +502,15 @@ function emailConditionSummary(condition) {
 function emailRenderRuleTable() {
   const panel = element("div", { className: "table-panel email-table-panel email-rules-panel" });
   if (!emailAlertsState.rules.length) {
-    empty(panel, "No Email Alert rules", "Create a rule to classify mailbox messages as Urgent, Warning, Information, or Ignore.");
+    empty(panel, t("No Email Alert rules"), t("Create a rule to classify mailbox messages as Urgent, Warning, Information, or Ignore."));
     return panel;
   }
   const table = element("table", { className: "email-rules-table" });
   const head = element("thead");
   const headRow = element("tr");
-  for (const label of ["RULE", "GROUP", "CLASSIFICATION", "MATCH", "CONDITIONS", "PRIORITY", "STATUS", "ACTIONS"]) {
+  for (const label of [t("RULE"), t("GROUP"), t("CLASSIFICATION"), t("MATCH"), t("CONDITIONS"), t("PRIORITY"), t("STATUS"), t("ACTIONS")]) {
     headRow.append(element("th", {}, [
-      label === "ACTIONS"
+      label === t("ACTIONS")
         ? element("span", { className: "email-rule-actions-heading", text: label })
         : element("span", { text: label }),
     ]));
@@ -520,22 +520,22 @@ function emailRenderRuleTable() {
   for (const rule of emailAlertsState.rules) {
     const row = element("tr", { dataset: { emailRuleId: rule.id } });
     row.append(
-      element("td", {}, [element("strong", { text: rule.name, attributes: USER_DATA })]),
+      element("td", {}, [element("strong", { text: rule.name })]),
       element("td", { text: emailGroupName(rule.group_id) }),
       element("td", {}, [emailClassificationBadge(rule.classification)]),
-      element("td", { text: rule.match_mode === "all" ? "All (AND)" : "Any (OR)" }),
+      element("td", { text: rule.match_mode === "all" ? t("All (AND)") : t("Any (OR)") }),
       element("td", {}, [
         element("div", { className: "email-condition-summary" },
           rule.conditions.map((condition) => element("span", { text: emailConditionSummary(condition) })),
         ),
       ]),
       element("td", { text: rule.priority }),
-      element("td", {}, [emailBadge(rule.enabled ? "Active" : "Disabled", `${rule.enabled ? "state-healthy" : "state-disabled"} email-rule-status`)]),
+      element("td", {}, [emailBadge(rule.enabled ? t("Active") : t("Disabled"), `${rule.enabled ? "state-healthy" : "state-disabled"} email-rule-status`)]),
       element("td", {}, [
         element("div", { className: "row-actions email-row-actions email-rule-actions" }, [
-          element("button", { className: "button small primary email-rule-action email-rule-action-edit", text: "Edit", type: "button", dataset: { emailAction: "edit-rule", id: rule.id } }),
-          element("button", { className: "button small secondary email-rule-action email-rule-action-toggle", text: rule.enabled ? "Disable" : "Enable", type: "button", dataset: { emailAction: "toggle-rule", id: rule.id } }),
-          element("button", { className: "button small danger email-rule-action email-rule-action-delete", text: "Delete", type: "button", dataset: { emailAction: "delete-rule", id: rule.id } }),
+          element("button", { className: "button small primary email-rule-action email-rule-action-edit", text: t("Edit"), type: "button", dataset: { emailAction: "edit-rule", id: rule.id } }),
+          element("button", { className: "button small secondary email-rule-action email-rule-action-toggle", text: rule.enabled ? t("Disable") : t("Enable"), type: "button", dataset: { emailAction: "toggle-rule", id: rule.id } }),
+          element("button", { className: "button small danger email-rule-action email-rule-action-delete", text: t("Delete"), type: "button", dataset: { emailAction: "delete-rule", id: rule.id } }),
         ]),
       ]),
     );
@@ -553,12 +553,12 @@ function emailUpdateRuleRow(id, enabled) {
   const status = row.querySelector(".email-rule-status");
   if (status) {
     status.replaceWith(emailBadge(
-      enabled ? "Active" : "Disabled",
+      enabled ? t("Active") : t("Disabled"),
       `${enabled ? "state-healthy" : "state-disabled"} email-rule-status`,
     ));
   }
   const toggle = row.querySelector(".email-rule-action-toggle");
-  if (toggle) toggle.textContent = enabled ? "Disable" : "Enable";
+  if (toggle) toggle.textContent = enabled ? t("Disable") : t("Enable");
 }
 
 function emailRenderGroupsSection() {
@@ -568,7 +568,7 @@ function emailRenderGroupsSection() {
         element("div", {}, [
           element("div", { className: "email-groups-title" }, [
             emailGroupsTitleIcon(),
-            element("h3", { text: "Groups" }),
+            element("h3", { text: t("Groups") }),
           ]),
         ]),
       ]),
@@ -593,26 +593,26 @@ function emailEnabledRuleCounts(rules) {
 // every language.
 // Readable labels of the processing reasons the server records.
 const EMAIL_REASON_LABELS = {
-  already_processed: "Already processed",
-  classification_ignore: "Matched an Ignore rule",
-  destination_disabled: "Destination disabled",
-  message_content_unavailable: "Message content unavailable",
-  no_matching_route: "No route to a destination",
-  no_matching_rule: "No matching rule",
-  processing_exception: "Processing error",
-  quiet_window: "Suppressed by the quiet window",
+  already_processed: t("Already processed"),
+  classification_ignore: t("Matched an Ignore rule"),
+  destination_disabled: t("Destination disabled"),
+  message_content_unavailable: t("Message content unavailable"),
+  no_matching_route: t("No route to a destination"),
+  no_matching_rule: t("No matching rule"),
+  processing_exception: t("Processing error"),
+  quiet_window: t("Suppressed by the quiet window"),
 };
 
 function emailSeverityChangedMessage(name, classification) {
-  const severity = classification ? uiText(capitalize(classification)) : "";
-  if (name && severity) return `Rule “${name}” updated. Future matches use ${severity}.`;
-  if (name) return `Rule “${name}” updated. Future matches use the new severity.`;
-  if (severity) return `Rule updated. Future matches use ${severity}.`;
-  return "Rule updated. Future matches use the new severity.";
+  const severity = classification ? t(capitalize(classification)) : "";
+  if (name && severity) return t("Rule “{0}” updated. Future matches use {1}.", name, severity);
+  if (name) return t("Rule “{0}” updated. Future matches use the new severity.", name);
+  if (severity) return t("Rule updated. Future matches use {0}.", severity);
+  return t("Rule updated. Future matches use the new severity.");
 }
 
 function emailEnabledRuleCaption(count) {
-  return Number(count) === 1 ? "enabled rule" : "enabled rules";
+  return Number(count) === 1 ? t("enabled rule") : t("enabled rules");
 }
 
 function emailRefreshRuleCounts() {
@@ -653,9 +653,9 @@ function emailRenderRules() {
 
 function emailProviderLabel(provider) {
   return {
-    gmail: "Gmail",
-    microsoft_365: "Microsoft 365",
-    imap: "IMAP / IMAPS",
+    gmail: t("Gmail"),
+    microsoft_365: t("Microsoft 365"),
+    imap: t("IMAP / IMAPS"),
   }[provider] || provider;
 }
 
@@ -683,8 +683,8 @@ function emailMailboxConnectButton(provider, label, primary = false) {
     disabled: !configured,
     attributes: {
       title: configured
-        ? `Connect ${emailProviderLabel(provider)}`
-        : `${emailProviderLabel(provider)} OAuth is not configured on this Nowlert instance`,
+        ? t("Connect {0}", emailProviderLabel(provider))
+        : t("{0} OAuth is not configured on this Nowlert instance", emailProviderLabel(provider)),
     },
   });
 }
@@ -693,21 +693,21 @@ function emailMailboxEmptyState(compact = false) {
   return element("div", {
     className: `empty-state email-mailbox-connect-empty${compact ? " compact" : ""}`,
   }, [
-    element("strong", { text: "No mailboxes connected" }),
+    element("strong", { text: t("No mailboxes connected") }),
     element("span", {
-      text: "Connect a mailbox so Nowlert can synchronize alert metadata and classify incoming messages.",
+      text: t("Connect a mailbox so Nowlert can synchronize alert metadata and classify incoming messages."),
     }),
     element("div", { className: "email-mailbox-connect-actions" }, [
-      emailMailboxConnectButton("gmail", "Connect Gmail", true),
-      emailMailboxConnectButton("microsoft_365", "Connect Microsoft 365"),
-      emailMailboxConnectButton("imap", "Connect IMAP / IMAPS"),
+      emailMailboxConnectButton("gmail", t("Connect Gmail"), true),
+      emailMailboxConnectButton("microsoft_365", t("Connect Microsoft 365")),
+      emailMailboxConnectButton("imap", t("Connect IMAP / IMAPS")),
     ]),
     (
       emailProviderConfigured("gmail") && emailProviderConfigured("microsoft_365")
         ? null
         : element("small", {
             className: "email-mailbox-provider-status",
-            text: "OAuth providers are enabled once the Nowlert administrator configures the instance application credentials.",
+            text: t("OAuth providers are enabled once the Nowlert administrator configures the instance application credentials."),
           })
     ),
   ]);
@@ -834,23 +834,23 @@ function emailRenderMailboxCards() {
       actions.push(
         element("button", {
           className: "button small secondary",
-          text: "Edit",
+          text: t("Edit"),
           type: "button",
           dataset: { emailAction: "edit-mailbox", id: mailbox.id },
         }),
         element("button", {
           className: "button small secondary",
-          text: "Sync now",
+          text: t("Sync now"),
           type: "button",
           dataset: { emailAction: "sync-mailbox", id: mailbox.id },
           disabled: !syncReady,
           attributes: {
             title: syncReady
-              ? "Synchronize mailbox metadata now"
+              ? t("Synchronize mailbox metadata now")
               : (
                 oauthProvider
-                  ? "Connect and authorize this mailbox before synchronizing it"
-                  : "Enable this mailbox before synchronizing it"
+                  ? t("Connect and authorize this mailbox before synchronizing it")
+                  : t("Enable this mailbox before synchronizing it")
               ),
           },
         }),
@@ -859,7 +859,7 @@ function emailRenderMailboxCards() {
         actions.push(
           element("button", {
             className: "button small secondary",
-            text: mailbox.connection_state === "healthy" ? "Reconnect" : "Connect",
+            text: mailbox.connection_state === "healthy" ? t("Reconnect") : t("Connect"),
             type: "button",
             dataset: { emailAction: "connect-mailbox", id: mailbox.id },
           }),
@@ -868,13 +868,13 @@ function emailRenderMailboxCards() {
       actions.push(
         element("button", {
           className: "button small secondary",
-          text: mailbox.enabled ? "Disable" : "Enable",
+          text: mailbox.enabled ? t("Disable") : t("Enable"),
           type: "button",
           dataset: { emailAction: "toggle-mailbox", id: mailbox.id },
         }),
         element("button", {
           className: "button small danger",
-          text: "Delete",
+          text: t("Delete"),
           type: "button",
           dataset: { emailAction: "delete-mailbox", id: mailbox.id },
         }),
@@ -882,7 +882,7 @@ function emailRenderMailboxCards() {
     }
 
     const error = mailbox.last_error_safe
-      ? element("p", { className: "email-safe-error", text: mailbox.last_error_safe })
+      ? element("p", { className: "email-safe-error", text: serverText(mailbox.last_error_safe, t("This mailbox cannot synchronize.")) })
       : null;
 
     container.append(
@@ -892,12 +892,12 @@ function emailRenderMailboxCards() {
             emailMailboxProviderIcon(mailbox.provider),
             element("div", { className: "email-mailbox-card-identity" }, [
               element("p", { className: "eyebrow", text: emailProviderLabel(mailbox.provider) }),
-              element("h3", { text: mailbox.name || mailbox.address, attributes: USER_DATA }),
+              element("h3", { text: mailbox.name || mailbox.address }),
               element("div", { className: "email-mailbox-details" }, [
                 editable
-                  ? element("span", { text: mailbox.secret_configured ? "Credentials configured" : "Credentials missing" })
+                  ? element("span", { text: mailbox.secret_configured ? t("Credentials configured") : t("Credentials missing") })
                   : null,
-                element("span", { text: mailbox.last_sync_at ? `Last sync ${relativeTime(mailbox.last_sync_at)}` : "Never synchronized" }),
+                element("span", { text: mailbox.last_sync_at ? t("Last sync {0}", relativeTime(mailbox.last_sync_at)) : t("Never synchronized") }),
               ]),
             ]),
           ]),
@@ -909,20 +909,20 @@ function emailRenderMailboxCards() {
             disabled: !owned,
             attributes: {
               "aria-label": mailbox.shared
-                ? (owned ? "Shared mailbox. Click to make private." : "Shared mailbox. View only.")
-                : (owned ? "Private mailbox. Click to share." : "Private mailbox. View only."),
+                ? (owned ? t("Shared mailbox. Click to make private.") : t("Shared mailbox. View only."))
+                : (owned ? t("Private mailbox. Click to share.") : t("Private mailbox. View only.")),
               title: owned
-                ? (mailbox.shared ? "Make this mailbox private" : "Share this mailbox with other users")
-                : "Only the mailbox owner can change visibility",
+                ? (mailbox.shared ? t("Make this mailbox private") : t("Share this mailbox with other users"))
+                : t("Only the mailbox owner can change visibility"),
             },
             dataset: owned
               ? { emailAction: "toggle-mailbox-shared", id: mailbox.id }
               : {},
             }, [
               emailMailboxSharingIcon(),
-              element("span", { className: "destination-sharing-label", text: mailbox.shared ? "Shared" : "Private" }),
+              element("span", { className: "destination-sharing-label", text: mailbox.shared ? t("Shared") : t("Private") }),
             ]),
-            !editable ? emailBadge("View only", "state-disabled") : null,
+            !editable ? emailBadge(t("View only"), "state-disabled") : null,
           ]),
         ]),
         error,
@@ -945,10 +945,10 @@ function emailRenderMailboxes() {
 
   const metrics = element("div", { className: "email-classification-grid email-mailbox-metric-grid" });
   for (const [key, label, value, detail] of [
-    ["mailboxes", "Mailboxes", mailboxes.length, "Available to this account"],
-    ["healthy", "Healthy", healthy, "Connections operating normally"],
-    ["attention", "Needs attention", attention, "Enabled mailboxes needing a check"],
-    ["shared", "Shared", shared, "Visible to other Nowlert users"],
+    ["mailboxes", t("Mailboxes"), mailboxes.length, t("Available to this account")],
+    ["healthy", t("Healthy"), healthy, t("Connections operating normally")],
+    ["attention", t("Needs attention"), attention, t("Enabled mailboxes needing a check")],
+    ["shared", t("Shared"), shared, t("Visible to other Nowlert users")],
   ]) {
     metrics.append(
       element("article", { className: `email-classification-card email-mailbox-metric-card is-${key}` }, [
@@ -969,7 +969,7 @@ function emailRenderMailboxes() {
         element("div", {}, [
           element("div", { className: "email-groups-title" }, [
             emailGroupContentIcon("mailboxes", "email-mailbox-title-icon"),
-            element("h3", { text: "Mailboxes" }),
+            element("h3", { text: t("Mailboxes") }),
           ]),
         ]),
       ]),
@@ -980,7 +980,7 @@ function emailRenderMailboxes() {
 
 function emailWhyExplanation(processing) {
   if (!processing) {
-    return element("span", { className: "muted", text: "No processing record" });
+    return element("span", { className: "muted", text: t("No processing record") });
   }
   const details = processing.details || {};
   const matched = Array.isArray(details.matched_conditions)
@@ -990,7 +990,7 @@ function emailWhyExplanation(processing) {
   if (processing.group_id) {
     items.push(
       element("strong", {
-        text: `${emailGroupName(processing.group_id)} · ${processing.rule_id ? emailRuleName(processing.rule_id) : "No rule"}`,
+        text: `${emailGroupName(processing.group_id)} · ${processing.rule_id ? emailRuleName(processing.rule_id) : t("No rule")}`,
       }),
     );
   }
@@ -1017,12 +1017,12 @@ function emailWhyExplanation(processing) {
   if (details.resulting_severity) {
     items.push(
       element("small", {
-        text: `Resulting severity: ${uiText(capitalize(details.resulting_severity))}`,
+        text: t("Resulting severity: {0}", t(capitalize(details.resulting_severity))),
       }),
     );
   }
   if (!items.length) {
-    items.push(element("span", { text: processing.action || "Processed" }));
+    items.push(element("span", { text: processing.action || t("Processed") }));
   }
   return element("div", { className: "email-why" }, items);
 }
@@ -1090,7 +1090,7 @@ function emailActivityTime(value) {
   const date = value === null || value === undefined || value === ""
     ? null
     : new Date(Number.isNaN(number) ? value : number < 10_000_000_000 ? number * 1000 : number);
-  if (!date || Number.isNaN(date.getTime())) return { time: "Time unavailable", date: "" };
+  if (!date || Number.isNaN(date.getTime())) return { time: t("Time unavailable"), date: "" };
   const language = state.preferences.language || "en-GB";
   const timeZone = state.preferences.timezone || "Europe/Lisbon";
   const time = new Intl.DateTimeFormat(language, {
@@ -1101,7 +1101,7 @@ function emailActivityTime(value) {
   const sameDay = calendar.format(date) === calendar.format(today);
   const year = new Intl.DateTimeFormat("en", { year: "numeric", timeZone });
   const day = sameDay
-    ? "Today"
+    ? t("Today")
     : new Intl.DateTimeFormat(language, {
       day: "numeric", month: "short", timeZone,
       ...(year.format(date) === year.format(today) ? {} : { year: "numeric" }),
@@ -1116,8 +1116,8 @@ function emailRenderActivityItems() {
     const isFiltered = (emailAlertsState.activity.messages || []).length > 0;
     empty(
       list,
-      isFiltered ? "No matching activity" : "No Email Alert activity",
-      isFiltered ? "Try another severity or search term." : "Only email evaluated by Nowlert appears here.",
+      isFiltered ? t("No matching activity") : t("No Email Alert activity"),
+      isFiltered ? t("Try another severity or search term.") : t("Only email evaluated by Nowlert appears here."),
     );
     return list;
   }
@@ -1128,14 +1128,14 @@ function emailRenderActivityItems() {
     const time = emailActivityTime(message.received_at);
     const event = element("article", { className: `email-activity-card classification-${classification}` });
     const actions = [
-      ["Preview", "preview-message"],
-      ...(processing.rule_id ? [["Edit Rule", "edit-activity-rule"]] : []),
-      ["Alert me like this", "alert-like-this"],
-      ["Mute Similar", "mute-similar"],
-      ...(message.sender ? [["Ignore Sender", "ignore-sender"]] : []),
-      ...(processing.rule_id ? [["Change Severity", "change-severity"]] : []),
-      ["Reprocess", "reprocess-message"],
-      ["Force replay", "force-reprocess-message"],
+      [t("Preview"), "preview-message"],
+      ...(processing.rule_id ? [[t("Edit Rule"), "edit-activity-rule"]] : []),
+      [t("Alert me like this"), "alert-like-this"],
+      [t("Mute Similar"), "mute-similar"],
+      ...(message.sender ? [[t("Ignore Sender"), "ignore-sender"]] : []),
+      ...(processing.rule_id ? [[t("Change Severity"), "change-severity"]] : []),
+      [t("Reprocess"), "reprocess-message"],
+      [t("Force replay"), "force-reprocess-message"],
     ].map(([label, action]) => element("button", {
       className: "text-button email-activity-menu-action",
       type: "button",
@@ -1146,13 +1146,13 @@ function emailRenderActivityItems() {
     if (providerLink) {
       actions.unshift(element("a", {
         className: "text-button email-activity-menu-action",
-        text: "Open Original Email",
+        text: t("Open Original Email"),
         attributes: { href: providerLink, target: "_blank", rel: "noopener noreferrer" },
       }));
     }
 
     const menu = element("details", { className: "email-activity-overflow" }, [
-      element("summary", { text: "…", attributes: { "aria-label": "Activity actions" } }),
+      element("summary", { text: "…", attributes: { "aria-label": t("Activity actions") } }),
       element("div", { className: "email-activity-menu" }, actions),
     ]);
     const timeColumn = element("div", { className: "email-activity-time" }, [
@@ -1164,16 +1164,16 @@ function emailRenderActivityItems() {
       ]),
     ]);
     const content = element("div", { className: "email-activity-card-content" }, [
-      element("span", { className: "email-activity-sender", text: message.sender || "Unknown sender" }),
-      element("strong", { className: "email-activity-subject", text: message.subject || "(No subject)", attributes: message.subject ? USER_DATA : {} }),
+      element("span", { className: "email-activity-sender", text: message.sender || t("Unknown sender") }),
+      element("strong", { className: "email-activity-subject", text: message.subject || t("(No subject)") }),
       element("div", { className: "email-activity-context" }, [
         emailClassificationBadge(classification),
         // Unmatched email already says "no matching rule" below; no "Matched: Unknown group".
         processing?.group_id ? element("span", { className: "email-activity-matched" }, [
-          element("span", { text: "Matched:" }),
+          element("span", { text: t("Matched:") }),
           element("strong", { text: processing.group_name || emailGroupName(processing.group_id) }),
           element("span", { text: "·" }),
-          element("span", { text: processing.rule_name || "Alert rule" }),
+          element("span", { text: processing.rule_name || t("Alert rule") }),
         ]) : null,
       ]),
       emailWhyExplanation(processing),
@@ -1191,8 +1191,8 @@ function emailRenderActivityItems() {
 
 function emailRenderActivityTable() {
   const panel = element("div", { className: "email-activity-table-panel" });
-  const filters = element("div", { className: "email-activity-filters", attributes: { "aria-label": "Filter activity by severity" } });
-  for (const [value, label] of [["all", "All"], ...EMAIL_CLASSIFICATIONS]) {
+  const filters = element("div", { className: "email-activity-filters", attributes: { "aria-label": t("Filter activity by severity") } });
+  for (const [value, label] of [["all", t("All")], ...EMAIL_CLASSIFICATIONS]) {
     const selected = emailAlertsState.activityFilter === value;
     filters.append(element("button", {
       className: `email-activity-filter${selected ? " is-selected" : ""}${value === "all" ? " is-all" : ` is-${value}`}`,
@@ -1206,14 +1206,14 @@ function emailRenderActivityTable() {
     className: "email-activity-search",
     type: "search",
     value: emailAlertsState.activitySearch,
-    attributes: { "aria-label": "Search activity", placeholder: "Search activity...", "data-activity-search": "true" },
+    attributes: { "aria-label": t("Search activity"), placeholder: t("Search activity..."), "data-activity-search": "true" },
   });
   panel.append(
     element("div", { className: "email-activity-toolbar" }, [filters, search]),
     emailRenderActivityItems(),
     element("p", {
       className: "email-activity-scope-note",
-      text: "Activity contains only messages that participated in Nowlert processing. Message previews are sanitized and attachments are never retained. This is not a mailbox replica.",
+      text: t("Activity contains only messages that participated in Nowlert processing. Message previews are sanitized and attachments are never retained. This is not a mailbox replica."),
     }),
   );
   return panel;
@@ -1225,7 +1225,7 @@ function emailRenderActivity() {
       element("div", {}, [
         element("div", { className: "email-groups-title" }, [
           emailGroupContentIcon("activity", "email-activity-title-icon"),
-          element("h3", { text: "Activity" }),
+          element("h3", { text: t("Activity") }),
         ]),
       ]),
     ]),
@@ -1243,7 +1243,7 @@ function emailDialogHeading(title, copy, dialogId) {
       className: "icon-button",
       text: "×",
       type: "button",
-      attributes: { "aria-label": "Close" },
+      attributes: { "aria-label": t("Close") },
       dataset: { emailAction: "close-dialog", dialog: dialogId },
     }),
   ]);
@@ -1308,19 +1308,19 @@ function emailEnsureDialogs() {
       attributes: { id: "email-group-dialog" },
     });
     const form = element("form", { className: "stack", attributes: { id: "email-group-form", autocomplete: "off" } }, [
-      emailDialogHeading("Email Alert group", "Organise related classification rules and optionally suppress repeats for a quiet window.", "email-group-dialog"),
-      emailLabel("Name", element("input", { attributes: { id: "email-group-name", autocomplete: "off", "data-bwignore": "true", required: "", maxlength: "160" } })),
-      emailLabel("Description", element("textarea", { attributes: { id: "email-group-description", rows: "3", maxlength: "1000", "data-bwignore": "true" } })),
-      emailLabel("Quiet window (minutes)", element("input", { type: "number", value: "0", attributes: { id: "email-group-quiet", min: "0", max: "10080", step: "1", "data-bwignore": "true" } })),
-      emailLabel("Status", (() => {
+      emailDialogHeading(t("Email Alert group"), t("Organise related classification rules and optionally suppress repeats for a quiet window."), "email-group-dialog"),
+      emailLabel(t("Name"), element("input", { attributes: { id: "email-group-name", autocomplete: "off", "data-bwignore": "true", required: "", maxlength: "160" } })),
+      emailLabel(t("Description"), element("textarea", { attributes: { id: "email-group-description", rows: "3", maxlength: "1000", "data-bwignore": "true" } })),
+      emailLabel(t("Quiet window (minutes)"), element("input", { type: "number", value: "0", attributes: { id: "email-group-quiet", min: "0", max: "10080", step: "1", "data-bwignore": "true" } })),
+      emailLabel(t("Status"), (() => {
         const select = element("select", { attributes: { id: "email-group-enabled", "data-bwignore": "true" } });
-        select.append(emailOption("true", "Enabled"), emailOption("false", "Disabled"));
+        select.append(emailOption("true", t("Enabled")), emailOption("false", t("Disabled")));
         return select;
       })()),
       element("p", { className: "form-error", attributes: { id: "email-group-error", role: "alert" }, hidden: true }),
       element("div", { className: "modal-actions" }, [
-        element("button", { className: "button secondary", text: "Cancel", type: "button", dataset: { emailAction: "close-dialog", dialog: "email-group-dialog" } }),
-        element("button", { className: "button primary", text: "Save group", type: "submit" }),
+        element("button", { className: "button secondary", text: t("Cancel"), type: "button", dataset: { emailAction: "close-dialog", dialog: "email-group-dialog" } }),
+        element("button", { className: "button primary", text: t("Save group"), type: "submit" }),
       ]),
     ]);
     dialog.append(form);
@@ -1336,38 +1336,38 @@ function emailEnsureDialogs() {
     const classification = element("select", { attributes: { id: "email-rule-classification", "data-bwignore": "true" } });
     for (const [key, label] of EMAIL_CLASSIFICATIONS) classification.append(emailOption(key, label));
     const matchMode = element("select", { attributes: { id: "email-rule-match-mode", "data-bwignore": "true" } }, [
-      emailOption("all", "All conditions (AND)"),
-      emailOption("any", "Any condition (OR)"),
+      emailOption("all", t("All conditions (AND)")),
+      emailOption("any", t("Any condition (OR)")),
     ]);
     const form = element("form", { className: "stack", attributes: { id: "email-rule-form", autocomplete: "off" } }, [
-      emailDialogHeading("Email Alert rule", "Classify matching email metadata with simple, deterministic conditions.", "email-rule-dialog"),
+      emailDialogHeading(t("Email Alert rule"), t("Classify matching email metadata with simple, deterministic conditions."), "email-rule-dialog"),
       element("div", { className: "form-grid email-rule-grid" }, [
-        emailLabel("Name", element("input", { attributes: { id: "email-rule-name", "data-bwignore": "true", required: "", maxlength: "160" } })),
-        emailLabel("Group", groupSelect),
-        emailLabel("Classification", classification),
-        emailLabel("Match mode", matchMode),
-        emailLabel("Priority", element("input", { type: "number", value: "100", attributes: { id: "email-rule-priority", min: "0", max: "100000", step: "1", "data-bwignore": "true" } })),
-        emailLabel("Status", (() => {
+        emailLabel(t("Name"), element("input", { attributes: { id: "email-rule-name", "data-bwignore": "true", required: "", maxlength: "160" } })),
+        emailLabel(t("Group"), groupSelect),
+        emailLabel(t("Classification"), classification),
+        emailLabel(t("Match mode"), matchMode),
+        emailLabel(t("Priority"), element("input", { type: "number", value: "100", attributes: { id: "email-rule-priority", min: "0", max: "100000", step: "1", "data-bwignore": "true" } })),
+        emailLabel(t("Status"), (() => {
           const select = element("select", { attributes: { id: "email-rule-enabled", "data-bwignore": "true" } });
-          select.append(emailOption("true", "Enabled"), emailOption("false", "Disabled"));
+          select.append(emailOption("true", t("Enabled")), emailOption("false", t("Disabled")));
           return select;
         })()),
       ]),
       element("div", { className: "email-condition-editor" }, [
         element("div", { className: "email-condition-heading" }, [
           element("div", {}, [
-            element("strong", { text: "Conditions" }),
-            element("small", { text: "Sender, domain, recipient, subject, body, or mailbox." }),
+            element("strong", { text: t("Conditions") }),
+            element("small", { text: t("Sender, domain, recipient, subject, body, or mailbox.") }),
           ]),
-          element("button", { className: "button small secondary", text: "Add condition", type: "button", dataset: { emailAction: "add-condition" } }),
+          element("button", { className: "button small secondary", text: t("Add condition"), type: "button", dataset: { emailAction: "add-condition" } }),
         ]),
         element("div", { attributes: { id: "email-rule-conditions" } }),
-        element("small", { className: "email-body-rule-note", text: "Body conditions retrieve message content only when an enabled body rule requires it. Attachments are never used for matching." }),
+        element("small", { className: "email-body-rule-note", text: t("Body conditions retrieve message content only when an enabled body rule requires it. Attachments are never used for matching.") }),
       ]),
       element("p", { className: "form-error", attributes: { id: "email-rule-error", role: "alert" }, hidden: true }),
       element("div", { className: "modal-actions" }, [
-        element("button", { className: "button secondary", text: "Cancel", type: "button", dataset: { emailAction: "close-dialog", dialog: "email-rule-dialog" } }),
-        element("button", { className: "button primary", text: "Save rule", type: "submit" }),
+        element("button", { className: "button secondary", text: t("Cancel"), type: "button", dataset: { emailAction: "close-dialog", dialog: "email-rule-dialog" } }),
+        element("button", { className: "button primary", text: t("Save rule"), type: "submit" }),
       ]),
     ]);
     dialog.append(form);
@@ -1380,50 +1380,50 @@ function emailEnsureDialogs() {
       attributes: { id: "email-mailbox-dialog" },
     });
     const provider = element("select", { attributes: { id: "email-mailbox-provider" } }, [
-      emailOption("gmail", "Gmail"),
-      emailOption("microsoft_365", "Microsoft 365 / Outlook"),
-      emailOption("imap", "IMAP / IMAPS"),
+      emailOption("gmail", t("Gmail")),
+      emailOption("microsoft_365", t("Microsoft 365 / Outlook")),
+      emailOption("imap", t("IMAP / IMAPS")),
     ]);
     const form = element("form", { className: "stack", attributes: { id: "email-mailbox-form" } }, [
-      emailDialogHeading("Connect mailbox", "Nowlert reads message details (sender, subject, date) first and stores the mailbox credentials encrypted.", "email-mailbox-dialog"),
+      emailDialogHeading(t("Connect mailbox"), t("Nowlert reads message details (sender, subject, date) first and stores the mailbox credentials encrypted."), "email-mailbox-dialog"),
       element("div", { className: "form-grid" }, [
-        emailLabel("Provider", provider),
-        emailLabel("Mailbox name", element("input", { attributes: { id: "email-mailbox-name", required: "", maxlength: "160", placeholder: "Operations inbox" } })),
-        emailLabel("Email address", element("input", { type: "email", attributes: { id: "email-mailbox-address", required: "", maxlength: "320", placeholder: "alerts@example.com" } })),
-        emailLabel("Visibility", element("select", { attributes: { id: "email-mailbox-shared" } }, [
-          emailOption("false", "Private"),
-          emailOption("true", "Shared"),
+        emailLabel(t("Provider"), provider),
+        emailLabel(t("Mailbox name"), element("input", { attributes: { id: "email-mailbox-name", required: "", maxlength: "160", placeholder: t("Operations inbox") } })),
+        emailLabel(t("Email address"), element("input", { type: "email", attributes: { id: "email-mailbox-address", required: "", maxlength: "320", placeholder: "alerts@example.com" } })),
+        emailLabel(t("Visibility"), element("select", { attributes: { id: "email-mailbox-shared" } }, [
+          emailOption("false", t("Private")),
+          emailOption("true", t("Shared")),
         ])),
       ]),
       element("div", { className: "form-grid", attributes: { id: "email-imap-fields" }, hidden: true }, [
-        emailLabel("IMAP host", element("input", { attributes: { id: "email-imap-host", maxlength: "253", placeholder: "imap.example.com" } })),
-        emailLabel("Port", element("input", { type: "number", value: "993", attributes: { id: "email-imap-port", min: "1", max: "65535" } })),
-        emailLabel("Security", element("select", { attributes: { id: "email-imap-security" } }, [
-          emailOption("ssl", "SSL / TLS"),
-          emailOption("starttls", "STARTTLS"),
+        emailLabel(t("IMAP host"), element("input", { attributes: { id: "email-imap-host", maxlength: "253", placeholder: "imap.example.com" } })),
+        emailLabel(t("Port"), element("input", { type: "number", value: "993", attributes: { id: "email-imap-port", min: "1", max: "65535" } })),
+        emailLabel(t("Security"), element("select", { attributes: { id: "email-imap-security" } }, [
+          emailOption("ssl", t("SSL / TLS")),
+          emailOption("starttls", t("STARTTLS")),
         ])),
-        emailLabel("Username", element("input", { attributes: { id: "email-imap-username", autocomplete: "username" } })),
-        emailLabel("Password / app password", element("input", { type: "password", attributes: { id: "email-imap-password", autocomplete: "new-password" } })),
+        emailLabel(t("Username"), element("input", { attributes: { id: "email-imap-username", autocomplete: "username" } })),
+        emailLabel(t("Password / app password"), element("input", { type: "password", attributes: { id: "email-imap-password", autocomplete: "new-password" } })),
       ]),
       element("div", {
         className: "email-mailbox-folder-editor",
         attributes: { id: "email-mailbox-folder-editor" },
         hidden: true,
       }, [
-        emailLabel("Folder", element("select", {
+        emailLabel(t("Folder"), element("select", {
           attributes: { id: "email-mailbox-folder" },
         })),
         element("div", { className: "email-mailbox-folder-actions" }, [
           element("button", {
             className: "button small secondary",
-            text: "Scan folders",
+            text: t("Scan folders"),
             type: "button",
             dataset: { emailAction: "scan-mailbox-folders" },
             attributes: { id: "email-mailbox-folder-scan" },
           }),
           element("small", {
             className: "muted",
-            text: "Folders are read directly from the connected mailbox and are never guessed.",
+            text: t("Folders are read directly from the connected mailbox and are never guessed."),
             attributes: { id: "email-mailbox-folder-help" },
           }),
         ]),
@@ -1431,15 +1431,15 @@ function emailEnsureDialogs() {
       element("p", {
         className: "email-mailbox-provider-hint",
         attributes: { id: "email-mailbox-provider-hint" },
-        text: "After saving this connection, Nowlert redirects you to Google to sign in and grant read-only Gmail access.",
+        text: t("After saving this connection, Nowlert redirects you to Google to sign in and grant read-only Gmail access."),
       }),
-      element("p", { className: "email-mailbox-security-note", text: "For Gmail and Microsoft 365, Nowlert keeps only the mailbox sign-in tokens, encrypted. The Google or Microsoft app connection is set up once by the Nowlert administrator, so mailbox users are never asked for it. IMAP passwords are stored encrypted in the same way." }),
+      element("p", { className: "email-mailbox-security-note", text: t("For Gmail and Microsoft 365, Nowlert keeps only the mailbox sign-in tokens, encrypted. The Google or Microsoft app connection is set up once by the Nowlert administrator, so mailbox users are never asked for it. IMAP passwords are stored encrypted in the same way.") }),
       element("p", { className: "form-error", attributes: { id: "email-mailbox-error", role: "alert" }, hidden: true }),
       element("div", { className: "modal-actions" }, [
-        element("button", { className: "button secondary", text: "Cancel", type: "button", dataset: { emailAction: "close-dialog", dialog: "email-mailbox-dialog" } }),
+        element("button", { className: "button secondary", text: t("Cancel"), type: "button", dataset: { emailAction: "close-dialog", dialog: "email-mailbox-dialog" } }),
         element("button", {
           className: "button primary",
-          text: "Continue to Google",
+          text: t("Continue to Google"),
           type: "submit",
           attributes: { id: "email-mailbox-submit" },
         }),
@@ -1461,15 +1461,15 @@ function emailEnsurePhase9Dialogs() {
       className: "email-preview-frame",
       attributes: {
         id: "email-preview-frame",
-        title: "Sanitized email preview",
+        title: t("Sanitized email preview"),
         sandbox: "",
         referrerpolicy: "no-referrer",
       },
     });
     dialog.append(
       emailDialogHeading(
-        "Sanitized email preview",
-        "Active content, remote images and attachment payloads are blocked before this preview reaches your browser.",
+        t("Sanitized email preview"),
+        t("Active content, remote images and attachment payloads are blocked before this preview reaches your browser."),
         "email-preview-dialog",
       ),
       element("div", {
@@ -1478,13 +1478,13 @@ function emailEnsurePhase9Dialogs() {
       }),
       frame,
       element("div", { className: "email-preview-attachments" }, [
-        element("strong", { text: "Attachments" }),
+        element("strong", { text: t("Attachments") }),
         element("div", { attributes: { id: "email-preview-attachments" } }),
       ]),
       element("div", { className: "modal-actions" }, [
         element("button", {
           className: "button secondary",
-          text: "Close",
+          text: t("Close"),
           type: "button",
           dataset: { emailAction: "close-dialog", dialog: "email-preview-dialog" },
         }),
@@ -1501,20 +1501,20 @@ function emailEnsurePhase9Dialogs() {
     const select = element("select", {
       attributes: { id: "email-severity-value" },
     }, [
-      emailOption("urgent", "Urgent"),
-      emailOption("warning", "Warning"),
-      emailOption("information", "Information"),
+      emailOption("urgent", t("Urgent")),
+      emailOption("warning", t("Warning")),
+      emailOption("information", t("Information")),
     ]);
     const form = element("form", {
       className: "stack",
       attributes: { id: "email-severity-form" },
     }, [
       emailDialogHeading(
-        "Change rule severity",
-        "This updates the matched rule for future email. Reprocess the current Activity item separately if you need to apply the new severity now.",
+        t("Change rule severity"),
+        t("This updates the matched rule for future email. Reprocess the current Activity item separately if you need to apply the new severity now."),
         "email-severity-dialog",
       ),
-      emailLabel("Severity", select),
+      emailLabel(t("Severity"), select),
       element("p", {
         className: "form-error",
         attributes: { id: "email-severity-error", role: "alert" },
@@ -1523,13 +1523,13 @@ function emailEnsurePhase9Dialogs() {
       element("div", { className: "modal-actions" }, [
         element("button", {
           className: "button secondary",
-          text: "Cancel",
+          text: t("Cancel"),
           type: "button",
           dataset: { emailAction: "close-dialog", dialog: "email-severity-dialog" },
         }),
         element("button", {
           className: "button primary",
-          text: "Change severity",
+          text: t("Change severity"),
           type: "submit",
         }),
       ]),
@@ -1545,43 +1545,43 @@ async function emailOpenPreview(messageId) {
   const frame = byId("email-preview-frame");
   const security = byId("email-preview-security");
   const attachments = byId("email-preview-attachments");
-  frame.srcdoc = "<p>Loading sanitized preview…</p>";
+  frame.srcdoc = tHtml("<p>Loading sanitized preview…</p>");
   security.replaceChildren();
   attachments.replaceChildren();
   dialog.showModal();
   try {
     const response = await request(`/email-messages/${messageId}/preview`);
     const preview = response.preview || {};
-    frame.srcdoc = preview.html || "<p>No previewable message body.</p>";
+    frame.srcdoc = preview.html || tHtml("<p>No previewable message body.</p>");
     security.replaceChildren(
       emailBadge(
-        (Number(preview.active_content_blocked || 0) === 1 ? "1 active-content item blocked" : `${Number(preview.active_content_blocked || 0)} active-content items blocked`),
+        (Number(preview.active_content_blocked || 0) === 1 ? t("1 active-content item blocked") : t("{0} active-content items blocked", Number(preview.active_content_blocked || 0))),
         "state-healthy",
       ),
       emailBadge(
-        (Number(preview.remote_content_blocked || 0) === 1 ? "1 remote-content item blocked" : `${Number(preview.remote_content_blocked || 0)} remote-content items blocked`),
+        (Number(preview.remote_content_blocked || 0) === 1 ? t("1 remote-content item blocked") : t("{0} remote-content items blocked", Number(preview.remote_content_blocked || 0))),
         "state-healthy",
       ),
       element("span", {
-        text: "Sandboxed · no scripts · no remote images · no attachment payloads",
+        text: t("Sandboxed · no scripts · no remote images · no attachment payloads"),
       }),
     );
     const items = Array.isArray(preview.attachments) ? preview.attachments : [];
     if (!items.length) {
       attachments.append(
-        element("span", { className: "muted", text: "No attachments reported." }),
+        element("span", { className: "muted", text: t("No attachments reported.") }),
       );
     } else {
       for (const item of items) {
         attachments.append(
           element("div", { className: "email-preview-attachment" }, [
             element("div", {}, [
-              element("strong", { text: item.name || "Unnamed attachment" }),
+              element("strong", { text: item.name || t("Unnamed attachment") }),
               element("small", {
-              }, [item.content_type || "unknown type", " · ", formatBytes(Number(item.size_bytes || 0))]),
+              }, [item.content_type || t("unknown type"), " · ", formatBytes(Number(item.size_bytes || 0))]),
             ]),
             emailBadge(
-              item.within_policy ? "Within policy · not retained" : "Blocked by policy · not retained",
+              item.within_policy ? t("Within policy · not retained") : t("Blocked by policy · not retained"),
               item.within_policy ? "state-healthy" : "state-error",
             ),
           ]),
@@ -1589,11 +1589,11 @@ async function emailOpenPreview(messageId) {
       }
     }
   } catch (error) {
-    frame.srcdoc = "<p>Preview unavailable.</p>";
+    frame.srcdoc = tHtml("<p>Preview unavailable.</p>");
     security.replaceChildren(
       element("span", {
         className: "email-safe-error",
-        text: uiErrorMessage(error, "The message preview could not be loaded."),
+        text: uiErrorMessage(error, t("The message preview could not be loaded.")),
       }),
     );
   }
@@ -1601,7 +1601,7 @@ async function emailOpenPreview(messageId) {
 
 function emailOpenSeverity(message) {
   if (!message?.processing?.rule_id) {
-    toast("This Activity item does not have a matched rule.", "warning");
+    toast(t("This Activity item does not have a matched rule."), "warning");
     return;
   }
   emailEnsurePhase9Dialogs();
@@ -1635,7 +1635,7 @@ async function emailSaveSeverity(event) {
     );
     await emailLoad(true);
   } catch (requestError) {
-    error.textContent = uiErrorMessage(requestError, "The severity could not be changed.");
+    error.textContent = uiErrorMessage(requestError, t("The severity could not be changed."));
     error.hidden = false;
   }
 }
@@ -1667,7 +1667,7 @@ function emailMailboxProviderFields() {
   const username = byId("email-imap-username");
   if (username) {
     username.placeholder = editing
-      ? "Leave blank to keep the current username"
+      ? t("Leave blank to keep the current username")
       : "";
   }
   const password = byId("email-imap-password");
@@ -1675,7 +1675,7 @@ function emailMailboxProviderFields() {
     password.disabled = provider !== "imap";
     password.required = provider === "imap" && !editing;
     password.placeholder = editing
-      ? "Leave blank to keep the current password"
+      ? t("Leave blank to keep the current password")
       : "";
   }
 
@@ -1683,18 +1683,18 @@ function emailMailboxProviderFields() {
   if (hint) {
     if (editing) {
       hint.textContent = provider === "gmail"
-        ? "Edit the mailbox name, visibility, and scanned Gmail label. OAuth authorization remains unchanged."
+        ? t("Edit the mailbox name, visibility, and scanned Gmail label. OAuth authorization remains unchanged.")
         : provider === "microsoft_365"
-          ? "Edit the mailbox name, visibility, and scanned Microsoft 365 folder. OAuth authorization remains unchanged."
-          : "Edit the IMAP connection safely. Leave the password blank to keep the stored password. Name and visibility changes save without a folder scan; a changed server, username, password, or folder is verified against the server before it is saved.";
+          ? t("Edit the mailbox name, visibility, and scanned Microsoft 365 folder. OAuth authorization remains unchanged.")
+          : t("Edit the IMAP connection safely. Leave the password blank to keep the stored password. Name and visibility changes save without a folder scan; a changed server, username, password, or folder is verified against the server before it is saved.");
     } else if (oauth && !configured) {
-      hint.textContent = `${emailProviderLabel(provider)} connections are not configured on this Nowlert instance. An administrator must configure the OAuth application once at deployment level.`;
+      hint.textContent = t("{0} connections are not configured on this Nowlert instance. An administrator must configure the OAuth application once at deployment level.", emailProviderLabel(provider));
     } else {
       hint.textContent = provider === "gmail"
-        ? "Continue to Google to sign in and grant Nowlert read-only Gmail access. Folder selection is available after the mailbox is connected."
+        ? t("Continue to Google to sign in and grant Nowlert read-only Gmail access. Folder selection is available after the mailbox is connected.")
         : provider === "microsoft_365"
-          ? "Continue to Microsoft to sign in and grant Nowlert read-only Mail access. Folder selection is available after the mailbox is connected."
-          : "Nowlert connects directly to the IMAP/IMAPS server with the username and password or app password below. Folder selection is available after the mailbox is connected.";
+          ? t("Continue to Microsoft to sign in and grant Nowlert read-only Mail access. Folder selection is available after the mailbox is connected.")
+          : t("Nowlert connects directly to the IMAP/IMAPS server with the username and password or app password below. Folder selection is available after the mailbox is connected.");
     }
   }
 
@@ -1702,30 +1702,30 @@ function emailMailboxProviderFields() {
   const folderLabel = folderEditor?.querySelector("label > span");
   if (folderLabel && editing) {
     folderLabel.textContent = provider === "gmail"
-      ? "Inbox label"
+      ? t("Inbox label")
       : provider === "microsoft_365"
-        ? "Inbox folder"
-        : "Folder";
+        ? t("Inbox folder")
+        : t("Folder");
   }
 
   const folderHelp = byId("email-mailbox-folder-help");
   if (folderHelp && editing) {
     folderHelp.textContent = provider === "gmail"
-      ? "Choose a top-level Gmail label scanned from this account."
+      ? t("Choose a top-level Gmail label scanned from this account.")
       : provider === "microsoft_365"
-        ? "Choose a top-level Microsoft 365 mail folder scanned from this account."
-        : "Choose a top-level IMAP folder scanned from the configured server.";
+        ? t("Choose a top-level Microsoft 365 mail folder scanned from this account.")
+        : t("Choose a top-level IMAP folder scanned from the configured server.");
   }
 
   const submit = byId("email-mailbox-submit");
   if (submit) {
     submit.textContent = editing
-      ? "Save changes"
+      ? t("Save changes")
       : provider === "gmail"
-        ? "Continue to Google"
+        ? t("Continue to Google")
         : provider === "microsoft_365"
-          ? "Continue to Microsoft"
-          : "Connect mailbox";
+          ? t("Continue to Microsoft")
+          : t("Connect mailbox");
     submit.disabled = !editing && !configured;
   }
 
@@ -1766,14 +1766,14 @@ function emailAddCondition(condition = null) {
   for (const [key, label] of EMAIL_RULE_OPERATORS) operator.append(emailOption(key, label));
   const value = element("input", {
     dataset: { emailCondition: "value" },
-    attributes: { required: "", maxlength: "2000", placeholder: "Value", "data-bwignore": "true" },
+    attributes: { required: "", maxlength: "2000", placeholder: t("Value"), "data-bwignore": "true" },
   });
   const remove = element("button", {
     className: "icon-button",
     text: "×",
     type: "button",
-    title: "Remove condition",
-    attributes: { "aria-label": "Remove condition" },
+    title: t("Remove condition"),
+    attributes: { "aria-label": t("Remove condition") },
     dataset: { emailAction: "remove-condition" },
   });
   row.append(field, operator, value, remove);
@@ -1786,7 +1786,7 @@ function emailAddCondition(condition = null) {
 function emailOpenRule(rule = null) {
   emailEnsureDialogs();
   if (!emailAlertsState.groups.length) {
-    toast("Add an Email Alert group before creating a rule.", "warning");
+    toast(t("Add an Email Alert group before creating a rule."), "warning");
     return;
   }
   const form = byId("email-rule-form");
@@ -1805,7 +1805,7 @@ function emailOpenRule(rule = null) {
   byId("email-rule-name").focus();
 }
 
-function emailResetMailboxFolderOptions(text = "Scan folders to choose") {
+function emailResetMailboxFolderOptions(text = t("Scan folders to choose")) {
   const select = byId("email-mailbox-folder");
   select.replaceChildren(emailOption("", text));
   select.value = "";
@@ -1828,7 +1828,7 @@ function emailOpenMailbox(provider = "") {
   byId("email-mailbox-shared").value = "false";
   byId("email-mailbox-error").hidden = true;
   emailResetMailboxFolderOptions();
-  byId("email-mailbox-dialog").querySelector("h2").textContent = "Connect mailbox";
+  byId("email-mailbox-dialog").querySelector("h2").textContent = t("Connect mailbox");
   emailMailboxProviderFields();
   emailShowEditor(byId("email-mailbox-dialog"));
   byId("email-mailbox-address")?.focus();
@@ -1850,7 +1850,7 @@ function emailPopulateMailboxFolders(result) {
     select.append(emailOption(selected, selected));
   }
   if (!select.options.length) {
-    select.append(emailOption("", "No selectable folders found"));
+    select.append(emailOption("", t("No selectable folders found")));
   }
   select.value = selected || select.options[0]?.value || "";
   select.disabled = !folders.length;
@@ -1883,7 +1883,7 @@ async function emailScanMailboxFolders({ manual = true } = {}) {
   if (scan) scan.disabled = true;
   select.disabled = true;
   if (manual) {
-    select.replaceChildren(emailOption("", "Scanning mailbox folders…"));
+    select.replaceChildren(emailOption("", t("Scanning mailbox folders…")));
   }
   try {
     const response = provider === "imap" && manual
@@ -1903,9 +1903,9 @@ async function emailScanMailboxFolders({ manual = true } = {}) {
     }
     emailPopulateMailboxFolders(result);
   } catch (error) {
-    emailResetMailboxFolderOptions("Folder scan unavailable");
+    emailResetMailboxFolderOptions(t("Folder scan unavailable"));
     const formError = byId("email-mailbox-error");
-    formError.textContent = uiErrorMessage(error, "Mailbox folders could not be scanned.");
+    formError.textContent = uiErrorMessage(error, t("Mailbox folders could not be scanned."));
     formError.hidden = false;
   } finally {
     if (scan) scan.disabled = false;
@@ -1928,7 +1928,7 @@ function emailOpenMailboxEdit(mailbox) {
   byId("email-mailbox-address").value = mailbox.address || "";
   byId("email-mailbox-shared").value = String(Boolean(mailbox.shared));
   byId("email-mailbox-error").hidden = true;
-  emailResetMailboxFolderOptions("Loading mailbox folders…");
+  emailResetMailboxFolderOptions(t("Loading mailbox folders…"));
 
   if (mailbox.provider === "imap") {
     byId("email-imap-host").value = mailbox.settings?.host || "";
@@ -1941,7 +1941,7 @@ function emailOpenMailboxEdit(mailbox) {
     form.dataset.originalSecurity = mailbox.settings?.security || "ssl";
   }
 
-  byId("email-mailbox-dialog").querySelector("h2").textContent = "Edit mailbox";
+  byId("email-mailbox-dialog").querySelector("h2").textContent = t("Edit mailbox");
   emailMailboxProviderFields();
   emailShowEditor(byId("email-mailbox-dialog"));
   byId("email-mailbox-name")?.focus();
@@ -2024,10 +2024,10 @@ async function emailSaveGroup(event) {
       body,
     });
     byId("email-group-dialog").close();
-    toast(id ? "Email Alert group updated." : "Email Alert group created.", "success");
+    toast(id ? t("Email Alert group updated.") : t("Email Alert group created."), "success");
     await emailLoad(true);
   } catch (requestError) {
-    error.textContent = uiErrorMessage(requestError, "The group could not be saved.");
+    error.textContent = uiErrorMessage(requestError, t("The group could not be saved."));
     error.hidden = false;
   }
 }
@@ -2053,10 +2053,10 @@ async function emailSaveRule(event) {
       body,
     });
     byId("email-rule-dialog").close();
-    toast(id ? "Email Alert rule updated." : "Email Alert rule created.", "success");
+    toast(id ? t("Email Alert rule updated.") : t("Email Alert rule created."), "success");
     await emailLoad(true);
   } catch (requestError) {
-    error.textContent = uiErrorMessage(requestError, "The rule could not be saved.");
+    error.textContent = uiErrorMessage(requestError, t("The rule could not be saved."));
     error.hidden = false;
   }
 }
@@ -2098,7 +2098,7 @@ async function emailSaveMailbox(event) {
         body,
       });
       byId("email-mailbox-dialog").close();
-      toast("Mailbox updated.", "success");
+      toast(t("Mailbox updated."), "success");
       await emailLoad(true);
       return;
     }
@@ -2127,7 +2127,7 @@ async function emailSaveMailbox(event) {
       body,
     });
     byId("email-mailbox-dialog").close();
-    toast("Mailbox added.", "success");
+    toast(t("Mailbox added."), "success");
     await emailLoad(true);
     if (["gmail", "microsoft_365"].includes(response.mailbox.provider)) {
       const connect = await request(
@@ -2139,8 +2139,8 @@ async function emailSaveMailbox(event) {
   } catch (requestError) {
     error.textContent = uiErrorMessage(requestError,
       editing
-        ? "The mailbox could not be updated."
-        : "The mailbox could not be added."
+        ? t("The mailbox could not be updated.")
+        : t("The mailbox could not be added.")
     );
     error.hidden = false;
   }
@@ -2180,15 +2180,15 @@ async function emailAction(action, id, node) {
     if (action === "toggle-group") {
       const item = emailAlertsState.groups.find((group) => group.id === id);
       await request(`/email-groups/${id}`, { method: "PATCH", body: { enabled: !item.enabled } });
-      toast(item.enabled ? `Group “${item.name}” disabled.` : `Group “${item.name}” enabled.`, "success");
+      toast(item.enabled ? t("Group “{0}” disabled.", item.name) : t("Group “{0}” enabled.", item.name), "success");
       await emailLoad(true);
       return;
     }
     if (action === "delete-group") {
       const item = emailAlertsState.groups.find((group) => group.id === id);
-      if (!(await confirmAction("Delete Email Alert group", item?.name ? `Delete “${item.name}” and all rules in it?` : "Delete this group and all rules in it?", "Delete group"))) return;
+      if (!(await confirmAction(t("Delete Email Alert group"), item?.name ? t("Delete “{0}” and all rules in it?", item.name) : t("Delete this group and all rules in it?"), t("Delete group")))) return;
       await request(`/email-groups/${id}`, { method: "DELETE" });
-      toast("Email Alert group deleted.", "success");
+      toast(t("Email Alert group deleted."), "success");
       await emailLoad(true);
       return;
     }
@@ -2203,14 +2203,14 @@ async function emailAction(action, id, node) {
       emailInvalidateOtherTabs();
       emailUpdateRuleRow(id, item.enabled);
       emailRefreshRuleCounts();
-      toast(item.enabled ? `Rule “${item.name}” enabled.` : `Rule “${item.name}” disabled.`, "success");
+      toast(item.enabled ? t("Rule “{0}” enabled.", item.name) : t("Rule “{0}” disabled.", item.name), "success");
       return;
     }
     if (action === "delete-rule") {
       const item = emailAlertsState.rules.find((rule) => rule.id === id);
-      if (!(await confirmAction("Delete Email Alert rule", item?.name ? `Delete rule “${item.name}”?` : "Delete this rule?", "Delete rule"))) return;
+      if (!(await confirmAction(t("Delete Email Alert rule"), item?.name ? t("Delete rule “{0}”?", item.name) : t("Delete this rule?"), t("Delete rule")))) return;
       await request(`/email-rules/${id}`, { method: "DELETE" });
-      toast("Email Alert rule deleted.", "success");
+      toast(t("Email Alert rule deleted."), "success");
       await emailLoad(true);
       return;
     }
@@ -2225,7 +2225,7 @@ async function emailAction(action, id, node) {
         (item) => item.id === message?.processing?.rule_id,
       );
       if (!rule) {
-        toast("The matched rule is no longer available.", "warning");
+        toast(t("The matched rule is no longer available."), "warning");
         return;
       }
       emailOpenRule(rule);
@@ -2236,13 +2236,13 @@ async function emailAction(action, id, node) {
       return;
     }
     if (action === "mute-similar" || action === "ignore-sender") {
-      const label = action === "mute-similar" ? "Mute Similar" : "Ignore Sender";
-      if (!(await confirmAction("Create Ignore rule", `${label} will create a high-priority Ignore rule. Continue?`, "Create rule"))) return;
+      const label = action === "mute-similar" ? t("Mute Similar") : t("Ignore Sender");
+      if (!(await confirmAction(t("Create Ignore rule"), t("{0} will create a high-priority Ignore rule. Continue?", label), t("Create rule")))) return;
       const response = await request(
         `/email-messages/${id}/${action}`,
         { method: "POST", body: {} },
       );
-      toast(`Ignore rule “${response.rule?.name || label}” created.`, "success");
+      toast(t("Ignore rule “{0}” created.", response.rule?.name || label), "success");
       await emailLoad(true);
       return;
     }
@@ -2254,7 +2254,7 @@ async function emailAction(action, id, node) {
     if (action === "sync-mailbox") {
       node.disabled = true;
       const response = await request(`/email-mailboxes/${id}/sync`, { method: "POST", body: {} });
-      toast(`Mailbox synchronized: ${response.sync.created} new, ${response.sync.duplicates} duplicate.`, "success");
+      toast(t("Mailbox synchronized: {0} new, {1} duplicate.", response.sync.created, response.sync.duplicates), "success");
       await emailLoad(true);
       return;
     }
@@ -2266,7 +2266,7 @@ async function emailAction(action, id, node) {
     if (action === "toggle-mailbox") {
       const item = emailAlertsState.mailboxes.find((mailbox) => mailbox.id === id);
       await request(`/email-mailboxes/${id}`, { method: "PATCH", body: { enabled: !item.enabled } });
-      toast(item.enabled ? `Mailbox “${item.name}” disabled.` : `Mailbox “${item.name}” enabled.`, "success");
+      toast(item.enabled ? t("Mailbox “{0}” disabled.", item.name) : t("Mailbox “{0}” enabled.", item.name), "success");
       await emailLoad(true);
       return;
     }
@@ -2274,15 +2274,15 @@ async function emailAction(action, id, node) {
       const item = emailAlertsState.mailboxes.find((mailbox) => mailbox.id === id);
       if (!item || String(item.owner_user_id || "") !== String(state.user?.id || "")) return;
       await request(`/email-mailboxes/${id}`, { method: "PATCH", body: { shared: !item.shared } });
-      toast(item.shared ? "Mailbox is now private." : "Mailbox is now shared.", "success");
+      toast(item.shared ? t("Mailbox is now private.") : t("Mailbox is now shared."), "success");
       await emailLoad(true);
       return;
     }
     if (action === "delete-mailbox") {
       const item = emailAlertsState.mailboxes.find((mailbox) => mailbox.id === id);
-      if (!(await confirmAction("Delete mailbox", item?.name || item?.address ? `Delete mailbox “${item.name || item.address}” and its retained Email Alert data?` : "Delete this mailbox and its retained Email Alert data?", "Delete mailbox"))) return;
+      if (!(await confirmAction(t("Delete mailbox"), item?.name || item?.address ? t("Delete mailbox “{0}” and its retained Email Alert data?", item.name || item.address) : t("Delete this mailbox and its retained Email Alert data?"), t("Delete mailbox")))) return;
       await request(`/email-mailboxes/${id}`, { method: "DELETE" });
-      toast("Mailbox deleted.", "success");
+      toast(t("Mailbox deleted."), "success");
       await emailLoad(true);
     }
     if (action === "reprocess-message" || action === "force-reprocess-message") {
@@ -2290,9 +2290,9 @@ async function emailAction(action, id, node) {
       if (
         force
         && !(await confirmAction(
-          "Force replay",
-          "Force replay bypasses the Email Alert group quiet window. Continue?",
-          "Replay now",
+          t("Force replay"),
+          t("Force replay bypasses the Email Alert group quiet window. Continue?"),
+          t("Replay now"),
         ))
       ) return;
       node.disabled = true;
@@ -2302,25 +2302,25 @@ async function emailAction(action, id, node) {
       });
       const result = response.result || {};
       const summary = result.reason === "routed"
-        ? (result.delivered === 1 ? "Routed to 1 destination." : `Routed to ${result.delivered} destinations.`)
+        ? (result.delivered === 1 ? t("Routed to 1 destination.") : t("Routed to {0} destinations.", result.delivered))
         : result.reason === "quiet_window"
-          ? "Reprocessing matched a rule but was suppressed by the group quiet window."
+          ? t("Reprocessing matched a rule but was suppressed by the group quiet window.")
           : result.reason === "classification_ignore"
-            ? "Reprocessing matched an Ignore rule."
+            ? t("Reprocessing matched an Ignore rule.")
             : result.reason === "no_matching_rule"
-              ? "No enabled Email Alert rule matched this message."
+              ? t("No enabled Email Alert rule matched this message.")
               : result.reason === "no_matching_route"
-                ? "The email was promoted, but no Email Alerts route is assigned to a destination."
+                ? t("The email was promoted, but no Email Alerts route is assigned to a destination.")
                 : result.reason === "delivery_failed"
-                  ? "The email was promoted, but destination delivery failed."
-                  : "Email Alert reprocessing completed.";
+                  ? t("The email was promoted, but destination delivery failed.")
+                  : t("Email Alert reprocessing completed.");
       toast(summary, result.failed ? "danger" : "success");
       await emailLoad(true);
       return;
     }
 
   } catch (error) {
-    toast(uiErrorMessage(error, "Email Alerts action failed."), "danger");
+    toast(uiErrorMessage(error, t("Email Alerts action failed.")), "danger");
   } finally {
     if (node && action === "sync-mailbox") node.disabled = false;
   }
@@ -2341,21 +2341,21 @@ async function emailHandleOAuthReturn() {
           body: { state: oauthState, error: providerError },
         });
         toast(
-          failed.mailbox?.last_error_safe || "Mailbox authorization failed.",
+          serverText(failed.mailbox?.last_error_safe, t("Mailbox authorization failed.")),
           "danger",
         );
       } else {
-        toast("Mailbox authorization was cancelled or denied.", "danger");
+        toast(t("Mailbox authorization was cancelled or denied."), "danger");
       }
     } else if (oauthState) {
       await request("/email-mailboxes/oauth-complete", {
         method: "POST",
         body: { code, state: oauthState },
       });
-      toast("Mailbox authorization completed.", "success");
+      toast(t("Mailbox authorization completed."), "success");
     }
   } catch (error) {
-    toast(uiErrorMessage(error, "Mailbox authorization failed."), "danger");
+    toast(uiErrorMessage(error, t("Mailbox authorization failed.")), "danger");
   } finally {
     emailAlertsState.tab = "mailboxes";
     for (const key of ["code", "state", "scope", "authuser", "prompt", "error", "error_description", "session_state"]) {

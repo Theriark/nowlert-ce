@@ -130,7 +130,7 @@ def test_v231_webui_removes_old_header_and_exposes_corrective_controls():
     assert ">Routed integrations<" in markup
     assert ">Active Destinations<" in markup
     assert ">Active Routes<" in markup
-    assert "<th>Available inputs</th>" in markup
+    assert "<th data-i18n>Available inputs</th>" in markup
     assert markup.index('id="audit-table"') < markup.index('id="audit-page-size"')
     assert "Shown in Routing Flow" not in script
     assert '"Home Assistant"' in script
