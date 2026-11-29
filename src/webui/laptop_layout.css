@@ -362,21 +362,34 @@ label.file-picker > input[type="file"] {
   z-index: 1;
 }
 
-.file-picker-face {
+label.file-picker > .file-picker-face {
   align-items: center;
+  color: inherit;
   background: rgba(8, 13, 18, 0.72);
   border: 1px solid rgba(148, 163, 184, 0.24);
   border-radius: 8px;
   display: flex;
   flex: 1 1 auto;
   gap: 12px;
+  margin: 0;
   min-height: 44px;
   min-width: 0;
   padding: 6px;
 }
 
-#backup-data-tools-panel .file-picker-face {
-  min-height: 72px;
+/* The Backups import box draws its own frame at a fixed height per screen
+ * size; the picker fills it. */
+#backup-data-tools-panel .data-tools-reference-file .file-picker-face {
+  background: rgba(2, 22, 35, 0.78);
+  border: 0;
+  border-radius: 0;
+  height: 100%;
+  min-height: 0;
+  padding: 5px;
+}
+
+#backup-data-tools-panel .data-tools-reference-file .file-picker-button {
+  border-radius: 9px;
 }
 
 .file-picker-button {
