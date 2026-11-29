@@ -121,6 +121,10 @@
   history severity and Audit log result columns fit "Предупреждение"; a
   destination's channel name is never translated. The WebUI page test also
   names Email Alerts condition values like interface words.
+- Audit log: a platform settings change names its resource in the interface
+  language (Regional settings, Scheduled backups, Housekeeping), with the raw
+  ID such as `platform:regional` in small type under it, as the action code
+  is shown.
 - Delivery history: the Source column keeps a 156px minimum and breaks a source
   name only between words, so "Checkmk", "Prometheus" and "Supermicro" no
   longer break mid-word at 1440 px; two-word names such as "Home Assistant"
