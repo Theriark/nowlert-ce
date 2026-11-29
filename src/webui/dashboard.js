@@ -246,7 +246,7 @@
       (state.destinations || []).map((item) => [item.id, item.name || friendlyName(item.output_type)]),
     );
     for (const item of attempts) {
-      const source = friendlyName(item.source);
+      const source = sourceName(item.source);
       sources.set(source, (sources.get(source) || 0) + 1);
       const destination = destinationNames.get(item.destination_id) || t("Unresolved destination");
       destinations.set(destination, (destinations.get(destination) || 0) + 1);
@@ -474,9 +474,20 @@ saveDestination = async function saveDestinationWithRoutes(event) {
     return;
   }
   const name = byId("destination-name").value.trim();
-  const duplicate = state.destinations.find((item) => item.id !== id && item.name.trim().toLowerCase() === name.toLowerCase());
+  // The server's rule (normalized_name in src/storage/validation.py): NFKC,
+  // whitespace collapsed, case folded, unique among one owner's destinations.
+  // Upper- then lower-casing folds "ß" to "ss" as Python's casefold() does.
+  const folded = (value) => String(value || "").normalize("NFKC").split(/\s+/).filter(Boolean).join(" ").toUpperCase().toLowerCase();
+  const editing = state.destinations.find((item) => item.id === id);
+  const ownerId = String(editing?.owner_user_id || state.user?.id || "");
+  const duplicate = state.destinations.find((item) => (
+    item.id !== id
+    && String(item.owner_user_id || "") === ownerId
+    && folded(item.name) === folded(name)
+  ));
   if (duplicate) {
-    showError("destination-error", new APIError(409, `A destination named "${name}" already exists. Choose another name.`, id ? `/destinations/${id}` : "/destinations", "resource_conflict"));
+    // The typed name is shown as it is (a local message, not a server one).
+    showValidationError("destination-error", t("A destination named \"{0}\" already exists. Choose another name.", name));
     return;
   }
   submit.disabled = true;
@@ -739,7 +750,7 @@ cardSampleEvent = function assignmentAwareCardSampleEvent(destination) {
     message: t("This is a safe Nowlert test for the {0} destination \"{1}\".", OUTPUT_NAMES[destination.output_type] || friendlyName(destination.output_type), destination.name),
     severity: "information",
     status: "active",
-    provider: friendlyName(source),
+    provider: sourceName(source),
     metadata: { host: destination.name, component: t("Destination test") },
   };
 };

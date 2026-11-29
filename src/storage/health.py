@@ -277,7 +277,9 @@ class HealthCheckService:
         history, followed by a part listing their owners, and a part for
         failures to deleted destinations. A regular user is not told about
         other accounts' private destinations or deleted ones. Without a viewer
-        every failure is listed by destination.
+        every destination counts as visible: the three with the most failures
+        are named, the others counted, and failures to deleted destinations
+        are reported.
         """
 
         since = int(self.clock()) - 3600

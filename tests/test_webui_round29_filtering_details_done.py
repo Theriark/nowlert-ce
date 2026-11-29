@@ -145,7 +145,7 @@ def test_routing_flow_filter_details_show_fields_and_filter_metrics():
     block = script[start:script.index("function createNode", start)]
 
     assert "const descriptor = filterCardDescriptor(filter);" in block
-    assert 'detailRow(group.label, group.values.join(", "))' in block
+    assert 'detailRow(t(group.label.replace(/\\b\\w/g, letter => letter.toUpperCase())), group.values.join(", "))' in block
     assert 'detailRow(t("Total events"), filterMetricText(filter.metrics?.received))' in block
     assert 'detailRow(t("Filtered out"), filterMetricText(filter.metrics?.filtered))' in block
     assert 'detailRow(t("Reduction"), filterReductionText(filter.metrics))' in block
@@ -156,7 +156,7 @@ def test_routing_flow_filter_value_tags_show_values_without_field_prefixes():
     start = script.index("const filterValues = filterCardValues(filter);")
     block = script[start:script.index("const stats =", start)]
 
-    assert 'friendlyName(value)' in block
+    assert 'String(value)' in block
     assert 'chip.dataset.filterValue = "1";' in block
     assert 'group.label' not in block
 

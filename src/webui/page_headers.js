@@ -386,7 +386,7 @@
     if (!item?.details) return t("No additional details");
     if (typeof item.details === "string") return item.details;
     return Object.entries(item.details)
-      .map(([key, value]) => `${friendlyName(key)}: ${detailValue(value)}`)
+      .map(([key, value]) => t("{0}: {1}", friendlyName(key), detailValue(value)))
       .join(" · ");
   }
 

@@ -275,7 +275,9 @@
       rows.push(detailRow(t("Duration"), `${displayValue(duration)}${suffix}`));
     }
     if (summary) {
-      rows.push(detailRow(outcomeTone(item) === "danger" ? t("Failure") : t("Summary"), summary[1]));
+      // A server message: translated, or a general message where there is none.
+      const text = typeof summary[1] === "string" && ["safe_error", "message"].includes(summary[0]) ? serverText(summary[1], t("This detail has no translation; it is written to the browser console.")) : summary[1];
+      rows.push(detailRow(outcomeTone(item) === "danger" ? t("Failure") : t("Summary"), text));
     }
     return listCard(rows, t("No event details"), t("No audit details were recorded."));
   }

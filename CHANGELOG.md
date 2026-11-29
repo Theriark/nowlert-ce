@@ -38,93 +38,66 @@
   users see Regional settings and Integration behavior read-only; the
   Preview dialog explains a destination without routes; editing a backup
   destination clears its old Last test time.
-- Readiness fixes, round 2: Discord, Microsoft Teams and Slack destination
-  URLs are validated like the Generic webhook URL (complete, credential-free
-  `https://`), on create, update and YAML-managed writes. Route names are
-  unique across all accounts for every writer (API, storage, seeded built-in
-  routes, configuration and portability import); built-in routes seeded for a
-  later account get numbered names such as "Checkmk HTTP (2)", and start-up
-  renames older duplicates the same way, keeping the oldest name. Opening
-  `/#routing-flow` (or another later-installed page) in a full page load opens
-  that page instead of the previous one. The Preview message points to Manage
-  routes; only administrators' browsers check GitHub for updates and a failed
-  check waits for the next 6-hour check; English and Português are listed once;
-  the Updates card shows the green tick only after a successful check; Audit
-  log trends are coloured by good or bad news; Scheduled backups show Day of
-  week only for weekly and Day of month only for monthly schedules.
-- Readiness fixes, round 3: sign-in and account errors read as sentences that
-  say what to do; the Delivery history severity filter groups equivalent words
-  (Information also finds Informational and Info, and so on) while each row
-  keeps its own word; the Email Alerts cards count the enabled rules of each
-  classification, and enabling or disabling a rule, group or mailbox confirms
-  it; the token dialog title no longer repeats "token" and Remove appears only
-  with a profile picture; the Dell iDRAC logo is visible in Routing Flow; a
-  sidebar label that does not fit wraps instead of being cut off; Backup
-  destinations become cards at 900 px and narrower; leaving Email Alerts drops
-  `?emailTab=`; the destination URL error no longer ends in four dots; the route
-  picker names the owner of each route; creating a user shows a confirmation;
-  `PUT /api/v2/integration-settings/{xo,zabbix}` refuses `show_ids: true`.
-- Readiness fixes, round 5: the interface is translated into all twenty
-  languages of the language list (page titles, Dashboard cards, Routing Flow,
-  Filtering, Email Alerts, Delivery history filters, Audit log, Backups,
-  Settings, dialogs, notifications and errors, health check names and details,
-  and the column labels of narrow layouts); counts use whole singular and
-  plural sentences, and a test fails when a catalogue misses a string or a
-  script or the page adds English text that is not in the catalogues.
-  Changing the language no longer changes the timezone. The delivery health
-  check names the destinations whose deliveries failed in the last hour, and
-  tells an administrator separately about failures on other accounts' private
-  destinations, which the administrator's Delivery history does not show.
-  Messages that used to insert an English word into a sentence (a backup
-  schedule, "enabled"/"disabled", "this rule", the chart's time unit) are
-  whole sentences in every language; Audit log action labels are translated,
-  with the action code kept under each label; the Users table shows the role
-  as Administrator or User.
-- Readiness fixes, round 6: the values the server sends are translated too:
-  status and outcome labels (Denied, Retry scheduled), Audit log resource
-  names and every action label, Filtering field labels and the server's
-  validation and error messages; a message with no translation shows the
-  caller's translated general message.
-  Routing Flow counters, relative ages, weekday names, backup snapshot details
-  and the browser's own validation messages are translated; a health check
-  detail shows one part per line. Names and other data of the user (a
-  destination called "Backups", an event titled "Dashboard") are never
-  translated. A WebUI test opens every main page in Portuguese against stub
-  data and fails on English interface text or on translated user data.
+- Readiness fixes, round 2 (pull request 672): Discord, Microsoft Teams and
+  Slack destination URLs are validated like the Generic webhook URL (complete,
+  credential-free `https://`), on create, update and YAML-managed writes. Route
+  names are unique across all accounts for every writer (API, storage, seeded
+  built-in routes, configuration and portability import); built-in routes
+  seeded for a later account get numbered names such as "Checkmk HTTP (2)", and
+  start-up renames older duplicates the same way, keeping the oldest name.
+  Opening `/#routing-flow` (or another later-installed page) in a full page
+  load opens that page instead of the previous one. The Preview message points
+  to Manage routes; only administrators' browsers check GitHub for updates and
+  a failed check waits for the next 6-hour check; English and Português are
+  listed once; the Updates card shows the green tick only after a successful
+  check; Audit log trends are coloured by good or bad news; Scheduled backups
+  show Day of week only for weekly and Day of month only for monthly schedules.
+- Readiness fixes, round 3 (pull requests 675 and 676): sign-in and account
+  errors read as sentences that say what to do; the Delivery history severity
+  filter groups equivalent words (Information also finds Informational and
+  Info, and so on) while each row keeps its own word; the Email Alerts cards
+  count the enabled rules of each classification, and enabling or disabling a
+  rule, group or mailbox confirms it; the token dialog title no longer repeats
+  "token" and Remove appears only with a profile picture; the Dell iDRAC logo
+  is visible in Routing Flow; a sidebar label that does not fit wraps instead
+  of being cut off; Backup destinations become cards at 900 px and narrower;
+  leaving Email Alerts drops `?emailTab=`; the destination URL error no longer
+  ends in four dots; the route picker names the owner of each route; creating a
+  user shows a confirmation; `PUT /api/v2/integration-settings/{xo,zabbix}`
+  refuses `show_ids: true`.
+- Readiness fixes, round 5 (pull requests 679 to 684): the interface is
+  translated into all twenty languages of the language list (page titles,
+  Dashboard cards, Routing Flow, Filtering, Email Alerts, Delivery history
+  filters, Audit log, Backups, Settings, dialogs, notifications and errors,
+  health check names and details, and the column labels of narrow layouts);
+  counts use whole singular and plural sentences, and a test fails when a
+  catalogue misses a string or a script or the page adds English text that is
+  not in the catalogues. Changing the language no longer changes the timezone.
+  The delivery health check names the destinations whose deliveries failed in
+  the last hour, and tells an administrator separately about failures on other
+  accounts' private destinations, which the administrator's Delivery history
+  does not show. Messages that used to insert an English word into a sentence
+  (a backup schedule, "enabled"/"disabled", "this rule", the chart's time unit)
+  are whole sentences in every language; Audit log action labels are
+  translated, with the action code kept under each label; the Users table shows
+  the role as Administrator or User.
+- Readiness fixes, round 6 (pull request 687): the values the server sends are
+  translated too: status and outcome labels (Denied, Retry scheduled), Audit
+  log resource names and every action label, Filtering field labels and the
+  server's validation and error messages; a message with no translation shows
+  the caller's translated general message. Routing Flow counters, relative
+  ages, weekday names, backup snapshot details and the browser's own validation
+  messages are translated; a health check detail shows one part per line. Names
+  and other data of the user (a destination called "Backups", an event titled
+  "Dashboard") are never translated. A WebUI test opens every main page in
+  Portuguese against stub data and fails on English interface text or on
+  translated user data.
 - Backup health check: with a backup target selected and the schedule off, the
   detail reads "scheduled backups to NAME are disabled" instead of "scheduled
   backups are disabled to NAME" (pull request 686).
 - Modern Card image errors: a destination test that fails because the Slack or
   Microsoft Teams Modern Card image cannot be published shows a readable,
   translated message instead of the error code (pull request 688).
-- Readiness fixes, round 8 (pull request 693): translation is opt-in. The
-  server sends the catalogue of the installation's language with the page,
-  and only interface text is translated: the static page text marked
-  `data-i18n` and the strings the scripts pass to `t()`. Nothing on the page
-  is translated by matching its text any more, so the user's own data
-  (names, channels, event titles and descriptions, condition values) is shown
-  exactly as typed on every page, and the invisible mark of round 7 is gone
-  from the page, from copied text and from edit fields. Saving another
-  language reloads the page in it. Server messages (health check details,
-  configuration validation errors, mailbox and backup destination errors,
-  delivery errors, also in the Dashboard and Routing Flow tooltip) are shown
-  translated or replaced by a translated general message, and the
-  configuration validation errors are in the catalogues. Delivery history
-  labels carry each language's own colon ("Route :", "路由："); Event API
-  token actions say "Event API token"; a Slack error token is recognised
-  again. The WebUI page test names the user's data like catalogue keys and
-  fails on any invisible marker in the page, its attributes or its fields.
-- Destination cards in other languages than English (pull request 694):
-  since round 8 the status and sharing chips read the state from their own
-  translated words, so in German every destination showed "Deaktiviert ·
-  Privat" and the toggle of an enabled destination disabled it. The chips now
-  follow the destination record, and no WebUI logic reads state from shown
-  text any more: it uses the API data, `data-*` attributes, ids and classes
-  (also for the Dashboard "Data updated" status, the Audit log detail tabs,
-  test result badges and the destination editor sections). A static test
-  fails on any comparison against shown text, and a browser test toggles a
-  destination's status and sharing in German and Greek and checks the API
-  state and the chip after each click.
 - Readiness fixes, round 7 (pull request 689): names, titles and similar
   values the API returned carried an invisible mark so that a page translating
   in place would not translate them (replaced by opt-in translation in round
@@ -136,62 +109,111 @@
   their cell; an untranslated server message is replaced by the translated
   general message, and the original goes to the browser console.
 - Readiness fixes after a live check of Development in German, Greek,
-  Russian, Portuguese and Japanese: Email Alerts conditions read as whole
-  translated sentences ("Betreff enthält „…“") with the user's value kept as
-  typed; an interface word that a page inserts into a sentence is translated
-  even when the page was drawn before the language finished loading
-  ("Resulting severity: Critical"); the JSON file pickers show their button
-  and "No file chosen" in the interface language; in other languages than
-  English the destination card buttons, Email Alerts group buttons, Audit log
-  detail tabs, Routing Flow filter figures and mailbox badges take the width
-  their words need, the Audit log seven-day comparison sits under its figure
-  and the latest health run shows two figures per row, and the Delivery
-  history severity and Audit log result columns fit "Предупреждение"; a
-  destination's channel name is never translated. The WebUI page test also
-  names Email Alerts condition values like interface words (pull request
-  690). The translated file picker fits the fixed-height import box on
-  Backups instead of pushing its button and file name out of view (pull
-  request 691).
-- Audit log: a platform settings change names its resource in the interface
-  language (Regional settings, Scheduled backups, Housekeeping), with the raw
-  ID such as `platform:regional` in small type under it, as the action code
-  is shown (pull request 692); since round 8 the ID is shown whole and the
-  event details name the resource the same way.
-- Delivery history: the Source column keeps a 156px minimum and breaks a source
-  name only between words, so "Checkmk", "Prometheus" and "Supermicro" no
-  longer break mid-word at 1440 px; two-word names such as "Home Assistant"
-  still wrap between the words.
-- Destinations: a "No destinations" placeholder painted before the workspace
-  had loaded (direct load of the page, or a failed first request) stayed in
-  the list once the cards arrived, and the stylesheet then stacked every card
-  full width in one column for administrators. The placeholder is now removed
-  when cards render, and the block layout applies only to a list without
-  destination cards.
-- Destinations: the assigned-integration icon row of a card is repainted when
-  the routes change. A card painted before the routes request had answered
-  (or after it failed) kept an empty icon row until the next full page reload.
-- Preview dialog: the assigned routes drawer shows its Done button with the
-  editor's accent colours, and route rows with an Active/Disabled badge keep
-  the badge in a third column instead of wrapping under the checkbox.
-- Discord card header: when an event carries no explicit state, the catch-all
-  Information bucket shows the real severity label (Debug, Notice, Not
-  Classified); Information synonyms and the Resolved, Critical and Warning
-  buckets are unchanged.
-- Users: the list and the account counts update immediately after create,
-  enable/disable and delete instead of waiting for the workspace reload.
-- Email Alerts: editing an IMAP mailbox saves name and visibility changes
-  without a folder scan, a blank username keeps the stored one, and only a
-  changed host, port, security, username, password or folder is verified
-  against the server.
-- Email Alerts: the rules table becomes stacked rule cards at 900 px and
-  narrower instead of a sideways-scrolling table.
+  Russian, Portuguese and Japanese (pull request 690): Email Alerts conditions
+  read as whole translated sentences ("Betreff enthält „…“") with the user's
+  value kept as typed; the JSON file pickers show their own button and "No
+  file chosen" text, in the interface language, instead of the browser's; in
+  other languages than English the destination card buttons, Email Alerts
+  group buttons, Audit log detail tabs, Routing Flow filter figures and
+  mailbox badges take the width their words need, the Audit log seven-day
+  comparison sits under its figure and the latest health run shows two
+  figures per row, and the Delivery history severity and Audit log result
+  columns fit "Предупреждение"; the WebUI page test also names Email Alerts
+  condition values like interface words. Two parts of this fix were replaced
+  in round 8: an interface word inserted into a sentence before the language
+  had loaded is no longer an issue, because the catalogue now arrives with
+  the page, and a destination's channel name is no longer marked, because
+  nothing but interface text is translated.
+- Backups (pull request 691): the translated file picker fits the
+  fixed-height import box instead of pushing its button and file name out of
+  view.
+- Audit log (pull request 692): a platform settings change names its
+  resource in the interface language (Regional settings, Scheduled backups,
+  Housekeeping), with the raw ID such as `platform:regional` in small type
+  under it, as the action code is shown; since round 8 the ID is shown whole
+  and the event details name the resource the same way.
+- Readiness fixes, round 8 (pull request 693): translation is opt-in. The
+  server sends the catalogue of the installation's language with the page,
+  and only interface text is translated: the static page text marked
+  `data-i18n` (and the attributes listed in `data-i18n-attrs`), the strings
+  the scripts pass to `t()`, the interface markup they pass to `tHtml()`
+  and the CSS content labels of narrow tables. Nothing on the page is
+  translated by matching its text any more, so the user's own data (names,
+  channels, event titles and descriptions, condition values) is shown exactly
+  as typed, and the invisible mark of round 7 is gone from the page, from
+  copied text and from edit fields. Saving another language reloads the page
+  in it. Server messages (health check details, configuration validation
+  errors, mailbox and backup destination errors, delivery errors, also in the
+  Dashboard and Routing Flow tooltip) are shown translated or replaced by a
+  translated general message, and the configuration validation errors are in
+  the catalogues. Delivery history labels carry each language's own colon
+  ("Route :", "路由："); Event API token actions say "Event API token"; a
+  Slack error token is recognised again. The WebUI page test names the
+  user's data like catalogue keys and fails on any invisible marker in the
+  page, its attributes or its fields.
+- Destination cards in other languages than English (pull request 694):
+  since round 8 the status and sharing chips read the state from their own
+  translated words, so in German every destination showed "Deaktiviert ·
+  Privat" and the toggle of an enabled destination disabled it. The chips now
+  follow the destination record, and no WebUI logic reads state from shown
+  text any more: it uses the API data, `data-*` attributes, ids and classes
+  (also for the Dashboard "Data updated" status, the Audit log detail tabs,
+  test result badges and the destination editor sections). A static test
+  fails on any comparison against shown text, and a browser test toggles a
+  destination's status and sharing in German and Greek and checks the API
+  state and the chip after each click.
+- Readiness fixes, round 9 (pull request 695): filter values such as hosts
+  and events and custom source IDs are shown exactly as typed, never
+  title-cased or translated; severity, status and outcome values read as
+  Nowlert's translated labels, also in the Delivery history filters
+  ("Retry scheduled", "Unspecified" were English); integration names,
+  Filtering field labels and operators, Routing Flow filter groups and rules,
+  route-editor sources and Settings integration names are translated; import
+  preview errors and warnings and Audit log failure messages are shown
+  translated or replaced by a translated general message; labels followed by
+  a value use each language's own colon; long single words such as the Greek
+  "Retry scheduled" badge stay inside their column and pill; the duplicate
+  destination name check before saving follows the server's rule (Unicode
+  normalisation, spaces collapsed, case folded, only among the same owner's
+  destinations) and shows the typed name as it is.
+- Delivery history (pull request 673): the Source column keeps a 156px minimum
+  and breaks a source name only between words, so "Checkmk", "Prometheus" and
+  "Supermicro" no longer break mid-word at 1440 px; two-word names such as
+  "Home Assistant" still wrap between the words.
+- Destinations (pull request 641): a "No destinations" placeholder painted
+  before the workspace had loaded (direct load of the page, or a failed first
+  request) stayed in the list once the cards arrived, and the stylesheet then
+  stacked every card full width in one column for administrators. The
+  placeholder is now removed when cards render, and the block layout applies
+  only to a list without destination cards.
+- Destinations (pull request 646): the assigned-integration icon row of a card
+  is repainted when the routes change. A card painted before the routes request
+  had answered (or after it failed) kept an empty icon row until the next full
+  page reload.
+- Preview dialog (pull request 621): the assigned routes drawer shows its Done
+  button with the editor's accent colours, and route rows with an
+  Active/Disabled badge keep the badge in a third column instead of wrapping
+  under the checkbox.
+- Discord card header (pull request 621): when an event carries no explicit
+  state, the catch-all Information bucket shows the real severity label (Debug,
+  Notice, Not Classified); Information synonyms and the Resolved, Critical and
+  Warning buckets are unchanged.
+- Users (pull request 621): the list and the account counts update immediately
+  after create, enable/disable and delete instead of waiting for the workspace
+  reload.
+- Email Alerts (pull request 621): editing an IMAP mailbox saves name and
+  visibility changes without a folder scan, a blank username keeps the stored
+  one, and only a changed host, port, security, username, password or folder is
+  verified against the server.
+- Email Alerts (pull request 621): the rules table becomes stacked rule cards
+  at 900 px and narrower instead of a sideways-scrolling table.
 
 ### Changed
 
 - Run SMTP notification routing off the aiosmtpd event loop while still waiting
-  for each message's routing result before returning SMTP 250, allowing multiple
-  SMTP transactions to progress concurrently without weakening acceptance
-  durability semantics.
+  for each message's routing result before returning SMTP 250, allowing
+  multiple SMTP transactions to progress concurrently without weakening
+  acceptance durability semantics.
 - Resolve delivery routes and their assigned destination metadata in one joined
   SQLite read, preserving Route.destination_ids, route filters, wildcard
   fallback, destination de-duplication, and event-local delivery snapshots

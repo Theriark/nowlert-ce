@@ -1057,7 +1057,7 @@ function emailOpenRuleFromActivity(message) {
   emailOpenRule({
     id: "",
     group_id: groupId,
-    name: `Alert like: ${(message.subject || message.sender || "email").slice(0, 120)}`,
+    name: t("Alert like: {0}", (message.subject || message.sender || "email").slice(0, 120)),
     classification,
     match_mode: "all",
     priority: 100,

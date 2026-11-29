@@ -70,9 +70,9 @@ release material.
   management clients moved into each destination's Dell iDRAC filter.
 - Delivery history and Audit log pagination restored, with Audit log filters,
   range and sort applied on the server.
-- **Security** page (account menu at the bottom of the sidebar): multi-factor authentication with an
-  authenticator app and one-time recovery codes, password change and Event API
-  tokens.
+- **Security** page (account menu at the bottom of the sidebar): multi-factor
+  authentication with an authenticator app and one-time recovery codes,
+  password change and Event API tokens.
 - Resilient browser sessions with in-place re-authentication; refreshed
   translation source for the sidebar titles.
 - The Notices feature was removed.
@@ -102,41 +102,42 @@ release material.
   ignoring case; a wrong current password says "The current password is not
   correct." on the field; the Preview dialog explains a destination without
   routes; editing a backup destination clears its old **Last test** time.
-- Readiness fixes, round 2 (28 November 2026): Discord, Microsoft Teams and
-  Slack URLs are validated like the Generic webhook URL; route names are unique
-  for every writer, built-in routes of a later account get numbered names such
-  as "Checkmk HTTP (2)" and older duplicates are renamed at start-up; a
-  `/#routing-flow` link opens Routing Flow after a full page load; the language
-  list shows English and Português once; the Updates card shows its green tick
-  only after a successful check; Audit log trends are coloured by good or bad
-  news; Scheduled backups show only the day field that applies.
-- Readiness fixes, round 3 (28 November 2026): sign-in and account errors read
-  as sentences that say what to do; the Delivery history severity filter
-  groups equivalent words (Information also finds Info and Informational) and
-  keeps each event's own word; the Email Alerts cards count enabled rules per
-  classification and enabling or disabling a rule, group or mailbox confirms
-  it; the token dialog is titled "Event API token: NAME" and **Remove** appears
-  only with a profile picture; the Dell iDRAC logo sits on a light tile in
-  Routing Flow; a sidebar label that does not fit wraps instead of being cut
-  off; Backup destinations become cards at 900 px and narrower; leaving Email
-  Alerts drops `?emailTab=`; the destination URL error ends with one full
-  stop; the route picker names each route's owner ("Owner: you"); creating a
-  user shows a confirmation; the Security page token section is always headed
-  **Event API tokens**; `PUT /api/v2/integration-settings/{xo,zabbix}` refuses
-  `show_ids: true`.
-- Readiness fixes, round 5 (28 November 2026): every page, dialog, message and
-  error is translated into all twenty interface languages, with whole singular
-  and plural sentences for counts; changing the language keeps the saved
-  timezone; the delivery health check names the failing destinations and
-  reports other accounts' private failures to administrators separately;
-  sentences no longer insert English words, Audit log action labels are
-  translated (the action code stays under each label), and the Users table
-  shows the role as Administrator or User. With a backup target selected and
-  the schedule off, the backup health check reads "scheduled backups to NAME
-  are disabled" (pull request 686).
-- Readiness fixes, round 6 (28 November 2026): status values, Audit log
-  resources and actions, Filtering field labels and server messages are
-  translated (an untranslated server message falls back to a translated
+- Readiness fixes, round 2 (28 November 2026, pull request 672): Discord,
+  Microsoft Teams and Slack URLs are validated like the Generic webhook URL;
+  route names are unique for every writer, built-in routes of a later account
+  get numbered names such as "Checkmk HTTP (2)" and older duplicates are
+  renamed at start-up; a `/#routing-flow` link opens Routing Flow after a full
+  page load; the language list shows English and Português once; the Updates
+  card shows its green tick only after a successful check; Audit log trends are
+  coloured by good or bad news; Scheduled backups show only the day field that
+  applies.
+- Readiness fixes, round 3 (28 November 2026, pull requests 675 and 676):
+  sign-in and account errors read as sentences that say what to do; the
+  Delivery history severity filter groups equivalent words (Information also
+  finds Info and Informational) and keeps each event's own word; the Email
+  Alerts cards count enabled rules per classification and enabling or disabling
+  a rule, group or mailbox confirms it; the token dialog is titled "Event API
+  token: NAME" and **Remove** appears only with a profile picture; the Dell
+  iDRAC logo sits on a light tile in Routing Flow; a sidebar label that does
+  not fit wraps instead of being cut off; Backup destinations become cards at
+  900 px and narrower; leaving Email Alerts drops `?emailTab=`; the destination
+  URL error ends with one full stop; the route picker names each route's owner
+  ("Owner: you"); creating a user shows a confirmation; the Security page token
+  section is always headed **Event API tokens**; `PUT
+  /api/v2/integration-settings/{xo,zabbix}` refuses `show_ids: true`.
+- Readiness fixes, round 5 (28 November 2026, pull requests 679 to 684): every
+  page, dialog, message and error is translated into all twenty interface
+  languages, with whole singular and plural sentences for counts; changing the
+  language keeps the saved timezone; the delivery health check names the
+  failing destinations and reports other accounts' private failures to
+  administrators separately; sentences no longer insert English words, Audit
+  log action labels are translated (the action code stays under each label),
+  and the Users table shows the role as Administrator or User. With a backup
+  target selected and the schedule off, the backup health check reads
+  "scheduled backups to NAME are disabled" (pull request 686).
+- Readiness fixes, round 6 (28 November 2026, pull request 687): status values,
+  Audit log resources and actions, Filtering field labels and server messages
+  are translated (an untranslated server message falls back to a translated
   general message); counters, ages and weekday names too; health check details
   show one part per line; and a test renders every main page in Portuguese.
 - Modern Card image errors (pull request 688): a failed destination test
@@ -148,13 +149,15 @@ release material.
   check's "more destinations" and deleted-destination lines and backup kinds
   are translated; long badges wrap; the page test uses user data named like
   interface words.
-- Live check of Development in five languages (29 November 2026, pull
-  requests 690 to 692): Email Alerts conditions read as whole translated
-  sentences with the user's value as typed; the file pickers speak the
-  interface language and fit the Backups import box; buttons, tabs, badges
-  and Audit log figures no longer overlap or get cut in longer languages; a
-  platform settings change in the Audit log is named ("Regional settings")
-  with its ID under the name.
+- Live check of Development in five languages (29 November 2026): Email
+  Alerts conditions read as whole translated sentences with the user's value
+  as typed, and the file pickers show their own button and "No file chosen"
+  text in the interface language instead of the browser's (pull request
+  690); the file picker fits the Backups import box (pull request 691);
+  buttons, tabs, badges and Audit log figures no longer overlap or get cut in
+  longer languages (pull request 690); a platform settings change in the
+  Audit log is named ("Regional settings") with its ID under the name (pull
+  request 692).
 - Readiness fixes, round 8 (29 November 2026, pull request 693): translation
   is opt-in. The page arrives with the catalogue of the installation's
   language, and only the static page text marked for translation and the
@@ -163,6 +166,18 @@ release material.
   any more. Saving another language reloads the page in it. Server messages,
   configuration validation errors included, are shown translated or replaced
   by a translated general message.
+- Destination cards in other languages (29 November 2026, pull request 694):
+  the status and sharing chips follow the destination record again (after
+  round 8 they showed Disabled and Private in every other language than
+  English, and the toggle could disable an enabled destination); no logic
+  reads state from shown text any more, and tests toggle a destination in
+  German and Greek.
+- Readiness fixes, round 9 (29 November 2026, pull request 695): filter
+  values, hosts, events and custom source IDs are shown as typed; the
+  remaining English labels (Delivery history filters, Filtering fields and
+  operators, Routing Flow filter groups, route-editor sources, import preview
+  messages) are translated; long Greek badges fit; the duplicate destination
+  name check follows the server's rule.
 
 ### Operations
 

@@ -140,15 +140,18 @@
       target.append(detailRow(label, metricText((metrics || {})[key])));
     });
   }
+  // A policy's rules in words: field labels are the server's interface text,
+  // values stay as written.
+  function policySummary(p) {
+    const clauses = p.legacy_clauses.length ? p.legacy_clauses : [p.rules];
+    return clauses.map(c => Object.entries(c).map(([key, values]) => t("{0}: {1}", t(p.labels[key] || key.replaceAll("_", " ")), values.join(", "))).join(` ${t("AND")} `)).join(` ${t("OR")} `);
+  }
   function policyLines(link) {
     const entries = [];
     for (const p of link.policies) {
-      const prefix = link.fallback ? `${p.name}: ` : "";
       if (!p.configured) { if (!link.fallback) entries.push(t("All notifications")); continue; }
-      if (!p.enabled) { entries.push(t("{0}Filter disabled · all notifications", prefix)); continue; }
-      const clauses = p.legacy_clauses.length ? p.legacy_clauses : [p.rules];
-      const summary = clauses.map(c => Object.entries(c).map(([key, values]) => `${p.labels[key] || key.replaceAll("_", " ")}: ${values.join(", ")}`).join(" AND ")).join(" OR ");
-      entries.push(prefix + summary);
+      const text = p.enabled ? policySummary(p) : t("Filter disabled · all notifications");
+      entries.push(link.fallback ? t("{0}: {1}", t(p.name), text) : text);
     }
     return entries.length ? entries : [t("All notifications")];
   }
@@ -162,10 +165,8 @@
   function policyDetailRows(link) {
     const policies = activePolicies(link);
     return policies.map((policy, index) => {
-      const line = policyLines({ ...link, policies: [policy] })[0] || t("All notifications");
-      const prefix = `${policy.name}: `;
-      const summary = link.fallback && line.startsWith(prefix) ? line.slice(prefix.length) : line;
-      const label = link.fallback ? policy.name : (policies.length > 1 ? t("Rule {0}", index + 1) : t("Rules"));
+      const summary = policySummary(policy) || t("All notifications");
+      const label = link.fallback ? t(policy.name) : (policies.length > 1 ? t("Rule {0}", index + 1) : t("Rules"));
       return detailRow(label, summary);
     });
   }
@@ -281,7 +282,7 @@
 
     const items = [...groups.values()];
     const title = items.map(group => {
-      const label = group.label.replace(/\b\w/g, letter => letter.toUpperCase());
+      const label = t(group.label.replace(/\b\w/g, letter => letter.toUpperCase()));
       return `${label} (${group.values.length})`;
     }).join(" · ");
     return {
@@ -398,7 +399,7 @@
       popover.replaceChildren();
       for (const value of hiddenValues) {
         const item = el("span", "rf-filter-value-popover-item");
-        const label = el("span", "rf-filter-value-popover-label", friendlyName(value));
+        const label = el("span", "rf-filter-value-popover-label", String(value));
         item.setAttribute("role", "menuitem");
         item.append(label);
         popover.append(item);
@@ -411,7 +412,7 @@
     };
 
     for (const value of filterValues) {
-      const chip = el("span", "rf-filter-rule-tag rf-filter-rule-tag-muted", friendlyName(value));
+      const chip = el("span", "rf-filter-rule-tag rf-filter-rule-tag-muted", String(value));
       chip.dataset.filterValue = "1";
       chip.dataset.filterValueText = value;
       chip.title = value;
@@ -570,7 +571,7 @@
       for (const source of hiddenSources) {
         const item = el("span", "rf-filter-source-popover-item");
         item.setAttribute("role", "menuitem");
-        item.append(sourceIcon(source), el("span", "", friendlyName(source)));
+        item.append(sourceIcon(source), el("span", "", sourceName(source)));
         popover.append(item);
       }
     };
@@ -708,7 +709,7 @@
       if (!filter) return;
       const d = current.destinations.find(item => item.id === filter.destination_id);
       if (!d) return;
-      const sourceNames = (filter.sources || []).map(source => friendlyName(source));
+      const sourceNames = (filter.sources || []).map(source => sourceName(source));
       const descriptor = filterCardDescriptor(filter);
       setDialogTitle(String(filter.filter_name || filter.name || "").trim() || t("Active filter"), icon("filter"));
       const detailRows = [
@@ -716,7 +717,7 @@
         detailIdentityRow(t("Destination"), destinationLogo(d), d.name),
       ];
       for (const group of descriptor.groups) {
-        detailRows.push(detailRow(group.label, group.values.join(", ")));
+        detailRows.push(detailRow(t(group.label.replace(/\b\w/g, letter => letter.toUpperCase())), group.values.join(", ")));
       }
       detailRows.push(
         detailRow(t("Total events"), filterMetricText(filter.metrics?.received)),
@@ -1065,11 +1066,11 @@
     const items = allHistory ? data.history : data.history.slice(0, 4);
     for (const item of items) {
       const row = el("tr"), time = el("td", "", formatTime(item.completed_at || item.created_at));
-      const source = el("td"), sourceWrap = el("span", "rf-history-identity"); sourceWrap.append(sourceIcon(item.source), document.createTextNode(friendlyName(item.source))); source.append(sourceWrap);
+      const source = el("td"), sourceWrap = el("span", "rf-history-identity"); sourceWrap.append(sourceIcon(item.source), document.createTextNode(sourceName(item.source))); source.append(sourceWrap);
       const target = el("td"), dest = data.destinations.find(d => d.id === item.destination_id);
       if (dest) { const wrap = el("span", "rf-history-identity"); wrap.append(destinationLogo(dest), userData(el("span", "", dest.name))); target.append(wrap); }
       else target.textContent = t("Removed or unavailable");
-      const label = { delivered: t("Delivered"), retry_scheduled: t("Retry scheduled"), failed: t("Failed") }[item.outcome] || item.outcome;
+      const label = capitalize(item.outcome);
       const status = el("td", {delivered:"rf-green", retry_scheduled:"rf-amber", failed:"rf-red"}[item.outcome] || "");
       if (item.outcome === "delivered") status.append(el("span", "ops-outcome delivered", label));
       else status.textContent = label;
