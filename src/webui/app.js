@@ -377,6 +377,36 @@ function element(tag, options = {}, children = []) {
   return item;
 }
 
+// The browser writes a file picker's button and "No file chosen" in the
+// browser's own language; the picker shows them in the interface language.
+// The native control stays on top, invisible, and still opens the dialog.
+function enhanceFilePicker(input) {
+  const label = typeof input?.closest === "function" ? input.closest("label") : null;
+  if (!label || label.querySelector(".file-picker-face")) return;
+  label.classList.add("file-picker");
+  const name = element("span", { className: "file-picker-name", text: "No file chosen" });
+  input.after(element("span", { className: "file-picker-face", attributes: { "aria-hidden": "true" } }, [
+    element("span", { className: "file-picker-button", text: "Choose file" }),
+    name,
+  ]));
+  input.addEventListener("change", () => {
+    const file = input.files?.[0];
+    if (file) {
+      name.dataset.i18nSkip = "";
+      name.textContent = file.name;
+    } else {
+      delete name.dataset.i18nSkip;
+      name.textContent = "No file chosen";
+    }
+  });
+}
+
+function clearFilePicker(input) {
+  if (!input) return;
+  input.value = "";
+  if (typeof input.dispatchEvent === "function") input.dispatchEvent(new Event("change"));
+}
+
 function actionButton(label, action, id, style = "secondary") {
   return element("button", {
     className: `button small ${style}`,
@@ -4418,9 +4448,8 @@ async function applyImport() {
     const result = response.migration || response.import;
     state.pendingImport = null;
     byId("import-dialog").close();
-    byId("portable-file").value = "";
-    const backupPortableFile = byId("backup-portable-file");
-    if (backupPortableFile) backupPortableFile.value = "";
+    clearFilePicker(byId("portable-file"));
+    clearFilePicker(byId("backup-portable-file"));
     const migrationFile = byId("migration-file");
     if (migrationFile) migrationFile.value = "";
     await loadWorkspace();
@@ -5667,6 +5696,8 @@ function bindEvents() {
   byId("avatar-canvas").addEventListener("pointermove", moveAvatarEditor);
   byId("avatar-canvas").addEventListener("pointerup", () => { state.avatarEditor.dragging = false; });
   byId("avatar-canvas").addEventListener("pointercancel", () => { state.avatarEditor.dragging = false; });
+  enhanceFilePicker(byId("portable-file"));
+  enhanceFilePicker(byId("backup-portable-file"));
   byId("history-range").addEventListener("change", changeHistoryRange);
   byId("copy-secret").addEventListener("click", copySecret);
   byId("source-table").addEventListener("change", saveSourceCategory);
@@ -5688,9 +5719,8 @@ function bindEvents() {
   byId("import-dialog").addEventListener("close", () => {
     state.pendingImport = null;
     byId("import-result").textContent = "";
-    byId("portable-file").value = "";
-    const backupPortableFile = byId("backup-portable-file");
-    if (backupPortableFile) backupPortableFile.value = "";
+    clearFilePicker(byId("portable-file"));
+    clearFilePicker(byId("backup-portable-file"));
     const migrationFile = byId("migration-file");
     if (migrationFile) migrationFile.value = "";
     clearError("import-error");

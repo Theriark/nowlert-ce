@@ -262,13 +262,13 @@ dialog:not(#destination-dialog) form > .modal-actions {
  * layout is unchanged. */
 html:not([lang^="en"]) #view-audit .audit-log-columns,
 html:not([lang^="en"]) #view-audit .audit-log-row {
-  grid-template-columns: minmax(118px, 0.7fr) minmax(190px, 1.15fr) minmax(118px, 0.7fr) minmax(150px, 0.9fr) minmax(140px, 0.7fr) !important;
+  grid-template-columns: minmax(112px, 0.7fr) minmax(176px, 1.15fr) minmax(112px, 0.7fr) minmax(140px, 0.9fr) minmax(160px, 0.7fr) !important;
 }
 
 @media (min-width: 821px) {
   html:not([lang^="en"]) #view-deliveries .delivery-history-columns,
   html:not([lang^="en"]) #view-deliveries .delivery-history-row {
-    grid-template-columns: minmax(140px, 0.8fr) minmax(140px, 1.2fr) minmax(132px, 0.7fr) minmax(132px, 0.7fr) minmax(120px, 0.7fr) 16px;
+    grid-template-columns: minmax(156px, 0.8fr) minmax(110px, 1.2fr) minmax(156px, 0.8fr) minmax(132px, 0.7fr) minmax(112px, 0.7fr) 16px;
   }
 }
 
@@ -278,8 +278,131 @@ html:not([lang^="en"]) #view-backups .backup-dashboard-panel table {
   table-layout: auto !important;
 }
 
+/* The seven-day comparison goes under the figure, so a longer label never
+ * runs into it. */
+html:not([lang^="en"]) #view-audit .audit-log-summary-card {
+  grid-template-columns: 44px minmax(0, 1fr);
+}
+
+html:not([lang^="en"]) #view-audit .audit-refine-trend {
+  grid-column: 2;
+  justify-items: start;
+  min-width: 0;
+  padding-left: 0;
+}
+
 html:not([lang^="en"]) #view-audit .audit-refine-trend small {
-  max-width: 11rem;
-  text-align: right;
   white-space: normal;
+}
+
+/* The latest health run: two figures per row, labels may wrap. */
+html:not([lang^="en"]) #view-audit .audit-health-latest-stats {
+  gap: 12px 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+html:not([lang^="en"]) #view-audit .audit-health-stat {
+  justify-content: start;
+}
+
+html:not([lang^="en"]) #view-audit .audit-health-stat:nth-child(2) {
+  border-right: 0;
+}
+
+html:not([lang^="en"]) #view-audit .audit-health-stat small {
+  white-space: normal;
+}
+
+/* Tabs and card buttons take the width their words need and wrap onto a
+ * second line instead of overlapping. */
+html:not([lang^="en"]) #view-audit .audit-log-detail-tabs,
+html:not([lang^="en"]) #view-destinations .resource-actions,
+html:not([lang^="en"]) .email-group-card-actions {
+  display: flex !important;
+  flex-wrap: wrap;
+}
+
+html:not([lang^="en"]) #view-audit .audit-log-detail-tabs button,
+html:not([lang^="en"]) #view-destinations .resource-actions .button,
+html:not([lang^="en"]) .email-group-card .email-group-action {
+  flex: 1 1 auto;
+  min-width: max-content;
+}
+
+html:not([lang^="en"]) .rf-filter-card-stats {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+html:not([lang^="en"]) .rf-filter-card-stat {
+  flex: 1 1 auto;
+}
+
+html:not([lang^="en"]) #view-email-alerts .email-mailbox-status-column .email-mailbox-sharing-control,
+html:not([lang^="en"]) #view-email-alerts .email-mailbox-status-column .email-badge.state-healthy {
+  min-width: 66px;
+  padding-inline: 0.5rem;
+  width: auto;
+}
+
+/* A file picker in the interface language (enhanceFilePicker in app.js). */
+label.file-picker {
+  position: relative;
+}
+
+label.file-picker > input[type="file"] {
+  cursor: pointer;
+  height: 100% !important;
+  inset: 0;
+  min-height: 0 !important;
+  opacity: 0;
+  padding: 0 !important;
+  position: absolute !important;
+  width: 100% !important;
+  z-index: 1;
+}
+
+.file-picker-face {
+  align-items: center;
+  background: rgba(8, 13, 18, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: 8px;
+  display: flex;
+  flex: 1 1 auto;
+  gap: 12px;
+  min-height: 44px;
+  min-width: 0;
+  padding: 6px;
+}
+
+#backup-data-tools-panel .file-picker-face {
+  min-height: 72px;
+}
+
+.file-picker-button {
+  align-items: center;
+  align-self: stretch;
+  background: #182129;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: 7px;
+  color: #f2f0e9;
+  display: inline-flex;
+  flex: 0 0 auto;
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 0 18px;
+}
+
+.file-picker-name {
+  color: #c8d0d8;
+  font-size: 0.82rem;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+label.file-picker:focus-within .file-picker-button {
+  outline: 2px solid #f2c644;
+  outline-offset: 2px;
 }

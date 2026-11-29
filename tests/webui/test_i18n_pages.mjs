@@ -84,9 +84,16 @@ function renameUserData(value, mode, names, key = "") {
   }
   if (Array.isArray(value)) return value.map((item) => renameUserData(item, mode, names, key));
   if (value && typeof value === "object") {
-    return Object.fromEntries(Object.entries(value).map(([childKey, child]) => [
-      childKey, USER_DATA_SKIP_KEYS.has(childKey) ? child : renameUserData(child, mode, names, childKey),
-    ]));
+    return Object.fromEntries(Object.entries(value).map(([childKey, child]) => {
+      // Email rule condition values are the user's text too ("Subject
+      // contains “Critical”").
+      if ((childKey === "conditions" || childKey === "matched_conditions") && Array.isArray(child)) {
+        return [childKey, child.map((condition) => (condition && typeof condition.value === "string"
+          ? {...condition, value: renameUserData(condition.value, mode, names, "name")}
+          : condition))];
+      }
+      return [childKey, USER_DATA_SKIP_KEYS.has(childKey) ? child : renameUserData(child, mode, names, childKey)];
+    }));
   }
   return value;
 }
@@ -335,6 +342,13 @@ for (const language of LANGUAGES) {
         // have rendered yet in one of the runs.
         const extra = [...where(keyed)].filter((place) => !usual.has(place) && !/ @ h[12]./.test(place));
         if (extra.length) problems.push(`${entry}: user data "${name}" is shown translated as "${translated}" (${extra.join("; ")})`);
+        // A quoted value inside a sentence ("Betreff enthält „Kritisch“") that
+        // the neutral run does not show (interface text may quote a page name).
+        const escaped = translated.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const quoted = new RegExp(`[“„«「”]\\s?${escaped}\\s?[”“»」]`);
+        const neutralTexts = new Set(neutral.pages[entry].all);
+        const inSentence = page.all.filter((text) => quoted.test(text) && !neutralTexts.has(text));
+        if (inSentence.length) problems.push(`${entry}: quoted user data "${name}" is shown translated (${inSentence.join("; ")})`);
       }
     }
     if (MISSING.size) console.log(`stub data has no response for: ${[...MISSING].join(", ")}`);

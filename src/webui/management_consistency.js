@@ -344,10 +344,12 @@
     const provider = DESTINATION_SUBTITLE_NAMES[type]
       || (typeof OUTPUT_NAMES === "object" && OUTPUT_NAMES[type])
       || String(type || "Destination");
-    const rawChannel = destinationChannel(item).replace(/^#+/, "");
+    // The channel is the user's own name: marked so it is never translated.
+    const mark = typeof USER_DATA_MARK === "string" ? USER_DATA_MARK : "";
+    const rawChannel = destinationChannel(item).replaceAll("⁠", "").replace(/^#+/, "");
     let channel = rawChannel;
     if (rawChannel && CHANNEL_DESTINATION_TYPES.has(type)) channel = `#${rawChannel}`;
-    const desired = channel ? `${provider} - ${channel}` : provider;
+    const desired = channel ? `${provider} - ${channel}${mark}` : provider;
     if (!uiTextIs(subtitle.textContent, desired)) subtitle.textContent = desired;
   }
 

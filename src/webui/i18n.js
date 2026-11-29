@@ -8,9 +8,10 @@
  * src/webui/i18n/<code>.json, served at /ui/i18n/<code>.json, that translates
  * every one of them; tools/i18n_check.mjs and the WebUI tests keep them
  * complete. Strings with {0}, {1}, ... are patterns: "User {0} created."
- * matches "User alice created." and keeps "alice". The values are never
- * translated themselves: they are names and other data of the user, and the
- * code translates an interface string it inserts (uiText in app.js).
+ * matches "User alice created." and keeps "alice". A value is translated only
+ * when the code inserted it as an interface string through uiText (app.js),
+ * so a page drawn before the catalogue arrived still shows "Resulting
+ * severity: Critical" fully translated. Names and other user data never are.
  *
  * The page is translated in place: every text node and the placeholder,
  * title, aria-label and alt attributes whose text is a known interface
@@ -41,6 +42,9 @@
   let active = null;
   let activeCode = "";
   let observer = null;
+  // Interface strings the code inserted through uiText; only these values of
+  // a pattern are translated.
+  const interfaceValues = new Set();
 
   function catalogueCode() {
     const language = String(state.preferences?.language || "en-GB");
@@ -80,7 +84,7 @@
     return { exact, patterns };
   }
 
-  function translateText(text, catalogue) {
+  function translateText(text, catalogue, known = interfaceValues) {
     const exact = catalogue.exact.get(text);
     if (exact !== undefined) return exact;
     if (text.length > 600) return null;
@@ -89,7 +93,8 @@
       if (!match) continue;
       const values = {};
       pattern.slots.forEach((slot, index) => {
-        values[slot] = match[index + 1];
+        const value = match[index + 1];
+        values[slot] = known.has(value) && catalogue.exact.has(value) ? catalogue.exact.get(value) : value;
       });
       return pattern.target.replace(/\{(\d+)\}/g, (_whole, slot) => values[slot] ?? "");
     }
@@ -341,6 +346,8 @@
   window.nowlertTranslatable = (text) => !active || translateText(normalized(String(text ?? "")), active) !== null;
 
   window.nowlertTranslate = (text) => {
+    const value = normalized(String(text ?? ""));
+    if (value && !value.includes("⁠") && /\p{L}/u.test(value)) interfaceValues.add(value);
     if (!active) return text;
     const target = translateText(normalized(String(text ?? "")), active);
     return target === null ? text : target;
