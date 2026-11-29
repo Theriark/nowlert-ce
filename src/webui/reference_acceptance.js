@@ -35,8 +35,8 @@
   function forceSecurityTitle() {
     if (state.currentView !== "account") return;
     const title = byId("page-title");
-    if (!title || uiTextIs(title.textContent, "Security")) return;
-    title.textContent = t("Security");
+    if (!title) return;
+    setUiText(title, t("Security"));
     title.removeAttribute("data-i18n-source");
   }
 
@@ -1082,9 +1082,7 @@ function ensurePreviewReferenceLayout() {
     if (!tokens || !panel || !table) return;
 
     const actionHeading = table.querySelector("thead th:last-child");
-    if (actionHeading && !uiTextIs(actionHeading.textContent, "Actions")) {
-      actionHeading.textContent = t("Actions");
-    }
+    setUiText(actionHeading, t("Actions"));
 
     let searchBar = panel.querySelector(":scope > .reference-token-search-bar");
     if (!searchBar) {
@@ -1202,9 +1200,9 @@ function ensurePreviewReferenceLayout() {
   function forceProfileTitle() {
     if (state.currentView !== "account") return;
     const title = byId("page-title");
-    if (title && (!uiTextIs(title.textContent, "Security") || title.dataset.i18nSource)) {
+    if (title) {
       delete title.dataset.i18nSource;
-      title.textContent = t("Security");
+      setUiText(title, t("Security"));
     }
     const toolbar = byId("view-account")?.querySelector(":scope > .section-toolbar");
     const localTitle = toolbar?.querySelector("h2");

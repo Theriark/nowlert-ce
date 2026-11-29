@@ -25,7 +25,7 @@ def test_routes_ui_is_traffic_definition_only():
 
     assert 'destinationSelect.disabled = true' in source
     assert 'label.hidden = true' in source
-    assert '"Optional route filters"' in source
+    assert 'fieldset.dataset.fieldset === "route-filters"' in source
     assert 'fieldset.hidden = true' in source
     assert 'text: t("Used by")' in source
     assert '"Unassigned"' in source

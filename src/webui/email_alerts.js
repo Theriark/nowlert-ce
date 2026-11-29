@@ -508,9 +508,10 @@ function emailRenderRuleTable() {
   const table = element("table", { className: "email-rules-table" });
   const head = element("thead");
   const headRow = element("tr");
-  for (const label of [t("RULE"), t("GROUP"), t("CLASSIFICATION"), t("MATCH"), t("CONDITIONS"), t("PRIORITY"), t("STATUS"), t("ACTIONS")]) {
+  const columns = [["rule", t("RULE")], ["group", t("GROUP")], ["classification", t("CLASSIFICATION")], ["match", t("MATCH")], ["conditions", t("CONDITIONS")], ["priority", t("PRIORITY")], ["status", t("STATUS")], ["actions", t("ACTIONS")]];
+  for (const [key, label] of columns) {
     headRow.append(element("th", {}, [
-      label === t("ACTIONS")
+      key === "actions"
         ? element("span", { className: "email-rule-actions-heading", text: label })
         : element("span", { text: label }),
     ]));

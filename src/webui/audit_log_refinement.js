@@ -317,10 +317,8 @@
   }
 
   function activeTab() {
-    const label = document.querySelector(
-      "#view-audit .audit-log-detail-tabs button.active",
-    )?.textContent;
-    return String(label || t("Overview")).trim().toLowerCase();
+    // The tab's key (data-tab, page_headers.js), not its translated label.
+    return document.querySelector("#view-audit .audit-log-detail-tabs button.active")?.dataset.tab || "overview";
   }
 
   function refineDetailBody() {

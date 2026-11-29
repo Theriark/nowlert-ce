@@ -226,7 +226,7 @@ def test_rules_table_stacks_into_cards_below_900px():
     script = _read("email_alerts.js")
     table = script[script.index("function emailRenderRuleTable()"):script.index("function emailUpdateRuleRow(")]
     # The CSS labels follow this column order.
-    assert '[t("RULE"), t("GROUP"), t("CLASSIFICATION"), t("MATCH"), t("CONDITIONS"), t("PRIORITY"), t("STATUS"), t("ACTIONS")]' in table
+    assert '[["rule", t("RULE")], ["group", t("GROUP")], ["classification", t("CLASSIFICATION")], ["match", t("MATCH")], ["conditions", t("CONDITIONS")], ["priority", t("PRIORITY")], ["status", t("STATUS")], ["actions", t("ACTIONS")]]' in table
 
     css = _read("email_alerts.css")
     narrow = css[css.index("/* Rules table narrow layout"):]

@@ -216,7 +216,7 @@
     const editing = Boolean(document.getElementById("destination-id")?.value);
     const name = document.getElementById("destination-name")?.value.trim() || "destination";
     const desired = editing ? t("Edit {0}", name) : t("Add destination");
-    if (!uiTextIs(title.textContent, desired)) title.textContent = desired;
+    setUiText(title, desired);
   }
 
   function refreshSharingStatus() {

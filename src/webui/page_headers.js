@@ -907,6 +907,7 @@
         className: key === activeAuditTab ? "active" : "",
         text: label,
         type: "button",
+        dataset: { tab: key },
         attributes: { role: "tab", "aria-selected": key === activeAuditTab ? "true" : "false" },
       });
       tab.addEventListener("click", () => {

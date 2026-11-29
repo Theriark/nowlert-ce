@@ -49,12 +49,15 @@
     const oldLabel = button.querySelector(":scope > .profile-menu-label");
     if (
       button.children.length === 2
-      && oldIcon?.textContent === icon
-      && uiTextIs(oldLabel?.textContent, label)
+      && oldIcon?.dataset.icon === icon
+      && oldLabel?.dataset.label === label
     ) return;
     const iconNode = span(icon, "profile-menu-icon");
     iconNode.setAttribute("aria-hidden", "true");
-    button.replaceChildren(iconNode, span(label, "profile-menu-label"));
+    iconNode.dataset.icon = icon;
+    const labelNode = span(label, "profile-menu-label");
+    labelNode.dataset.label = label;
+    button.replaceChildren(iconNode, labelNode);
   }
 
   function syncProfile() {

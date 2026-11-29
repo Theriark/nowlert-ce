@@ -97,12 +97,13 @@
   function workspaceDashboardTimestamp() {
     const loadedAt = Number(state.workspaceLoadedAt || 0);
     if (!loadedAt || !state.metrics || !state.filteringOverview) return 0;
-    const failures = new Set((state.workspaceErrors || []).map(item => item.component));
+    // The failed requests by key (loadWorkspace in app.js), not by label.
+    const failures = new Set((state.workspaceErrors || []).map(item => item.key));
     if (
-      failures.has("Overview metrics")
-      || failures.has("Delivery history")
-      || failures.has("Filtering")
-      || failures.has("Audit log")
+      failures.has("metrics")
+      || failures.has("deliveries")
+      || failures.has("filters")
+      || failures.has("audit")
     ) return 0;
     return loadedAt;
   }
@@ -192,7 +193,7 @@
         cachedDashboardTimestamp(),
       );
       if (readyAt && now - readyAt <= DASHBOARD_LIVE_MS) {
-        return { name: t("Live"), kind: "live", detail: t("Data updated {0}", ageText(readyAt, now)) };
+        return { name: t("Live"), kind: "live", detail: t("Data updated {0}", ageText(readyAt, now)), age: ageText(readyAt, now) };
       }
       if (readyAt && now - readyAt <= DASHBOARD_STALE_MS) {
         return { name: t("Stale"), kind: "stale", detail: t("Last good data {0}", ageText(readyAt, now)) };
@@ -208,7 +209,7 @@
     const oldestSuccess = allSucceeded ? Math.min(...successes) : 0;
 
     if (allAttempted && allSucceeded && allLatestOk && now - oldestSuccess <= DASHBOARD_LIVE_MS) {
-      return { name: t("Live"), kind: "live", detail: t("Data updated {0}", ageText(oldestSuccess, now)) };
+      return { name: t("Live"), kind: "live", detail: t("Data updated {0}", ageText(oldestSuccess, now)), age: ageText(oldestSuccess, now) };
     }
     if (!newestSuccess && allAttempted) {
       return { name: t("Offline"), kind: "offline", detail: t("Dashboard data unavailable") };
@@ -236,6 +237,7 @@
     container.classList.add(`is-${status.kind}`);
     byId("ops-feed-state").textContent = status.name;
     byId("ops-feed-age").textContent = status.detail;
+    byId("ops-feed-age").dataset.age = status.age || "";
   }
 
   function dashboardFeedKey(path) {
@@ -334,7 +336,7 @@
       return { name: t("Connecting"), kind: "connecting", detail: t("Waiting for snapshot") };
     }
     if (flowLatestOk === true && flowLastSuccess && now - flowLastSuccess <= FLOW_LIVE_MS) {
-      return { name: t("Live"), kind: "live", detail: t("Snapshot {0}", ageText(flowLastSuccess, now)) };
+      return { name: t("Live"), kind: "live", detail: t("Snapshot {0}", ageText(flowLastSuccess, now)), age: ageText(flowLastSuccess, now) };
     }
     if (flowLastSuccess) {
       return { name: t("Stale"), kind: "stale", detail: t("Retrying · last good {0}", ageText(flowLastSuccess, now)) };
@@ -353,6 +355,7 @@
     container.classList.add(`is-${status.kind}`);
     byId("rf-live-label").textContent = status.name;
     byId("rf-live-age").textContent = status.detail;
+    byId("rf-live-age").dataset.age = status.age || "";
   }
 
   function ensureDashboardToolbar() {
@@ -465,9 +468,9 @@
     const integrationNote = document.querySelector('[data-kpi="integrations"] .ops-kpi-copy small');
     const destinationNote = document.querySelector('[data-kpi="destinations"] .ops-kpi-copy small');
     const routeNote = document.querySelector('[data-kpi="routes"] .ops-kpi-copy small');
-    if (integrationNote && !uiTextIs(integrationNote.textContent, "Used by active routes")) integrationNote.textContent = t("Used by active routes");
-    if (destinationNote && !uiTextIs(destinationNote.textContent, "Enabled destinations")) destinationNote.textContent = t("Enabled destinations");
-    if (routeNote && !uiTextIs(routeNote.textContent, "Enabled routing rules")) routeNote.textContent = t("Enabled routing rules");
+    setUiText(integrationNote, t("Used by active routes"));
+    setUiText(destinationNote, t("Enabled destinations"));
+    setUiText(routeNote, t("Enabled routing rules"));
 
     polishDashboardRange();
     ensureWorkspaceSummary();
