@@ -43,7 +43,7 @@ def test_management_consistency_runtime_matches_selected_ui_contract():
     assert '"/ui/icons/routing-slack.svg"' in script
     assert '"/ui/icons/routing-teams.svg"' in script
     assert 'destination-webhook-icon' in script
-    assert '`${provider} - ${channel}`' in script
+    assert '`${provider} - ${channel}${mark}`' in script
     assert 'TRANSIENT_DESTINATION_TEST_ERRORS' in script
     assert '"destination_unavailable"' in script
     assert 'syncDestinationTransientFailure(card)' in script
