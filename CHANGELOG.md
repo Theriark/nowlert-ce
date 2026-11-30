@@ -176,6 +176,11 @@
   destination name check before saving follows the server's rule (Unicode
   normalisation, spaces collapsed, case folded, only among the same owner's
   destinations) and shows the typed name as it is.
+- Backups (pull request 696): "Download safe JSON" saved no file and showed
+  "The action failed." since round 8, because the export still called a
+  helper that round 8 removed. The export works again; a test now fails on
+  any call to, or use of, a function no WebUI script defines, and a browser
+  test clicks the button in English and German and checks the saved file.
 - Delivery history (pull request 673): the Source column keeps a 156px minimum
   and breaks a source name only between words, so "Checkmk", "Prometheus" and
   "Supermicro" no longer break mid-word at 1440 px; two-word names such as

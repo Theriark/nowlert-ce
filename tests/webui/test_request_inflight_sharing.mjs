@@ -22,7 +22,7 @@ function sandbox(fetchImpl) {
     API: '/api/v2', SAFE_METHODS: new Set(['GET', 'HEAD', 'OPTIONS']), state: {csrf: 'c'},
     fetch: fetchImpl, structuredClone, Map, JSON, Object, String, Promise,
     APIError: class extends Error {}, requireReauthentication: async () => false,
-    stripUserDataMark: (value) => value, withoutUserDataMarks: (_key, value) => value, markUserData: (value) => value, USER_DATA_SKIP_PATHS: [],
+    
   };
   vm.createContext(context);
   const source = ['const inflightGets = new Map();', block('async function request('), block('async function sendRequest(')].join('\n');

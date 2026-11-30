@@ -4333,7 +4333,7 @@ function moveAvatarEditor(event) {
 }
 
 function downloadDocument(documentValue) {
-  const content = `${JSON.stringify(documentValue, withoutUserDataMarks, 2)}\n`;
+  const content = `${JSON.stringify(documentValue, null, 2)}\n`;
   const blob = new Blob([content], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const link = element("a", {

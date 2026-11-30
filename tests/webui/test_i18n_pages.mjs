@@ -71,9 +71,12 @@ const EXTENSION = [...readFileSync(join(WEBUI, "service.py"), "utf8").matchAll(/
   .map((match) => match[1].replace(/\{[^}]*\}/g, "")).join("\n");
 function indexPage(language) {
   const code = language.split("-")[0];
+  // English needs no catalogue.
+  const catalogue = existsSync(join(WEBUI, "i18n", `${code}.json`))
+    ? `  <script src="/ui/i18n/${code}.js" defer></script>\n` : "";
   return readFileSync(join(WEBUI, "index.html"), "utf8")
     .replace('<html lang="en">', `<html lang="${language}">`)
-    .replace('  <script src="/ui/app.js', `  <script src="/ui/i18n/${code}.js" defer></script>\n  <script src="/ui/app.js`)
+    .replace('  <script src="/ui/app.js', `${catalogue}  <script src="/ui/app.js`)
     .replace("</head>", `${EXTENSION}\n</head>`);
 }
 function catalogueScript(code) {
@@ -152,6 +155,11 @@ function startServer(setup) {
         response.writeHead(200, {"Content-Type": "application/json"});
         response.end(JSON.stringify({destination: item}));
       });
+      return;
+    }
+    if (setup.exportDocument && url.pathname === "/api/v2/portability/export") {
+      response.writeHead(200, {"Content-Type": "application/json"});
+      response.end(JSON.stringify({document: setup.exportDocument}));
       return;
     }
     if (setup.destinations && url.pathname === "/api/v2/destinations" && request.method === "GET") {
@@ -399,6 +407,74 @@ async function toggleDestination(binary, language) {
     try { rmSync(chrome.profile, {recursive: true, force: true}); } catch {}
   }
   return steps;
+}
+
+// Backups → Data tools → "Download safe JSON" saves a file with the export.
+async function exportDownload(binary, language) {
+  const exportDocument = {schema: "nowlert.portable", version: 1, destinations: [{name: "Backups"}]};
+  const setup = {language, mode: "neutral", names: new Map(), exportDocument};
+  const server = await startServer(setup);
+  const base = "http://127.0.0.1:" + server.address().port;
+  const chrome = await startChrome(binary);
+  const browser = cdp(chrome.endpoint);
+  const errors = [];
+  try {
+    await browser.ready;
+    const {targetId} = await browser.send("Target.createTarget", {url: "about:blank"});
+    const {sessionId} = await browser.send("Target.attachToTarget", {targetId, flatten: true});
+    browser.on((message) => {
+      if (message.sessionId === sessionId && message.method === "Runtime.exceptionThrown") errors.push(message.params.exceptionDetails?.exception?.description || message.params.exceptionDetails?.text);
+    });
+    await browser.send("Runtime.enable", {}, sessionId);
+    const evaluate = async (expression) => (await browser.send("Runtime.evaluate", {expression, awaitPromise: true, returnByValue: true}, sessionId)).result.value;
+    await browser.send("Page.navigate", {url: base + "/?export=1#backups"}, sessionId);
+    const button = "document.querySelector('#backup-data-tools-panel [data-action=\"export-platform\"]')";
+    for (let tries = 0; tries < 60; tries += 1) {
+      await sleep(250);
+      if (await evaluate("Boolean(" + button + " && typeof state === 'object' && state.workspaceLoadedAt)").catch(() => false)) break;
+    }
+    // Record the file the page hands to the browser instead of saving it.
+    await evaluate(String.raw`(() => {
+      window.__downloads = [];
+      const blobs = new Map();
+      const create = URL.createObjectURL.bind(URL);
+      URL.createObjectURL = (blob) => { const url = create(blob); blobs.set(url, blob); return url; };
+      HTMLAnchorElement.prototype.click = function () {
+        const blob = blobs.get(this.href);
+        window.__downloads.push({name: this.download, pending: blob ? blob.text() : Promise.resolve("")});
+      };
+      return true;
+    })()`);
+    await evaluate(button + ".click()");
+    await sleep(2000);
+    const result = await evaluate("Promise.all((window.__downloads || []).map(async (item) => ({name: item.name, text: await item.pending})))");
+    const toasts = await evaluate("[...document.querySelectorAll('#toast-region *')].map((node) => node.textContent.trim()).filter(Boolean)");
+    return {result, toasts, errors, exportDocument};
+  } finally {
+    browser.close();
+    chrome.child.kill();
+    server.close();
+    await sleep(500);
+    try { rmSync(chrome.profile, {recursive: true, force: true}); } catch {}
+  }
+}
+
+for (const language of ["en-GB", "de-DE"]) {
+  test("the safe JSON export downloads a file in " + language, {timeout: 120000}, async (t) => {
+    const binary = chromePath();
+    if (!binary) {
+      if (process.env.CI) assert.fail("Chrome is needed for the export test (set CHROME_BIN)");
+      t.skip("Chrome not found");
+      return;
+    }
+    const {result, toasts, errors, exportDocument} = await exportDownload(binary, language);
+    assert.deepEqual(errors, [], "no script errors");
+    assert.equal(result.length, 1, "one file is saved");
+    assert.match(result[0].name, /^nowlert-platform-\d{4}-\d{2}-\d{2}\.json$/);
+    assert.deepEqual(JSON.parse(result[0].text), exportDocument);
+    const failed = language.startsWith("en") ? "The action failed." : JSON.parse(readFileSync(join(WEBUI, "i18n", language.split("-")[0] + ".json"), "utf8"))["The action failed."];
+    assert.ok(!toasts.some((text) => text.includes(failed)), toasts.join(" | "));
+  });
 }
 
 for (const language of ["de-DE", "el-GR"]) {
