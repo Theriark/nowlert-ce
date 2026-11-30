@@ -754,7 +754,7 @@ def test_development_followups():
 
     # Restore the Stage-approved duplicate/empty badge cleanup.
     assert "function qaNormalizeDeliveryBadges()" in patch
-    assert 'text === "—" || seen.has(key)' in patch
+    assert 'key.endsWith(":") || seen.has(key)' in patch
     assert "qaNormalizeDeliveryBadges();" in patch
 
     # Direct page box is embedded in Page [n] of N, Go is gone,

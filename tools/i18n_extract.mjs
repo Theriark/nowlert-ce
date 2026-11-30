@@ -299,7 +299,8 @@ export function serverMessages() {
     }
   }
   const filtering = readFileSync(join(ROOT, "src", "integrations", "filtering.py"), "utf8");
-  for (const match of filtering.matchAll(/\("[a-z0-9_]+",\s*"([^"]+)",\s*\(/g)) messages.add(match[1]);
+  // A field is ("key", "Label", (...)), on one line or over several.
+  for (const match of filtering.matchAll(/\(\s*"[a-z0-9_]+",\s*"([^"]+)",\s*\(/g)) messages.add(match[1]);
   // Error codes ("slack_modern_image_unavailable") are identifiers, not text;
   // the WebUI shows a readable message for them (ERROR_CODE_MESSAGES in app.js).
   // A fragment of an expression (": str(row[") is not a message.

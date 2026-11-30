@@ -398,8 +398,8 @@
     }
   }
 
-  function workspaceSummaryStatus(key, value) {
-    const count = Number.parseInt(String(value || "0").replace(/,/g, ""), 10) || 0;
+  // count is the number the Dashboard put in data-count (operations_dashboard.js).
+  function workspaceSummaryStatus(key, count) {
     if (key === "tokens") return { label: count ? t("Healthy") : t("No tokens"), tone: count ? "healthy" : "neutral" };
     if (key === "filters") return { label: count ? t("Active") : t("No filters"), tone: count ? "healthy" : "neutral" };
     if (key === "shared") return { label: count ? t("Shared") : t("Not shared"), tone: count ? "shared" : "neutral" };
@@ -439,7 +439,7 @@
         status.setAttribute("data-summary-status", key);
         item.append(status);
       }
-      const next = workspaceSummaryStatus(key, value.textContent);
+      const next = workspaceSummaryStatus(key, Number(value.dataset.count || 0));
       const nextClass = `ops-config-status is-${next.tone}`;
       if (status.className !== nextClass) status.className = nextClass;
       if (status.dataset.statusLabel !== next.label) {

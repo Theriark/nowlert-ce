@@ -634,7 +634,7 @@
         ? "danger"
         : "";
     const tagBadges = [
-      deliveryTag(t("Source:"), sourceName(item.source || "unknown"), "source"),
+      deliveryTag(t("Source:"), item.source ? sourceName(item.source) : t("Unknown"), "source"),
       item.severity
         ? deliveryTag(t("Severity:"), capitalize(item.severity), "severity", deliveryTone(item.severity))
         : null,

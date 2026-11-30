@@ -43,16 +43,16 @@ commit `342698c67fe000a11b02994ed289f0cf45b22166` (running application version
 [Development after v3.1.6](../../releases/post-v3.1.6-development.md)).
 
 The captures use the crew's Development test accounts (`ai-crew-admin-…`,
-`ai-crew-user-…`), except the twelve replaced on 28 November 2026 (the
-Settings and Audit log captures, nine more after the round-3 readiness fixes,
-and the Users capture), which are signed in as the neutral Development test
+`ai-crew-user-…`), except the twelve replaced on 28 November 2026 (the Settings
+and Audit log captures, nine more after the round-3 readiness fixes, and the
+Users capture), which are signed in as the neutral Development test
 administrator `nowlert-admin` (or, for the regular-user Security capture, the
 temporary user `nowlert-user`). Apart from the Users capture, which shows
-accounts and their recent account activity (a **User · Create** event), they
-show the Development test destinations described under "Names shown in the
-captures" below and test events. No credential,
-token, private address, personal name or customer data is shown; pages that
-would have exposed such data were left out (see the end of this file).
+accounts and their recent activity (**User · Create** and **Session · Login**
+events), they show the Development test destinations described under "Names
+shown in the captures" below and test events. No credential, token, private
+address, personal name or customer data is shown; pages that would have exposed
+such data were left out (see the end of this file).
 
 File names follow `<page>-<state>-<role>-<width>.png`. Viewports are CSS
 pixels at scale 1: 1440×900 (desktop), 768×1024 (tablet) and 390×844 (phone).

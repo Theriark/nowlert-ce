@@ -4,7 +4,8 @@
 
 ### Documentation
 
-- Screenshots retaken on 28 November 2026 from Development as the neutral test
+- Screenshots retaken on 28 November 2026 (pull requests 674, 677, 678 and
+  685) from Development as the neutral test
   administrator `nowlert-admin`: the Settings and Audit log captures, then
   nine more after the round-3 readiness fixes (the 1440, 768 and 390 px
   Routing Flow captures, the 1440 and 768 px Email Alerts rules captures, both
@@ -16,7 +17,8 @@
   card and the audit trend colours changed; the nine others from `fd6bd11f`.
   The Users capture was retaken the same evening from `1dd32db2`, after its
   Role column and Recent activity labels changed (pull request 685).
-- Screenshot privacy review: new 1440 px Dashboard and Routing Flow
+- Screenshot privacy review (pull request 675): new 1440 px Dashboard and
+  Routing Flow
   captures of Development, Live with the month's data; solid black boxes
   replace the blur in four Zabbix and Settings captures and cover the
   host-name fragment and blurred names in the historical v3.1.0 Routing Flow
@@ -28,6 +30,33 @@
 
 ### Fixed
 
+- Preview dialog (pull request 619): the assigned routes drawer shows its Done
+  button with the editor's accent colours, and route rows with an
+  Active/Disabled badge keep the badge in a third column instead of wrapping
+  under the checkbox.
+- Discord card header (pull request 619): when an event carries no explicit
+  state, the catch-all Information bucket shows the real severity label (Debug,
+  Notice, Not Classified); Information synonyms and the Resolved, Critical and
+  Warning buckets are unchanged.
+- Users (pull request 619): the list and the account counts update immediately
+  after create, enable/disable and delete instead of waiting for the workspace
+  reload.
+- Email Alerts (pull request 619): the rules table becomes stacked rule cards
+  at 900 px and narrower instead of a sideways-scrolling table.
+- Email Alerts (pull request 620): editing an IMAP mailbox saves name and
+  visibility changes without a folder scan, a blank username keeps the stored
+  one, and only a changed host, port, security, username, password or folder is
+  verified against the server.
+- Destinations (pull request 641): a "No destinations" placeholder painted
+  before the workspace had loaded (direct load of the page, or a failed first
+  request) stayed in the list once the cards arrived, and the stylesheet then
+  stacked every card full width in one column for administrators. The
+  placeholder is now removed when cards render, and the block layout applies
+  only to a list without destination cards.
+- Destinations (pull request 646): the assigned-integration icon row of a card
+  is repainted when the routes change. A card painted before the routes request
+  had answered (or after it failed) kept an empty icon row until the next full
+  page reload.
 - Readiness fixes for v27.0.0 (pull request 670): the application reports
   version 27.0.0 and never offers the running release as an update; health
   checks warn on repeated mailbox synchronization failures and report the
@@ -52,6 +81,10 @@
   listed once; the Updates card shows the green tick only after a successful
   check; Audit log trends are coloured by good or bad news; Scheduled backups
   show Day of week only for weekly and Day of month only for monthly schedules.
+- Delivery history (pull request 673): the Source column keeps a 156px minimum
+  and breaks a source name only between words, so "Checkmk", "Prometheus" and
+  "Supermicro" no longer break mid-word at 1440 px; two-word names such as
+  "Home Assistant" still wrap between the words.
 - Readiness fixes, round 3 (pull requests 675 and 676): sign-in and account
   errors read as sentences that say what to do; the Delivery history severity
   filter groups equivalent words (Information also finds Informational and
@@ -81,6 +114,9 @@
   are whole sentences in every language; Audit log action labels are
   translated, with the action code kept under each label; the Users table shows
   the role as Administrator or User.
+- Backup health check: with a backup target selected and the schedule off, the
+  detail reads "scheduled backups to NAME are disabled" instead of "scheduled
+  backups are disabled to NAME" (pull request 686).
 - Readiness fixes, round 6 (pull request 687): the values the server sends are
   translated too: status and outcome labels (Denied, Retry scheduled), Audit
   log resource names and every action label, Filtering field labels and the
@@ -92,9 +128,6 @@
   "Dashboard") are never translated. A WebUI test opens every main page in
   Portuguese against stub data and fails on English interface text or on
   translated user data.
-- Backup health check: with a backup target selected and the schedule off, the
-  detail reads "scheduled backups to NAME are disabled" instead of "scheduled
-  backups are disabled to NAME" (pull request 686).
 - Modern Card image errors: a destination test that fails because the Slack or
   Microsoft Teams Modern Card image cannot be published shows a readable,
   translated message instead of the error code (pull request 688).
@@ -181,37 +214,19 @@
   helper that round 8 removed. The export works again; a test now fails on
   any call to, or use of, a function no WebUI script defines, and a browser
   test clicks the button in English and German and checks the saved file.
-- Delivery history (pull request 673): the Source column keeps a 156px minimum
-  and breaks a source name only between words, so "Checkmk", "Prometheus" and
-  "Supermicro" no longer break mid-word at 1440 px; two-word names such as
-  "Home Assistant" still wrap between the words.
-- Destinations (pull request 641): a "No destinations" placeholder painted
-  before the workspace had loaded (direct load of the page, or a failed first
-  request) stayed in the list once the cards arrived, and the stylesheet then
-  stacked every card full width in one column for administrators. The
-  placeholder is now removed when cards render, and the block layout applies
-  only to a list without destination cards.
-- Destinations (pull request 646): the assigned-integration icon row of a card
-  is repainted when the routes change. A card painted before the routes request
-  had answered (or after it failed) kept an empty icon row until the next full
-  page reload.
-- Preview dialog (pull request 621): the assigned routes drawer shows its Done
-  button with the editor's accent colours, and route rows with an
-  Active/Disabled badge keep the badge in a third column instead of wrapping
-  under the checkbox.
-- Discord card header (pull request 621): when an event carries no explicit
-  state, the catch-all Information bucket shows the real severity label (Debug,
-  Notice, Not Classified); Information synonyms and the Resolved, Critical and
-  Warning buckets are unchanged.
-- Users (pull request 621): the list and the account counts update immediately
-  after create, enable/disable and delete instead of waiting for the workspace
-  reload.
-- Email Alerts (pull request 621): editing an IMAP mailbox saves name and
-  visibility changes without a folder scan, a blank username keeps the stored
-  one, and only a changed host, port, security, username, password or folder is
-  verified against the server.
-- Email Alerts (pull request 621): the rules table becomes stacked rule cards
-  at 900 px and narrower instead of a sideways-scrolling table.
+- Readiness fixes, round 10 (pull request 697): Routing Flow filter rules
+  are written from the structured rules, so "Allow"/"Block", field names
+  (also "Group key" and other multi-word names, no longer title-cased before
+  translation), "Filter details private" and "Managed by administrator" are
+  translated, and a typed value holding ": " stays a value; an import preview
+  message about one item keeps the item it names ("Destination 2: …") with
+  the item's message translated or a general message for that item; the
+  Audit log details translate the delivery error and show every other value
+  as recorded; Delivery history badges are de-duplicated by the value they
+  show and the Dashboard summary reads its counts as data, not as shown
+  text; a missing delivery source reads as "Unknown"; Audit log outcome
+  filters use the translated labels; a custom source ID in a destination
+  test event stays as written.
 
 ### Changed
 

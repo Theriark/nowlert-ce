@@ -768,10 +768,16 @@
   }
 
   function renderConfiguration(attempts) {
-    byId("ops-config-tokens").textContent = activeTokenCount().toLocaleString();
-    byId("ops-config-filters").textContent = activeFilterCount().toLocaleString();
-    byId("ops-config-shared").textContent = (state.destinations || []).filter(item => item.shared).length.toLocaleString();
-    byId("ops-config-audit").textContent = currentHealth(attempts).filter(item => item.status !== "healthy").length.toLocaleString();
+    const counts = {
+      "ops-config-tokens": activeTokenCount(),
+      "ops-config-filters": activeFilterCount(),
+      "ops-config-shared": (state.destinations || []).filter(item => item.shared).length,
+      "ops-config-audit": currentHealth(attempts).filter(item => item.status !== "healthy").length,
+    };
+    for (const [id, count] of Object.entries(counts)) {
+      byId(id).textContent = count.toLocaleString();
+      byId(id).dataset.count = String(count);
+    }
   }
 
   function renderOperationsDashboard() {

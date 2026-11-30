@@ -18,7 +18,7 @@ def test_round27_routing_filter_uses_active_destination_policy_values():
     assert 'Object.prototype.hasOwnProperty.call(policy, "filter_enabled")' in block
     assert "? policy.filter_enabled" in block
     assert 'return !policy.restricted && policy.configured && enabled !== false;' in block
-    assert 'return `${label} (${group.values.length})`;' in block
+    assert 'return `${fieldLabelText(group.label)} (${group.values.length})`;' in block
     assert '.join(" · ")' in block
     assert '"Managed"' not in block
     assert 'groups: items' in block

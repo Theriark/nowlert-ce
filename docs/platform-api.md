@@ -144,9 +144,10 @@ those deliveries are not in the administrator's Delivery history, followed by
 a part "owners: NAME (COUNT), ..."; failures to destinations deleted since
 are a part of their own ("N failed attempt(s) to deleted destinations"). A
 regular user is not told about other accounts' private destinations or about
-deleted ones. Every part is a sentence with only names and numbers inserted;
-the first part ends with the list of destinations and their counts, and the
-owners part is a label followed by the list of owners. The parts are joined
+deleted ones. Only names and numbers are inserted into the parts. The first
+part is a sentence that ends with the list of destinations and their counts,
+the owners part is a label followed by the list of owners, and the other
+parts are whole sentences. The parts are joined
 with "; ", and the WebUI translates each part and shows it on its own line.
 
 Housekeeping execution is scheduler-only. The persisted daily run key makes the
