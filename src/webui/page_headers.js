@@ -386,7 +386,7 @@
     if (!item?.details) return t("No additional details");
     if (typeof item.details === "string") return item.details;
     return Object.entries(item.details)
-      .map(([key, value]) => t("{0}: {1}", friendlyName(key), detailValue(value)))
+      .map(([key, value]) => t("{0}: {1}", friendlyName(key), detailValue(auditDetailShown(key, value))))
       .join(" · ");
   }
 
@@ -424,7 +424,7 @@
     for (const value of normalized) {
       const text = select.id === "audit-log-action-filter"
         ? auditActionLabel(value)
-        : friendlyName(value);
+        : capitalize(value);
       select.append(element("option", { value, text }));
     }
     select.value = current;
@@ -757,7 +757,7 @@
       ]);
     }
     return element("section", { className: "audit-log-detail-card audit-log-detail-kv" }, [
-      ...entries.map(([key, value]) => detailRow(friendlyName(key), detailValue(value))),
+      ...entries.map(([key, value]) => detailRow(friendlyName(key), detailValue(auditDetailShown(key, value)))),
     ]);
   }
 
@@ -798,7 +798,7 @@
       ]);
     }
     return element("section", { className: "audit-log-detail-card audit-log-detail-kv" }, [
-      ...entries.map(([key, value]) => detailRow(friendlyName(key), detailValue(value))),
+      ...entries.map(([key, value]) => detailRow(friendlyName(key), detailValue(auditDetailShown(key, value)))),
     ]);
   }
 

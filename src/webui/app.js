@@ -465,6 +465,14 @@ function clearFilePicker(input) {
   if (typeof input.dispatchEvent === "function") input.dispatchEvent(new Event("change"));
 }
 
+// A badge that names the value it shows (data-badge-key), so a layer can find
+// duplicates by value instead of by the translated words.
+function keyedBadge(text, tone, key) {
+  const item = badge(text, tone);
+  item.dataset.badgeKey = key;
+  return item;
+}
+
 function actionButton(label, action, id, style = "secondary") {
   return element("button", {
     className: `button small ${style}`,
@@ -3192,7 +3200,7 @@ function renderDeliveries() {
           ...(item.device_name ? [" • 📍 ", userDataText("span", item.device_name)] : []),
         ]),
         element("p", { className: "event-description", text: item.event_description || error }),
-        element("div", { className: "resource-meta" }, [badge(item.delivery_status === "accepted" ? t("Accepted") : delivered ? t("Delivered") : capitalize(item.outcome), delivered ? "success" : "danger"), badge(capitalize(item.severity), style), badge(statusText, style), badge(t("Attempt {0}", item.attempt_number)), badge(t("Input {0}", item.input_type || sourceInputType(item.source))), item.response_status ? badge(t("Destination HTTP {0}", item.response_status)) : null]),
+        element("div", { className: "resource-meta" }, [keyedBadge(item.delivery_status === "accepted" ? t("Accepted") : delivered ? t("Delivered") : capitalize(item.outcome), delivered ? "success" : "danger", `outcome:${item.delivery_status === "accepted" ? "accepted" : item.outcome || ""}`), keyedBadge(capitalize(item.severity), style, `level:${String(item.severity || "").toLowerCase()}`), keyedBadge(statusText, style, `level:${String(item.event_status || item.severity || item.outcome || "").toLowerCase()}`), badge(t("Attempt {0}", item.attempt_number)), badge(t("Input {0}", item.input_type || sourceInputType(item.source))), item.response_status ? badge(t("Destination HTTP {0}", item.response_status)) : null]),
       ]),
       element("div", { className: "timeline-meta" }, [element("span", { text: formatTime(item.completed_at || item.created_at) }), item.retryable ? element("small", { text: t("Retryable") }) : null]),
     ]));
@@ -3266,6 +3274,16 @@ function auditActorLabel(item) {
   return t("System");
 }
 
+// An audit detail as shown: the server's delivery error (safe_error) is
+// translated or replaced by a general message; every other value, which can
+// be the sender's or the user's own text, is shown as it is.
+function auditDetailShown(key, value) {
+  if (key === "safe_error" && typeof value === "string" && value) {
+    return serverText(value, t("This detail has no translation; it is written to the browser console."));
+  }
+  return value;
+}
+
 function auditDetailValue(value) {
   if (value === null || value === undefined || value === "") return "—";
   if (typeof value === "boolean") return value ? t("Yes") : t("No");
@@ -3280,7 +3298,7 @@ function auditDetailsText(details) {
   if (!entries.length) return t("No additional details");
 
   return entries
-    .map(([key, value]) => t("{0}: {1}", friendlyName(key), auditDetailValue(value)))
+    .map(([key, value]) => t("{0}: {1}", friendlyName(key), auditDetailValue(auditDetailShown(key, value))))
     .join(" · ");
 }
 
@@ -4387,6 +4405,31 @@ function importPreviewIssues(preview) {
   ].filter((item) => item.text);
 }
 
+// An import preview message from the server, translated. A message about one
+// item ("destination 2: …", "route 1: …", "NAME: …") keeps the item it names
+// and shows the item's own message translated, or a general message for the
+// item when that message has no translation (the original goes to the
+// browser console).
+function importIssueText(issue) {
+  const text = String(issue.text || "");
+  const error = issue.kind === "error";
+  if (translatable(text)) return t(text);
+  const item = text.match(/^(.{1,160}?): (.+)$/);
+  if (!item) {
+    return serverText(text, error
+      ? t("The import has a problem that has no translation; it is written to the browser console.")
+      : t("The import has a warning that has no translation; it is written to the browser console."));
+  }
+  const [, rawLabel, message] = item;
+  const numbered = rawLabel.match(/^(destination|route) (\d+)$/);
+  const label = numbered
+    ? (numbered[1] === "destination" ? t("Destination {0}", numbered[2]) : t("Route {0}", numbered[2]))
+    : rawLabel;
+  return t("{0}: {1}", label, serverText(message, error
+    ? t("This item has a problem that has no translation; it is written to the browser console.")
+    : t("This item has a warning that has no translation; it is written to the browser console.")));
+}
+
 function renderImportIssues(preview) {
   const list = byId("import-issue-list");
   const more = byId("import-issues-more");
@@ -4404,8 +4447,7 @@ function renderImportIssues(preview) {
     row.append(
       element("span", { className: "reference-import-issue-index", text: String(index + 1) }),
       element("span", { className: "reference-import-issue-icon", text: issue.kind === "error" ? "!" : "△" }),
-      // Server messages: translated, or a general message where there is none.
-      element("span", { className: "reference-import-issue-text", text: serverText(issue.text, issue.kind === "error" ? t("The import has a problem that has no translation; it is written to the browser console.") : t("The import has a warning that has no translation; it is written to the browser console.")) }),
+      element("span", { className: "reference-import-issue-text", text: importIssueText(issue) }),
       element("small", { text: issue.kind === "error" ? t("Error") : t("Warning") }),
     );
     list.append(row);

@@ -465,10 +465,14 @@ Settings includes:
   integration and filter field names, and Nowlert's own values such as
   severity, status and outcome labels, Audit log labels and health check
   names. Messages that come from the server (validation errors, health check
-  details, import preview errors and warnings, Audit log failure messages,
-  delivery, mailbox and backup destination errors) are shown translated; one
-  that has no translation is replaced by a translated general message, and
-  the original text is written to the browser console. Your own data is never
+  details, import preview errors and warnings, the delivery error in Audit
+  log details, delivery, mailbox and backup destination errors) are shown
+  translated; one that has no translation is replaced by a translated
+  general message, and the original text is written to the browser console.
+  An import message about one item keeps the item it names ("Destination 2:
+  …") with its message translated or, if that message has no translation, a
+  general message for that item. Other Audit log details, which can hold the
+  sender's or your own text, are shown as recorded. Your own data is never
   translated and is shown exactly as typed, even when it is the same as an
   interface word: destination, route, rule, group, mailbox and user names,
   channels, event titles, descriptions and subjects, condition values, filter

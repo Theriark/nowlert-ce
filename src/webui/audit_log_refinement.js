@@ -235,7 +235,7 @@
   }
 
   function detailRows(entries) {
-    return entries.map(([key, value]) => detailRow(displayKey(key), value));
+    return entries.map(([key, value]) => detailRow(displayKey(key), auditDetailShown(key, value)));
   }
 
   function summaryDetail(item) {
@@ -276,7 +276,7 @@
     }
     if (summary) {
       // A server message: translated, or a general message where there is none.
-      const text = typeof summary[1] === "string" && ["safe_error", "message"].includes(summary[0]) ? serverText(summary[1], t("This detail has no translation; it is written to the browser console.")) : summary[1];
+      const text = auditDetailShown(summary[0], summary[1]);
       rows.push(detailRow(outcomeTone(item) === "danger" ? t("Failure") : t("Summary"), text));
     }
     return listCard(rows, t("No event details"), t("No audit details were recorded."));

@@ -76,7 +76,8 @@ release material.
 - Resilient browser sessions with in-place re-authentication; refreshed
   translation source for the sidebar titles.
 - The Notices feature was removed.
-- Fixes after the 22 October 2026 Development walk: the Preview dialog's
+- Fixes after the 22 October 2026 Development walk (pull requests 619 and
+  620, documented in 621): the Preview dialog's
   assigned routes drawer shows its **Done** button and keeps the
   Active/Disabled badge in its own column; the Users list and counts update
   immediately after create, enable/disable and delete; an IMAP mailbox's name
@@ -94,7 +95,8 @@ release material.
   page is removed (the account menu keeps it); the Users page **Recent
   activity** lists sign-ins and account changes; the Event API token
   **Allowed integrations** list takes a plain click per integration.
-- Readiness fixes of 28 November 2026: the application reports version
+- Readiness fixes of 28 November 2026 (pull requests 670 and 671): the
+  application reports version
   27.0.0; regular users see Regional settings and Integration behavior
   read-only instead of Save and Edit controls that failed; **Send test** is
   limited to a destination's owner and administrators; a webhook URL must be a
@@ -160,8 +162,10 @@ release material.
   request 692).
 - Readiness fixes, round 8 (29 November 2026, pull request 693): translation
   is opt-in. The page arrives with the catalogue of the installation's
-  language, and only the static page text marked for translation and the
-  strings the scripts pass to `t()` are translated, so the user's own data
+  language, and only interface text is translated: the static page text
+  marked `data-i18n` (with the attributes in `data-i18n-attrs`), the
+  strings the scripts pass to `t()`, the markup they pass to `tHtml()` and
+  the CSS content labels of narrow tables, so the user's own data
   is shown exactly as typed everywhere and no invisible mark is added to it
   any more. Saving another language reloads the page in it. Server messages,
   configuration validation errors included, are shown translated or replaced

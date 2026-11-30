@@ -1180,15 +1180,14 @@ function qaNormalizeDeliveryBadges() {
   ) {
     const seen = new Set();
 
-    for (const item of [...meta.querySelectorAll(".badge")]) {
-      const text = item.textContent.trim();
-      const key = text.toLowerCase();
-
-      if (!text || text === "—" || seen.has(key)) {
+    // Duplicates are found by the value each badge shows (data-badge-key),
+    // never by its translated words; an empty value ("level:") is dropped.
+    for (const item of [...meta.querySelectorAll(".badge[data-badge-key]")]) {
+      const key = item.dataset.badgeKey;
+      if (key.endsWith(":") || seen.has(key)) {
         item.remove();
         continue;
       }
-
       seen.add(key);
     }
   }

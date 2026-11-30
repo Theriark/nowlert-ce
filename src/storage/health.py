@@ -301,8 +301,9 @@ class HealthCheckService:
                 """,
                 (since,),
             ).fetchall()
-        # Every part is a whole sentence (the WebUI translates each one and
-        # shows it on its own line); only names and numbers are inserted.
+        # Each part is translated on its own and shown on its own line; only
+        # names and numbers are inserted. The first part and the owners part
+        # end with a list, the others are whole sentences.
         visible = []
         hidden = {}
         hidden_total = 0

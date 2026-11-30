@@ -35,7 +35,7 @@ def test_round28_filter_title_never_falls_back_to_managed_copy():
 
     assert '"Managed"' not in descriptor
     assert '"Configured filter"' not in descriptor
-    assert 'return `${label} (${group.values.length})`;' in descriptor
+    assert 'return `${fieldLabelText(group.label)} (${group.values.length})`;' in descriptor
     assert '.join(" · ")' in descriptor
 
 

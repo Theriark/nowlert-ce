@@ -77,7 +77,7 @@
   }
 
   function sourceTestSample(source, destination) {
-    const systemName = destination.name || friendlyName(source);
+    const systemName = destination.name || sourceName(source);
     const baseMetadata = {
       host: systemName,
       component: t("Destination test"),
@@ -161,8 +161,8 @@
       },
     };
     const sample = samples[source] || {
-      title: t("{0} test alert", friendlyName(source)),
-      message: t("Safe WebUI test: {0} events are routed to this destination.", friendlyName(source)),
+      title: t("{0} test alert", sourceName(source)),
+      message: t("Safe WebUI test: {0} events are routed to this destination.", sourceName(source)),
       category: sourceCategory(source).key,
       metadata: {},
     };
@@ -175,7 +175,7 @@
       severity: "information",
       status: "active",
       category: sample.category,
-      provider: sample.metadata.provider || friendlyName(source),
+      provider: sample.metadata.provider || sourceName(source),
       metadata: { ...baseMetadata, ...sample.metadata },
     };
   }

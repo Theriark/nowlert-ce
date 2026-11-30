@@ -140,11 +140,35 @@
       target.append(detailRow(label, metricText((metrics || {})[key])));
     });
   }
-  // A policy's rules in words: field labels are the server's interface text,
-  // values stay as written.
+  // A filter field's name: the server's label, translated when the catalogue
+  // has it, otherwise with a capital first letter.
+  function fieldLabelText(label) {
+    const text = String(label || "").trim();
+    if (!text) return "";
+    return translatable(text) ? t(text) : text[0].toUpperCase() + text.slice(1);
+  }
+  function policyFieldLabel(p, field) {
+    return fieldLabelText(p.labels?.[field] || String(field).replaceAll("_", " "));
+  }
+  // A policy's rules in words, built from the structured rules (allow/block,
+  // field, values), so every word but the values is translated.
   function policySummary(p) {
+    if (p.restricted) return t("Filter details private");
+    if (p.managed) return t("Managed by administrator");
+    const rules = Array.isArray(p.policy_rules) ? p.policy_rules : [];
+    const and = ` ${t("AND")} `;
+    if (rules.length) {
+      return rules.map((rule) => {
+        const parts = Object.entries(rule.conditions || {}).map(([field, values]) => (
+          t("{0}: {1}", policyFieldLabel(p, field), (Array.isArray(values) ? values : [values]).join(", "))
+        ));
+        if (!parts.length) return "";
+        const action = String(rule.action || "allow").toLowerCase() === "block" ? t("Block") : t("Allow");
+        return t("{0}: {1}", action, parts.join(and));
+      }).filter(Boolean).join(` ${t("OR")} `);
+    }
     const clauses = p.legacy_clauses.length ? p.legacy_clauses : [p.rules];
-    return clauses.map(c => Object.entries(c).map(([key, values]) => t("{0}: {1}", t(p.labels[key] || key.replaceAll("_", " ")), values.join(", "))).join(` ${t("AND")} `)).join(` ${t("OR")} `);
+    return clauses.map(c => Object.entries(c).map(([key, values]) => t("{0}: {1}", policyFieldLabel(p, key), values.join(", "))).join(and)).join(` ${t("OR")} `);
   }
   function policyLines(link) {
     const entries = [];
@@ -193,6 +217,7 @@
     const tags = [];
     for (const policy of activePolicies(link)) {
       const clauses = policy.legacy_clauses?.length ? policy.legacy_clauses : [policy.rules || {}];
+      const knownLabels = new Set(Object.values(policy.labels || {}).map((label) => String(label).trim().toLowerCase()));
       for (const clause of clauses) {
         for (const [key, rawValues] of Object.entries(clause || {})) {
           const values = Array.isArray(rawValues) ? rawValues : [rawValues];
@@ -268,8 +293,10 @@
             for (const rawPart of String(rawValue ?? "").split(" AND ")) {
               const part = rawPart.trim();
               if (!part) continue;
-              if (part.includes(": ")) {
-                const [rawLabel, ...rest] = part.split(": ");
+              // "Label: value" only when the label is one of this policy's
+              // field labels; a typed value that holds ": " stays a value.
+              const [rawLabel, ...rest] = part.split(": ");
+              if (rest.length && knownLabels.has(rawLabel.trim().toLowerCase())) {
                 addValue(rawLabel, rest.join(": "));
               } else if (!key.startsWith("__")) {
                 addValue(policy.labels?.[key] || key.replaceAll("_", " "), part);
@@ -282,8 +309,7 @@
 
     const items = [...groups.values()];
     const title = items.map(group => {
-      const label = t(group.label.replace(/\b\w/g, letter => letter.toUpperCase()));
-      return `${label} (${group.values.length})`;
+      return `${fieldLabelText(group.label)} (${group.values.length})`;
     }).join(" · ");
     return {
       title,
@@ -717,7 +743,7 @@
         detailIdentityRow(t("Destination"), destinationLogo(d), d.name),
       ];
       for (const group of descriptor.groups) {
-        detailRows.push(detailRow(t(group.label.replace(/\b\w/g, letter => letter.toUpperCase())), group.values.join(", ")));
+        detailRows.push(detailRow(fieldLabelText(group.label), group.values.join(", ")));
       }
       detailRows.push(
         detailRow(t("Total events"), filterMetricText(filter.metrics?.received)),
