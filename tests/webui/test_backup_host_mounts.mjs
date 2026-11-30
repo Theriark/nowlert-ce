@@ -51,7 +51,7 @@ test('destination table reports a missing host mount even after a successful tes
     state: {backupTargets: [{id: 'nas', name: 'Archive', type: 'nfs', enabled: true, mounted: false, local_path: '/nowlert/backup-mounts/nas', last_test_outcome: 'success'}]},
     element: (tag, props = {}, children = []) => ({tag, ...props, children}),
     badge: (text, style) => ({text, style}), backupIconAction() {}, backupTargetLastTest() {}, renderBackupOverview() {},
-    USER_DATA: {'data-i18n-skip': ''},
+
     backupTargetTypeLabel: (type) => String(type).toUpperCase(),
   };
   vm.runInNewContext(`${functionSource('renderBackupTargets')}\nrenderBackupTargets();`, context);
