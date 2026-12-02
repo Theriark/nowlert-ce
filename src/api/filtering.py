@@ -11,7 +11,11 @@ from urllib.parse import unquote
 from api.platform import PlatformAPI as BasePlatformAPI
 from api.response import APIResponse
 from integrations.catalog import canonical_source
-from outputs.settings import normalize_output_settings, validate_destination_secret_url
+from outputs.settings import (
+    merge_api_only_webhook_settings,
+    normalize_output_settings,
+    validate_destination_secret_url,
+)
 from storage.destination_access import (
     AccessControlledAuditEventStore,
     AccessControlledDeliveryHistoryStore,
@@ -380,7 +384,12 @@ class PlatformAPI(BasePlatformAPI):
                 "new credentials are required when changing destination type"
             )
 
-        next_settings = data.get("settings", destination.settings)
+        next_settings = merge_api_only_webhook_settings(
+            destination.output_type,
+            next_type,
+            destination.settings,
+            data.get("settings", destination.settings),
+        )
         normalized_settings = normalize_output_settings(next_type, next_settings)
         if "secret" in data:
             validate_destination_secret_url(next_type, data.get("secret"))

@@ -22,6 +22,7 @@ from api.security import Principal, RateLimiter
 from outputs.platform import PlatformOutputRegistry
 from outputs.service import PlatformOutputService
 from outputs.settings import (
+    merge_api_only_webhook_settings,
     normalize_output_settings,
     validate_destination_secret_url,
     validate_mobile_publish_key,
@@ -2972,7 +2973,12 @@ class PlatformAPI:
                 raise ValueError(
                     "new credentials are required when changing destination type"
                 )
-            next_settings = data.get("settings", destination.settings)
+            next_settings = merge_api_only_webhook_settings(
+                destination.output_type,
+                next_type,
+                destination.settings,
+                data.get("settings", destination.settings),
+            )
             normalized_settings = normalize_output_settings(
                 next_type,
                 next_settings,

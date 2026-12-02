@@ -179,6 +179,50 @@ def validate_mobile_publish_key(secret):
     return token
 
 
+# Generic webhook settings the WebUI editor does not show; they are set only
+# through the API (docs/data-portability.md). An update whose settings leave
+# one out keeps the stored value, so an editor save does not delete them.
+# allow_private_network is not kept: only an administrator may set it
+# (storage/destinations.py), so it must be sent again on each update.
+WEBHOOK_API_ONLY_SETTINGS = (
+    "method",
+    "headers",
+    "body_template",
+    "timeout_seconds",
+    "sign_hmac",
+)
+# The explicit values that clear a kept setting instead of replacing it.
+_WEBHOOK_CLEAR_VALUES = {"headers": (None, {}), "body_template": (None, "")}
+
+
+def merge_api_only_webhook_settings(stored_type, next_type, stored, requested):
+    """Return the settings to save for an update of a generic webhook.
+
+    Keys from WEBHOOK_API_ONLY_SETTINGS missing from ``requested`` are copied
+    from ``stored``; ``headers`` set to null or {} and ``body_template`` set to
+    null or "" are removed. Other types, a type change, or settings that are
+    not an object are returned unchanged.
+    """
+
+    if (
+        str(stored_type or "").strip().casefold() != "webhook"
+        or str(next_type or "").strip().casefold() != "webhook"
+        or not isinstance(stored, dict)
+        or not isinstance(requested, dict)
+    ):
+        return requested
+    merged = dict(requested)
+    for key in WEBHOOK_API_ONLY_SETTINGS:
+        if key not in requested:
+            if key in stored:
+                merged[key] = stored[key]
+            continue
+        clear = _WEBHOOK_CLEAR_VALUES.get(key, ())
+        if any(merged[key] == value and type(merged[key]) is type(value) for value in clear):
+            del merged[key]
+    return merged
+
+
 def _discord(settings, _complete):
     _unknown(settings, {"components_v2"})
     return {"components_v2": _boolean(settings, "components_v2", True)}

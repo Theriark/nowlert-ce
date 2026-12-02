@@ -291,6 +291,12 @@
 - Filtering overview (round-11 PR-E, PR #700 review): each destination's
   filter name is read once, and an administrator does not see another
   account's private named filter.
+- Webhook settings on editor saves (round-11 PR-H, PR #702 review): a
+  destination update that leaves out a generic webhook's API-only settings
+  (`method`, `headers`, `body_template`, `timeout_seconds`, `sign_hmac`)
+  keeps the stored values, so a WebUI editor save no longer deletes headers
+  or a body template restored through the API; `null` or `{}` (headers) and
+  `null` or `""` (body template) clear them.
 
 ### Changed
 
