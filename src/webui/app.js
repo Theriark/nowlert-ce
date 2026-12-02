@@ -1808,7 +1808,7 @@ function renderWorkspaceErrors() {
   const isRateLimited = failures.some((failure) => failure.status === 429);
   for (const failure of failures.filter((item) => item.status !== 429)) {
     list.append(element("li", {
-      text: t("{0}: {1}", t(failure.component), t(failure.message)),
+      text: t("{0}: {1}", t(failure.component), failure.message),
     }));
   }
   if (isRateLimited) {
@@ -2162,7 +2162,7 @@ function destinationFlowState(destination) {
 function destinationTestToast(delivery, outputType) {
   const detail = delivery.response_status
     ? t("HTTP {0}", delivery.response_status)
-    : t(deliveryErrorText(delivery, t("No status returned")));
+    : deliveryErrorText(delivery, t("No status returned"));
   if (!delivery.success) {
     return {
       message: t("Test delivery failed ({0}).", detail),
@@ -4379,12 +4379,18 @@ function downloadDocument(documentValue) {
   document.body.append(link);
   link.click();
   link.remove();
-  URL.revokeObjectURL(url);
+  // Some browsers start the download after click() returns.
+  setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
 async function exportPlatform() {
   const response = await request("/portability/export");
-  downloadDocument(response.document);
+  const documentValue = response?.document;
+  // A response without the export must not save a file or report success.
+  if (!documentValue || typeof documentValue !== "object" || Array.isArray(documentValue)) {
+    throw new APIError(0, "The server returned an invalid response.", "/portability/export", "invalid_response");
+  }
+  downloadDocument(documentValue);
   toast(t("Safe platform export downloaded."));
 }
 
@@ -5020,11 +5026,6 @@ async function saveDestination(event) {
     return;
   }
   const name = byId("destination-name").value.trim();
-  const duplicate = state.destinations.find((item) => item.id !== id && item.name.trim().toLowerCase() === name.toLowerCase());
-  if (duplicate) {
-    showValidationError("destination-error", t("A destination named \"{0}\" already exists. Choose another name.", name));
-    return;
-  }
   submit.disabled = true;
   try {
     const settings = collectFields(byId("destination-settings"));
@@ -5084,9 +5085,9 @@ function setRouteSourceOptions(
     select.append(
       element("option", {
         value,
-        // The server's label ("Email Alerts (SMTP)"), translated or rebuilt from
-        // the translated integration name.
-        text: serverText(option.label, routeSourceDescriptor(option.source, option.input_type).label),
+        // Built from the translated integration and input names; the server's
+        // English label ("Email Alerts (SMTP)") holds nothing more.
+        text: routeSourceDescriptor(option.source, option.input_type).label,
       }),
     );
   }
@@ -5426,6 +5427,46 @@ function resolveConfirm(value) {
   state.confirmResolve = null;
 }
 
+// Send test can take many seconds (an unreachable SMTP server answers after
+// its timeout): while it runs, the card's button is disabled and says
+// "Sending…". Cards are redrawn while it waits, so every redraw gets the
+// state again.
+const destinationTestsPending = new Set();
+let destinationTestObserver = null;
+
+function syncDestinationTestButtons() {
+  for (const button of document.querySelectorAll('[data-action="test-destination-card"]')) {
+    const pending = destinationTestsPending.has(button.dataset.id || "");
+    if (pending && button.dataset.testPending !== "true") {
+      button.dataset.testPending = "true";
+      button.dataset.idleLabel = button.textContent;
+      button.disabled = true;
+      button.setAttribute("aria-busy", "true");
+      button.textContent = t("Sending…");
+    } else if (!pending && button.dataset.testPending === "true") {
+      delete button.dataset.testPending;
+      button.disabled = false;
+      button.removeAttribute("aria-busy");
+      button.textContent = button.dataset.idleLabel || t("Send test");
+      delete button.dataset.idleLabel;
+    }
+  }
+}
+
+function setDestinationTestPending(id, pending) {
+  if (pending) destinationTestsPending.add(id);
+  else destinationTestsPending.delete(id);
+  syncDestinationTestButtons();
+  const list = byId("destination-list");
+  if (destinationTestsPending.size && list && !destinationTestObserver) {
+    destinationTestObserver = new MutationObserver(syncDestinationTestButtons);
+    destinationTestObserver.observe(list, { childList: true, subtree: true });
+  } else if (!destinationTestsPending.size && destinationTestObserver) {
+    destinationTestObserver.disconnect();
+    destinationTestObserver = null;
+  }
+}
+
 async function resourceAction(action, id) {
   try {
     if (action === "logout") {
@@ -5566,11 +5607,17 @@ async function resourceAction(action, id) {
       return;
     } else if (action === "test-destination-card") {
       const destination = state.destinations.find((candidate) => candidate.id === id);
-      if (!destination) return;
-      const response = await request(`/destinations/${id}/test`, {
-        method: "POST",
-        body: { event: cardSampleEvent(destination) },
-      });
+      if (!destination || destinationTestsPending.has(id)) return;
+      let response;
+      setDestinationTestPending(id, true);
+      try {
+        response = await request(`/destinations/${id}/test`, {
+          method: "POST",
+          body: { event: cardSampleEvent(destination) },
+        });
+      } finally {
+        setDestinationTestPending(id, false);
+      }
       const delivery = response.result || {};
       state.destinationTestResults[id] = {
         success: delivery.success === true,
@@ -5790,7 +5837,9 @@ function bindEvents() {
   byId("bootstrap-form").addEventListener("submit", bootstrapAdministrator);
   byId("login-form").addEventListener("submit", login);
   byId("login-password-toggle")?.addEventListener("click", toggleLoginPasswordVisibility);
-  byId("destination-form").addEventListener("submit", saveDestination);
+  // Through the global, so the version dashboard.js installs (the server's
+  // duplicate-name rule) is the one that runs.
+  byId("destination-form").addEventListener("submit", (event) => saveDestination(event));
   byId("destination-type").addEventListener("change", () => renderDestinationFields());
   byId("route-form").addEventListener("submit", saveRoute);
   byId("token-form").addEventListener("submit", saveToken);

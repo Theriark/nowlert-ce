@@ -76,14 +76,13 @@ release material.
 - Resilient browser sessions with in-place re-authentication; refreshed
   translation source for the sidebar titles.
 - The Notices feature was removed.
-- Fixes after the 22 October 2026 Development walk (pull requests 619 and
-  620, documented in 621): the Preview dialog's
-  assigned routes drawer shows its **Done** button and keeps the
-  Active/Disabled badge in its own column; the Users list and counts update
-  immediately after create, enable/disable and delete; an IMAP mailbox's name
-  and visibility save without a folder scan and a blank username keeps the
-  stored one; the Email Alerts rules table becomes stacked cards at 900 px and
-  narrower.
+- Fixes after the 22 October 2026 Development walk (pull requests 619 and 620,
+  documented in 621): the Preview dialog's assigned routes drawer shows its
+  **Done** button and keeps the Active/Disabled badge in its own column; the
+  Users list and counts update immediately after create, enable/disable and
+  delete; an IMAP mailbox's name and visibility save without a folder scan and
+  a blank username keeps the stored one; the Email Alerts rules table becomes
+  stacked cards at 900 px and narrower.
 - Changes of 11 and 12 November 2026 (pull requests 651 to 658): the
   Dashboard delivery chart shows deliveries per period of the chosen range
   (per minute to per month) as stacked Delivered/Retry/Failed columns with
@@ -96,14 +95,14 @@ release material.
   activity** lists sign-ins and account changes; the Event API token
   **Allowed integrations** list takes a plain click per integration.
 - Readiness fixes of 28 November 2026 (pull requests 670 and 671): the
-  application reports version
-  27.0.0; regular users see Regional settings and Integration behavior
-  read-only instead of Save and Edit controls that failed; **Send test** is
-  limited to a destination's owner and administrators; a webhook URL must be a
-  complete `https://` address; route names are unique across accounts,
-  ignoring case; a wrong current password says "The current password is not
-  correct." on the field; the Preview dialog explains a destination without
-  routes; editing a backup destination clears its old **Last test** time.
+  application reports version 27.0.0; regular users see Regional settings and
+  Integration behavior read-only instead of Save and Edit controls that
+  failed; **Send test** is limited to a destination's owner and
+  administrators; a webhook URL must be a complete `https://` address; route
+  names are unique across accounts, ignoring case; a wrong current password
+  says "The current password is not correct." on the field; the Preview dialog
+  explains a destination without routes; editing a backup destination clears
+  its old **Last test** time.
 - Readiness fixes, round 2 (28 November 2026, pull request 672): Discord,
   Microsoft Teams and Slack URLs are validated like the Generic webhook URL;
   route names are unique for every writer, built-in routes of a later account

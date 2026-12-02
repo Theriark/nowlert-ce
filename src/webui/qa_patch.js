@@ -169,6 +169,11 @@ function qaBackupOverviewCacheKey(userId) {
   return `${QA_BACKUP_OVERVIEW_CACHE_KEY}:${String(userId || "")}`;
 }
 
+// The language of the page's catalogue ("" for English).
+function qaBackupOverviewLanguage() {
+  return String(window.nowlertCatalogueLanguage || "");
+}
+
 function qaBackupOverviewSnapshot() {
   const values = {};
   for (const id of QA_BACKUP_OVERVIEW_IDS) {
@@ -178,6 +183,8 @@ function qaBackupOverviewSnapshot() {
   return {
     schema: 1,
     saved_at: Date.now(),
+    // The texts are in the page's language; another language must not reuse them.
+    language: qaBackupOverviewLanguage(),
     values,
     system_warning: Boolean(byId("backup-system-status")?.classList.contains("warning")),
   };
@@ -216,6 +223,7 @@ function qaRestoreBackupOverviewCache(session) {
     || cached.schema !== 1
     || !cached.values
     || typeof cached.values !== "object"
+    || cached.language !== qaBackupOverviewLanguage()
   ) return false;
 
   for (const id of QA_BACKUP_OVERVIEW_IDS) {

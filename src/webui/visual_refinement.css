@@ -1034,6 +1034,20 @@ body {
   display: none !important;
 }
 
+/* From 1180 px down the summary heading is a row of its own: it must not
+   pull the first row of tiles up into its band. */
+@media (max-width: 1180px) {
+  #view-dashboard#view-dashboard .ops-workspace-summary {
+    margin: -14px -18px 10px;
+    width: calc(100% + 36px);
+    padding: 14px 18px;
+  }
+
+  #view-dashboard#view-dashboard .ops-configuration {
+    row-gap: 16px;
+  }
+}
+
 #view-dashboard#view-dashboard .ops-health-status {
   border: 1px solid rgba(52, 211, 153, 0.28);
   border-radius: 999px;

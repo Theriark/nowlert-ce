@@ -69,15 +69,17 @@ function chromePath() {
 // scripts (src/webui/service.py); the stub server does the same.
 const EXTENSION = [...readFileSync(join(WEBUI, "service.py"), "utf8").matchAll(/^\s*f'(\s*<(?:link|script)[^']*?)(?:\\n)?'/gm)]
   .map((match) => match[1].replace(/\{[^}]*\}/g, "")).join("\n");
-function indexPage(language) {
+// omit lists scripts to leave out ("destination_routes.js").
+function indexPage(language, omit = []) {
   const code = language.split("-")[0];
+  const extension = EXTENSION.split("\n").filter((line) => !omit.some((name) => line.includes(`/ui/${name}`))).join("\n");
   // English needs no catalogue.
   const catalogue = existsSync(join(WEBUI, "i18n", `${code}.json`))
     ? `  <script src="/ui/i18n/${code}.js" defer></script>\n` : "";
   return readFileSync(join(WEBUI, "index.html"), "utf8")
     .replace('<html lang="en">', `<html lang="${language}">`)
     .replace('  <script src="/ui/app.js', `${catalogue}  <script src="/ui/app.js`)
-    .replace("</head>", `${EXTENSION}\n</head>`);
+    .replace("</head>", `${extension}\n</head>`);
 }
 function catalogueScript(code) {
   const data = readFileSync(join(WEBUI, "i18n", `${code}.json`), "utf8").trim();
@@ -144,6 +146,8 @@ function stubResponse(method, url, setup) {
 function startServer(setup) {
   const server = createServer((request, response) => {
     const url = new URL(request.url, "http://localhost");
+    // A test may answer some requests itself (setup.handle returns true).
+    if (setup.handle && setup.handle(request, url, response)) return;
     // The destination toggle test keeps destination records and applies
     // PATCH requests to them.
     const record = setup.destinations && url.pathname.match(/^\/api\/v2\/destinations\/([0-9a-f]+)$/);
@@ -176,7 +180,7 @@ function startServer(setup) {
     }
     if (["/", "/ui", "/ui/"].includes(url.pathname)) {
       response.writeHead(200, {"Content-Type": "text/html"});
-      response.end(indexPage(setup.language));
+      response.end(indexPage(setup.language, setup.omitScripts));
       return;
     }
     const catalogue = url.pathname.match(/^\/ui\/i18n\/([a-z]{2})\.js$/);
@@ -605,6 +609,310 @@ test(`custom source IDs, filter field names and health detail names in ${languag
   assert.ok(!result.dashboardHealth.includes(noTranslation), result.dashboardHealth);
 });
 }
+
+// Round-11 PR-C: the Dashboard layout in long languages, the route editor's
+// source list, the destination name check, Send test while it waits, and an
+// export response without a document.
+const LAYOUT_WIDTHS = [1440, 768, 390];
+function dashboardLayout() {
+  const problems = [];
+  const title = document.querySelector("#view-dashboard .ops-workspace-summary-copy strong");
+  const summary = title?.closest(".ops-workspace-summary");
+  const tile = summary?.parentElement?.querySelector(".ops-config-item");
+  if (title && tile && title.getClientRects().length) {
+    const box = title.getBoundingClientRect();
+    const next = tile.getBoundingClientRect();
+    const sameRow = box.top < next.bottom && box.bottom > next.top;
+    if (sameRow && box.right > next.left + 1) problems.push(`summary title runs into the first tile by ${Math.round(box.right - next.left)}px`);
+    const band = summary.getBoundingClientRect();
+    if (!sameRow && band.bottom > next.top + 1) problems.push(`the first tile starts ${Math.round(band.bottom - next.top)}px inside the summary heading`);
+    if (title.scrollWidth > title.clientWidth + 1) problems.push("summary title is cut off");
+  }
+  for (const small of document.querySelectorAll("#dashboard-system-health .ops-health-copy small")) {
+    if (!small.getClientRects().length) continue;
+    if (small.scrollWidth > small.clientWidth + 1) problems.push(`health detail cut off: ${small.textContent.trim()}`);
+  }
+  return problems;
+}
+
+async function webuiLows(binary, language, {omitScripts = [], handle = null} = {}) {
+  const setup = {language, mode: "neutral", names: new Map(), omitScripts, handle};
+  const server = await startServer(setup);
+  const base = "http://127.0.0.1:" + server.address().port;
+  const chrome = await startChrome(binary);
+  const browser = cdp(chrome.endpoint);
+  const errors = [];
+  const close = async () => {
+    browser.close();
+    chrome.child.kill();
+    server.close();
+    await sleep(500);
+    try { rmSync(chrome.profile, {recursive: true, force: true}); } catch {}
+  };
+  try {
+    await browser.ready;
+    const {targetId} = await browser.send("Target.createTarget", {url: "about:blank"});
+    const {sessionId} = await browser.send("Target.attachToTarget", {targetId, flatten: true});
+    browser.on((message) => {
+      if (message.sessionId === sessionId && message.method === "Runtime.exceptionThrown") errors.push(message.params.exceptionDetails?.exception?.description || message.params.exceptionDetails?.text);
+    });
+    await browser.send("Runtime.enable", {}, sessionId);
+    const evaluate = async (expression) => (await browser.send("Runtime.evaluate", {expression, awaitPromise: true, returnByValue: true}, sessionId)).result.value;
+    const open = async (view, ready) => {
+      await browser.send("Page.navigate", {url: `${base}/?lows=${Date.now()}#${view}`}, sessionId);
+      for (let tries = 0; tries < 80; tries += 1) {
+        await sleep(250);
+        if (await evaluate(`Boolean(typeof state === 'object' && state.workspaceLoadedAt && (${ready}))`).catch(() => false)) break;
+      }
+      await sleep(1200);
+    };
+    return {evaluate, open, errors, browser, sessionId, close};
+  } catch (error) {
+    await page.close();
+    throw error;
+  }
+}
+
+function needChrome(t) {
+  const binary = chromePath();
+  if (!binary) {
+    if (process.env.CI) assert.fail("Chrome is needed for the round-11 WebUI tests (set CHROME_BIN)");
+    t.skip("Chrome not found");
+  }
+  return binary;
+}
+
+for (const language of ["de-DE", "el-GR"]) {
+  test(`the Dashboard summary title and health details fit in ${language}`, {timeout: 180000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const page = await webuiLows(binary, language);
+    const problems = [];
+    try {
+      await page.open("dashboard", "document.querySelector('#dashboard-system-health .ops-health-copy small') && document.querySelector('.ops-workspace-summary-copy strong')");
+      for (const width of LAYOUT_WIDTHS) {
+        await page.browser.send("Emulation.setDeviceMetricsOverride", {width, height: 900, deviceScaleFactor: 1, mobile: width < 500}, page.sessionId);
+        await sleep(1200);
+        for (const problem of await page.evaluate(`(${dashboardLayout})()`)) problems.push(`${width}px: ${problem}`);
+        if (process.env.I18N_PAGES_SHOTS) {
+          for (const [name, selector] of [["summary", ".ops-workspace-summary"], ["health", "#dashboard-system-health"]]) {
+            await page.evaluate(`document.querySelector(${JSON.stringify(selector)})?.scrollIntoView({block: "center"})`);
+            await sleep(400);
+            const shot = await page.browser.send("Page.captureScreenshot", {format: "png"}, page.sessionId);
+            writeFileSync(join(process.env.I18N_PAGES_SHOTS, `${language}-dashboard-${name}-${width}.png`), Buffer.from(shot.data, "base64"));
+          }
+        }
+      }
+    } finally {
+      await page.close();
+    }
+    assert.deepEqual(problems, []);
+    assert.deepEqual(page.errors, [], "no script errors");
+  });
+}
+
+test("the route editor's source list logs no untranslated-message warning in de-DE", {timeout: 120000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const page = await webuiLows(binary, "de-DE");
+  let result;
+  try {
+    await page.open("destinations", "state.routeSourceOptions.length > 0");
+    result = await page.evaluate(`(() => {
+      const warnings = [];
+      const warn = console.warn;
+      console.warn = (...args) => { warnings.push(args.join(" ")); warn.apply(console, args); };
+      try { openRoute(); } finally { console.warn = warn; }
+      document.getElementById("route-dialog")?.close?.();
+      return {warnings, options: [...document.querySelectorAll("#route-source option")].map((option) => option.textContent)};
+    })()`);
+  } finally {
+    await page.close();
+  }
+  assert.ok(result.options.length > 0, "the source list has options");
+  assert.deepEqual(result.warnings, []);
+  assert.deepEqual(page.errors, [], "no script errors");
+});
+
+test("an administrator may reuse another owner's destination name without destination_routes.js", {timeout: 120000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const posts = [];
+  const handle = (request, url, response) => {
+    if (request.method !== "POST" || url.pathname !== "/api/v2/destinations") return false;
+    let raw = "";
+    request.on("data", (chunk) => { raw += chunk; });
+    request.on("end", () => {
+      posts.push(JSON.parse(raw || "{}"));
+      response.writeHead(201, {"Content-Type": "application/json"});
+      response.end(JSON.stringify({destination: {}}));
+    });
+    return true;
+  };
+  const page = await webuiLows(binary, "de-DE", {omitScripts: ["destination_routes.js"], handle});
+  let result;
+  try {
+    await page.open("destinations", "state.destinations.length > 0");
+    result = await page.evaluate(`(async () => {
+      const other = state.destinations.find((item) => String(item.owner_user_id || "") !== String(state.user.id));
+      openDestination();
+      document.getElementById("destination-name").value = other.name.toLowerCase();
+      document.getElementById("destination-type").value = "webhook";
+      document.getElementById("destination-form").dispatchEvent(new SubmitEvent("submit", {cancelable: true}));
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      const error = document.getElementById("destination-error");
+      return {name: other.name.toLowerCase(), error: error.hidden ? "" : error.textContent.trim(), loaded: typeof window.nowlertDestinationRouteIds === "function"};
+    })()`);
+  } finally {
+    await page.close();
+  }
+  const catalogue = JSON.parse(readFileSync(join(WEBUI, "i18n", "de.json"), "utf8"));
+  const duplicate = catalogue['A destination named "{0}" already exists. Choose another name.'].replace("{0}", result.name);
+  assert.equal(result.loaded, false, "destination_routes.js is not loaded");
+  // The stub server's answer is not a full destination, so the page may show
+  // a general error after saving; it must not be the local duplicate check.
+  assert.notEqual(result.error, duplicate, "no local duplicate-name error");
+  assert.deepEqual(posts.map((item) => item.name), [result.name], "the destination is sent to the server");
+});
+
+test("Send test shows a pending state while the server answers", {timeout: 120000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const catalogue = JSON.parse(readFileSync(join(WEBUI, "i18n", "de.json"), "utf8"));
+  const handle = (request, url, response) => {
+    if (request.method !== "POST" || !/^\/api\/v2\/destinations\/[^/]+\/test$/.test(url.pathname)) return false;
+    request.resume();
+    setTimeout(() => {
+      response.writeHead(200, {"Content-Type": "application/json"});
+      response.end(JSON.stringify({result: {success: false, error_code: "smtp_unreachable", safe_error: ""}}));
+    }, 2500);
+    return true;
+  };
+  const page = await webuiLows(binary, "de-DE", {handle});
+  const button = "document.querySelector('#destination-list [data-action=\"test-destination-card\"]')";
+  const read = `(() => { const button = ${button}; return button ? {text: button.textContent.trim(), disabled: button.disabled, busy: button.getAttribute("aria-busy")} : null; })()`;
+  let before;
+  let during;
+  let after;
+  try {
+    await page.open("destinations", button);
+    before = await page.evaluate(read);
+    await page.evaluate(`${button}.click()`);
+    await sleep(800);
+    during = await page.evaluate(read);
+    await sleep(3500);
+    after = await page.evaluate(read);
+  } finally {
+    await page.close();
+  }
+  assert.deepEqual(before, {text: catalogue["Send test"], disabled: false, busy: null});
+  assert.deepEqual(during, {text: catalogue["Sending…"], disabled: true, busy: "true"});
+  assert.deepEqual(after, before);
+  assert.deepEqual(page.errors, [], "no script errors");
+});
+
+// Test Engineer retest of 5c233d3: the Audit page showed a health snapshot
+// from browser storage and never asked the server again, and Run checks was
+// not visible at 1440 px.
+test("the Audit page loads fresh health checks over a stored snapshot and shows Run checks", {timeout: 180000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  let healthRequests = 0;
+  let delay = 0;
+  const handle = (request, url, response) => {
+    if (request.method !== "GET" || url.pathname !== "/api/v2/health-checks") return false;
+    healthRequests += 1;
+    setTimeout(() => answerHealth(response), delay);
+    return true;
+  };
+  const answerHealth = (response) => {
+    const body = structuredClone(STUB["/api/v2/health-checks"].body);
+    const credentials = body.checks.find((check) => check.key === "destination_credentials");
+    Object.assign(credentials, {status: "error", detail: "missing: Fresh", detail_parts: [{message: "missing: {0}", values: ["Fresh"]}]});
+    response.writeHead(200, {"Content-Type": "application/json"});
+    response.end(JSON.stringify(body));
+  };
+  const page = await webuiLows(binary, "en-GB", {handle});
+  const results = {};
+  try {
+    // A run of this page stores its snapshot; make it a stale healthy run.
+    await page.open("audit", "document.querySelector('.audit-health-card')");
+    // Store a stale healthy run under the page's own key, then reload.
+    await page.evaluate(`(() => {
+      const key = Object.keys(localStorage).find((name) => name.startsWith("nowlert:audit-health:"));
+      const stale = JSON.parse(localStorage.getItem(key));
+      stale.completedAt = Date.now() - 3600 * 1000;
+      for (const check of stale.checks) { check.status = "healthy"; check.detail = "available"; delete check.detail_parts; }
+      localStorage.setItem(key, JSON.stringify(stale));
+      return key;
+    })()`);
+    healthRequests = 0;
+    delay = 5000;
+    await page.open("audit", "document.querySelector('.audit-health-card')");
+    // While the current checks load, the stored run is marked with its time.
+    results.whileLoading = await page.evaluate("document.querySelector('.audit-health-stale-note')?.textContent.trim() || ''");
+    await sleep(5000);
+    results.afterLoading = await page.evaluate("document.querySelector('.audit-health-stale-note')?.textContent.trim() || ''");
+    results.requests = healthRequests;
+    results.errorCards = await page.evaluate("[...document.querySelectorAll('.audit-health-card.is-error small')].map((node) => node.textContent.trim())");
+    for (const width of [1440, 768, 390]) {
+      await page.browser.send("Emulation.setDeviceMetricsOverride", {width, height: 900, deviceScaleFactor: 1, mobile: width < 500}, page.sessionId);
+      await sleep(1000);
+      results[width] = await page.evaluate(`(() => {
+        // With the health cards in view, a Run checks control is visible too.
+        document.querySelector(".audit-health-checks-panel")?.scrollIntoView({block: "start"});
+        const buttons = [...document.querySelectorAll('[data-action="run-health-checks"], [data-audit-health-run]')];
+        return buttons.filter((button) => {
+          const box = button.getBoundingClientRect();
+          const style = getComputedStyle(button);
+          return box.width > 0 && box.height > 0 && style.visibility !== "hidden" && style.display !== "none"
+            && box.right > 0 && box.left < innerWidth && box.bottom > 0 && box.top < innerHeight && Number(style.opacity) > 0;
+        }).length;
+      })()`);
+      if (process.env.I18N_PAGES_SHOTS) {
+        await sleep(300);
+        const shot = await page.browser.send("Page.captureScreenshot", {format: "png"}, page.sessionId);
+        writeFileSync(join(process.env.I18N_PAGES_SHOTS, `en-GB-audit-health-${width}.png`), Buffer.from(shot.data, "base64"));
+      }
+    }
+  } finally {
+    await page.close();
+  }
+  assert.ok(results.requests >= 1, "the page asks the server for the current checks");
+  assert.match(results.whileLoading, /^Showing the saved run of .+ while the latest checks load\.$/);
+  assert.equal(results.afterLoading, "", "the note goes once the current checks are shown");
+  assert.deepEqual(results.errorCards, ["missing: Fresh"], "the fresh result replaces the stored one");
+  for (const width of [1440, 768, 390]) assert.ok(results[width] >= 1, `Run checks is visible next to the health cards at ${width}px`);
+  assert.deepEqual(page.errors, [], "no script errors");
+});
+
+test("an export response without a document saves no file and reports no success", {timeout: 120000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const handle = (request, url, response) => {
+    if (url.pathname !== "/api/v2/portability/export") return false;
+    response.writeHead(200, {"Content-Type": "application/json"});
+    response.end(JSON.stringify({}));
+    return true;
+  };
+  const page = await webuiLows(binary, "en-GB", {handle});
+  let result;
+  try {
+    const button = "document.querySelector('#backup-data-tools-panel [data-action=\"export-platform\"]')";
+    await page.open("backups", button);
+    result = await page.evaluate(`(async () => {
+      let saved = 0;
+      HTMLAnchorElement.prototype.click = function () { saved += 1; };
+      ${button}.click();
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      return {saved, toasts: [...document.querySelectorAll("#toast-region *")].map((node) => node.textContent.trim()).filter(Boolean)};
+    })()`);
+  } finally {
+    await page.close();
+  }
+  assert.equal(result.saved, 0, "no file is saved");
+  assert.ok(!result.toasts.some((text) => text.includes("Safe platform export downloaded.")), result.toasts.join(" | "));
+});
 
 for (const language of ["en-GB", "de-DE"]) {
   test("the safe JSON export downloads a file in " + language, {timeout: 120000}, async (t) => {

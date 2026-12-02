@@ -69,6 +69,10 @@
   let analyticsPromise = null;
   let healthPromise = null;
   let initialHealthAttempted = false;
+  // "fresh": the checks were loaded from the server on this page load;
+  // "stored": only the run saved in browser storage is shown, while the
+  // current checks load; "failed": loading them failed.
+  let healthFreshness = "stored";
 
   function make(tag, className = "", text = "") {
     const node = document.createElement(tag);
@@ -603,13 +607,12 @@
     }
   }
 
+  // The saved run is only a placeholder for the Audit cards: it is never
+  // handed to other pages as the current checks.
   function restoreHealthSnapshot() {
     const snapshot = state.auditHealthSnapshot || readHealthSnapshot();
     if (!snapshot) return null;
     state.auditHealthSnapshot = snapshot;
-    if (!Array.isArray(state.healthChecks) || !state.healthChecks.length) {
-      state.healthChecks = snapshot.checks;
-    }
     return snapshot;
   }
 
@@ -663,8 +666,23 @@
     );
     const headingIcon = make("span", "audit-health-heading-icon", "⌁");
     headingIcon.setAttribute("aria-hidden", "true");
-    checksHeading.append(headingIcon, headingCopy);
+    // Run checks next to the cards, so it is in view wherever the page is
+    // scrolled (the page header has the same action).
+    const run = make("button", "button small secondary audit-health-run", t("Run checks"));
+    run.type = "button";
+    run.dataset.auditHealthRun = "true";
+    run.disabled = Boolean(healthPromise);
+    checksHeading.append(headingIcon, headingCopy, run);
     checksPanel.append(checksHeading);
+    if (snapshot && healthFreshness !== "fresh") {
+      checksPanel.append(make(
+        "p",
+        `audit-health-stale-note is-${healthFreshness}`,
+        healthFreshness === "failed"
+          ? t("The latest checks could not be loaded; showing the saved run of {0}.", formatTime(snapshot.completedAt))
+          : t("Showing the saved run of {0} while the latest checks load.", formatTime(snapshot.completedAt)),
+      ));
+    }
 
     const checks = snapshot?.checks || [];
     const cards = make("div", "audit-health-cards");
@@ -754,19 +772,14 @@
     }
   }
 
+  // The Audit cards always load the current checks once per page load; the
+  // run saved in browser storage is shown, marked with its time, only until
+  // they arrive (or if they cannot be loaded).
   async function ensureHealthSnapshot() {
-    const existing = restoreHealthSnapshot();
-    if (existing) {
-      renderHealthDashboard();
-      return existing;
+    if (healthPromise) return healthPromise;
+    if (healthFreshness === "fresh" || initialHealthAttempted) {
+      return restoreHealthSnapshot();
     }
-    if (Array.isArray(state.healthChecks) && state.healthChecks.length) {
-      const snapshot = makeHealthSnapshot(state.healthChecks, 0, Date.now());
-      persistHealthSnapshot(snapshot);
-      renderHealthDashboard();
-      return snapshot;
-    }
-    if (healthPromise || initialHealthAttempted) return healthPromise;
 
     initialHealthAttempted = true;
     const started = performance.now();
@@ -777,17 +790,22 @@
         performance.now() - started,
         Date.now(),
       );
+      healthFreshness = "fresh";
       persistHealthSnapshot(snapshot);
+      healthPromise = null;
       renderHealthDashboard();
       await refreshAuditPageAfterHealth();
       await fetchAuditAnalytics(true);
       return snapshot;
     }).catch((_error) => {
+      healthFreshness = "failed";
+      healthPromise = null;
       renderHealthDashboard();
       return null;
     }).finally(() => {
       healthPromise = null;
     });
+    renderHealthDashboard();
     return healthPromise;
   }
 
@@ -840,6 +858,7 @@
       const started = performance.now();
       const result = await previousResourceAction(action, id);
       if (Array.isArray(state.healthChecks) && state.healthChecks.length) {
+        healthFreshness = "fresh";
         persistHealthSnapshot(makeHealthSnapshot(
           state.healthChecks,
           performance.now() - started,
@@ -855,6 +874,14 @@
   }
 
   document.addEventListener("click", (event) => {
+    const run = event.target.closest("[data-audit-health-run]");
+    if (run && !run.disabled) {
+      run.disabled = true;
+      Promise.resolve(resourceAction("run-health-checks", ""))
+        .catch((error) => toast(uiErrorMessage(error), "error"))
+        .finally(() => { run.disabled = false; });
+      return;
+    }
     if (event.target.closest(
       "#view-audit .audit-log-row, #view-audit .audit-log-detail-tabs button, #view-audit #audit-log-time-sort, #view-audit #audit-log-clear-filters, #view-audit .audit-log-detail-close, [data-action='run-health-checks']",
     )) {

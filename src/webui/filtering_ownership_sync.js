@@ -52,7 +52,7 @@
 
   function policyRows(payload) {
     return (Array.isArray(payload?.filters) ? payload.filters : [])
-      .filter(policy => Array.isArray(policy.integrations) && policy.integrations.length > 0);
+      .filter(policy => Array.isArray(policy.integrations) && (policy.integrations.length > 0 || String(policy.filter_name || "").trim()));
   }
 
   function ownedChoices(payload) {
@@ -362,9 +362,11 @@
       const payload = await request("/filters");
       document.dispatchEvent(new CustomEvent("nowlert:filtering-overview-updated", { detail: payload }));
       decorate(payload);
+      return payload;
     } catch (_error) {
       // Core Filtering remains usable if this presentation/access sync fails.
     }
+    return null;
   }
 
   async function refreshDestinationsState() {
@@ -550,6 +552,14 @@
     }
   }
 
+  // The toast after switching destination filtering, from the refreshed list.
+  function destinationFilteringMessage(enabled, active) {
+    if (!enabled) return t("Destination filtering disabled; all integration filters were turned off.");
+    return active > 0
+      ? t("Destination filtering enabled. Active integration filters: {0}.", active)
+      : t("Destination filtering enabled. Integration filters remain off until you enable them.");
+  }
+
   async function toggleFiltering(button) {
     const destinationId = button.dataset.filterSyncId;
     const current = button.dataset.filterSyncValue === "true";
@@ -557,9 +567,13 @@
       method: "PUT",
       body: { enabled: !current },
     });
-    await refresh();
+    const payload = await refresh();
     document.dispatchEvent(new CustomEvent("nowlert:routing-topology-changed"));
-    toast(!current ? t("Destination filtering enabled. Integration filters remain off until you enable them.") : t("Destination filtering disabled; all integration filters were turned off."), "success");
+    // Integration filters saved as on while destination filtering was off
+    // take effect now; say so instead of "remain off".
+    const policy = (payload?.filters || []).find(item => item.destination_id === destinationId);
+    const active = Number(policy?.active_count || 0);
+    toast(destinationFilteringMessage(!current, active), "success");
   }
 
   async function toggleSharing(button) {

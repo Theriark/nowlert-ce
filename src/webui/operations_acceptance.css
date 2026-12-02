@@ -211,11 +211,15 @@
   align-self: center;
 }
 
+/* Long translations ("Zusammenfassung des Arbeitsbereichs") wrap inside the
+   title column instead of running into the first summary tile. */
 .ops-workspace-summary-copy strong {
   color: #f6f8fa;
   font-size: clamp(1.05rem, 1.35vw, 1.35rem);
-  line-height: 1.05;
-  white-space: nowrap;
+  line-height: 1.15;
+  white-space: normal;
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 
 .ops-workspace-summary-copy small {

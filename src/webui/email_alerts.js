@@ -605,7 +605,7 @@ const EMAIL_REASON_LABELS = {
 };
 
 function emailSeverityChangedMessage(name, classification) {
-  const severity = classification ? t(capitalize(classification)) : "";
+  const severity = classification ? capitalize(classification) : "";
   if (name && severity) return t("Rule “{0}” updated. Future matches use {1}.", name, severity);
   if (name) return t("Rule “{0}” updated. Future matches use the new severity.", name);
   if (severity) return t("Rule updated. Future matches use {0}.", severity);
@@ -1018,7 +1018,7 @@ function emailWhyExplanation(processing) {
   if (details.resulting_severity) {
     items.push(
       element("small", {
-        text: t("Resulting severity: {0}", t(capitalize(details.resulting_severity))),
+        text: t("Resulting severity: {0}", capitalize(details.resulting_severity)),
       }),
     );
   }
