@@ -1,0 +1,92 @@
+// ESLint no-undef for the WebUI scripts (CI "Validate CE").
+//
+// index.html and src/webui/service.py load every src/webui/*.js as a classic
+// script, so each file is linted as its own script scope (sourceType
+// "script"). A name a file uses must be declared in that file, be a browser
+// global, or be listed below. The regex scan of tests/webui/test_defined_globals.mjs
+// misses plain identifiers that are not called; this check does not.
+//
+// Classic scripts share their top-level function, const, let and class
+// declarations. SHARED_GLOBALS lists, per declaring file, exactly the
+// top-level names another WebUI script uses. self_test.mjs proves the list
+// is complete and minimal and that every name is still declared at the top
+// level of the file it is listed under, so removing a helper cannot hide
+// behind this list.
+//
+// To extend it: when a script starts using a top-level name of another
+// script, ESLint reports "'<name>' is not defined". Add the name under the
+// file that declares it, then run (see CONTRIBUTING.md):
+//   npm ci --prefix tests/webui/eslint --ignore-scripts --no-audit --no-fund
+//   tests/webui/eslint/node_modules/.bin/eslint --config tests/webui/eslint/eslint.config.mjs "src/webui/*.js"
+//   node --test tests/webui/eslint/self_test.mjs
+// Never add a name no WebUI script declares; fix the code instead.
+import globals from "globals";
+
+// Declaring file -> top-level names other WebUI scripts use.
+export const SHARED_GLOBALS = {
+  "app.js": `
+    actionButton API APIError applyLanguage auditActionLabel auditActorLabel auditDetailShown
+    auditDetailsText auditResourceLabel auditResourceTitle badge byId capitalize cardSampleEvent
+    clearError closeProfileMenu collectFields combinedFlowState confirmAction deliveryErrorText
+    destinationFlowLabels destinationFlowState element empty ensureFormFieldIdentity expireSession
+    flowSignal formatBytes formatTime friendlyName healthDetailParts healthDetailTexts I18N_CATALOGUE
+    inputFlowState inputLabel integrationBySource integrationSettingSummary isAdmin loadWorkspace
+    mobileDestinationValidationMessage navigate openDestination openPreview openRoute openToken
+    OUTPUT_ICONS OUTPUT_NAMES outputIcon ownResource pageLanguageMatches prepareMobileDestinationPayload
+    refreshDestinationState relativeTime reloadInLanguage renderAll renderAudit renderBackupOverview
+    renderDashboard renderDeliveries renderDestinationFields renderDestinations renderFlow
+    renderHealthChecks renderIntegrationSettings renderPreferences renderRoutes renderTokens
+    renderUpdates renderUsers request requireReauthentication resourceAction resourceErrorMessage
+    routeFilterValuesForSource routeFlowState routeSourceDescriptor runPreview sampleEvent
+    saveDestination saveRoute serverText setRouteSourceOptions setSidebarCollapsed setUiText showApp
+    showError showValidationError SOURCE_CATEGORIES sourceCategory sourceIcon sourceInputType
+    sourceIsActive sourceName state t tHtml toast translatable uiDetailParts uiErrorMessage
+    updateMobileDestinationSaveAvailability userDataText VIEW_TITLES
+  `,
+  "dashboard.js": `
+    routeAssignmentEnsureDestinationPicker routeAssignmentRenderOptions routeAssignmentSelection
+  `,
+  "destination_routes.js": `
+    destinationRouteSourcesForItem
+  `,
+  "qa_patch.js": `
+    QA_PAGE_SIZE qaAuditPage qaAuditPagination qaDeliveryPagination qaLoadAuditPage qaLoadDeliveryPage
+    qaMountPager qaRoutePage qaSaveWorkspaceCache
+  `
+};
+
+// Names no WebUI script declares, with the reason each one is safe.
+export const EXTERNAL_GLOBALS = {
+  // destination_routes.js exports its pure helpers for the Node tests behind
+  // `typeof module !== "undefined"`; browsers never reach module.exports.
+  module: "readonly",
+};
+
+export const WEBUI_FILES = ["src/webui/*.js"];
+export const FIXTURE_FILES = ["tests/webui/eslint/fixtures/*.js"];
+
+export function sharedGlobals() {
+  const result = {};
+  for (const names of Object.values(SHARED_GLOBALS)) {
+    for (const name of names.split(/\s+/).filter(Boolean)) result[name] = "readonly";
+  }
+  return result;
+}
+
+export function webuiConfig(extraGlobals = {...sharedGlobals(), ...EXTERNAL_GLOBALS}) {
+  return [
+    {
+      files: [...WEBUI_FILES, ...FIXTURE_FILES],
+      // Inline /* global */ or eslint-disable comments must not bypass the list.
+      linterOptions: {noInlineConfig: true},
+      languageOptions: {
+        ecmaVersion: "latest",
+        sourceType: "script",
+        globals: {...globals.browser, ...extraGlobals},
+      },
+      rules: {"no-undef": "error"},
+    },
+  ];
+}
+
+export default webuiConfig();

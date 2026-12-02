@@ -47,6 +47,30 @@ python -m pytest -q
 python tools/validate_current_documentation.py
 ```
 
+Changes to the WebUI scripts (`src/webui/*.js`) also run the Node checks CI
+runs. ESLint (version pinned in `tests/webui/eslint/package-lock.json`) reports
+every name a script uses that is not defined, so a missing helper fails CI
+instead of throwing a ReferenceError in the browser:
+
+```bash
+node --test tests/webui/*.mjs
+npm ci --prefix tests/webui/eslint --ignore-scripts --no-audit --no-fund
+tests/webui/eslint/node_modules/.bin/eslint --config tests/webui/eslint/eslint.config.mjs --max-warnings 0 "src/webui/*.js"
+node --test tests/webui/eslint/self_test.mjs
+```
+
+Each script is checked as its own classic script with the browser globals.
+The WebUI scripts share their top-level declarations, so
+`tests/webui/eslint/eslint.config.mjs` lists, per declaring file, exactly the
+top-level names other scripts use (`SHARED_GLOBALS`). When a script starts
+using a top-level name of another script, ESLint reports
+`'<name>' is not defined`: add the name under the file that declares it. Never
+list a name no WebUI script declares; define it or fix the call instead.
+`self_test.mjs` fails when a listed name is no longer declared at the top level
+of its file, when the list holds a name nobody needs, and when the check stops
+catching an undefined identifier (`tests/webui/eslint/fixtures/`). Inline
+`/* global */` and `eslint-disable` comments are ignored and fail the check.
+
 If the change affects container/runtime behavior, also build the image locally
 or rely on the repository CI Docker build before merge.
 
