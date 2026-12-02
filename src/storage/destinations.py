@@ -49,6 +49,26 @@ class DeliveryDestination:
     secret_id: str | None
 
 
+def private_network_escalation(stored, settings) -> bool:
+    """True when ``settings`` turns on allow_private_network.
+
+    Only an administrator may allow private-network delivery. Keeping a value
+    an administrator already stored, or turning it off, is not an escalation,
+    so an owner who is not an administrator can still save the destination.
+    ``stored`` is the destination's stored settings (a dict), its database
+    row, or None for a new destination.
+    """
+
+    if not isinstance(settings, dict) or not settings.get("allow_private_network"):
+        return False
+    if stored is not None and not isinstance(stored, dict):
+        try:
+            stored = json.loads(str(stored["settings_json"] or "{}"))
+        except (TypeError, ValueError, json.JSONDecodeError):
+            return True
+    return not (isinstance(stored, dict) and stored.get("allow_private_network") is True)
+
+
 class DestinationStore:
     def __init__(
         self,
@@ -83,11 +103,7 @@ class DestinationStore:
         if normalized_output not in OUTPUT_TYPES:
             raise ValueError("unsupported destination output type")
         raw_settings = {} if settings is None else settings
-        if (
-            isinstance(raw_settings, dict)
-            and raw_settings.get("allow_private_network")
-            and not actor.is_admin
-        ):
+        if not actor.is_admin and private_network_escalation(None, raw_settings):
             raise PermissionError(
                 "only administrators can allow private-network destinations"
             )
@@ -356,11 +372,7 @@ class DestinationStore:
         raw_settings = (
             json.loads(str(row["settings_json"])) if settings is None else settings
         )
-        if (
-            isinstance(raw_settings, dict)
-            and raw_settings.get("allow_private_network")
-            and not actor.is_admin
-        ):
+        if not actor.is_admin and private_network_escalation(row, raw_settings):
             raise PermissionError(
                 "only administrators can allow private-network destinations"
             )
@@ -457,11 +469,7 @@ class DestinationStore:
     ) -> Destination:
         row = self._record(destination_id)
         OwnershipPolicy.require_write(actor, str(row["owner_user_id"]))
-        if (
-            isinstance(settings, dict)
-            and settings.get("allow_private_network")
-            and not actor.is_admin
-        ):
+        if not actor.is_admin and private_network_escalation(row, settings):
             raise PermissionError(
                 "only administrators can allow private-network destinations"
             )

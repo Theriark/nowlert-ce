@@ -182,14 +182,16 @@ def validate_mobile_publish_key(secret):
 # Generic webhook settings the WebUI editor does not show; they are set only
 # through the API (docs/data-portability.md). An update whose settings leave
 # one out keeps the stored value, so an editor save does not delete them.
-# allow_private_network is not kept: only an administrator may set it
-# (storage/destinations.py), so it must be sent again on each update.
+# allow_private_network is kept too: only an administrator may turn it on,
+# while keeping a stored value or turning it off is allowed for the owner
+# (storage/destinations.private_network_escalation).
 WEBHOOK_API_ONLY_SETTINGS = (
     "method",
     "headers",
     "body_template",
     "timeout_seconds",
     "sign_hmac",
+    "allow_private_network",
 )
 # The explicit values that clear a kept setting instead of replacing it.
 _WEBHOOK_CLEAR_VALUES = {"headers": (None, {}), "body_template": (None, "")}

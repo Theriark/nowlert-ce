@@ -257,7 +257,8 @@ delivery posts to; another host is refused when the destination is saved.
 
 Custom HTTP headers and a body template for a generic webhook are API-only
 settings: the editor does not show them, but saving the destination in the
-editor keeps them (with the stored method, timeout and signing choice). Set,
+editor keeps them (with the stored method, timeout, signing choice and an
+administrator's private-network permission). Set,
 restore or clear them with `PATCH /api/v2/destinations/{id}` (see
 [Data portability](data-portability.md#restoring-custom-webhook-headers-and-body-templates)),
 for example after importing a safe JSON export, which never contains them.

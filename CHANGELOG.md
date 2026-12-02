@@ -297,6 +297,13 @@
   keeps the stored values, so a WebUI editor save no longer deletes headers
   or a body template restored through the API; `null` or `{}` (headers) and
   `null` or `""` (body template) clear them.
+- Private-network webhooks on editor saves (round-11 PR-I, PR #703 review):
+  `allow_private_network` is kept like the other API-only webhook settings,
+  so an administrator renaming a private-network webhook no longer breaks its
+  delivery; `false` turns it off. Turning it on stays administrator-only, and
+  that rule now also holds on the destination update path, which wrote the
+  setting without checking it; an owner who is not an administrator can save
+  a destination where an administrator turned it on.
 - Dashboard and Audit health (round-11 PR-G): the Dashboard Storage line
   shows the run saved in the browser only as a placeholder, marked with its
   time and without a status, until the current checks replace it; the

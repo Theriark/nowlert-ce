@@ -24,6 +24,7 @@ from storage.destination_access import (
     DestinationAccessStore,
     SystemRoutingRouteStore,
 )
+from storage.destinations import private_network_escalation
 from storage.filtering import FilteredPlatformDeliveryService
 from storage.ownership import Actor
 from storage.system_filtering import SystemDestinationFilterStore
@@ -477,6 +478,14 @@ class PlatformAPI(BasePlatformAPI):
     ):
         """Update an authorized Destination without applying retired Route ownership rules."""
 
+        # This writes the row directly, so it applies the store's rule itself:
+        # only an administrator may turn on private-network delivery.
+        if not actor.is_admin and private_network_escalation(
+            destination.settings, next_settings
+        ):
+            raise PermissionError(
+                "only administrators can allow private-network destinations"
+            )
         display, normalized = normalized_name(next_name, "destination name")
         encoded_settings = self.destinations._settings(next_type, next_settings)
         now = int(time.time())

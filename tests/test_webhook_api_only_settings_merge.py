@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 import pytest
 
 from outputs.settings import merge_api_only_webhook_settings
@@ -13,6 +15,8 @@ RESTORED = {
     "method": "PUT",
     "headers": {"X-Auth": "restored-value"},
     "body_template": {"text": "${title}"},
+    "timeout_seconds": 25,
+    "sign_hmac": True,
 }
 
 
@@ -40,9 +44,11 @@ def _webhook(platform):
 
 
 def _settings(platform, destination_id):
-    return platform["service"].platform.destinations.get(
-        platform["admin"].actor, destination_id
-    ).settings
+    with platform["database"].connect() as connection:
+        row = connection.execute(
+            "SELECT settings_json FROM destinations WHERE id = ?", (destination_id,)
+        ).fetchone()
+    return json.loads(str(row["settings_json"]))
 
 
 def test_editor_style_save_keeps_restored_headers_and_body_template(platform_api):  # noqa: F811
@@ -63,6 +69,9 @@ def test_editor_style_save_keeps_restored_headers_and_body_template(platform_api
     assert settings["headers"] == {"X-Auth": "restored-value"}
     assert settings["body_template"] == {"text": "${title}"}
     assert settings["method"] == "PUT"
+    # CR703-N1: the timeout and signing choice survive an editor save too.
+    assert settings["timeout_seconds"] == 25
+    assert settings["sign_hmac"] is True
 
 
 @pytest.mark.parametrize(
@@ -117,7 +126,177 @@ def test_merge_leaves_other_types_and_type_changes_alone():
         "message_style": "classic",
         "headers": {"X-Auth": "v"},
     }
-    # allow_private_network is administrator-only and is never carried over.
-    assert "allow_private_network" not in merge_api_only_webhook_settings(
+    # allow_private_network is kept like the other API-only settings
+    # (round-11 PR-I); who may turn it on is checked by the store.
+    assert merge_api_only_webhook_settings(
         "webhook", "webhook", {**stored, "allow_private_network": True}, requested
+    )["allow_private_network"] is True
+
+
+# Round-11 PR-I (CR703-N2): allow_private_network survives editor saves; only
+# an administrator may turn it on.
+
+def _private_webhook(platform, *, owner_user_id=None):
+    """A webhook with allow_private_network stored as an administrator set it.
+
+    An administrator creates their own through the API. For another owner the
+    stored value is written directly, as an import or an administrator's
+    earlier change would leave it (the API refuses that owner turning it on).
+    """
+
+    admin_headers = login(platform)
+    settings = {"message_style": "modern", "method": "POST", "allow_private_network": True}
+    if owner_user_id is None:
+        created = call(
+            platform,
+            "POST",
+            "/api/v2/destinations",
+            {
+                "name": "Private network webhook",
+                "output_type": "webhook",
+                "settings": settings,
+                "shared": False,
+                "secret": {"url": "https://example.invalid/events"},
+            },
+            admin_headers,
+        )
+        assert created.status == 201, created.payload
+        destination_id = created.payload["destination"]["id"]
+    else:
+        created = call(
+            platform,
+            "POST",
+            "/api/v2/destinations",
+            {
+                "name": "Owner private network webhook",
+                "output_type": "webhook",
+                "settings": {"message_style": "modern", "method": "POST"},
+                "shared": False,
+                "secret": {"url": "https://example.invalid/events"},
+            },
+            _owner_headers(platform),
+        )
+        assert created.status == 201, created.payload
+        destination_id = created.payload["destination"]["id"]
+        stored = {**_settings(platform, destination_id), "allow_private_network": True}
+        with platform["database"].transaction() as connection:
+            connection.execute(
+                "UPDATE destinations SET settings_json = ? WHERE id = ?",
+                (json.dumps(stored), destination_id),
+            )
+    assert _settings(platform, destination_id)["allow_private_network"] is True
+    return admin_headers, f"/api/v2/destinations/{destination_id}", destination_id
+
+
+def _owner_headers(platform):
+    return login(platform, "owner-user", "owner secure password", client="127.0.0.11")
+
+
+def test_admin_editor_save_keeps_allow_private_network(platform_api):  # noqa: F811
+    headers, path, destination_id = _private_webhook(platform_api)
+
+    saved = call(
+        platform_api,
+        "PATCH",
+        path,
+        {"name": "Renamed private webhook", "settings": {"message_style": "classic"}},
+        headers,
     )
+
+    assert saved.status == 200
+    settings = _settings(platform_api, destination_id)
+    assert settings["allow_private_network"] is True
+    assert settings["message_style"] == "classic"
+
+
+def test_non_admin_owner_save_succeeds_and_keeps_allow_private_network(platform_api):  # noqa: F811
+    _admin, path, destination_id = _private_webhook(
+        platform_api, owner_user_id=platform_api["owner"].id
+    )
+    owner = _owner_headers(platform_api)
+
+    renamed = call(platform_api, "PATCH", path, {"name": "Owner renamed"}, owner)
+    editor = call(
+        platform_api,
+        "PATCH",
+        path,
+        {"name": "Owner renamed", "settings": {"message_style": "classic"}},
+        owner,
+    )
+
+    assert renamed.status == 200, renamed.payload
+    assert editor.status == 200, editor.payload
+    assert _settings(platform_api, destination_id)["allow_private_network"] is True
+
+
+def test_explicit_false_clears_allow_private_network(platform_api):  # noqa: F811
+    headers, path, destination_id = _private_webhook(platform_api)
+
+    cleared = call(
+        platform_api,
+        "PATCH",
+        path,
+        {"settings": {"message_style": "modern", "allow_private_network": False}},
+        headers,
+    )
+
+    assert cleared.status == 200
+    assert _settings(platform_api, destination_id)["allow_private_network"] is False
+
+
+def test_only_an_administrator_can_turn_allow_private_network_on(platform_api):  # noqa: F811
+    owner = _owner_headers(platform_api)
+    created = call(
+        platform_api,
+        "POST",
+        "/api/v2/destinations",
+        {
+            "name": "Owner public webhook",
+            "output_type": "webhook",
+            "settings": {"message_style": "modern"},
+            "shared": False,
+            "secret": {"url": "https://example.invalid/events"},
+        },
+        owner,
+    )
+    assert created.status == 201
+    destination_id = created.payload["destination"]["id"]
+    path = f"/api/v2/destinations/{destination_id}"
+
+    refused = call(
+        platform_api,
+        "PATCH",
+        path,
+        {"settings": {"message_style": "modern", "method": "POST", "allow_private_network": True}},
+        owner,
+    )
+    refused_create = call(
+        platform_api,
+        "POST",
+        "/api/v2/destinations",
+        {
+            "name": "Owner private webhook",
+            "output_type": "webhook",
+            "settings": {"message_style": "modern", "method": "POST", "allow_private_network": True},
+            "shared": False,
+            "secret": {"url": "https://example.invalid/events"},
+        },
+        owner,
+    )
+
+    assert refused.status == 403
+    assert refused_create.status == 403
+    assert not _settings(platform_api, destination_id).get("allow_private_network")
+    # An owner may still turn a stored value off (not an escalation).
+    _admin, owned_path, owned_id = _private_webhook(
+        platform_api, owner_user_id=platform_api["owner"].id
+    )
+    off = call(
+        platform_api,
+        "PATCH",
+        owned_path,
+        {"settings": {"message_style": "modern", "allow_private_network": False}},
+        owner,
+    )
+    assert off.status == 200
+    assert _settings(platform_api, owned_id)["allow_private_network"] is False
