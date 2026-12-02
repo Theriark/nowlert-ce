@@ -2449,6 +2449,7 @@
  "settings must not exceed 65536 bytes": "Οι ρυθμίσεις δεν πρέπει να υπερβαίνουν τα 65536 byte",
  "settings namespace is invalid": "Ο χώρος ονομάτων ρυθμίσεων δεν είναι έγκυρος",
  "settings resource is not supported": "Ο πόρος ρυθμίσεων δεν υποστηρίζεται",
+ "settings_redacted must be a list of at most 128 setting paths of 1 to 256 characters": "το settings_redacted πρέπει να είναι λίστα με έως 128 διαδρομές ρυθμίσεων από 1 έως 256 χαρακτήρες",
  "setup account details are invalid": "Τα στοιχεία λογαριασμού ρύθμισης δεν είναι έγκυρα",
  "Setup token": "Διακριτικό ρύθμισης",
  "setup token is invalid or expired": "Το διακριτικό ρύθμισης δεν είναι έγκυρο ή έχει λήξει",

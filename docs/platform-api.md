@@ -150,6 +150,33 @@ the owners part is a label followed by the list of owners, and the other
 parts are whole sentences. The parts are joined
 with "; ", and the WebUI translates each part and shows it on its own line.
 
+Each check also has `detail_parts`, the same parts as structured data. Use it
+instead of splitting `detail`, because a name (a destination, route, owner or
+backup target) can itself contain "; ". `detail` stays for compatibility and is
+exactly the parts formatted and joined with "; " (cut to 500 characters).
+
+```json
+{
+  "key": "destination_credentials",
+  "name": "Destination credentials",
+  "status": "error",
+  "detail": "missing: Ops; Critical",
+  "detail_parts": [
+    {"message": "missing: {0}", "values": ["Ops; Critical"]}
+  ]
+}
+```
+
+- `message` is a fixed English template with `{0}`, `{1}`, ... placeholders.
+  It is the catalogue key the WebUI translates (`t(message, ...values)`). A
+  part without values is a whole message, for example `"healthy"` or a
+  configuration error.
+- `values` is a list of strings inserted as they are: names, numbers and the
+  SQLite integrity result. Values are never translated. A list of several
+  names (for example `missing: A, B`) is one value joined with ", ".
+- The backup schedule (`daily`, `weekly`, `monthly`) is part of the template,
+  never a value, so every language can word the sentence.
+
 Housekeeping execution is scheduler-only. The persisted daily run key makes the
 once-per-day boundary survive container restarts and image updates.
 

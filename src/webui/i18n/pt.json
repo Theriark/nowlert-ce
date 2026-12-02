@@ -2449,6 +2449,7 @@
  "settings must not exceed 65536 bytes": "as definições não podem exceder 65536 bytes",
  "settings namespace is invalid": "o espaço de nomes das definições é inválido",
  "settings resource is not supported": "o recurso de definições não é suportado",
+ "settings_redacted must be a list of at most 128 setting paths of 1 to 256 characters": "settings_redacted tem de ser uma lista de no máximo 128 caminhos de definições com 1 a 256 caracteres",
  "setup account details are invalid": "os dados da conta de configuração são inválidos",
  "Setup token": "Token de configuração",
  "setup token is invalid or expired": "o token de configuração é inválido ou expirou",

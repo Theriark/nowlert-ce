@@ -819,3 +819,145 @@ def test_state_backup_list_verifies_each_snapshot_once_until_a_file_changes(
     manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
     os.utime(manifest_path, ns=(1, 1))
     assert backups.list(state["admin"].actor) == []
+
+
+LEAK = "leak-me"
+
+
+def _every_output_type_settings():
+    return {
+        "discord": {"components_v2": True, "channel_name": "alerts"},
+        "teams": {"message_style": "modern"},
+        "slack": {"message_style": "classic", "include_metadata": True},
+        "webhook": {
+            "message_style": "modern",
+            "method": "POST",
+            "headers": {"X-Auth": LEAK, "X-Tenant": "tenant-a"},
+            "body_template": {"text": f"token {LEAK}", "nested": {"key": LEAK}},
+        },
+        "email": {
+            "server": "smtp.example.com",
+            "security": "starttls",
+            "username": "alerts@example.com",
+            "from_address": "alerts@example.com",
+            "to": ["ops@example.com"],
+        },
+        "nowlert_mobile": {
+            "base_url": "https://mobile.example.com",
+            "topic_id": "6f1c2a8e-4d1b-4c55-9f7e-2a7b9c3d4e5f",
+            "topic_name": "Ops",
+        },
+    }
+
+
+def seed_every_output_type(state):
+    created = {}
+    for output_type, settings in _every_output_type_settings().items():
+        secret = state["secrets"].create(
+            state["admin"].actor,
+            state["admin"].id,
+            f"{output_type} credential",
+            f"{output_type}_credential",
+            f"https://hooks.example.com/{output_type}/{LEAK}",
+        )
+        created[output_type] = state["destinations"].create(
+            state["admin"].actor,
+            state["admin"].id,
+            f"Every {output_type}",
+            output_type,
+            secret_id=secret.id,
+            settings=settings,
+            shared=True,
+        )
+    return created
+
+
+def test_portable_export_redacts_free_text_settings_of_every_output_type(platform_state):
+    state = platform_state
+    seed_every_output_type(state)
+
+    document = state["portability"].export_document(state["admin"].actor)
+    encoded = json.dumps(document, sort_keys=True)
+
+    assert LEAK not in encoded
+    by_type = {item["output_type"]: item for item in document["destinations"]}
+    assert set(by_type) == set(_every_output_type_settings())
+    webhook = by_type["webhook"]
+    # Header names are kept so an owner knows what to re-enter; values are not.
+    assert webhook["settings"]["headers"] == {"X-Auth": "", "X-Tenant": ""}
+    assert "body_template" not in webhook["settings"]
+    assert webhook["settings"]["method"] == "POST"
+    assert sorted(webhook["settings_redacted"]) == [
+        "body_template", "headers.X-Auth", "headers.X-Tenant",
+    ]
+    for output_type, item in by_type.items():
+        assert item["secret_required"] is True
+        if output_type != "webhook":
+            assert "settings_redacted" not in item, output_type
+    assert by_type["email"]["settings"]["username"] == "alerts@example.com"
+    with state["database"].connect() as connection:
+        details = [
+            str(row["details_json"])
+            for row in connection.execute(
+                "SELECT details_json FROM audit_events WHERE action = 'portability.export'"
+            )
+        ]
+    assert details and all(LEAK not in item for item in details)
+    assert json.loads(details[-1])["settings_redacted"] == 3
+
+
+def test_redacted_export_imports_disabled_and_lists_settings_to_reenter(platform_state):
+    state = platform_state
+    seed_every_output_type(state)
+    document = state["portability"].export_document(state["admin"].actor)
+    # Import into the same instance under new names.
+    for item in document["destinations"]:
+        item["name"] = f"Copy of {item['name']}"
+    for item in document["routes"]:
+        item["name"] = f"Copy of {item['name']}"
+
+    plan = state["portability"].preview_document(state["admin"].actor, document)
+
+    assert plan.valid is True, plan.errors
+    public = {item["output_type"]: item for item in plan.public()["destinations"]}
+    assert sorted(public["webhook"]["settings_reentry"]) == [
+        "body_template", "headers.X-Auth", "headers.X-Tenant",
+    ]
+    assert public["slack"]["settings_reentry"] == []
+    assert any(
+        "settings were redacted on export" in warning and "headers.X-Auth" in warning
+        for warning in plan.warnings
+    )
+    result = state["portability"].apply_document(
+        state["admin"].actor, document, plan.fingerprint,
+    )
+    assert result["destinations_created"] == len(_every_output_type_settings())
+    imported = {
+        item.output_type: item
+        for item in state["destinations"].list_visible(state["admin"].actor)
+        if item.name.startswith("Copy of ")
+    }
+    webhook = imported["webhook"]
+    assert webhook.enabled is False
+    assert webhook.settings.get("headers", {}) == {}
+    assert "body_template" not in webhook.settings
+    assert LEAK not in json.dumps(webhook.settings)
+
+
+def test_portable_import_rejects_invalid_settings_redacted(platform_state):
+    state = platform_state
+    document = {
+        "schema": "nowlert.platform.v2",
+        "destinations": [{
+            "ref": "destination-1",
+            "owner": "administrator",
+            "name": "Bad redaction list",
+            "output_type": "slack",
+            "settings": {},
+            "settings_redacted": "headers.X-Auth",
+        }],
+        "routes": [],
+    }
+    plan = state["portability"].preview_document(state["admin"].actor, document)
+    assert plan.valid is False
+    assert "settings_redacted must be a list" in plan.errors[0]

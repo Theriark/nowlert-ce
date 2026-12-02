@@ -2449,6 +2449,7 @@
  "settings must not exceed 65536 bytes": "Nastavení nesmí přesáhnout 65536 bajtů",
  "settings namespace is invalid": "Obor názvů nastavení je neplatný",
  "settings resource is not supported": "Prostředek nastavení není podporován",
+ "settings_redacted must be a list of at most 128 setting paths of 1 to 256 characters": "settings_redacted musí být seznam nejvýše 128 cest k nastavení o délce 1 až 256 znaků",
  "setup account details are invalid": "Údaje instalačního účtu jsou neplatné",
  "Setup token": "Instalační token",
  "setup token is invalid or expired": "Instalační token je neplatný nebo vypršel",

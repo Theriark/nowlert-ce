@@ -2449,6 +2449,7 @@
  "settings must not exceed 65536 bytes": "Innstillingene kan ikke overstige 65536 byte",
  "settings namespace is invalid": "Navnerommet for innstillingene er ugyldig",
  "settings resource is not supported": "Innstillingsressursen støttes ikke",
+ "settings_redacted must be a list of at most 128 setting paths of 1 to 256 characters": "settings_redacted må være en liste med høyst 128 innstillingsstier på 1 til 256 tegn",
  "setup account details are invalid": "Kontodetaljene for oppsettet er ugyldige",
  "Setup token": "Oppsettoken",
  "setup token is invalid or expired": "Oppsettokenet er ugyldig eller utløpt",

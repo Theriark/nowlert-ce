@@ -2449,6 +2449,7 @@
  "settings must not exceed 65536 bytes": "设置不能超过 65536 字节",
  "settings namespace is invalid": "设置命名空间无效",
  "settings resource is not supported": "不支持该设置资源",
+ "settings_redacted must be a list of at most 128 setting paths of 1 to 256 characters": "settings_redacted 必须是最多包含 128 个设置路径的列表，每个路径 1 到 256 个字符",
  "setup account details are invalid": "设置账户详情无效",
  "Setup token": "设置令牌",
  "setup token is invalid or expired": "设置令牌无效或已过期",

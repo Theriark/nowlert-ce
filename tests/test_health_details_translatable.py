@@ -128,3 +128,41 @@ def test_backup_target_detail_names_the_schedule_in_the_sentence(state, tmp_path
         assert key.startswith("scheduled backups to {0} are disabled"), key
     else:
         assert key.startswith(f"{schedule} backups to "), key
+
+
+def test_detail_parts_keep_a_name_with_a_semicolon_whole(state):
+    database, admin = state
+    with database.connect() as connection:
+        connection.execute(
+            """
+            INSERT INTO destinations(
+                id, owner_user_id, name, name_normalized, output_type,
+                settings_json, shared, enabled, secret_id, created_at, updated_at
+            ) VALUES ('d-ops', ?, 'Ops; Critical', 'ops; critical', 'slack',
+                      '{}', 1, 1, NULL, ?, ?)
+            """,
+            (admin.id, NOW, NOW),
+        )
+    check = next(
+        item for item in run(database, FakeConfigurationSync())
+        if item["key"] == "destination_credentials"
+    )
+
+    assert check["status"] == "error"
+    assert check["detail"] == "missing: Ops; Critical"
+    assert check["detail_parts"] == [
+        {"message": "missing: {0}", "values": ["Ops; Critical"]}
+    ]
+
+
+def test_every_health_check_has_translatable_detail_parts(state):
+    database, _admin = state
+    for check in run(database, FakeConfigurationSync(schedule="weekly")):
+        assert check["detail_parts"], check["key"]
+        rendered = []
+        for part in check["detail_parts"]:
+            assert set(part) == {"message", "values"}
+            assert all(isinstance(value, str) for value in part["values"])
+            assert matching_key(part["message"]) or part["message"] in EXACT, part
+            rendered.append(part["message"].format(*part["values"]))
+        assert "; ".join(rendered) == check["detail"]

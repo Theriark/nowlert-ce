@@ -474,6 +474,43 @@ routing:
     assert "api-private" not in json.dumps(exported.payload, sort_keys=True)
 
 
+def test_admin_portability_export_route_never_returns_setting_secrets(platform_api):
+    admin_headers = login(platform_api)
+    created = call(
+        platform_api,
+        "POST",
+        "/api/v2/destinations",
+        {
+            "name": "Leaky webhook",
+            "output_type": "webhook",
+            "settings": {
+                "method": "POST",
+                "headers": {"X-Auth": "leak-me"},
+                "body_template": {"text": "Bearer leak-me"},
+            },
+            "shared": True,
+            "secret": {"url": "https://example.invalid/leak-me"},
+        },
+        admin_headers,
+    )
+    exported = call(
+        platform_api,
+        "GET",
+        "/api/v2/portability/export",
+        headers=admin_headers,
+    )
+
+    assert created.status == 201
+    assert exported.status == 200
+    assert "leak-me" not in json.dumps(exported.payload, sort_keys=True)
+    destination = next(
+        item for item in exported.payload["document"]["destinations"]
+        if item["name"] == "Leaky webhook"
+    )
+    assert destination["settings"]["headers"] == {"X-Auth": ""}
+    assert sorted(destination["settings_redacted"]) == ["body_template", "headers.X-Auth"]
+
+
 def test_admin_mounted_configuration_bridge_endpoints_are_confirmed(platform_api):
     class Plan:
         def public(self):

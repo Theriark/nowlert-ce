@@ -21,6 +21,7 @@ from storage.destinations import DestinationStore
 from storage.ownership import Actor
 from storage.route_destinations import RouteDestinationStore
 from storage.routes import RouteStore
+from storage.sanitize import sanitize_text
 from storage.secrets import SecretStore
 from storage.validation import normalized_name
 
@@ -32,6 +33,60 @@ MAXIMUM_DESTINATIONS = 500
 MAXIMUM_ROUTES = 1000
 MAXIMUM_FILTERS = 5000
 _FILTER_SOURCE = re.compile(r"^[a-z0-9][a-z0-9_.-]{0,79}$")
+_SENSITIVE_KEY = re.compile(
+    r"(?i)(authorization|cookie|password|secret|token|webhook|api[_-]?key)"
+)
+MAXIMUM_REDACTED_SETTINGS = 128
+
+
+def export_safe_settings(settings: dict) -> tuple[dict, list[str]]:
+    """Return destination settings with every credential-capable value blanked.
+
+    Webhook header values and body templates are free text an operator can use
+    to carry a credential, so they are never exported: header names are kept
+    with empty values and ``body_template`` is removed. Every other key whose
+    name looks sensitive is blanked, and any text the credential sanitizer
+    would change is replaced by its sanitized form. The returned paths name
+    what was redacted so import can mark it as needing re-entry.
+    """
+
+    redacted: list[str] = []
+    safe = _export_safe_value(settings, "", redacted)
+    return (safe if isinstance(safe, dict) else {}), redacted
+
+
+def _export_safe_value(value, path: str, redacted: list[str]):
+    if isinstance(value, dict):
+        safe = {}
+        for key, item in value.items():
+            label = str(key)
+            child = f"{path}.{label}" if path else label
+            if not path and label == "body_template":
+                redacted.append(child)
+                continue
+            if not path and label == "headers" and isinstance(item, dict):
+                safe[label] = {}
+                for name in item:
+                    safe[label][str(name)] = ""
+                    redacted.append(f"headers.{name}")
+                continue
+            if _SENSITIVE_KEY.search(label) and not isinstance(item, bool):
+                safe[label] = ""
+                redacted.append(child)
+                continue
+            safe[label] = _export_safe_value(item, child, redacted)
+        return safe
+    if isinstance(value, list):
+        return [
+            _export_safe_value(item, f"{path}[{index}]", redacted)
+            for index, item in enumerate(value)
+        ]
+    if isinstance(value, str):
+        cleaned = sanitize_text(value)
+        if cleaned != value.strip():
+            redacted.append(path)
+            return cleaned
+    return value
 
 
 @dataclass(frozen=True)
@@ -62,6 +117,7 @@ class ImportPlan:
                     "enabled": item["enabled"],
                     "secret_present": bool(item.get("secret_value")),
                     "secret_required": bool(item.get("secret_required")),
+                    "settings_reentry": list(item.get("settings_reentry") or ()),
                     "route_refs": list(item.get("route_refs") or ()),
                     "filtering_enabled": bool(item.get("filtering_enabled", True)),
                     "filters": len(item.get("filters") or ()),
@@ -212,25 +268,34 @@ class PlatformPortabilityService:
                 }
             )
 
+        exported_destinations = []
+        settings_redacted = 0
+        for row in destination_rows:
+            settings, redacted = export_safe_settings(
+                json.loads(str(row["settings_json"]))
+            )
+            settings_redacted += len(redacted)
+            exported = {
+                "ref": destination_refs[str(row["id"])],
+                "owner": str(row["owner_username"]),
+                "name": str(row["name"]),
+                "output_type": str(row["output_type"]),
+                "settings": settings,
+                "shared": bool(row["shared"]),
+                "enabled": bool(row["enabled"]),
+                "secret_required": row["secret_id"] is not None,
+                "route_refs": destination_routes[str(row["id"])],
+                "filtering_enabled": str(row["id"]) not in disabled_filtering,
+                "filters": destination_filters[str(row["id"])],
+            }
+            if redacted:
+                exported["settings_redacted"] = redacted
+            exported_destinations.append(exported)
+
         document = {
             "schema": PORTABLE_SCHEMA,
             "exported_at": int(self.clock()),
-            "destinations": [
-                {
-                    "ref": destination_refs[str(row["id"])],
-                    "owner": str(row["owner_username"]),
-                    "name": str(row["name"]),
-                    "output_type": str(row["output_type"]),
-                    "settings": json.loads(str(row["settings_json"])),
-                    "shared": bool(row["shared"]),
-                    "enabled": bool(row["enabled"]),
-                    "secret_required": row["secret_id"] is not None,
-                    "route_refs": destination_routes[str(row["id"])],
-                    "filtering_enabled": str(row["id"]) not in disabled_filtering,
-                    "filters": destination_filters[str(row["id"])],
-                }
-                for row in destination_rows
-            ],
+            "destinations": exported_destinations,
             "routes": [
                 {
                     "ref": route_refs[str(row["id"])],
@@ -249,6 +314,7 @@ class PlatformPortabilityService:
             "routes": len(route_rows),
             "filters": sum(len(items) for items in destination_filters.values()),
             "secrets_exported": False,
+            "settings_redacted": settings_redacted,
         })
         return document
 
@@ -315,6 +381,14 @@ class PlatformPortabilityService:
                     warnings.append(
                         f"{item['name']}: credential was intentionally not exported; "
                         "destination will be imported disabled"
+                    )
+                if item["settings_reentry"]:
+                    warnings.append(
+                        f"{item['name']}: settings were redacted on export and must "
+                        "be re-entered ("
+                        + ", ".join(item["settings_reentry"][:8])
+                        + ("…" if len(item["settings_reentry"]) > 8 else "")
+                        + "); destination will be imported disabled"
                     )
             except (TypeError, ValueError) as error:
                 errors.append(f"{label}: {error}")
@@ -644,9 +718,11 @@ class PlatformPortabilityService:
                     )
                     secret_id = metadata.id
                     created_secrets.append(metadata.id)
-                enabled = bool(item["enabled"] and not (
-                    item.get("secret_required") and not secret_id
-                ))
+                enabled = bool(
+                    item["enabled"]
+                    and not (item.get("secret_required") and not secret_id)
+                    and not item.get("settings_reentry")
+                )
                 destination = self.destinations.create(
                     # Trusted admin import keeps its capabilities under the destination owner identity.
                     Actor(item["owner_id"], actor.role),
@@ -732,7 +808,7 @@ class PlatformPortabilityService:
             raise ValueError("must be an object")
         allowed = {
             "ref", "owner", "name", "output_type", "settings", "shared",
-            "enabled", "secret_required", "route_refs",
+            "enabled", "secret_required", "route_refs", "settings_redacted",
         }
         if allow_filters:
             allowed.update({"filters", "filtering_enabled"})
@@ -752,7 +828,8 @@ class PlatformPortabilityService:
             raise ValueError("owner does not exist on this instance")
         display, normalized = normalized_name(raw.get("name"), "destination name")
         output_type = str(raw.get("output_type") or "").strip().casefold()
-        settings = normalize_output_settings(output_type, raw.get("settings") or {})
+        raw_settings, reentry = self._redacted_settings(raw)
+        settings = normalize_output_settings(output_type, raw_settings)
         shared = self._boolean(raw, "shared", False)
         enabled = self._boolean(raw, "enabled", True)
         required = self._boolean(raw, "secret_required", False)
@@ -781,10 +858,55 @@ class PlatformPortabilityService:
             "shared": shared,
             "enabled": enabled,
             "secret_required": required,
+            "settings_reentry": reentry,
             "route_refs": tuple(route_refs),
             "filtering_enabled": filtering_enabled,
             "filters": filters,
         }
+
+    @staticmethod
+    def _redacted_settings(raw) -> tuple[dict, tuple[str, ...]]:
+        """Drop values a safe export blanked and list them for re-entry.
+
+        A safe export keeps webhook header names with empty values and removes
+        ``body_template``. Empty header values cannot be delivered, so they are
+        dropped here; the destination is imported disabled until an owner
+        re-enters every listed setting.
+        """
+
+        settings = raw.get("settings") or {}
+        if not isinstance(settings, dict):
+            raise ValueError("destination settings must be an object")
+        listed = raw.get("settings_redacted", [])
+        paths = (
+            [str(value or "").strip() for value in listed]
+            if isinstance(listed, list) else None
+        )
+        if (
+            paths is None
+            or len(paths) > MAXIMUM_REDACTED_SETTINGS
+            or any(not path or len(path) > 256 for path in paths)
+        ):
+            raise ValueError(
+                "settings_redacted must be a list of at most 128 setting paths "
+                "of 1 to 256 characters"
+            )
+        reentry: list[str] = []
+        for path in paths:
+            if path not in reentry:
+                reentry.append(path)
+        headers = settings.get("headers")
+        if isinstance(headers, dict):
+            kept = {}
+            for name, value in headers.items():
+                if isinstance(value, str) and not value.strip():
+                    path = f"headers.{name}"
+                    if path not in reentry:
+                        reentry.append(path)
+                else:
+                    kept[name] = value
+            settings = {**settings, "headers": kept}
+        return settings, tuple(reentry)
 
     def _portable_filters(self, raw_filters) -> tuple[dict, ...]:
         if not isinstance(raw_filters, list):

@@ -33,7 +33,9 @@ class HealthCheckService:
         try:
             with self.database.connect() as connection:
                 result = str(connection.execute("PRAGMA quick_check").fetchone()[0])
-            return self._check("database", result == "ok", "SQLite integrity", result)
+            return self._check(
+                "database", result == "ok", "SQLite integrity", self._part(result)
+            )
         except Exception:
             return self._check("database", False, "SQLite integrity", "check failed")
 
@@ -46,14 +48,14 @@ class HealthCheckService:
                 "configuration",
                 False,
                 "Database settings",
-                "; ".join(status.errors),
+                [self._part(error) for error in status.errors],
                 warning=True,
             )
         return self._check(
             "configuration",
             status.ready,
             "Core configuration",
-            "synchronized" if status.ready else "; ".join(status.errors),
+            "synchronized" if status.ready else [self._part(error) for error in status.errors],
         )
 
     def _routing(self):
@@ -89,7 +91,8 @@ class HealthCheckService:
                 "destination_credentials",
                 not missing,
                 "Destination credentials",
-                "available" if not missing else f"missing: {', '.join(missing[:5])}",
+                "available" if not missing
+                else self._part("missing: {0}", ", ".join(missing[:5])),
             )
         )
         names = [str(row["name"]) for row in broken_bindings]
@@ -98,7 +101,8 @@ class HealthCheckService:
                 "routes",
                 not names,
                 "Enabled route assignments",
-                "healthy" if not names else f"unavailable destination: {', '.join(names[:5])}",
+                "healthy" if not names
+                else self._part("unavailable destination: {0}", ", ".join(names[:5])),
             )
         )
         return checks
@@ -134,8 +138,12 @@ class HealthCheckService:
                     "external_backup",
                     True,
                     "External backup",
-                    f"{schedule} backups are kept in local state only; "
-                    "no external backup target is selected",
+                    [
+                        # The schedule is part of the sentence so every
+                        # language can word it; it is never a value.
+                        self._part(f"{schedule} backups are kept in local state only"),
+                        self._part("no external backup target is selected"),
+                    ],
                 )
             return self._check("external_backup", True, "External backup", "disabled")
         path = Path(settings["external_path"])
@@ -173,17 +181,23 @@ class HealthCheckService:
         target_type = str(target["target_type"] or "local").casefold()
         label = f"{target_type.upper() if target_type != 'local' else 'Local'} backup target"
         name = str(target["name"])
-        subject = (
-            f"scheduled backups to {name} are disabled"
-            if schedule == "disabled"
-            else f"{schedule} backups to {name}"
-        )
+        # The backup target name is user data: it is passed as a value so a
+        # name containing "; " or ": " stays whole. The schedule stays part of
+        # the sentence.
+        if schedule == "disabled":
+            subject = "scheduled backups to {0} are disabled"
+        else:
+            subject = f"{schedule} backups to {{0}}"
+
+        def detail(suffix=""):
+            return self._part(subject + suffix, name)
+
         if not bool(target["enabled"]):
             return self._check(
                 "external_backup",
                 False,
                 label,
-                f"{subject}: the target is disabled",
+                detail(": the target is disabled"),
                 warning=True,
             )
         if target_type != "local" and not _remote_mounted(
@@ -193,21 +207,21 @@ class HealthCheckService:
                 "external_backup",
                 False,
                 label,
-                f"{subject}: mounted path is unavailable",
+                detail(": mounted path is unavailable"),
             )
         if schedule != "disabled" and last_run is not None and last_run["outcome"] == "failed":
             return self._check(
                 "external_backup",
                 False,
                 label,
-                f"{subject}: the last scheduled backup failed",
+                detail(": the last scheduled backup failed"),
                 warning=True,
             )
         return self._check(
             "external_backup",
             True,
             label,
-            subject + ("" if target_type == "local" else ": mounted"),
+            detail("" if target_type == "local" else ": mounted"),
         )
 
     def _mailbox_sync(self):
@@ -247,22 +261,26 @@ class HealthCheckService:
         parts = []
         if attention:
             parts.append(
-                f"{attention} of {len(states)} mailbox(es) cannot synchronize; "
-                "reconnect them under Email Alerts"
+                self._part("{0} of {1} mailbox(es) cannot synchronize", attention, len(states))
             )
+            parts.append(self._part("reconnect them under Email Alerts"))
         if failures and (attention or repeated):
-            parts.append(f"{failures} failed synchronization(s) in the last 24 hours")
+            parts.append(
+                self._part("{0} failed synchronization(s) in the last 24 hours", failures)
+            )
         if attention or repeated:
             return self._check(
                 "mailbox_sync",
                 False,
                 "Mailbox synchronization",
-                "; ".join(parts),
+                parts,
                 warning=True,
             )
-        detail = f"{len(states)} mailbox(es) synchronizing"
+        detail = [self._part("{0} mailbox(es) synchronizing", len(states))]
         if failures:
-            detail += f"; {failures} failed attempt(s) in the last 24 hours"
+            detail.append(
+                self._part("{0} failed attempt(s) in the last 24 hours", failures)
+            )
         return self._check("mailbox_sync", True, "Mailbox synchronization", detail)
 
     RECENT_DELIVERY_LIMIT = 3
@@ -329,33 +347,62 @@ class HealthCheckService:
             listed = ", ".join(
                 f"{name} ({count})" for name, count in visible[: self.RECENT_DELIVERY_LIMIT]
             )
-            parts.append(f"{total} failed attempt(s) in the last hour: {listed}")
+            parts.append(
+                self._part("{0} failed attempt(s) in the last hour: {1}", total, listed)
+            )
             more = len(visible) - self.RECENT_DELIVERY_LIMIT
             if more > 0:
-                parts.append(f"{more} more destination(s) with failed attempts")
+                parts.append(self._part("{0} more destination(s) with failed attempts", more))
         if hidden_total and administrator:
             parts.append(
-                f"{hidden_total} failed attempt(s) to other accounts' private destinations, "
-                "which your Delivery history does not show"
+                self._part(
+                    "{0} failed attempt(s) to other accounts' private destinations, "
+                    "which your Delivery history does not show",
+                    hidden_total,
+                )
             )
             if hidden:
                 owners = ", ".join(f"{owner} ({count})" for owner, count in sorted(hidden.items()))
-                parts.append(f"owners: {owners}")
+                parts.append(self._part("owners: {0}", owners))
         if deleted and administrator:
-            parts.append(f"{deleted} failed attempt(s) to deleted destinations")
+            parts.append(self._part("{0} failed attempt(s) to deleted destinations", deleted))
         return self._check(
             "recent_delivery",
             not parts,
             "Recent delivery failures",
-            "; ".join(parts) if parts else "none in the last hour",
+            parts if parts else "none in the last hour",
             warning=True,
         )
 
     @staticmethod
+    def _part(message, *values):
+        """One detail part: a fixed English template and its raw values.
+
+        The template uses {0}, {1}… for the values and is translated by the
+        WebUI; values (names, numbers, server text) are never translated.
+        """
+
+        return {"message": str(message), "values": [str(value) for value in values]}
+
+    @staticmethod
     def _check(key, healthy, name, detail, warning=False):
+        # detail is a plain fixed message, one part, or a list of parts.
+        # detail_parts is authoritative; detail keeps the earlier string joined
+        # with "; " for API compatibility.
+        if isinstance(detail, str):
+            parts = [HealthCheckService._part(detail)]
+        elif isinstance(detail, dict):
+            parts = [detail]
+        else:
+            parts = list(detail)
+        text = "; ".join(
+            part["message"].format(*part["values"]) if part["values"] else part["message"]
+            for part in parts
+        )
         return {
             "key": key,
             "name": name,
             "status": "healthy" if healthy else "warning" if warning else "error",
-            "detail": str(detail)[:500],
+            "detail": text[:500],
+            "detail_parts": parts,
         }
