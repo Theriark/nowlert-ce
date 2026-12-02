@@ -158,7 +158,7 @@ const SERVER_STRINGS = [
   "SQLite integrity", "Configuration", "Database settings", "Core configuration",
   "Destination credentials", "Enabled route assignments", "External backup", "Backup target",
   "Local backup target", "NFS backup target", "SMB backup target", "Mailbox synchronization", "Recent delivery failures",
-  "ok", "check failed", "legacy mode", "synchronized", "available", "missing: {0}", "healthy",
+  "ok", "integrity check: {0}", "check failed", "legacy mode", "synchronized", "available", "missing: {0}", "healthy",
   "unavailable destination: {0}", "not configured", "disabled", "mounted",
   "mounted path is unavailable",
   "no external backup target is selected", "the selected backup target no longer exists",
@@ -216,9 +216,10 @@ export function auditActionLabels() {
 }
 
 // Messages the server sends to the WebUI: the text of every exception raised
-// with a message ("raise ValueError(\"...\")", also with a code first) and of
-// every "error" response. f-string values become {0}, {1}, ... Field labels of
-// the Filtering editor come from src/integrations/filtering.py.
+// with a message ("raise ValueError(\"...\")", also with a code first), of
+// every preview warning ("warnings.append(...)") and of every "error"
+// response. f-string values become {0}, {1}, ... Field labels of the
+// Filtering editor come from src/integrations/filtering.py.
 function pythonFiles(directory, found = []) {
   for (const entry of readdirSync(directory, {withFileTypes: true})) {
     const path = join(directory, entry.name);
@@ -240,9 +241,10 @@ export function serverMessages() {
   const messages = new Set();
   for (const file of pythonFiles(join(ROOT, "src"))) {
     const code = readFileSync(file, "utf8");
-    // Exceptions, and the validation errors collected in a list (the
-    // configuration check shows them, src/api/schema.py).
-    for (const match of code.matchAll(/\b(?:raise\s+\w+|errors\.append)\(/g)) {
+    // Exceptions, the validation errors collected in a list (the
+    // configuration check shows them, src/api/schema.py) and the warnings an
+    // import or migration preview collects (src/storage/portability.py).
+    for (const match of code.matchAll(/\b(?:raise\s+\w+|errors\.append|warnings\.append)\(/g)) {
       // The call's arguments up to the matching parenthesis.
       let depth = 1;
       let index = match.index + match[0].length;

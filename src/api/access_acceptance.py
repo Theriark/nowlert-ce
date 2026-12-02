@@ -243,12 +243,16 @@ class AcceptanceFilterStore(SystemDestinationFilterStore):
             "route_ids": route_ids,
         }
 
-    def destination_view(self, actor, destination_id):
+    def destination_view(self, actor, destination_id, *, filter_name=None):
+        # A caller that already read the filter name passes it, so it is
+        # read once per destination.
         view = super().destination_view(actor, destination_id)
         fallback = self._fallback_integration(actor, destination_id)
         if fallback is not None:
             view["integrations"].append(fallback)
-        view["filter_name"] = self.filter_name(destination_id)
+        view["filter_name"] = (
+            self.filter_name(destination_id) if filter_name is None else filter_name
+        )
         return view
 
     def destination_filtering_enabled(self, destination_id: str) -> bool:
@@ -498,10 +502,13 @@ class PlatformAPI(BasePlatformAPI):
             # A named destination filter whose last integration filter was
             # removed stays listed for its owner, so it can be configured
             # again or deleted.
-            named = bool(owned and can_manage and self.filters.filter_name(destination.id))
+            filter_name = self.filters.filter_name(destination.id)
+            named = bool(owned and can_manage and filter_name)
             if not stored and not named:
                 continue
-            view = self.filters.destination_view(actor, destination.id)
+            view = self.filters.destination_view(
+                actor, destination.id, filter_name=filter_name
+            )
             configured = [
                 item for item in view["integrations"] if item.get("configured")
             ]
@@ -542,7 +549,7 @@ class PlatformAPI(BasePlatformAPI):
                     "can_change_sharing": bool(owned),
                     "managed_by_admin": managed_by_admin,
                     "filtering_enabled": master_enabled,
-                    "filter_name": self.filters.filter_name(destination.id),
+                    "filter_name": filter_name,
                     "configured_count": len(configured),
                     "active_count": sum(effective),
                     "available_count": len(view["integrations"]),

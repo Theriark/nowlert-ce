@@ -925,7 +925,8 @@ def test_redacted_export_imports_disabled_and_lists_settings_to_reenter(platform
     ]
     assert public["slack"]["settings_reentry"] == []
     assert any(
-        "settings were redacted on export" in warning and "headers.X-Auth" in warning
+        "API-only settings, so set them again with PATCH /api/v2/destinations/<id>"
+        in warning and "headers.X-Auth" in warning
         for warning in plan.warnings
     )
     result = state["portability"].apply_document(
@@ -961,3 +962,133 @@ def test_portable_import_rejects_invalid_settings_redacted(platform_state):
     plan = state["portability"].preview_document(state["admin"].actor, document)
     assert plan.valid is False
     assert "settings_redacted must be a list" in plan.errors[0]
+
+
+# Round-11 PR-E: catalogued warnings, recovery path, redaction hardening.
+
+def _catalogue_patterns():
+    root = Path(__file__).resolve().parents[1] / "src" / "webui" / "i18n"
+    source = json.loads((root / "source.json").read_text(encoding="utf-8"))
+    german = json.loads((root / "de.json").read_text(encoding="utf-8"))
+    import re
+
+    def compiled(key):
+        expression = "".join(
+            "([\\s\\S]*?)" if re.fullmatch(r"\{\d+\}", part) else re.escape(part)
+            for part in re.split(r"(\{\d+\})", key)
+        )
+        return re.compile(f"^{expression}$")
+
+    # The longest literal text wins, as in the WebUI (i18n.js).
+    keys = sorted(
+        (key for key in source if "{0}" in key),
+        key=lambda key: -len(re.sub(r"\{\d+\}", "", key)),
+    )
+    return [(key, compiled(key)) for key in keys], german
+
+
+def _translate(text, patterns, catalogue):
+    for key, pattern in patterns:
+        match = pattern.match(text)
+        if match and key in catalogue:
+            result = catalogue[key]
+            for index, value in enumerate(match.groups()):
+                result = result.replace(f"{{{index}}}", value)
+            return key, result
+    return None, None
+
+
+def test_import_warnings_are_catalogued_and_keep_names_and_paths_in_german(platform_state):
+    # M-2 / L1: every import preview warning is a catalogued template whose
+    # values (the destination name and the setting paths) are not translated.
+    state = platform_state
+    seed_every_output_type(state)
+    document = state["portability"].export_document(state["admin"].actor)
+    for item in document["destinations"]:
+        item["name"] = f"Copy of {item['name']}"
+    document["destinations"][0]["settings_redacted"] = ["channel_name"]
+    document["routes"] = []
+    for item in document["destinations"]:
+        item["route_refs"] = []
+
+    plan = state["portability"].preview_document(state["admin"].actor, document)
+    patterns, german = _catalogue_patterns()
+
+    assert plan.valid is True, plan.errors
+    assert plan.warnings
+    shown = []
+    for warning in plan.warnings:
+        key, translated = _translate(warning, patterns, german)
+        assert key is not None, warning
+        assert translated and translated != key
+        shown.append(translated)
+    webhook = next(text for text in shown if "headers.X-Auth" in text)
+    assert "Copy of Every webhook" in webhook
+    assert "PATCH /api/v2/destinations/<id>" in webhook
+    assert any("channel_name" in text for text in shown)
+
+
+def test_reentry_paths_are_split_into_api_only_and_editor_settings():
+    api_only, editable = PlatformPortabilityService._reentry_groups(
+        ("headers.X-Auth", "body_template", "base_url", "headers")
+    )
+    assert api_only == "headers.X-Auth, body_template, headers"
+    assert editable == "base_url"
+
+
+def test_export_drops_a_non_dict_headers_value():
+    from storage.portability import export_safe_settings
+
+    for headers in ("X-Auth: s3cr3t", ["X-Auth", "s3cr3t"]):
+        safe, redacted = export_safe_settings({"message_style": "modern", "headers": headers})
+        assert "headers" not in safe
+        assert redacted == ["headers"]
+        assert "s3cr3t" not in json.dumps(safe)
+
+
+def test_export_blanks_nested_credential_keys_and_sanitizes_free_text():
+    # L4: nested credential key, the sanitizer path, URL user info and Basic.
+    from storage.portability import export_safe_settings
+
+    safe, redacted = export_safe_settings({
+        "nested": {"list": [{"password": "p4ss", "label": "kept"}]},
+        "base_url": "https://mobile.example.com/?token=abc123",
+        "relay": "https://user:pa55@relay.example.com/hook",
+        "note": "use Basic dXNlcjpwYTU1 for the relay",
+        "plain": "basic auth is off",
+    })
+    encoded = json.dumps(safe)
+
+    for leaked in ("p4ss", "abc123", "pa55", "dXNlcjpwYTU1"):
+        assert leaked not in encoded
+    assert safe["nested"]["list"][0] == {"password": "", "label": "kept"}
+    assert safe["plain"] == "basic auth is off"
+    assert sorted(redacted) == [
+        "base_url", "nested.list[0].password", "note", "relay",
+    ]
+
+
+def test_export_redacts_a_raw_legacy_settings_row(platform_state):
+    # L4: a row written by an older release, bypassing today's validation.
+    state = platform_state
+    _secret, destination, _route = seed_destination(state)
+    legacy = {
+        "method": "POST",
+        "headers": "X-Auth: legacy-leak",
+        "body_template": {"auth": "legacy-leak"},
+        "relay": "https://user:legacy-leak@relay.example.com/",
+        "api_key": "legacy-leak",
+    }
+    with state["database"].connect() as connection:
+        connection.execute(
+            "UPDATE destinations SET settings_json = ? WHERE id = ?",
+            (json.dumps(legacy), destination.id),
+        )
+
+    document = state["portability"].export_document(state["admin"].actor)
+
+    assert "legacy-leak" not in json.dumps(document)
+    [item] = document["destinations"]
+    assert sorted(item["settings_redacted"]) == [
+        "api_key", "body_template", "headers", "relay",
+    ]

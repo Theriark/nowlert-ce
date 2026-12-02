@@ -33,8 +33,12 @@ class HealthCheckService:
         try:
             with self.database.connect() as connection:
                 result = str(connection.execute("PRAGMA quick_check").fetchone()[0])
+            # The SQLite result is raw text: a value of a fixed template.
             return self._check(
-                "database", result == "ok", "SQLite integrity", self._part(result)
+                "database",
+                result == "ok",
+                "SQLite integrity",
+                "ok" if result == "ok" else self._part("integrity check: {0}", result),
             )
         except Exception:
             return self._check("database", False, "SQLite integrity", "check failed")
@@ -374,6 +378,11 @@ class HealthCheckService:
             warning=True,
         )
 
+    # detail is cut to DETAIL_LIMIT characters; detail_parts follows the same
+    # limit so the structured form never grows past what detail shows.
+    DETAIL_LIMIT = 500
+    MAXIMUM_DETAIL_PARTS = 16
+
     @staticmethod
     def _part(message, *values):
         """One detail part: a fixed English template and its raw values.
@@ -382,7 +391,11 @@ class HealthCheckService:
         WebUI; values (names, numbers, server text) are never translated.
         """
 
-        return {"message": str(message), "values": [str(value) for value in values]}
+        limit = HealthCheckService.DETAIL_LIMIT
+        return {
+            "message": str(message),
+            "values": [str(value)[:limit] for value in values],
+        }
 
     @staticmethod
     def _check(key, healthy, name, detail, warning=False):
@@ -395,14 +408,26 @@ class HealthCheckService:
             parts = [detail]
         else:
             parts = list(detail)
-        text = "; ".join(
-            part["message"].format(*part["values"]) if part["values"] else part["message"]
-            for part in parts
-        )
+        # Keep only the parts that start inside detail's first DETAIL_LIMIT
+        # characters, and at most MAXIMUM_DETAIL_PARTS of them.
+        kept = []
+        rendered = []
+        length = 0
+        for part in parts[: HealthCheckService.MAXIMUM_DETAIL_PARTS]:
+            if kept and length >= HealthCheckService.DETAIL_LIMIT:
+                break
+            text = (
+                part["message"].format(*part["values"])
+                if part["values"]
+                else part["message"]
+            )
+            length += len(text) + (2 if kept else 0)
+            kept.append(part)
+            rendered.append(text)
         return {
             "key": key,
             "name": name,
             "status": "healthy" if healthy else "warning" if warning else "error",
-            "detail": text[:500],
-            "detail_parts": parts,
+            "detail": "; ".join(rendered)[: HealthCheckService.DETAIL_LIMIT],
+            "detail_parts": kept,
         }

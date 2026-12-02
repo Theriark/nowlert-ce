@@ -64,7 +64,12 @@ def _export_safe_value(value, path: str, redacted: list[str]):
             if not path and label == "body_template":
                 redacted.append(child)
                 continue
-            if not path and label == "headers" and isinstance(item, dict):
+            if not path and label == "headers":
+                if not isinstance(item, dict):
+                    # Validation has always required an object; any other
+                    # shape is dropped whole rather than exported as text.
+                    redacted.append(child)
+                    continue
                 safe[label] = {}
                 for name in item:
                     safe[label][str(name)] = ""
@@ -382,13 +387,21 @@ class PlatformPortabilityService:
                         f"{item['name']}: credential was intentionally not exported; "
                         "destination will be imported disabled"
                     )
-                if item["settings_reentry"]:
+                api_only, editable = self._reentry_groups(item["settings_reentry"])
+                # Each warning is one catalogued template: the destination
+                # name and the setting paths are values, never translated.
+                if api_only:
                     warnings.append(
-                        f"{item['name']}: settings were redacted on export and must "
-                        "be re-entered ("
-                        + ", ".join(item["settings_reentry"][:8])
-                        + ("…" if len(item["settings_reentry"]) > 8 else "")
-                        + "); destination will be imported disabled"
+                        f"{item['name']}: custom webhook headers and body template were "
+                        f"removed from the export ({api_only}); they are API-only "
+                        "settings, so set them again with PATCH /api/v2/destinations/<id>; "
+                        "the destination will be imported disabled"
+                    )
+                if editable:
+                    warnings.append(
+                        f"{item['name']}: settings were removed from the export "
+                        f"({editable}); set them again in the destination editor; "
+                        "the destination will be imported disabled"
                     )
             except (TypeError, ValueError) as error:
                 errors.append(f"{label}: {error}")
@@ -863,6 +876,21 @@ class PlatformPortabilityService:
             "filtering_enabled": filtering_enabled,
             "filters": filters,
         }
+
+    @staticmethod
+    def _reentry_groups(paths) -> tuple[str, str]:
+        """Split re-entry paths into API-only webhook settings and the rest."""
+
+        def listed(values):
+            shown = ", ".join(values[:8])
+            return shown + ("…" if len(values) > 8 else "")
+
+        api_only = [
+            path for path in paths
+            if path in {"headers", "body_template"} or path.startswith("headers.")
+        ]
+        editable = [path for path in paths if path not in api_only]
+        return listed(api_only), listed(editable)
 
     @staticmethod
     def _redacted_settings(raw) -> tuple[dict, tuple[str, ...]]:

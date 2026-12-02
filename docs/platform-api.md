@@ -172,10 +172,13 @@ exactly the parts formatted and joined with "; " (cut to 500 characters).
   part without values is a whole message, for example `"healthy"` or a
   configuration error.
 - `values` is a list of strings inserted as they are: names, numbers and the
-  SQLite integrity result. Values are never translated. A list of several
+  SQLite integrity result (`integrity check: {0}` when it is not `ok`). Values are never translated. A list of several
   names (for example `missing: A, B`) is one value joined with ", ".
 - The backup schedule (`daily`, `weekly`, `monthly`) is part of the template,
   never a value, so every language can word the sentence.
+- `detail_parts` follows `detail`'s 500-character limit: each value is cut to
+  500 characters, only the parts that start within `detail`'s first 500
+  characters are kept, and there are at most 16 parts.
 
 Housekeeping execution is scheduler-only. The persisted daily run key makes the
 once-per-day boundary survive container restarts and image updates.
@@ -251,6 +254,18 @@ server-side.
 | GET/PUT/DELETE | `/api/v2/filters/destinations/{id}` | destination owner (+ CSRF for writes) | read/replace/clear a destination's filters |
 | GET/PUT | `/api/v2/filters/destinations/{id}/enabled` | destination owner (+ CSRF for PUT) | turn filtering for a destination on or off |
 | GET/PUT/DELETE | `/api/v2/filters/destinations/{id}/sources/{source}` | destination owner (+ CSRF for writes) | one integration's filter on that destination |
+
+In the Routing Flow snapshot, a filter policy's current allow/block rules are
+sent only as structured `policy_rules` (`[{"action": "allow"|"block",
+"conditions": {"<field>": ["<value>", ...]}}]`); clients word them
+themselves, as the WebUI does in the viewer's language. The server no longer
+builds an English sentence for them: when `policy_rules` is present, `rules`
+is `{}` and `legacy_clauses` is `[]`. Those two fields carry only clauses
+stored by older releases, as field/values maps. A policy the viewer may not
+read has `restricted: true`, and one managed by an administrator has
+`managed: true`; their `rules` hold a fixed English placeholder
+(`Filter details private`, `Managed by administrator`) that the WebUI
+replaces with its own translated text. Use the flags, not that text.
 
 ### Email Alerts
 

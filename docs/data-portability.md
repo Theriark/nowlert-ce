@@ -43,13 +43,39 @@ and `body_template` are free text that can carry a credential, so they are
 never exported: header names are kept with empty values, `body_template` is
 removed, any other setting whose name looks like a credential (password,
 secret, token, API key, authorization, cookie, webhook) is blanked, and text
-the credential sanitizer would change is replaced by its sanitized form. Each
-destination with redacted settings lists their paths in `settings_redacted`
-(for example `["body_template", "headers.X-Auth"]`).
+the credential sanitizer would change is replaced by its sanitized form (bearer
+and Basic credentials, `user:password@` in a URL, `token=`/`password=`
+assignments and token query parameters). A `headers` value that is not an
+object is dropped whole. Each destination with redacted settings lists their
+paths in `settings_redacted` (for example `["body_template", "headers.X-Auth"]`).
 
 On import, empty header values are dropped, every path in `settings_redacted`
-is shown in the preview as `settings_reentry` with a warning, and the
-destination is imported disabled until an owner re-enters those settings.
+is shown in the preview as `settings_reentry` with a translated warning naming
+the paths, and the destination is imported disabled.
+
+### Restoring custom webhook headers and body templates
+
+Custom webhook headers and a body template are **API-only settings**: the
+WebUI destination editor shows only the label, message style and Webhook URL
+of a generic webhook, so they cannot be re-entered there. After importing,
+set them again with the API as the destination's owner, then enable the
+destination:
+
+```http
+PATCH /api/v2/destinations/<id>
+Content-Type: application/json
+X-CSRF-Token: <token>
+
+{"settings": {"message_style": "modern", "method": "POST",
+              "headers": {"X-Auth": "<value>"},
+              "body_template": {"text": "${title}"}},
+ "enabled": true}
+```
+
+Send the complete `settings` object you want to keep (the PATCH replaces
+`settings`). Any other redacted setting (for example a Mobile base URL whose
+query held a token) is set again in the destination editor. The preview
+warning says which of the two applies.
 
 Credential-dependent destinations imported from safe JSON remain disabled until
 an authorized owner supplies their credential through the normal write-only form.

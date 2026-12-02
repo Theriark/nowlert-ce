@@ -10,6 +10,10 @@
   `settings_redacted`. Import accepts the redacted export, lists those
   settings for re-entry and imports the destination disabled.
 
+- Data Tools export (round-11 PR-E, L3): a webhook `headers` value that is not
+  an object is dropped, and the credential sanitizer also hides
+  `user:password@` in URLs and `Basic` credentials.
+
 ### Added
 
 - Health checks (round-11 finding F3): each check has `detail_parts`, a list
@@ -268,6 +272,25 @@
   checks** is also next to the cards. The German and Greek
   Dashboard summary title and health details wrap instead of running into
   the next tile or being cut off.
+- Import preview warnings (round-11 PR-E, M-2/L1): the destination warnings
+  and the v1 migration warnings are catalogued templates, translated in all 19
+  languages, with names and setting paths kept as values; the catalogue
+  extractor now collects `warnings.append(...)` texts.
+- Redacted webhook settings (round-11 PR-E, TE-R1): the import warning names
+  the real recovery path. Custom webhook headers and body templates are
+  API-only settings, restored with `PATCH /api/v2/destinations/<id>`
+  (docs/data-portability.md, docs/webui.md).
+- Health checks (round-11 PR-E, L2/L5): a failed SQLite integrity result is a
+  value of `integrity check: {0}`, and `detail_parts` is capped like
+  `detail`.
+- Slack destinations (round-11 PR-E): a Webhook URL outside
+  `hooks.slack.com` / `hooks.slack-gov.com` is refused when the destination is
+  saved, with a translated message, instead of failing every delivery.
+- Routing Flow API (round-11 PR-E, gap 63): the server no longer builds
+  English rule text; current rules are sent only as `policy_rules`.
+- Filtering overview (round-11 PR-E, PR #700 review): each destination's
+  filter name is read once, and an administrator does not see another
+  account's private named filter.
 
 ### Changed
 
