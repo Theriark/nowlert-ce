@@ -15,7 +15,7 @@ const WEBUI = `${ROOT}src/webui/`;
 const FIXTURES = "tests/webui/eslint/fixtures/";
 
 function parse(path) {
-  return espree.parse(readFileSync(path, "utf8"), {ecmaVersion: "latest", sourceType: "script", range: true, loc: true});
+  return espree.parse(readFileSync(path, "utf8"), {ecmaVersion: espree.latestEcmaVersion, sourceType: "script", range: true, loc: true});
 }
 
 function messagesOf(results) {
@@ -53,7 +53,7 @@ function loadOrderFindings(order, pathOf) {
         }
       }
     })(program, null);
-    const scopes = eslintScope.analyze(program, {ecmaVersion: 2022, sourceType: "script"});
+    const scopes = eslintScope.analyze(program, {ecmaVersion: espree.latestEcmaVersion, sourceType: "script"});
     for (const reference of scopes.globalScope.through) {
       const owner = declaredIn.get(reference.identifier.name);
       if (!owner || order.indexOf(owner) < order.indexOf(file)) continue;
@@ -142,6 +142,18 @@ test("a window property with an everyday name cannot stand in for a missing loca
     line: 7,
   }]);
 });
+
+for (const [name, line] of [["location", 8], ["history", 8]]) {
+  test(`a missing local called ${name} cannot read window.${name}`, async () => {
+    const results = await eslint(webuiConfig()).lintFiles([`${FIXTURES}confusing_${name}.js`]);
+    assert.deepEqual(messagesOf(results), [{
+      ruleId: "no-restricted-globals",
+      severity: 2,
+      message: `Unexpected use of '${name}'. Declare '${name}' locally, or write window.${name} for the browser property.`,
+      line,
+    }]);
+  });
+}
 
 test("inline /* global */ and eslint-disable comments are ignored and fail the check", async () => {
   const results = await eslint(webuiConfig()).lintFiles([`${FIXTURES}inline_config.js`]);
