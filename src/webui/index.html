@@ -268,11 +268,6 @@
           <div id="destination-list" class="resource-grid"></div>
         </section>
 
-        <section id="view-routes" class="view" data-page="routes" hidden>
-          <div class="section-toolbar"><div><h2 data-i18n>Routes</h2><p data-i18n>Connect integrations and inputs to destinations with priorities and event filters.</p></div><button data-i18n id="add-route-button" class="button primary" type="button" data-action="new-route">Add route</button></div>
-          <div class="table-panel"><div class="table-scroll"><table><thead><tr><th data-i18n>Name</th><th data-i18n>Integration</th><th data-i18n>Input</th><th data-i18n>Destination</th><th data-i18n>Filters</th><th data-i18n>Priority</th><th data-i18n>Status</th><th><span data-i18n class="sr-only">Delete</span></th></tr></thead><tbody id="route-table"></tbody></table></div><div id="route-empty" class="empty-state" hidden></div></div>
-        </section>
-
         <section id="view-tokens" class="view" data-page="tokens" hidden>
           <div class="section-toolbar"><div><h2 data-i18n>Event API tokens</h2><p data-i18n>Allow external applications to submit events to <code>/api/v2/events</code>. SMTP, HTTP integration webhooks, Redfish subscriptions, and WebUI login do not require these tokens.</p></div><button data-i18n class="button primary" type="button" data-action="new-token">+ New token</button></div>
           <div class="table-panel"><div class="table-scroll"><table><thead><tr><th data-i18n>Name</th><th data-i18n>Allowed integrations</th><th data-i18n>Rate limit</th><th data-i18n>Last used</th><th data-i18n>Status</th><th><span data-i18n class="sr-only">Actions</span></th></tr></thead><tbody id="token-table"></tbody></table></div><div id="token-empty" class="empty-state" hidden></div></div>
@@ -663,23 +658,6 @@
       <fieldset data-fieldset="credentials"><legend data-i18n>Write-only credentials</legend><p data-i18n class="field-help">Stored credentials are never returned to this browser. Leave every credential field blank while editing to keep the current value.</p><div id="destination-secrets" class="form-grid"></div></fieldset>
       <p id="destination-error" class="form-error" role="alert" hidden></p>
       <div class="modal-actions"><button data-i18n class="button secondary" value="cancel" formnovalidate>Cancel</button><button data-i18n id="destination-submit" class="button primary" value="default">Save destination</button></div>
-    </form>
-  </dialog>
-
-  <dialog id="route-dialog" class="modal">
-    <form id="route-form" method="dialog">
-      <div class="modal-heading"><div><p data-i18n class="eyebrow">Routing</p><h2 data-i18n id="route-dialog-title">Add route</h2></div><button data-i18n-attrs="aria-label" class="icon-button" value="cancel" formnovalidate aria-label="Close">×</button></div>
-      <input id="route-id" type="hidden">
-      <div class="form-grid">
-        <label class="wide"><span data-i18n>Name</span><input data-i18n-attrs="placeholder" id="route-name" required maxlength="120" placeholder="Critical Zabbix alerts"></label>
-        <label class="wide"><span data-i18n>Integration and input</span><select id="route-source" required></select></label>
-        <label><span data-i18n>Destination</span><select id="route-destination" required></select></label>
-        <label><span data-i18n>Priority</span><select id="route-priority"><option data-i18n value="critical">Critical</option><option data-i18n value="high">High</option><option data-i18n value="normal" selected>Normal</option><option data-i18n value="low">Low</option><option data-i18n value="lowest">Lowest</option></select></label>
-        <label class="switch-field"><input id="route-enabled" type="checkbox" checked><span data-i18n>Enabled</span></label>
-      </div>
-      <fieldset data-fieldset="route-filters"><legend data-i18n>Optional route filters</legend><p data-i18n class="field-help">Click to add or remove individual severities or statuses. Existing selections stay highlighted. Drag across options to add a range. Highlighted options are included. Hosts and events accept comma-separated shell-style wildcards.</p><div class="form-grid route-filter-grid"><label><span data-i18n>Included severities</span><select id="route-severities" multiple size="6"></select></label><label><span data-i18n>Included statuses</span><select id="route-statuses" multiple size="7"></select></label><label><span data-i18n>Include hosts or devices</span><input id="route-hosts" placeholder="nas-*, hypervisor-01"></label><label><span data-i18n>Exclude hosts or devices</span><input id="route-exclude_hosts" placeholder="test-*, maintenance-*"></label><label><span data-i18n>Include events</span><input id="route-events" placeholder="backup.*, disk.*"></label><label><span data-i18n>Exclude events</span><input id="route-exclude_events" placeholder="audit.noise.*, heartbeat"></label></div></fieldset>
-      <p id="route-error" class="form-error" role="alert" hidden></p>
-      <div class="modal-actions"><button data-i18n class="button secondary" value="cancel" formnovalidate>Cancel</button><button data-i18n class="button primary" value="default">Save route</button></div>
     </form>
   </dialog>
 

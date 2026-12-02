@@ -1968,6 +1968,23 @@ dialog::backdrop {
   border-left-color: var(--danger);
 }
 
+/* A warning that needs the reader's attention, such as the private-network
+   approval turned off by a destination save. */
+.toast.warning {
+  border-left-color: #f4c542;
+  background: #2a2614;
+  color: #f8e3a1;
+  line-height: 1.4;
+}
+
+@media (max-width: 480px) {
+  .toast-region {
+    left: 1rem;
+    right: 1rem;
+    max-width: none;
+  }
+}
+
 .session-warning {
   align-items: center;
   background: linear-gradient(145deg, rgba(47, 39, 14, 0.97), rgba(24, 24, 18, 0.97));

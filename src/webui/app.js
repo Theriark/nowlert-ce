@@ -760,12 +760,32 @@ function clearError(id) {
   item.hidden = true;
 }
 
-function toast(message, style = "") {
+// duration: how long the message stays, in milliseconds.
+function toast(message, style = "", duration = 4200) {
   const item = element("div", { className: `toast ${style}`.trim(), text: message });
   const dialog = document.querySelector("dialog[open]");
   item.setAttribute("role", style === "error" ? "alert" : "status");
   (dialog || byId("toast-region")).append(item);
-  window.setTimeout(() => item.remove(), 4200);
+  window.setTimeout(() => item.remove(), duration);
+}
+
+// A destination save that changed the delivery target (a webhook URL, an
+// email server, port or security) turns off an administrator's
+// private-network approval; the answer then has
+// private_network_approval_withdrawn: true and a notice. Returns the notice
+// translated, or "" when nothing was withdrawn.
+function destinationSaveNotice(response) {
+  if (response?.private_network_approval_withdrawn !== true) return "";
+  const general = t("Private-network delivery was turned off because the delivery target changed; an administrator must approve it again.");
+  return serverText(response.notice, general);
+}
+
+// The confirmation after a destination save, followed by the withdrawal
+// notice when there is one; the notice stays longer and is announced.
+function toastDestinationSave(response, message, style = "") {
+  toast(message, style);
+  const notice = destinationSaveNotice(response);
+  if (notice) toast(notice, "warning private-network-withdrawn", 12000);
 }
 
 function empty(container, title, copy) {
@@ -817,12 +837,6 @@ function ownResource(item) {
 
 function canManageRoutingDestination(item) {
   return isAdmin() || ownResource(item) || item?.can_edit_destination === true;
-}
-
-function syncRouteControls() {
-  const button = byId("add-route-button");
-  if (!button) return;
-  button.hidden = !isAdmin() && !state.destinations.some(canManageRoutingDestination);
 }
 
 function ensureSessionResilienceUi() {
@@ -1175,7 +1189,6 @@ function showApp(session) {
   if (byId("backups-nav")) byId("backups-nav").hidden = !isAdmin();
   if (byId("data-nav")) byId("data-nav").hidden = !isAdmin();
   byId("add-destination-button").hidden = !isAdmin();
-  syncRouteControls();
   const name = state.user.username;
   const admin = isAdmin();
   for (const id of ["profile-avatar", "account-avatar"]) applyAvatar(id, state.user);
@@ -1703,7 +1716,6 @@ async function loadWorkspace() {
     state.externalBackupErrors = [];
   }
   state.workspaceLoadedAt = Date.now();
-  syncRouteControls();
   document.dispatchEvent(new CustomEvent("nowlert:workspace-loaded", {
     detail: {
       loadedAt: state.workspaceLoadedAt,
@@ -1726,7 +1738,6 @@ function renderAll() {
   renderDashboard();
   renderSources();
   renderDestinations();
-  renderRoutes();
   renderTokens();
   renderDeliveries();
   renderAudit();
@@ -1754,9 +1765,6 @@ function renderCurrentView(view = state.currentView) {
       break;
     case "destinations":
       renderDestinations();
-      break;
-    case "routes":
-      renderRoutes();
       break;
     case "tokens":
     case "account":
@@ -2803,32 +2811,6 @@ function routeFilterValuesForSource(source = "", key) {
   ];
 }
 
-function routeSelectedSource() {
-  const select = byId("route-source");
-  if (!select) return "";
-
-  const [source] = String(select.value || "").split("::", 2);
-  return source || "";
-}
-
-function currentRouteFilterSelections() {
-  const filters = {};
-
-  for (const key of ["severities", "statuses"]) {
-    const select = byId(`route-${key}`);
-    if (!select) continue;
-
-    const values = [...select.selectedOptions]
-      .map((option) => option.value);
-
-    if (values.length) {
-      filters[key] = values;
-    }
-  }
-
-  return filters;
-}
-
 function routeFilterHasAllEvents(key, values, source = "") {
   const availableValues = routeFilterValuesForSource(source, key);
   const available = new Set(availableValues);
@@ -2849,172 +2831,6 @@ function routeFilterHasAllEvents(key, values, source = "") {
     selected.size === available.size
     && [...available].every((value) => selected.has(value))
   );
-}
-
-function routeAllowedFilterValues(
-  key,
-  filters = {},
-  source = "",
-) {
-  const availableValues = routeFilterValuesForSource(source, key);
-  const available = new Set(availableValues);
-
-  if (!available.size) return [];
-
-  const includedValues = (
-    filters
-    && Array.isArray(filters[key])
-    && filters[key].length
-  )
-    ? filters[key]
-    : availableValues;
-
-  const excludedKey = `exclude_${key}`;
-  const excludedValues = (
-    filters
-    && Array.isArray(filters[excludedKey])
-  )
-    ? filters[excludedKey]
-    : [];
-
-  const included = new Set(
-    includedValues.map(
-      (value) => String(value || "").toLowerCase(),
-    ),
-  );
-
-  const excluded = new Set(
-    excludedValues.map(
-      (value) => String(value || "").toLowerCase(),
-    ),
-  );
-
-  return availableValues.filter(
-    (value) => included.has(value) && !excluded.has(value),
-  );
-}
-
-function refreshRouteFilterLayout() {
-  const grid = document.querySelector(".route-filter-grid");
-  if (!grid) return;
-
-  const fields = [...grid.children].filter(
-    (field) => field.matches("label"),
-  );
-
-  for (const field of fields) {
-    field.style.gridRow = "";
-    field.style.gridColumn = "";
-  }
-
-  grid.style.gridAutoFlow = "row";
-  grid.style.gridAutoRows = "auto";
-
-  const columns = getComputedStyle(grid)
-    .gridTemplateColumns
-    .split(/\s+/)
-    .filter(Boolean)
-    .length;
-
-  if (columns < 2) return;
-
-  const visibleSelectors = [
-    byId("route-severities"),
-    byId("route-statuses"),
-  ]
-    .map((select) => select && select.closest("label"))
-    .filter((field) => field && !field.hidden);
-
-  visibleSelectors.forEach((field, index) => {
-    field.style.gridRow = "1";
-    field.style.gridColumn = String(index + 1);
-  });
-
-  const firstTextRow = visibleSelectors.length ? 2 : 1;
-  const pairedFields = [
-    ["route-hosts", "route-exclude_hosts"],
-    ["route-events", "route-exclude_events"],
-  ];
-
-  pairedFields.forEach((ids, rowOffset) => {
-    ids.forEach((id, columnOffset) => {
-      const input = byId(id);
-      const field = input && input.closest("label");
-      if (!field || field.hidden) return;
-      field.style.gridRow = String(firstTextRow + rowOffset);
-      field.style.gridColumn = String(columnOffset + 1);
-    });
-  });
-}
-
-function scheduleRouteFilterLayout() {
-  const grid = document.querySelector(".route-filter-grid");
-  if (!grid) return;
-
-  if (grid.dataset.layoutFrame) {
-    window.cancelAnimationFrame(
-      Number(grid.dataset.layoutFrame),
-    );
-  }
-
-  const frame = window.requestAnimationFrame(() => {
-    delete grid.dataset.layoutFrame;
-    refreshRouteFilterLayout();
-  });
-
-  grid.dataset.layoutFrame = String(frame);
-
-  if (grid.dataset.layoutResizeBound !== "1") {
-    grid.dataset.layoutResizeBound = "1";
-    window.addEventListener(
-      "resize",
-      scheduleRouteFilterLayout,
-    );
-  }
-}
-
-function refreshRouteFilterOptions(filters = {}) {
-  const source = routeSelectedSource();
-
-  for (const key of ["severities", "statuses"]) {
-    const select = byId(`route-${key}`);
-    if (!select) continue;
-
-    const field = select.closest("label");
-    const values = routeFilterValuesForSource(source, key);
-    const selected = new Set(
-      routeAllowedFilterValues(key, filters, source),
-    );
-
-    select.replaceChildren();
-
-    for (const value of values) {
-      const option = element("option", {
-        value,
-        text: capitalize(value),
-      });
-      option.selected = selected.has(value);
-      option.setAttribute(
-        "aria-selected",
-        option.selected ? "true" : "false",
-      );
-      select.append(option);
-    }
-
-    select.disabled = values.length === 0;
-    select.size = Math.max(values.length, 2);
-
-    if (field) {
-      field.hidden = values.length === 0;
-    }
-  }
-
-  const sourceSelect = byId("route-source");
-  if (sourceSelect) {
-    sourceSelect.dataset.routeFilterSource = source;
-  }
-
-  scheduleRouteFilterLayout();
 }
 
 function filterSummary(filters, source = "") {
@@ -3111,40 +2927,6 @@ function filterSummary(filters, source = "") {
   }
 
   return parts.join(" · ") || t("All Events");
-}
-
-function renderRoutes() {
-  const body = byId("route-table");
-  body.replaceChildren();
-  byId("route-empty").hidden = state.routes.length > 0;
-  if (!state.routes.length) {
-    byId("route-empty").replaceChildren(element("strong", { text: t("No routes") }), element("span", { text: t("Create a route after adding a destination.") }));
-    return;
-  }
-  for (const item of state.routes) {
-    const canManage = isAdmin() || ownResource(item);
-    const descriptor = routeSourceDescriptor(item.source, item.input_type);
-    const name = canManage
-      ? element("button", { className: "route-name-button", text: item.name, type: "button", dataset: { action: "edit-route", id: item.id } })
-      : element("strong", { text: item.name });
-    const status = element("button", {
-      className: `badge status-button ${item.enabled ? "success" : "warning"}`,
-      text: item.enabled ? t("Enabled") : t("Disabled"),
-      type: "button",
-      disabled: !canManage,
-      dataset: { action: "toggle-route", id: item.id },
-    });
-    body.append(element("tr", {}, [
-      element("td", {}, name),
-      element("td", { text: descriptor.integration }),
-      element("td", { text: descriptor.input }),
-      element("td", { text: destinationTypeName(item.destination_id) }),
-      element("td", {}, element("small", { text: filterSummary(item.filters, item.source) })),
-      element("td", { text: capitalize(item.priority_name || "normal") }),
-      element("td", {}, status),
-      element("td", {}, canManage ? actionButton(t("Delete"), "delete-route", item.id, "danger") : null),
-    ]));
-  }
 }
 
 function renderTokens() {
@@ -5044,10 +4826,10 @@ async function saveDestination(event) {
     if (typeof window.nowlertDestinationRouteIds === "function") {
       payload.route_ids = window.nowlertDestinationRouteIds();
     }
-    await request(id ? `/destinations/${id}` : "/destinations", { method: id ? "PATCH" : "POST", body: payload });
+    const response = await request(id ? `/destinations/${id}` : "/destinations", { method: id ? "PATCH" : "POST", body: payload });
     byId("destination-dialog").close();
     await loadWorkspace();
-    toast(id ? t("Destination updated.") : t("Destination added."));
+    toastDestinationSave(response, id ? t("Destination updated.") : t("Destination added."));
   } catch (error) {
     showError("destination-error", error);
   } finally {
@@ -5057,170 +4839,6 @@ async function saveDestination(event) {
 
 function splitList(value) {
   return [...new Set(String(value || "").split(",").map((item) => item.trim()).filter(Boolean))];
-}
-
-function setRouteOptions(selected = "") {
-  const select = byId("route-destination");
-  select.replaceChildren();
-  for (const item of state.destinations.filter((candidate) => (
-    canManageRoutingDestination(candidate)
-    && (candidate.enabled || candidate.id === selected)
-  ))) {
-    select.append(element("option", { value: item.id, text: `${item.name} (${OUTPUT_NAMES[item.output_type] || item.output_type})` }));
-  }
-  if (selected) select.value = selected;
-}
-
-function setRouteSourceOptions(
-  selectedSource = "",
-  selectedInput = "",
-) {
-  const select = byId("route-source");
-  select.replaceChildren();
-
-  const currentValue = `${selectedSource}::${selectedInput}`;
-
-  for (const option of state.routeSourceOptions) {
-    const value = `${option.source}::${option.input_type}`;
-    select.append(
-      element("option", {
-        value,
-        // Built from the translated integration and input names; the server's
-        // English label ("Email Alerts (SMTP)") holds nothing more.
-        text: routeSourceDescriptor(option.source, option.input_type).label,
-      }),
-    );
-  }
-
-  if (
-    selectedSource
-    && ![...select.options].some(
-      (option) => option.value === currentValue,
-    )
-  ) {
-    const descriptor = routeSourceDescriptor(
-      selectedSource,
-      selectedInput,
-    );
-    select.append(
-      element("option", {
-        value: currentValue,
-        text: t("{0} (legacy)", descriptor.label),
-      }),
-    );
-  }
-
-  if (selectedSource) {
-    select.value = currentValue;
-  }
-
-  if (select.dataset.routeFilterBound !== "1") {
-    select.dataset.routeFilterBound = "1";
-
-    select.addEventListener("change", () => {
-      const previousSource =
-        select.dataset.routeFilterSource || "";
-      const nextSource = routeSelectedSource();
-
-      const filters = previousSource === nextSource
-        ? currentRouteFilterSelections()
-        : {};
-
-      refreshRouteFilterOptions(filters);
-    });
-  }
-}
-
-function openRoute(id = "") {
-  if (!state.destinations.some(canManageRoutingDestination)) {
-    toast(t("You need an owned destination or destination edit access before creating a route."), "error");
-    navigate("destinations");
-    return;
-  }
-  const item = state.routes.find((candidate) => candidate.id === id);
-  if (item && !isAdmin() && !ownResource(item)) {
-    toast(t("You can only edit routes owned by your account."), "error");
-    return;
-  }
-  byId("route-form").reset();
-  clearError("route-error");
-  byId("route-id").value = item ? item.id : "";
-  byId("route-name").value = item ? item.name : "";
-  setRouteSourceOptions(item ? item.source : "zabbix", item ? item.input_type : "smtp");
-  byId("route-priority").value = item ? (item.priority_name || "normal") : "normal";
-  byId("route-enabled").checked = item ? item.enabled : true;
-  setRouteOptions(item ? item.destination_id : "");
-  refreshRouteFilterOptions(
-    item && item.filters ? item.filters : {},
-  );
-  for (const key of ["hosts", "events", "exclude_hosts", "exclude_events"]) {
-    byId(`route-${key}`).value = item && item.filters[key] ? item.filters[key].join(", ") : "";
-  }
-  byId("route-dialog-title").textContent = item ? t("Edit {0}", item.name) : t("Add route");
-  byId("route-dialog").showModal();
-}
-
-async function saveRoute(event) {
-  event.preventDefault();
-  if (event.submitter && event.submitter.value === "cancel") {
-    byId("route-dialog").close();
-    return;
-  }
-  clearError("route-error");
-  const id = byId("route-id").value;
-  const filters = {};
-  const selectedSource = routeSelectedSource();
-
-  for (const key of ["severities", "statuses"]) {
-    const available = routeFilterValuesForSource(
-      selectedSource,
-      key,
-    );
-
-    if (!available.length) continue;
-
-    const values = [...byId(`route-${key}`).selectedOptions]
-      .map((option) => option.value);
-
-    if (!values.length) {
-      const label = key === "severities"
-        ? "severity"
-        : "status";
-
-      showValidationError(
-        "route-error",
-        t("Select at least one included {0}.", label),
-      );
-      return;
-    }
-
-    filters[key] = values;
-  }
-
-  for (const key of ["hosts", "events", "exclude_hosts", "exclude_events"]) {
-    const values = splitList(byId(`route-${key}`).value);
-    if (values.length) filters[key] = values;
-  }
-  const [source, inputType] = byId("route-source").value.split("::", 2);
-  try {
-    await request(id ? `/routes/${id}` : "/routes", {
-      method: id ? "PATCH" : "POST",
-      body: {
-        name: byId("route-name").value.trim(),
-        source,
-        input_type: inputType,
-        destination_id: byId("route-destination").value,
-        priority: byId("route-priority").value,
-        enabled: byId("route-enabled").checked,
-        filters,
-      },
-    });
-    byId("route-dialog").close();
-    await loadWorkspace();
-    toast(id ? t("Route updated.") : t("Route added."));
-  } catch (error) {
-    showError("route-error", error);
-  }
 }
 
 function openToken() {
@@ -5593,7 +5211,7 @@ async function resourceAction(action, id) {
       updateDestinationState(updated);
       document.dispatchEvent(new CustomEvent("nowlert:filtering-state-invalidated"));
       document.dispatchEvent(new CustomEvent("nowlert:routing-topology-changed"));
-      toast(updated.enabled ? t("Destination enabled.") : t("Destination disabled."));
+      toastDestinationSave(response, updated.enabled ? t("Destination enabled.") : t("Destination disabled."));
       return;
     } else if (action === "toggle-destination-shared") {
       const item = state.destinations.find((candidate) => candidate.id === id);
@@ -5603,7 +5221,7 @@ async function resourceAction(action, id) {
       });
       const updated = response.destination || { ...item, shared: !item.shared };
       updateDestinationState(updated);
-      toast(updated.shared ? t("Destination changed to shared.") : t("Destination changed to private."));
+      toastDestinationSave(response, updated.shared ? t("Destination changed to shared.") : t("Destination changed to private."));
       return;
     } else if (action === "test-destination-card") {
       const destination = state.destinations.find((candidate) => candidate.id === id);
@@ -5647,15 +5265,6 @@ async function resourceAction(action, id) {
       if (!accepted) return;
       await request(`/destinations/${id}`, { method: "DELETE" });
       toast(t("Destination deleted."));
-    } else if (action === "toggle-route") {
-      const item = state.routes.find((candidate) => candidate.id === id);
-      await request(`/routes/${id}`, { method: "PATCH", body: { enabled: !item.enabled } });
-      toast(item.enabled ? t("Route disabled.") : t("Route enabled."));
-    } else if (action === "delete-route") {
-      const accepted = await confirmAction(t("Delete route?"), t("Events will stop using this route immediately."), t("Delete"));
-      if (!accepted) return;
-      await request(`/routes/${id}`, { method: "DELETE" });
-      toast(t("Route deleted."));
     } else if (action === "rotate-token") {
       const accepted = await confirmAction(t("Rotate Event API token?"), t("The current value stops working immediately."), t("Rotate"));
       if (!accepted) return;
@@ -5787,8 +5396,6 @@ async function handleClick(event) {
   else if (action === "new-destination") openDestination();
   else if (action === "edit-destination") openDestination(id);
   else if (action === "preview-destination") openPreview(id);
-  else if (action === "new-route") openRoute();
-  else if (action === "edit-route") openRoute(id);
   else if (action === "new-token") openToken();
   else if (action === "new-user") openUser();
   else if (action === "reset-user") openUser(id);
@@ -5841,7 +5448,6 @@ function bindEvents() {
   // duplicate-name rule) is the one that runs.
   byId("destination-form").addEventListener("submit", (event) => saveDestination(event));
   byId("destination-type").addEventListener("change", () => renderDestinationFields());
-  byId("route-form").addEventListener("submit", saveRoute);
   byId("token-form").addEventListener("submit", saveToken);
   byId("user-form").addEventListener("submit", saveUser);
   byId("preview-form").addEventListener("submit", runPreview);

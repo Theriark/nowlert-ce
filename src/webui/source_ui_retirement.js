@@ -259,8 +259,6 @@
 
     const addDestination = document.getElementById("add-destination-button");
     if (addDestination && state.user) addDestination.hidden = false;
-    const addRoute = document.getElementById("add-route-button");
-    if (addRoute) addRoute.hidden = true;
 
     const title = document.getElementById("page-title");
     const subtitle = document.getElementById("page-subtitle");

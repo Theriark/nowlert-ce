@@ -398,7 +398,6 @@ def test_webui_uses_normalized_inputs_and_clickable_destination_states():
     assert "Last test passed" in script
     assert "Event API tokens" in markup
     assert 'id="token-sources" multiple' in markup
-    assert "Exclude hosts or devices" in markup
     assert "exclude_hosts" in script
     assert ".resource-card-heading" in css
 
@@ -463,37 +462,18 @@ def test_route_filter_ui():
     patch = (ROOT / "src/webui/qa_patch.js").read_text(
         encoding="utf-8"
     )
-    styles = (ROOT / "src/webui/qa_patch.css").read_text(
-        encoding="utf-8"
-    )
-    layout_styles = (
-        ROOT / "src/webui/enhancements.css"
-    ).read_text(
-        encoding="utf-8"
-    )
 
-    # The historical Route-filter controls remain in the compatibility markup
-    # for now, but the schema-12 dashboard override hides/disables them. The
-    # separate Filtering subsystem is the live operator surface.
-    dashboard = (ROOT / "src/webui/dashboard.js").read_text(encoding="utf-8")
-    assert 'fieldset.dataset.fieldset === "route-filters"' in dashboard
-    assert "fieldset.hidden = true" in dashboard
-    assert "input.disabled = true" in dashboard
+    # Round 11 (L-9): the historical route form and its filter controls are
+    # removed; the Filtering page is the operator surface for filters.
+    assert 'id="route-severities"' not in markup
+    assert 'id="route-statuses"' not in markup
+    assert "function refreshRouteFilterOptions(" not in script
+    assert "function routeAllowedFilterValues(" not in script
+    assert '"route-severities"' not in patch
 
-    # Existing compatibility helpers remain stable for old saved data/imports.
+    # The summary helpers still read old saved route filters.
     assert "const ROUTE_ALL_EVENT_FILTERS = {" in script
     assert 'function routeFilterHasAllEvents(key, values, source = "")' in script
     assert 'return parts.join(" · ") || t("All Events");' in script
-    assert "function routeAllowedFilterValues(" in script
-    assert 'const excludedKey = `exclude_${key}`;' in script
     assert 'function routeFilterValuesForSource(source = "", key)' in script
     assert "integration.route_filters" in script
-    assert "function refreshRouteFilterOptions(filters = {})" in script
-
-    assert '<select id="route-severities" multiple size="6"></select>' in markup
-    assert '<select id="route-statuses" multiple size="7"></select>' in markup
-    assert "qaRefreshRouteChoiceColors" not in patch
-    assert "#route-severities option:checked" in styles
-    assert "#route-statuses option:checked" in styles
-    assert "background: Highlight !important;" in styles
-    assert "grid-auto-flow: row;" in layout_styles

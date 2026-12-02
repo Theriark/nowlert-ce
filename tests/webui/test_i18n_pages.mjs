@@ -720,26 +720,37 @@ for (const language of ["de-DE", "el-GR", "ru-RU", "fi-FI"]) {
   });
 }
 
-test("the route editor's source list logs no untranslated-message warning in de-DE", {timeout: 120000}, async (t) => {
+// Round 11 (L-9): there is no Routes page. An old #routes link opens another
+// page (the Dashboard, as before), the page has no route form, and routes are
+// still assigned in the destination editor's Manage routes drawer.
+test("the legacy Routes view is gone and Manage routes still works", {timeout: 120000}, async (t) => {
   const binary = needChrome(t);
   if (!binary) return;
-  const page = await webuiLows(binary, "de-DE");
+  const page = await webuiLows(binary, "en-GB");
   let result;
   try {
-    await page.open("destinations", "state.routeSourceOptions.length > 0");
-    result = await page.evaluate(`(() => {
-      const warnings = [];
-      const warn = console.warn;
-      console.warn = (...args) => { warnings.push(args.join(" ")); warn.apply(console, args); };
-      try { openRoute(); } finally { console.warn = warn; }
-      document.getElementById("route-dialog")?.close?.();
-      return {warnings, options: [...document.querySelectorAll("#route-source option")].map((option) => option.textContent)};
+    await page.open("routes", "state.currentView !== 'routes' && state.destinations.length > 0");
+    result = await page.evaluate(`(async () => {
+      const removed = ["view-routes", "route-form", "route-dialog", "add-route-button", "route-table"]
+        .filter((id) => document.getElementById(id));
+      const view = state.currentView;
+      const hash = location.hash;
+      openDestination(state.destinations.find((item) => item.owned !== false)?.id || state.destinations[0].id);
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      document.getElementById("destination-routes-toggle")?.click();
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      const drawer = document.getElementById("destination-routes-fieldset");
+      const rows = drawer ? drawer.querySelectorAll('input[type="checkbox"]').length : 0;
+      return {removed, view, hash, drawerShown: Boolean(drawer && !drawer.hidden), rows};
     })()`);
   } finally {
     await page.close();
   }
-  assert.ok(result.options.length > 0, "the source list has options");
-  assert.deepEqual(result.warnings, []);
+  assert.deepEqual(result.removed, [], "no element of the Routes view is left");
+  assert.notEqual(result.view, "routes");
+  assert.notEqual(result.hash, "#routes");
+  assert.equal(result.drawerShown, true, "the Manage routes drawer opens");
+  assert.ok(result.rows > 0, "the drawer lists routes");
   assert.deepEqual(page.errors, [], "no script errors");
 });
 
@@ -968,6 +979,95 @@ test("the saved health run is a dated placeholder on the Dashboard and the Audit
   assert.equal(results.dashboardFailed.saved, true);
   assert.match(results.dashboardFailed.parts[0], failed);
 });
+
+// Round 11 (F-2): a destination save that changes the delivery target (a
+// webhook URL, an email server or port) answers
+// private_network_approval_withdrawn: true with a notice; the page shows it,
+// translated, after the confirmation. A save that withdraws nothing shows
+// only the confirmation.
+const WITHDRAWN_NOTICE = "Private-network delivery was turned off because the delivery target changed; an administrator must approve it again.";
+for (const language of ["en-GB", "de-DE"]) {
+  test(`a destination save that withdraws private-network delivery shows the notice in ${language}`, {timeout: 240000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const session = STUB["/api/v2/session"].body.user;
+    const base = structuredClone(STUB["/api/v2/destinations"].body.destinations.find((item) => item.output_type === "webhook"));
+    const owned = {...base, owner_user_id: session.id, owner_username: session.username, owned: true, can_edit_destination: true, enabled: true, shared: false};
+    const destinations = [
+      {...owned, id: "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1", name: "Ops webhook", output_type: "webhook", settings: {message_style: "plain"}},
+      {...owned, id: "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2", name: "Ops mail", output_type: "email", settings: {server: "mail.example.test", port: 587, security: "starttls", from_address: "nowlert@example.test", to_addresses: ["ops@example.test"]}},
+    ];
+    const saves = [];
+    const handle = (request, url, response) => {
+      if (url.pathname === "/api/v2/destinations" && request.method === "GET") {
+        response.writeHead(200, {"Content-Type": "application/json"});
+        response.end(JSON.stringify({...STUB["/api/v2/destinations"].body, destinations}));
+        return true;
+      }
+      const match = url.pathname.match(/^\/api\/v2\/destinations\/([0-9a-f]+)$/);
+      if (!match || request.method !== "PATCH") return false;
+      let raw = "";
+      request.on("data", (chunk) => { raw += chunk; });
+      request.on("end", () => {
+        const body = JSON.parse(raw || "{}");
+        const item = destinations.find((candidate) => candidate.id === match[1]);
+        // The server's rule: a new webhook URL, or a new email server, port
+        // or security, withdraws the approval.
+        const withdrawn = Boolean(body.secret?.url)
+          || (item.output_type === "email" && ["server", "port", "security"].some((key) => body.settings?.[key] !== item.settings[key]));
+        saves.push({id: item.id, withdrawn, settings: body.settings, secret: Boolean(body.secret)});
+        Object.assign(item, {name: body.name ?? item.name, settings: {...item.settings, ...(body.settings || {})}});
+        response.writeHead(200, {"Content-Type": "application/json"});
+        response.end(JSON.stringify(withdrawn
+          ? {destination: item, private_network_approval_withdrawn: true, notice: WITHDRAWN_NOTICE}
+          : {destination: item, private_network_approval_withdrawn: false}));
+      });
+      return true;
+    };
+    const page = await webuiLows(binary, language, {handle});
+    const code = language.split("-")[0];
+    const catalogue = code === "en" ? {} : JSON.parse(readFileSync(join(WEBUI, "i18n", `${code}.json`), "utf8"));
+    const tr = (text) => catalogue[text] ?? text;
+    const results = {};
+    const save = (id, change) => `(async () => {
+      document.querySelectorAll("#toast-region .toast").forEach((node) => node.remove());
+      openDestination(${JSON.stringify(id)});
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      const field = (key) => document.querySelector('#destination-dialog [data-field="' + key + '"]');
+      ${change}
+      document.getElementById("destination-form").dispatchEvent(new SubmitEvent("submit", {cancelable: true}));
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      return [...document.querySelectorAll("#toast-region .toast")].map((node) => ({text: node.textContent.trim(), warning: node.classList.contains("warning"), role: node.getAttribute("role")}));
+    })()`;
+    try {
+      await page.open("destinations", "state.destinations.some((item) => item.id === 'b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2')");
+      results.webhook = await page.evaluate(save(destinations[0].id, `field("url").value = "https://hooks.example.test/new";`));
+      if (process.env.I18N_PAGES_SHOTS) {
+        for (const width of [1440, 768, 390]) {
+          await page.browser.send("Emulation.setDeviceMetricsOverride", {width, height: 900, deviceScaleFactor: 1, mobile: width < 500}, page.sessionId);
+          await page.evaluate(`(() => { document.querySelectorAll("#toast-region .toast").forEach((node) => node.remove()); toastDestinationSave({private_network_approval_withdrawn: true, notice: ${JSON.stringify(WITHDRAWN_NOTICE)}}, t("Destination updated.")); })()`);
+          await sleep(600);
+          const shot = await page.browser.send("Page.captureScreenshot", {format: "png"}, page.sessionId);
+          writeFileSync(join(process.env.I18N_PAGES_SHOTS, `${language}-withdrawal-notice-${width}.png`), Buffer.from(shot.data, "base64"));
+        }
+        await page.browser.send("Emulation.clearDeviceMetricsOverride", {}, page.sessionId);
+      }
+      results.emailServer = await page.evaluate(save(destinations[1].id, `field("server").value = "relay.example.test";`));
+      results.emailPort = await page.evaluate(save(destinations[1].id, `field("port").value = "465";`));
+      results.nameOnly = await page.evaluate(save(destinations[1].id, `document.getElementById("destination-name").value = "Ops mail renamed";`));
+    } finally {
+      await page.close();
+    }
+    const updated = {text: tr("Destination updated."), warning: false, role: "status"};
+    const notice = {text: tr(WITHDRAWN_NOTICE), warning: true, role: "status"};
+    assert.deepEqual(saves.map((item) => item.withdrawn), [true, true, true, false], JSON.stringify(saves));
+    assert.deepEqual(results.webhook, [updated, notice], "webhook URL change");
+    assert.deepEqual(results.emailServer, [updated, notice], "email server change");
+    assert.deepEqual(results.emailPort, [updated, notice], "email port change");
+    assert.deepEqual(results.nameOnly, [updated], "a save that withdraws nothing");
+    assert.deepEqual(page.errors, [], "no script errors");
+  });
+}
 
 test("an export response without a document saves no file and reports no success", {timeout: 120000}, async (t) => {
   const binary = needChrome(t);

@@ -3,7 +3,6 @@
 if (window.history) window.history.scrollRestoration = "manual";
 
 const QA_PAGE_SIZE = 25;
-let qaRoutePage = 1;
 let qaDeliveryPage = 1;
 let qaAuditPage = 1;
 const QA_AUDIT_PAGE_SIZE_KEY = "nowlert.audit.pageSize";
@@ -549,26 +548,6 @@ function qaMountPager(viewId, containerId, pagination, onPage) {
   }
 }
 
-const qaOriginalRenderRoutes = renderRoutes;
-renderRoutes = function renderRoutesWithPagination() {
-  qaOriginalRenderRoutes();
-  const rows = [...byId("route-table").children];
-  const total = rows.length;
-  const totalPages = Math.max(1, Math.ceil(total / QA_PAGE_SIZE));
-  qaRoutePage = Math.min(Math.max(1, qaRoutePage), totalPages);
-  const start = (qaRoutePage - 1) * QA_PAGE_SIZE;
-  rows.forEach((row, index) => { row.hidden = index < start || index >= start + QA_PAGE_SIZE; });
-  qaMountPager("view-routes", "route-pagination", {
-    page: qaRoutePage,
-    page_size: QA_PAGE_SIZE,
-    total,
-    total_pages: totalPages,
-  }, (page) => {
-    qaRoutePage = page;
-    renderRoutes();
-  });
-};
-
 const qaOriginalRenderDestinationFields = renderDestinationFields;
 renderDestinationFields = function renderDestinationFieldsWithCredentialState(settings = {}) {
   qaOriginalRenderDestinationFields(settings);
@@ -1055,39 +1034,6 @@ function qaBindRouteChoiceList(selectId) {
   qaRefreshRouteChoiceAccessibility(select);
 }
 
-function qaAddSelectActions(selectId) {
-  const select = byId(selectId);
-  if (!select || select.dataset.qaActions === "1") return;
-  select.dataset.qaActions = "1";
-
-  const actions = element("div", { className: "qa-select-actions" });
-  const all = element("button", {
-    className: "text-button",
-    text: t("Select all"),
-    type: "button",
-  });
-  const clear = element("button", {
-    className: "text-button",
-    text: t("Clear"),
-    type: "button",
-  });
-
-  all.addEventListener("click", () => {
-    for (const option of select.options) {
-      if (!option.disabled) option.selected = true;
-    }
-    select.dispatchEvent(new Event("change", { bubbles: true }));
-  });
-
-  clear.addEventListener("click", () => {
-    for (const option of select.options) option.selected = false;
-    select.dispatchEvent(new Event("change", { bubbles: true }));
-  });
-
-  actions.append(all, clear);
-  select.parentElement.append(actions);
-}
-
 function qaAddCounter(inputId, maximum) {
   const input = byId(inputId);
   if (!input || input.dataset.qaCounter === "1") return;
@@ -1104,30 +1050,11 @@ function qaAddCounter(inputId, maximum) {
   update();
 }
 
-const qaOriginalOpenRoute = openRoute;
-openRoute = function openRouteWithChoiceState(id = "") {
-  qaOriginalOpenRoute(id);
-
-  qaRefreshRouteChoiceAccessibility(
-    byId("route-severities"),
-  );
-  qaRefreshRouteChoiceAccessibility(
-    byId("route-statuses"),
-  );
-};
-
 document.addEventListener("DOMContentLoaded", () => {
   qaAddCounter("preview-event-title", 256);
   qaAddCounter("preview-message", 4000);
   qaAddCounter("user-name", 64);
 
-  for (const id of [
-    "route-severities",
-    "route-statuses",
-  ]) {
-    qaAddSelectActions(id);
-    qaBindRouteChoiceList(id);
-  }
   // Same click-to-toggle list for Event API token integrations (no Ctrl+click).
   qaBindRouteChoiceList("token-sources");
 });

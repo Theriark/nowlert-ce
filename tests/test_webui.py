@@ -264,7 +264,6 @@ def test_webui_markup_is_semantic_external_and_complete():
         "view-dashboard",
         "view-sources",
         "view-destinations",
-        "view-routes",
         "view-tokens",
         "view-deliveries",
         "view-audit",
@@ -286,7 +285,6 @@ def test_webui_markup_is_semantic_external_and_complete():
         "avatar-form",
         "preferences-form",
         "destination-dialog",
-        "route-dialog",
         "token-dialog",
         "preview-dialog",
         "secret-dialog",
@@ -359,7 +357,6 @@ def test_webui_uses_same_origin_api_without_unsafe_dom_or_secret_persistence():
     assert 'dataset: { action: "toggle-token", id: item.id }' in script
     assert 'dataset: { action: "toggle-input", id: item.name }' in script
     assert 'outputIcon(item.output_type)' in script
-    assert 'capitalize(item.priority_name || "normal")' in script
     assert "Promise.allSettled" in script
     assert "state.workspaceErrors.push" in script
     assert 'component: t("Workspace")' in script
@@ -442,7 +439,6 @@ def test_v310_management_descriptions_content_headers_and_ranking_empty_states()
 
     descriptions = (
         "Review built-in integrations, available inputs, and their operational categories.",
-        "Connect integrations and inputs to destinations with priorities and event filters.",
         "Review security-relevant actions, health checks, outcomes, and operational details.",
         "Manage local accounts, roles, access state, and password resets.",
         "Configure regional preferences and integration-specific behavior.",
@@ -454,6 +450,8 @@ def test_v310_management_descriptions_content_headers_and_ranking_empty_states()
     )
     for copy in descriptions:
         assert copy in markup
+    # Round 11 (L-9): the hidden Routes view is gone.
+    assert "Connect integrations and inputs to destinations with priorities and event filters." not in markup
 
     assert 'data-panel-header="destinations"' not in markup
     assert 'class="table-panel professional-resource-panel"' not in markup

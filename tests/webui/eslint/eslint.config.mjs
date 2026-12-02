@@ -35,16 +35,16 @@ export const SHARED_GLOBALS = {
     destinationFlowLabels destinationFlowState element empty ensureFormFieldIdentity expireSession
     flowSignal formatBytes formatTime friendlyName healthDetailParts healthDetailTexts I18N_CATALOGUE
     inputFlowState inputLabel integrationBySource integrationSettingSummary isAdmin loadWorkspace
-    mobileDestinationValidationMessage navigate openDestination openPreview openRoute openToken
+    mobileDestinationValidationMessage navigate openDestination openPreview openToken
     OUTPUT_ICONS OUTPUT_NAMES outputIcon ownResource pageLanguageMatches prepareMobileDestinationPayload
     refreshDestinationState relativeTime reloadInLanguage renderAll renderAudit renderBackupOverview
     renderDashboard renderDeliveries renderDestinationFields renderDestinations renderFlow
-    renderHealthChecks renderIntegrationSettings renderPreferences renderRoutes renderTokens
+    renderHealthChecks renderIntegrationSettings renderPreferences renderTokens
     renderUpdates renderUsers request requireReauthentication resourceAction resourceErrorMessage
     routeFilterValuesForSource routeFlowState routeSourceDescriptor runPreview sampleEvent
-    saveDestination saveRoute serverText setRouteSourceOptions setSidebarCollapsed setUiText showApp
+    saveDestination serverText setSidebarCollapsed setUiText showApp
     showError showValidationError SOURCE_CATEGORIES sourceCategory sourceIcon sourceInputType
-    sourceIsActive sourceName state t tHtml toast translatable uiDetailParts uiErrorMessage
+    sourceIsActive sourceName state t tHtml toast toastDestinationSave translatable uiDetailParts uiErrorMessage
     updateMobileDestinationSaveAvailability userDataText VIEW_TITLES
   `,
   "dashboard.js": `
@@ -54,8 +54,8 @@ export const SHARED_GLOBALS = {
     destinationRouteSourcesForItem
   `,
   "qa_patch.js": `
-    QA_PAGE_SIZE qaAuditPage qaAuditPagination qaDeliveryPagination qaLoadAuditPage qaLoadDeliveryPage
-    qaMountPager qaRoutePage qaSaveWorkspaceCache
+    qaAuditPage qaAuditPagination qaDeliveryPagination qaLoadAuditPage qaLoadDeliveryPage
+    qaSaveWorkspaceCache
   `
 };
 
