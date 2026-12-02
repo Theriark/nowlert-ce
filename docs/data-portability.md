@@ -72,8 +72,13 @@ X-CSRF-Token: <token>
  "enabled": true}
 ```
 
-Send the complete `settings` object you want to keep (the PATCH replaces
-`settings`). Any other redacted setting (for example a Mobile base URL whose
+For a generic webhook, a `settings` object that leaves out `method`,
+`headers`, `body_template`, `timeout_seconds` or `sign_hmac` keeps the stored
+value, so a later save in the WebUI editor (which sends only its own fields)
+does not delete what you restored. To remove them, send `"headers": null` or
+`"headers": {}`, and `"body_template": null` or `"body_template": ""`.
+`allow_private_network` is not kept: only an administrator may set it, and it
+must be sent with each update that should keep it. Any other redacted setting (for example a Mobile base URL whose
 query held a token) is set again in the destination editor. The preview
 warning says which of the two applies.
 

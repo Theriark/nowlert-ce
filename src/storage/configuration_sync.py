@@ -19,6 +19,7 @@ from api.security import TokenAuthenticator, hash_token
 from integrations.catalog import canonical_source, infer_input_type
 from outputs.settings import (
     OUTPUT_TYPES,
+    merge_api_only_webhook_settings,
     normalize_output_settings,
     validate_destination_secret_url,
     validate_mobile_publish_key,
@@ -298,7 +299,12 @@ class UnifiedConfigurationService:
             excluding=(output_type, target),
         )
         if "settings" in data:
-            settings = normalize_output_settings(next_type, data["settings"])
+            settings = normalize_output_settings(
+                next_type,
+                merge_api_only_webhook_settings(
+                    output_type, next_type, current["settings"], data["settings"]
+                ),
+            )
         elif next_type == output_type:
             settings = current["settings"]
         else:
