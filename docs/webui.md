@@ -258,17 +258,20 @@ delivery posts to; another host is refused when the destination is saved.
 Custom HTTP headers and a body template for a generic webhook are API-only
 settings: the editor does not show them, but saving the destination in the
 editor keeps them (with the stored method, timeout, signing choice and an
-administrator's private-network permission). Changing the Webhook URL of a
-private-network webhook, or the SMTP server or port of a private-network
-email destination, needs an administrator: when an owner who is not an
-administrator changes it, private-network delivery is turned off until an
-administrator approves the new target, and the save answer says so. The
-approval itself is not in the WebUI yet: an administrator sets it with
-`PUT /api/v2/destinations/{id}/private-network` (see
-[platform-api.md](platform-api.md)). Set,
-restore or clear them with `PATCH /api/v2/destinations/{id}` (see
+administrator's private-network permission). Set, restore or clear the
+headers and body template with `PATCH /api/v2/destinations/{id}` (see
 [Data portability](data-portability.md#restoring-custom-webhook-headers-and-body-templates)),
 for example after importing a safe JSON export, which never contains them.
+
+Saving a generic webhook or an email destination in the editor also keeps an
+administrator's private-network approval, as long as the delivery target
+stays the same. Changing the Webhook URL, or the SMTP server, port or
+security of an email destination, needs an administrator: when an owner who
+is not an administrator changes it, private-network delivery is turned off
+until an administrator approves the new target, and the save answer says so.
+The approval itself is not in the WebUI yet: an administrator sets it with
+`PUT /api/v2/destinations/{id}/private-network` (see
+[platform-api.md](platform-api.md)).
 
 ### Route assignments
 

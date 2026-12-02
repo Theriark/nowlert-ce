@@ -86,10 +86,10 @@ approval. An administrator approves or withdraws it on any destination, also
 another account's, with `PUT /api/v2/destinations/<id>/private-network` and
 `{"allow_private_network": true, "expected_target": "<host:port>"}`, after
 reading the target host and port with `GET` (`expected_target` is required to
-approve; API only for now; see
-[platform-api.md](platform-api.md)). Any other redacted setting (for example a Mobile base URL whose
-query held a token) is set again in the destination editor. The preview
-warning says which of the two applies.
+approve; API only for now; see [platform-api.md](platform-api.md)). Any
+other redacted setting (for example a Mobile base URL whose query held a
+token) is set again in the destination editor. The preview warning says
+which of the two applies.
 
 Credential-dependent destinations imported from safe JSON remain disabled until
 an authorized owner supplies their credential through the normal write-only form.
