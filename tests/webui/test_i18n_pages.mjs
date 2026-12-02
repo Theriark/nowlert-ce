@@ -131,6 +131,7 @@ function stubResponse(method, url, setup) {
   }
   let body = structuredClone(record.body);
   if (!USER_DATA_SKIP_PATHS.some((pattern) => pattern.test(url.pathname))) body = renameUserData(body, setup.mode, setup.names);
+  if (setup.transform) body = setup.transform(url.pathname, body) ?? body;
   if (url.pathname === "/api/v2/preferences") body.preferences.language = setup.language;
   if (url.pathname === "/api/v2/session") {
     // The recorded session would already have expired.
@@ -457,6 +458,152 @@ async function exportDownload(binary, language) {
     await sleep(500);
     try { rmSync(chrome.profile, {recursive: true, force: true}); } catch {}
   }
+}
+
+// Routing Flow with a route from a custom source ID ("warning", typed by the
+// user) and a filter saved before per-rule policies, and a health check for a
+// destination whose name holds "; ". The source ID and the name must be shown
+// as they are; the legacy filter must draw its card without a script error.
+const CUSTOM_SOURCE = "warning";
+const SEMICOLON_NAME = "Ops; Critical";
+function routingAndHealthData(pathname, body) {
+  if (pathname.startsWith("/api/v2/routing-flow/")) {
+    const route = body.routes[0];
+    Object.assign(route, {source: CUSTOM_SOURCE, integration_name: "Warning"});
+    const link = body.links.find((item) => item.route_id === route.id);
+    const filter = body.filters[0];
+    const policy = {
+      source: CUSTOM_SOURCE, name: filter.filter_name, configured: true, enabled: true, filter_enabled: true, restricted: false,
+      rules: {}, policy_rules: [],
+      legacy_clauses: [{message: ["error: disk", "Severity: high"]}],
+      // Like the server's Routing Flow payload: the field vocabulary, no labels.
+      fields: [{key: "severity", label: "Severity", kind: "enum", values: []}, {key: "message", label: "Message", kind: "text", values: []}],
+    };
+    Object.assign(filter, {
+      destination_id: link.destination_id, sources: [CUSTOM_SOURCE], active_sources: [CUSTOM_SOURCE],
+      route_ids: [route.id], configured_count: 1, active_count: 1, policies: [policy],
+    });
+    Object.assign(link, {policies: [policy], filter_ids: [filter.id], direct: false});
+    return body;
+  }
+  if (pathname === "/api/v2/health-checks") {
+    const credentials = body.checks.find((check) => check.key === "destination_credentials");
+    Object.assign(credentials, {
+      status: "error",
+      detail: `missing: ${SEMICOLON_NAME}`,
+      detail_parts: [{message: "missing: {0}", values: [SEMICOLON_NAME]}],
+    });
+    const database = body.checks.find((check) => check.key === "database");
+    database.detail_parts = [{message: "ok", values: []}];
+    return body;
+  }
+  return body;
+}
+
+async function routingAndHealth(binary, language) {
+  const setup = {language, mode: "neutral", names: new Map(), transform: routingAndHealthData};
+  const server = await startServer(setup);
+  const base = "http://127.0.0.1:" + server.address().port;
+  const chrome = await startChrome(binary);
+  const browser = cdp(chrome.endpoint);
+  const errors = [];
+  const result = {};
+  try {
+    await browser.ready;
+    const {targetId} = await browser.send("Target.createTarget", {url: "about:blank"});
+    const {sessionId} = await browser.send("Target.attachToTarget", {targetId, flatten: true});
+    browser.on((message) => {
+      if (message.sessionId === sessionId && message.method === "Runtime.exceptionThrown") errors.push(message.params.exceptionDetails?.exception?.description || message.params.exceptionDetails?.text);
+    });
+    await browser.send("Runtime.enable", {}, sessionId);
+    const evaluate = async (expression) => (await browser.send("Runtime.evaluate", {expression, awaitPromise: true, returnByValue: true}, sessionId)).result.value;
+    const waitFor = async (expression) => {
+      for (let tries = 0; tries < 80; tries += 1) {
+        await sleep(250);
+        if (await evaluate(`Boolean(${expression})`).catch(() => false)) break;
+      }
+      await sleep(1000);
+    };
+    // Optional screenshots at three widths: I18N_PAGES_SHOTS=<folder>.
+    const shots = async (name, prepare = "") => {
+      if (!process.env.I18N_PAGES_SHOTS) return;
+      for (const width of [1440, 768, 390]) {
+        await browser.send("Emulation.setDeviceMetricsOverride", {width, height: 900, deviceScaleFactor: 1, mobile: width < 500}, sessionId);
+        await sleep(1200);
+        if (prepare) await evaluate(prepare).catch(() => {});
+        await sleep(300);
+        const shot = await browser.send("Page.captureScreenshot", {format: "png"}, sessionId);
+        writeFileSync(join(process.env.I18N_PAGES_SHOTS, `${language}-${name}-${width}.png`), Buffer.from(shot.data, "base64"));
+      }
+      await browser.send("Emulation.clearDeviceMetricsOverride", {}, sessionId);
+    };
+
+    await browser.send("Page.navigate", {url: base + "/?routing=1#routing-flow"}, sessionId);
+    await waitFor("document.querySelector('.rf-node.rf-route strong') && document.querySelector('.rf-filter-card-tags')");
+    result.routeNodes = await evaluate("[...document.querySelectorAll('.rf-node.rf-route')].map((node) => [node.querySelector('strong')?.textContent.trim(), node.getAttribute('aria-label')])");
+    result.filterTags = await evaluate("[...document.querySelectorAll('.rf-filter-card')].map((card) => card.textContent.replace(/\\s+/g, ' ').trim())");
+    await shots("routing-flow");
+    await evaluate("document.querySelector('.rf-node.rf-route').click()");
+    await sleep(500);
+    result.routeDialog = await evaluate("(() => { const dialog = document.querySelector('dialog.rf-dialog[open]'); return dialog ? {title: dialog.querySelector('#rf-details-title').textContent.trim(), rows: [...dialog.querySelectorAll('.rf-detail-row')].map((row) => [...row.children].map((cell) => cell.textContent.trim()))} : null; })()");
+    await shots("routing-flow-route-dialog");
+    await evaluate("document.querySelector('dialog.rf-dialog[open]')?.close()");
+    await evaluate("document.querySelector('.rf-filter-card').click()");
+    await sleep(500);
+    result.filterDialog = await evaluate("document.querySelector('dialog.rf-dialog[open]')?.textContent.replace(/\\s+/g, ' ').trim() || null");
+    await shots("routing-flow-filter-dialog");
+    await evaluate("document.querySelector('dialog.rf-dialog[open]')?.close()");
+
+    await browser.send("Page.navigate", {url: base + "/?health=1#audit"}, sessionId);
+    await waitFor("document.querySelector('.audit-health-card.is-error small .ui-detail-part')");
+    result.healthCard = await evaluate("[...document.querySelectorAll('.audit-health-card.is-error small .ui-detail-part')].map((part) => part.textContent)");
+    result.healthText = await evaluate("document.querySelector('#audit-log-health-strip')?.textContent || ''");
+    await shots("audit-health", "document.querySelector('.audit-health-card.is-error')?.scrollIntoView({block: 'center'})");
+
+    await browser.send("Page.navigate", {url: base + "/?health=2#dashboard"}, sessionId);
+    await waitFor("document.querySelector('#dashboard-system-health .ui-detail-part')");
+    result.dashboardHealth = await evaluate("document.querySelector('#dashboard-system-health')?.textContent || ''");
+    await shots("dashboard-health", "document.querySelector('#dashboard-system-health')?.scrollIntoView({block: 'center'})");
+  } finally {
+    browser.close();
+    chrome.child.kill();
+    server.close();
+    await sleep(500);
+    try { rmSync(chrome.profile, {recursive: true, force: true}); } catch {}
+  }
+  return {...result, errors};
+}
+
+for (const language of ["en-GB", "de-DE"]) {
+test(`custom source IDs, filter field names and health detail names in ${language}`, {timeout: 180000}, async (t) => {
+  const binary = chromePath();
+  if (!binary) {
+    if (process.env.CI) assert.fail("Chrome is needed for the Routing Flow and health test (set CHROME_BIN)");
+    t.skip("Chrome not found");
+    return;
+  }
+  const code = language.split("-")[0];
+  const translations = code === "en" ? {} : JSON.parse(readFileSync(join(WEBUI, "i18n", `${code}.json`), "utf8"));
+  const catalogue = new Proxy(translations, {get: (target, key) => target[key] ?? key});
+  const result = await routingAndHealth(binary, language);
+  assert.deepEqual(result.errors, [], "no script errors");
+  // Routing Flow: the route node and its dialog show the source ID itself.
+  assert.equal(result.routeNodes[0][0], CUSTOM_SOURCE);
+  assert.ok(result.routeNodes[0][1].startsWith(`${CUSTOM_SOURCE}: `), result.routeNodes[0][1]);
+  assert.ok(!result.routeNodes.some(([name]) => name === catalogue.Warning), JSON.stringify(result.routeNodes));
+  assert.equal(result.routeDialog.title, CUSTOM_SOURCE);
+  assert.deepEqual(result.routeDialog.rows.find(([label]) => label === catalogue.Integration), [catalogue.Integration, CUSTOM_SOURCE]);
+  // The legacy filter draws its card and dialog, grouped by field.
+  assert.ok(result.filterTags.some((text) => text.includes("error: disk") && text.includes("high")), JSON.stringify(result.filterTags));
+  assert.ok(result.filterDialog && result.filterDialog.includes("error: disk"), String(result.filterDialog));
+  // The filter card names its fields with the field vocabulary, translated.
+  assert.ok(result.filterTags.some((text) => text.includes(`${catalogue.Message} (1) · ${catalogue.Severity} (1)`)), JSON.stringify(result.filterTags));
+  // Health: the destination name is one value, unchanged, in the translated message.
+  const noTranslation = catalogue["This detail has no translation; it is written to the browser console."];
+  assert.deepEqual(result.healthCard, [catalogue["missing: {0}"].replace("{0}", SEMICOLON_NAME)]);
+  assert.ok(!result.healthText.includes(noTranslation), result.healthText);
+  assert.ok(!result.dashboardHealth.includes(noTranslation), result.dashboardHealth);
+});
 }
 
 for (const language of ["en-GB", "de-DE"]) {

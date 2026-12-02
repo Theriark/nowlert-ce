@@ -301,7 +301,7 @@
     for (const check of checks.slice(0, 5)) {
       const row = node("div", "dashboard-health-check");
       const name = node("span", "", check.name || friendlyName(check.key));
-      name.title = check.detail || "";
+      name.title = healthDetailTexts(check).join("; ");
       row.append(name, node("span", `dashboard-health-status ${check.status}`, check.status));
       list.append(row);
     }

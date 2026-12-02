@@ -147,8 +147,30 @@
     if (!text) return "";
     return translatable(text) ? t(text) : text[0].toUpperCase() + text.slice(1);
   }
+  // A filter field's name before translation, as the filter editor shows it:
+  // the legacy rule labels, then the field's label from the integration's
+  // filter vocabulary (policy.fields), then the server's policy.labels, then
+  // the key itself.
+  const LEGACY_FIELD_LABELS = {
+    hosts: "Host / device",
+    events: "Event",
+    severities: "Severity",
+    statuses: "Status",
+    exclude_hosts: "Exclude host / device",
+    exclude_events: "Exclude event",
+    exclude_severities: "Exclude severity",
+    exclude_statuses: "Exclude status",
+  };
+  function policyFieldName(p, field) {
+    const key = String(field);
+    if (LEGACY_FIELD_LABELS[key]) return LEGACY_FIELD_LABELS[key];
+    const nativeKey = key.startsWith("exclude_") ? key.slice("exclude_".length) : key;
+    const lookup = { severities: "severity", statuses: "status" }[nativeKey] || nativeKey;
+    const descriptor = (Array.isArray(p?.fields) ? p.fields : []).find(item => item && item.key === lookup);
+    return descriptor?.label || p?.labels?.[key] || key.replaceAll("_", " ");
+  }
   function policyFieldLabel(p, field) {
-    return fieldLabelText(p.labels?.[field] || String(field).replaceAll("_", " "));
+    return fieldLabelText(policyFieldName(p, field));
   }
   // A policy's rules in words, built from the structured rules (allow/block,
   // field, values), so every word but the values is translated.
@@ -213,34 +235,6 @@
     if (!Number.isFinite(received) || !Number.isFinite(filtered) || received <= 0) return "—";
     return `${Math.round((filtered / received) * 100)}%`;
   }
-  function filterRuleTags(link) {
-    const tags = [];
-    for (const policy of activePolicies(link)) {
-      const clauses = policy.legacy_clauses?.length ? policy.legacy_clauses : [policy.rules || {}];
-      const knownLabels = new Set(Object.values(policy.labels || {}).map((label) => String(label).trim().toLowerCase()));
-      for (const clause of clauses) {
-        for (const [key, rawValues] of Object.entries(clause || {})) {
-          const values = Array.isArray(rawValues) ? rawValues : [rawValues];
-          for (const rawValue of values) {
-            const text = String(rawValue ?? "").trim();
-            if (!text) continue;
-            if (key.startsWith("__")) {
-              tags.push(text);
-              continue;
-            }
-            const label = policy.labels?.[key] || key.replaceAll("_", " ");
-            for (const rawPart of text.split(" AND ")) {
-              const part = rawPart.trim();
-              if (!part) continue;
-              tags.push(part.includes(": ") ? part.replace(": ", " = ") : `${label} = ${part}`);
-            }
-          }
-        }
-      }
-    }
-    return [...new Set(tags)];
-  }
-
   function filterTagTone(value) {
     const normalized = String(value || "").trim().toLowerCase();
     if (normalized.includes("disaster") || normalized.includes("critical") || normalized.includes("emergency")) return "red";
@@ -277,7 +271,7 @@
       if (policyRules.length) {
         for (const rule of policyRules) {
           for (const [field, rawValues] of Object.entries(rule.conditions || {})) {
-            const label = policy.labels?.[field] || field.replaceAll("_", " ");
+            const label = policyFieldName(policy, field);
             const values = Array.isArray(rawValues) ? rawValues : [rawValues];
             values.forEach(value => addValue(label, value));
           }
@@ -286,6 +280,10 @@
       }
 
       const clauses = policy.legacy_clauses?.length ? policy.legacy_clauses : [policy.rules || {}];
+      const knownLabels = new Set([
+        ...Object.values(policy.labels || {}),
+        ...(Array.isArray(policy.fields) ? policy.fields : []).map(item => item?.label),
+      ].filter(Boolean).map(label => String(label).trim().toLowerCase()));
       for (const clause of clauses) {
         for (const [key, rawValues] of Object.entries(clause || {})) {
           const values = Array.isArray(rawValues) ? rawValues : [rawValues];
@@ -299,7 +297,7 @@
               if (rest.length && knownLabels.has(rawLabel.trim().toLowerCase())) {
                 addValue(rawLabel, rest.join(": "));
               } else if (!key.startsWith("__")) {
-                addValue(policy.labels?.[key] || key.replaceAll("_", " "), part);
+                addValue(policyFieldName(policy, key), part);
               }
             }
           }
@@ -710,10 +708,10 @@
       if (!route) return;
       const targets = current.links.filter(l => l.route_id === identity);
       const destinationNames = targets.map(link => current.destinations.find(d => d.id === link.destination_id)?.name).filter(Boolean);
-      setDialogTitle(t(route.integration_name), sourceIcon(route.source));
+      setDialogTitle(sourceName(route.source), sourceIcon(route.source));
       dialogBody.append(
         detailRow(t("Route"), route.name),
-        detailRow(t("Integration"), t(route.integration_name)),
+        detailRow(t("Integration"), sourceName(route.source)),
         detailRow(t("Input / protocol"), route.input_type || t("Any input")),
         detailRow(t("Active destinations"), destinationNames.join(", ") || t("None")),
       );
@@ -1033,10 +1031,10 @@
     });
 
     for (const r of ordered.routeOrder) {
-      const node = createNode("route", r.id, t("{0}: {1}. View details", t(r.integration_name), r.name));
+      const node = createNode("route", r.id, t("{0}: {1}. View details", sourceName(r.source), r.name));
       node.append(sourceIcon(r.source));
       const text = el("div", "rf-node-copy");
-      text.append(el("strong", "", t(r.integration_name)), userData(el("small", "", r.name)), el("span", "rf-green", t("Enabled · {0}", r.input_type || t("Any input"))));
+      text.append(el("strong", "", sourceName(r.source)), userData(el("small", "", r.name)), el("span", "rf-green", t("Enabled · {0}", r.input_type || t("Any input"))));
       node.append(text);
     }
 

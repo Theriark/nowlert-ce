@@ -27,7 +27,7 @@ def test_canvas_headings_have_no_explanatory_subtitles():
 
 def test_route_dialog_is_icon_led_and_contains_only_route_information():
     route_branch = SCRIPT.split('if (kind === "route") {', 1)[1].split('} else if (kind === "destination") {', 1)[0]
-    assert 'setDialogTitle(t(route.integration_name), sourceIcon(route.source))' in route_branch
+    assert 'setDialogTitle(sourceName(route.source), sourceIcon(route.source))' in route_branch
     for label in ["Route", "Integration", "Input / protocol", "Active destinations"]:
         assert f'detailRow(t("{label}")' in route_branch
     assert "appendMetricRows(dialogBody, route.metrics)" in route_branch
