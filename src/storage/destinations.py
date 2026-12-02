@@ -16,7 +16,7 @@ from storage.audit_events import AuditEventStore
 from storage.database import Database
 from storage.ownership import Actor, OwnershipPolicy
 from storage.sanitize import sanitize_text
-from storage.validation import normalized_identifier, normalized_name
+from storage.validation import ConflictError, normalized_identifier, normalized_name
 
 
 _SECRET_KEY = re.compile(
@@ -569,15 +569,52 @@ class DestinationStore:
     # Output types whose settings carry allow_private_network.
     PRIVATE_NETWORK_OUTPUT_TYPES = ("webhook", "email")
 
+    _TARGET_STATE_QUERY = """
+        SELECT d.updated_at, d.output_type, d.settings_json, d.secret_id,
+               s.value_sha256, s.version
+        FROM destinations AS d
+        LEFT JOIN secret_records AS s ON s.id = d.secret_id
+        WHERE d.id = ?
+    """
+
+    def private_network_target_state(self, destination_id: str, connection=None) -> tuple:
+        """Everything that decides where a destination delivers.
+
+        A change of the webhook URL (the secret's content), of the email
+        server or port (the settings), or any update of the record changes
+        this value, so it guards an approval against a target moved after
+        the administrator read it.
+        """
+
+        def read(db):
+            row = db.execute(self._TARGET_STATE_QUERY, (str(destination_id),)).fetchone()
+            if row is None:
+                raise KeyError("destination not found")
+            return tuple(row)
+
+        if connection is not None:
+            return read(connection)
+        with self.database.connect() as fresh:
+            return read(fresh)
+
     def set_private_network_approval(
-        self, actor: Actor, destination_id: str, allowed, *, target: str = ""
+        self,
+        actor: Actor,
+        destination_id: str,
+        allowed,
+        *,
+        target: str = "",
+        expected_state: tuple | None = None,
     ) -> tuple[Destination, bool]:
         """Approve or withdraw private-network delivery on any destination.
 
         Administrator only. It changes allow_private_network and nothing
         else, so an administrator can re-approve another owner's destination
-        without being able to edit it. Returns the destination and whether
-        the stored value changed.
+        without being able to edit it. With ``expected_state`` (from
+        private_network_target_state when the target was read), the check and
+        the write happen in one BEGIN IMMEDIATE transaction, and a target
+        changed in between answers ConflictError. Returns the destination and
+        whether the stored value changed.
         """
 
         if not actor.is_admin:
@@ -591,13 +628,24 @@ class DestinationStore:
                 "private-network delivery applies only to generic webhook and "
                 "email destinations"
             )
-        stored = json.loads(str(row["settings_json"] or "{}"))
-        changed = stored.get("allow_private_network") is not allowed
-        if changed:
-            encoded = self._settings(
-                output_type, {**stored, "allow_private_network": allowed}
-            )
-            with self.database.transaction() as connection:
+        with self.database.transaction() as connection:
+            if expected_state is not None and tuple(expected_state) != (
+                self.private_network_target_state(destination_id, connection)
+            ):
+                raise ConflictError(
+                    "The destination's delivery target changed; read it again before "
+                    "approving private-network delivery."
+                )
+            current = connection.execute(
+                "SELECT settings_json FROM destinations WHERE id = ?",
+                (str(destination_id),),
+            ).fetchone()
+            stored = json.loads(str(current["settings_json"] or "{}"))
+            changed = stored.get("allow_private_network") is not allowed
+            if changed:
+                encoded = self._settings(
+                    output_type, {**stored, "allow_private_network": allowed}
+                )
                 connection.execute(
                     "UPDATE destinations SET settings_json = ?, updated_at = ? WHERE id = ?",
                     (encoded, int(self.clock()), str(destination_id)),

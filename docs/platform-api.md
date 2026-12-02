@@ -245,10 +245,15 @@ only that setting; editing anything else on another owner's destination
 stays owner-only. `GET` returns the current value and the delivery
 `target` as `host:port` only (the webhook URL's host and port, or the email
 `server` and `port`; never a path, query or credentials; `""` when it cannot
-be read). Send that value back as `expected_target` with the `PUT` to approve
-exactly the target you saw: if the owner changed it in between, the `PUT`
-answers 409 ("The destination's delivery target changed; read it again before
-approving private-network delivery.") and changes nothing. The response is
+be read). Approving (`true`) requires sending that value back as
+`expected_target`, so you approve exactly the target you saw: without it the
+`PUT` answers 400, and a destination whose target cannot be read (`""`)
+cannot be approved (400). Withdrawing (`false`) needs no target. If the owner
+changed the target in between, the `PUT` answers 409 ("The destination's
+delivery target changed; read it again before approving private-network
+delivery.") and changes nothing. The check runs again inside the write
+transaction against the stored credential and settings, so a change that
+lands between the comparison and the write is refused too. The response is
 `{"destination_id": "…", "allow_private_network": true, "changed": true,
 "target": "host:port"}`, and the audit log records
 `destination.approve_private_network` or
