@@ -1,0 +1,11 @@
+{
+  "name": "nowlert-ce-webui-lint",
+  "private": true,
+  "description": "Pinned ESLint used by CI to find undefined names in the WebUI scripts.",
+  "license": "MIT",
+  "devDependencies": {
+    "eslint": "10.16.0",
+    "espree": "11.2.0",
+    "globals": "17.15.0"
+  }
+}

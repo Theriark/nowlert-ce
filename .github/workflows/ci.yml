@@ -64,6 +64,19 @@ jobs:
           done
           node --test tests/webui/*.mjs
 
+      - name: Lint WebUI scripts for undefined names (ESLint no-undef)
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Pinned by tests/webui/eslint/package-lock.json; see CONTRIBUTING.md.
+          npm ci --prefix tests/webui/eslint --ignore-scripts --no-audit --no-fund
+          tests/webui/eslint/node_modules/.bin/eslint --version
+          tests/webui/eslint/node_modules/.bin/eslint \
+            --config tests/webui/eslint/eslint.config.mjs \
+            --max-warnings 0 \
+            "src/webui/*.js"
+          node --test tests/webui/eslint/self_test.mjs
+
       - name: Validate public YAML files
         shell: bash
         run: |

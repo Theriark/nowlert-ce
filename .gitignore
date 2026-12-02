@@ -41,3 +41,4 @@ backup-release-files/
 # Nowlert local configuration backups and embedded platform state
 config/backups/
 config/platform-state/
+node_modules/
