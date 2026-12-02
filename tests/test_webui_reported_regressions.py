@@ -55,7 +55,7 @@ def test_activity_mutations_invalidate_cached_rules_and_groups():
 def test_destination_route_save_reconciles_new_destination_without_refresh():
     script = source("src/webui/dashboard.js")
     start = script.index("saveDestination = async function saveDestinationWithRoutes")
-    end = script.index("function routeAssignmentInstallRouteDefinitionUi()", start)
+    end = script.index("renderFlow = function renderAssignmentFlow()", start)
     save = script[start:end]
 
     assert "state.destinations.push(nextDestination);" in save
@@ -114,7 +114,7 @@ def test_destination_route_done_closes_picker_without_saving_destination():
     dashboard = source("src/webui/dashboard.js")
     routes = source("src/webui/destination_routes.js")
     start = dashboard.index("saveDestination = async function saveDestinationWithRoutes")
-    end = dashboard.index("function routeAssignmentInstallRouteDefinitionUi()", start)
+    end = dashboard.index("renderFlow = function renderAssignmentFlow()", start)
     save = dashboard[start:end]
 
     assert 'event.submitter?.value === "routes-done"' not in save

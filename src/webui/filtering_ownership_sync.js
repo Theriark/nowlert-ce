@@ -588,7 +588,7 @@
       if (index >= 0) state.destinations[index] = { ...state.destinations[index], ...response.destination };
     }
     await Promise.all([refresh(), refreshDestinationsState()]);
-    toast(!current ? t("Destination is now shared.") : t("Destination is now private."), "success");
+    toastDestinationSave(response, !current ? t("Destination is now shared.") : t("Destination is now private."), "success");
   }
 
   function normalizeRoutingHeadings() {

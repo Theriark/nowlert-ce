@@ -549,142 +549,11 @@ saveDestination = async function saveDestinationWithRoutes(event) {
       await refreshDestinationState();
     }
     byId("destination-dialog").close();
-    toast(id ? t("Destination updated.") : t("Destination added."));
+    toastDestinationSave(response, id ? t("Destination updated.") : t("Destination added."));
   } catch (error) {
     showError("destination-error", error);
   } finally {
     updateMobileDestinationSaveAvailability();
-  }
-};
-
-function routeAssignmentInstallRouteDefinitionUi() {
-  const destinationSelect = byId("route-destination");
-  if (destinationSelect) {
-    destinationSelect.required = false;
-    destinationSelect.disabled = true;
-    const label = destinationSelect.closest("label");
-    if (label) label.hidden = true;
-  }
-  const routeForm = byId("route-form");
-  if (routeForm) {
-    for (const fieldset of routeForm.querySelectorAll("fieldset")) {
-      if (fieldset.dataset.fieldset === "route-filters") {
-        fieldset.hidden = true;
-        for (const input of fieldset.querySelectorAll("input, select, textarea")) input.disabled = true;
-      }
-    }
-  }
-  const copy = byId("view-routes")?.querySelector(".section-toolbar p");
-  if (copy) copy.textContent = t("Define which integration and input traffic qualifies for delivery.");
-  const heading = byId("view-routes")?.querySelector("thead tr");
-  if (heading) {
-    heading.replaceChildren(
-      element("th", { text: t("Name") }),
-      element("th", { text: t("Integration") }),
-      element("th", { text: t("Input") }),
-      element("th", { text: t("Used by") }),
-      element("th", { text: t("Priority") }),
-      element("th", { text: t("Status") }),
-      element("th", {}, element("span", { className: "sr-only", text: t("Delete") })),
-    );
-  }
-}
-
-renderRoutes = function renderIndependentRoutes() {
-  routeAssignmentInstallRouteDefinitionUi();
-  const body = byId("route-table");
-  body.replaceChildren();
-  byId("route-empty").hidden = state.routes.length > 0;
-  if (!state.routes.length) {
-    byId("route-empty").replaceChildren(
-      element("strong", { text: t("No routes") }),
-      element("span", { text: t("Create a reusable route to define which integration traffic qualifies for delivery.") }),
-    );
-  } else {
-    for (const item of state.routes) {
-      const descriptor = routeSourceDescriptor(item.source, item.input_type);
-      const name = isAdmin()
-        ? element("button", { className: "route-name-button", text: item.name, type: "button", dataset: { action: "edit-route", id: item.id } })
-        : element("strong", { text: item.name });
-      const status = element("button", {
-        className: `badge status-button ${item.enabled ? "success" : "warning"}`,
-        text: item.enabled ? t("Enabled") : t("Disabled"),
-        type: "button",
-        disabled: !isAdmin(),
-        dataset: { action: "toggle-route", id: item.id },
-      });
-      const count = Number(item.destination_count || 0);
-      const usedBy = count === 0 ? t("Unassigned") : count === 1 ? t("1 destination") : t("{0} destinations", count);
-      body.append(element("tr", {}, [
-        element("td", {}, name),
-        element("td", { text: descriptor.integration }),
-        element("td", { text: descriptor.input }),
-        element("td", { text: usedBy }),
-        element("td", { text: capitalize(item.priority_name || "normal") }),
-        element("td", {}, status),
-        element("td", {}, isAdmin() ? actionButton(t("Delete"), "delete-route", item.id, "danger") : null),
-      ]));
-    }
-  }
-
-  if (typeof qaMountPager === "function" && typeof QA_PAGE_SIZE !== "undefined") {
-    const rows = [...body.children];
-    const total = rows.length;
-    const totalPages = Math.max(1, Math.ceil(total / QA_PAGE_SIZE));
-    qaRoutePage = Math.min(Math.max(1, qaRoutePage), totalPages);
-    const start = (qaRoutePage - 1) * QA_PAGE_SIZE;
-    rows.forEach((row, index) => { row.hidden = index < start || index >= start + QA_PAGE_SIZE; });
-    qaMountPager("view-routes", "route-pagination", {
-      page: qaRoutePage,
-      page_size: QA_PAGE_SIZE,
-      total,
-      total_pages: totalPages,
-    }, (page) => {
-      qaRoutePage = page;
-      renderRoutes();
-    });
-  }
-};
-
-openRoute = function openIndependentRoute(id = "") {
-  const item = state.routes.find((candidate) => candidate.id === id);
-  byId("route-form").reset();
-  clearError("route-error");
-  byId("route-id").value = item ? item.id : "";
-  byId("route-name").value = item ? item.name : "";
-  setRouteSourceOptions(item ? item.source : "zabbix", item ? item.input_type : "smtp");
-  byId("route-priority").value = item ? (item.priority_name || "normal") : "normal";
-  byId("route-enabled").checked = item ? item.enabled : true;
-  routeAssignmentInstallRouteDefinitionUi();
-  byId("route-dialog-title").textContent = item ? t("Edit {0}", item.name) : t("Add route");
-  byId("route-dialog").showModal();
-};
-
-saveRoute = async function saveIndependentRoute(event) {
-  event.preventDefault();
-  if (event.submitter && event.submitter.value === "cancel") {
-    byId("route-dialog").close();
-    return;
-  }
-  clearError("route-error");
-  const id = byId("route-id").value;
-  const [source, inputType] = byId("route-source").value.split("::", 2);
-  try {
-    const response = await request(id ? `/routes/${id}` : "/routes", {
-      method: id ? "PATCH" : "POST",
-      body: {
-        name: byId("route-name").value.trim(),
-        source,
-        input_type: inputType,
-        priority: byId("route-priority").value,
-        enabled: byId("route-enabled").checked,
-      },
-    });
-    byId("route-dialog").close();
-    await loadWorkspace();
-    toast(id ? t("Route updated.") : t("Route added."));
-  } catch (error) {
-    showError("route-error", error);
   }
 };
 
@@ -757,5 +626,4 @@ cardSampleEvent = function assignmentAwareCardSampleEvent(destination) {
 
 document.addEventListener("DOMContentLoaded", () => {
   routeAssignmentEnsureDestinationPicker();
-  routeAssignmentInstallRouteDefinitionUi();
 });

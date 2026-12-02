@@ -348,6 +348,14 @@
   administrator's `allow_private_network` approval, as a generic webhook's
   does; changing the SMTP server, port or security withdraws it with
   `private_network_approval_withdrawn: true` and the notice.
+- Destination saves (round-11 PR-O, F-2): when a save turns off an
+  administrator's private-network approval because the delivery target
+  changed, the WebUI shows the server's notice, translated, after the save
+  confirmation (destination editor, enable and sharing toggles, Filtering
+  sharing toggle).
+- Routes (round-11 PR-O, F-3): the hidden legacy Routes view, its route
+  form and their handlers are removed; routes are assigned in Destinations >
+  Manage routes, which is unchanged.
 
 ### Changed
 

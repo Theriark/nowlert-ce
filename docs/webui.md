@@ -268,7 +268,8 @@ administrator's private-network approval, as long as the delivery target
 stays the same. Changing the Webhook URL, or the SMTP server, port or
 security of an email destination, needs an administrator: when an owner who
 is not an administrator changes it, private-network delivery is turned off
-until an administrator approves the new target, and the save answer says so.
+until an administrator approves the new target. The save answer says so, and
+the WebUI shows that notice, translated, after the save confirmation.
 The approval itself is not in the WebUI yet: an administrator sets it with
 `PUT /api/v2/destinations/{id}/private-network` (see
 [platform-api.md](platform-api.md)).

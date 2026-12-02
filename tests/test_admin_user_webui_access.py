@@ -43,7 +43,8 @@ def test_management_navigation_places_tools_inside_their_parent_pages():
 
     assert 'if (view === "inputs") view = "dashboard";' in script
     assert 'addDestination.hidden = false;' in script
-    assert 'if (addRoute) addRoute.hidden = true;' in script
+    # Round 11 (L-9): the Routes view and its Add route button are gone.
+    assert "add-route-button" not in script
     assert 'if (auditNav) auditNav.hidden = !admin;' in script
     assert 'if (backupsNav) backupsNav.hidden = !admin;' in script
     assert 'if (usersNav) usersNav.hidden = !admin;' in script

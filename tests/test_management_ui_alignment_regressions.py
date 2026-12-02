@@ -63,11 +63,12 @@ def test_user_role_can_manage_owned_routes_and_filtering_survives_refresh():
 
     assert 'filtering: t("Filtering")' in app
     assert 'byId("add-route-button").hidden = !isAdmin()' not in app
-    assert "const canManage = isAdmin() || ownResource(item);" in app
     assert 'payload.route_ids = window.nowlertDestinationRouteIds()' in app
     assert 'if (state.currentView === "filtering") navigate("filtering", "replace")' in filtering
     assert "window.nowlertDestinationRouteIds" in route_editor
-    assert 'id="add-route-button"' in index
+    # Round 11 (L-9): no Routes view and no Add route button.
+    assert 'id="add-route-button"' not in index
+    assert 'id="view-routes"' not in index
     assert "destination-create-route" not in route_editor
     assert 'QA_WORKSPACE_CACHE_KEY = "nowlert.workspace-cache.v2"' in cache
 

@@ -88,7 +88,7 @@ test("keyboard or programmatic submit gives actionable guidance without sending 
   const dashboard = readFileSync(new URL("../../src/webui/dashboard.js", import.meta.url), "utf8");
   for (const body of [
     source.slice(source.indexOf("async function saveDestination("), source.indexOf("function splitList(")),
-    dashboard.slice(dashboard.indexOf("saveDestination = async function"), dashboard.indexOf("function routeAssignmentInstallRouteDefinitionUi(")),
+    dashboard.slice(dashboard.indexOf("saveDestination = async function"), dashboard.indexOf("renderFlow = function renderAssignmentFlow(")),
   ]) {
     const { context } = saveState();
     context.clearError = () => {};

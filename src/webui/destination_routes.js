@@ -759,9 +759,5 @@ if (typeof module !== "undefined" && module.exports) {
       "destination-form",
       (event) => saveDestination(event),
     );
-    routeAssignmentBindCurrentSubmit(
-      "route-form",
-      (event) => saveRoute(event),
-    );
   });
 })();

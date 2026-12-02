@@ -22,11 +22,13 @@ def test_sources_are_built_in_integrations_without_status_removal_or_ids():
 def test_routes_use_integration_input_catalogue():
     markup = (ROOT / "src/webui/index.html").read_text(encoding="utf-8")
     script = (ROOT / "src/webui/app.js").read_text(encoding="utf-8")
-    assert '<select id="route-source" required></select>' in markup
+    # Round 11 (L-9): the route form is gone; the integration and input
+    # catalogue still names routes everywhere they are shown.
+    assert 'id="route-source"' not in markup
+    assert "function setRouteSourceOptions(" not in script
     assert 'request("/integrations")' in script
     assert "state.routeSourceOptions" in script
-    assert 'input_type: inputType' in script
-    assert 'setRouteSourceOptions(item ? item.source : "zabbix", item ? item.input_type : "smtp")' in script
+    assert "function routeSourceDescriptor(source, inputType" in script
 
 
 def test_destination_type_is_dynamic_and_duplicate_submits_are_bounded():

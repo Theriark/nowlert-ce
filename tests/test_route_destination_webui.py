@@ -21,16 +21,17 @@ def test_destination_editor_owns_route_assignment_ui():
 
 
 def test_routes_ui_is_traffic_definition_only():
+    # Round 11 (L-9): the hidden legacy Routes view and its route form are
+    # gone; routes are assigned in Destinations > Manage routes only.
     source = DASHBOARD.read_text(encoding="utf-8")
+    markup = (DASHBOARD.parent / "index.html").read_text(encoding="utf-8")
 
-    assert 'destinationSelect.disabled = true' in source
-    assert 'label.hidden = true' in source
-    assert 'fieldset.dataset.fieldset === "route-filters"' in source
-    assert 'fieldset.hidden = true' in source
-    assert 'text: t("Used by")' in source
-    assert '"Unassigned"' in source
-    assert 'destination_id:' not in source[source.index("saveRoute = async function saveIndependentRoute"):source.index("renderFlow = function renderAssignmentFlow")]
-    assert 'Define which integration and input traffic qualifies for delivery.' in source
+    assert "routeAssignmentInstallRouteDefinitionUi" not in source
+    assert "saveRoute = " not in source
+    assert "openRoute = " not in source
+    assert "renderRoutes = " not in source
+    assert 'id="view-routes"' not in markup
+    assert 'id="route-form"' not in markup
 
 
 def test_dashboard_flow_expands_route_destination_ids():
