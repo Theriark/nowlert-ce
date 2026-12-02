@@ -318,6 +318,7 @@ def test_unreadable_mailbox_state_is_a_warning(state):
         "name": "Mailbox synchronization",
         "status": "warning",
         "detail": "mailbox status could not be read",
+        "detail_parts": [{"message": "mailbox status could not be read", "values": []}],
     }
 
 
@@ -401,6 +402,7 @@ def test_failures_only_on_another_accounts_private_destination_stay_hidden_from_
         "name": "Recent delivery failures",
         "status": "healthy",
         "detail": "none in the last hour",
+        "detail_parts": [{"message": "none in the last hour", "values": []}],
     }
     assert delivery_check(database, admin.actor)["detail"].endswith("owners: alice-user (3)")
 

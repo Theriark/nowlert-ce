@@ -2449,6 +2449,7 @@
  "settings must not exceed 65536 bytes": "設定は 65536 バイト以内である必要があります",
  "settings namespace is invalid": "設定の名前空間が無効です",
  "settings resource is not supported": "設定リソースはサポートされていません",
+ "settings_redacted must be a list of at most 128 setting paths of 1 to 256 characters": "settings_redacted は 1～256 文字の設定パスを最大 128 個含むリストである必要があります",
  "setup account details are invalid": "セットアップ用のアカウント情報が無効です",
  "Setup token": "セットアップトークン",
  "setup token is invalid or expired": "セットアップトークンが無効か期限切れです",

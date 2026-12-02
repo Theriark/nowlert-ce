@@ -2449,6 +2449,7 @@
  "settings must not exceed 65536 bytes": "ayarlar en fazla 65536 bayt olabilir",
  "settings namespace is invalid": "ayar ad alanı geçersiz",
  "settings resource is not supported": "ayar kaynağı desteklenmiyor",
+ "settings_redacted must be a list of at most 128 setting paths of 1 to 256 characters": "settings_redacted, 1 ile 256 karakter arasında en fazla 128 ayar yolu içeren bir liste olmalıdır",
  "setup account details are invalid": "kurulum hesap bilgileri geçersiz",
  "Setup token": "Kurulum belirteci",
  "setup token is invalid or expired": "kurulum belirteci geçersiz veya süresi dolmuş",

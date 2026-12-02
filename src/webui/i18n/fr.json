@@ -2449,6 +2449,7 @@
  "settings must not exceed 65536 bytes": "les paramètres ne doivent pas dépasser 65536 octets",
  "settings namespace is invalid": "l’espace de noms des paramètres n’est pas valide",
  "settings resource is not supported": "la ressource de paramètres n’est pas prise en charge",
+ "settings_redacted must be a list of at most 128 setting paths of 1 to 256 characters": "settings_redacted doit être une liste d'au plus 128 chemins de paramètres de 1 à 256 caractères",
  "setup account details are invalid": "les informations du compte de configuration ne sont pas valides",
  "Setup token": "Jeton de configuration",
  "setup token is invalid or expired": "le jeton de configuration n’est pas valide ou a expiré",

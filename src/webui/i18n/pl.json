@@ -2449,6 +2449,7 @@
  "settings must not exceed 65536 bytes": "ustawienia nie mogą przekraczać 65536 bajtów",
  "settings namespace is invalid": "przestrzeń nazw ustawień jest nieprawidłowa",
  "settings resource is not supported": "zasób ustawień nie jest obsługiwany",
+ "settings_redacted must be a list of at most 128 setting paths of 1 to 256 characters": "settings_redacted musi być listą co najwyżej 128 ścieżek ustawień o długości od 1 do 256 znaków",
  "setup account details are invalid": "dane konta konfiguracji są nieprawidłowe",
  "Setup token": "Token konfiguracji",
  "setup token is invalid or expired": "token konfiguracji jest nieprawidłowy lub wygasł",

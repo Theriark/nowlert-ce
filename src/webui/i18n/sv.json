@@ -2449,6 +2449,7 @@
  "settings must not exceed 65536 bytes": "Inställningarna får inte överstiga 65536 byte",
  "settings namespace is invalid": "Inställningarnas namnrymd är ogiltig",
  "settings resource is not supported": "Inställningsresursen stöds inte",
+ "settings_redacted must be a list of at most 128 setting paths of 1 to 256 characters": "settings_redacted måste vara en lista med högst 128 inställningssökvägar på 1 till 256 tecken",
  "setup account details are invalid": "Kontouppgifterna för konfigurationen är ogiltiga",
  "Setup token": "Konfigurationstoken",
  "setup token is invalid or expired": "Konfigurationstoken är ogiltig eller har gått ut",

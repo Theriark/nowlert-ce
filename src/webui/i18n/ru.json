@@ -2449,6 +2449,7 @@
  "settings must not exceed 65536 bytes": "размер настроек не может превышать 65536 байт",
  "settings namespace is invalid": "недопустимое пространство имён настроек",
  "settings resource is not supported": "ресурс настроек не поддерживается",
+ "settings_redacted must be a list of at most 128 setting paths of 1 to 256 characters": "settings_redacted должен быть списком не более чем из 128 путей настроек длиной от 1 до 256 символов",
  "setup account details are invalid": "недопустимые данные аккаунта для настройки",
  "Setup token": "Токен настройки",
  "setup token is invalid or expired": "токен настройки недействителен или истёк",

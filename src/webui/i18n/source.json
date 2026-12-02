@@ -2449,6 +2449,7 @@
  "settings must not exceed 65536 bytes",
  "settings namespace is invalid",
  "settings resource is not supported",
+ "settings_redacted must be a list of at most 128 setting paths of 1 to 256 characters",
  "setup account details are invalid",
  "Setup token",
  "setup token is invalid or expired",

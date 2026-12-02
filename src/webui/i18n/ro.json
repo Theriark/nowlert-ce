@@ -2449,6 +2449,7 @@
  "settings must not exceed 65536 bytes": "Setările nu trebuie să depășească 65536 de octeți",
  "settings namespace is invalid": "Spațiul de nume al setărilor este nevalid",
  "settings resource is not supported": "Resursa de setări nu este acceptată",
+ "settings_redacted must be a list of at most 128 setting paths of 1 to 256 characters": "settings_redacted trebuie să fie o listă de cel mult 128 de căi de setări de 1 până la 256 de caractere",
  "setup account details are invalid": "Detaliile contului de configurare sunt nevalide",
  "Setup token": "Token de configurare",
  "setup token is invalid or expired": "Tokenul de configurare este nevalid sau a expirat",

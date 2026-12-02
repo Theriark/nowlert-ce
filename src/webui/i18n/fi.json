@@ -2449,6 +2449,7 @@
  "settings must not exceed 65536 bytes": "Asetukset saavat olla enintään 65536 tavua",
  "settings namespace is invalid": "Asetusten nimiavaruus on virheellinen",
  "settings resource is not supported": "Asetusresurssia ei tueta",
+ "settings_redacted must be a list of at most 128 setting paths of 1 to 256 characters": "settings_redacted on oltava luettelo, jossa on enintään 128 asetuspolkua, kukin 1–256 merkkiä",
  "setup account details are invalid": "Määritystilin tiedot ovat virheellisiä",
  "Setup token": "Määritystunnus",
  "setup token is invalid or expired": "Määritystunnus on virheellinen tai vanhentunut",

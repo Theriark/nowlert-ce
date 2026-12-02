@@ -2449,6 +2449,7 @@
  "settings must not exceed 65536 bytes": "instellingen mogen niet groter zijn dan 65536 bytes",
  "settings namespace is invalid": "naamruimte van de instellingen is ongeldig",
  "settings resource is not supported": "instellingsresource wordt niet ondersteund",
+ "settings_redacted must be a list of at most 128 setting paths of 1 to 256 characters": "settings_redacted moet een lijst zijn van hoogstens 128 instellingspaden van 1 tot 256 tekens",
  "setup account details are invalid": "accountgegevens voor de installatie zijn ongeldig",
  "Setup token": "Installatietoken",
  "setup token is invalid or expired": "installatietoken is ongeldig of verlopen",

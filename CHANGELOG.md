@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+### Security
+
+- Data Tools export (round-11 finding F4): webhook header values and
+  `body_template` are no longer exported, every destination's settings pass
+  through the credential redactor, and the redacted paths are listed in
+  `settings_redacted`. Import accepts the redacted export, lists those
+  settings for re-entry and imports the destination disabled.
+
+### Added
+
+- Health checks (round-11 finding F3): each check has `detail_parts`, a list
+  of `{"message": "<English template>", "values": [...]}`, so a name that
+  contains "; " stays whole. `detail` is unchanged for compatibility.
+
 ### Documentation
 
 - Screenshots retaken on 28 November 2026 (pull requests 674, 677, 678 and

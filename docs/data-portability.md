@@ -38,6 +38,19 @@ The export deliberately excludes:
 - delivery history and audit history;
 - backup archives and recovery-only private material.
 
+Destination settings are exported only after redaction. Webhook header values
+and `body_template` are free text that can carry a credential, so they are
+never exported: header names are kept with empty values, `body_template` is
+removed, any other setting whose name looks like a credential (password,
+secret, token, API key, authorization, cookie, webhook) is blanked, and text
+the credential sanitizer would change is replaced by its sanitized form. Each
+destination with redacted settings lists their paths in `settings_redacted`
+(for example `["body_template", "headers.X-Auth"]`).
+
+On import, empty header values are dropped, every path in `settings_redacted`
+is shown in the preview as `settings_reentry` with a warning, and the
+destination is imported disabled until an owner re-enters those settings.
+
 Credential-dependent destinations imported from safe JSON remain disabled until
 an authorized owner supplies their credential through the normal write-only form.
 Administrator-only import preserves ownership; it does not grant access to another
