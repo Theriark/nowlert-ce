@@ -250,7 +250,16 @@ secret-file path. A positive test state means a real destination test passed;
 saving a credential alone is not presented as validation. The Webhook URL of a
 Discord, Microsoft Teams, Slack or Generic webhook destination must be a
 complete `https://` address without a user name or password; anything else is
-refused with a message that names the field.
+refused with a message that names the field. A Slack Webhook URL must also
+point to `hooks.slack.com` or `hooks.slack-gov.com`, the only hosts Slack
+delivery posts to; another host is refused when the destination is saved.
+
+Custom HTTP headers and a body template for a generic webhook are API-only
+settings: the editor does not show them, and saving the destination in the
+editor keeps only the label, message style and Webhook URL. Set or restore
+them with `PATCH /api/v2/destinations/{id}` (see
+[Data portability](data-portability.md#restoring-custom-webhook-headers-and-body-templates)),
+for example after importing a safe JSON export, which never contains them.
 
 ### Route assignments
 
@@ -481,9 +490,10 @@ Settings includes:
   An import message about one item keeps the item it names ("Destination 2:
   …") with its message translated or, if that message has no translation, a
   general message for that item. The import warnings about a destination
-  ("credential was intentionally not exported", "settings were redacted on
-  export and must be re-entered") have no translation yet, so in any language
-  other than English they show that general message. Other Audit log details, which can hold the
+  ("credential was intentionally not exported", "custom webhook headers and
+  body template were removed from the export", "settings were removed from the
+  export") are translated, with the destination name and the setting paths
+  kept as written. Other Audit log details, which can hold the
   sender's or your own text, are shown as recorded. Your own data is never
   translated and is shown exactly as typed, even when it is the same as an
   interface word: destination, route, rule, group, mailbox and user names,

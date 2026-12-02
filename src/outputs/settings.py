@@ -89,6 +89,8 @@ def validate_public_https_url(value, field: str) -> str:
     return text
 
 
+SLACK_WEBHOOK_HOSTS = frozenset({"hooks.slack.com", "hooks.slack-gov.com"})
+
 URL_SECRET_OUTPUT_TYPES = {
     "discord": ("Discord webhook URL", "for example one that starts with https://discord.com/api/webhooks/"),
     "teams": ("Teams webhook URL", "for example the HTTP POST URL of the Teams workflow"),
@@ -139,6 +141,14 @@ def validate_destination_secret_url(output_type, secret) -> None:
         raise ValueError(
             f"{label} must be a complete https:// address without a user name "
             f"or password, {example}."
+        )
+    # Slack delivery only posts to Slack's own webhook hosts
+    # (outputs/platform.SlackPlatformAdapter); refuse any other host here so
+    # the problem is reported when the destination is saved.
+    if kind == "slack" and parsed.hostname.casefold() not in SLACK_WEBHOOK_HOSTS:
+        raise ValueError(
+            "Slack webhook URL must point to hooks.slack.com or hooks.slack-gov.com, "
+            "for example one that starts with https://hooks.slack.com/services/."
         )
 
 

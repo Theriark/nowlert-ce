@@ -26,7 +26,11 @@ from outputs.platform_common import (
     secret_url,
     validate_outbound_url,
 )
-from outputs.settings import normalize_output_settings, validate_mobile_publish_key
+from outputs.settings import (
+    SLACK_WEBHOOK_HOSTS,
+    normalize_output_settings,
+    validate_mobile_publish_key,
+)
 from outputs.teams import TeamsModernImageUnavailable, TeamsOutput
 from outputs.teams_modern_image import (
     publish_teams_modern_image as publish_modern_card_image,
@@ -571,10 +575,7 @@ class SlackPlatformAdapter(_HTTPAdapter):
         try:
             url = self._url(secret_url(secret_value), destination.settings)
             parsed_host = str(urlsplit(url).hostname or "")
-            if parsed_host.casefold() not in {
-                "hooks.slack.com",
-                "hooks.slack-gov.com",
-            }:
+            if parsed_host.casefold() not in SLACK_WEBHOOK_HOSTS:
                 raise ValueError("Slack webhook host is invalid")
         except ValueError:
             return DeliveryResult(False, error_code="invalid_destination")

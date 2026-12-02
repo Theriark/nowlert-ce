@@ -136,7 +136,12 @@ def test_every_url_destination_accepts_a_valid_url(platform_api, output_type):
             "name": f"Valid {output_type}",
             "output_type": output_type,
             "settings": {},
-            "secret": {"url": "https://hooks.example.com/nowlert"},
+            # Slack only accepts its own webhook hosts (round-11 PR-E).
+            "secret": {
+                "url": "https://hooks.slack.com/services/T0/B0/nowlert"
+                if output_type == "slack"
+                else "https://hooks.example.com/nowlert"
+            },
         },
         headers,
     )

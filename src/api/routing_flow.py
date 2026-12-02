@@ -38,24 +38,6 @@ def _public_policy_rules(filters, policy):
     ]
 
 
-def _policy_display(policy_rules, labels):
-    """Map current allow/block rules into the existing read-only flow UI contract."""
-    clauses = []
-    display_labels = {}
-    for index, rule in enumerate(policy_rules):
-        key = f"__policy_{index}"
-        action = str(rule.get("action") or "allow").strip().upper()
-        parts = []
-        for field, values in (rule.get("conditions") or {}).items():
-            label = labels.get(field, str(field).replace("_", " "))
-            parts.append(f"{label}: {', '.join(str(value) for value in values)}")
-        if not parts:
-            continue
-        clauses.append({key: [" AND ".join(parts)]})
-        display_labels[key] = action
-    return clauses, display_labels
-
-
 def snapshot(api, actor, range_key):
     if range_key not in WINDOWS:
         raise ValueError("routing flow range is invalid")
@@ -288,9 +270,10 @@ def snapshot(api, actor, range_key):
                         )
                     continue
 
-                display_clauses, display_labels = _policy_display(
-                    policy_rules, labels
-                )
+                # Current allow/block rules are sent only as structured
+                # policy_rules, which the WebUI words in the viewer's
+                # language; rules and legacy_clauses carry stored legacy
+                # clauses only (no server-built English rule text).
                 source_policies.append(
                     {
                         "source": key,
@@ -301,15 +284,15 @@ def snapshot(api, actor, range_key):
                         "policy_rules": policy_rules,
                         "rules": (
                             {}
-                            if display_clauses
+                            if policy_rules
                             else api.filters._public_rules(key, policy)
                         ),
                         "legacy_clauses": (
-                            display_clauses
-                            if display_clauses
+                            []
+                            if policy_rules
                             else api.filters._legacy_public(key, policy)
                         ),
-                        "labels": {**labels, **display_labels},
+                        "labels": labels,
                     }
                 )
             links.append(
