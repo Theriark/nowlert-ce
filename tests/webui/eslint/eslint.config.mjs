@@ -20,6 +20,10 @@
 //   tests/webui/eslint/node_modules/.bin/eslint --config tests/webui/eslint/eslint.config.mjs "src/webui/*.js"
 //   node --test tests/webui/eslint/self_test.mjs
 // Never add a name no WebUI script declares; fix the code instead.
+//
+// self_test.mjs also checks the load order (index.html, then the scripts
+// src/webui/service.py adds): a shared name used while a script loads must
+// come from a script loaded before it. See CONTRIBUTING.md for its limit.
 import globals from "globals";
 
 // Declaring file -> top-level names other WebUI scripts use.
@@ -62,6 +66,19 @@ export const EXTERNAL_GLOBALS = {
   module: "readonly",
 };
 
+// Window properties with everyday names (the confusing-browser-globals list,
+// less location and history). globals.browser defines them, so a missing local
+// called status, name or event would silently read window.status, window.name
+// or window.event. A WebUI script that means the browser property writes
+// window.<name>.
+export const CONFUSING_BROWSER_GLOBALS = `
+  addEventListener blur close closed confirm defaultStatus defaultstatus event external find focus
+  frameElement frames innerHeight innerWidth length locationbar menubar moveBy moveTo name onblur
+  onerror onfocus onload onresize onunload open opener opera outerHeight outerWidth pageXOffset
+  pageYOffset parent print removeEventListener resizeBy resizeTo screen screenLeft screenTop screenX
+  screenY scroll scrollbars scrollBy scrollTo scrollX scrollY self status statusbar stop toolbar top
+`.split(/\s+/).filter(Boolean);
+
 export const WEBUI_FILES = ["src/webui/*.js"];
 export const FIXTURE_FILES = ["tests/webui/eslint/fixtures/*.js"];
 
@@ -84,7 +101,16 @@ export function webuiConfig(extraGlobals = {...sharedGlobals(), ...EXTERNAL_GLOB
         sourceType: "script",
         globals: {...globals.browser, ...extraGlobals},
       },
-      rules: {"no-undef": "error"},
+      rules: {
+        "no-undef": "error",
+        "no-restricted-globals": [
+          "error",
+          ...CONFUSING_BROWSER_GLOBALS.map((name) => ({
+            name,
+            message: `Declare '${name}' locally, or write window.${name} for the browser property.`,
+          })),
+        ],
+      },
     },
   ];
 }
