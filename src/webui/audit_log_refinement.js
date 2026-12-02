@@ -811,6 +811,9 @@
 
   window.nowlertEnsureHealthSnapshot = ensureHealthSnapshot;
   window.nowlertReadHealthSnapshot = restoreHealthSnapshot;
+  // "fresh", "stored" (the saved run is shown while the checks load) or
+  // "failed", for other pages that show the saved run as a placeholder.
+  window.nowlertHealthFreshness = () => healthFreshness;
 
   function refineAudit() {
     refineRunChecks();

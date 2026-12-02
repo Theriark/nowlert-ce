@@ -130,8 +130,9 @@ administration:
 - **Recent Activity**: the latest delivery events, with **View all** leading
   to Delivery history;
 - **Top Integrations** and **Top Destinations**;
-- **System Health** with the Nowlert health checks and a **Details** link;
-  and
+- **System Health** with the Nowlert health checks and a **Details** link.
+  Until the current checks load, the Storage line shows the last run saved in
+  the browser with a note giving its time, and no status; and
 - a **Workspace Summary** (API tokens, active filters, shared destinations,
   audit issues) below the panels.
 

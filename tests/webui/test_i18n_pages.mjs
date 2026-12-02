@@ -628,6 +628,15 @@ function dashboardLayout() {
     if (!sameRow && band.bottom > next.top + 1) problems.push(`the first tile starts ${Math.round(band.bottom - next.top)}px inside the summary heading`);
     if (title.scrollWidth > title.clientWidth + 1) problems.push("summary title is cut off");
   }
+  // Each workspace summary pill stays inside its own tile.
+  for (const pill of document.querySelectorAll("#view-dashboard .ops-config-item > .ops-config-status")) {
+    if (!pill.getClientRects().length) continue;
+    const box = pill.getBoundingClientRect();
+    const tileBox = pill.closest(".ops-config-item").getBoundingClientRect();
+    const outside = Math.max(box.right - tileBox.right, tileBox.left - box.left);
+    if (outside > 1) problems.push(`summary pill "${pill.textContent.trim()}" is ${Math.round(outside)}px outside its tile`);
+    if (pill.scrollWidth > pill.clientWidth + 1) problems.push(`summary pill "${pill.textContent.trim()}" is cut off`);
+  }
   for (const small of document.querySelectorAll("#dashboard-system-health .ops-health-copy small")) {
     if (!small.getClientRects().length) continue;
     if (small.scrollWidth > small.clientWidth + 1) problems.push(`health detail cut off: ${small.textContent.trim()}`);
@@ -682,8 +691,8 @@ function needChrome(t) {
   return binary;
 }
 
-for (const language of ["de-DE", "el-GR"]) {
-  test(`the Dashboard summary title and health details fit in ${language}`, {timeout: 180000}, async (t) => {
+for (const language of ["de-DE", "el-GR", "ru-RU", "fi-FI"]) {
+  test(`the Dashboard summary title, pills and health details fit in ${language}`, {timeout: 180000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
     const page = await webuiLows(binary, language);
@@ -884,6 +893,80 @@ test("the Audit page loads fresh health checks over a stored snapshot and shows 
   assert.deepEqual(results.errorCards, ["missing: Fresh"], "the fresh result replaces the stored one");
   for (const width of [1440, 768, 390]) assert.ok(results[width] >= 1, `Run checks is visible next to the health cards at ${width}px`);
   assert.deepEqual(page.errors, [], "no script errors");
+});
+
+// The run saved in the browser is only a dated placeholder: on the Dashboard
+// Storage line and on the Audit page it is marked with its time while the
+// current checks load (or when they fail), and the current checks replace it.
+test("the saved health run is a dated placeholder on the Dashboard and the Audit page", {timeout: 240000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  let delay = 0;
+  let fail = false;
+  const handle = (request, url, response) => {
+    if (request.method !== "GET" || url.pathname !== "/api/v2/health-checks") return false;
+    setTimeout(() => {
+      if (fail) {
+        response.writeHead(500, {"Content-Type": "application/json"});
+        response.end(JSON.stringify({error: "internal error"}));
+        return;
+      }
+      response.writeHead(200, {"Content-Type": "application/json"});
+      response.end(JSON.stringify(STUB["/api/v2/health-checks"].body));
+    }, delay);
+    return true;
+  };
+  const page = await webuiLows(binary, "en-GB", {handle});
+  const storage = `(() => {
+    // Storage is the last System health row.
+    const row = document.querySelector("#dashboard-system-health .ops-health-row:last-child");
+    return row ? {saved: row.classList.contains("is-saved-run"), parts: [...row.querySelectorAll(".ui-detail-part")].map((part) => part.textContent.trim()), status: row.querySelector(".ops-health-status")?.textContent.trim()} : null;
+  })()`;
+  const auditNote = "document.querySelector('.audit-health-stale-note')?.textContent.trim() || ''";
+  const results = {};
+  try {
+    // A load of the Audit page stores a run; make it an hour old.
+    await page.open("audit", "document.querySelector('.audit-health-card')");
+    await page.evaluate(`(() => {
+      const key = Object.keys(localStorage).find((name) => name.startsWith("nowlert:audit-health:"));
+      const saved = JSON.parse(localStorage.getItem(key));
+      saved.completedAt = Date.now() - 3600 * 1000;
+      localStorage.setItem(key, JSON.stringify(saved));
+    })()`);
+
+    delay = 5000;
+    await page.open("dashboard", "document.querySelector('#dashboard-system-health .ops-health-row')");
+    results.dashboardLoading = await page.evaluate(storage);
+    await sleep(5500);
+    results.dashboardFresh = await page.evaluate(storage);
+
+    await page.open("audit", "document.querySelector('.audit-health-card')");
+    results.auditLoading = await page.evaluate(auditNote);
+    await sleep(5500);
+    results.auditFresh = await page.evaluate(auditNote);
+
+    fail = true;
+    delay = 0;
+    await page.open("audit", "document.querySelector('.audit-health-card')");
+    await sleep(1000);
+    results.auditFailed = await page.evaluate(auditNote);
+    await page.open("dashboard", "document.querySelector('#dashboard-system-health .ops-health-row')");
+    await sleep(1000);
+    results.dashboardFailed = await page.evaluate(storage);
+  } finally {
+    await page.close();
+  }
+  const loading = /^Showing the saved run of .+ while the latest checks load\.$/;
+  const failed = /^The latest checks could not be loaded; showing the saved run of .+\.$/;
+  assert.equal(results.dashboardLoading.saved, true, JSON.stringify(results.dashboardLoading));
+  assert.match(results.dashboardLoading.parts[0], loading);
+  assert.equal(results.dashboardLoading.status, "Checking", "a saved run shows no status of its own");
+  assert.deepEqual(results.dashboardFresh, {saved: false, parts: ["ok"], status: "Healthy"});
+  assert.match(results.auditLoading, loading);
+  assert.equal(results.auditFresh, "");
+  assert.match(results.auditFailed, failed);
+  assert.equal(results.dashboardFailed.saved, true);
+  assert.match(results.dashboardFailed.parts[0], failed);
 });
 
 test("an export response without a document saves no file and reports no success", {timeout: 120000}, async (t) => {
