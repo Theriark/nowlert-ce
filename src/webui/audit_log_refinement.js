@@ -572,6 +572,16 @@
         ? normalizedDetailKey(check.status)
         : "error",
       detail: String(check?.detail || t("No detail reported")),
+      // The parts of the detail as the server sent them (a message and the
+      // names in it), so a name holding "; " stays whole.
+      ...(Array.isArray(check?.detail_parts) ? {
+        detail_parts: check.detail_parts
+          .filter((part) => part && typeof part.message === "string")
+          .map((part) => ({
+            message: part.message,
+            values: (Array.isArray(part.values) ? part.values : []).map((value) => String(value ?? "")),
+          })),
+      } : {}),
     }));
     return {
       completedAt: Number(completedAt || Date.now()),
@@ -668,7 +678,7 @@
           make("small"),
           make("span", "audit-health-card-status", capitalize(check.status)),
         );
-        copy.querySelector("small").append(...uiDetailParts(check.detail));
+        copy.querySelector("small").append(...healthDetailParts(check));
         card.append(icon, copy);
         cards.append(card);
       }

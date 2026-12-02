@@ -731,11 +731,12 @@
       return ["error", "failed", "failure", "warning"].includes(outcome);
     }).length;
     const storageCheck = healthChecks.find(item => /storage|disk|database/i.test(`${item.key || ""} ${item.name || ""}`));
+    const storageDetail = storageCheck ? healthDetailTexts(storageCheck) : [];
     return [
       { icon: "api", name: t("API"), detail: workspaceIssues ? (workspaceIssues === 1 ? t("1 workspace request issue") : t("{0} workspace request issues", workspaceIssues)) : t("API service is running normally"), status: workspaceIssues ? "warning" : "healthy" },
       { icon: "delivery", name: t("Deliveries"), detail: failures ? (failures === 1 ? t("1 terminal failure in range") : t("{0} terminal failures in range", failures)) : t("Alert delivery pipeline is operational"), status: failures ? "warning" : "healthy" },
       { icon: "audit", name: t("Audit"), detail: auditIssues ? (auditIssues === 1 ? t("1 recorded issue") : t("{0} recorded issues", auditIssues)) : t("No recorded audit issues"), status: auditIssues ? "warning" : "healthy" },
-      { icon: "storage", name: t("Storage"), detail: (storageCheck?.detail && serverDetail(storageCheck.detail)) || (storageCheck ? t("Storage check completed") : t("Waiting for the latest health check")), status: storageCheck ? normalizedHealthStatus(storageCheck.status) : "unknown" },
+      { icon: "storage", name: t("Storage"), detail: (storageDetail.length && storageDetail) || (storageCheck ? t("Storage check completed") : t("Waiting for the latest health check")), status: storageCheck ? normalizedHealthStatus(storageCheck.status) : "unknown" },
     ];
   }
 
@@ -746,7 +747,7 @@
     for (const item of currentHealth(attempts)) {
       const row = node("div", "ops-health-row");
       const visual = node("span", "ops-health-icon"); visual.append(svgIcon(item.icon));
-      const copy = node("div", "ops-health-copy"); const detail = node("small"); detail.append(...uiDetailParts(item.detail, false)); copy.append(node("strong", "", item.name), detail);
+      const copy = node("div", "ops-health-copy"); const detail = node("small"); detail.append(...uiDetailParts(item.detail)); copy.append(node("strong", "", item.name), detail);
       const status = node("span", `ops-health-status ${item.status}`, item.status === "healthy" ? t("Healthy") : item.status === "error" ? t("Error") : item.status === "unknown" ? t("Checking") : t("Warning"));
       status.prepend(node("i", "ops-health-dot"));
       row.append(visual, copy, status);

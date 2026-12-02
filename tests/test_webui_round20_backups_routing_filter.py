@@ -47,7 +47,8 @@ def test_routing_flow_uses_the_approved_live_filter_card_without_fake_metrics():
     script = (ROOT / "src/webui/routing_flow.js").read_text(encoding="utf-8")
 
     assert "function renderFilterCard(" in script
-    assert "function filterRuleTags(link)" in script
+    assert "function filterRuleTags(link)" not in script
+    assert "function filterCardDescriptor(filter)" in script
     assert "policy.legacy_clauses?.length" in script
     assert 'key.startsWith("__")' in script
     assert '[t("Events in"), filterMetricText(filter.metrics?.received), "yellow"]' in script

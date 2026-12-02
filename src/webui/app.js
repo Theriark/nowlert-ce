@@ -382,22 +382,38 @@ function userDataText(tag, value, className = "") {
   return element(tag, { className, text: value ?? "" });
 }
 
-// A health or status detail made of parts joined with "; " is shown one part
-// per line. Each part is a server message: shown translated, or replaced by
-// a general message when it has no translation (serverText).
-function serverDetailPart(text) {
-  return serverText(text, t("This detail has no translation; it is written to the browser console."));
+// A health detail is shown one part per line. Each part is a server message:
+// shown translated, or replaced by a general message when it has no
+// translation (serverText). values are the names and counts the server put
+// into the message; they are inserted as they are, never translated.
+function serverDetailPart(text, values = []) {
+  const fallback = t("This detail has no translation; it is written to the browser console.");
+  if (!values.length) return serverText(text, fallback);
+  return serverText(text, null) === null ? fallback : t(text, ...values.map((value) => String(value ?? "")));
 }
 
-// A whole server detail, translated part by part.
-function serverDetail(detail) {
-  return String(detail ?? "").split("; ").filter(Boolean).map(serverDetailPart).join("; ");
+// The translated parts of a health check's detail. The server sends
+// detail_parts (a fixed message and its values); a server without them sends
+// only detail, its parts joined with "; ".
+function healthDetailTexts(check) {
+  if (Array.isArray(check?.detail_parts)) {
+    return check.detail_parts
+      .filter((part) => part && typeof part.message === "string" && part.message)
+      .map((part) => serverDetailPart(part.message, Array.isArray(part.values) ? part.values : []));
+  }
+  return String(check?.detail ?? "").split("; ").filter(Boolean).map((text) => serverDetailPart(text));
 }
 
-// fromServer is false for a detail the page wrote itself (already translated).
-function uiDetailParts(detail, fromServer = true) {
-  return String(detail ?? "").split("; ").filter(Boolean)
-    .map((text) => element("span", { className: "ui-detail-part", text: fromServer ? serverDetailPart(text) : text }));
+// A health check's detail, one translated part per line.
+function healthDetailParts(check) {
+  return uiDetailParts(healthDetailTexts(check));
+}
+
+// A detail the page wrote itself (already translated), one part per line:
+// a list of parts, or one text with its parts joined with "; ".
+function uiDetailParts(detail) {
+  const parts = Array.isArray(detail) ? detail : String(detail ?? "").split("; ");
+  return parts.filter(Boolean).map((text) => element("span", { className: "ui-detail-part", text }));
 }
 
 // Labels for the status, outcome, severity and priority values the server
@@ -3805,7 +3821,7 @@ function renderHealthChecks() {
   for (const item of state.healthChecks) {
     container.append(element("div", { className: "health-check" }, [
       element("span", { className: `health-indicator ${item.status}`, text: item.status === "healthy" ? "✓" : "!" }),
-      element("div", {}, [element("strong", { text: t(item.name) }), element("small", {}, uiDetailParts(item.detail))]),
+      element("div", {}, [element("strong", { text: t(item.name) }), element("small", {}, healthDetailParts(item))]),
       badge(capitalize(item.status), item.status === "healthy" ? "success" : item.status === "warning" ? "warning" : "danger"),
     ]));
   }
