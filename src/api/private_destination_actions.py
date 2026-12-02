@@ -15,9 +15,13 @@ from __future__ import annotations
 
 import json
 import re
+from urllib.parse import urlsplit
 
 from api.access_acceptance import PlatformAPI as AcceptancePlatformAPI
 from api.response import APIResponse
+from outputs.platform_common import secret_url
+from storage.ownership import Actor
+from storage.validation import ConflictError
 from logger import log
 
 
@@ -48,6 +52,7 @@ class PlatformAPI(AcceptancePlatformAPI):
                 "are managed by the YAML configuration"
             )
         row = self.destination_access.destination_row(destination_id)
+        target = self._private_network_target(row)
         if method == "GET":
             return APIResponse(
                 200,
@@ -55,15 +60,25 @@ class PlatformAPI(AcceptancePlatformAPI):
                     "destination_id": destination_id,
                     "output_type": str(row["output_type"]),
                     "allow_private_network": self._stored_private_network(row),
+                    "target": target,
                 },
             )
         if method != "PUT":
             return self._method_not_allowed("GET, PUT")
-        data = self._object(payload, {"allow_private_network"})
+        data = self._object(payload, {"allow_private_network", "expected_target"})
         if "allow_private_network" not in data:
             raise ValueError("allow_private_network must be true or false")
+        # The administrator approves the target they read; if the owner moved
+        # it in between, refuse instead of approving an unseen target.
+        if "expected_target" in data and (
+            str(data["expected_target"] or "").strip().casefold() != target.casefold()
+        ):
+            raise ConflictError(
+                "The destination's delivery target changed; read it again before "
+                "approving private-network delivery."
+            )
         _destination, changed = self.destinations.set_private_network_approval(
-            actor, destination_id, data["allow_private_network"]
+            actor, destination_id, data["allow_private_network"], target=target
         )
         return APIResponse(
             200,
@@ -71,8 +86,44 @@ class PlatformAPI(AcceptancePlatformAPI):
                 "destination_id": destination_id,
                 "allow_private_network": data["allow_private_network"],
                 "changed": changed,
+                "target": target,
             },
         )
+
+    def _private_network_target(self, row) -> str:
+        """The host and port the destination delivers to, as "host:port".
+
+        Only the host and port are shown: never the path, query, user
+        information or any other part of the stored URL. "" when the target
+        cannot be read (for example a destination without a credential).
+        """
+
+        output_type = str(row["output_type"])
+        try:
+            settings = json.loads(str(row["settings_json"] or "{}"))
+        except (TypeError, ValueError):
+            settings = {}
+        if output_type == "email":
+            host = str(settings.get("server") or "")
+            port = settings.get("port")
+        else:
+            if not row["secret_id"]:
+                return ""
+            try:
+                value = self.secrets.resolve(
+                    Actor(str(row["owner_user_id"]), "user"), str(row["secret_id"])
+                )
+                parsed = urlsplit(secret_url(value))
+                host = parsed.hostname or ""
+                port = parsed.port or {"https": 443, "http": 80}.get(
+                    parsed.scheme.casefold()
+                )
+            except (KeyError, OSError, PermissionError, RuntimeError, ValueError):
+                return ""
+        if not host:
+            return ""
+        shown = f"[{host}]" if ":" in host else host
+        return f"{shown}:{port}" if port else shown
 
     @staticmethod
     def _stored_private_network(row) -> bool:

@@ -2653,6 +2653,7 @@
  "The destination returned a result Nowlert could not read.": "Ο προορισμός επέστρεψε αποτέλεσμα που το Nowlert δεν μπόρεσε να διαβάσει.",
  "The destination service is unavailable.": "Η υπηρεσία του προορισμού δεν είναι διαθέσιμη.",
  "The destination type is not available in this installation.": "Ο τύπος προορισμού δεν είναι διαθέσιμος σε αυτή την εγκατάσταση.",
+ "The destination's delivery target changed; read it again before approving private-network delivery.": "Ο στόχος παράδοσης του προορισμού άλλαξε· διαβάστε τον ξανά πριν εγκρίνετε την παράδοση σε ιδιωτικό δίκτυο.",
  "The destination's stored credential is unavailable.": "Τα αποθηκευμένα διαπιστευτήρια του προορισμού δεν είναι διαθέσιμα.",
  "The Email destination configuration is invalid.": "Οι ρυθμίσεις του προορισμού email δεν είναι έγκυρες.",
  "The Email destination could not complete delivery.": "Ο προορισμός email δεν μπόρεσε να ολοκληρώσει την παράδοση.",

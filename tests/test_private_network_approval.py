@@ -86,6 +86,7 @@ def test_admin_approves_private_network_on_another_owners_private_destination(pl
         "destination_id": destination_id,
         "allow_private_network": True,
         "changed": True,
+        "target": "example.invalid:443",
     }
     after = _settings(platform_api, destination_id)
     assert after["allow_private_network"] is True
@@ -209,3 +210,113 @@ def test_withdrawal_notice_is_catalogued():
     for path in root.glob("*.json"):
         if path.name != "source.json":
             assert NOTICE in json.loads(path.read_text(encoding="utf-8")), path.name
+
+
+# Round-11 PR-L (PR #708 review L1, L2).
+
+def _secret_digest(platform, destination_id):
+    with platform["database"].connect() as connection:
+        row = connection.execute(
+            "SELECT s.value_sha256 FROM destinations d JOIN secret_records s "
+            "ON s.id = d.secret_id WHERE d.id = ?",
+            (destination_id,),
+        ).fetchone()
+    return row["value_sha256"]
+
+
+def test_get_shows_only_host_and_port_of_the_target(platform_api):  # noqa: F811
+    destination_id = _owner_destination(platform_api)
+    call(
+        platform_api,
+        "PATCH",
+        f"/api/v2/destinations/{destination_id}",
+        {"secret": {"url": "https://hooks.internal.example:8443/path/x?token=abc123"}},
+        _owner(platform_api),
+    )
+    email_id = _owner_destination(platform_api, "email")
+
+    webhook = call(
+        platform_api, "GET", f"/api/v2/destinations/{destination_id}/private-network",
+        headers=login(platform_api),
+    )
+    email = call(
+        platform_api, "GET", f"/api/v2/destinations/{email_id}/private-network",
+        headers=login(platform_api),
+    )
+
+    assert webhook.payload["target"] == "hooks.internal.example:8443"
+    encoded = json.dumps(webhook.payload)
+    assert "/path" not in encoded and "token" not in encoded and "abc123" not in encoded
+    assert email.payload["target"] == "smtp.internal.example:587"
+
+
+def test_approval_records_the_target_and_accepts_the_expected_one(platform_api):  # noqa: F811
+    destination_id = _owner_destination(platform_api)
+    approved = call(
+        platform_api,
+        "PUT",
+        f"/api/v2/destinations/{destination_id}/private-network",
+        {"allow_private_network": True, "expected_target": "EXAMPLE.invalid:443"},
+        login(platform_api),
+    )
+
+    assert approved.status == 200, approved.payload
+    [(_actor, details)] = _audit(platform_api, destination_id, "destination.approve_private_network")
+    assert details["target"] == "example.invalid:443"
+
+
+def test_approval_refuses_a_target_changed_since_it_was_read(platform_api):  # noqa: F811
+    # The race: the administrator reads the target, the owner moves it, then
+    # the administrator approves what they saw.
+    destination_id = _owner_destination(platform_api)
+    admin = login(platform_api)
+    seen = call(
+        platform_api, "GET", f"/api/v2/destinations/{destination_id}/private-network", headers=admin
+    ).payload["target"]
+    moved = call(
+        platform_api,
+        "PATCH",
+        f"/api/v2/destinations/{destination_id}",
+        {"secret": {"url": "https://169.254.169.254/latest"}},
+        _owner(platform_api),
+    )
+    assert moved.status == 200
+
+    refused = call(
+        platform_api,
+        "PUT",
+        f"/api/v2/destinations/{destination_id}/private-network",
+        {"allow_private_network": True, "expected_target": seen},
+        admin,
+    )
+
+    assert refused.status == 409
+    assert "delivery target changed" in refused.payload["error"]
+    assert not _settings(platform_api, destination_id).get("allow_private_network")
+    assert _audit(platform_api, destination_id, "destination.approve_private_network") == []
+
+
+def test_failed_update_leaves_the_approval_and_secret_unchanged(platform_api, monkeypatch):  # noqa: F811
+    # L2: the withdrawal is part of the update; a failure writes nothing.
+    from storage.validation import ConflictError
+
+    destination_id = _owner_destination(platform_api)
+    assert _approve(platform_api, destination_id).status == 200
+    digest = _secret_digest(platform_api, destination_id)
+
+    def fail(*_args, **_kwargs):
+        raise ConflictError("A destination named Taken already exists.")
+
+    monkeypatch.setattr(platform_api["service"].platform, "_update_destination_record", fail)
+    failed = call(
+        platform_api,
+        "PATCH",
+        f"/api/v2/destinations/{destination_id}",
+        {"name": "Taken", "secret": {"url": "https://10.0.0.7/hook"}},
+        _owner(platform_api),
+    )
+
+    assert failed.status == 409
+    assert _settings(platform_api, destination_id)["allow_private_network"] is True
+    assert _secret_digest(platform_api, destination_id) == digest
+    assert _audit(platform_api, destination_id, "destination.withdraw_private_network") == []

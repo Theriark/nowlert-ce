@@ -2653,6 +2653,7 @@
  "The destination returned a result Nowlert could not read.",
  "The destination service is unavailable.",
  "The destination type is not available in this installation.",
+ "The destination's delivery target changed; read it again before approving private-network delivery.",
  "The destination's stored credential is unavailable.",
  "The Email destination configuration is invalid.",
  "The Email destination could not complete delivery.",

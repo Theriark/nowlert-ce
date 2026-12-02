@@ -570,7 +570,7 @@ class DestinationStore:
     PRIVATE_NETWORK_OUTPUT_TYPES = ("webhook", "email")
 
     def set_private_network_approval(
-        self, actor: Actor, destination_id: str, allowed
+        self, actor: Actor, destination_id: str, allowed, *, target: str = ""
     ) -> tuple[Destination, bool]:
         """Approve or withdraw private-network delivery on any destination.
 
@@ -609,31 +609,14 @@ class DestinationStore:
             else "destination.withdraw_private_network",
             destination_id,
             "success",
-            {"owner_user_id": str(row["owner_user_id"]), "changed": changed},
+            {
+                "owner_user_id": str(row["owner_user_id"]),
+                "changed": changed,
+                # host:port only, as the administrator saw it.
+                "target": str(target or "")[:300],
+            },
         )
         return self._destination(self._record(destination_id)), changed
-
-    def withdraw_private_network_for_target_change(self, actor, destination_id) -> None:
-        """Turn the stored approval off because the owner moved the target,
-        and record it. Called once the update has passed every check."""
-
-        row = self._record(destination_id)
-        stored = json.loads(str(row["settings_json"] or "{}"))
-        if stored.get("allow_private_network") is not True:
-            return
-        with self.database.transaction() as connection:
-            connection.execute(
-                "UPDATE destinations SET settings_json = ?, updated_at = ? WHERE id = ?",
-                (
-                    self._settings(
-                        str(row["output_type"]),
-                        {**stored, "allow_private_network": False},
-                    ),
-                    int(self.clock()),
-                    str(destination_id),
-                ),
-            )
-        self.record_private_network_withdrawal(actor, destination_id)
 
     def record_private_network_withdrawal(self, actor, destination_id) -> None:
         """Audit an approval withdrawn because the owner moved the target."""

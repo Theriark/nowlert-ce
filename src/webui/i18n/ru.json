@@ -2653,6 +2653,7 @@
  "The destination returned a result Nowlert could not read.": "Назначение вернуло результат, который Nowlert не смог прочитать.",
  "The destination service is unavailable.": "Служба назначения недоступна.",
  "The destination type is not available in this installation.": "Этот тип назначения недоступен в данной установке.",
+ "The destination's delivery target changed; read it again before approving private-network delivery.": "Цель доставки получателя изменилась; прочитайте её снова, прежде чем разрешать доставку в частную сеть.",
  "The destination's stored credential is unavailable.": "Сохранённые учётные данные назначения недоступны.",
  "The Email destination configuration is invalid.": "Недопустимая конфигурация назначения электронной почты.",
  "The Email destination could not complete delivery.": "Назначение электронной почты не смогло завершить доставку.",

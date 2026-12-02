@@ -230,18 +230,29 @@ not even the secret. When an update withdraws the approval, the response has
 ("Private-network delivery was turned off because the delivery target
 changed; an administrator must approve it again."), and the audit log records
 `destination.withdraw_private_network` with `reason: target_changed`; every
-other update response has `"private_network_approval_withdrawn": false`.
+other update response has `"private_network_approval_withdrawn": false`. The
+withdrawal is part of the update: the destination record (every change of the
+request, with the approval turned off) is written in one database transaction
+before a new credential is stored, so a failed update leaves both the
+approval and the credential as they were. If storing the new credential fails
+after that, the approval stays off, which is the safe side.
 
 An administrator approves or withdraws private-network delivery with
 `PUT /api/v2/destinations/{id}/private-network` and
 `{"allow_private_network": true|false}`, on any generic webhook or email
 destination, including another account's private one. The action changes
 only that setting; editing anything else on another owner's destination
-stays owner-only. The response is
-`{"destination_id": "…", "allow_private_network": true, "changed": true}`,
-`GET` returns the current value, and the audit log records
+stays owner-only. `GET` returns the current value and the delivery
+`target` as `host:port` only (the webhook URL's host and port, or the email
+`server` and `port`; never a path, query or credentials; `""` when it cannot
+be read). Send that value back as `expected_target` with the `PUT` to approve
+exactly the target you saw: if the owner changed it in between, the `PUT`
+answers 409 ("The destination's delivery target changed; read it again before
+approving private-network delivery.") and changes nothing. The response is
+`{"destination_id": "…", "allow_private_network": true, "changed": true,
+"target": "host:port"}`, and the audit log records
 `destination.approve_private_network` or
-`destination.withdraw_private_network` with the owner's id. It answers 403
+`destination.withdraw_private_network` with the owner's id and the target. It answers 403
 for a non-administrator, 400 for another output type or a value that is not
 a boolean, and 400 while destinations are managed by the YAML configuration
 (edit the YAML instead). The WebUI does not show this action yet; use the
