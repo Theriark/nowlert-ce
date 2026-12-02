@@ -2653,6 +2653,7 @@
  "The destination returned a result Nowlert could not read.": "Destinația a returnat un rezultat pe care Nowlert nu l-a putut citi.",
  "The destination service is unavailable.": "Serviciul destinației nu este disponibil.",
  "The destination type is not available in this installation.": "Tipul destinației nu este disponibil în această instalare.",
+ "The destination's delivery target changed; read it again before approving private-network delivery.": "Ținta de livrare a destinației s-a schimbat; citiți-o din nou înainte de a aproba livrarea în rețele private.",
  "The destination's stored credential is unavailable.": "Credențiala stocată a destinației nu este disponibilă.",
  "The Email destination configuration is invalid.": "Configurația destinației e-mail este nevalidă.",
  "The Email destination could not complete delivery.": "Destinația e-mail nu a putut finaliza livrarea.",

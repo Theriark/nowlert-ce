@@ -2653,6 +2653,7 @@
  "The destination returned a result Nowlert could not read.": "La destinazione ha restituito un risultato che Nowlert non è riuscito a leggere.",
  "The destination service is unavailable.": "Il servizio della destinazione non è disponibile.",
  "The destination type is not available in this installation.": "Il tipo di destinazione non è disponibile in questa installazione.",
+ "The destination's delivery target changed; read it again before approving private-network delivery.": "La destinazione di consegna è cambiata; rileggila prima di approvare la consegna su rete privata.",
  "The destination's stored credential is unavailable.": "La credenziale memorizzata della destinazione non è disponibile.",
  "The Email destination configuration is invalid.": "La configurazione della destinazione email non è valida.",
  "The Email destination could not complete delivery.": "La destinazione email non è riuscita a completare la consegna.",

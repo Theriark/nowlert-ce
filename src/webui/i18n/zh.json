@@ -2653,6 +2653,7 @@
  "The destination returned a result Nowlert could not read.": "目标返回了 Nowlert 无法读取的结果。",
  "The destination service is unavailable.": "目标服务不可用。",
  "The destination type is not available in this installation.": "此安装中不提供该目标类型。",
+ "The destination's delivery target changed; read it again before approving private-network delivery.": "目标的投递目的地已更改；批准专用网络投递前请重新读取。",
  "The destination's stored credential is unavailable.": "目标已存储的凭据不可用。",
  "The Email destination configuration is invalid.": "电子邮件目标配置无效。",
  "The Email destination could not complete delivery.": "电子邮件目标无法完成投递。",

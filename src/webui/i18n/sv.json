@@ -2653,6 +2653,7 @@
  "The destination returned a result Nowlert could not read.": "Destinationen returnerade ett resultat som Nowlert inte kunde läsa.",
  "The destination service is unavailable.": "Destinationstjänsten är inte tillgänglig.",
  "The destination type is not available in this installation.": "Destinationstypen är inte tillgänglig i den här installationen.",
+ "The destination's delivery target changed; read it again before approving private-network delivery.": "Destinationens leveransmål har ändrats; läs det igen innan du godkänner leverans till privata nätverk.",
  "The destination's stored credential is unavailable.": "Destinationens lagrade autentiseringsuppgift är inte tillgänglig.",
  "The Email destination configuration is invalid.": "Konfigurationen för e-postdestinationen är ogiltig.",
  "The Email destination could not complete delivery.": "E-postdestinationen kunde inte slutföra leveransen.",

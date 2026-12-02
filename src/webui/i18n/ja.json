@@ -2653,6 +2653,7 @@
  "The destination returned a result Nowlert could not read.": "送信先が Nowlert で読み取れない結果を返しました。",
  "The destination service is unavailable.": "送信先のサービスを利用できません。",
  "The destination type is not available in this installation.": "この送信先の種類はこのインストールでは利用できません。",
+ "The destination's delivery target changed; read it again before approving private-network delivery.": "宛先の配信先が変更されました。プライベートネットワークへの配信を承認する前に、もう一度確認してください。",
  "The destination's stored credential is unavailable.": "送信先の保存済み認証情報を利用できません。",
  "The Email destination configuration is invalid.": "メール送信先の構成が無効です。",
  "The Email destination could not complete delivery.": "メール送信先で配信を完了できませんでした。",

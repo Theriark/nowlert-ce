@@ -330,6 +330,13 @@
   the approval, the update response says so
   (`private_network_approval_withdrawn`, a catalogued `notice`) and the
   withdrawal is audited.
+- Private-network approval target (round-11 PR-L, PR #708 review): `GET
+  /api/v2/destinations/{id}/private-network` shows the delivery target as
+  `host:port` only, the approval audit records it, and a `PUT` with
+  `expected_target` answers 409 when the owner changed the target in between
+  (L1). An owner's update that withdraws the approval writes the record, with
+  the approval off, in one transaction before the new credential, so a failed
+  update no longer leaves the approval turned off (L2).
 
 ### Changed
 

@@ -450,13 +450,9 @@ class PlatformAPI(BasePlatformAPI):
             else None
         )
 
-        if approval_withdrawn:
-            # Every check has passed: turn the approval off (and record it)
-            # before a new secret is stored, so it is withdrawn exactly once.
-            self.destinations.withdraw_private_network_for_target_change(
-                actor, destination_id
-            )
-        if secret_value is not None:
+        def write_secret():
+            if secret_value is None:
+                return
             target = self.destinations.for_delivery_metadata(actor, destination_id)
             secret_actor = Actor(target.destination.owner_user_id, "user")
             if target.secret_id:
@@ -471,15 +467,31 @@ class PlatformAPI(BasePlatformAPI):
                 )
                 self.destinations.set_secret(actor, destination_id, secret.id)
 
-        destination = self._update_destination_record(
-            actor,
-            destination,
-            next_name=next_name,
-            next_type=next_type,
-            next_settings=next_settings,
-            enabled=enabled,
-            shared=shared,
-        )
+        def write_record():
+            return self._update_destination_record(
+                actor,
+                destination,
+                next_name=next_name,
+                next_type=next_type,
+                next_settings=next_settings,
+                enabled=enabled,
+                shared=shared,
+            )
+
+        if approval_withdrawn:
+            # The record update (one SQLite transaction with every change of
+            # this request, including the approval turned off) runs first, so
+            # a failure leaves the destination as it was. The new secret is
+            # stored only after the approval is off, and the withdrawal is
+            # recorded once both have succeeded.
+            destination = write_record()
+            if secret_value is not None:
+                write_secret()
+                destination = self.destinations.get(actor, destination_id)
+            self.destinations.record_private_network_withdrawal(actor, destination_id)
+        else:
+            write_secret()
+            destination = write_record()
         if not destination.shared:
             self._access_store().clear_destination(destination.id)
         if normalized_routes is not None:

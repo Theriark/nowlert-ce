@@ -84,7 +84,8 @@ webhook URL of a private-network destination (or the SMTP server, port or
 security of an email destination) needs an administrator, or drops the
 approval. An administrator approves or withdraws it on any destination, also
 another account's, with `PUT /api/v2/destinations/<id>/private-network` and
-`{"allow_private_network": true}` (API only for now; see
+`{"allow_private_network": true}`, after reading the target host and port
+with `GET` and sending it back as `expected_target` (API only for now; see
 [platform-api.md](platform-api.md)). Any other redacted setting (for example a Mobile base URL whose
 query held a token) is set again in the destination editor. The preview
 warning says which of the two applies.

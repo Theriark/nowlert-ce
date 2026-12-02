@@ -3041,13 +3041,9 @@ class PlatformAPI:
                 else None
             )
 
-            if approval_withdrawn:
-                # Every check has passed: turn the approval off (and record it)
-                # before a new secret is stored, so it is withdrawn exactly once.
-                self.destinations.withdraw_private_network_for_target_change(
-                    actor, destination_id
-                )
-            if secret_value is not None:
+            def write_secret():
+                if secret_value is None:
+                    return
                 target = self.destinations.for_delivery_metadata(actor, destination_id)
                 if target.secret_id:
                     self.secrets.rotate(actor, target.secret_id, secret_value)
@@ -3061,15 +3057,30 @@ class PlatformAPI:
                     )
                     self.destinations.set_secret(actor, destination_id, secret.id)
 
-            destination = self.destinations.update(
-                actor,
-                destination_id,
-                name=next_name,
-                output_type=next_type,
-                settings=next_settings,
-                enabled=enabled,
-                shared=shared,
-            )
+            def write_record():
+                return self.destinations.update(
+                    actor,
+                    destination_id,
+                    name=next_name,
+                    output_type=next_type,
+                    settings=next_settings,
+                    enabled=enabled,
+                    shared=shared,
+                )
+
+            if approval_withdrawn:
+                # Record first (one transaction, approval off), then the new
+                # secret, then the audit: a failed update changes nothing.
+                destination = write_record()
+                if secret_value is not None:
+                    write_secret()
+                    destination = self.destinations.get(actor, destination_id)
+                self.destinations.record_private_network_withdrawal(
+                    actor, destination_id
+                )
+            else:
+                write_secret()
+                destination = write_record()
             response = {"destination": self._destination(destination)}
             response["private_network_approval_withdrawn"] = approval_withdrawn
             if approval_withdrawn:
