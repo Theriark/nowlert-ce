@@ -49,6 +49,68 @@ class DeliveryDestination:
     secret_id: str | None
 
 
+def private_network_escalation(stored, settings) -> bool:
+    """True when ``settings`` turns on allow_private_network.
+
+    Only an administrator may allow private-network delivery. Keeping a value
+    an administrator already stored, or turning it off, is not an escalation,
+    so an owner who is not an administrator can still save the destination.
+    ``stored`` is the destination's stored settings (a dict), its database
+    row, or None for a new destination.
+    """
+
+    if not isinstance(settings, dict) or not settings.get("allow_private_network"):
+        return False
+    if stored is not None and not isinstance(stored, dict):
+        try:
+            stored = json.loads(str(stored["settings_json"] or "{}"))
+        except (TypeError, ValueError, json.JSONDecodeError):
+            return True
+    return not (isinstance(stored, dict) and stored.get("allow_private_network") is True)
+
+
+# Settings that decide where an email destination connects; for the URL
+# output types the target is the secret itself.
+_EMAIL_TARGET_SETTINGS = ("server", "port", "security")
+
+
+def withdraw_private_network_approval(
+    actor,
+    output_type,
+    stored,
+    settings,
+    *,
+    type_changed=False,
+    secret_changed=False,
+):
+    """Return ``settings`` without an administrator's private-network approval
+    when an owner who is not an administrator moves the delivery target.
+
+    The approval covers the target it was given for: the webhook URL (the
+    secret) or the email server, port and security. Changing any of them, or
+    the type, turns allow_private_network off; an administrator approves the
+    new target again. ``stored`` and ``settings`` are normalized settings.
+    """
+
+    if (
+        getattr(actor, "is_admin", False)
+        or not isinstance(settings, dict)
+        or settings.get("allow_private_network") is not True
+        or not isinstance(stored, dict)
+        or stored.get("allow_private_network") is not True
+    ):
+        return settings
+    kind = str(output_type or "").strip().casefold()
+    moved = type_changed or (
+        any(stored.get(key) != settings.get(key) for key in _EMAIL_TARGET_SETTINGS)
+        if kind == "email"
+        else secret_changed
+    )
+    if not moved:
+        return settings
+    return {**settings, "allow_private_network": False}
+
+
 class DestinationStore:
     def __init__(
         self,
@@ -83,11 +145,7 @@ class DestinationStore:
         if normalized_output not in OUTPUT_TYPES:
             raise ValueError("unsupported destination output type")
         raw_settings = {} if settings is None else settings
-        if (
-            isinstance(raw_settings, dict)
-            and raw_settings.get("allow_private_network")
-            and not actor.is_admin
-        ):
+        if not actor.is_admin and private_network_escalation(None, raw_settings):
             raise PermissionError(
                 "only administrators can allow private-network destinations"
             )
@@ -356,11 +414,7 @@ class DestinationStore:
         raw_settings = (
             json.loads(str(row["settings_json"])) if settings is None else settings
         )
-        if (
-            isinstance(raw_settings, dict)
-            and raw_settings.get("allow_private_network")
-            and not actor.is_admin
-        ):
+        if not actor.is_admin and private_network_escalation(row, raw_settings):
             raise PermissionError(
                 "only administrators can allow private-network destinations"
             )
@@ -457,11 +511,7 @@ class DestinationStore:
     ) -> Destination:
         row = self._record(destination_id)
         OwnershipPolicy.require_write(actor, str(row["owner_user_id"]))
-        if (
-            isinstance(settings, dict)
-            and settings.get("allow_private_network")
-            and not actor.is_admin
-        ):
+        if not actor.is_admin and private_network_escalation(row, settings):
             raise PermissionError(
                 "only administrators can allow private-network destinations"
             )
@@ -499,6 +549,7 @@ class DestinationStore:
                 "UPDATE destinations SET secret_id = ?, updated_at = ? WHERE id = ?",
                 (str(secret_id), int(self.clock()), str(destination_id)),
             )
+        self._withdraw_private_network_for_new_secret(actor, destination_id)
         self._audit(
             actor,
             "destination.secret",
@@ -507,6 +558,35 @@ class DestinationStore:
             {"configured": True},
         )
         return self.get(actor, destination_id)
+
+    def _withdraw_private_network_for_new_secret(self, actor, destination_id) -> bool:
+        """A new webhook URL is a new target: an owner who is not an
+        administrator does not keep the private-network approval."""
+
+        row = self._record(destination_id)
+        output_type = str(row["output_type"])
+        if output_type == "email":
+            # The email secret is the password; the target is in settings.
+            return False
+        try:
+            stored = json.loads(str(row["settings_json"] or "{}"))
+        except (TypeError, ValueError, json.JSONDecodeError):
+            return False
+        withdrawn = withdraw_private_network_approval(
+            actor, output_type, stored, stored, secret_changed=True
+        )
+        if withdrawn is stored:
+            return False
+        with self.database.transaction() as connection:
+            connection.execute(
+                "UPDATE destinations SET settings_json = ?, updated_at = ? WHERE id = ?",
+                (
+                    self._settings(output_type, withdrawn),
+                    int(self.clock()),
+                    str(destination_id),
+                ),
+            )
+        return True
 
     def delete(self, actor: Actor, destination_id: str) -> None:
         row = self._record(destination_id)

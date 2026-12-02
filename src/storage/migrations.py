@@ -790,6 +790,26 @@ MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
             "CREATE UNIQUE INDEX routing_flow_events_source_destination ON routing_flow_events(source_event_id, destination_id) WHERE source_event_id IS NOT NULL",
         ),
     ),
+    (
+        19,
+        "clear unapproved private-network destinations",
+        (
+            # Round-11 PR-I: before this release the destination update path
+            # let an owner who is not an administrator turn on
+            # allow_private_network. Clear it on every destination whose
+            # owner is not an administrator; an administrator approves again.
+            """
+            UPDATE destinations
+            SET settings_json = json_set(
+                    settings_json, '$.allow_private_network', json('false')
+                ),
+                enabled = enabled
+            WHERE json_valid(settings_json)
+              AND json_extract(settings_json, '$.allow_private_network') = 1
+              AND owner_user_id NOT IN (SELECT id FROM users WHERE role = 'admin')
+            """,
+        ),
+    ),
 )
 
 LATEST_SCHEMA_VERSION = MIGRATIONS[-1][0]

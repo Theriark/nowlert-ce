@@ -123,8 +123,8 @@ def test_mfa_recovery_migration_preserves_enrolled_accounts(tmp_path, monkeypatc
         with database.transaction() as connection:
             connection.execute("UPDATE users SET mfa_enabled = 1, mfa_secret_id = ? WHERE id = ?",
                                (secret.id, user.id))
-    assert database.migrate() == 18
-    assert database.migrate() == 18
+    assert database.migrate() == 19
+    assert database.migrate() == 19
     assert users.authenticate("enrolled-user", PASSWORD).mfa_enabled is True
     codes = users.generate_mfa_recovery_codes(user.id, secret.id)
     assert len(codes) == 10

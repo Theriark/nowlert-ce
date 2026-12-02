@@ -12,7 +12,11 @@ from integrations.catalog import canonical_source, infer_input_type, route_optio
 from models import Notification
 from storage.audit_events import AuditEventStore
 from storage.delivery import DeliveryHistoryStore
-from storage.destinations import DeliveryDestination, DestinationStore
+from storage.destinations import (
+    DeliveryDestination,
+    DestinationStore,
+    private_network_escalation,
+)
 from storage.filtering import RoutingOnlyRouteStore
 from storage.filtering_toggle import DestinationFilterStore as ToggleDestinationFilterStore
 from storage.ownership import Actor, OwnershipPolicy
@@ -362,11 +366,7 @@ class AccessControlledDestinationStore(DestinationStore):
             ):
                 raise PermissionError("only the destination owner can change sharing")
         settings = kwargs.get("settings")
-        if (
-            not actor.is_admin
-            and isinstance(settings, dict)
-            and settings.get("allow_private_network")
-        ):
+        if not actor.is_admin and private_network_escalation(row, settings):
             raise PermissionError(
                 "only administrators can allow private-network destinations"
             )
@@ -375,11 +375,7 @@ class AccessControlledDestinationStore(DestinationStore):
     def update_settings(self, actor, destination_id, settings):
         row = self._record(destination_id)
         self.access.require_edit_destination(actor, row)
-        if (
-            not actor.is_admin
-            and isinstance(settings, dict)
-            and settings.get("allow_private_network")
-        ):
+        if not actor.is_admin and private_network_escalation(row, settings):
             raise PermissionError(
                 "only administrators can allow private-network destinations"
             )
@@ -390,9 +386,14 @@ class AccessControlledDestinationStore(DestinationStore):
     def set_secret(self, actor, destination_id, secret_id):
         row = self._record(destination_id)
         self.access.require_edit_destination(actor, row)
-        return super().set_secret(
+        destination = super().set_secret(
             self._elevated(actor), destination_id, secret_id
         )
+        # The write above ran as an administrator; judge the approval with
+        # the real actor.
+        if self._withdraw_private_network_for_new_secret(actor, destination_id):
+            destination = self.get(actor, destination_id)
+        return destination
 
     def delete(self, actor, destination_id):
         row = self._record(destination_id)

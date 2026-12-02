@@ -34,7 +34,11 @@ from storage.bootstrap import BootstrapStore
 from storage.configuration_bridge import ConfigurationBridgeService
 from storage.configuration_sync import UnifiedConfigurationService
 from storage.delivery import DeliveryHistoryStore, PlatformDeliveryService
-from storage.destinations import DestinationStore
+from storage.destinations import (
+    DestinationStore,
+    private_network_escalation,
+    withdraw_private_network_approval,
+)
 from inputs.email_mailboxes import (
     MailboxConnectionError,
     MailboxConnectionService,
@@ -2983,6 +2987,23 @@ class PlatformAPI:
                 next_type,
                 next_settings,
             )
+            # Decide the private-network approval before anything is written
+            # (a refused request must not have changed the secret first).
+            normalized_settings = withdraw_private_network_approval(
+                actor,
+                next_type,
+                destination.settings,
+                normalized_settings,
+                type_changed=type_changed,
+                secret_changed="secret" in data,
+            )
+            if not actor.is_admin and private_network_escalation(
+                destination.settings, normalized_settings
+            ):
+                raise PermissionError(
+                    "only administrators can allow private-network destinations"
+                )
+            next_settings = normalized_settings
             if next_type == "nowlert_mobile":
                 if "secret" in data:
                     self._mobile_publish_key(data.get("secret"))

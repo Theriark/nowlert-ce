@@ -213,11 +213,18 @@ once-per-day boundary survive container restarts and image updates.
 
 `PATCH /api/v2/destinations/{id}` replaces `settings` with the object sent,
 with one exception for a generic webhook that stays a generic webhook: the
-API-only settings `method`, `headers`, `body_template`, `timeout_seconds` and
-`sign_hmac` that the request leaves out keep their stored values, so a WebUI
-editor save does not delete them. `"headers": null` or `{}` and
-`"body_template": null` or `""` clear them. `allow_private_network`
-(administrator only) is not kept and must be sent again.
+API-only settings `method`, `headers`, `body_template`, `timeout_seconds`,
+`sign_hmac` and `allow_private_network` that the request leaves out keep their
+stored values, so a WebUI editor save does not delete them. `"headers": null`
+or `{}` and `"body_template": null` or `""` clear them, and
+`"allow_private_network": false` turns private-network delivery off. Only an
+administrator may turn `allow_private_network` on (403 otherwise, on create
+and on update). The approval covers one delivery target: an owner who is not
+an administrator can still save a destination where an administrator turned
+it on and keeps it, but changing the webhook URL (the secret), the email
+`server`, `port` or `security`, or the type turns it off until an
+administrator approves the new target. A refused request changes nothing,
+not even the secret.
 
 Route filters are bounded and normalized server-side. See
 [platform-routing.md](platform-routing.md) for dedicated/fallback behavior.
