@@ -219,8 +219,12 @@ stored values, so a WebUI editor save does not delete them. `"headers": null`
 or `{}` and `"body_template": null` or `""` clear them, and
 `"allow_private_network": false` turns private-network delivery off. Only an
 administrator may turn `allow_private_network` on (403 otherwise, on create
-and on update); an owner who is not an administrator can still save a
-destination where an administrator turned it on, and keeps it.
+and on update). The approval covers one delivery target: an owner who is not
+an administrator can still save a destination where an administrator turned
+it on and keeps it, but changing the webhook URL (the secret), the email
+`server`, `port` or `security`, or the type turns it off until an
+administrator approves the new target. A refused request changes nothing,
+not even the secret.
 
 Route filters are bounded and normalized server-side. See
 [platform-routing.md](platform-routing.md) for dedicated/fallback behavior.

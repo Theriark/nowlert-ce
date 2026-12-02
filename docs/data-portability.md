@@ -79,7 +79,10 @@ editor (which sends only its own fields) does not delete what you restored. To
 remove them, send `"headers": null` or `"headers": {}`, and
 `"body_template": null` or `"body_template": ""`; `"allow_private_network":
 false` turns private-network delivery off. Only an administrator may turn
-`allow_private_network` on. Any other redacted setting (for example a Mobile base URL whose
+`allow_private_network` on, and the approval covers one target: changing the
+webhook URL of a private-network destination (or the SMTP server, port or
+security of an email destination) needs an administrator, or drops the
+approval. Any other redacted setting (for example a Mobile base URL whose
 query held a token) is set again in the destination editor. The preview
 warning says which of the two applies.
 

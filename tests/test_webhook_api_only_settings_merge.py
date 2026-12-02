@@ -300,3 +300,157 @@ def test_only_an_administrator_can_turn_allow_private_network_on(platform_api): 
     )
     assert off.status == 200
     assert _settings(platform_api, owned_id)["allow_private_network"] is False
+
+
+# PR #706 review F1-F3: an administrator's approval covers one delivery
+# target; a refused request writes nothing; flags set through the old bug
+# are cleared by migration 19.
+
+def test_non_admin_new_webhook_url_withdraws_the_private_network_approval(platform_api):  # noqa: F811
+    _admin, path, destination_id = _private_webhook(
+        platform_api, owner_user_id=platform_api["owner"].id
+    )
+    owner = _owner_headers(platform_api)
+
+    moved = call(
+        platform_api,
+        "PATCH",
+        path,
+        {
+            "settings": {"message_style": "modern", "allow_private_network": True},
+            "secret": {"url": "https://169.254.169.254/latest"},
+        },
+        owner,
+    )
+
+    assert moved.status == 200, moved.payload
+    assert _settings(platform_api, destination_id)["allow_private_network"] is False
+
+
+def test_admin_new_webhook_url_keeps_the_approval(platform_api):  # noqa: F811
+    headers, path, destination_id = _private_webhook(platform_api)
+    moved = call(
+        platform_api,
+        "PATCH",
+        path,
+        {"settings": {"message_style": "modern"}, "secret": {"url": "https://internal.example/hook"}},
+        headers,
+    )
+    assert moved.status == 200
+    assert _settings(platform_api, destination_id)["allow_private_network"] is True
+
+
+def _owner_private_email(platform):
+    owner = _owner_headers(platform)
+    created = call(
+        platform,
+        "POST",
+        "/api/v2/destinations",
+        {
+            "name": "Owner private email",
+            "output_type": "email",
+            "settings": {
+                "server": "smtp.internal.example",
+                "port": 587,
+                "security": "starttls",
+                "from_address": "alerts@example.com",
+                "to": ["ops@example.com"],
+            },
+            "shared": False,
+            "secret": {"password": "not-used"},
+        },
+        owner,
+    )
+    assert created.status == 201, created.payload
+    destination_id = created.payload["destination"]["id"]
+    stored = {**_settings(platform, destination_id), "allow_private_network": True}
+    with platform["database"].transaction() as connection:
+        connection.execute(
+            "UPDATE destinations SET settings_json = ? WHERE id = ?",
+            (json.dumps(stored), destination_id),
+        )
+    return owner, f"/api/v2/destinations/{destination_id}", destination_id, stored
+
+
+@pytest.mark.parametrize("change", [{"server": "10.0.0.5"}, {"port": 2525}])
+def test_non_admin_new_smtp_target_withdraws_the_approval(platform_api, change):  # noqa: F811
+    owner, path, destination_id, stored = _owner_private_email(platform_api)
+    settings = {**stored, **change}
+
+    moved = call(platform_api, "PATCH", path, {"settings": settings}, owner)
+
+    assert moved.status == 200, moved.payload
+    assert _settings(platform_api, destination_id)["allow_private_network"] is False
+
+
+def test_non_admin_unchanged_smtp_target_keeps_the_approval(platform_api):  # noqa: F811
+    owner, path, destination_id, stored = _owner_private_email(platform_api)
+    saved = call(
+        platform_api,
+        "PATCH",
+        path,
+        {"name": "Owner email renamed", "settings": {**stored, "to": ["oncall@example.com"]}},
+        owner,
+    )
+    assert saved.status == 200, saved.payload
+    assert _settings(platform_api, destination_id)["allow_private_network"] is True
+
+
+def test_set_secret_by_non_admin_withdraws_the_approval(platform_api):  # noqa: F811
+    _admin, _path, destination_id = _private_webhook(
+        platform_api, owner_user_id=platform_api["owner"].id
+    )
+    platform = platform_api["service"].platform
+    owner = platform_api["owner"]
+    secret = platform.secrets.create(
+        owner.actor, owner.id, "new url", "webhook-credentials", "https://10.0.0.9/hook"
+    )
+
+    platform.destinations.set_secret(owner.actor, destination_id, secret.id)
+
+    assert _settings(platform_api, destination_id)["allow_private_network"] is False
+
+
+def test_refused_patch_leaves_the_secret_unchanged(platform_api):  # noqa: F811
+    owner = _owner_headers(platform_api)
+    created = call(
+        platform_api,
+        "POST",
+        "/api/v2/destinations",
+        {
+            "name": "Owner public webhook",
+            "output_type": "webhook",
+            "settings": {"message_style": "modern"},
+            "shared": False,
+            "secret": {"url": "https://example.invalid/original"},
+        },
+        owner,
+    )
+    assert created.status == 201
+    destination_id = created.payload["destination"]["id"]
+    with platform_api["database"].connect() as connection:
+        before = connection.execute(
+            "SELECT d.secret_id, s.updated_at, s.value_sha256 FROM destinations d "
+            "JOIN secret_records s ON s.id = d.secret_id WHERE d.id = ?",
+            (destination_id,),
+        ).fetchone()
+
+    refused = call(
+        platform_api,
+        "PATCH",
+        f"/api/v2/destinations/{destination_id}",
+        {
+            "settings": {"message_style": "modern", "method": "POST", "allow_private_network": True},
+            "secret": {"url": "https://169.254.169.254/latest"},
+        },
+        owner,
+    )
+
+    assert refused.status == 403
+    with platform_api["database"].connect() as connection:
+        after = connection.execute(
+            "SELECT d.secret_id, s.updated_at, s.value_sha256 FROM destinations d "
+            "JOIN secret_records s ON s.id = d.secret_id WHERE d.id = ?",
+            (destination_id,),
+        ).fetchone()
+    assert tuple(after) == tuple(before)

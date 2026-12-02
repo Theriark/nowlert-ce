@@ -386,9 +386,14 @@ class AccessControlledDestinationStore(DestinationStore):
     def set_secret(self, actor, destination_id, secret_id):
         row = self._record(destination_id)
         self.access.require_edit_destination(actor, row)
-        return super().set_secret(
+        destination = super().set_secret(
             self._elevated(actor), destination_id, secret_id
         )
+        # The write above ran as an administrator; judge the approval with
+        # the real actor.
+        if self._withdraw_private_network_for_new_secret(actor, destination_id):
+            destination = self.get(actor, destination_id)
+        return destination
 
     def delete(self, actor, destination_id):
         row = self._record(destination_id)

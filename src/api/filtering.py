@@ -24,7 +24,10 @@ from storage.destination_access import (
     DestinationAccessStore,
     SystemRoutingRouteStore,
 )
-from storage.destinations import private_network_escalation
+from storage.destinations import (
+    private_network_escalation,
+    withdraw_private_network_approval,
+)
 from storage.filtering import FilteredPlatformDeliveryService
 from storage.ownership import Actor
 from storage.system_filtering import SystemDestinationFilterStore
@@ -392,6 +395,23 @@ class PlatformAPI(BasePlatformAPI):
             data.get("settings", destination.settings),
         )
         normalized_settings = normalize_output_settings(next_type, next_settings)
+        # Decide the private-network approval before anything is written
+        # (a refused request must not have changed the secret first).
+        normalized_settings = withdraw_private_network_approval(
+            actor,
+            next_type,
+            destination.settings,
+            normalized_settings,
+            type_changed=type_changed,
+            secret_changed="secret" in data,
+        )
+        if not actor.is_admin and private_network_escalation(
+            destination.settings, normalized_settings
+        ):
+            raise PermissionError(
+                "only administrators can allow private-network destinations"
+            )
+        next_settings = normalized_settings
         if "secret" in data:
             validate_destination_secret_url(next_type, data.get("secret"))
         if (

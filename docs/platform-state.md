@@ -40,7 +40,7 @@ paths.
 
 ## Schema 18
 
-Current development uses database schema **18**.
+Current development uses database schema **19**.
 
 The current schema covers:
 

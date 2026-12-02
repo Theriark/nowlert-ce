@@ -4,6 +4,12 @@
 
 ### Security
 
+- Private-network destinations (round-11 PR-I, PR #706 review F3): before
+  this release the destination update path let an owner who is not an
+  administrator turn on `allow_private_network`. Database migration 19
+  (schema 19) turns it off on every destination whose owner is not an
+  administrator; an administrator re-approves the destinations that need
+  private-network delivery. Administrators' own destinations are unchanged.
 - Data Tools export (round-11 finding F4): webhook header values and
   `body_template` are no longer exported, every destination's settings pass
   through the credential redactor, and the redacted paths are listed in
@@ -303,7 +309,11 @@
   delivery; `false` turns it off. Turning it on stays administrator-only, and
   that rule now also holds on the destination update path, which wrote the
   setting without checking it; an owner who is not an administrator can save
-  a destination where an administrator turned it on.
+  a destination where an administrator turned it on. The approval covers one
+  target: when such an owner changes the webhook URL, or the SMTP server,
+  port or security of an email destination, `allow_private_network` is turned
+  off until an administrator approves again (PR #706 review F1). A refused
+  update no longer rotates the secret first (F2).
 - Dashboard and Audit health (round-11 PR-G): the Dashboard Storage line
   shows the run saved in the browser only as a placeholder, marked with its
   time and without a status, until the current checks replace it; the
