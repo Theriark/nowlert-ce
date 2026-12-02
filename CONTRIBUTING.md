@@ -72,7 +72,7 @@ catching an undefined identifier (`tests/webui/eslint/fixtures/`). Inline
 `/* global */` and `eslint-disable` comments are ignored and fail the check.
 
 Window properties with everyday names (`status`, `name`, `event`, `top`,
-`length`, `close` and the rest of `CONFUSING_BROWSER_GLOBALS`) are not allowed
+`length`, `close`, `location`, `history` and the rest of `CONFUSING_BROWSER_GLOBALS`) are not allowed
 as bare names, so a missing local with one of those names fails instead of
 silently reading the window property. Write `window.status` when you mean the
 browser property.

@@ -66,14 +66,13 @@ export const EXTERNAL_GLOBALS = {
   module: "readonly",
 };
 
-// Window properties with everyday names (the confusing-browser-globals list,
-// less location and history). globals.browser defines them, so a missing local
-// called status, name or event would silently read window.status, window.name
-// or window.event. A WebUI script that means the browser property writes
+// Window properties with everyday names (the confusing-browser-globals list).
+// globals.browser defines them, so a missing local called status, history or
+// event would silently read window.status, window.history or window.event. A WebUI script that means the browser property writes
 // window.<name>.
 export const CONFUSING_BROWSER_GLOBALS = `
   addEventListener blur close closed confirm defaultStatus defaultstatus event external find focus
-  frameElement frames innerHeight innerWidth length locationbar menubar moveBy moveTo name onblur
+  frameElement frames history innerHeight innerWidth length location locationbar menubar moveBy moveTo name onblur
   onerror onfocus onload onresize onunload open opener opera outerHeight outerWidth pageXOffset
   pageYOffset parent print removeEventListener resizeBy resizeTo screen screenLeft screenTop screenX
   screenY scroll scrollbars scrollBy scrollTo scrollX scrollY self status statusbar stop toolbar top
