@@ -25,6 +25,7 @@ from storage.destination_access import (
     SystemRoutingRouteStore,
 )
 from storage.destinations import (
+    PRIVATE_NETWORK_WITHDRAWN_NOTICE,
     private_network_escalation,
     withdraw_private_network_approval,
 )
@@ -397,6 +398,7 @@ class PlatformAPI(BasePlatformAPI):
         normalized_settings = normalize_output_settings(next_type, next_settings)
         # Decide the private-network approval before anything is written
         # (a refused request must not have changed the secret first).
+        requested_settings = normalized_settings
         normalized_settings = withdraw_private_network_approval(
             actor,
             next_type,
@@ -412,6 +414,7 @@ class PlatformAPI(BasePlatformAPI):
                 "only administrators can allow private-network destinations"
             )
         next_settings = normalized_settings
+        approval_withdrawn = normalized_settings is not requested_settings
         if "secret" in data:
             validate_destination_secret_url(next_type, data.get("secret"))
         if (
@@ -447,6 +450,12 @@ class PlatformAPI(BasePlatformAPI):
             else None
         )
 
+        if approval_withdrawn:
+            # Every check has passed: turn the approval off (and record it)
+            # before a new secret is stored, so it is withdrawn exactly once.
+            self.destinations.withdraw_private_network_for_target_change(
+                actor, destination_id
+            )
         if secret_value is not None:
             target = self.destinations.for_delivery_metadata(actor, destination_id)
             secret_actor = Actor(target.destination.owner_user_id, "user")
@@ -482,8 +491,22 @@ class PlatformAPI(BasePlatformAPI):
             destination = self.destinations.get(actor, destination_id)
         return APIResponse(
             200,
-            {"destination": self._destination_for_actor(destination, actor)},
+            {
+                "destination": self._destination_for_actor(destination, actor),
+                **self._private_network_notice(approval_withdrawn),
+            },
         )
+
+    @staticmethod
+    def _private_network_notice(withdrawn: bool) -> dict:
+        """Tell the caller the private-network approval was withdrawn."""
+
+        if not withdrawn:
+            return {"private_network_approval_withdrawn": False}
+        return {
+            "private_network_approval_withdrawn": True,
+            "notice": PRIVATE_NETWORK_WITHDRAWN_NOTICE,
+        }
 
     def _update_destination_record(
         self,

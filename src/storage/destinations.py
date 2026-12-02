@@ -69,6 +69,13 @@ def private_network_escalation(stored, settings) -> bool:
     return not (isinstance(stored, dict) and stored.get("allow_private_network") is True)
 
 
+# Shown to the owner when their change withdrew the approval (catalogued in
+# src/webui/i18n; the extractor reads it from tools/i18n_extract.mjs).
+PRIVATE_NETWORK_WITHDRAWN_NOTICE = (
+    "Private-network delivery was turned off because the delivery target "
+    "changed; an administrator must approve it again."
+)
+
 # Settings that decide where an email destination connects; for the URL
 # output types the target is the secret itself.
 _EMAIL_TARGET_SETTINGS = ("server", "port", "security")
@@ -559,6 +566,86 @@ class DestinationStore:
         )
         return self.get(actor, destination_id)
 
+    # Output types whose settings carry allow_private_network.
+    PRIVATE_NETWORK_OUTPUT_TYPES = ("webhook", "email")
+
+    def set_private_network_approval(
+        self, actor: Actor, destination_id: str, allowed
+    ) -> tuple[Destination, bool]:
+        """Approve or withdraw private-network delivery on any destination.
+
+        Administrator only. It changes allow_private_network and nothing
+        else, so an administrator can re-approve another owner's destination
+        without being able to edit it. Returns the destination and whether
+        the stored value changed.
+        """
+
+        if not actor.is_admin:
+            raise PermissionError("administrator access is required")
+        if not isinstance(allowed, bool):
+            raise ValueError("allow_private_network must be true or false")
+        row = self._record(destination_id)
+        output_type = str(row["output_type"])
+        if output_type not in self.PRIVATE_NETWORK_OUTPUT_TYPES:
+            raise ValueError(
+                "private-network delivery applies only to generic webhook and "
+                "email destinations"
+            )
+        stored = json.loads(str(row["settings_json"] or "{}"))
+        changed = stored.get("allow_private_network") is not allowed
+        if changed:
+            encoded = self._settings(
+                output_type, {**stored, "allow_private_network": allowed}
+            )
+            with self.database.transaction() as connection:
+                connection.execute(
+                    "UPDATE destinations SET settings_json = ?, updated_at = ? WHERE id = ?",
+                    (encoded, int(self.clock()), str(destination_id)),
+                )
+        self._audit(
+            actor,
+            "destination.approve_private_network"
+            if allowed
+            else "destination.withdraw_private_network",
+            destination_id,
+            "success",
+            {"owner_user_id": str(row["owner_user_id"]), "changed": changed},
+        )
+        return self._destination(self._record(destination_id)), changed
+
+    def withdraw_private_network_for_target_change(self, actor, destination_id) -> None:
+        """Turn the stored approval off because the owner moved the target,
+        and record it. Called once the update has passed every check."""
+
+        row = self._record(destination_id)
+        stored = json.loads(str(row["settings_json"] or "{}"))
+        if stored.get("allow_private_network") is not True:
+            return
+        with self.database.transaction() as connection:
+            connection.execute(
+                "UPDATE destinations SET settings_json = ?, updated_at = ? WHERE id = ?",
+                (
+                    self._settings(
+                        str(row["output_type"]),
+                        {**stored, "allow_private_network": False},
+                    ),
+                    int(self.clock()),
+                    str(destination_id),
+                ),
+            )
+        self.record_private_network_withdrawal(actor, destination_id)
+
+    def record_private_network_withdrawal(self, actor, destination_id) -> None:
+        """Audit an approval withdrawn because the owner moved the target."""
+
+        self._audit(
+            actor,
+            "destination.withdraw_private_network",
+            destination_id,
+            "success",
+            {"reason": "target_changed", "changed": True},
+        )
+
     def _withdraw_private_network_for_new_secret(self, actor, destination_id) -> bool:
         """A new webhook URL is a new target: an owner who is not an
         administrator does not keep the private-network approval."""
@@ -586,6 +673,7 @@ class DestinationStore:
                     str(destination_id),
                 ),
             )
+        self.record_private_network_withdrawal(actor, destination_id)
         return True
 
     def delete(self, actor: Actor, destination_id: str) -> None:

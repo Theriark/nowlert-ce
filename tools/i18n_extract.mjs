@@ -180,6 +180,9 @@ const SERVER_STRINGS = [
   "{0} failed attempt(s) to other accounts' private destinations, which your Delivery history does not show",
   "owners: {0}", "none in the last hour", "{0} more destination(s) with failed attempts",
   "{0} failed attempt(s) to deleted destinations",
+  // The notice a destination update returns when it withdrew the
+  // private-network approval (storage/destinations.py).
+  "Private-network delivery was turned off because the delivery target changed; an administrator must approve it again.",
 ];
 
 // Audit log actions are shown as readable labels made from their codes

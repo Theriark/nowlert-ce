@@ -13,6 +13,9 @@ deletes when an administrator removes their owner.
 
 from __future__ import annotations
 
+import json
+import re
+
 from api.access_acceptance import PlatformAPI as AcceptancePlatformAPI
 from api.response import APIResponse
 from logger import log
@@ -20,6 +23,64 @@ from logger import log
 
 class PlatformAPI(AcceptancePlatformAPI):
     """Permit bounded admin operations without exposing private configuration."""
+
+    _PRIVATE_NETWORK = re.compile(r"/api/v2/destinations/([0-9a-f]{32})/private-network")
+
+    def _resource_endpoint(self, method, path, payload, actor):
+        match = self._PRIVATE_NETWORK.fullmatch(path)
+        if match:
+            return self._private_network_approval(method, payload, actor, match.group(1))
+        return super()._resource_endpoint(method, path, payload, actor)
+
+    def _private_network_approval(self, method, payload, actor, destination_id):
+        """Administrator approval of private-network delivery.
+
+        Owner-only editing stays in place for every other field: this action
+        reads and changes allow_private_network alone, on any destination
+        (including another account's private one), and is audited as
+        destination.approve_private_network / withdraw_private_network.
+        """
+
+        self._require_admin(actor)
+        if self.yaml_resource_authority:
+            raise ValueError(
+                "private-network approval is not available while destinations "
+                "are managed by the YAML configuration"
+            )
+        row = self.destination_access.destination_row(destination_id)
+        if method == "GET":
+            return APIResponse(
+                200,
+                {
+                    "destination_id": destination_id,
+                    "output_type": str(row["output_type"]),
+                    "allow_private_network": self._stored_private_network(row),
+                },
+            )
+        if method != "PUT":
+            return self._method_not_allowed("GET, PUT")
+        data = self._object(payload, {"allow_private_network"})
+        if "allow_private_network" not in data:
+            raise ValueError("allow_private_network must be true or false")
+        _destination, changed = self.destinations.set_private_network_approval(
+            actor, destination_id, data["allow_private_network"]
+        )
+        return APIResponse(
+            200,
+            {
+                "destination_id": destination_id,
+                "allow_private_network": data["allow_private_network"],
+                "changed": changed,
+            },
+        )
+
+    @staticmethod
+    def _stored_private_network(row) -> bool:
+        try:
+            settings = json.loads(str(row["settings_json"] or "{}"))
+        except (TypeError, ValueError):
+            return False
+        return isinstance(settings, dict) and settings.get("allow_private_network") is True
 
     def _is_private_admin_operation(self, actor, destination_id: str) -> bool:
         if self.yaml_resource_authority or not actor.is_admin:

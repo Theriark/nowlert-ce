@@ -9,7 +9,9 @@
   administrator turn on `allow_private_network`. Database migration 19
   (schema 19) turns it off on every destination whose owner is not an
   administrator; an administrator re-approves the destinations that need
-  private-network delivery. Administrators' own destinations are unchanged.
+  private-network delivery with `PUT /api/v2/destinations/{id}/private-network`
+  (round-11 PR-K; API only for now). Administrators' own destinations are
+  unchanged.
 - Data Tools export (round-11 finding F4): webhook header values and
   `body_template` are no longer exported, every destination's settings pass
   through the credential redactor, and the redacted paths are listed in
@@ -319,6 +321,15 @@
   time and without a status, until the current checks replace it; the
   workspace summary pills wrap inside their tile, so the Greek "No tokens"
   pill no longer crosses into the next tile at 1440 px.
+- Private-network approval (round-11 PR-K): an administrator can approve or
+  withdraw private-network delivery on any generic webhook or email
+  destination, also another account's private one, with
+  `PUT /api/v2/destinations/{id}/private-network`; it changes only that
+  setting and is audited (`destination.approve_private_network`,
+  `destination.withdraw_private_network`). When an owner's change withdraws
+  the approval, the update response says so
+  (`private_network_approval_withdrawn`, a catalogued `notice`) and the
+  withdrawal is audited.
 
 ### Changed
 

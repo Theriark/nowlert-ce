@@ -35,6 +35,7 @@ from storage.configuration_bridge import ConfigurationBridgeService
 from storage.configuration_sync import UnifiedConfigurationService
 from storage.delivery import DeliveryHistoryStore, PlatformDeliveryService
 from storage.destinations import (
+    PRIVATE_NETWORK_WITHDRAWN_NOTICE,
     DestinationStore,
     private_network_escalation,
     withdraw_private_network_approval,
@@ -2989,6 +2990,7 @@ class PlatformAPI:
             )
             # Decide the private-network approval before anything is written
             # (a refused request must not have changed the secret first).
+            requested_settings = normalized_settings
             normalized_settings = withdraw_private_network_approval(
                 actor,
                 next_type,
@@ -3004,6 +3006,7 @@ class PlatformAPI:
                     "only administrators can allow private-network destinations"
                 )
             next_settings = normalized_settings
+            approval_withdrawn = normalized_settings is not requested_settings
             if next_type == "nowlert_mobile":
                 if "secret" in data:
                     self._mobile_publish_key(data.get("secret"))
@@ -3038,6 +3041,12 @@ class PlatformAPI:
                 else None
             )
 
+            if approval_withdrawn:
+                # Every check has passed: turn the approval off (and record it)
+                # before a new secret is stored, so it is withdrawn exactly once.
+                self.destinations.withdraw_private_network_for_target_change(
+                    actor, destination_id
+                )
             if secret_value is not None:
                 target = self.destinations.for_delivery_metadata(actor, destination_id)
                 if target.secret_id:
@@ -3061,7 +3070,11 @@ class PlatformAPI:
                 enabled=enabled,
                 shared=shared,
             )
-            return APIResponse(200, {"destination": self._destination(destination)})
+            response = {"destination": self._destination(destination)}
+            response["private_network_approval_withdrawn"] = approval_withdrawn
+            if approval_withdrawn:
+                response["notice"] = PRIVATE_NETWORK_WITHDRAWN_NOTICE
+            return APIResponse(200, response)
         if method == "DELETE":
             if self.yaml_resource_authority:
                 self.configuration_sync.delete_destination(actor, destination_id)
