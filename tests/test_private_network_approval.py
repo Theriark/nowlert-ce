@@ -66,12 +66,23 @@ def _owner_destination(platform, output_type="webhook"):
 
 
 def _approve(platform, destination_id, allowed=True, headers=None):
+    """Approve as a client should: read the target, then send it back."""
+
+    headers = headers or login(platform)
+    body = {"allow_private_network": allowed}
+    if allowed is True:
+        seen = call(
+            platform, "GET", f"/api/v2/destinations/{destination_id}/private-network",
+            headers=headers,
+        )
+        if seen.status == 200:
+            body["expected_target"] = seen.payload["target"]
     return call(
         platform,
         "PUT",
         f"/api/v2/destinations/{destination_id}/private-network",
-        {"allow_private_network": allowed},
-        headers or login(platform),
+        body,
+        headers,
     )
 
 
@@ -320,3 +331,128 @@ def test_failed_update_leaves_the_approval_and_secret_unchanged(platform_api, mo
     assert _settings(platform_api, destination_id)["allow_private_network"] is True
     assert _secret_digest(platform_api, destination_id) == digest
     assert _audit(platform_api, destination_id, "destination.withdraw_private_network") == []
+
+
+# Round-11 PR-M (PR #709 review L1-L3).
+
+def _put(platform, destination_id, body, headers=None):
+    return call(
+        platform,
+        "PUT",
+        f"/api/v2/destinations/{destination_id}/private-network",
+        body,
+        headers or login(platform),
+    )
+
+
+def test_approving_requires_expected_target_but_withdrawing_does_not(platform_api):  # noqa: F811
+    destination_id = _owner_destination(platform_api)
+
+    missing = _put(platform_api, destination_id, {"allow_private_network": True})
+    blank = _put(platform_api, destination_id, {"allow_private_network": True, "expected_target": " "})
+    withdraw = _put(platform_api, destination_id, {"allow_private_network": False})
+
+    assert missing.status == 400
+    assert "expected_target is required" in missing.payload["error"]
+    assert blank.status == 400
+    assert withdraw.status == 200
+    assert not _settings(platform_api, destination_id).get("allow_private_network")
+    assert _audit(platform_api, destination_id, "destination.approve_private_network") == []
+
+
+def test_a_destination_without_a_readable_target_cannot_be_approved(platform_api):  # noqa: F811
+    destination_id = _owner_destination(platform_api)
+    with platform_api["database"].transaction() as connection:
+        connection.execute("UPDATE destinations SET secret_id = NULL WHERE id = ?", (destination_id,))
+
+    state = call(
+        platform_api, "GET", f"/api/v2/destinations/{destination_id}/private-network",
+        headers=login(platform_api),
+    )
+    refused = _put(
+        platform_api, destination_id, {"allow_private_network": True, "expected_target": ""}
+    )
+
+    assert state.payload["target"] == ""
+    assert refused.status == 400
+    assert "cannot be read" in refused.payload["error"]
+    assert not _settings(platform_api, destination_id).get("allow_private_network")
+
+
+def test_target_moved_after_it_was_read_is_refused_inside_the_transaction(  # noqa: F811
+    platform_api, monkeypatch
+):
+    # L2: the owner's change lands after the endpoint read and compared the
+    # target but before the approval is written.
+    destination_id = _owner_destination(platform_api)
+    platform = platform_api["service"].platform
+    original = type(platform)._private_network_target
+
+    def read_then_owner_moves_it(self, row):
+        target = original(self, row)
+        owner = platform_api["owner"]
+        platform.secrets.rotate(owner.actor, str(row["secret_id"]), json.dumps({"url": "https://10.0.0.8/hook"}))
+        return target
+
+    monkeypatch.setattr(type(platform), "_private_network_target", read_then_owner_moves_it)
+    refused = _put(
+        platform_api,
+        destination_id,
+        {"allow_private_network": True, "expected_target": "example.invalid:443"},
+    )
+
+    assert refused.status == 409
+    assert "delivery target changed" in refused.payload["error"]
+    assert not _settings(platform_api, destination_id).get("allow_private_network")
+    assert _audit(platform_api, destination_id, "destination.approve_private_network") == []
+
+
+def test_store_refuses_a_stale_target_state(platform_api):  # noqa: F811
+    from storage.validation import ConflictError
+
+    destination_id = _owner_destination(platform_api)
+    store = platform_api["service"].platform.destinations
+    state = store.private_network_target_state(destination_id)
+    call(
+        platform_api,
+        "PATCH",
+        f"/api/v2/destinations/{destination_id}",
+        {"secret": {"url": "https://10.0.0.9/hook"}},
+        _owner(platform_api),
+    )
+
+    # The guard compares the secret digest and settings, not only the time
+    # stamp, so a change within the same second is caught too.
+    with pytest.raises(ConflictError):
+        store.set_private_network_approval(
+            platform_api["admin"].actor, destination_id, True, expected_state=state
+        )
+    assert not _settings(platform_api, destination_id).get("allow_private_network")
+
+
+@pytest.mark.parametrize(
+    "url, expected",
+    [
+        ("https://legacy-user:legacy-pass@legacy.example:9443/x?token=t", "legacy.example:9443"),
+        ("https://[::1]:8443/hook", "[::1]:8443"),
+        ("https://[fd00::5]/hook", "[fd00::5]:443"),
+        ("http://plain.example/hook", "plain.example:80"),
+        ("https://bad-port.example:99999/hook", ""),
+        ("not a url", ""),
+    ],
+)
+def test_private_network_target_of_legacy_and_odd_urls(platform_api, url, expected):  # noqa: F811
+    # L3: secrets stored by older releases, written directly.
+    destination_id = _owner_destination(platform_api)
+    platform = platform_api["service"].platform
+    owner = platform_api["owner"]
+    with platform_api["database"].connect() as connection:
+        secret_id = connection.execute(
+            "SELECT secret_id FROM destinations WHERE id = ?", (destination_id,)
+        ).fetchone()[0]
+    platform.secrets.rotate(owner.actor, secret_id, json.dumps({"url": url}))
+
+    target = platform._private_network_target(platform.destination_access.destination_row(destination_id))
+
+    assert target == expected
+    assert "legacy-user" not in target and "legacy-pass" not in target and "token" not in target

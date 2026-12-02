@@ -337,6 +337,12 @@
   (L1). An owner's update that withdraws the approval writes the record, with
   the approval off, in one transaction before the new credential, so a failed
   update no longer leaves the approval turned off (L2).
+- Private-network approval hardening (round-11 PR-M, PR #709 review):
+  approving now requires `expected_target`, and a destination whose target
+  cannot be read cannot be approved (L1); the target is checked again inside
+  the write transaction against the stored credential and settings, so a
+  change between the check and the write answers 409 (L2); odd legacy URLs
+  (user information, IPv6, invalid port) are covered by tests (L3).
 
 ### Changed
 

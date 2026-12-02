@@ -51,6 +51,9 @@ class PlatformAPI(AcceptancePlatformAPI):
                 "private-network approval is not available while destinations "
                 "are managed by the YAML configuration"
             )
+        # The state is read before the target, so any change made while the
+        # target is read is caught when the approval is written.
+        state = self.destinations.private_network_target_state(destination_id)
         row = self.destination_access.destination_row(destination_id)
         target = self._private_network_target(row)
         if method == "GET":
@@ -68,8 +71,20 @@ class PlatformAPI(AcceptancePlatformAPI):
         data = self._object(payload, {"allow_private_network", "expected_target"})
         if "allow_private_network" not in data:
             raise ValueError("allow_private_network must be true or false")
-        # The administrator approves the target they read; if the owner moved
-        # it in between, refuse instead of approving an unseen target.
+        allowed = data["allow_private_network"]
+        if allowed is True:
+            # An approval names the target it approves: the administrator
+            # reads it with GET and sends it back. Withdrawing needs none.
+            if not target:
+                raise ValueError(
+                    "The delivery target of this destination cannot be read, so "
+                    "private-network delivery cannot be approved."
+                )
+            if not str(data.get("expected_target") or "").strip():
+                raise ValueError(
+                    "expected_target is required to approve private-network "
+                    "delivery; read it with GET first."
+                )
         if "expected_target" in data and (
             str(data["expected_target"] or "").strip().casefold() != target.casefold()
         ):
@@ -78,7 +93,11 @@ class PlatformAPI(AcceptancePlatformAPI):
                 "approving private-network delivery."
             )
         _destination, changed = self.destinations.set_private_network_approval(
-            actor, destination_id, data["allow_private_network"], target=target
+            actor,
+            destination_id,
+            allowed,
+            target=target,
+            expected_state=state if allowed is True else None,
         )
         return APIResponse(
             200,
