@@ -297,6 +297,11 @@
   keeps the stored values, so a WebUI editor save no longer deletes headers
   or a body template restored through the API; `null` or `{}` (headers) and
   `null` or `""` (body template) clear them.
+- Dashboard and Audit health (round-11 PR-G): the Dashboard Storage line
+  shows the run saved in the browser only as a placeholder, marked with its
+  time and without a status, until the current checks replace it; the
+  workspace summary pills wrap inside their tile, so the Greek "No tokens"
+  pill no longer crosses into the next tile at 1440 px.
 
 ### Changed
 

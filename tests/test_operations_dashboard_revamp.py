@@ -51,7 +51,9 @@ def test_dashboard_audit_health_uses_the_same_recent_page_as_workspace_load():
 def test_dashboard_does_not_report_storage_warning_before_health_data_exists():
     dashboard = _read("src/webui/operations_dashboard.js")
 
-    assert 'status: storageCheck ? normalizedHealthStatus(storageCheck.status) : "unknown"' in dashboard
+    # A saved run from the browser is a placeholder with no status (round 11
+    # PR-G); only checks loaded on this page give the Storage status.
+    assert 'status: storageCheck && !storagePlaceholder ? normalizedHealthStatus(storageCheck.status) : "unknown"' in dashboard
     assert 'item.status === "unknown" ? t("Checking")' in dashboard
     assert "function ensureDashboardHealthSnapshot()" in dashboard
     assert "ensureDashboardHealthSnapshot();" in dashboard

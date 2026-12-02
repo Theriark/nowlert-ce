@@ -669,6 +669,11 @@
   font-size: .72rem;
 }
 
+/* The saved run shown until the current checks load: its note is marked. */
+.ops-health-row.is-saved-run .ui-detail-part:first-child {
+  color: #f4d37a;
+}
+
 /* The detail wraps: a translated sentence is never cut off. */
 .ops-health-copy small {
   color: #9aa7b0;

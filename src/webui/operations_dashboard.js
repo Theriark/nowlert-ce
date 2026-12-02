@@ -722,10 +722,12 @@
   }
 
   function currentHealth(attempts) {
-    const savedHealthSnapshot = window.nowlertReadHealthSnapshot?.();
-    const healthChecks = Array.isArray(state.healthChecks) && state.healthChecks.length
-      ? state.healthChecks
-      : savedHealthSnapshot?.checks || [];
+    // state.healthChecks holds checks loaded on this page load. Until they
+    // arrive, the run saved in the browser is shown only as a placeholder,
+    // marked with its time and without a status.
+    const freshChecks = Array.isArray(state.healthChecks) && state.healthChecks.length ? state.healthChecks : null;
+    const savedHealthSnapshot = freshChecks ? null : window.nowlertReadHealthSnapshot?.();
+    const healthChecks = freshChecks || savedHealthSnapshot?.checks || [];
     const failures = successStats(attempts).failed;
     const workspaceIssues = (state.workspaceErrors || []).length;
     const auditIssues = (state.audit || []).filter(item => {
@@ -734,11 +736,18 @@
     }).length;
     const storageCheck = healthChecks.find(item => /storage|disk|database/i.test(`${item.key || ""} ${item.name || ""}`));
     const storageDetail = storageCheck ? healthDetailTexts(storageCheck) : [];
+    const storagePlaceholder = Boolean(storageCheck && savedHealthSnapshot);
+    if (storagePlaceholder) {
+      const savedAt = formatTime(savedHealthSnapshot.completedAt);
+      storageDetail.unshift(window.nowlertHealthFreshness?.() === "failed"
+        ? t("The latest checks could not be loaded; showing the saved run of {0}.", savedAt)
+        : t("Showing the saved run of {0} while the latest checks load.", savedAt));
+    }
     return [
       { icon: "api", name: t("API"), detail: workspaceIssues ? (workspaceIssues === 1 ? t("1 workspace request issue") : t("{0} workspace request issues", workspaceIssues)) : t("API service is running normally"), status: workspaceIssues ? "warning" : "healthy" },
       { icon: "delivery", name: t("Deliveries"), detail: failures ? (failures === 1 ? t("1 terminal failure in range") : t("{0} terminal failures in range", failures)) : t("Alert delivery pipeline is operational"), status: failures ? "warning" : "healthy" },
       { icon: "audit", name: t("Audit"), detail: auditIssues ? (auditIssues === 1 ? t("1 recorded issue") : t("{0} recorded issues", auditIssues)) : t("No recorded audit issues"), status: auditIssues ? "warning" : "healthy" },
-      { icon: "storage", name: t("Storage"), detail: (storageDetail.length && storageDetail) || (storageCheck ? t("Storage check completed") : t("Waiting for the latest health check")), status: storageCheck ? normalizedHealthStatus(storageCheck.status) : "unknown" },
+      { icon: "storage", name: t("Storage"), detail: (storageDetail.length && storageDetail) || (storageCheck ? t("Storage check completed") : t("Waiting for the latest health check")), status: storageCheck && !storagePlaceholder ? normalizedHealthStatus(storageCheck.status) : "unknown", placeholder: storagePlaceholder },
     ];
   }
 
@@ -747,7 +756,7 @@
     if (!container) return;
     container.replaceChildren();
     for (const item of currentHealth(attempts)) {
-      const row = node("div", "ops-health-row");
+      const row = node("div", item.placeholder ? "ops-health-row is-saved-run" : "ops-health-row");
       const visual = node("span", "ops-health-icon"); visual.append(svgIcon(item.icon));
       const copy = node("div", "ops-health-copy"); const detail = node("small"); detail.append(...uiDetailParts(item.detail)); copy.append(node("strong", "", item.name), detail);
       const status = node("span", `ops-health-status ${item.status}`, item.status === "healthy" ? t("Healthy") : item.status === "error" ? t("Error") : item.status === "unknown" ? t("Checking") : t("Warning"));

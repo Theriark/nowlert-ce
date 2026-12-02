@@ -255,21 +255,28 @@
   font-size: .61rem;
 }
 
+/* The pill never grows wider than its tile: a long translation ("Δεν
+   υπάρχουν διακριτικά") wraps inside it instead of crossing into the next
+   tile. */
 .ops-config-status {
   justify-self: end;
   display: inline-flex;
   align-items: center;
   gap: 7px;
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
   min-height: 28px;
-  padding: 0 11px;
+  padding: 4px 11px;
   border: 1px solid rgba(160, 178, 190, .16);
   border-radius: 999px;
   background: rgba(104, 124, 140, .08);
   color: #c6d0d8 !important;
   font-size: .62rem !important;
   font-weight: 700;
-  line-height: 1;
-  white-space: nowrap;
+  line-height: 1.2;
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 
 .ops-config-status-dot {
@@ -330,7 +337,7 @@
     grid-column: 2;
     justify-self: start;
     min-height: 23px;
-    padding: 0 8px;
+    padding: 3px 8px;
     margin-top: 3px;
   }
 }
