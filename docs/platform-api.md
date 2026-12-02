@@ -204,6 +204,7 @@ once-per-day boundary survive container restarts and image updates.
 | DELETE | `/api/v2/destinations/{id}` | owner + CSRF | delete destination |
 | POST | `/api/v2/destinations/{id}/preview` | visible session + CSRF | preview payload |
 | POST | `/api/v2/destinations/{id}/test` | owner/admin + CSRF | perform destination test |
+| GET/PUT | `/api/v2/destinations/{id}/private-network` | administrator (+ CSRF for PUT) | read, approve or withdraw private-network delivery on any destination |
 | GET | `/api/v2/routes` | session | list visible routes + row errors |
 | POST | `/api/v2/routes` | session + CSRF | create route |
 | GET | `/api/v2/routes/{id}` | owner/admin | return route |
@@ -224,7 +225,27 @@ an administrator can still save a destination where an administrator turned
 it on and keeps it, but changing the webhook URL (the secret), the email
 `server`, `port` or `security`, or the type turns it off until an
 administrator approves the new target. A refused request changes nothing,
-not even the secret.
+not even the secret. When an update withdraws the approval, the response has
+`"private_network_approval_withdrawn": true` and a catalogued `notice`
+("Private-network delivery was turned off because the delivery target
+changed; an administrator must approve it again."), and the audit log records
+`destination.withdraw_private_network` with `reason: target_changed`; every
+other update response has `"private_network_approval_withdrawn": false`.
+
+An administrator approves or withdraws private-network delivery with
+`PUT /api/v2/destinations/{id}/private-network` and
+`{"allow_private_network": true|false}`, on any generic webhook or email
+destination, including another account's private one. The action changes
+only that setting; editing anything else on another owner's destination
+stays owner-only. The response is
+`{"destination_id": "…", "allow_private_network": true, "changed": true}`,
+`GET` returns the current value, and the audit log records
+`destination.approve_private_network` or
+`destination.withdraw_private_network` with the owner's id. It answers 403
+for a non-administrator, 400 for another output type or a value that is not
+a boolean, and 400 while destinations are managed by the YAML configuration
+(edit the YAML instead). The WebUI does not show this action yet; use the
+API.
 
 Route filters are bounded and normalized server-side. See
 [platform-routing.md](platform-routing.md) for dedicated/fallback behavior.

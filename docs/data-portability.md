@@ -82,7 +82,10 @@ false` turns private-network delivery off. Only an administrator may turn
 `allow_private_network` on, and the approval covers one target: changing the
 webhook URL of a private-network destination (or the SMTP server, port or
 security of an email destination) needs an administrator, or drops the
-approval. Any other redacted setting (for example a Mobile base URL whose
+approval. An administrator approves or withdraws it on any destination, also
+another account's, with `PUT /api/v2/destinations/<id>/private-network` and
+`{"allow_private_network": true}` (API only for now; see
+[platform-api.md](platform-api.md)). Any other redacted setting (for example a Mobile base URL whose
 query held a token) is set again in the destination editor. The preview
 warning says which of the two applies.
 
