@@ -193,28 +193,41 @@ WEBHOOK_API_ONLY_SETTINGS = (
     "sign_hmac",
     "allow_private_network",
 )
+# Email destinations have one setting the editor does not show: an
+# administrator's private-network approval. Keeping it here lets the target
+# check (storage/destinations.withdraw_private_network_approval) withdraw it,
+# with a notice, only when the server, port or security changes.
+EMAIL_API_ONLY_SETTINGS = ("allow_private_network",)
+_API_ONLY_SETTINGS = {
+    "webhook": WEBHOOK_API_ONLY_SETTINGS,
+    "email": EMAIL_API_ONLY_SETTINGS,
+}
 # The explicit values that clear a kept setting instead of replacing it.
 _WEBHOOK_CLEAR_VALUES = {"headers": (None, {}), "body_template": (None, "")}
 
 
 def merge_api_only_webhook_settings(stored_type, next_type, stored, requested):
-    """Return the settings to save for an update of a generic webhook.
+    """Return the settings to save for an update of a generic webhook or an
+    email destination.
 
-    Keys from WEBHOOK_API_ONLY_SETTINGS missing from ``requested`` are copied
-    from ``stored``; ``headers`` set to null or {} and ``body_template`` set to
-    null or "" are removed. Other types, a type change, or settings that are
-    not an object are returned unchanged.
+    Keys from WEBHOOK_API_ONLY_SETTINGS (email: EMAIL_API_ONLY_SETTINGS)
+    missing from ``requested`` are copied from ``stored``; for a webhook,
+    ``headers`` set to null or {} and ``body_template`` set to null or "" are
+    removed. Other types, a type change, or settings that are not an object
+    are returned unchanged.
     """
 
+    kind = str(stored_type or "").strip().casefold()
+    keys = _API_ONLY_SETTINGS.get(kind)
     if (
-        str(stored_type or "").strip().casefold() != "webhook"
-        or str(next_type or "").strip().casefold() != "webhook"
+        keys is None
+        or str(next_type or "").strip().casefold() != kind
         or not isinstance(stored, dict)
         or not isinstance(requested, dict)
     ):
         return requested
     merged = dict(requested)
-    for key in WEBHOOK_API_ONLY_SETTINGS:
+    for key in keys:
         if key not in requested:
             if key in stored:
                 merged[key] = stored[key]

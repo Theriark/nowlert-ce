@@ -456,3 +456,98 @@ def test_private_network_target_of_legacy_and_odd_urls(platform_api, url, expect
 
     assert target == expected
     assert "legacy-user" not in target and "legacy-pass" not in target and "token" not in target
+
+
+# Round-11 PR-N (final sweep F-1): an owner's editor save of an approved
+# email destination keeps the approval unless the target moves.
+
+def _editor_email_settings(**changes):
+    # What the WebUI email editor sends: its own fields, no
+    # allow_private_network (owners have no control for it).
+    settings = {
+        "server": "smtp.internal.example",
+        "port": 587,
+        "security": "starttls",
+        "username": "",
+        "from_address": "alerts@example.com",
+        "to": ["ops@example.com"],
+        "cc": [],
+        "reply_to": "",
+    }
+    settings.update(changes)
+    return settings
+
+
+def test_owner_email_rename_keeps_the_approval(platform_api):  # noqa: F811
+    destination_id = _owner_destination(platform_api, "email")
+    assert _approve(platform_api, destination_id).status == 200
+
+    saved = call(
+        platform_api,
+        "PATCH",
+        f"/api/v2/destinations/{destination_id}",
+        {"name": "Owner email renamed", "settings": _editor_email_settings()},
+        _owner(platform_api),
+    )
+
+    assert saved.status == 200, saved.payload
+    assert saved.payload["private_network_approval_withdrawn"] is False
+    assert "notice" not in saved.payload
+    assert _settings(platform_api, destination_id)["allow_private_network"] is True
+    assert _audit(platform_api, destination_id, "destination.withdraw_private_network") == []
+
+
+@pytest.mark.parametrize(
+    "change",
+    [{"port": 2525}, {"server": "10.0.0.5"}, {"security": "tls", "port": 465}],
+)
+def test_owner_email_editor_target_change_withdraws_with_notice(platform_api, change):  # noqa: F811
+    destination_id = _owner_destination(platform_api, "email")
+    assert _approve(platform_api, destination_id).status == 200
+
+    saved = call(
+        platform_api,
+        "PATCH",
+        f"/api/v2/destinations/{destination_id}",
+        {"settings": _editor_email_settings(**change)},
+        _owner(platform_api),
+    )
+
+    assert saved.status == 200, saved.payload
+    assert saved.payload["private_network_approval_withdrawn"] is True
+    assert saved.payload["notice"] == NOTICE
+    assert _settings(platform_api, destination_id)["allow_private_network"] is False
+    [(actor_id, details)] = _audit(platform_api, destination_id, "destination.withdraw_private_network")
+    assert actor_id == platform_api["owner"].id and details["reason"] == "target_changed"
+
+
+def test_admin_email_editor_save_keeps_its_own_approval(platform_api):  # noqa: F811
+    admin = login(platform_api)
+    created = call(
+        platform_api,
+        "POST",
+        "/api/v2/destinations",
+        {
+            "name": "Admin email",
+            "output_type": "email",
+            "settings": {**_editor_email_settings(), "allow_private_network": True},
+            "shared": False,
+            "secret": {"password": "not-used"},
+        },
+        admin,
+    )
+    assert created.status == 201, created.payload
+    destination_id = created.payload["destination"]["id"]
+
+    saved = call(
+        platform_api,
+        "PATCH",
+        f"/api/v2/destinations/{destination_id}",
+        {"name": "Admin email renamed", "settings": _editor_email_settings(port=2525)},
+        admin,
+    )
+
+    # An administrator may move an approved target; the approval stays.
+    assert saved.status == 200
+    assert saved.payload["private_network_approval_withdrawn"] is False
+    assert _settings(platform_api, destination_id)["allow_private_network"] is True

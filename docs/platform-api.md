@@ -213,11 +213,12 @@ once-per-day boundary survive container restarts and image updates.
 | POST | `/api/v2/events` | scoped token or session + CSRF | route normalized application event |
 
 `PATCH /api/v2/destinations/{id}` replaces `settings` with the object sent,
-with one exception for a generic webhook that stays a generic webhook: the
-API-only settings `method`, `headers`, `body_template`, `timeout_seconds`,
-`sign_hmac` and `allow_private_network` that the request leaves out keep their
-stored values, so a WebUI editor save does not delete them. `"headers": null`
-or `{}` and `"body_template": null` or `""` clear them, and
+with two exceptions for a destination that keeps its type: for a generic
+webhook, the API-only settings `method`, `headers`, `body_template`,
+`timeout_seconds`, `sign_hmac` and `allow_private_network` that the request
+leaves out keep their stored values, and for an email destination
+`allow_private_network` does, so a WebUI editor save does not delete them.
+`"headers": null` or `{}` and `"body_template": null` or `""` clear them, and
 `"allow_private_network": false` turns private-network delivery off. Only an
 administrator may turn `allow_private_network` on (403 otherwise, on create
 and on update). The approval covers one delivery target: an owner who is not

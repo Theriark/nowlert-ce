@@ -343,6 +343,11 @@
   the write transaction against the stored credential and settings, so a
   change between the check and the write answers 409 (L2); odd legacy URLs
   (user information, IPv6, invalid port) are covered by tests (L3).
+- Email destinations keep private-network approval (round-11 PR-N, final
+  sweep F-1): an owner's WebUI editor save of an email destination keeps an
+  administrator's `allow_private_network` approval, as a generic webhook's
+  does; changing the SMTP server, port or security withdraws it with
+  `private_network_approval_withdrawn: true` and the notice.
 
 ### Changed
 
