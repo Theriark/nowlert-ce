@@ -495,13 +495,17 @@ class PlatformAPI(BasePlatformAPI):
                 )
 
             stored = self.filters._policies_for_destination(destination.id)
-            if not stored:
+            # A named destination filter whose last integration filter was
+            # removed stays listed for its owner, so it can be configured
+            # again or deleted.
+            named = bool(owned and can_manage and self.filters.filter_name(destination.id))
+            if not stored and not named:
                 continue
             view = self.filters.destination_view(actor, destination.id)
             configured = [
                 item for item in view["integrations"] if item.get("configured")
             ]
-            if not configured:
+            if not configured and not named:
                 continue
 
             managed_by_admin = False

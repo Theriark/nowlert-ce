@@ -153,16 +153,6 @@
     }
   }
 
-  function compactPercentages() {
-    for (const item of document.querySelectorAll(
-      "#ops-kpi-success, #ops-success-delta strong, #ops-failure-delta strong, .ops-summary-metric.success strong",
-    )) {
-      const current = item.textContent;
-      const compact = current.replace(/(\d+)\.0%/g, "$1%");
-      if (compact !== current) item.textContent = compact;
-    }
-  }
-
   function ensureDashboardStatus() {
     const container = document.querySelector(".ops-live");
     if (!container) return null;
@@ -477,7 +467,6 @@
     ensureDashboardToolbar();
     ensureDashboardStatus();
     bindRangePersistence();
-    compactPercentages();
   }
 
   const previousRequest = request;

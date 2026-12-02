@@ -377,8 +377,10 @@
     return { delivered, retry, failed, total, successRate };
   }
 
+  // A percentage with one decimal, without a redundant ".0" (100%, 97.5%).
   function formatPercent(value, digits = 1) {
-    return value === null || value === undefined || !Number.isFinite(value) ? "—" : `${value.toFixed(digits)}%`;
+    if (value === null || value === undefined || !Number.isFinite(value)) return "—";
+    return `${value.toFixed(digits).replace(/\.0+$/, "")}%`;
   }
 
   function renderKpis(attempts) {
@@ -409,7 +411,7 @@
       return;
     }
     const delta = Number(current) - Number(previous);
-    strong.textContent = `${delta > 0 ? "▲ +" : delta < 0 ? "▼ " : "±"}${percentage ? Math.abs(delta).toFixed(1) + "%" : Math.abs(delta).toLocaleString()}`;
+    strong.textContent = `${delta > 0 ? "▲ +" : delta < 0 ? "▼ " : "±"}${percentage ? formatPercent(Math.abs(delta)) : Math.abs(delta).toLocaleString()}`;
     container.classList.toggle("negative", percentage ? delta < 0 : delta > 0);
     container.classList.toggle("positive", percentage ? delta > 0 : delta < 0);
     note.textContent = t("vs. previous window");

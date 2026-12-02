@@ -52,7 +52,7 @@ def test_destination_editor_fix_removes_duplicate_message_style_and_duplicate_ti
 
     assert 'querySelectorAll(".destination-message-style")' in source
     assert "controls.slice(1)" in source
-    assert 'editing ? t("Edit {0}", name) : t("Add destination")' in source
+    assert 'editing ? (name ? t("Edit {0}", name) : t("Edit destination")) : t("Add destination")' in source
 
 
 def test_destination_editor_fix_moves_sharing_to_provider_header():

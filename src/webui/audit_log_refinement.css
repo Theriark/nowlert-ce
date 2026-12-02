@@ -130,6 +130,30 @@
   margin-bottom: 13px;
 }
 
+/* Run checks next to the health cards. */
+#view-audit .audit-health-run {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+/* The saved run shown while the current checks load (or failed to load). */
+#view-audit .audit-health-stale-note {
+  margin: -4px 0 12px;
+  padding: 8px 10px;
+  border: 1px solid rgba(244, 197, 66, .28);
+  border-radius: 8px;
+  background: rgba(146, 112, 25, .1);
+  color: #f4d37a;
+  font-size: .78rem;
+  line-height: 1.35;
+}
+
+#view-audit .audit-health-stale-note.is-failed {
+  border-color: rgba(248, 113, 113, .32);
+  background: rgba(150, 45, 45, .1);
+  color: #ffb0b0;
+}
+
 #view-audit .audit-health-heading-icon {
   display: grid;
   place-items: center;

@@ -35,7 +35,11 @@ def test_destination_type_is_dynamic_and_duplicate_submits_are_bounded():
     assert 'id="destination-original-type"' in markup
     assert 'byId("destination-type").disabled = false' in script
     assert 'output_type: byId("destination-type").value' in script
-    assert "A destination named" in script
+    # The duplicate-name check before saving is the one in dashboard.js (the
+    # server's rule); app.js binds the global so that version always runs.
+    assert "A destination named" not in script
+    assert "A destination named" in (ROOT / "src/webui/dashboard.js").read_text(encoding="utf-8")
+    assert 'addEventListener("submit", (event) => saveDestination(event))' in script
     assert "submit.disabled = true" in script
     assert "New credentials are required because the destination type changed." in script
 

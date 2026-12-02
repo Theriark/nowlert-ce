@@ -689,7 +689,7 @@
         className: "audit-log-row-more",
         text: "⋮",
         type: "button",
-        attributes: { "aria-label": t("Inspect {0} audit event", t(auditActionLabel(item.action))) },
+        attributes: { "aria-label": t("Inspect {0} audit event", auditActionLabel(item.action)) },
       });
       more.addEventListener("click", (event) => {
         event.stopPropagation();

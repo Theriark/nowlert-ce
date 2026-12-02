@@ -346,7 +346,9 @@
     if (!body || !emptyState) return;
     body.replaceChildren();
     const policies = (Array.isArray(payload.filters) ? payload.filters : [])
-      .filter((policy) => Array.isArray(policy.integrations) && policy.integrations.length > 0);
+      // A named filter without integration filters stays listed (it can be
+      // configured again or deleted).
+      .filter((policy) => Array.isArray(policy.integrations) && (policy.integrations.length > 0 || String(policy.filter_name || "").trim()));
     emptyState.hidden = policies.length > 0;
     if (!policies.length) {
       emptyState.replaceChildren(
@@ -753,6 +755,16 @@
     return rules;
   }
 
+  // The toast after saving an integration filter, from the saved state.
+  function filterSavedMessage(saved, destinationFiltering) {
+    if (saved?.filter_enabled) {
+      return destinationFiltering
+        ? t("Filter saved and enabled.")
+        : t("Filter saved. It takes effect when destination filtering is enabled.");
+    }
+    return saved?.configured ? t("Filter saved but disabled.") : t("No filter configured; all notifications are allowed.");
+  }
+
   async function saveIntegration() {
     const integration = filteringState.integration;
     const destination = filteringState.destinationView && filteringState.destinationView.destination;
@@ -774,7 +786,12 @@
     renderIntegrationStep();
     await loadOverview();
     document.dispatchEvent(new CustomEvent("nowlert:routing-topology-changed"));
-    toast(response.integration.filter_enabled ? t("Filter saved and enabled.") : response.integration.configured ? t("Filter saved but disabled.") : t("No filter configured; all notifications are allowed."), "success");
+    // The message follows the saved state the list shows: an integration
+    // filter switched on stays without effect while destination filtering is
+    // off.
+    const listed = (filteringState.overview?.filters || []).find((item) => item.destination_id === destination.id);
+    const destinationFiltering = (listed || destination).filtering_enabled !== false;
+    toast(filterSavedMessage(response.integration, destinationFiltering), "success");
   }
 
   async function toggleIntegration(source, enabled) {

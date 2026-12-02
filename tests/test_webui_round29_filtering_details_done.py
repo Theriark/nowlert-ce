@@ -182,3 +182,40 @@ def test_destination_route_done_keeps_changes_for_destination_save():
     assert 'done.addEventListener("click", routeAssignmentCloseDrawer);' in routes
     assert 'event.submitter?.value === "routes-done"' not in dashboard
     assert "route_ids: [...routeAssignmentSelection]" in dashboard
+
+
+def test_named_filter_stays_listed_after_its_last_integration_filter_is_removed(api):
+    # Round 11 (Test Engineer L-3): removing the only integration filter used
+    # to drop the destination from the Filtering list while its name stayed
+    # stored, so nothing was left to delete.
+    headers = login(api)
+    grafana = create_route(api, headers, "Grafana last filter", source="grafana")
+    destination = create_destination(api, headers, "Last filter destination", [grafana["id"]])
+    api["service"].platform.filters.set_rules(
+        api["admin"].actor,
+        destination["id"],
+        "grafana",
+        {"policy": [{"action": "block", "conditions": {"severity": ["warning"]}}]},
+    )
+    path = f"/api/v2/filters/destinations/{destination['id']}"
+    assert call(api, "PUT", path, {"name": "Night shift"}, headers).status == 200
+    assert call(api, "DELETE", f"{path}/sources/grafana", headers=headers).status in {200, 204}
+
+    def listed():
+        overview = call(api, "GET", "/api/v2/filters", headers=headers).payload
+        return [item for item in overview["filters"] if item["destination_id"] == destination["id"]]
+
+    [record] = listed()
+    assert record["filter_name"] == "Night shift"
+    assert record["configured_count"] == 0
+    assert record["active_count"] == 0
+    assert record["integrations"] == []
+    assert record["can_manage_filters"] is True
+
+    assert call(api, "DELETE", path, headers=headers).status in {200, 204}
+    assert listed() == []
+
+
+def test_filtering_list_keeps_named_filters_without_integration_filters():
+    for path in ("src/webui/filtering.js", "src/webui/filtering_ownership_sync.js"):
+        assert 'policy.integrations.length > 0 || String(policy.filter_name || "").trim()' in read(path)

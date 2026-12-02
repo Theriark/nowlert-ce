@@ -134,21 +134,21 @@ Notices (`/api/v2/notices`) were removed; those paths answer 404.
 
 `GET /api/v2/health-checks` returns the database, configuration, destination
 credential, route assignment, backup target, recent delivery and mailbox
-synchronization checks, each with `status` `healthy`, `warning` or `error`.
-The recent delivery check names the destinations the caller can see (its own
-and shared ones) with their failed attempts in the last hour: the three with
-the most failures with their counts, then a separate part "N more
-destination(s) with failed attempts". For an administrator it adds one part
-with the failed attempts to other accounts' private destinations, because
-those deliveries are not in the administrator's Delivery history, followed by
-a part "owners: NAME (COUNT), ..."; failures to destinations deleted since
-are a part of their own ("N failed attempt(s) to deleted destinations"). A
-regular user is not told about other accounts' private destinations or about
-deleted ones. Only names and numbers are inserted into the parts. The first
-part is a sentence that ends with the list of destinations and their counts,
-the owners part is a label followed by the list of owners, and the other
-parts are whole sentences. The parts are joined
-with "; ", and the WebUI translates each part and shows it on its own line.
+synchronization checks, each with `status` `healthy`, `warning` or `error`. The
+recent delivery check names the destinations the caller can see (its own and
+shared ones) with their failed attempts in the last hour: the three with the
+most failures with their counts, then a separate part "N more destination(s)
+with failed attempts". For an administrator it adds one part with the failed
+attempts to other accounts' private destinations, because those deliveries are
+not in the administrator's Delivery history, followed by a part "owners: NAME
+(COUNT), ..."; failures to destinations deleted since are a part of their own
+("N failed attempt(s) to deleted destinations"). A regular user is not told
+about other accounts' private destinations or about deleted ones. Only names
+and numbers are inserted into the parts. The first part is a sentence that ends
+with the list of destinations and their counts, the owners part is a label
+followed by the list of owners, and the other parts are whole sentences. The
+parts are joined with "; " in `detail`; the WebUI shows each part of
+`detail_parts` translated on its own line.
 
 Each check also has `detail_parts`, the same parts as structured data. Use it
 instead of splitting `detail`, because a name (a destination, route, owner or
@@ -298,13 +298,12 @@ setup.
 Delivery history follows the destination: every account, administrators
 included, sees the attempts to destinations it owns and every attempt to a
 shared destination, whoever owns the route that matched; attempts to another
-account's private destination are not returned. The audit endpoints answer
-200 to every signed-in account, but only administrators receive events: for a
+account's private destination are not returned. The audit endpoints answer 200
+to every signed-in account, but only administrators receive events: for a
 regular user the list is empty and the summary counts are zero. Administrators
-see every audit event except those about other users' private destinations
-and their filters. Safe
-history does not persist destination credentials, token values, response bodies,
-or raw adapter exception text.
+see every audit event except those about other users' private destinations and
+their filters. Safe history does not persist destination credentials, token
+values, response bodies, or raw adapter exception text.
 
 ### Backup targets and recovery snapshots
 

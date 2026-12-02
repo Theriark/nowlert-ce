@@ -18,29 +18,29 @@
 
 ### Documentation
 
-- Screenshots retaken on 28 November 2026 (pull requests 674, 677, 678 and
-  685) from Development as the neutral test
-  administrator `nowlert-admin`: the Settings and Audit log captures, then
-  nine more after the round-3 readiness fixes (the 1440, 768 and 390 px
-  Routing Flow captures, the 1440 and 768 px Email Alerts rules captures, both
-  Security captures and the Synology- and Zabbix-filtered Delivery history
-  captures). The capture index and the screenshot privacy review record each
-  file; only record identifiers, and on the unembedded Zabbix capture the
-  fixture host labels, are masked with solid black rectangles. The Settings
-  and Audit log captures came from Development `ea51fc67`, after the update
-  card and the audit trend colours changed; the nine others from `fd6bd11f`.
-  The Users capture was retaken the same evening from `1dd32db2`, after its
-  Role column and Recent activity labels changed (pull request 685).
-- Screenshot privacy review (pull request 675): new 1440 px Dashboard and
-  Routing Flow
-  captures of Development, Live with the month's data; solid black boxes
-  replace the blur in four Zabbix and Settings captures and cover the
-  host-name fragment and blurred names in the historical v3.1.0 Routing Flow
-  and the end of the repository label in the v3.1.0 Xen Orchestra card; the
-  three token captures, opened and free of token values, are linked again;
-  the WebUI guide's pager wording, change list and Backups note and the
-  Docker Hub capture note are corrected; the open privacy points are recorded
-  as decided.
+- Screenshots retaken on 28 November 2026 (pull requests 674, 677 and 685;
+  pull request 678 updated the capture index and the privacy guide text, no
+  capture) from Development as the neutral test administrator `nowlert-admin`:
+  the Settings and Audit log captures, then nine more after the round-3
+  readiness fixes (the 1440, 768 and 390 px Routing Flow captures, the 1440
+  and 768 px Email Alerts rules captures, both Security captures and the
+  Synology- and Zabbix-filtered Delivery history captures). The capture index
+  and the screenshot privacy review record each file; only record identifiers,
+  and on the unembedded Zabbix capture the fixture host labels, are masked
+  with solid black rectangles. The Settings and Audit log captures came from
+  Development `ea51fc67`, after the update card and the audit trend colours
+  changed; the nine others from `fd6bd11f`. The Users capture was retaken the
+  same evening from `1dd32db2`, after its Role column and Recent activity
+  labels changed (pull request 685).
+- Screenshot privacy review of 18 November 2026 (commit a381467, pull request
+  667): new 1440 px Dashboard and Routing Flow captures of Development, Live
+  with the month's data; solid black boxes replace the blur in four Zabbix and
+  Settings captures and cover the host-name fragment and blurred names in the
+  historical v3.1.0 Routing Flow and the end of the repository label in the
+  v3.1.0 Xen Orchestra card; the three token captures, opened and free of
+  token values, are linked again; the WebUI guide's pager wording, change list
+  and Backups note and the Docker Hub capture note are corrected; the open
+  privacy points are recorded as decided.
 
 ### Fixed
 
@@ -241,6 +241,33 @@
   text; a missing delivery source reads as "Unknown"; Audit log outcome
   filters use the translated labels; a custom source ID in a destination
   test event stays as written.
+- Routing Flow and health details, round 11 (pull request 699): a filter
+  saved before per-rule policies no longer stops the Routing Flow cards and
+  filter dialog drawing; a custom source ID ("warning") is shown as typed on
+  the route card and in its dialog; filter card field names use the
+  integration's field labels, translated; health details are drawn from
+  `detail_parts`, so a name holding "; " stays whole and untranslated.
+- WebUI fixes, round 11: the route editor's source list is built from the
+  translated integration and input names, without a console warning per
+  option; the destination name check before saving is always the one that
+  follows the server's rule, so an administrator may reuse another owner's
+  name; the text-logic test reads whole statements and variables, and the
+  Dashboard percentages drop ".0" when formatted instead of rewriting the
+  shown text; the Backups overview cache is not restored in another
+  language; an unnamed destination's dialog title reads "Edit destination";
+  a "Download safe JSON" answer without a document saves no file and reports
+  no success, and the download link is released after the download starts;
+  values already translated are not translated twice. Filtering: the message
+  after saving a filter and after switching destination filtering on says
+  whether the integration filters take effect, as the list shows; a named
+  filter whose last integration filter is removed stays listed (the
+  overview API lists it for its owner with no integrations). **Send test**
+  shows **Sending…** and is disabled while it waits. The Audit log health
+  cards load the current checks every time the page opens; the run saved in
+  the browser is only shown, with its time, until they arrive, and **Run
+  checks** is also next to the cards. The German and Greek
+  Dashboard summary title and health details wrap instead of running into
+  the next tile or being cut off.
 
 ### Changed
 

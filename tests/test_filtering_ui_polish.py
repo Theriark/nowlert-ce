@@ -174,7 +174,9 @@ def test_filtering_overview_shows_only_active_filters_and_full_width_expand():
     assert 'detailRow.hidden = !expanded;' in script
     assert '? badge(t("Disabled"), "warning")' in script
     assert ': badge(t("Active"), "success");' in script
-    assert '.filter((policy) => Array.isArray(policy.integrations) && policy.integrations.length > 0)' in script
+    # Rows need integration filters, or a filter name (a named filter whose
+    # last integration filter was removed stays listed, round 11 L-3).
+    assert '.filter((policy) => Array.isArray(policy.integrations) && (policy.integrations.length > 0 || String(policy.filter_name || "").trim()))' in script
     assert "unconfiguredIntegrations.forEach" not in script
     assert 'configured ? t("Filter off") : t("No filter / All notifications")' in script
     assert 'toast(enabled ? t("Filter enabled.") : t("Filter disabled; saved rules were kept."), "success");' in script

@@ -57,7 +57,11 @@ def test_routing_flow_live_status_depends_on_actual_poll_result():
 def test_percentages_drop_redundant_point_zero_and_success_has_spacing():
     script = _read("src/webui/operations_acceptance.js")
     css = _read("src/webui/operations_acceptance.css")
-    assert 'replace(/(\\d+)\\.0%/g, "$1%")' in script
+    dashboard = _read("src/webui/operations_dashboard.js")
+    # formatPercent drops the ".0"; the page no longer rewrites shown text.
+    assert 'value.toFixed(digits).replace(/\\.0+$/, "")' in dashboard
+    assert "formatPercent(Math.abs(delta))" in dashboard
+    assert "compactPercentages" not in script
     assert '.ops-kpi-success .ops-kpi-delta' in css
     assert 'margin-left:' in css
 

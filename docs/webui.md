@@ -201,7 +201,8 @@ share/private, and delete their own destinations. Sharing preserves the
 creator's owner identity. Administrators can inspect, preview, and test another
 user's destination, while its configuration remains view-only. The test action
 sends a Nowlert-owned notification rendered in the destination's selected
-message style.
+message style. While the test runs, which can take many seconds when an email
+server does not answer, its button is disabled and reads **Sending…**.
 
 **Preview** opens a dialog with the severity and message style selectors, the
 route summary, an editable sample message and the generated payload for the
@@ -264,15 +265,20 @@ after the integration and its input, for example **Xen Orchestra SMTP** or
 **Redfish**, and **Email Alerts**. Dedicated matching routes are evaluated
 before wildcard **Fallback** routes. Route names are unique across all accounts: each
 account owns its own copy of the built-in routes, and an account created after
-another one gets numbered names such as **Checkmk HTTP (2)**, which its owner
-can rename.
+another one gets numbered names such as **Checkmk HTTP (2)**. The WebUI assigns
+routes to destinations (**Destinations** > **Manage routes**); it has no page to
+create, rename or delete a route.
 
 ### Filtering
 
 Open **Filtering** to configure destination-specific integration filters for
 severity, status and supported application fields. Choose the destination to
 filter; only integrations currently enabled for it are offered. Keep source
-notifications broad, then suppress unwanted events centrally.
+notifications broad, then suppress unwanted events centrally. An integration
+filter switched on takes effect only while filtering is on for its destination
+(the **Status** column); the message after saving says so. A named filter
+whose last integration filter is removed stays in the list, so it can be
+configured again or deleted.
 
 Administrator-only deterministic processing settings appear under **Integration
 behavior** below the filter table on this page (regular users see them
@@ -396,7 +402,10 @@ retained audit events. Filters, date range and sort are applied on the server
 before paging, and it uses the same pagination contract as Delivery history.
 
 The page shows the health checks, the filterable event list and the details
-of the selected event. The health checks cover the database, configuration,
+of the selected event. Each time the page is opened it runs the health checks
+again; until they answer, the last run saved in the browser is shown with a
+note giving its time. **Run checks**, in the page header and next to the health
+cards, runs them again at any time. The health checks cover the database, configuration,
 destination credentials, route assignments, the backup target (the selected
 target and schedule, or local-only backups), delivery failures in the last hour
 and mailbox synchronization: mailboxes that cannot synchronize, or three or
@@ -471,7 +480,10 @@ Settings includes:
   general message, and the original text is written to the browser console.
   An import message about one item keeps the item it names ("Destination 2:
   …") with its message translated or, if that message has no translation, a
-  general message for that item. Other Audit log details, which can hold the
+  general message for that item. The import warnings about a destination
+  ("credential was intentionally not exported", "settings were redacted on
+  export and must be re-entered") have no translation yet, so in any language
+  other than English they show that general message. Other Audit log details, which can hold the
   sender's or your own text, are shown as recorded. Your own data is never
   translated and is shown exactly as typed, even when it is the same as an
   interface word: destination, route, rule, group, mailbox and user names,

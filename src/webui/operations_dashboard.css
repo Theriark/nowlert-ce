@@ -669,12 +669,13 @@
   font-size: .72rem;
 }
 
+/* The detail wraps: a translated sentence is never cut off. */
 .ops-health-copy small {
   color: #9aa7b0;
   font-size: .62rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.35;
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 
 .ops-health-status {

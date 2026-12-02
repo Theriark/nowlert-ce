@@ -214,8 +214,8 @@
     const title = document.getElementById("destination-dialog-title");
     if (!title) return;
     const editing = Boolean(document.getElementById("destination-id")?.value);
-    const name = document.getElementById("destination-name")?.value.trim() || "destination";
-    const desired = editing ? t("Edit {0}", name) : t("Add destination");
+    const name = document.getElementById("destination-name")?.value.trim() || "";
+    const desired = editing ? (name ? t("Edit {0}", name) : t("Edit destination")) : t("Add destination");
     setUiText(title, desired);
   }
 
