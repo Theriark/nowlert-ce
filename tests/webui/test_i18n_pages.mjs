@@ -1056,6 +1056,37 @@ for (const [language, expected] of [["de-DE", "3.402"], ["ru-RU", "3 402"], ["j
   });
 }
 
+// #726 live finding L-1: the Routing Flow metrics count in the installation
+// language too ("12.345" in German).
+function largeRoutingMetrics(pathname, body) {
+  if (pathname.startsWith("/api/v2/routing-flow/") && body.metrics) Object.assign(body.metrics, {received: 12345, delivered: 11800, filtered: 520, pending: 15, failed: 10});
+  return body;
+}
+test("the Routing Flow metrics use the installation language in de-DE", {timeout: 120000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const page = await webuiLows(binary, "de-DE", {transform: largeRoutingMetrics});
+  let metrics;
+  try {
+    await page.open("routing-flow", "document.querySelector('#rf-metrics .rf-metric strong')");
+    metrics = await page.evaluate(`[...document.querySelectorAll('#rf-metrics .rf-metric strong')].map((node) => node.textContent)`);
+    if (process.env.I18N_PAGES_SHOTS) {
+      for (const width of [1440, 768, 390]) {
+        await page.browser.send("Emulation.setDeviceMetricsOverride", {width, height: 900, deviceScaleFactor: 1, mobile: width < 500}, page.sessionId);
+        await sleep(700);
+        await page.evaluate(`document.getElementById("rf-metrics")?.scrollIntoView({block: "center"})`);
+        await sleep(300);
+        const shot = await page.browser.send("Page.captureScreenshot", {format: "png"}, page.sessionId);
+        writeFileSync(join(process.env.I18N_PAGES_SHOTS, `de-DE-routing-flow-metrics-${width}.png`), Buffer.from(shot.data, "base64"));
+      }
+    }
+  } finally {
+    await page.close();
+  }
+  assert.deepEqual([...metrics], ["12.345", "11.800", "520", "15", "10"]);
+  assert.deepEqual(page.errors, [], "no script errors");
+});
+
 // #726 live finding L-3: an administrator's private view-only cards, and
 // read-only shared cards, have two actions (Send test, Preview) that fill the
 // row, like an owner card's four.

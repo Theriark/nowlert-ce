@@ -32,17 +32,15 @@ test("formatNumber uses the installation language", () => {
   assert.equal(formatterFor("ja-JP")(99.5, {maximumFractionDigits: 1}), "99.5");
 });
 
-test("the WebUI formats numbers through formatNumber, never toLocaleString() without a locale", () => {
+test("the whole WebUI formats numbers through formatNumber, never toLocale*() without a locale", () => {
   const offenders = [];
   for (const name of readdirSync(WEBUI).filter((file) => file.endsWith(".js"))) {
-    // routing_flow.js (metricText) is on Backend's open #727 and moves to
-    // formatNumber after it merges.
-    if (name === "routing_flow.js") continue;
     read(name).split("\n").forEach((line, index) => {
       if (/\.toLocale(?:String|DateString|TimeString)\(\s*\)/.test(line) && !line.trim().startsWith("//")) offenders.push(`${name}:${index + 1}`);
     });
   }
   assert.deepEqual(offenders, []);
-  // The Delivery history and Audit log pagers.
+  // The Delivery history and Audit log pagers, and the Routing Flow metrics.
   assert.match(read("qa_patch.js"), /t\(" of \{0\} · \{1\} items", totalPages, formatNumber\(total\)\)/);
+  assert.match(read("routing_flow.js"), /function metricText\(value\) \{ return value === null \|\| value === undefined \? "—" : formatNumber\(value\); \}/);
 });

@@ -50,7 +50,8 @@
   function dot(kind = "") { return el("span", `rf-dot ${kind}`); }
   // The user's own names are shown as they are; only t() text is translated.
   function userData(node) { return node; }
-  function metricText(value) { return value === null || value === undefined ? "—" : Number(value).toLocaleString(); }
+  // A metric in the installation language (formatNumber, #726 live L-1).
+  function metricText(value) { return value === null || value === undefined ? "—" : formatNumber(value); }
   function active() { return Boolean(state.user && state.currentView === PAGE && !document.hidden); }
   function linkKey(route, destination) { return JSON.stringify([route, destination]); }
   function destinationLogo(destination) {
@@ -1486,6 +1487,13 @@
     if (options.preserveCache !== true) state.routingFlowSnapshots = {};
     return previousExpire(options);
   };
+  // The installation language and time zone arrive with the workspace. A
+  // Routing Flow drawn before then (a direct #routing-flow load) is drawn
+  // again from the data it has, so its numbers and times use them (#726 live
+  // L-1).
+  document.addEventListener("nowlert:workspace-loaded", () => {
+    if (data && !section.hidden) render();
+  });
   document.addEventListener("nowlert:routing-topology-changed", () => {
     invalidate();
     if (warmController) {
