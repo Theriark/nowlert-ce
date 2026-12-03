@@ -433,7 +433,9 @@
   last-test fields and grants no edit rights. A result that cannot be stored
   is logged and recorded as `result_recorded: false` in the audit event
   instead of being dropped silently. Other users still cannot test someone
-  else's destination.
+  else's destination. The administrator's view of another account's private
+  destination now carries the last test's outcome, time, HTTP status, error
+  code and safe message (never its address, settings or credentials).
 
 ### Changed
 

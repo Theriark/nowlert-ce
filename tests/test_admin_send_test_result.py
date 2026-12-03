@@ -177,3 +177,74 @@ def test_a_result_that_cannot_be_stored_is_logged_and_audited(platform, monkeypa
 
     assert any("was not stored" in record.getMessage() for record in caplog.records)
     assert _audit_details(platform, destination.id)[-1]["result_recorded"] is False
+
+
+# PR #725 L-1b: the administrator's list shows the stored result on another
+# account's private destination (metadata only, no address or settings).
+
+def _private_resources(platform, actor):
+    response = platform["api"]._destinations_endpoint("GET", None, actor)
+    assert response.status == 200
+    return {item["id"]: item for item in response.payload.get("private_resources", [])}
+
+
+def test_admin_list_shows_the_stored_result_on_a_private_destination(platform):
+    owner = platform["owner"]
+    destination = platform["api"].destinations.create(
+        owner.actor, owner.id, "Owner private webhook", "webhook",
+        settings={"message_style": "modern", "method": "POST", "headers": {"X-Tenant": "tenant-value"}},
+        shared=False,
+    )
+    platform["adapter"].results = [
+        DeliveryResult(False, response_status=404, error_code="upstream_rejected", safe_error="destination returned HTTP 404"),
+    ]
+    admin = platform["admin"].actor
+
+    _test(platform, admin, destination.id)
+    item = _private_resources(platform, admin)[destination.id]
+
+    assert item["metadata_only"] is True
+    assert item["last_test_outcome"] == "failed"
+    assert item["last_test_response_status"] == 404
+    assert item["last_test_error_code"] == "upstream_rejected"
+    assert item["last_test_safe_error"] == "destination returned HTTP 404"
+    assert isinstance(item["last_test_at"], int) and item["last_test_at"] > 0
+    assert set(item) == {
+        "id", "owner_user_id", "owner_username", "name", "output_type", "enabled",
+        "shared", "metadata_only", "last_test_at", "last_test_outcome",
+        "last_test_response_status", "last_test_error_code", "last_test_safe_error",
+    }
+    encoded = json.dumps(item)
+    for leaked in ("settings", "secret", "http", "tenant-value", "X-Tenant", "example"):
+        assert leaked not in encoded.replace("destination returned HTTP 404", "")
+
+
+def test_untested_private_destination_has_empty_last_test_fields(platform):
+    destination = _destination(platform, shared=False)
+    item = _private_resources(platform, platform["admin"].actor)[destination.id]
+    assert item["last_test_at"] is None and item["last_test_outcome"] is None
+
+
+def test_an_address_like_safe_error_is_not_shown_in_metadata(platform):
+    destination = _destination(platform, shared=False)
+    with platform["database"].transaction() as connection:
+        connection.execute(
+            "UPDATE destinations SET last_test_at = 1, last_test_outcome = 'failed', "
+            "last_test_safe_error = 'failed for https://internal.example/hook' WHERE id = ?",
+            (destination.id,),
+        )
+    item = _private_resources(platform, platform["admin"].actor)[destination.id]
+    assert item["last_test_outcome"] == "failed"
+    assert item["last_test_safe_error"] is None
+
+
+def test_a_non_admin_gets_nothing_of_others_private_destinations(platform):
+    destination = _destination(platform, shared=False)
+    platform["adapter"].results = [DeliveryResult(True, response_status=204)]
+    _test(platform, platform["admin"].actor, destination.id)
+
+    response = platform["api"]._destinations_endpoint("GET", None, platform["another"].actor)
+
+    assert response.status == 200
+    assert response.payload.get("private_resources") == []
+    assert destination.id not in json.dumps(response.payload)
