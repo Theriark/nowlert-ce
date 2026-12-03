@@ -214,7 +214,15 @@ provider's login off until the file is in place, and reports
 `"issue": "credential_file_unreadable"` for the provider in
 `GET /api/v2/email-mailbox-providers`; the Email Alerts page shows the same
 reason. The certificate and private key files of a Microsoft application work
-the same way. A Microsoft application that signs in with a certificate
+the same way.
+
+These files are read only when Nowlert starts. After you add, fix, replace or
+rotate a client secret, certificate or private key file, restart the Nowlert
+service (for example `docker compose -f compose.production.yaml restart`, or
+update the stack in Portainer). Until then the provider keeps the state read
+at start: a file that was unreadable stays reported as
+`credential_file_unreadable`, and a rotated secret is not used. A Microsoft
+application that signs in with a certificate
 (`NOWLERT_EMAIL_MICROSOFT_CERTIFICATE_FILE` and
 `NOWLERT_EMAIL_MICROSOFT_PRIVATE_KEY_FILE`) needs no client secret.
 

@@ -102,7 +102,12 @@ environment:
 
 Recreate the existing Nowlert service to load configuration, preserving its
 image, persistent state, volumes, networks and ports. Configure expiry/rotation
-for whichever credential method you use. See [deployment OAuth configuration](../deployment.md#email-alerts-oauth-applications).
+for whichever credential method you use. Nowlert reads the client secret,
+certificate and private key files only when it starts, so restart the service
+after you fix, replace or rotate one. Until then **Email Alerts** keeps
+showing Microsoft 365 as off with the credential file reported unreadable
+(`credential_file_unreadable` in `GET /api/v2/email-mailbox-providers`) if it
+could not be read at start. See [deployment OAuth configuration](../deployment.md#email-alerts-oauth-applications).
 
 ## 3. Connect and synchronize the mailbox
 

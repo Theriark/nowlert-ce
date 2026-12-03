@@ -71,7 +71,11 @@ environment:
 
 Recreate the Nowlert service to load the environment changes, preserving its
 image, volumes, ports and networks. In Portainer, update the existing stack;
-do not replace its persistent database. See [deployment configuration](../deployment.md#email-alerts-oauth-applications).
+do not replace its persistent database. Nowlert reads the client secret file
+only when it starts, so restart the service again after you fix, replace or
+rotate the file. Until then **Email Alerts** keeps showing Gmail as off with
+the credential file reported unreadable (`credential_file_unreadable` in
+`GET /api/v2/email-mailbox-providers`) if it could not be read at start. See [deployment configuration](../deployment.md#email-alerts-oauth-applications).
 
 ## 3. Connect the mailbox
 
