@@ -1949,6 +1949,31 @@ function capitalize(value) {
   return t(capitalizeText(value));
 }
 
+// The labels of a rule's saved values for an enum field (severity, status),
+// given all of the field's values. Values with the same label show once. A
+// label whose saved values cover only some of the field's values with that
+// label names them, as the Delivery history filter does: a rule with only
+// "warn" shows "Warning (warn)", so it is not mistaken for one that also
+// matches "warning" (#726 Test Engineer V-2).
+function enumValueLabels(fieldValues, savedValues) {
+  const counts = new Map();
+  for (const value of fieldValues || []) {
+    const key = capitalize(value).toLocaleLowerCase();
+    counts.set(key, (counts.get(key) || 0) + 1);
+  }
+  const groups = new Map();
+  for (const value of savedValues || []) {
+    const label = capitalize(value);
+    const key = label.toLocaleLowerCase();
+    if (!groups.has(key)) groups.set(key, { label, values: [] });
+    const raw = String(value).trim().toLowerCase();
+    if (!groups.get(key).values.includes(raw)) groups.get(key).values.push(raw);
+  }
+  return [...groups].map(([key, group]) => (
+    (counts.get(key) || 0) > group.values.length ? `${group.label} (${group.values.join(", ")})` : group.label
+  ));
+}
+
 function integrationBySource(value) {
   const key = String(value || "").toLowerCase();
   return state.integrations.find((item) => item.id === key || (item.sources || []).includes(key)) || null;

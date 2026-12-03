@@ -239,6 +239,24 @@
     for (const clause of filterSummaryClauses(integration)) {
       for (const [key, values] of Object.entries(clause || {})) {
         if (!Array.isArray(values) || !values.length) continue;
+        const descriptor = filterFieldDescriptor(integration, key);
+        if (descriptor && descriptor.kind === "enum") {
+          // One chip per label; a partly saved label names its values
+          // ("Warning (warn)") in the text, title and aria label.
+          const labels = enumValueLabels(descriptor.values, values);
+          for (const shown of labels) {
+            const token = shown.toLocaleLowerCase();
+            if (seenValues.has(token)) continue;
+            seenValues.add(token);
+            chips.append(element("span", {
+              className: "filtering-overview-chip filtering-overview-rule-value",
+              text: shown,
+              title: labels.join(", "),
+              attributes: { "aria-label": t("{0}: {1}", filterFieldLabel(integration, key), shown) },
+            }));
+          }
+          continue;
+        }
         for (const value of values) {
           const text = String(value).trim();
           if (!text) continue;

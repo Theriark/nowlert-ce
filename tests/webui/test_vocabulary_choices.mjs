@@ -100,3 +100,38 @@ test("the editor saves through the choice values, not the checkbox value", () =>
   assert.match(functionSource(filtering, "editorRules"), /input\.checked \|\| input\.indeterminate\)\.flatMap\(enumChoiceValues\)/);
   assert.match(functionSource(filtering, "renderEnumFields"), /enumChoices\(field\.values\)/);
 });
+
+// #726 Test Engineer V-2: the Filtering overview chip of a rule with only
+// "warn" (or only "warning") says so in its text, title and aria label
+// ("Warning (warn)"); a rule with both shows "Warning".
+function chipsFor(rules, language = "en") {
+  const app = read("app.js");
+  const filtering = read("filtering.js");
+  const catalogue = language === "en" ? {} : JSON.parse(read(`i18n/${language}.json`));
+  const fill = (text, values) => String(text).replace(/\{(\d+)\}/g, (whole, slot) => (slot in values ? String(values[slot]) : whole));
+  const element = (tag, options = {}) => ({tag, children: [], ...options, append(...nodes) { this.children.push(...nodes); }});
+  const sandbox = vm.createContext({t: (text, ...values) => fill(catalogue[text] ?? text, values), element, friendlyName: String});
+  const legacy = filtering.slice(filtering.indexOf("const LEGACY_FILTER_LABELS = {"), filtering.indexOf("};", filtering.indexOf("const LEGACY_FILTER_LABELS = {")) + 2);
+  vm.runInContext([
+    app.slice(app.indexOf("const VOCABULARY_LABELS = {"), app.indexOf("};", app.indexOf("const VOCABULARY_LABELS = {")) + 2),
+    functionSource(app, "capitalizeText"),
+    functionSource(app, "capitalize"),
+    functionSource(app, "enumValueLabels"),
+    legacy,
+    ...["filterFieldDescriptor", "filterFieldLabel", "filterSummaryClauses", "ruleValueText", "compactRuleChips"].map((name) => functionSource(filtering, name)),
+    "this.compactRuleChips = compactRuleChips;",
+  ].join("\n"), sandbox);
+  const integration = {fields: [{key: "severity", label: "Severity", kind: "enum", values: PROMETHEUS}], rules, legacy_clauses: []};
+  return sandbox.compactRuleChips(integration).children.map((chip) => ({text: chip.text, title: chip.title, aria: chip.attributes["aria-label"]}));
+}
+
+test("a partly saved Warning chip names its value in text, title and aria label", () => {
+  assert.deepEqual(JSON.parse(JSON.stringify(chipsFor({severity: ["warn"]}))), [{text: "Warning (warn)", title: "Warning (warn)", aria: "Severity: Warning (warn)"}]);
+  assert.deepEqual(JSON.parse(JSON.stringify(chipsFor({severity: ["warning"]}))), [{text: "Warning (warning)", title: "Warning (warning)", aria: "Severity: Warning (warning)"}]);
+  assert.deepEqual(JSON.parse(JSON.stringify(chipsFor({severity: ["warning", "warn", "critical"]}))), [
+    {text: "Warning", title: "Warning, Critical", aria: "Severity: Warning"},
+    {text: "Critical", title: "Warning, Critical", aria: "Severity: Critical"},
+  ]);
+  const german = JSON.parse(read("i18n/de.json"));
+  assert.deepEqual(JSON.parse(JSON.stringify(chipsFor({severity: ["warn"]}, "de"))).map((chip) => chip.text), [`${german.Warning} (warn)`]);
+});
