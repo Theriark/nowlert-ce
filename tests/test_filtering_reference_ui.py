@@ -117,7 +117,10 @@ def test_redfish_filter_editors_expose_every_supported_severity():
         assert severity["values"] == expected
 
     script = (ROOT / "src" / "webui" / "filtering.js").read_text(encoding="utf-8")
-    assert "for (const value of field.values || [])" in script
+    # Every value is offered; values with the same label share one choice
+    # (#724 live finding V-1).
+    assert "for (const choice of enumChoices(field.values))" in script
+    assert "for (const value of values || [])" in script
 
 
 def test_filtering_webui_matches_reference_controls_and_icons():

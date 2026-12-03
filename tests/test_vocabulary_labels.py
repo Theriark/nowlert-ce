@@ -82,3 +82,71 @@ def test_the_override_labels_match_the_label_rule():
         assert value in overrides()
     assert label("timed_out") == "Timed out"
     assert label("downtimestart") == "Downtime started"
+
+
+# Delivery outcomes shown next to the severity pill in Delivery history.
+DELIVERY_OUTCOMES = ("delivered", "failed", "retry_scheduled", "filtered", "pending", "retrying", "skipped", "success", "unknown")
+
+
+def _catalogues() -> dict[str, dict[str, str]]:
+    catalogues = {"en": {}}
+    for code in CATALOGUE_CODES:
+        catalogues[code] = json.loads((WEBUI / "i18n" / f"{code}.json").read_text(encoding="utf-8"))
+    return catalogues
+
+
+def _collisions(where: str, texts: set[str], catalogue: dict[str, str]) -> list[str]:
+    """Distinct English labels that one catalogue shows as the same word."""
+
+    shown: dict[str, list[str]] = {}
+    for text in sorted(texts):
+        shown.setdefault((catalogue.get(text) or text).casefold(), []).append(text)
+    return [f"{where}: {' / '.join(group)} all show {name!r}" for name, group in shown.items() if len(group) > 1]
+
+
+def test_no_integration_shows_two_identical_labels_in_any_language():
+    """#724 live finding V-1 and Test Engineer R-1: in the Filtering editor,
+    values with the same English label (Prometheus "warn" and "warning", both
+    "Warning") are one choice. Every other label shown in one integration's
+    editor, across all of its enum fields (severities and statuses), must
+    differ in every catalogue, or one language would show two identical
+    choices (German "Fehler" for both error and failure, Russian "Ошибка" for
+    the error severity and the failed status)."""
+
+    problems = []
+    merged = set()
+    for item in catalog.integrations():
+        filters = item.get("route_filters", {}) or {}
+        texts = set()
+        for key in ("severities", "statuses"):
+            english = {}
+            for value in filters.get(key) or ():
+                english.setdefault(label(str(value)), []).append(str(value))
+            merged.update(tuple(values) for values in english.values() if len(values) > 1)
+            texts.update(english)
+        for code, catalogue in _catalogues().items():
+            problems.extend(_collisions(f"{item['id']} {code}", texts, catalogue))
+    assert problems == []
+    # The only merged values are true synonyms.
+    assert merged == {("warning", "warn")}
+
+
+def test_delivery_history_severity_and_outcome_pills_differ_in_every_language():
+    """Test Engineer R-1: Delivery history shows a severity pill and an
+    outcome pill side by side. A severity and an outcome with different
+    English labels must not read the same in any catalogue (Russian "Ошибка"
+    for both the error severity and the failed outcome)."""
+
+    severities = {label(value) for value in vocabulary()} | {"Unknown", "Information", "Info"}
+    outcomes = {label(value) for value in DELIVERY_OUTCOMES}
+    problems = []
+    for code, catalogue in _catalogues().items():
+        for severity in sorted(severities):
+            for outcome in sorted(outcomes):
+                if severity == outcome:
+                    continue
+                left = (catalogue.get(severity) or severity).casefold()
+                right = (catalogue.get(outcome) or outcome).casefold()
+                if left == right:
+                    problems.append(f"{code}: severity {severity!r} and outcome {outcome!r} both show {left!r}")
+    assert problems == []

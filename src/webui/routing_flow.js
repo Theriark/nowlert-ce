@@ -178,6 +178,18 @@
     const descriptor = (Array.isArray(p?.fields) ? p.fields : []).find(item => item && item.key === lookup);
     return descriptor?.kind === "enum" ? capitalize(value) : String(value);
   }
+  // All of a rule's values for one field as shown: an enum field's values
+  // with one label show once, and a partly saved label names its values
+  // ("Warning (warn)", #726 Test Engineer V-2); typed values stay as typed.
+  function policyValueTexts(p, field, values) {
+    const key = String(field);
+    const nativeKey = key.startsWith("exclude_") ? key.slice("exclude_".length) : key;
+    const lookup = { severities: "severity", statuses: "status" }[nativeKey] || nativeKey;
+    const descriptor = (Array.isArray(p?.fields) ? p.fields : []).find(item => item && item.key === lookup);
+    const list = Array.isArray(values) ? values : [values];
+    if (descriptor?.kind === "enum") return enumValueLabels(descriptor.values, list);
+    return [...new Set(list.map((value) => policyValueText(p, field, value)))];
+  }
   function policyFieldLabel(p, field) {
     return fieldLabelText(policyFieldName(p, field));
   }
@@ -191,7 +203,7 @@
     if (rules.length) {
       return rules.map((rule) => {
         const parts = Object.entries(rule.conditions || {}).map(([field, values]) => (
-          t("{0}: {1}", policyFieldLabel(p, field), (Array.isArray(values) ? values : [values]).map((value) => policyValueText(p, field, value)).join(", "))
+          t("{0}: {1}", policyFieldLabel(p, field), policyValueTexts(p, field, values).join(", "))
         ));
         if (!parts.length) return "";
         const action = String(rule.action || "allow").toLowerCase() === "block" ? t("Block") : t("Allow");
@@ -281,8 +293,7 @@
         for (const rule of policyRules) {
           for (const [field, rawValues] of Object.entries(rule.conditions || {})) {
             const label = policyFieldName(policy, field);
-            const values = Array.isArray(rawValues) ? rawValues : [rawValues];
-            values.forEach(value => addValue(label, policyValueText(policy, field, value)));
+            policyValueTexts(policy, field, rawValues).forEach(value => addValue(label, value));
           }
         }
         continue;

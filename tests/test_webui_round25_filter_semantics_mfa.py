@@ -13,7 +13,11 @@ def test_round25_filter_editor_selection_means_filter_out():
     system = read("src/storage/system_filtering.py")
     base = read("src/storage/filtering.py")
 
-    assert "input.checked = current.has(String(value).toLowerCase());" in filtering
+    # A choice is checked when the saved rule holds all of its values, and
+    # indeterminate when it holds some (#726 review F1).
+    assert "input.checked = stored.length > 0 && !partial;" in filtering
+    assert "input.indeterminate = partial;" in filtering
+    assert "return choice.values.filter((value) => current.has(value.toLowerCase()));" in filtering
     assert "if (selected.length > 0) rules[field.key] = selected;" in filtering
     assert 'action: "block", conditions' in filtering
     assert "{ method: \"PUT\", body: { rules: policy, enabled } }" in filtering

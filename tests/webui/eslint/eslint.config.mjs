@@ -30,7 +30,7 @@ import globals from "globals";
 export const SHARED_GLOBALS = {
   "app.js": `
     actionButton API APIError applyLanguage auditActionLabel auditActorLabel auditDetailShown
-    auditDetailsText auditResourceLabel auditResourceTitle badge byId capitalize cardSampleEvent
+    auditDetailsText auditResourceLabel auditResourceTitle badge byId capitalize cardSampleEvent enumValueLabels
     clearError closeProfileMenu collectFields combinedFlowState confirmAction deliveryErrorText
     destinationFlowLabels destinationFlowState destinationTestDetail destinationTestResult element empty ensureFormFieldIdentity expireSession
     flowSignal formatBytes formatTime friendlyName healthDetailParts healthDetailTexts I18N_CATALOGUE

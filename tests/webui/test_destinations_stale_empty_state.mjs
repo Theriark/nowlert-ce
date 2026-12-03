@@ -180,8 +180,8 @@ test('a list that becomes empty again shows exactly one placeholder', () => {
 test('the block-layout rule only applies to a list without destination cards', () => {
   const professional = read('professional.css');
   assert.ok(
-    professional.includes('#view-destinations #destination-list:has(> .empty-state):not(:has(> .resource-card[data-destination-id])) {\n  display: block;\n}'),
-    'professional.css must scope the display:block empty-state rule to lists without destination cards',
+    professional.includes('#view-destinations #destination-list:has(> .empty-state):not(:has(> .resource-card[data-destination-id])):not(:has(> .acceptance-private-destination)) {\n  display: block;\n}'),
+    'professional.css must scope the display:block empty-state rule to lists without destination cards or private view-only cards',
   );
   assert.equal(professional.includes('#destination-list:has(> .empty-state) {'), false);
 });

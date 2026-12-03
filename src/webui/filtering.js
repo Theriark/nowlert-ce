@@ -239,17 +239,37 @@
     for (const clause of filterSummaryClauses(integration)) {
       for (const [key, values] of Object.entries(clause || {})) {
         if (!Array.isArray(values) || !values.length) continue;
+        const descriptor = filterFieldDescriptor(integration, key);
+        if (descriptor && descriptor.kind === "enum") {
+          // One chip per label; a partly saved label names its values
+          // ("Warning (warn)") in the text, title and aria label.
+          const labels = enumValueLabels(descriptor.values, values);
+          for (const shown of labels) {
+            const token = shown.toLocaleLowerCase();
+            if (seenValues.has(token)) continue;
+            seenValues.add(token);
+            chips.append(element("span", {
+              className: "filtering-overview-chip filtering-overview-rule-value",
+              text: shown,
+              title: labels.join(", "),
+              attributes: { "aria-label": t("{0}: {1}", filterFieldLabel(integration, key), shown) },
+            }));
+          }
+          continue;
+        }
         for (const value of values) {
           const text = String(value).trim();
           if (!text) continue;
-          const token = text.toLowerCase();
+          // Values with the same label ("warn" and "warning" are both
+          // "Warning") show one chip.
+          const shown = ruleValueText(integration, key, text);
+          const token = shown.toLocaleLowerCase();
           if (seenValues.has(token)) continue;
           seenValues.add(token);
-          const shown = ruleValueText(integration, key, text);
           chips.append(element("span", {
             className: "filtering-overview-chip filtering-overview-rule-value",
             text: shown,
-            title: values.map((item) => ruleValueText(integration, key, String(item))).join(", "),
+            title: [...new Set(values.map((item) => ruleValueText(integration, key, String(item))))].join(", "),
             attributes: { "aria-label": t("{0}: {1}", filterFieldLabel(integration, key), shown) },
           }));
         }
@@ -655,6 +675,39 @@
     renderAddFieldChoices();
   }
 
+  // Values of an enum field with the same label are one choice: Prometheus,
+  // Proxmox, Synology and Home Assistant send both "warn" and "warning", which
+  // are both "Warning" (#724 live finding V-1).
+  function enumChoices(values) {
+    const choices = new Map();
+    for (const value of values || []) {
+      const label = capitalize(value);
+      const key = label.toLocaleLowerCase();
+      if (!choices.has(key)) choices.set(key, { label, values: [] });
+      choices.get(key).values.push(String(value));
+    }
+    return [...choices.values()];
+  }
+
+  // The values of a choice that the saved rule holds (lower-cased set).
+  function storedChoiceValues(choice, current) {
+    return choice.values.filter((value) => current.has(value.toLowerCase()));
+  }
+
+  // The values a choice saves. A partly saved choice (a rule with only
+  // "warn") stays indeterminate until it is clicked and keeps exactly the
+  // values it held, so an unchanged rule matches the same events; a checked
+  // choice saves all of its values (#726 review F1).
+  function enumChoiceValues(input) {
+    if (input.indeterminate) return JSON.parse(input.dataset.filterStored || "[]");
+    return JSON.parse(input.dataset.filterValues || "[]");
+  }
+
+  // A choice whose saved rule holds some but not all of its values.
+  function enumChoicePartial(choice, stored) {
+    return stored.length > 0 && stored.length < choice.values.length;
+  }
+
   function renderEnumFields() {
     const integration = filteringState.integration;
     const container = byId("filter-enum-fields");
@@ -665,12 +718,25 @@
       const group = element("fieldset", { className: "filtering-enum-group" });
       group.append(element("legend", { text: t(field.label) }));
       const choices = element("div", { className: "filtering-choice-grid" });
-      for (const value of field.values || []) {
-        const input = element("input", { type: "checkbox", value });
+      for (const choice of enumChoices(field.values)) {
+        // The checkbox keeps the values; its label is the translated vocabulary.
+        const stored = storedChoiceValues(choice, current);
+        const input = element("input", { type: "checkbox", value: choice.values[0] });
         input.dataset.filterEnum = field.key;
-        input.checked = current.has(String(value).toLowerCase());
-        // The checkbox keeps the value; its label is the translated vocabulary.
-        choices.append(element("label", { className: "filtering-choice" }, [input, element("span", { text: capitalize(value) })]));
+        input.dataset.filterValues = JSON.stringify(choice.values);
+        input.dataset.filterStored = JSON.stringify(stored);
+        const partial = enumChoicePartial(choice, stored);
+        input.checked = stored.length > 0 && !partial;
+        input.indeterminate = partial;
+        const parts = [input, element("span", { text: choice.label })];
+        if (partial) {
+          // The saved rule matches only these values; checking the box
+          // covers all of the choice's values.
+          const hint = element("small", { className: "filtering-choice-hint", text: t("Matches {0} only", stored.join(", ")) });
+          input.addEventListener("change", () => hint.remove(), { once: true });
+          parts.push(hint);
+        }
+        choices.append(element("label", { className: "filtering-choice" }, parts));
       }
       group.append(choices);
       container.append(group);
@@ -749,7 +815,7 @@
     const rules = {};
     for (const field of integration.fields.filter((item) => item.kind === "enum")) {
       const inputs = [...document.querySelectorAll(`[data-filter-enum="${CSS.escape(field.key)}"]`)];
-      const selected = inputs.filter((input) => input.checked).map((input) => input.value);
+      const selected = inputs.filter((input) => input.checked || input.indeterminate).flatMap(enumChoiceValues);
       if (selected.length > 0) rules[field.key] = selected;
     }
     for (const field of integration.fields.filter((item) => item.kind === "text")) {

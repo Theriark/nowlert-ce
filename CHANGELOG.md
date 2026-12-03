@@ -79,6 +79,25 @@
 
 ### Fixed
 
+- Destinations, administrator view (Gate 2, #725 screenshots): an
+  administrator without destinations of their own no longer sees "No
+  destinations" above other users' private view-only cards, and those cards
+  sit in the same card grid as owner cards instead of spanning the whole row.
+- Delivery history selects (#724 live findings S-1, S-2): no filter, sort or
+  Entries select cuts its text any more ("Alle Schweregrade", "Newest first",
+  "100"). The filter bar uses four columns from 1440 px, three from 1181 px,
+  two from 521 px and one below, without gaps. The sort select fits its
+  longest option, and the Entries select has room for three digits.
+- Filtering vocabulary (#724 live finding V-1): values with the same label
+  ("warn" and "warning" from Prometheus, Proxmox, Synology and Home Assistant)
+  are one "Warning" choice. A saved rule with both values loads checked; a
+  rule with only one loads as a partial (indeterminate) choice with the hint
+  "Matches warn only" and saves that value unchanged until it is clicked,
+  which checks it for both. The Filtering overview chip and the Routing Flow
+  card and summary name such a partial value too ("Warning (warn)"). Translations that gave two values of one
+  integration the same label (for example German "Fehler" for both error and
+  failure) are now distinct, and `tests/test_vocabulary_labels.py` checks this
+  for every language.
 - Severity and status labels (Gate 2 P1): the 32 severity and status values
   of the integration catalogue that had no label ("informational", "timed_out",
   "downtimestart", "waiting_confirmation" and others) are translated in all 19

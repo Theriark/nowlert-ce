@@ -281,6 +281,12 @@
 }
 .filtering-choice input:checked + span { background: var(--accent); border-color: var(--accent); color: #141414; }
 .filtering-choice input:focus-visible + span { outline: 2px solid #7ea8ff; outline-offset: 2px; }
+/* A partly saved choice ("Warning" from a rule with only "warn"): a dashed
+   accent outline, half-way between unchecked and checked, and the values it
+   matches under it (#726 review F1). */
+.filtering-choice input:indeterminate + span { background: color-mix(in srgb, var(--accent) 22%, var(--surface-solid)); border-color: var(--accent); border-style: dashed; }
+.filtering-choice:has(.filtering-choice-hint) { display: inline-grid; gap: 0.18rem; justify-items: start; }
+.filtering-choice-hint { color: var(--muted, #aab3bd); font-size: 0.62rem; line-height: 1.25; }
 
 .filtering-text-fields { display: grid; gap: 0.42rem; margin-top: 0.65rem; }
 .filtering-text-field {
