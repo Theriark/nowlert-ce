@@ -12,10 +12,12 @@
   unless an administrator approved private-network delivery, Slack's own
   hosts for Slack), for at most three hops; credential headers are not sent
   to another origin. Anything else fails without retry as `redirect_refused`,
-  shown in Send test and Delivery history. Without an HTTP proxy, the
-  address Nowlert actually connects to is checked as well, so a DNS answer
-  that changes between the check and the connection fails as
-  `address_refused` before anything is sent; a redirect on the older YAML
+  shown in Send test and Delivery history. Without an HTTP proxy, Nowlert
+  connects only to an address it has checked (the host is resolved once at
+  connect time and every answer checked; TLS still verifies the host name),
+  so a DNS answer that changes between the check and the connection fails as
+  `address_refused` before any TCP connect, the same for open and closed
+  ports; a redirect on the older YAML
   outputs never reuses the unchecked first connection. Through a proxy from
   the environment (`HTTPS_PROXY`/`HTTP_PROXY`), which stays supported, that
   connection goes to the proxy, so only the URL and redirect checks apply

@@ -12,9 +12,13 @@ outputs) goes through :func:`outbound_request`:
   rule (Slack's own hosts). Anything else raises :class:`OutboundRefused`
   with ``code="redirect_refused"``.
 * Credential-bearing headers are not sent on to a different origin.
-* DNS rebinding: with the real ``requests`` transport, the address of the
-  socket that was actually connected is checked before anything is sent; a
-  non-public peer without approval raises ``code="address_refused"``. This
+* DNS rebinding: with the real ``requests`` transport, the host is resolved
+  once at connect time, every answer is checked, and the connection is made
+  only to a checked address (pinned; TLS keeps the host name for SNI and
+  certificate checks). A non-public answer without approval raises
+  ``code="address_refused"`` before any TCP connect, so an open and a closed
+  private port look the same; the connected peer is checked again as defence
+  in depth. This
   covers the first hop and every redirect hop, except a hop sent through an
   HTTP(S) proxy from the environment (HTTPS_PROXY, HTTP_PROXY, ALL_PROXY):
   that connection goes to the proxy, which resolves the target itself, so
@@ -105,9 +109,45 @@ class OutboundPolicy:
 def _peer_checked(base, policy: OutboundPolicy):
     class PeerCheckedConnection(base):
         def _new_conn(self):
-            # Check the address actually connected to, right after the TCP
-            # connect and before TLS or any request byte is sent.
-            sock = super()._new_conn()
+            if not policy.check_peer or policy.allow_private_network:
+                return self._checked(super()._new_conn())
+            # Pin the checked address (DNS rebinding): resolve once here,
+            # check every answer before any connect, and connect only to an
+            # address that passed. No SYN ever reaches a refused address, so
+            # an open and a closed private port give the same refusal. TLS
+            # still uses the original host name for SNI and certificate
+            # verification: it reads self.host after this returns.
+            hostname = self._dns_host
+            try:
+                answers = socket.getaddrinfo(hostname, self.port, 0, socket.SOCK_STREAM)
+            except socket.gaierror:
+                return super()._new_conn()  # the usual name-resolution error
+            addresses = []
+            for answer in answers:
+                address = answer[4][0]
+                if not public_address(address):
+                    policy.refused_peer = address or "unknown"
+                    raise OSError(_PEER_REFUSED)
+                if address not in addresses:
+                    addresses.append(address)
+            last_error = None
+            for address in addresses:
+                self._dns_host = address
+                try:
+                    sock = super()._new_conn()
+                except Exception as error:  # try the next checked address
+                    last_error = error
+                    continue
+                finally:
+                    self._dns_host = hostname
+                return self._checked(sock)
+            if last_error is not None:
+                raise last_error
+            policy.refused_peer = "unknown"
+            raise OSError(_PEER_REFUSED)
+
+        def _checked(self, sock):
+            # Defence in depth: the address actually connected to.
             try:
                 peer = sock.getpeername()[0]
             except (AttributeError, OSError):

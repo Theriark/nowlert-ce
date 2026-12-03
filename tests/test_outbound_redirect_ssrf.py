@@ -587,3 +587,131 @@ def test_yaml_same_origin_redirect_does_not_reuse_the_unchecked_connection(
 
     assert refused.value.code == "address_refused"
     assert _Scripted.hits == ["/first"], "the checked hop must not reach the private address"
+
+
+# PR #722 test pass F-1: the checked address is pinned, so a rebinding answer
+# is refused before any TCP connect (no internal port oracle).
+
+import urllib3.util.connection as urllib3_connection  # noqa: E402
+
+
+@pytest.fixture
+def connect_log(monkeypatch):
+    """Record every TCP connect urllib3 makes, then make it as usual."""
+
+    calls = []
+    real = urllib3_connection.create_connection
+
+    def recording(address, *args, **kwargs):
+        calls.append(address)
+        return real(address, *args, **kwargs)
+
+    monkeypatch.setattr(urllib3_connection, "create_connection", recording)
+    return calls
+
+
+def _free_port():
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        return probe.getsockname()[1]
+
+
+@pytest.mark.parametrize("port_state", ["open", "closed"])
+def test_rebinding_gives_the_same_refusal_for_open_and_closed_ports(
+    port_state, local_server, rebinding, connect_log, clean_proxy_env
+):
+    port = local_server if port_state == "open" else _free_port()
+    policy = OutboundPolicy(resolver=resolver)
+
+    with pytest.raises(OutboundRefused) as refused:
+        outbound_request(
+            requests, f"http://rebind.test:{port}/hook",
+            policy=policy, json={"probe": True}, timeout=5,
+        )
+
+    assert refused.value.code == "address_refused"
+    assert connect_log == [], "no TCP connect may reach the private address"
+    assert _Recorder.hits == []
+
+
+@pytest.mark.parametrize("port_state", ["open", "closed"])
+def test_adapter_result_is_identical_for_open_and_closed_private_ports(
+    port_state, local_server, rebinding, connect_log, clean_proxy_env, monkeypatch
+):
+    port = local_server if port_state == "open" else _free_port()
+    adapter = WebhookPlatformAdapter(resolver=resolver)  # real requests transport
+    monkeypatch.setattr(adapter, "_url", lambda value, settings: str(value))
+
+    result = adapter.deliver(
+        destination("webhook", {"message_style": "modern"}),
+        f"http://rebind.test:{port}/hook".encode(),
+        notification(),
+    )
+
+    assert (result.success, result.retryable, result.error_code) == (False, False, "address_refused")
+    assert connect_log == []
+
+
+class _FakeSocket:
+    def __init__(self, address):
+        self.address = address
+
+    def getpeername(self):
+        return (self.address, 443)
+
+    def setsockopt(self, *_args):
+        pass
+
+    def close(self):
+        pass
+
+
+def test_connection_is_pinned_to_the_checked_address_and_keeps_the_host_name(monkeypatch):
+    # The TCP connect goes to the address that was checked; the connection's
+    # host name (used for TLS SNI and certificate verification) is unchanged.
+    from outputs.outbound_http import _peer_checked
+    from urllib3.connection import HTTPSConnection
+
+    answers = iter([
+        [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 443))],
+        [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", 443))],
+    ])
+    monkeypatch.setattr(socket, "getaddrinfo", lambda *args, **kwargs: next(answers))
+    connected = []
+
+    def fake_connect(address, *args, **kwargs):
+        connected.append(address)
+        return _FakeSocket(address[0])
+
+    monkeypatch.setattr(urllib3_connection, "create_connection", fake_connect)
+    policy = OutboundPolicy()
+    connection = _peer_checked(HTTPSConnection, policy)("events.example.com", 443)
+
+    sock = connection._new_conn()
+
+    assert connected == [("93.184.216.34", 443)]
+    assert connection.host == "events.example.com"
+    assert sock.getpeername()[0] == "93.184.216.34"
+
+
+def test_pinned_connect_tries_the_next_checked_address(monkeypatch):
+    from outputs.outbound_http import _peer_checked
+    from urllib3.connection import HTTPSConnection
+
+    monkeypatch.setattr(socket, "getaddrinfo", lambda *args, **kwargs: [
+        (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 443)),
+        (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.35", 443)),
+    ])
+    connected = []
+
+    def fake_connect(address, *args, **kwargs):
+        connected.append(address)
+        if address[0] == "93.184.216.34":
+            raise ConnectionRefusedError("refused")
+        return _FakeSocket(address[0])
+
+    monkeypatch.setattr(urllib3_connection, "create_connection", fake_connect)
+    connection = _peer_checked(HTTPSConnection, OutboundPolicy())("events.example.com", 443)
+
+    assert connection._new_conn().getpeername()[0] == "93.184.216.35"
+    assert connected == [("93.184.216.34", 443), ("93.184.216.35", 443)]
