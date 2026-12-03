@@ -46,13 +46,13 @@ The WebUI uses display names; operators do not need to type parser identifiers.
 Built-in routes combine integration and input, for example:
 
 ```text
-Zabbix (SMTP)
-Zabbix (HTTP)
-Dell iDRAC (Redfish)
-Email Alerts (Email Alerts)
-Fallback (SMTP)
-Fallback (HTTP)
-Fallback (Redfish)
+Zabbix SMTP
+Zabbix HTTP
+Dell iDRAC Redfish
+Email Alerts
+Fallback SMTP
+Fallback HTTP
+Fallback Redfish
 ```
 
 A route persists both source/integration identity and input type. Each
@@ -76,10 +76,9 @@ above. Such an event needs its own dedicated route.
 
 ## Route criteria
 
-Built-in routes have no filter criteria; per-destination filtering is set in
-**Filtering**. Host, event, severity and status criteria on a route itself can
-be set only through the routes API; see
-[platform-routing.md](platform-routing.md#route-filters).
+Routes have no filter criteria. Filtering is set per destination and
+integration in **Filtering**; the routes API refuses route filter criteria
+(see [platform-routing.md](platform-routing.md#filters)).
 
 ## Categories
 

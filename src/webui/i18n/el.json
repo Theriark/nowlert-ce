@@ -2244,6 +2244,7 @@
  "route filter {0} must be a non-empty list": "Το φίλτρο διαδρομής {0} πρέπει να είναι μη κενή λίστα",
  "route filter {0} must not exceed 64 values": "Το φίλτρο διαδρομής {0} δεν πρέπει να υπερβαίνει τις 64 τιμές",
  "route filter {0} values must contain 1 to 128 characters": "Οι τιμές του φίλτρου διαδρομής {0} πρέπει να περιέχουν από 1 έως 128 χαρακτήρες",
+ "route filters are not supported; set filters per destination under Filtering (/api/v2/filters/destinations)": "τα φίλτρα διαδρομών δεν υποστηρίζονται· ορίστε φίλτρα ανά προορισμό στο Φιλτράρισμα (/api/v2/filters/destinations)",
  "route filters must be an object": "Τα φίλτρα διαδρομής πρέπει να είναι αντικείμενο",
  "route filters must not exceed 16384 bytes": "Τα φίλτρα διαδρομής δεν πρέπει να υπερβαίνουν τα 16384 byte",
  "route input type must be smtp, http, redfish, or email": "Ο τύπος εισόδου της διαδρομής πρέπει να είναι smtp, http, redfish ή email",

@@ -125,6 +125,7 @@ class PlatformAPI(BasePlatformAPI):
             self._require_admin(actor)
         requested_enabled = None
         if method == "POST" and isinstance(payload, dict):
+            self._refuse_route_filters(payload)
             if isinstance(payload.get("enabled"), bool):
                 requested_enabled = payload.get("enabled")
             payload = {**payload, "filters": {}}
@@ -141,10 +142,9 @@ class PlatformAPI(BasePlatformAPI):
     def _route_resource(self, method, payload, actor, route_id):
         if method in {"PATCH", "DELETE"} and self.yaml_resource_authority:
             self._require_admin(actor)
-        legacy_filters = None
         requested_enabled = None
         if method == "PATCH" and isinstance(payload, dict):
-            legacy_filters = payload.get("filters") if "filters" in payload else None
+            self._refuse_route_filters(payload)
             if isinstance(payload.get("enabled"), bool):
                 requested_enabled = payload.get("enabled")
             payload = {**payload, "filters": {}}
@@ -153,12 +153,27 @@ class PlatformAPI(BasePlatformAPI):
             response.status < 300
             and isinstance(response.payload, dict)
             and isinstance(response.payload.get("route"), dict)
+            and requested_enabled is not None
         ):
-            if legacy_filters is not None:
-                response.payload["route"]["filters"] = legacy_filters
-            if requested_enabled is not None:
-                response.payload["route"]["enabled"] = requested_enabled
+            response.payload["route"]["enabled"] = requested_enabled
         return response
+
+    @staticmethod
+    def _refuse_route_filters(payload) -> None:
+        """Routes carry no filters: filtering belongs to each destination.
+
+        An empty ``filters`` object (what older clients send) is accepted and
+        ignored; any criteria are refused instead of being dropped silently
+        (Gate 2 NEW-1).
+        """
+
+        filters = payload.get("filters")
+        if filters in (None, {}):
+            return
+        raise ValueError(
+            "route filters are not supported; set filters per destination "
+            "under Filtering (/api/v2/filters/destinations)"
+        )
 
     def _destinations_endpoint(self, method, payload, actor) -> APIResponse:
         route_ids = None

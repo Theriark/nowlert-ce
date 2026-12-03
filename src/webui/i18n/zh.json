@@ -2244,6 +2244,7 @@
  "route filter {0} must be a non-empty list": "路由筛选器 {0} 必须是非空列表",
  "route filter {0} must not exceed 64 values": "路由筛选器 {0} 不能超过 64 个值",
  "route filter {0} values must contain 1 to 128 characters": "路由筛选器 {0} 的值必须包含 1 到 128 个字符",
+ "route filters are not supported; set filters per destination under Filtering (/api/v2/filters/destinations)": "不支持路由筛选器；请在“筛选”中为每个目标设置筛选器 (/api/v2/filters/destinations)",
  "route filters must be an object": "路由筛选器必须为对象",
  "route filters must not exceed 16384 bytes": "路由筛选器不能超过 16384 字节",
  "route input type must be smtp, http, redfish, or email": "路由输入类型必须为 smtp、http、redfish 或 email",

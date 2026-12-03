@@ -24,7 +24,8 @@ remain usable and show a connected status without requesting technical fields.
 
 Use the existing destination test action to send a test, then confirm receipt in
 the app. Server acceptance is separate from device delivery, read and
-acknowledgement. Normal route filtering and delivery history still apply.
+acknowledgement. Normal routing, destination filtering and delivery history
+still apply.
 
 ## Administrator reference
 

@@ -155,7 +155,8 @@ For each source, confirm:
 - the selected destination received the notification; and
 - **Delivery history** records the expected outcome.
 
-Once the basic path is proven, tighten route filters and SMTP network exposure.
+Once the basic path is proven, tighten the destination's filters (in
+**Filtering**) and SMTP network exposure.
 
 No capture of this flow in the current WebUI is packaged; follow the written
 steps, which match the current interface.

@@ -2244,6 +2244,7 @@
  "route filter {0} must be a non-empty list": "Filtr trasy {0} musí být neprázdný seznam",
  "route filter {0} must not exceed 64 values": "Filtr trasy {0} nesmí obsahovat více než 64 hodnot",
  "route filter {0} values must contain 1 to 128 characters": "Hodnoty filtru trasy {0} musí obsahovat 1 až 128 znaků",
+ "route filters are not supported; set filters per destination under Filtering (/api/v2/filters/destinations)": "filtry tras nejsou podporovány; nastavte filtry pro každý cíl v části Filtrování (/api/v2/filters/destinations)",
  "route filters must be an object": "Filtry trasy musí být objekt",
  "route filters must not exceed 16384 bytes": "Filtry trasy nesmí přesáhnout 16384 bajtů",
  "route input type must be smtp, http, redfish, or email": "Typ vstupu trasy musí být smtp, http, redfish nebo email",

@@ -168,12 +168,11 @@ can still be rendered as critical when no resolved state is present.
 
 Transparent PNGs are packaged under `assets/icons/`. Most are 256 × 256 px;
 a few keep the size of their source artwork (for example the Checkmk,
-Metabase and GitHub Actions marks and the wide white Synology, QNAP and
-Supermicro variants).
-Product-specific artwork should come from an official vendor source or source
-repository. Record provenance/mechanical transformations in
-`assets/icons/README.md`; do not introduce generated initials or lookalike
-artwork as a product logo.
+Metabase and GitHub Actions marks and the larger square white Synology, QNAP
+and Supermicro variants). Product-specific artwork should come from an
+official vendor source or source repository. Record provenance/mechanical
+transformations in `assets/icons/README.md`; do not introduce generated
+initials or lookalike artwork as a product logo.
 
 Discord may use padded variants under `assets/icons/discord/` so visually wide
 or large marks remain balanced without distorting the official artwork.

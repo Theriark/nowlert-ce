@@ -95,8 +95,7 @@ Local account protection includes:
 On the **Security** page, select the **MFA status** card to enroll an
 authenticator and manage MFA (screen readers announce the card as "Manage
 multi-factor authentication. Current status: Enabled" or "… Current status:
-Disabled").
-Administrators can require MFA for local accounts. Enrollment returns ten
+Disabled"). Administrators can require MFA for local accounts. Enrollment returns ten
 one-time recovery codes, each containing 128 bits of randomness. Save them
 privately when displayed; only their hashes are stored.
 

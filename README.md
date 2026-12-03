@@ -119,9 +119,9 @@ when the file is at another path; if that file cannot be read, Nowlert still
 starts, logs a warning and leaves that mailbox login off. Mailbox users then
 only see **Continue to Google** or **Continue to Microsoft**.
 
-See
-[Container deployment and release flow](docs/deployment.md#email-alerts-oauth-applications)
-for the redirect URI requirements.
+See [Container deployment and release
+flow](docs/deployment.md#email-alerts-oauth-applications) for the redirect URI
+requirements.
 
 ---
 
@@ -308,12 +308,13 @@ Nowlert gives those events a consistent operational path.
 Nowlert evaluates enabled routes for the detected integration first. A wildcard
 route is a true fallback, not an additional fan-out rule.
 
-### Fallback routes run only when needed
+### Fallback routes run only for sources outside the catalogue
 
-Fallback routes run only when no enabled dedicated route matches the event.
-This prevents a specific iDRAC, Zabbix, or other source event from also being
-sent through a generic fallback destination unless that is the only matching
-path.
+A fallback route never matches an event from a catalogued integration such
+as iDRAC, Zabbix or Synology. Such an event is delivered only through a
+dedicated route for that integration and input; if none matches, it is not
+delivered. Fallback routes carry events from sources outside the catalogue
+when no dedicated route matches them.
 
 ## Destinations
 
@@ -631,13 +632,13 @@ Zabbix
   -> Zabbix parser
   -> normalized event
   -> enabled Zabbix HTTP routes
-  -> host/event/severity/status filters
+  -> each destination's filters (Filtering)
   -> selected destination
   -> Discord / Teams / Slack / Email / webhook
 ```
 
-If no dedicated Zabbix route matches, Nowlert may then evaluate an enabled
-Fallback HTTP route.
+If no dedicated Zabbix route matches, the event is not delivered: a Fallback
+HTTP route never matches a catalogued integration such as Zabbix.
 
 The same routing model is used for SMTP and Redfish events, and for Email
 Alerts messages that match a classification rule.
