@@ -427,6 +427,15 @@
   credential files are read only at start, so a fixed or rotated file needs
   a restart, and provider status shows `credential_file_unreadable` until
   then.
+- Send test results (Test Engineer L-1 after PR #722): an administrator's
+  Send test on another account's destination is now stored, so the card
+  shows the last real outcome after a reload; storing it changes only the
+  last-test fields and grants no edit rights. A result that cannot be stored
+  is logged and recorded as `result_recorded: false` in the audit event
+  instead of being dropped silently. Other users still cannot test someone
+  else's destination. The administrator's view of another account's private
+  destination now carries the last test's outcome, time, HTTP status, error
+  code and safe message (never its address, settings or credentials).
 
 ### Changed
 

@@ -121,6 +121,12 @@ def test_admin_gets_private_resource_metadata_without_private_configuration(tmp_
             "enabled": True,
             "shared": False,
             "metadata_only": True,
+            # The last Send test result only (PR #725 L-1b); empty here.
+            "last_test_at": None,
+            "last_test_outcome": None,
+            "last_test_response_status": None,
+            "last_test_error_code": None,
+            "last_test_safe_error": None,
         }
     ]
     assert "settings" not in destination_metadata[0]

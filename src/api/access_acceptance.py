@@ -49,6 +49,9 @@ class AcceptanceDestinationAccessStore(DestinationAccessStore):
             rows = connection.execute(
                 """
                 SELECT d.id, d.owner_user_id, d.name, d.output_type, d.enabled,
+                       d.last_test_at, d.last_test_outcome,
+                       d.last_test_response_status, d.last_test_error_code,
+                       d.last_test_safe_error,
                        u.username AS owner_username
                 FROM destinations AS d
                 JOIN users AS u ON u.id = d.owner_user_id
@@ -67,9 +70,30 @@ class AcceptanceDestinationAccessStore(DestinationAccessStore):
                 "enabled": bool(row["enabled"]),
                 "shared": False,
                 "metadata_only": True,
+                # The last Send test result (PR #725 L-1b), so the
+                # administrator who ran it sees it after a reload. Outcome,
+                # time, HTTP status, error code and the stored safe message
+                # only: never the URL, settings or credentials.
+                **self._last_test_metadata(row),
             }
             for row in rows
         ]
+
+    @staticmethod
+    def _last_test_metadata(row) -> dict:
+        safe_error = str(row["last_test_safe_error"] or "")
+        # Defence in depth: stored messages are fixed, sanitised templates;
+        # drop one that looks like it carries an address.
+        if any(marker in safe_error.casefold() for marker in ("://", "@", "www.")):
+            safe_error = ""
+        status = row["last_test_response_status"]
+        return {
+            "last_test_at": int(row["last_test_at"]) if row["last_test_at"] is not None else None,
+            "last_test_outcome": str(row["last_test_outcome"] or "") or None,
+            "last_test_response_status": int(status) if status is not None else None,
+            "last_test_error_code": str(row["last_test_error_code"] or "") or None,
+            "last_test_safe_error": safe_error or None,
+        }
 
     def private_filter_metadata(self, actor) -> list[dict]:
         if not actor.is_admin:

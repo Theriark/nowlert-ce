@@ -29,6 +29,11 @@ _PERMISSION_NAMESPACE = "destination_user_permissions"
 _SYSTEM_ROUTE_RECONCILE_LOCK = threading.Lock()
 
 
+
+# Internal (caught and logged by outputs/service.py); never shown to users,
+# so it is not a catalogued message.
+_TEST_RESULT_REFUSED = "destination test result cannot be recorded by this user"
+
 class DestinationAccessStore:
     """Resolve owner/shared visibility and per-user delegated permissions."""
 
@@ -338,11 +343,23 @@ class AccessControlledDestinationStore(DestinationStore):
         )
 
     def record_test_result(self, actor, destination_id, result):
+        """Store a Send test result for whoever may run the test.
+
+        Send test is allowed for the owner and for an administrator, also on
+        another account's destination (api/private_destination_actions.py).
+        The result of a test the caller was allowed to run is stored, so the
+        card shows the last real outcome. This writes only the last-test
+        columns; it does not grant the administrator edit rights on the
+        destination's settings. Anyone else is refused.
+        """
+
         row = self._record(destination_id)
-        self.access.require_edit_destination(actor, row)
-        return super().record_test_result(
-            self._elevated(actor), destination_id, result
-        )
+        if not (actor.is_admin or self.access.can_edit_destination(actor, row)):
+            raise PermissionError(_TEST_RESULT_REFUSED)
+        self._store_test_result(destination_id, result)
+        # Not self.get(): an administrator may test, but not read, another
+        # account's private destination.
+        return self._destination(self._record(destination_id))
 
     def set_enabled(self, actor, destination_id, enabled):
         row = self._record(destination_id)
