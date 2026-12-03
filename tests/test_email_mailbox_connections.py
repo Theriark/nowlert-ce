@@ -1357,3 +1357,55 @@ def test_revoked_refresh_token_needs_reconnect_instead_of_endless_retries(
         assert service.sync_ready_mailboxes() == []  # not retried every poll
     else:
         assert state == "degraded"
+
+
+def test_provider_status_reports_an_unreadable_credential_file(tmp_path):
+    # Gate 2 CR714-L1: a client secret or certificate file that the deployment
+    # named but Nowlert cannot read is shown in the provider status, with no
+    # path or contents, instead of only a startup warning.
+    from inputs.email_mailboxes import email_oauth_applications
+
+    missing_secret = tmp_path / "private" / "gmail-client-secret"
+    missing_certificate = tmp_path / "private" / "microsoft-certificate"
+    applications = email_oauth_applications(
+        environment={
+            "NOWLERT_EMAIL_GMAIL_CLIENT_ID": "gmail-client",
+            "NOWLERT_EMAIL_GMAIL_CLIENT_SECRET_FILE": str(missing_secret),
+            "NOWLERT_EMAIL_GMAIL_REDIRECT_URI": "https://nowlert.example.com/ui/",
+            "NOWLERT_EMAIL_MICROSOFT_CLIENT_ID": "microsoft-client",
+            "NOWLERT_EMAIL_MICROSOFT_CERTIFICATE_FILE": str(missing_certificate),
+            "NOWLERT_EMAIL_MICROSOFT_TENANT_ID": "tenant",
+        }
+    )
+    database = Database(tmp_path / "state" / "nowlert.db")
+    database.migrate()
+    status = MailboxConnectionService(database, oauth_applications=applications).provider_status()
+
+    assert status["gmail"]["configured"] is False
+    assert status["gmail"]["issue"] == "credential_file_unreadable"
+    assert status["microsoft_365"]["configured"] is False
+    assert status["microsoft_365"]["issue"] == "credential_file_unreadable"
+    assert "issue" not in status["imap"]
+    encoded = json.dumps(status)
+    assert str(tmp_path) not in encoded and "private" not in encoded
+
+
+def test_provider_status_has_no_issue_when_the_credential_file_is_readable(tmp_path):
+    from inputs.email_mailboxes import email_oauth_applications
+
+    secret = tmp_path / "gmail-client-secret"
+    secret.write_text("file-secret\n", encoding="utf-8")
+    applications = email_oauth_applications(
+        environment={
+            "NOWLERT_EMAIL_GMAIL_CLIENT_ID": "gmail-client",
+            "NOWLERT_EMAIL_GMAIL_CLIENT_SECRET_FILE": str(secret),
+            "NOWLERT_EMAIL_GMAIL_REDIRECT_URI": "https://nowlert.example.com/ui/",
+        }
+    )
+    database = Database(tmp_path / "state" / "nowlert.db")
+    database.migrate()
+    status = MailboxConnectionService(database, oauth_applications=applications).provider_status()
+
+    assert status["gmail"]["configured"] is True
+    assert "issue" not in status["gmail"]
+    assert "file-secret" not in json.dumps(status)

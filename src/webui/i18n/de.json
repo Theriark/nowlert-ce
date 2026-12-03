@@ -84,6 +84,7 @@
  "{0} not found": "{0} nicht gefunden",
  "{0} OAuth is not configured by the Nowlert administrator": "{0}-OAuth wurde vom Nowlert-Administrator nicht konfiguriert",
  "{0} OAuth is not configured on this Nowlert instance": "{0}-OAuth ist auf dieser Nowlert-Instanz nicht konfiguriert",
+ "{0} OAuth is off because its credential file could not be read on this Nowlert instance. An administrator must fix the deployment.": "{0} OAuth ist deaktiviert, weil die Anmeldedatendatei auf dieser Nowlert-Instanz nicht gelesen werden konnte. Ein Administrator muss die Bereitstellung korrigieren.",
  "{0} of {1} copies shown": "{0} von {1} Kopien angezeigt",
  "{0} of {1} delivered": "{0} von {1} zugestellt",
  "{0} of {1} destinations verified writable": "{0} von {1} Zielen als beschreibbar bestätigt",

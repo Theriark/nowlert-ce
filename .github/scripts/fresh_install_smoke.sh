@@ -15,8 +15,15 @@ PROJECT="nowlert-fresh-install-$$"
 HTTP_PORT="${FRESH_INSTALL_HTTP_PORT:-28080}"
 SMTP_PORT="${FRESH_INSTALL_SMTP_PORT:-28025}"
 
+# compose.production.yaml names its container "nowlert-ce". The throwaway run
+# gets its own container name through an override file, so it can never clash
+# with (or replace) a Nowlert container already running on the host.
+compose() {
+  docker compose -p "$PROJECT" -f compose.production.yaml -f fresh-install.override.yaml "$@"
+}
+
 cleanup() {
-  (cd "$WORK" && docker compose -p "$PROJECT" -f compose.production.yaml down -v --remove-orphans >/dev/null 2>&1) || true
+  (cd "$WORK" && compose down -v --remove-orphans >/dev/null 2>&1) || true
   rm -rf "$WORK"
 }
 trap cleanup EXIT
@@ -41,13 +48,25 @@ chmod 700 logs logs/emails secrets state external-backups
 } >> .env
 echo "secrets/ contents: $(ls -A secrets | wc -l) file(s)"
 
+cat > fresh-install.override.yaml <<OVERRIDE
+services:
+  nowlert-ce:
+    container_name: "$PROJECT"
+OVERRIDE
+resolved_name="$(compose config --format json | python3 -c 'import json,sys; print(json.load(sys.stdin)["services"]["nowlert-ce"]["container_name"])')"
+if [ "$resolved_name" != "$PROJECT" ]; then
+  echo "::error::throwaway container name is $resolved_name, expected $PROJECT"
+  exit 1
+fi
+echo "throwaway container name: $resolved_name"
+
 # README step 2 (the image is the one CI just built, so no pull).
-docker compose -p "$PROJECT" -f compose.production.yaml config >/dev/null
-docker compose -p "$PROJECT" -f compose.production.yaml up -d
+compose config >/dev/null
+compose up -d
 
 healthy=0
 for _ in $(seq 1 45); do
-  state="$(docker compose -p "$PROJECT" -f compose.production.yaml ps -a --format '{{.State}}' | head -1)"
+  state="$(compose ps -a --format '{{.State}}' | head -1)"
   if [ "$state" != "running" ] && [ -n "$state" ]; then
     echo "container state: $state"
     break
@@ -62,7 +81,7 @@ done
 echo "----- startup log -----"
 # The first-run setup token is printed on the line after its prompt; mask it
 # so a CI log never shows one, even for this throwaway container.
-docker compose -p "$PROJECT" -f compose.production.yaml logs --no-color --tail 80 2>&1 \
+compose logs --no-color --tail 80 2>&1 \
   | awk 'mask { sub(/\|.*/, "| <setup token masked>"); mask = 0 } /single-use setup token:/ { mask = 1 } { print }' \
   || true
 echo "-----------------------"

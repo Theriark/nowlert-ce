@@ -122,3 +122,19 @@ def test_readable_mailbox_secret_file_is_used(tmp_path):
         environment={"NOWLERT_EMAIL_GMAIL_CLIENT_SECRET_FILE": str(secret)}
     )
     assert applications["gmail"]["client_secret"] == "value-from-file"
+
+
+def test_fresh_install_check_runs_in_its_own_project_and_container():
+    # Gate 2 CR714-L2: the CI fresh-install run must not share the
+    # "nowlert-ce" container name of compose.production.yaml with a Nowlert
+    # already running on the host.
+    script = (ROOT / ".github" / "scripts" / "fresh_install_smoke.sh").read_text(encoding="utf-8")
+    workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+
+    assert 'PROJECT="nowlert-fresh-install-$$"' in script
+    assert '-f compose.production.yaml -f fresh-install.override.yaml' in script
+    assert 'container_name: "$PROJECT"' in script
+    assert 'resolved_name" != "$PROJECT"' in script
+    # Every Compose call goes through the isolated helper.
+    assert script.count("docker compose") == 1
+    assert ".github/scripts/fresh_install_smoke.sh nowlert:ci" in workflow

@@ -665,6 +665,18 @@ function emailProviderConfigured(provider) {
   return emailAlertsState.providers?.[provider]?.configured === true;
 }
 
+// Why an OAuth provider is off: the deployment named a credential file that
+// Nowlert could not read (the server never sends the path or contents).
+function emailProviderCredentialUnreadable(provider) {
+  return emailAlertsState.providers?.[provider]?.issue === "credential_file_unreadable";
+}
+
+function emailProviderUnavailableText(provider) {
+  return emailProviderCredentialUnreadable(provider)
+    ? t("{0} OAuth is off because its credential file could not be read on this Nowlert instance. An administrator must fix the deployment.", emailProviderLabel(provider))
+    : t("{0} OAuth is not configured on this Nowlert instance", emailProviderLabel(provider));
+}
+
 function emailDefaultMailboxProvider() {
   if (emailProviderConfigured("gmail")) return "gmail";
   if (emailProviderConfigured("microsoft_365")) return "microsoft_365";
@@ -685,7 +697,7 @@ function emailMailboxConnectButton(provider, label, primary = false) {
     attributes: {
       title: configured
         ? t("Connect {0}", emailProviderLabel(provider))
-        : t("{0} OAuth is not configured on this Nowlert instance", emailProviderLabel(provider)),
+        : emailProviderUnavailableText(provider),
     },
   });
 }
@@ -1689,7 +1701,9 @@ function emailMailboxProviderFields() {
           ? t("Edit the mailbox name, visibility, and scanned Microsoft 365 folder. OAuth authorization remains unchanged.")
           : t("Edit the IMAP connection safely. Leave the password blank to keep the stored password. Name and visibility changes save without a folder scan; a changed server, username, password, or folder is verified against the server before it is saved.");
     } else if (oauth && !configured) {
-      hint.textContent = t("{0} connections are not configured on this Nowlert instance. An administrator must configure the OAuth application once at deployment level.", emailProviderLabel(provider));
+      hint.textContent = emailProviderCredentialUnreadable(provider)
+        ? emailProviderUnavailableText(provider)
+        : t("{0} connections are not configured on this Nowlert instance. An administrator must configure the OAuth application once at deployment level.", emailProviderLabel(provider));
     } else {
       hint.textContent = provider === "gmail"
         ? t("Continue to Google to sign in and grant Nowlert read-only Gmail access. Folder selection is available after the mailbox is connected.")

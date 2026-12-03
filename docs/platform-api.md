@@ -339,7 +339,7 @@ create resources for another account with `owner_user_id`.
 |---|---|---|---|
 | GET | `/api/v2/email-overview` | session | mailbox, group, rule and recent message summary |
 | GET | `/api/v2/email-activity` | session | recent messages with their processing result |
-| GET | `/api/v2/email-mailbox-providers` | session | which providers (Gmail, Microsoft 365, IMAP) are configured |
+| GET | `/api/v2/email-mailbox-providers` | session | which providers (Gmail, Microsoft 365, IMAP) are configured; `issue: credential_file_unreadable` when a configured credential file cannot be read (no path or contents) |
 | GET/POST | `/api/v2/email-mailboxes` | session (+ CSRF for POST) | list/add mailboxes |
 | GET/PATCH/DELETE | `/api/v2/email-mailboxes/{id}` | owner (+ CSRF for writes) | read/update/remove a mailbox |
 | POST | `/api/v2/email-mailboxes/{id}/oauth-start` | owner + CSRF | start the Google or Microsoft sign-in |

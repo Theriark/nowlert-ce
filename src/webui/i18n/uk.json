@@ -84,6 +84,7 @@
  "{0} not found": "{0} не знайдено",
  "{0} OAuth is not configured by the Nowlert administrator": "{0} OAuth не налаштовано адміністратором Nowlert",
  "{0} OAuth is not configured on this Nowlert instance": "{0} OAuth не налаштовано в цьому екземплярі Nowlert",
+ "{0} OAuth is off because its credential file could not be read on this Nowlert instance. An administrator must fix the deployment.": "OAuth {0} вимкнено, бо файл облікових даних не вдалося прочитати на цьому екземплярі Nowlert. Адміністратор має виправити розгортання.",
  "{0} of {1} copies shown": "Показано копій: {0} з {1}",
  "{0} of {1} delivered": "Доставлено {0} з {1}",
  "{0} of {1} destinations verified writable": "Підтверджено доступ на запис для {0} з {1} призначень",

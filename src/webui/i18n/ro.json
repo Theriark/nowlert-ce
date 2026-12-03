@@ -84,6 +84,7 @@
  "{0} not found": "{0} nu a fost găsit",
  "{0} OAuth is not configured by the Nowlert administrator": "OAuth {0} nu este configurat de administratorul Nowlert",
  "{0} OAuth is not configured on this Nowlert instance": "OAuth {0} nu este configurat în această instanță Nowlert",
+ "{0} OAuth is off because its credential file could not be read on this Nowlert instance. An administrator must fix the deployment.": "OAuth {0} este dezactivat deoarece fișierul de credențiale nu a putut fi citit pe această instanță Nowlert. Un administrator trebuie să corecteze implementarea.",
  "{0} of {1} copies shown": "Copii afișate: {0} din {1}",
  "{0} of {1} delivered": "Livrate: {0} din {1}",
  "{0} of {1} destinations verified writable": "Destinații verificate care permit scrierea: {0} din {1}",

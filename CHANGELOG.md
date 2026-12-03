@@ -364,6 +364,15 @@
   `/run/secrets/nowlert_email_microsoft_client_secret` when they exist. A
   mailbox client secret file that cannot be read now leaves that mailbox
   login off with a warning instead of stopping the service.
+- Email Alerts provider status (Gate 2 follow-up, PR #714 review L1): a
+  Gmail or Microsoft 365 client secret, certificate or private key file that
+  is configured but cannot be read is reported as
+  `issue: credential_file_unreadable` in `GET /api/v2/email-mailbox-providers`
+  and explained on the Email Alerts page, not only in the startup log; no
+  path or file contents are shown. An unreadable Microsoft certificate file no
+  longer stops the service either.
+- CI fresh-install check (PR #714 review L2): the throwaway run uses its own
+  container name, so it cannot clash with a Nowlert container on the host.
 
 ### Changed
 

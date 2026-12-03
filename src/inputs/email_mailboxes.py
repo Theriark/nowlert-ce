@@ -99,22 +99,25 @@ def email_oauth_applications(configuration=None, *, environment=None) -> dict:
         or ""
     ).strip()
 
-    def client_secret(prefix: str) -> str:
+    # Providers whose credential file was configured but could not be read.
+    # provider_status reports it (no path or contents) so an administrator
+    # sees why mailbox login is off (Gate 2 CR714-L1).
+    unreadable: set[str] = set()
+
+    def optional_secret(prefix: str, name: str, default_file: str) -> str:
         # Mailbox login is optional. A configured secret file that cannot be
         # read leaves that provider's login unconfigured (and says so in the
-        # log) instead of stopping the whole service, so alert delivery still
-        # starts on a fresh install (Gate 2 H-1).
+        # log and the provider status) instead of stopping the whole service,
+        # so alert delivery still starts on a fresh install (Gate 2 H-1).
         try:
             value = secret_environment(
-                f"NOWLERT_EMAIL_{prefix}_CLIENT_SECRET",
-                default_file=(
-                    "/run/secrets/"
-                    f"nowlert_email_{prefix.casefold()}_client_secret"
-                ),
+                name,
+                default_file=default_file,
                 default="",
                 environment=environment,
             )
         except ValueError as error:
+            unreadable.add(prefix)
             log.warning(
                 "Email Alerts %s mailbox login is not configured: %s",
                 "Gmail" if prefix == "GMAIL" else "Microsoft 365",
@@ -122,6 +125,13 @@ def email_oauth_applications(configuration=None, *, environment=None) -> dict:
             )
             return ""
         return str(value or "").strip()
+
+    def client_secret(prefix: str) -> str:
+        return optional_secret(
+            prefix,
+            f"NOWLERT_EMAIL_{prefix}_CLIENT_SECRET",
+            f"/run/secrets/nowlert_email_{prefix.casefold()}_client_secret",
+        )
 
     def application(prefix: str, *, certificate_configured: bool = False) -> dict:
         return {
@@ -152,11 +162,7 @@ def email_oauth_applications(configuration=None, *, environment=None) -> dict:
         name = f"NOWLERT_EMAIL_MICROSOFT_{variable}"
         default_file = f"/run/secrets/nowlert_email_microsoft_{field}"
         certificate_configured |= bool(str(source.get(f"{name}_FILE") or "").strip() or source.get(name) or Path(default_file).exists())
-        certificate_credentials[field] = str(secret_environment(
-            name,
-            default_file=default_file,
-            default="", environment=environment,
-        ) or "").strip()
+        certificate_credentials[field] = optional_secret("MICROSOFT", name, default_file)
     microsoft = application("MICROSOFT", certificate_configured=certificate_configured)
     if certificate_configured:
         microsoft.update(certificate_credentials)
@@ -171,6 +177,10 @@ def email_oauth_applications(configuration=None, *, environment=None) -> dict:
     if microsoft_tenant_id:
         microsoft["tenant_id"] = microsoft_tenant_id
 
+    if "GMAIL" in unreadable:
+        gmail["credential_issue"] = "credential_file_unreadable"
+    if "MICROSOFT" in unreadable:
+        microsoft["credential_issue"] = "credential_file_unreadable"
     return {
         "gmail": gmail,
         "microsoft_365": microsoft,
@@ -2003,6 +2013,12 @@ class MailboxConnectionService:
                 "configured": self._oauth_application_configured(provider),
                 "authentication": "oauth",
             }
+            # Why login is off when the deployment configured a credential
+            # file that cannot be read; never a path or file contents.
+            issue = (self.oauth_applications.get(provider) or {}).get("credential_issue")
+            if issue:
+                result[provider]["configured"] = False
+                result[provider]["issue"] = str(issue)
         return result
 
     def _oauth_application_configured(self, provider: str) -> bool:

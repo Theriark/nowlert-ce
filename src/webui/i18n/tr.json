@@ -84,6 +84,7 @@
  "{0} not found": "{0} bulunamadı",
  "{0} OAuth is not configured by the Nowlert administrator": "{0} OAuth, Nowlert yöneticisi tarafından yapılandırılmamış",
  "{0} OAuth is not configured on this Nowlert instance": "{0} OAuth bu Nowlert örneğinde yapılandırılmamış",
+ "{0} OAuth is off because its credential file could not be read on this Nowlert instance. An administrator must fix the deployment.": "{0} OAuth kapalı, çünkü kimlik bilgisi dosyası bu Nowlert örneğinde okunamadı. Bir yöneticinin dağıtımı düzeltmesi gerekir.",
  "{0} of {1} copies shown": "{1} kopyadan {0} tanesi gösteriliyor",
  "{0} of {1} delivered": "{1} içinden {0} teslim edildi",
  "{0} of {1} destinations verified writable": "{1} hedeften {0} tanesinin yazılabilir olduğu doğrulandı",
