@@ -29,6 +29,11 @@ _PERMISSION_NAMESPACE = "destination_user_permissions"
 _SYSTEM_ROUTE_RECONCILE_LOCK = threading.Lock()
 
 
+
+# Internal (caught and logged by outputs/service.py); never shown to users,
+# so it is not a catalogued message.
+_TEST_RESULT_REFUSED = "destination test result cannot be recorded by this user"
+
 class DestinationAccessStore:
     """Resolve owner/shared visibility and per-user delegated permissions."""
 
@@ -350,7 +355,7 @@ class AccessControlledDestinationStore(DestinationStore):
 
         row = self._record(destination_id)
         if not (actor.is_admin or self.access.can_edit_destination(actor, row)):
-            raise PermissionError("destination test result cannot be recorded by this user")
+            raise PermissionError(_TEST_RESULT_REFUSED)
         self._store_test_result(destination_id, result)
         # Not self.get(): an administrator may test, but not read, another
         # account's private destination.
