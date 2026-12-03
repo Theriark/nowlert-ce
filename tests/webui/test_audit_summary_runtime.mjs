@@ -13,6 +13,8 @@ function harness(reply = async () => ({ summary })) {
   const totalNode = { textContent: "735339" };
   const context = vm.createContext({
     Date, Number, Promise, Error,
+    // app.js formatNumber in the en-GB installation language.
+    formatNumber: (value, options = {}) => new Intl.NumberFormat("en-GB", options).format(Number(value)),
     qaAuditPagination: { total: summary.total },
     request: async path => { paths.push(path); return reply(path); },
     persistAuditAnalytics: value => saved.push(value),
