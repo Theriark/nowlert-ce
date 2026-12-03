@@ -166,7 +166,7 @@ name, repository and VM names are masked (see the
 [screenshot privacy review](screenshot-privacy.md)). The card delivered by
 your own test is the reference for the current format.
 
-![Historical v3.1.0 Discord Xen Orchestra notification; job, repository and VM names masked](../images/v3.1.0-discord-xen-orchestra.png)
+![Historical v3.1.0 Discord Xen Orchestra notification; job, repository and VM names and the organisation name in the footer masked](../images/v3.1.0-discord-xen-orchestra.png)
 
 The following Development capture (3 December 2026) shows Xen Orchestra
 backup reports received over SMTP and delivered: SMTP input, the Discord test
