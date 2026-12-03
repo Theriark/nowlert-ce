@@ -2244,6 +2244,7 @@
  "route filter {0} must be a non-empty list": "Ruttfiltret {0} måste vara en lista som inte är tom",
  "route filter {0} must not exceed 64 values": "Ruttfiltret {0} får inte innehålla fler än 64 värden",
  "route filter {0} values must contain 1 to 128 characters": "Värden i ruttfiltret {0} måste innehålla 1 till 128 tecken",
+ "route filters are not supported; set filters per destination under Filtering (/api/v2/filters/destinations)": "ruttfilter stöds inte; ange filter per destination under Filtrering (/api/v2/filters/destinations)",
  "route filters must be an object": "Ruttfiltren måste vara ett objekt",
  "route filters must not exceed 16384 bytes": "Ruttfiltren får inte överstiga 16384 byte",
  "route input type must be smtp, http, redfish, or email": "Ruttens indatatyp måste vara smtp, http, redfish eller email",

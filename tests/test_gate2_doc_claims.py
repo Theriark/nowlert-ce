@@ -91,3 +91,53 @@ def test_m4_smtp_mail_does_not_match_an_http_or_redfish_route():
         mail = Notification(source=source, title="t", body="b", metadata={"_input_type": "smtp"})
         assert RouteStore.matches(_route(source, route_input), mail) is False
         assert RouteStore.matches(_route("*"), mail) is False
+
+
+# Gate 2 retest (NEW-1, NEW-2, route names): the documentation states what
+# the code does, in every place the retest found.
+
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _flat(relative):
+    return " ".join((ROOT / relative).read_text(encoding="utf-8").split())
+
+
+@pytest.mark.parametrize(
+    "relative, wrong",
+    [
+        ("README.md", "unless that is the only matching path"),
+        ("README.md", "Nowlert may then evaluate an enabled Fallback HTTP route"),
+        ("docs/guides/xen-orchestra-to-discord.md", "unless no dedicated route matches"),
+    ],
+)
+def test_new2_docs_no_longer_promise_a_fallback_for_catalogued_integrations(relative, wrong):
+    text = _flat(relative)
+    assert wrong not in text
+    assert "never match" in text
+
+
+def test_new1_docs_say_routes_carry_no_filters():
+    routing = _flat("docs/platform-routing.md")
+    inputs = _flat("docs/integrations-and-inputs.md")
+    assert "Route filter criteria can still be set through the routes API" not in routing
+    assert "can be set only through the routes API" not in inputs
+    assert "Routes carry no filter criteria" in routing
+    assert "refuses a non-empty `filters` object with 400" in routing
+
+
+def test_documented_builtin_route_names_match_the_code():
+    from integrations.catalog import route_options
+
+    names = set()
+    for option in route_options():
+        integration_name, input_name = option["integration_name"], option["input_name"]
+        names.add(integration_name if integration_name == input_name else f"{integration_name} {input_name}")
+    text = (ROOT / "docs" / "integrations-and-inputs.md").read_text(encoding="utf-8")
+    block = text.split("## Route choices", 1)[1].split("```text", 1)[1].split("```", 1)[0]
+    documented = [line.strip() for line in block.splitlines() if line.strip()]
+    assert documented
+    for name in documented:
+        assert name in names, name

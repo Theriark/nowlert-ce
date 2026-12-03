@@ -178,7 +178,7 @@ settings. If TLS is enabled, make sure Xen Orchestra trusts the certificate.
 
 ### Mail arrives but Teams does not
 
-Check the Xen Orchestra route, route filters, destination enabled state and
+Check the Xen Orchestra route, the destination's filters, its enabled state and
 Delivery history. Test the Teams destination independently to separate routing
 problems from destination credential/network problems.
 

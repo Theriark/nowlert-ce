@@ -2244,6 +2244,7 @@
  "route filter {0} must be a non-empty list": "Reittisuodattimen {0} on oltava ei-tyhjä luettelo",
  "route filter {0} must not exceed 64 values": "Reittisuodattimessa {0} saa olla enintään 64 arvoa",
  "route filter {0} values must contain 1 to 128 characters": "Reittisuodattimen {0} arvoissa on oltava 1–128 merkkiä",
+ "route filters are not supported; set filters per destination under Filtering (/api/v2/filters/destinations)": "reittisuodattimia ei tueta; määritä suodattimet kohdekohtaisesti kohdassa Suodatus (/api/v2/filters/destinations)",
  "route filters must be an object": "Reittisuodattimien on oltava objekti",
  "route filters must not exceed 16384 bytes": "Reittisuodattimet saavat olla enintään 16384 tavua",
  "route input type must be smtp, http, redfish, or email": "Reitin syötetyypin on oltava smtp, http, redfish tai email",

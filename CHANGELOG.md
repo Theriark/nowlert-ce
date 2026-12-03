@@ -373,6 +373,16 @@
   longer stops the service either.
 - CI fresh-install check (PR #714 review L2): the throwaway run uses its own
   container name, so it cannot clash with a Nowlert container on the host.
+- Routes API (Gate 2 retest NEW-1): `POST` and `PATCH /api/v2/routes` refuse
+  a non-empty `filters` object with 400 and a translated message instead of
+  answering 200 and dropping the criteria (and echoing them back); an empty
+  object is still accepted. Filtering is set per destination in Filtering;
+  docs/platform-routing.md, docs/integrations-and-inputs.md and
+  docs/platform-api.md now say so.
+- Fallback routes (Gate 2 retest NEW-2): README.md and the Xen Orchestra
+  guide no longer promise that a fallback route catches a catalogued
+  integration's events; built-in route names in
+  docs/integrations-and-inputs.md match the real names.
 
 ### Changed
 

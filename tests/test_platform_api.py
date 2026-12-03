@@ -160,7 +160,8 @@ def create_route(platform, headers, destination_id, *, owner_user_id=None):
         "name": "Synthetic route",
         "source": "home_lab",
         "destination_id": destination_id,
-        "filters": {"severities": ["warning"]},
+        # Routes carry no filters (Gate 2 NEW-1); an empty object is accepted.
+        "filters": {},
     }
     if owner_user_id:
         payload["owner_user_id"] = owner_user_id
@@ -1214,7 +1215,7 @@ def test_route_update_revalidates_ownership_filters_and_enabled_type(platform_ap
         platform_api,
         "PATCH",
         f"/api/v2/routes/{route['id']}",
-        {"priority": 10, "filters": {"hosts": ["vm-*"]}, "enabled": False},
+        {"priority": 10, "enabled": False},
         headers,
     )
     invalid = call(
@@ -1224,12 +1225,25 @@ def test_route_update_revalidates_ownership_filters_and_enabled_type(platform_ap
         {"enabled": "false"},
         headers,
     )
+    # Route filters used to be accepted, dropped and echoed back; they are
+    # now refused so nobody believes a filter was saved (Gate 2 NEW-1).
+    with_filters = call(
+        platform_api,
+        "PATCH",
+        f"/api/v2/routes/{route['id']}",
+        {"priority": 20, "filters": {"hosts": ["vm-*"]}},
+        headers,
+    )
 
     assert updated.status == 200
     assert updated.payload["route"]["priority"] == 10
-    assert updated.payload["route"]["filters"] == {"hosts": ["vm-*"]}
+    assert updated.payload["route"]["filters"] == {}
     assert updated.payload["route"]["enabled"] is False
     assert invalid.status == 400
+    assert with_filters.status == 400
+    assert "set filters per destination under Filtering" in with_filters.payload["error"]
+    stored = call(platform_api, "GET", f"/api/v2/routes/{route['id']}", headers=headers).payload["route"]
+    assert stored["priority"] == 10 and stored["filters"] == {}
 
 
 def test_removed_notice_endpoints_return_not_found(platform_api):
@@ -1922,3 +1936,25 @@ def test_oauth_mailbox_sync_requires_completed_authorization(platform_api):
     assert sync.payload["code"] == "authentication_required"
     assert sync.payload["error"] == "Connect the mailbox before synchronizing it"
     assert "gmail-secret" not in json.dumps(sync.payload)
+
+
+def test_route_create_refuses_filter_criteria_and_accepts_an_empty_object(platform_api):
+    # Gate 2 NEW-1: filtering is per destination; a route create with
+    # criteria is refused instead of storing a route without them.
+    headers = login(platform_api)
+    destination = create_destination(platform_api, headers)
+    body = {
+        "name": "Filtered route",
+        "source": "home_lab",
+        "destination_id": destination["id"],
+    }
+
+    refused = call(platform_api, "POST", "/api/v2/routes", {**body, "filters": {"hosts": ["vm-*"]}}, headers)
+    accepted = call(platform_api, "POST", "/api/v2/routes", {**body, "filters": {}}, headers)
+
+    assert refused.status == 400
+    assert "set filters per destination under Filtering" in refused.payload["error"]
+    assert accepted.status == 201
+    assert accepted.payload["route"]["filters"] == {}
+    names = [item["name"] for item in call(platform_api, "GET", "/api/v2/routes", headers=headers).payload["routes"]]
+    assert names.count("Filtered route") == 1

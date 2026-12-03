@@ -2244,6 +2244,7 @@
  "route filter {0} must be a non-empty list": "filtr trasy {0} musi być niepustą listą",
  "route filter {0} must not exceed 64 values": "filtr trasy {0} nie może zawierać więcej niż 64 wartości",
  "route filter {0} values must contain 1 to 128 characters": "wartości filtra trasy {0} muszą zawierać od 1 do 128 znaków",
+ "route filters are not supported; set filters per destination under Filtering (/api/v2/filters/destinations)": "filtry tras nie są obsługiwane; ustaw filtry dla każdego miejsca docelowego w sekcji Filtrowanie (/api/v2/filters/destinations)",
  "route filters must be an object": "filtry trasy muszą być obiektem",
  "route filters must not exceed 16384 bytes": "filtry trasy nie mogą przekraczać 16384 bajtów",
  "route input type must be smtp, http, redfish, or email": "typ wejścia trasy musi mieć wartość smtp, http, redfish lub email",

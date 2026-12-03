@@ -2244,6 +2244,7 @@
  "route filter {0} must be a non-empty list": "Rutefilteret {0} må være en liste som ikke er tom",
  "route filter {0} must not exceed 64 values": "Rutefilteret {0} kan ikke ha mer enn 64 verdier",
  "route filter {0} values must contain 1 to 128 characters": "Verdiene i rutefilteret {0} må inneholde 1 til 128 tegn",
+ "route filters are not supported; set filters per destination under Filtering (/api/v2/filters/destinations)": "rutefiltre støttes ikke; angi filtre per mål under Filtrering (/api/v2/filters/destinations)",
  "route filters must be an object": "Rutefiltrene må være et objekt",
  "route filters must not exceed 16384 bytes": "Rutefiltrene kan ikke overstige 16384 byte",
  "route input type must be smtp, http, redfish, or email": "Inndatatypen for ruten må være smtp, http, redfish eller email",

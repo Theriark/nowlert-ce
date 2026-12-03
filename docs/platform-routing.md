@@ -85,38 +85,19 @@ destinations.
 Matching is deterministic: priority first, then normalized route name for stable
 tie-breaking.
 
-## Route filters
+## Filters
 
-The WebUI has no route editor or Routes page. Routes are assigned to a
-destination in **Destinations → Manage routes**, and per-destination filtering
-is set in **Filtering**. Built-in routes are created without filter criteria.
+Routes carry no filter criteria. The WebUI has no route editor or Routes
+page: routes are assigned to a destination in **Destinations → Manage
+routes**, and filtering is set per destination and integration in
+**Filtering** (API: `/api/v2/filters/destinations/{id}/sources/{source}`; see
+[platform-api.md](platform-api.md)).
 
-Route filter criteria can still be set through the routes API
-(`/api/v2/routes`). Host and event filters support include/exclude patterns.
-Values are case-insensitive and may use shell-style wildcard patterns such as
-`backup*` or `test-*`.
-
-A representative route filter document is:
-
-```json
-{
-  "hosts": ["pve-*"],
-  "events": ["backup*"],
-  "severities": ["warning", "critical"],
-  "statuses": ["active"],
-  "exclude_hosts": ["test-*"],
-  "exclude_events": ["heartbeat*"]
-}
-```
-
-Interpretation:
-
-- host/event include values are ORed within their category;
-- separate categories are ANDed;
-- explicit exclusions win after include matching; and
-- when `severities` or `statuses` is set, only the listed values are included.
-
-`exclude_severities` and `exclude_statuses` are also accepted.
+The routes API (`/api/v2/routes`) refuses a non-empty `filters` object with
+400 ("route filters are not supported; set filters per destination under
+Filtering …") instead of storing the route without it. An empty `filters`
+object, which older clients send, is accepted and ignored, and every route
+is returned with `"filters": {}`.
 
 ## Dedicated routes and fallback
 
@@ -126,7 +107,7 @@ Evaluation order:
 
 1. identify the normalized integration and input;
 2. evaluate enabled dedicated integration routes;
-3. apply route filters;
+3. apply the destination's filters;
 4. deliver dedicated matches;
 5. if no dedicated route matched, evaluate enabled fallback routes; and
 6. suppress duplicate delivery to the same destination.

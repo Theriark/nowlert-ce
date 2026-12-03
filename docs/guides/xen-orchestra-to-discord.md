@@ -65,13 +65,14 @@ assignment.
 
 ![Built-in Xen Orchestra SMTP route selected for Operational](../images/hardware-setup/nowlert-xen-routes.png)
 
-For the first validation, keep host/event/severity/status filtering simple so a
-normal Xen Orchestra notification can match. Once delivery is confirmed, add
-filters for the hosts or event families that should reach this destination.
+For the first validation, keep the destination's filtering (in **Filtering**)
+simple so a normal Xen Orchestra notification can match. Once delivery is
+confirmed, add filters for the hosts or event families that should reach this
+destination.
 
-Dedicated integration routes are evaluated before wildcard fallback routes, so
-a matching Xen Orchestra route does not also fan out through a generic fallback
-unless no dedicated route matches.
+A fallback route never matches a catalogued integration such as Xen
+Orchestra, so its events are delivered only through a Xen Orchestra route;
+without a matching one, they are not delivered.
 
 ## 3. Point Xen Orchestra at Nowlert SMTP
 

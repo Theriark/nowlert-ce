@@ -2244,6 +2244,7 @@
  "route filter {0} must be a non-empty list": "routefilter {0} moet een niet-lege lijst zijn",
  "route filter {0} must not exceed 64 values": "routefilter {0} mag niet meer dan 64 waarden bevatten",
  "route filter {0} values must contain 1 to 128 characters": "waarden van routefilter {0} moeten 1 tot 128 tekens bevatten",
+ "route filters are not supported; set filters per destination under Filtering (/api/v2/filters/destinations)": "routefilters worden niet ondersteund; stel filters per bestemming in onder Filteren (/api/v2/filters/destinations)",
  "route filters must be an object": "routefilters moeten een object zijn",
  "route filters must not exceed 16384 bytes": "routefilters mogen niet groter zijn dan 16384 bytes",
  "route input type must be smtp, http, redfish, or email": "invoertype van de route moet smtp, http, redfish of email zijn",

@@ -104,7 +104,7 @@ Nowlert uses these validated fields:
 | Portainer field | Nowlert use |
 |---|---|
 | `status` | Firing or resolved state |
-| `alerts[].labels.severity` | Failure for `critical` or `error`, otherwise warning while firing |
+| `alerts[].labels.severity` | Failure for `critical`, `error`, `failure` or `failed`, otherwise warning while firing |
 | `summary` / `alertname` | Card title |
 | `annotations.description` | Alert message |
 | `instance` | Instance field and optional host routing metadata |

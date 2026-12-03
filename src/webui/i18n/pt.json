@@ -2244,6 +2244,7 @@
  "route filter {0} must be a non-empty list": "o filtro de rota {0} tem de ser uma lista não vazia",
  "route filter {0} must not exceed 64 values": "o filtro de rota {0} não pode exceder 64 valores",
  "route filter {0} values must contain 1 to 128 characters": "os valores do filtro de rota {0} têm de conter entre 1 e 128 caracteres",
+ "route filters are not supported; set filters per destination under Filtering (/api/v2/filters/destinations)": "os filtros de rota não são suportados; defina os filtros por destino em Filtragem (/api/v2/filters/destinations)",
  "route filters must be an object": "os filtros de rota têm de ser um objeto",
  "route filters must not exceed 16384 bytes": "os filtros de rota não podem exceder 16384 bytes",
  "route input type must be smtp, http, redfish, or email": "o tipo de entrada da rota tem de ser smtp, http, redfish ou email",

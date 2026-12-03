@@ -2244,6 +2244,7 @@
  "route filter {0} must be a non-empty list": "ルートフィルター {0} は空でないリストである必要があります",
  "route filter {0} must not exceed 64 values": "ルートフィルター {0} の値は 64 個以内である必要があります",
  "route filter {0} values must contain 1 to 128 characters": "ルートフィルター {0} の値は 1～128 文字である必要があります",
+ "route filters are not supported; set filters per destination under Filtering (/api/v2/filters/destinations)": "ルートフィルターはサポートされていません。フィルターは宛先ごとに「フィルタリング」で設定してください (/api/v2/filters/destinations)",
  "route filters must be an object": "ルートフィルターはオブジェクトである必要があります",
  "route filters must not exceed 16384 bytes": "ルートフィルターは 16384 バイト以内である必要があります",
  "route input type must be smtp, http, redfish, or email": "ルートの入力の種類は smtp、http、redfish、email のいずれかである必要があります",

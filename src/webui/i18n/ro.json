@@ -2244,6 +2244,7 @@
  "route filter {0} must be a non-empty list": "Filtrul de rută {0} trebuie să fie o listă nevidă",
  "route filter {0} must not exceed 64 values": "Filtrul de rută {0} nu trebuie să depășească 64 de valori",
  "route filter {0} values must contain 1 to 128 characters": "Valorile filtrului de rută {0} trebuie să conțină între 1 și 128 de caractere",
+ "route filters are not supported; set filters per destination under Filtering (/api/v2/filters/destinations)": "filtrele de rută nu sunt acceptate; setați filtrele pentru fiecare destinație în Filtrare (/api/v2/filters/destinations)",
  "route filters must be an object": "Filtrele rutei trebuie să fie un obiect",
  "route filters must not exceed 16384 bytes": "Filtrele rutei nu trebuie să depășească 16384 de octeți",
  "route input type must be smtp, http, redfish, or email": "Tipul de intrare al rutei trebuie să fie smtp, http, redfish sau email",

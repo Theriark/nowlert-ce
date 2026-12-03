@@ -2244,6 +2244,7 @@
  "route filter {0} must be a non-empty list": "фільтр маршруту {0} має бути непорожнім списком",
  "route filter {0} must not exceed 64 values": "фільтр маршруту {0} не може містити понад 64 значення",
  "route filter {0} values must contain 1 to 128 characters": "значення фільтра маршруту {0} мають містити від 1 до 128 символів",
+ "route filters are not supported; set filters per destination under Filtering (/api/v2/filters/destinations)": "фільтри маршрутів не підтримуються; задайте фільтри для кожного призначення в розділі «Фільтрування» (/api/v2/filters/destinations)",
  "route filters must be an object": "фільтри маршруту мають бути об’єктом",
  "route filters must not exceed 16384 bytes": "фільтри маршруту не можуть перевищувати 16384 байти",
  "route input type must be smtp, http, redfish, or email": "тип входу маршруту має бути smtp, http, redfish або email",
