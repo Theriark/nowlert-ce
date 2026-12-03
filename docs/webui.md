@@ -13,25 +13,24 @@ line and reports application version 27.0.0. The screenshots under
 `development` branch with the crew's Development test accounts and test data:
 most on 21 to 23 October 2026; the Settings, the two Security and the Filtering
 captures on 31 October; the November WebUI changes on 12 November (PR 659); the
-1440 px Dashboard on 27 November; the Settings, Audit log, Routing Flow, Email
-Alerts rules, Security, Zabbix Delivery history and Users captures on 28
-November; and the Audit log and the two Teams Preview captures on 3 December
-2026 (see the [folder index](images/v27.0.0-rc.1/README.md)). The WebUI changes
-merged since October are the Destinations empty-state fix (PR 641); sign-in,
-page speed and laptop layout, the Security page without its duplicate Restart
-button, the Delivery Performance chart, the Users activity list, the
-click-to-pick token integrations and the Email Alerts rule cards (PRs 651 to
-658); Restart Nowlert in the administrator's account menu, the View filter
-dialog footer and the phone menu (PRs 663 to 665); and the fingerprinted script
-and stylesheet links that keep a browser from using an old file after an update
-(PR 666). The desktop (1440 px) captures are the reference views of each page;
-the [narrow browser windows](#narrow-browser-windows) section shows the
-responsive layout at 768 and 390 px. Each file name ends with the account role
-and the viewport width in pixels, and [the folder
-index](images/v27.0.0-rc.1/README.md) lists every capture with the live
-observations of those days. Older captures are listed as history in the
-[documentation index](README.md#historical-screenshots); this guide no longer
-embeds them.
+1440 px Dashboard on 27 November; the Settings, Routing Flow, Email Alerts
+rules, Security, Zabbix Delivery history and Users captures on 28 November; and
+the Audit log and the two Teams Preview captures on 3 December 2026 (see the
+[folder index](images/v27.0.0-rc.1/README.md)). The WebUI changes merged since
+October are the Destinations empty-state fix (PR 641); sign-in, page speed and
+laptop layout, the Security page without its duplicate Restart button, the
+Delivery Performance chart, the Users activity list, the click-to-pick token
+integrations and the Email Alerts rule cards (PRs 651 to 658); Restart Nowlert
+in the administrator's account menu, the View filter dialog footer and the
+phone menu (PRs 663 to 665); and the fingerprinted script and stylesheet links
+that keep a browser from using an old file after an update (PR 666). The
+desktop (1440 px) captures are the reference views of each page; the [narrow
+browser windows](#narrow-browser-windows) section shows the responsive layout
+at 768 and 390 px. Each file name ends with the account role and the viewport
+width in pixels, and [the folder index](images/v27.0.0-rc.1/README.md) lists
+every capture with the live observations of those days. Older captures are
+listed as history in the [documentation
+index](README.md#historical-screenshots); this guide no longer embeds them.
 
 ## Activation
 
@@ -459,13 +458,13 @@ destinations or about deleted ones. Each event shows a readable action label
 (for example **User · Create**), translated into the chosen language, with the
 action code (`user.create`) in small type under it; the code is an identifier
 and stays the same in every language, so it can be searched and compared across
-installations. In the capture below only the record identifiers under the user
-and the resource of each row are masked, with solid black rectangles. The User
-column and the account chip in the sidebar show `nowlert-admin`, the neutral
-Development test administrator that took the capture (see the [screenshot
-privacy review](guides/screenshot-privacy.md)).
+installations. The capture below was taken by the crew's Development test
+administrator; its account name in the sidebar, the user names in the **User**
+column and the record identifiers under the user and the resource of each row
+are masked with solid black rectangles (see the [screenshot privacy
+review](guides/screenshot-privacy.md)).
 
-![Audit log with health checks, event list and event details (development, administrator, 1440 px); record identifiers masked](images/v27.0.0-rc.1/audit-log-overview-admin-1440.png)
+![Audit log with health checks, event list and event details (development, administrator, 1440 px); account and user names and record identifiers masked](images/v27.0.0-rc.1/audit-log-overview-admin-1440.png)
 
 ### Users
 
@@ -579,9 +578,9 @@ The administration UI provides:
 - restore from either local or Local/NFS/SMB storage using local staging,
   integrity verification, a pre-restore safety snapshot and an automatic
   service restart; and
-- credential-free Data Tools export/import for user-created configuration only.
+- credential-free Data tools export/import for user-created configuration only.
 
-Data Tools deliberately excludes users, credentials, token material, Delivery
+Data tools deliberately excludes users, credentials, token material, Delivery
 history and Audit log. Housekeeping controls local history retention separately.
 
 The Backups page shows the configured backup target addresses, so it is not

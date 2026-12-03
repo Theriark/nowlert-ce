@@ -50,16 +50,18 @@ commit `342698c67fe000a11b02994ed289f0cf45b22166` (running application version
 [Development after v3.1.6](../../releases/post-v3.1.6-development.md)).
 
 The captures use the crew's Development test accounts (`ai-crew-admin-…`,
-`ai-crew-user-…`), except the twelve replaced on 28 November 2026 (the Settings
-and Audit log captures, nine more after the round-3 readiness fixes, and the
-Users capture), which are signed in as the neutral Development test
-administrator `nowlert-admin` (or, for the regular-user Security capture, the
-temporary user `nowlert-user`). Apart from the Users capture, which shows
-accounts and their recent activity (**User · Create** and **Session · Login**
-events), they show the Development test destinations described under "Names
-shown in the captures" below and test events. No credential, token, private
-address, personal name or customer data is shown; pages that would have exposed
-such data were left out (see the end of this file).
+`ai-crew-user-…`), except the eleven still current of those replaced on 28
+November 2026 (the Settings capture, nine more after the round-3 readiness
+fixes, and the Users capture), which are signed in as the neutral Development
+test administrator `nowlert-admin` (or, for the regular-user Security capture,
+the temporary user `nowlert-user`). The Audit log capture of 3 December 2026
+is again a crew administrator's; its account and user names are masked. Apart
+from the Users capture, which shows accounts and their recent activity (**User
+· Create** and **Session · Login** events), they show the Development test
+destinations described under "Names shown in the captures" below and test
+events. No credential, token, private address, personal name or customer data
+is shown; pages that would have exposed such data were left out (see the end
+of this file).
 
 File names follow `<page>-<state>-<role>-<width>.png`. Viewports are CSS
 pixels at scale 1: 1440×900 (desktop), 768×1024 (tablet) and 390×844 (phone).
@@ -74,7 +76,7 @@ pixels at scale 1: 1440×900 (desktop), 768×1024 (tablet) and 390×844 (phone).
 | `destinations-list-admin-1440.png` | Destinations list | administrator | 1440 | 15:48 |
 | `filtering-list-admin-1440.png` | Filtering with Integration behavior | administrator | 1440 | replaced 12 Nov 2026, 19:00 |
 | `email-alerts-rules-admin-1440.png` | Email Alerts, Rules tab | administrator | 1440 | replaced 28 Nov 2026, 10:06 |
-| `audit-log-overview-admin-1440.png` | Audit log with **Run checks** in the Health checks header (record identifiers masked) | administrator | 1440 | replaced 3 Dec 2026, 01:10 |
+| `audit-log-overview-admin-1440.png` | Audit log with **Run checks** in the Health checks header (account name, user names and record identifiers masked) | administrator | 1440 | replaced 3 Dec 2026, 01:10 |
 | `settings-regional-admin-1440.png` | Settings (Regional, Updates, Housekeeping) | administrator | 1440 | replaced 28 Nov 2026, 08:13 |
 | `security-profile-admin-1440.png` | Security (Profile, MFA, password, Event API tokens) | administrator | 1440 | replaced 28 Nov 2026, 10:06 |
 | `users-search-admin-1440.png` | Users, filtered to the neutral test accounts (record identifier masked) | administrator | 1440 | replaced 28 Nov 2026, 20:11 |
@@ -93,26 +95,27 @@ pixels at scale 1: 1440×900 (desktop), 768×1024 (tablet) and 390×844 (phone).
 | `destinations-list-user-1440.png` | Destinations list (shared destinations of other owners, all view only) | regular user | 1440 | 18:06 |
 | `security-profile-user-1440.png` | Security (Profile, MFA, password, Event API tokens) | regular user | 1440 | replaced 28 Nov 2026, 10:07 |
 
-The two preview captures were replaced on 21 October 2026 at the times shown.
-The Zabbix-filtered Delivery history capture of 21 October 2026 (15:53) and
-the Audit log capture (15:49) were withdrawn on 23 October 2026 and restored
-on 2 November 2026 with their exposed labels masked; see "Withdrawn on
-23 October 2026, restored masked on 2 November 2026" below. Seventeen files of
-this table were replaced later, as the last column shows: the Filtering
-capture and the 768 px, 390 px and regular user Dashboard captures on
-12 November 2026 ("Replaced on 12 November 2026" below; the Filtering file had
-already been replaced once on 31 October 2026); the 1440 px Dashboard capture
-on 27 November 2026; the Settings capture (first replaced on 31 October 2026)
-on 28 November 2026 ("Replaced on 28 November 2026" below); later the same
-day the 1440, 768 and 390 px Routing Flow captures, the 1440 px Email Alerts
-rules capture, both Security captures and the Zabbix-filtered Delivery history
-capture ("Replaced again on 28 November 2026" below); that evening the Users
-capture (first replaced on 12 November 2026; "Users capture replaced on
-28 November 2026" below); and on 3 December 2026 the Audit log capture
-(restored masked on 2 November and replaced on 28 November 2026) and both
-Teams Preview captures ("Replaced on 3 December 2026" below). The other 9
-files of this table are unchanged since 21 October 2026, apart from the solid
-dialog backdrop painted into the dialog captures on 3 December 2026.
+The two Teams preview captures were first replaced on 21 October 2026 and
+again on 3 December 2026, at the time shown. The Zabbix-filtered Delivery
+history capture of 21 October 2026 (15:53) and the Audit log capture (15:49)
+were withdrawn on 23 October 2026 and restored on 2 November 2026 with their
+exposed labels masked; see "Withdrawn on 23 October 2026, restored masked on 2
+November 2026" below. Seventeen files of this table were replaced later, as
+the last column shows: the Filtering capture and the 768 px, 390 px and
+regular user Dashboard captures on 12 November 2026 ("Replaced on 12 November
+2026" below; the Filtering file had already been replaced once on 31 October
+2026); the 1440 px Dashboard capture on 27 November 2026; the Settings capture
+(first replaced on 31 October 2026) on 28 November 2026 ("Replaced on 28
+November 2026" below); later the same day the 1440, 768 and 390 px Routing
+Flow captures, the 1440 px Email Alerts rules capture, both Security captures
+and the Zabbix-filtered Delivery history capture ("Replaced again on 28
+November 2026" below); that evening the Users capture (first replaced on 12
+November 2026; "Users capture replaced on 28 November 2026" below); and on 3
+December 2026 the Audit log capture (restored masked on 2 November and
+replaced on 28 November 2026) and both Teams Preview captures ("Replaced on 3
+December 2026" below). The other 9 files of this table are unchanged since 21
+October 2026, apart from the solid dialog backdrop painted into the dialog
+captures on 3 December 2026.
 
 ## Added on 22 October 2026 (commit 8dc1b2ca)
 
@@ -281,12 +284,12 @@ the Audit log capture.
 
 The two Teams destinations ("Teams Modern Card" and "Teams Classic Card") were
 created for the capture with a Mock Server webhook URL, private to the
-administrator, and deleted right after it. In all three files and in the
-other dialog captures of this folder the page behind a dialog, which the
-application blurs, was painted one solid colour on 3 December 2026, because
-blur is not a masking method the
-[screenshot privacy review](../../guides/screenshot-privacy.md) accepts. Each
-file was opened at full size afterwards.
+administrator, and deleted right after it. In all three files and in the other
+dialog captures of this folder the page behind a dialog, which the application
+blurs, was painted one solid colour on 3 December 2026, because blur is not a
+masking method the [screenshot privacy
+review](../../guides/screenshot-privacy.md) accepts. Each file was opened at
+full size afterwards.
 
 ## Filtering capture replaced on 31 October 2026 (capture base commit 0c14583c)
 
