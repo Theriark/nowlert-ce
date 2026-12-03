@@ -32,7 +32,7 @@ export const SHARED_GLOBALS = {
     actionButton API APIError applyLanguage auditActionLabel auditActorLabel auditDetailShown
     auditDetailsText auditResourceLabel auditResourceTitle badge byId capitalize cardSampleEvent
     clearError closeProfileMenu collectFields combinedFlowState confirmAction deliveryErrorText
-    destinationFlowLabels destinationFlowState element empty ensureFormFieldIdentity expireSession
+    destinationFlowLabels destinationFlowState destinationTestDetail destinationTestResult element empty ensureFormFieldIdentity expireSession
     flowSignal formatBytes formatTime friendlyName healthDetailParts healthDetailTexts I18N_CATALOGUE
     inputFlowState inputLabel integrationBySource integrationSettingSummary isAdmin loadWorkspace
     mobileDestinationValidationMessage navigate openDestination openPreview openToken

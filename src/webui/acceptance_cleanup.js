@@ -58,6 +58,12 @@
       item.output_type || "",
       item.owner_username || "",
       item.enabled === true,
+      // The last Send test result, so the card is drawn again when it changes.
+      item.last_test_at || 0,
+      item.last_test_outcome || "",
+      item.last_test_response_status || 0,
+      item.last_test_error_code || "",
+      item.last_test_safe_error || "",
     ]));
   }
 
@@ -85,6 +91,25 @@
     existing.forEach((node) => node.remove());
     for (const item of resources) {
       const icon = outputIcon(item.output_type);
+      // The same last-test badge and failure detail as an owner's card
+      // (app.js renderDestinations): result fields only, never the address.
+      const testResult = destinationTestResult(item);
+      const testBadge = testResult
+        ? badge(
+          testResult.success ? t("Last test passed") : t("Last test failed"),
+          testResult.success ? "success" : "danger",
+        )
+        : null;
+      if (testBadge) {
+        testBadge.title = destinationTestDetail(testResult);
+        testBadge.dataset.testResult = testResult.success ? "passed" : "failed";
+      }
+      const testFailure = testResult && !testResult.success
+        ? element("small", {
+          className: "destination-test-detail",
+          text: destinationTestDetail(testResult),
+        })
+        : null;
       const card = element("article", { className: "resource-card acceptance-private-destination" }, [
         element("div", { className: "resource-heading" }, [
           element("div", { className: "resource-identity" }, [
@@ -99,7 +124,9 @@
           badge(t("Private"), "warning destination-private-badge"),
           badge(item.owner_username, "destination-owner-badge"),
           badge(t("View only"), "destination-view-only-badge"),
-        ]),
+          testBadge,
+        ].filter(Boolean)),
+        testFailure,
         element("p", {
           className: "field-help",
           text: t("Configuration, credentials, integrations and filtering remain private to the owner."),
