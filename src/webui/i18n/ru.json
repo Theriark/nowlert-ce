@@ -1227,7 +1227,7 @@
  "external backup path must be a mounted directory": "путь внешних резервных копий должен быть смонтированным каталогом",
  "external backup path must be an absolute mounted directory": "путь внешних резервных копий должен быть абсолютным путём к смонтированному каталогу",
  "external backup type must be nfs or smb": "тип внешнего резервного копирования должен быть nfs или smb",
- "Failed": "Ошибка",
+ "Failed": "Не выполнено",
  "Failed events": "Неудачные события",
  "failure": "сбой",
  "Failure": "Сбой",
