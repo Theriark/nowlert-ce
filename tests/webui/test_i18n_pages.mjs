@@ -644,8 +644,8 @@ function dashboardLayout() {
   return problems;
 }
 
-async function webuiLows(binary, language, {omitScripts = [], handle = null} = {}) {
-  const setup = {language, mode: "neutral", names: new Map(), omitScripts, handle};
+async function webuiLows(binary, language, {omitScripts = [], handle = null, transform = null} = {}) {
+  const setup = {language, mode: "neutral", names: new Map(), omitScripts, handle, transform};
   const server = await startServer(setup);
   const base = "http://127.0.0.1:" + server.address().port;
   const chrome = await startChrome(binary);
@@ -677,7 +677,7 @@ async function webuiLows(binary, language, {omitScripts = [], handle = null} = {
     };
     return {evaluate, open, errors, browser, sessionId, close};
   } catch (error) {
-    await page.close();
+    await close();
     throw error;
   }
 }
@@ -689,6 +689,68 @@ function needChrome(t) {
     t.skip("Chrome not found");
   }
   return binary;
+}
+
+// Delivery history (Gate 2 screenshot retest F-2): a long severity or
+// outcome label ("INFORMATIONAL", "Wiederholung geplant") stays inside its
+// column at every width instead of running into the next chip.
+const LONG_SEVERITIES = ["informational", "unspecified", "information", "critical", "warning"];
+function longLabelDeliveries(pathname, body) {
+  if (!pathname.startsWith("/api/v2/deliveries") || !Array.isArray(body.deliveries)) return body;
+  body.deliveries.forEach((item, index) => {
+    item.severity = LONG_SEVERITIES[index % LONG_SEVERITIES.length];
+    if (index % 3 === 1) item.outcome = "retry_scheduled";
+  });
+  return body;
+}
+function deliveryRowLayout() {
+  const problems = [];
+  for (const row of document.querySelectorAll("#view-deliveries .delivery-history-row")) {
+    if (!row.getClientRects().length) continue;
+    const cells = [...row.children].filter((cell) => cell.getClientRects().length);
+    cells.forEach((cell, index) => {
+      if (!cell.classList.contains("badge")) return;
+      const box = cell.getBoundingClientRect();
+      if (cell.scrollWidth > cell.clientWidth + 1) problems.push(`"${cell.textContent.trim()}" is cut off`);
+      // A one-word label must stay on one line; only words may wrap.
+      const label = cell.textContent.trim();
+      const line = parseFloat(getComputedStyle(cell).lineHeight) || 16;
+      if (!/\s/.test(label) && box.height > line * 1.6 + 8) problems.push(`"${label}" breaks inside the word`);
+      const next = cells[index + 1];
+      if (!next) return;
+      const other = next.getBoundingClientRect();
+      const sameLine = box.top < other.bottom && box.bottom > other.top;
+      if (sameLine && box.right > other.left + 1) problems.push(`"${cell.textContent.trim()}" runs ${Math.round(box.right - other.left)}px into "${next.textContent.trim()}"`);
+    });
+  }
+  return [...new Set(problems)];
+}
+
+for (const language of ["en-GB", "de-DE", "el-GR", "fi-FI"]) {
+  test(`Delivery history severity and outcome labels fit their columns in ${language}`, {timeout: 180000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const page = await webuiLows(binary, language, {transform: longLabelDeliveries});
+    const problems = [];
+    try {
+      await page.open("deliveries", "document.querySelector('#view-deliveries .delivery-history-row')");
+      for (const width of LAYOUT_WIDTHS) {
+        await page.browser.send("Emulation.setDeviceMetricsOverride", {width, height: 900, deviceScaleFactor: 1, mobile: width < 500}, page.sessionId);
+        await sleep(1200);
+        for (const problem of await page.evaluate(`(${deliveryRowLayout})()`)) problems.push(`${width}px: ${problem}`);
+        if (process.env.I18N_PAGES_SHOTS) {
+          await page.evaluate("document.querySelector('#view-deliveries .delivery-history-list')?.scrollIntoView({block: 'start'})");
+          await sleep(300);
+          const shot = await page.browser.send("Page.captureScreenshot", {format: "png"}, page.sessionId);
+          writeFileSync(join(process.env.I18N_PAGES_SHOTS, `${language}-delivery-history-${width}.png`), Buffer.from(shot.data, "base64"));
+        }
+      }
+    } finally {
+      await page.close();
+    }
+    assert.deepEqual(problems, []);
+    assert.deepEqual(page.errors, [], "no script errors");
+  });
 }
 
 for (const language of ["de-DE", "el-GR", "ru-RU", "fi-FI"]) {

@@ -154,7 +154,7 @@ from it, and the user portrait next to the thread control is masked (see the
 your own test, or the destination preview in the Nowlert WebUI, as the
 reference for the current layouts.
 
-![Historical v3.1.0 Microsoft Teams Xen Orchestra notification; the user portrait is masked](../images/v3.1.0-teams-xen-orchestra.png)
+![Historical v3.1.0 Microsoft Teams Xen Orchestra notification; the sender name, the user portrait and the organisation name in the footer are masked](../images/v3.1.0-teams-xen-orchestra.png)
 
 ## Why use Nowlert in the middle?
 

@@ -264,7 +264,7 @@
 @media (min-width: 821px) {
   #view-deliveries .delivery-history-columns,
   #view-deliveries .delivery-history-row {
-    grid-template-columns: minmax(156px, 0.9fr) minmax(150px, 1.5fr) minmax(100px, 0.6fr) minmax(92px, 0.6fr) minmax(132px, 0.8fr) 16px;
+    grid-template-columns: minmax(156px, 0.9fr) minmax(118px, 1.5fr) minmax(132px, 0.6fr) minmax(92px, 0.6fr) minmax(132px, 0.8fr) 16px;
   }
 
   /* The Source name (48px icon plus the bold product name) may wrap onto a
@@ -284,7 +284,7 @@
  * wrapped. Between 1181px and 1500px the list takes the larger share (the
  * inspector keeps a 400px minimum), the inspector stacks its Transport and
  * Timeline cards so their values never break mid-word, and Time has a 132px
- * minimum for one line. The row minimums (156 + 150 + 100 + 92 + 132 + 16
+ * minimum for one line. The row minimums (156 + 118 + 132 + 92 + 132 + 16
  * plus five 12px gaps and 32px padding = 738px) fit the 764px list panel at
  * 1440px. The single-column layout below 1181px is unchanged. */
 @media (min-width: 1181px) and (max-width: 1500px) {
@@ -297,11 +297,17 @@
   }
 }
 
+/* Severity and outcome pills stay inside their column: Severity has a
+ * 132px minimum so the longest English label ("INFORMATIONAL") fits on one
+ * line, and a longer label wraps between words (or, for one long word, inside
+ * the pill) instead of running into the next chip (Gate 2 screenshot retest
+ * F-2). */
 #view-deliveries .delivery-history-row > .badge {
-  max-width: none;
+  max-width: 100%;
   overflow: visible;
   text-overflow: clip;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 #view-deliveries .qa-pagination-row[data-qa-pager="delivery-pagination"],

@@ -94,12 +94,12 @@ def test_f4_delivery_history_list_keeps_source_and_time_readable_at_1440():
     desktop = css[css.index("@media (min-width: 821px) {"):]
     columns = _block(desktop, "#view-deliveries .delivery-history-columns,")
     assert (
-        "grid-template-columns: minmax(156px, 0.9fr) minmax(150px, 1.5fr) "
-        "minmax(100px, 0.6fr) minmax(92px, 0.6fr) minmax(132px, 0.8fr) 16px;"
+        "grid-template-columns: minmax(156px, 0.9fr) minmax(118px, 1.5fr) "
+        "minmax(132px, 0.6fr) minmax(92px, 0.6fr) minmax(132px, 0.8fr) 16px;"
     ) in columns
     # Row minimums plus five 12px gaps and 32px padding fit the 764px list
     # panel that the 1.3fr share yields at 1440px with the navigation expanded.
-    assert 156 + 150 + 100 + 92 + 132 + 16 + 5 * 12 + 32 <= 764
+    assert 156 + 118 + 132 + 92 + 132 + 16 + 5 * 12 + 32 <= 764
 
     # The Source name wraps onto a second line instead of truncating to
     # "Email A...": the 48px icon plus the bold name need 158px on one line.
