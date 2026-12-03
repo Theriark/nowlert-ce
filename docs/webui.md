@@ -85,7 +85,9 @@ administrators it also offers **Restart Nowlert**, which opens a confirmation.
 There is no separate restart button in the page header.
 
 There is no separate Sources, Routes, Inputs, API access, Updates or Data tools
-page: those functions live inside the pages described below.
+page: those functions live inside the pages described below. There is no
+Routes page by design: routes are managed in **Destinations** > **Manage
+routes**.
 
 ### What a regular user can change
 
@@ -286,10 +288,12 @@ such control: an administrator reads the current target with
 
 ### Route assignments
 
-In **Destinations**, create or edit a destination and select **Manage routes**.
-Choose the built-in integration/input routes, select **Done**, then save the
-destination. Done updates the form; **Save changes** (or **Add destination**)
-persists the assignments. There is no separate Sources or Routes page.
+Routes are managed in **Destinations** > **Manage routes**; there is no
+separate Routes page, by design. In **Destinations**, create or edit a
+destination and select **Manage routes**. Choose the built-in
+integration/input routes, select **Done**, then save the destination. Done
+updates the form; **Save changes** (or **Add destination**) persists the
+assignments. There is no separate Sources page either.
 
 Built-in integrations are packaged application capabilities. Routes are named
 after the integration and its input, for example **Xen Orchestra SMTP** or

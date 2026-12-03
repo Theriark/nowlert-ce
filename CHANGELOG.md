@@ -125,6 +125,11 @@ in docs/platform-outputs.md.
 
 ### Documentation
 
+- Screenshot privacy inventory: the five vendor captures that keep a mouse
+  pointer are "kept, accepted by Ruben 3 Dec 2026"; the three kept masks over
+  vendor text (L-46a/c/d) are "documented limit, within Ruben's 3 Dec
+  screenshot decision". `docs/webui.md` says plainly that there is no Routes
+  page by design and that routes are managed in Destinations > Manage routes.
 - Screenshots retaken on 28 November 2026 (pull requests 674, 677 and 685;
   pull request 678 updated the capture index and the privacy guide text, no
   capture) from Development as the neutral test administrator `nowlert-admin`:
@@ -151,6 +156,9 @@ in docs/platform-outputs.md.
 
 ### Fixed
 
+- Chinese edition name (Ruben's decision, 3 Dec 2026, item 216): the sidebar
+  "COMMUNITY EDITION" and the first-run setup brand "Community Edition" stay in
+  English, as in the other 18 languages; a catalogue test keeps both so.
 - Numbers in the installation language (#726 live finding L-1): counts,
   sizes, durations and percentages use the WebUI language, like dates and
   times. German Delivery history showed "3,402 Einträge" and now shows

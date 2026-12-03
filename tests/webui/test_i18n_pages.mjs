@@ -1109,6 +1109,58 @@ test("the legacy Dashboard Success card is not shown", {timeout: 120000}, async 
   assert.deepEqual(page.errors, [], "no script errors");
 });
 
+// Ruben's decision (3 Dec 2026): the sidebar edition name stays in English
+// in every language, Chinese included.
+test("the sidebar keeps COMMUNITY EDITION in English in zh-CN", {timeout: 120000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const page = await webuiLows(binary, "zh-CN");
+  const shown = [];
+  try {
+    await page.open("dashboard", "document.querySelector('.sidebar-edition-expanded')");
+    for (const width of [1440, 768, 390]) {
+      await page.browser.send("Emulation.setDeviceMetricsOverride", {width, height: 900, deviceScaleFactor: 1, mobile: width < 500}, page.sessionId);
+      await sleep(700);
+      // Below 821px the navigation opens from the menu button.
+      await page.evaluate(`(() => {
+        const shell = document.getElementById("app-shell");
+        const menu = document.getElementById("mobile-menu");
+        if (menu && menu.getClientRects().length && !shell.classList.contains("nav-open")) menu.click();
+      })()`);
+      await sleep(400);
+      shown.push(await page.evaluate(`document.querySelector(".sidebar-edition-expanded").textContent.trim()`));
+      if (process.env.I18N_PAGES_SHOTS) {
+        const shot = await page.browser.send("Page.captureScreenshot", {format: "png"}, page.sessionId);
+        writeFileSync(join(process.env.I18N_PAGES_SHOTS, `zh-CN-sidebar-edition-${width}.png`), Buffer.from(shot.data, "base64"));
+      }
+    }
+  } finally {
+    await page.close();
+  }
+  assert.deepEqual([...shown], ["COMMUNITY EDITION", "COMMUNITY EDITION", "COMMUNITY EDITION"]);
+  assert.deepEqual(page.errors, [], "no script errors");
+});
+
+// The first-run setup brand keeps "Community Edition" in English in zh-CN
+// too (Ruben's 3 Dec decision, item 216). The setup view is part of the page
+// and translated with it, even while it is hidden after sign-in.
+test("the first-run setup brand keeps Community Edition in English in zh-CN", {timeout: 120000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const page = await webuiLows(binary, "zh-CN");
+  let brand;
+  try {
+    await page.open("dashboard", "document.querySelector('.sidebar-edition-expanded')");
+    brand = await page.evaluate(`[document.documentElement.lang, document.querySelector("#bootstrap-view .bootstrap-brand small").textContent.trim(), document.querySelector("#bootstrap-view .bootstrap-brand strong").textContent.trim()]`);
+  } finally {
+    await page.close();
+  }
+  assert.equal(brand[0].slice(0, 2), "zh");
+  assert.equal(brand[1], "Community Edition");
+  assert.equal(brand[2], "Nowlert");
+  assert.deepEqual(page.errors, [], "no script errors");
+});
+
 // #726 live finding L-3: an administrator's private view-only cards, and
 // read-only shared cards, have two actions (Send test, Preview) that fill the
 // row, like an owner card's four.
