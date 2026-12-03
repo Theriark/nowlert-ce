@@ -191,7 +191,7 @@
     if (rules.length) {
       return rules.map((rule) => {
         const parts = Object.entries(rule.conditions || {}).map(([field, values]) => (
-          t("{0}: {1}", policyFieldLabel(p, field), (Array.isArray(values) ? values : [values]).map((value) => policyValueText(p, field, value)).join(", "))
+          t("{0}: {1}", policyFieldLabel(p, field), [...new Set((Array.isArray(values) ? values : [values]).map((value) => policyValueText(p, field, value)))].join(", "))
         ));
         if (!parts.length) return "";
         const action = String(rule.action || "allow").toLowerCase() === "block" ? t("Block") : t("Allow");

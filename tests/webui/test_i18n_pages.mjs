@@ -703,7 +703,7 @@ const LONG_SEVERITIES = ["acknowledgement", "informational", "not_classified", "
 const LONG_OUTCOMES = ["retry_scheduled", "failed", "filtered", "delivered"];
 const LONG_SOURCES = ["home_assistant", "github_actions", "xo", "unifi_network", "supermicro", "prometheus", "dell_idrac"];
 const DELIVERY_LAYOUT_WIDTHS = [821, 900, 1024, 1181, 1400, 1440, 1536, 1800, 1920, 768, 390];
-const DELIVERY_SHOT_WIDTHS = [1440, 1024, 768, 390];
+const DELIVERY_SHOT_WIDTHS = [1440, 1024, 821, 768, 390];
 function longLabelDeliveries(pathname, body) {
   if (!pathname.startsWith("/api/v2/deliveries") || !Array.isArray(body.deliveries)) return body;
   const template = body.deliveries[0];
@@ -813,6 +813,51 @@ for (const language of ["en-GB", "de-DE", "el-GR", "fi-FI", "ru-RU"]) {
       await page.close();
     }
     assert.deepEqual(problems, []);
+    assert.deepEqual(page.errors, [], "no script errors");
+  });
+}
+
+// #724 live findings S-1 and S-2: no Delivery history select cuts its text.
+// Every option of the filter, sort and Entries selects must fit the select's
+// text box (its width less padding and, for a native control, the arrow) at
+// every width, so "Alle Schweregrade", "Newest first" and "100" stay whole.
+const SELECT_WIDTHS = [390, 520, 768, 821, 900, 960, 1024, 1100, 1181, 1440, 1600, 1920];
+function deliverySelectProblems() {
+  const problems = [];
+  const canvas = document.createElement("canvas").getContext("2d");
+  for (const select of document.querySelectorAll("#view-deliveries select")) {
+    if (!select.getClientRects().length) continue;
+    const style = getComputedStyle(select);
+    canvas.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    const arrow = style.appearance === "none" ? 0 : 20;
+    const room = select.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - arrow;
+    for (const option of select.options) {
+      const width = canvas.measureText(option.text).width;
+      if (width > room + 1) problems.push(`#${select.id || select.className}: "${option.text}" needs ${Math.ceil(width)}px, has ${Math.floor(room)}px`);
+    }
+  }
+  return problems;
+}
+
+for (const language of ["en-GB", "de-DE", "el-GR", "ru-RU"]) {
+  test(`Delivery history selects show their whole text in ${language}`, {timeout: 180000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const page = await webuiLows(binary, language, {transform: longLabelDeliveries});
+    const problems = [];
+    try {
+      await page.open("deliveries", "document.querySelector('#view-deliveries .delivery-history-row') && document.getElementById('delivery-page-size')");
+      for (const width of SELECT_WIDTHS) {
+        await page.browser.send("Emulation.setDeviceMetricsOverride", {width, height: 900, deviceScaleFactor: 1, mobile: width < 500}, page.sessionId);
+        await sleep(900);
+        for (const problem of await page.evaluate(`(${deliverySelectProblems})()`)) problems.push(`${width}px: ${problem}`);
+        const root = await page.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]");
+        if (root[0] > root[1]) problems.push(`${width}px: the page scrolls sideways (${root[0]} > ${root[1]})`);
+      }
+    } finally {
+      await page.close();
+    }
+    assert.deepEqual([...new Set(problems)], []);
     assert.deepEqual(page.errors, [], "no script errors");
   });
 }

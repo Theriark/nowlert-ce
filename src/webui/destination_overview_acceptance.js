@@ -271,9 +271,15 @@
     normalized.sort((left, right) => left.localeCompare(right));
     if (current && !normalized.includes(current)) normalized.unshift(current);
     select.replaceChildren(element("option", { value: "", text: emptyLabel }));
-    for (const value of normalized) {
-      select.append(element("option", { value, text: label(value) }));
-    }
+    // The server filters by one stored value, so values with the same label
+    // ("warn" and "warning" are both "Warning") stay separate options and
+    // show their value to tell them apart.
+    const labels = normalized.map((value) => label(value));
+    normalized.forEach((value, index) => {
+      const shown = labels[index];
+      const shared = labels.filter((other) => other === shown).length > 1;
+      select.append(element("option", { value, text: shared ? `${shown} (${value})` : shown }));
+    });
     select.value = current;
   }
 

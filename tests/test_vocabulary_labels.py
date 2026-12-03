@@ -82,3 +82,35 @@ def test_the_override_labels_match_the_label_rule():
         assert value in overrides()
     assert label("timed_out") == "Timed out"
     assert label("downtimestart") == "Downtime started"
+
+
+def test_no_integration_shows_two_identical_labels_in_any_language():
+    """#724 live finding V-1: in the Filtering editor, values with the same
+    English label (Prometheus "warn" and "warning", both "Warning") are one
+    choice. Values with different English labels must also differ in every
+    catalogue, or one language would show two identical choices (German
+    "Fehler" for both error and failure)."""
+
+    catalogues = {"en": {}}
+    for code in CATALOGUE_CODES:
+        catalogues[code] = json.loads((WEBUI / "i18n" / f"{code}.json").read_text(encoding="utf-8"))
+    problems = []
+    merged = set()
+    for item in catalog.integrations():
+        filters = item.get("route_filters", {}) or {}
+        for key in ("severities", "statuses"):
+            english = {}
+            for value in filters.get(key) or ():
+                english.setdefault(label(str(value)), []).append(str(value))
+            merged.update(tuple(values) for values in english.values() if len(values) > 1)
+            for code, catalogue in catalogues.items():
+                shown = {}
+                for text in english:
+                    shown.setdefault((catalogue.get(text) or text).casefold(), []).append(text)
+                problems.extend(
+                    f"{item['id']} {key} {code}: {' / '.join(texts)} all show {name!r}"
+                    for name, texts in shown.items() if len(texts) > 1
+                )
+    assert problems == []
+    # The only merged values are true synonyms.
+    assert merged == {("warning", "warn")}

@@ -79,6 +79,18 @@
 
 ### Fixed
 
+- Delivery history selects (#724 live findings S-1, S-2): no filter, sort or
+  Entries select cuts its text any more ("Alle Schweregrade", "Newest first",
+  "100"). The filter bar uses four columns from 1440 px, three from 1181 px,
+  two from 521 px and one below, without gaps. The sort select fits its
+  longest option, and the Entries select has room for three digits.
+- Filtering vocabulary (#724 live finding V-1): values with the same label
+  ("warn" and "warning" from Prometheus, Proxmox, Synology and Home Assistant)
+  are one "Warning" choice. A saved rule with either value or both loads
+  checked and saves the same values. Translations that gave two values of one
+  integration the same label (for example German "Fehler" for both error and
+  failure) are now distinct, and `tests/test_vocabulary_labels.py` checks this
+  for every language.
 - Severity and status labels (Gate 2 P1): the 32 severity and status values
   of the integration catalogue that had no label ("informational", "timed_out",
   "downtimestart", "waiting_confirmation" and others) are translated in all 19

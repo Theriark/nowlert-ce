@@ -135,15 +135,59 @@ dialog:not(#destination-dialog) form > .modal-actions {
 #view-destinations .resource-card.destination-reference-card { display: flex !important; flex-direction: column !important; }
 #view-destinations .resource-card.destination-reference-card > .resource-meta { margin-top: auto !important; }
 
-/* Delivery history: filters fill a clean grid on laptop widths. From 821px
- * (Test Engineer W-1: at 821px the six-track desktop bar was 884px wide and
- * the page scrolled sideways by 63-80px) every track can shrink, and a
- * longer "Clear filters" label ("Filter zurücksetzen", "Сбросить фильтры")
- * wraps between words inside its button instead of widening the bar. */
-@media (min-width: 821px) and (max-width: 1440px) {
+/* Delivery history filter bar (Test Engineer W-1; #724 live findings S-1,
+ * S-2). No select may cut its text: "Alle Schweregrade" needs about 190px
+ * with padding and arrow, a source name such as "Sample destination 154"
+ * about 225px. So the bar never squeezes the selects into narrow tracks:
+ * - from 1440px: four equal columns (at least 287px each), the search
+ *   spanning two;
+ * - from 1181px to 1439px: three columns (at least 300px each), the search
+ *   spanning two ("Προγραμματίστηκε επανάληψη" needs about 280px);
+ * - from 521px to 1180px: two columns (at least 240px each), the search and
+ *   Clear filters spanning both;
+ * - up to 520px: one column.
+ * A longer "Clear filters" label ("Filter zurücksetzen") wraps between words
+ * inside its button instead of widening the bar. */
+/* The sort select is as wide as its longest option ("Παλαιότερα πρώτα"),
+ * at least 158px. */
+#view-deliveries .delivery-history-list-heading .delivery-history-select {
+  flex: 0 0 auto;
+  min-width: 158px;
+  width: auto;
+}
+
+#view-deliveries .delivery-history-list-heading .delivery-history-select select {
+  width: auto;
+  min-width: 100%;
+}
+
+@media (min-width: 1440px) {
   #view-deliveries .delivery-history-filters { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
-  #view-deliveries .delivery-history-filters > * { grid-column-start: auto !important; }
+  #view-deliveries .delivery-history-filters > * { grid-column: auto !important; }
   #view-deliveries .delivery-history-filters > .search-field { grid-column: 1 / span 2 !important; }
+}
+
+@media (min-width: 1181px) and (max-width: 1439px) {
+  #view-deliveries .delivery-history-filters { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  #view-deliveries .delivery-history-filters > * { grid-column: auto !important; }
+  #view-deliveries .delivery-history-filters > .search-field { grid-column: 1 / span 2 !important; }
+}
+
+@media (min-width: 521px) and (max-width: 1180px) {
+  #view-deliveries .delivery-history-filters { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  #view-deliveries .delivery-history-filters > * { grid-column: auto !important; }
+  #view-deliveries .delivery-history-filters > .search-field,
+  #view-deliveries .delivery-history-filters > .delivery-history-clear { grid-column: 1 / -1 !important; }
+}
+
+@media (max-width: 520px) {
+  #view-deliveries .delivery-history-filters { grid-template-columns: minmax(0, 1fr) !important; }
+  #view-deliveries .delivery-history-filters > * { grid-column: 1 / -1 !important; }
+
+  /* The sort select gets its own line under the list title and count. */
+  #view-deliveries .delivery-history-list-heading { flex-wrap: wrap; }
+  #view-deliveries .delivery-history-list-heading .delivery-history-select { flex: 1 1 100%; width: 100%; }
+  #view-deliveries .delivery-history-list-heading .delivery-history-select select { width: 100%; }
 }
 
 #view-deliveries .delivery-history-clear {
@@ -151,6 +195,13 @@ dialog:not(#destination-dialog) form > .modal-actions {
   max-width: 100%;
   white-space: normal;
   overflow-wrap: break-word;
+}
+
+/* Entries: room for three digits ("100", "250", "500") beside the arrow;
+ * 66px left 21px of text and showed "10(" (#724 live finding S-2). */
+#view-deliveries .qa-pagination-footer select,
+#view-audit .qa-pagination-footer select {
+  width: 84px !important;
 }
 
 /* Filtering: the integration-behaviour icon is hidden elsewhere, so drop the space kept for it. */
