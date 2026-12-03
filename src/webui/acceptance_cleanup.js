@@ -186,8 +186,8 @@
     const summary = row.querySelector(".filtering-overview-header strong");
     if (summary) {
       summary.textContent = activeCount
-        ? t("{0} configured · {1} active", configuredCount, activeCount)
-        : t("{0} configured · disabled", configuredCount);
+        ? t("{0} configured · {1} active", formatNumber(configuredCount), formatNumber(activeCount))
+        : t("{0} configured · disabled", formatNumber(configuredCount));
     }
     const detailRow = row.nextElementSibling?.matches(".filtering-expanded-row")
       && row.nextElementSibling.dataset.filterDetailId === String(policy.destination_id)

@@ -293,8 +293,8 @@
       const configured = Number(policy.configured_count || policy.integrations.length || 0);
       const active = Number(policy.active_count || 0);
       summary.textContent = policy.filtering_enabled
-        ? t("{0} configured · {1} active", configured, active)
-        : t("{0} configured · disabled", configured);
+        ? t("{0} configured · {1} active", formatNumber(configured), formatNumber(active))
+        : t("{0} configured · disabled", formatNumber(configured));
     }
     decorateManagedIntegrations(row, policy);
     renderActions(row, policy);
@@ -556,7 +556,7 @@
   function destinationFilteringMessage(enabled, active) {
     if (!enabled) return t("Destination filtering disabled; all integration filters were turned off.");
     return active > 0
-      ? t("Destination filtering enabled. Active integration filters: {0}.", active)
+      ? t("Destination filtering enabled. Active integration filters: {0}.", formatNumber(active))
       : t("Destination filtering enabled. Integration filters remain off until you enable them.");
   }
 

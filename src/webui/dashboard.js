@@ -134,7 +134,7 @@
         y: y + 4,
         "text-anchor": "end",
       });
-      label.textContent = String(value);
+      label.textContent = formatNumber(value);
       svg.append(label);
     }
 
@@ -191,13 +191,13 @@
 
     const delivered = attempts.filter((item) => ["delivered", "success"].includes(item.outcome)).length;
     const failed = Math.max(0, attempts.length - delivered);
-    const keyDelivered = node("span", "dashboard-chart-key delivered", t("{0} delivered", delivered));
-    const keyFailed = node("span", "dashboard-chart-key failed", t("{0} failed", failed));
+    const keyDelivered = node("span", "dashboard-chart-key delivered", t("{0} delivered", formatNumber(delivered)));
+    const keyFailed = node("span", "dashboard-chart-key failed", t("{0} failed", formatNumber(failed)));
     const note = node(
       "span",
       "",
       attempts.length
-        ? (attempts.length === 1 ? t("1 final delivery outcome available in recent history.") : t("{0} final delivery outcomes available in recent history.", attempts.length))
+        ? (attempts.length === 1 ? t("1 final delivery outcome available in recent history.") : t("{0} final delivery outcomes available in recent history.", formatNumber(attempts.length)))
         : t("No delivery outcomes are available for {0}.", spec.label),
     );
     summary.append(keyDelivered, keyFailed, note);
@@ -284,11 +284,11 @@
           ? t("All systems operational")
           : t("Health status unavailable");
     const detail = errors.length
-      ? (errors.length === 1 ? t("1 health check failed.") : t("{0} health checks failed.", errors.length))
+      ? (errors.length === 1 ? t("1 health check failed.") : t("{0} health checks failed.", formatNumber(errors.length)))
       : warnings.length
-        ? (warnings.length === 1 ? t("1 health warning detected.") : t("{0} health warnings detected.", warnings.length))
+        ? (warnings.length === 1 ? t("1 health warning detected.") : t("{0} health warnings detected.", formatNumber(warnings.length)))
         : checks.length
-          ? t("{0} operational checks are healthy.", checks.length)
+          ? t("{0} operational checks are healthy.", formatNumber(checks.length))
           : t("Run the health checks from the Audit Log.");
     const summary = node("div", "dashboard-health-summary");
     const icon = node("span", `dashboard-health-icon ${status === "healthy" ? "" : status}`.trim(), status === "healthy" ? "✓" : status === "warning" ? "!" : "×");
@@ -326,7 +326,7 @@ let routeAssignmentSelection = new Set();
 
 function routeAssignmentSummary(count) {
   if (!count) return t("No routes selected");
-  return count === 1 ? t("1 route selected") : t("{0} routes selected", count);
+  return count === 1 ? t("1 route selected") : t("{0} routes selected", formatNumber(count));
 }
 
 function routeAssignmentEnsureDestinationPicker() {
@@ -582,7 +582,7 @@ renderFlow = function renderAssignmentFlow() {
           title: routeStatus.detail,
         }, [
           flowSignal(firstStatus, `${inputStatus.detail}; ${routeStatus.detail}`),
-          element("div", {}, [element("strong", { text: route.name }), element("small", { text: (Number(route.destination_count || 0) === 1 ? t("1 destination") : t("{0} destinations", route.destination_count || 0)) })]),
+          element("div", {}, [element("strong", { text: route.name }), element("small", { text: (Number(route.destination_count || 0) === 1 ? t("1 destination") : t("{0} destinations", formatNumber(route.destination_count || 0))) })]),
           flowSignal(destinationStatus.state, destinationStatus.detail, true),
         ]),
         element("div", {

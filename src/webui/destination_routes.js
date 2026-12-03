@@ -7,7 +7,7 @@ function destinationRouteSummaryLabel(selectedCount, totalCount) {
   const total = Math.max(0, Number(totalCount) || 0);
   if (selected === 0) return t("No routes assigned");
   if (total > 0 && selected === total) return t("All routes assigned");
-  return selected === 1 ? t("1 route assigned") : t("{0} routes assigned", selected);
+  return selected === 1 ? t("1 route assigned") : t("{0} routes assigned", formatNumber(selected));
 }
 
 function destinationRouteSelectedItems(routes, selectedIds) {
@@ -567,7 +567,7 @@ if (typeof module !== "undefined" && module.exports) {
     const toggle = byId("destination-routes-toggle");
 
     if (!model.showPills || model.remainder === 0) routeAssignmentMoreMenuOpen = false;
-    if (count) count.textContent = t("{0} of {1} selected", model.selectedRoutes.length, allRoutes.length);
+    if (count) count.textContent = t("{0} of {1} selected", formatNumber(model.selectedRoutes.length), formatNumber(allRoutes.length));
     if (summary) {
       summary.textContent = model.label;
       const pills = routeAssignmentSummaryPillsContainer(summary);

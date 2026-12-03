@@ -739,7 +739,7 @@
       ? Number(qaDeliveryPagination.total ?? state.deliveries.length)
       : state.deliveries.length;
     const totalLabel = byId("delivery-history-total");
-    if (totalLabel) totalLabel.textContent = (total === 1 ? t("1 event") : t("{0} events", total));
+    if (totalLabel) totalLabel.textContent = (total === 1 ? t("1 event") : t("{0} events", formatNumber(total)));
 
     renderRows(items);
     renderDetail(items.find((item) => deliveryId(item) === selectedDeliveryId));

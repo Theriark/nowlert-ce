@@ -62,7 +62,7 @@ test("the whole WebUI formats numbers through formatNumber, never toLocale*() wi
   }
   assert.deepEqual(offenders, []);
   // The Delivery history and Audit log pagers, and the Routing Flow metrics.
-  assert.match(read("qa_patch.js"), /t\(" of \{0\} · \{1\} items", totalPages, formatNumber\(total\)\)/);
+  assert.match(read("qa_patch.js"), /t\(" of \{0\} · \{1\} items", formatNumber\(totalPages\), formatNumber\(total\)\)/);
   assert.match(read("routing_flow.js"), /function metricText\(value\) \{ return value === null \|\| value === undefined \? "—" : formatNumber\(value\); \}/);
 });
 
@@ -79,4 +79,55 @@ test("the Routing Flow filter Reduction uses formatPercent", () => {
     assert.equal(context.filterReductionText({received: 0, filtered: 0}), "—");
   }
   assert.match(source, /\$\("rf-zoom-value"\)\.textContent=formatPercent\(zoom\*100,0\)/);
+});
+
+// Test Engineer (#728): a count passed raw into a translated string showed
+// "3402 Ereignisse" next to the pager's "3.402". Every t() argument named
+// like a count (…length, …count, …total, …size, created, deleted, selected,
+// active, configured, delivered, failed …) goes through formatNumber or
+// formatPercent.
+const COUNT_NAME = /(?:length|count|total|size|created|deleted|duplicates|selected|active|configured|enabled|visible|writable|successes|delivered|failed|pending|errors|warnings|matching|hidden|rows)\b/i;
+function translatedCalls(source) {
+  const calls = [];
+  const start = /\bt\(\s*"((?:[^"\\]|\\.)*\{\d\}(?:[^"\\]|\\.)*)"\s*,/g;
+  for (let match = start.exec(source); match; match = start.exec(source)) {
+    let depth = 1;
+    let index = start.lastIndex;
+    let quote = null;
+    let from = index;
+    const args = [];
+    for (; index < source.length && depth; index += 1) {
+      const char = source[index];
+      if (quote) {
+        if (char === "\\") index += 1;
+        else if (char === quote) quote = null;
+      } else if (char === "\"" || char === "'" || char === "`") quote = char;
+      else if ("([{".includes(char)) depth += 1;
+      else if (")]}".includes(char)) {
+        depth -= 1;
+        if (!depth) args.push(source.slice(from, index));
+      } else if (char === "," && depth === 1) {
+        args.push(source.slice(from, index));
+        from = index + 1;
+      }
+    }
+    calls.push({text: match[1], args: args.map((arg) => arg.trim()), line: source.slice(0, match.index).split("\n").length});
+  }
+  return calls;
+}
+
+test("every count in a translated string is formatted in the installation language", () => {
+  const offenders = [];
+  for (const name of readdirSync(WEBUI).filter((file) => file.endsWith(".js"))) {
+    for (const call of translatedCalls(read(name))) {
+      for (const arg of call.args) {
+        if (/^format(?:Number|Percent)\(/.test(arg) || /^t\(/.test(arg)) continue;
+        if (/^["'`]/.test(arg)) continue;
+        if (COUNT_NAME.test(arg)) offenders.push(`${name}:${call.line} t("${call.text.slice(0, 40)}", ${arg})`);
+      }
+    }
+  }
+  assert.deepEqual(offenders, []);
+  // The Delivery history heading next to the pager.
+  assert.match(read("destination_overview_acceptance.js"), /t\("\{0\} events", formatNumber\(total\)\)/);
 });

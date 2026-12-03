@@ -936,7 +936,7 @@
     const checks = Array.isArray(state.healthChecks) ? state.healthChecks : [];
     strip.hidden = checks.length === 0;
     const count = byId("audit-log-health-count");
-    if (count) count.textContent = (checks.length === 1 ? t("1 check") : t("{0} checks", checks.length));
+    if (count) count.textContent = (checks.length === 1 ? t("1 check") : t("{0} checks", formatNumber(checks.length)));
   }
 
   function renderAuditWorkbench() {

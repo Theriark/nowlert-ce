@@ -304,8 +304,8 @@
       ? Number(policy.active_count)
       : integrations.filter(integration => integration.filter_enabled).length;
     const label = policy.filtering_enabled === false
-      ? t("{0} configured · disabled", configured)
-      : t("{0} configured · {1} active", configured, active);
+      ? t("{0} configured · disabled", formatNumber(configured))
+      : t("{0} configured · {1} active", formatNumber(configured), formatNumber(active));
     const control = element("button", {
       className: "filtering-overview-list filtering-overview-header",
       type: "button",
@@ -459,7 +459,7 @@
     byId("filter-destination-continue").disabled = false;
     for (const item of available) {
       const count = Number(item.available_integration_count || 0);
-      const option = element("option", { value: item.id, text: (count === 1 ? t("{0} · 1 integration", item.name) : t("{0} · {1} integrations", item.name, count)) });
+      const option = element("option", { value: item.id, text: (count === 1 ? t("{0} · 1 integration", item.name) : t("{0} · {1} integrations", item.name, formatNumber(count))) });
       if (item.id === selectedId) option.selected = true;
       select.append(option);
     }

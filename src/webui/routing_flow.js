@@ -440,7 +440,7 @@
       }
 
       toggle.textContent = `+${hiddenValues.length}`;
-      toggle.setAttribute("aria-label", t("Show {0} more filter values", hiddenValues.length));
+      toggle.setAttribute("aria-label", t("Show {0} more filter values", formatNumber(hiddenValues.length)));
       popover.replaceChildren();
       for (const value of hiddenValues) {
         const item = el("span", "rf-filter-value-popover-item");
@@ -611,7 +611,7 @@
       }
 
       toggle.textContent = `+${hiddenSources.length}`;
-      toggle.setAttribute("aria-label", t("Show {0} more filter sources", hiddenSources.length));
+      toggle.setAttribute("aria-label", t("Show {0} more filter sources", formatNumber(hiddenSources.length)));
       popover.replaceChildren();
       for (const source of hiddenSources) {
         const item = el("span", "rf-filter-source-popover-item");
@@ -661,7 +661,7 @@
       sourceSummary.append(overflowWrap);
       sourceSummary.setAttribute(
         "aria-label",
-        (configuredSources.length === 1 ? t("1 configured filter source") : t("{0} configured filter sources", configuredSources.length)),
+        (configuredSources.length === 1 ? t("1 configured filter source") : t("{0} configured filter sources", formatNumber(configuredSources.length))),
       );
       scheduleSourceFit();
     };
@@ -1122,7 +1122,7 @@
       row.append(time, source, target, status, el("td", "", item.attempt_number)); body.append(row);
     }
     $("rf-history-empty").hidden = Boolean(items.length);
-    $("rf-history-toggle").textContent = allHistory ? t("Show less") : t("View all ({0})", data.history.length);
+    $("rf-history-toggle").textContent = allHistory ? t("Show less") : t("View all ({0})", formatNumber(data.history.length));
     $("rf-history-toggle").disabled = data.history.length <= 4;
   }
   function render() {

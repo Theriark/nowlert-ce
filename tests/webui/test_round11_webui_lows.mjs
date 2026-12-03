@@ -70,7 +70,7 @@ test("an empty destination name gives the dialog title Edit destination", () => 
 });
 
 test("the filter save message follows the saved state", () => {
-  const context = vm.createContext({t: (text, ...values) => fill(text, values)});
+  const context = vm.createContext({t: (text, ...values) => fill(text, values), formatNumber: (value) => new Intl.NumberFormat("en-GB").format(Number(value))});
   vm.runInContext(`${functionSource(read("filtering.js"), "filterSavedMessage")}\nthis.message = filterSavedMessage;`, context);
   assert.equal(context.message({filter_enabled: true, configured: true}, true), "Filter saved and enabled.");
   // Destination filtering is off: the list shows the filter as disabled.
@@ -80,7 +80,7 @@ test("the filter save message follows the saved state", () => {
 });
 
 test("the destination filtering message says which integration filters are active", () => {
-  const context = vm.createContext({t: (text, ...values) => fill(text, values)});
+  const context = vm.createContext({t: (text, ...values) => fill(text, values), formatNumber: (value) => new Intl.NumberFormat("en-GB").format(Number(value))});
   vm.runInContext(`${functionSource(read("filtering_ownership_sync.js"), "destinationFilteringMessage")}\nthis.message = destinationFilteringMessage;`, context);
   assert.equal(context.message(true, 1), "Destination filtering enabled. Active integration filters: 1.");
   assert.equal(context.message(true, 0), "Destination filtering enabled. Integration filters remain off until you enable them.");

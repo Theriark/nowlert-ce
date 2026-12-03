@@ -63,9 +63,9 @@
     if (single[unit]) return single[unit];
     const [count, word] = String(unit).split(" ");
     const many = {
-      seconds: t("Deliveries per {0} seconds", count), minutes: t("Deliveries per {0} minutes", count),
-      hours: t("Deliveries per {0} hours", count), days: t("Deliveries per {0} days", count),
-      weeks: t("Deliveries per {0} weeks", count), months: t("Deliveries per {0} months", count),
+      seconds: t("Deliveries per {0} seconds", formatNumber(count)), minutes: t("Deliveries per {0} minutes", formatNumber(count)),
+      hours: t("Deliveries per {0} hours", formatNumber(count)), days: t("Deliveries per {0} days", formatNumber(count)),
+      weeks: t("Deliveries per {0} weeks", formatNumber(count)), months: t("Deliveries per {0} months", formatNumber(count)),
     };
     return many[word] || t("Deliveries per {0}", unit);
   }
@@ -380,9 +380,9 @@
   function renderKpis(attempts) {
     const topology = activeTopology();
     const stats = successStats(attempts);
-    byId("ops-kpi-integrations").textContent = String(topology.integrations);
-    byId("ops-kpi-destinations").textContent = String(topology.destinations);
-    byId("ops-kpi-routes").textContent = String(topology.routes);
+    byId("ops-kpi-integrations").textContent = formatNumber(topology.integrations);
+    byId("ops-kpi-destinations").textContent = formatNumber(topology.destinations);
+    byId("ops-kpi-routes").textContent = formatNumber(topology.routes);
     byId("ops-kpi-success").textContent = formatPercent(stats.successRate);
     byId("ops-kpi-success-note").textContent = stats.total ? t("{0} delivered", formatNumber(stats.delivered)) : t("No deliveries in range");
     byId("ops-kpi-failures").textContent = formatNumber(stats.failed);
@@ -493,7 +493,7 @@
     const svg = document.createElementNS(SVG_NS, "svg");
     svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
     svg.setAttribute("role", "img");
-    svg.setAttribute("aria-label", t("{0}. Selected window: {1}. Delivered: {2}, failed: {3}, retry: {4}. Busiest slot: {5}.", t(deliveriesPerTitle(unit)), t(RANGE_LABELS[state.historyRange] || state.historyRange), deliveredTotal, failedTotal, retryTotal, peak));
+    svg.setAttribute("aria-label", t("{0}. Selected window: {1}. Delivered: {2}, failed: {3}, retry: {4}. Busiest slot: {5}.", t(deliveriesPerTitle(unit)), t(RANGE_LABELS[state.historyRange] || state.historyRange), formatNumber(deliveredTotal), formatNumber(failedTotal), formatNumber(retryTotal), formatNumber(peak)));
     svg.dataset.animation = shouldAnimate ? "play" : "static";
 
     const defs = document.createElementNS(SVG_NS, "defs");
@@ -548,7 +548,7 @@
       if (!column.total) return;
       const slot = document.createElementNS(SVG_NS, "g");
       slot.setAttribute("class", "ops-chart-slot");
-      const description = t("{0}–{1}: {2} delivered, {3} failed, {4} retry", bucketLabel(column.start), bucketLabel(column.start + bucketSeconds), column.delivered, column.failed, column.retry);
+      const description = t("{0}–{1}: {2} delivered, {3} failed, {4} retry", bucketLabel(column.start), bucketLabel(column.start + bucketSeconds), formatNumber(column.delivered), formatNumber(column.failed), formatNumber(column.retry));
       slot.setAttribute("data-tooltip", description);
       const title = document.createElementNS(SVG_NS, "title");
       title.textContent = description;
