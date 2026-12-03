@@ -168,13 +168,14 @@ your own test is the reference for the current format.
 
 ![Historical v3.1.0 Discord Xen Orchestra notification; job, repository and VM names masked](../images/v3.1.0-discord-xen-orchestra.png)
 
-The following real deployment capture shows a successfully delivered backup
-report: SMTP input, the Operational Discord destination, HTTP 200, and no error.
+The following Development capture (3 December 2026) shows Xen Orchestra
+backup reports received over SMTP and delivered: SMTP input, the Discord test
+destination, HTTP 200, and no error.
 This verifies an actual report, beyond the plugin's success indication. The
 backup job label in the Message body is masked; the job name shown by your own
 deployment is the one you configured in Xen Orchestra.
 
-![Real Xen Orchestra SMTP report delivered by Nowlert; the backup job label is masked](../images/hardware-setup/xen-orchestra-delivery.png)
+![Xen Orchestra SMTP backup reports delivered by Nowlert on Development; the backup job labels are masked](../images/hardware-setup/xen-orchestra-delivery.png)
 
 The configuration captures above were taken from the saved plugin forms on
 2 October 2026; no configuration was changed to take them. Their SMTP password

@@ -120,7 +120,11 @@ delivered to Operational through Portainer HTTP, attempt 1, Discord HTTP 200.
 This verifies the receiver and destination path; it is not a Portainer-originated
 alert.
 
-![Synthetic receiver and routing proof](../images/portainer-setup/receiver-routing-proof.png)
+The capture below was retaken on Development on 3 December 2026 and shows the
+same kind of synthetic Portainer events delivered to the Discord test
+destination.
+
+![Synthetic Portainer receiver and routing proof (Development, 3 December 2026)](../images/portainer-setup/receiver-routing-proof.png)
 
 ### Verified native rule emission: 3 October 2026
 

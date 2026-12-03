@@ -36,7 +36,7 @@ Portainer thresholds, evaluation periods, Kubernetes-only rules, Alertmanager
 grouping/inhibition, and source-side silences can affect the emitted stream.
 Enabling every rule does not turn native Alerting into a raw Docker-event feed.
 
-![Newly included iLO resource events delivered](../images/portainer-setup/ilo-expanded-event-delivery.png)
+![HPE iLO resource events delivered (Development, 3 December 2026; synthetic iLO events)](../images/portainer-setup/ilo-expanded-event-delivery.png)
 
 ![All six Xen Orchestra jobs report Always; the job names are masked](../images/portainer-setup/xen-backup-report-coverage.png)
 

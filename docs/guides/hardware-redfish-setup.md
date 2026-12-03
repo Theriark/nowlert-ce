@@ -51,7 +51,7 @@ with HTTP 200. The subscription still existed more than three minutes later,
 and the callback logs showed one request rather than repeated delivery retries.
 This observation validates the test window, not indefinite subscription health.
 
-![Synthetic receiver checks in Nowlert delivery history](../images/hardware-setup/hpe-native-image-delivery.png)
+![Synthetic Redfish receiver checks in Nowlert delivery history (Development, 3 December 2026)](../images/hardware-setup/hpe-native-image-delivery.png)
 
 The screenshot above shows synthetic receiver checks, not a controller-originated
 test. The callback log and subscription readback below document the native HPE
@@ -88,7 +88,7 @@ configuration also works for the controller configuration examples.
    and cannot show it again. Copy the value into your password manager, then
    choose **I saved it**.
 
-![Issue Event API token dialog with only the hardware integrations selected, before the token is issued (captured October 2026; the list now picks an integration with a plain click)](../images/hardware-setup/nowlert-token-scope.png)
+![Issue Event API token dialog with only the hardware integrations selected, before the token is issued (Development, 3 December 2026)](../images/hardware-setup/nowlert-token-scope.png)
 
 Although the dialog describes the normalized Event API, these source-scoped
 tokens also authenticate the corresponding vendor Redfish receivers.
@@ -100,7 +100,7 @@ listed; if it is lost, use **Rotate** to issue a new one. You paste the value
 into each controller's subscription as the `X-Nowlert-Token` header value
 (section 3).
 
-![Event API tokens list with the hardware token; the list never shows a token value](../images/hardware-setup/nowlert-token-list.png)
+![Event API tokens list with the hardware token; the list never shows a token value (Development, 3 December 2026, temporary token deleted afterwards)](../images/hardware-setup/nowlert-token-list.png)
 
 ## 2. Configure the destination and assign built-in routes
 
