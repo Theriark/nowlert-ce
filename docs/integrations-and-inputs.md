@@ -66,7 +66,7 @@ SMTP listener. In the WebUI, routes are assigned to a destination in
 Wildcard routes are true fallbacks:
 
 1. evaluate enabled dedicated integration routes;
-2. apply their filters;
+2. apply each matched destination's filters (routes have no filter criteria);
 3. deliver dedicated matches;
 4. evaluate fallback routes only if no dedicated route matched; and
 5. suppress repeated delivery to the same destination.
