@@ -129,6 +129,29 @@ def secret_url(secret_value: bytes | None) -> str:
     return str(decoded.get("url") or decoded.get("value") or "").strip()
 
 
+# NAT64 well-known prefix (RFC 6052): the last 32 bits are an IPv4 address.
+_NAT64_WELL_KNOWN = ipaddress.ip_network("64:ff9b::/96")
+
+
+def public_address(address) -> bool:
+    """True only for an address delivery may reach without private-network
+    approval. IPv4 embedded in IPv4-mapped (::ffff:a.b.c.d) and NAT64
+    (64:ff9b::/96) addresses is judged as that IPv4 address; Python already
+    treats 6to4 (2002::/16) and local-use NAT64 (64:ff9b:1::/48) as not
+    global."""
+
+    try:
+        ip = ipaddress.ip_address(str(address).split("%", 1)[0])
+    except ValueError:
+        return False
+    if ip.version == 6:
+        if ip.ipv4_mapped is not None:
+            ip = ip.ipv4_mapped
+        elif ip in _NAT64_WELL_KNOWN:
+            ip = ipaddress.IPv4Address(int(ip) & 0xFFFFFFFF)
+    return ip.is_global
+
+
 def validate_outbound_url(
     value: str,
     *,
@@ -161,8 +184,7 @@ def validate_outbound_url(
         if not addresses:
             raise ValueError("destination hostname could not be resolved")
         for address in addresses:
-            ip = ipaddress.ip_address(address.split("%", 1)[0])
-            if not ip.is_global:
+            if not public_address(address):
                 raise ValueError("destination resolves to a non-public address")
     return text
 
@@ -186,8 +208,7 @@ def validate_network_host(
     if not addresses:
         raise ValueError("destination hostname could not be resolved")
     for address in addresses:
-        ip = ipaddress.ip_address(address.split("%", 1)[0])
-        if not ip.is_global:
+        if not public_address(address):
             raise ValueError("destination resolves to a non-public address")
 
 

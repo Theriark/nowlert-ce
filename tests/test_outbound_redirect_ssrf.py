@@ -432,3 +432,158 @@ def test_nowlert_mobile_still_refuses_every_redirect():
 
     source = inspect.getsource(NowlertMobilePlatformAdapter.deliver)
     assert "allow_redirects=False" in source
+
+
+# PR #722 review: NAT64, environment proxies (L1), YAML pooled connection (L2).
+
+from outputs.platform_common import public_address, validate_outbound_url  # noqa: E402
+
+
+@pytest.mark.parametrize(
+    "address, public",
+    [
+        ("64:ff9b::a00:1", False),        # NAT64 of 10.0.0.1
+        ("64:ff9b::7f00:1", False),       # NAT64 of 127.0.0.1
+        ("64:ff9b::a9fe:a9fe", False),    # NAT64 of 169.254.169.254
+        ("64:ff9b::808:808", True),       # NAT64 of 8.8.8.8
+        ("64:ff9b:1::a00:1", False),      # local-use NAT64 prefix
+        ("2002:a00:1::1", False),         # 6to4 of 10.0.0.1
+        ("::ffff:10.0.0.1", False),
+        ("93.184.216.34", True),
+        ("2606:4700::1111", True),
+    ],
+)
+def test_public_address_judges_embedded_ipv4(address, public):
+    assert public_address(address) is public
+
+
+def _resolving_to(address):
+    def resolve(host, port, **_kwargs):
+        return [(socket.AF_INET6, socket.SOCK_STREAM, 6, "", (address, port, 0, 0))]
+    return resolve
+
+
+def test_nat64_private_target_is_refused_unless_approved():
+    nat64_private = _resolving_to("64:ff9b::a00:1")
+    with pytest.raises(ValueError, match="non-public"):
+        validate_outbound_url("https://nat64.example/hook", resolver=nat64_private)
+    assert validate_outbound_url(
+        "https://nat64.example/hook", allow_private_network=True, resolver=nat64_private,
+    ) == "https://nat64.example/hook"
+    validate_outbound_url("https://nat64.example/hook", resolver=_resolving_to("64:ff9b::808:808"))
+
+
+def test_nat64_private_redirect_and_peer_are_refused():
+    client = Client(Response(307, "https://[64:ff9b::a00:1]/internal"))
+    assert_refused(deliver("webhook", client), client)
+
+    policy = OutboundPolicy()
+    assert policy.peer_allowed("64:ff9b::a00:1") is False
+    assert policy.peer_allowed("64:ff9b::808:808") is True
+    assert OutboundPolicy(allow_private_network=True).peer_allowed("64:ff9b::a00:1") is True
+
+
+class _Scripted(http.server.BaseHTTPRequestHandler):
+    """HTTP/1.1 keep-alive server answering from a script."""
+
+    protocol_version = "HTTP/1.1"
+    script = []
+    hits = []
+
+    def _answer(self):
+        length = int(self.headers.get("Content-Length") or 0)
+        if length:
+            self.rfile.read(length)
+        _Scripted.hits.append(self.path)
+        status, location = _Scripted.script.pop(0) if _Scripted.script else (204, None)
+        self.send_response(status)
+        if location:
+            self.send_header("Location", location)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    do_POST = _answer  # noqa: N815
+    do_GET = _answer  # noqa: N815
+
+    def log_message(self, *_args):
+        pass
+
+
+@pytest.fixture
+def scripted_server():
+    _Scripted.script = []
+    _Scripted.hits = []
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _Scripted)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        yield server.server_address[1]
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+@pytest.fixture
+def clean_proxy_env(monkeypatch):
+    for name in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY",
+                 "http_proxy", "https_proxy", "all_proxy", "no_proxy"):
+        monkeypatch.delenv(name, raising=False)
+    return monkeypatch
+
+
+def test_environment_proxy_keeps_working_and_is_reported(scripted_server, clean_proxy_env):
+    # L1: a proxy from the environment stays supported. Its connection goes
+    # to the proxy (here on 127.0.0.1, which the peer check would refuse), so
+    # the peer check does not apply to proxied hops; this is recorded.
+    clean_proxy_env.setenv("HTTP_PROXY", f"http://127.0.0.1:{scripted_server}")
+    policy = OutboundPolicy(resolver=resolver)
+
+    response = outbound_request(
+        requests, "http://events.example.com/hook", policy=policy, json={"a": 1}, timeout=5,
+    )
+
+    assert response.status_code == 204
+    assert policy.proxied_hops == 1
+    assert _Scripted.hits == ["http://events.example.com/hook"]
+
+
+def test_environment_proxy_still_gets_redirect_checks(scripted_server, clean_proxy_env):
+    clean_proxy_env.setenv("HTTP_PROXY", f"http://127.0.0.1:{scripted_server}")
+    _Scripted.script = [(307, "https://10.0.0.5/internal")]
+
+    with pytest.raises(OutboundRefused) as refused:
+        outbound_request(
+            requests, "http://events.example.com/hook",
+            policy=OutboundPolicy(resolver=resolver), json={"a": 1}, timeout=5,
+        )
+
+    assert refused.value.code == "redirect_refused"
+    assert _Scripted.hits == ["http://events.example.com/hook"]
+
+
+class _LenientPolicy(OutboundPolicy):
+    """YAML first hop unchecked; redirect URL check relaxed to plain http so a
+    local server can stand in for the operator's endpoint. The peer check is
+    what this test exercises."""
+
+    def check_url(self, url):
+        return None
+
+
+def test_yaml_same_origin_redirect_does_not_reuse_the_unchecked_connection(
+    scripted_server, clean_proxy_env
+):
+    # L2: hop 0 (operator's URL) is not peer-checked; the same-origin redirect
+    # hop must connect afresh and be peer-checked, not reuse the kept-alive
+    # hop-0 connection.
+    _Scripted.script = [(307, "/second")]
+    policy = _LenientPolicy(check_first_hop=False, resolver=resolver)
+
+    with pytest.raises(OutboundRefused) as refused:
+        outbound_request(
+            requests, f"http://127.0.0.1:{scripted_server}/first",
+            policy=policy, json={"a": 1}, timeout=5,
+        )
+
+    assert refused.value.code == "address_refused"
+    assert _Scripted.hits == ["/first"], "the checked hop must not reach the private address"

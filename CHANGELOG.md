@@ -12,10 +12,17 @@
   unless an administrator approved private-network delivery, Slack's own
   hosts for Slack), for at most three hops; credential headers are not sent
   to another origin. Anything else fails without retry as `redirect_refused`,
-  shown in Send test and Delivery history. The address Nowlert actually
-  connects to is checked as well, so a DNS answer that changes between the
-  check and the connection fails as `address_refused` before anything is
-  sent. Nowlert Mobile keeps refusing every redirect.
+  shown in Send test and Delivery history. Without an HTTP proxy, the
+  address Nowlert actually connects to is checked as well, so a DNS answer
+  that changes between the check and the connection fails as
+  `address_refused` before anything is sent; a redirect on the older YAML
+  outputs never reuses the unchecked first connection. Through a proxy from
+  the environment (`HTTPS_PROXY`/`HTTP_PROXY`), which stays supported, that
+  connection goes to the proxy, so only the URL and redirect checks apply
+  (logged once; see docs/deployment.md). IPv4 addresses embedded in NAT64
+  addresses (`64:ff9b::/96`) are judged as IPv4, so a private one is refused
+  unless private-network delivery is approved. Nowlert Mobile keeps refusing
+  every redirect.
 - Private-network destinations (round-11 PR-I, PR #706 review F3): before
   this release the destination update path let an owner who is not an
   administrator turn on `allow_private_network`. Database migration 19

@@ -15,7 +15,13 @@ outputs) goes through :func:`outbound_request`:
 * DNS rebinding: with the real ``requests`` transport, the address of the
   socket that was actually connected is checked before anything is sent; a
   non-public peer without approval raises ``code="address_refused"``. This
-  covers the first hop and every redirect hop.
+  covers the first hop and every redirect hop, except a hop sent through an
+  HTTP(S) proxy from the environment (HTTPS_PROXY, HTTP_PROXY, ALL_PROXY):
+  that connection goes to the proxy, which resolves the target itself, so
+  only the URL and redirect checks apply (``OutboundPolicy.proxied_hops``,
+  plus a one-time warning in the log). Addresses are judged by
+  ``platform_common.public_address`` (IPv4-mapped and NAT64 addresses by
+  their embedded IPv4 address).
 
 Nowlert Mobile keeps its own ``allow_redirects=False`` call and refuses every
 redirect; it does not use this module.
@@ -23,7 +29,6 @@ redirect; it does not use this module.
 
 from __future__ import annotations
 
-import ipaddress
 import socket
 
 from dataclasses import dataclass, field
@@ -35,7 +40,7 @@ from requests.adapters import HTTPAdapter
 from urllib3.connection import HTTPConnection, HTTPSConnection
 from urllib3.connectionpool import HTTPConnectionPool, HTTPSConnectionPool
 
-from outputs.platform_common import validate_outbound_url
+from outputs.platform_common import public_address, validate_outbound_url
 
 
 REDIRECT_STATUSES = frozenset({301, 302, 303, 307, 308})
@@ -75,6 +80,10 @@ class OutboundPolicy:
     # Set per hop: whether the connected peer address is checked.
     check_peer: bool = field(default=True, repr=False)
     refused_peer: str = field(default="", repr=False)
+    # Hops sent through an HTTP(S) proxy from the environment. The proxy
+    # resolves and connects to the target itself, so the peer check cannot
+    # run for them; the redirect checks still apply (see outbound_request).
+    proxied_hops: int = field(default=0, repr=False)
 
     def check_url(self, url: str) -> None:
         validate_outbound_url(
@@ -90,13 +99,7 @@ class OutboundPolicy:
     def peer_allowed(self, address: str) -> bool:
         if self.allow_private_network or not self.check_peer:
             return True
-        try:
-            ip = ipaddress.ip_address(str(address).split("%", 1)[0])
-        except ValueError:
-            return False
-        if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
-            ip = ip.ipv4_mapped
-        return ip.is_global
+        return public_address(address)
 
 
 def _peer_checked(base, policy: OutboundPolicy):
@@ -141,6 +144,39 @@ class _PeerCheckingAdapter(HTTPAdapter):
             "http": CheckedHTTPPool,
             "https": CheckedHTTPSPool,
         }
+
+
+def _checked_session(policy: OutboundPolicy) -> requests.Session:
+    session = requests.Session()
+    adapter = _PeerCheckingAdapter(policy)
+    session.mount("https://", adapter)
+    session.mount("http://", adapter)
+    return session
+
+
+def _proxy_for(session: requests.Session, url: str) -> str | None:
+    """The proxy requests would use for ``url`` (HTTPS_PROXY, HTTP_PROXY,
+    ALL_PROXY, honouring NO_PROXY), or None."""
+
+    settings = session.merge_environment_settings(url, {}, None, None, None)
+    return requests.utils.select_proxy(url, settings.get("proxies") or {})
+
+
+_PROXY_WARNING_LOGGED = False
+
+
+def _note_proxy(policy: OutboundPolicy) -> None:
+    global _PROXY_WARNING_LOGGED
+    policy.proxied_hops += 1
+    if not _PROXY_WARNING_LOGGED:
+        _PROXY_WARNING_LOGGED = True
+        from logger import log
+
+        log.warning(
+            "Outbound deliveries use an HTTP proxy from the environment: "
+            "redirects are still checked, but the connected-address "
+            "(DNS rebinding) check runs at the proxy, not in Nowlert."
+        )
 
 
 def _uses_real_requests(http_client) -> bool:
@@ -192,12 +228,7 @@ def outbound_request(
     transport errors propagate as usual.
     """
 
-    session = None
-    if _uses_real_requests(http_client):
-        session = requests.Session()
-        adapter = _PeerCheckingAdapter(policy)
-        session.mount("https://", adapter)
-        session.mount("http://", adapter)
+    session = _checked_session(policy) if _uses_real_requests(http_client) else None
     try:
         current = url
         method = str(method or "POST").upper()
@@ -213,6 +244,13 @@ def outbound_request(
             else:
                 policy.check_peer = False
             policy.refused_peer = ""
+            unchecked_hop = not policy.check_peer
+            # Proxies stay supported. A proxied hop connects to the proxy, not
+            # to the target, so the peer check cannot apply to it: the proxy
+            # resolves the target. The URL and redirect checks above still
+            # run on every hop (documented in docs/deployment.md).
+            if session is not None and _proxy_for(session, current):
+                _note_proxy(policy)
             _rewind_files(kwargs.get("files"))
             options = dict(kwargs, allow_redirects=False)
             if headers:
@@ -235,6 +273,13 @@ def outbound_request(
             if not location:
                 return response
             _close(response)
+            if session is not None and unchecked_hop:
+                # A kept-alive connection from an unchecked hop (the YAML
+                # operator's first hop) must not be reused for a checked hop:
+                # start a new session so the next hop connects, and is
+                # peer-checked, afresh.
+                session.close()
+                session = _checked_session(policy)
             if hop >= max_redirects:
                 raise OutboundRefused("redirect_refused", _TOO_MANY)
             following = urljoin(current, location)
