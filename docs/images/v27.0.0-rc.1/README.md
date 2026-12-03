@@ -16,25 +16,32 @@ Development build `ea51fc67`; see "Replaced on 28 November 2026" below. Nine
 more were replaced later that day from the Development build `fd6bd11f`; see
 "Replaced again on 28 November 2026" below. The Users capture was replaced
 that evening from the Development build `1dd32db2`; see "Users capture
-replaced on 28 November 2026" below.
-Nowlert CE is a desktop web
-application: since 25 October 2026 the Preview of the repository README and
-the Docker Hub README shows four of its desktop captures at full width,
-`dashboard-live-admin-1440.png`, `routing-flow-live-admin-1440.png`,
-`destinations-list-admin-1440.png` and `sign-in-empty-signed-out-1440.png`.
-The 768 and 390 px captures are secondary examples of the responsive layout
-in a narrow browser window, embedded by the WebUI guide only; they do not show
-the Nowlert Mobile app, which is a separate product. The Development build
+replaced on 28 November 2026" below. The Audit log and the two Teams Preview
+captures were replaced on 3 December 2026 from the Development build
+`795e05dc`; see "Replaced on 3 December 2026" below.
+
+Nowlert CE is a desktop web application: since 25 October 2026 the Preview of
+the repository README and the Docker Hub README shows four of its desktop
+captures at full width, `dashboard-live-admin-1440.png`,
+`routing-flow-live-admin-1440.png`, `destinations-list-admin-1440.png` and
+`sign-in-empty-signed-out-1440.png`. The 768 and 390 px captures are secondary
+examples of the responsive layout in a narrow browser window; the WebUI guide
+embeds those of the Dashboard, Routing Flow, Destinations and Email Alerts
+rules, and the 768 and 390 px sign-in captures are not embedded. None of them
+shows the Nowlert Mobile app, which is a separate product. The Development build
 `66d50b00` ran the same application source as `v27.0.0-rc.7` (`9823244c`);
 on 24 October 2026 the Dashboard, Routing Flow and Destinations pages were
 compared with it live and showed the same layout and controls, differing only
 in live counters and the selected time range. Many application changes
 followed (the Destinations empty-state fix of PR 641, the layout and Security
 changes of pull requests 651 to 658, the readiness fixes of pull requests
-670 to 676 and the translation fixes of pull requests 682 and 684, among
-others); each capture whose page they changed was replaced,
-as the sections below record, and the other files still show their page as it
-looks today.
+670 to 676, the translation fixes of pull requests 682 and 684 and the
+round-11 fixes of pull requests 699 to 713, among others); each capture whose
+page they changed was replaced, as the sections below record. The review of
+3 December 2026 found that the Audit log capture lacked the **Run checks**
+button and that the two Teams Preview captures showed a Modern/Classic
+selector Teams no longer has; those three were replaced that day. The other
+files still show their page as it looks today.
 
 Live screenshots of the Nowlert CE development WebUI, taken on 21 October 2026
 (Europe/Lisbon) from the Development deployment of the `development` branch at
@@ -67,15 +74,15 @@ pixels at scale 1: 1440×900 (desktop), 768×1024 (tablet) and 390×844 (phone).
 | `destinations-list-admin-1440.png` | Destinations list | administrator | 1440 | 15:48 |
 | `filtering-list-admin-1440.png` | Filtering with Integration behavior | administrator | 1440 | replaced 12 Nov 2026, 19:00 |
 | `email-alerts-rules-admin-1440.png` | Email Alerts, Rules tab | administrator | 1440 | replaced 28 Nov 2026, 10:06 |
-| `audit-log-overview-admin-1440.png` | Audit log (record identifiers masked) | administrator | 1440 | replaced 28 Nov 2026, 08:17 |
+| `audit-log-overview-admin-1440.png` | Audit log with **Run checks** in the Health checks header (record identifiers masked) | administrator | 1440 | replaced 3 Dec 2026, 01:10 |
 | `settings-regional-admin-1440.png` | Settings (Regional, Updates, Housekeeping) | administrator | 1440 | replaced 28 Nov 2026, 08:13 |
 | `security-profile-admin-1440.png` | Security (Profile, MFA, password, Event API tokens) | administrator | 1440 | replaced 28 Nov 2026, 10:06 |
 | `users-search-admin-1440.png` | Users, filtered to the neutral test accounts (record identifier masked) | administrator | 1440 | replaced 28 Nov 2026, 20:11 |
 | `delivery-history-zabbix-admin-1440.png` | Delivery history, Zabbix source filter, All dates (row titles, detail header and message body masked; not embedded) | administrator | 1440 | replaced 28 Nov 2026, 10:06 |
 | `email-alerts-groups-admin-1440.png` | Email Alerts, Groups tab | administrator | 1440 | 15:53 |
 | `destination-editor-teams-admin-1440.png` | Add destination, Microsoft Teams, Message style | administrator | 1440 | 15:54 |
-| `destination-preview-teams-modern-admin-1440.png` | Preview dialog, Teams destination saved as Modern Card, output scrolled to the card body | administrator | 1440 | 20:44 |
-| `destination-preview-teams-classic-admin-1440.png` | Preview dialog, Teams destination saved as Classic Card, output scrolled to the card body | administrator | 1440 | 20:41 |
+| `destination-preview-teams-modern-admin-1440.png` | Preview dialog, Teams destination saved as Modern Card (the **Message style** selector shows a disabled **Native**), output scrolled to the card body | administrator | 1440 | replaced 3 Dec 2026, 01:14 |
+| `destination-preview-teams-classic-admin-1440.png` | Preview dialog, Teams destination saved as Classic Card (disabled **Native** selector), output scrolled to the card body | administrator | 1440 | replaced 3 Dec 2026, 01:15 |
 | `destinations-list-admin-768.png` | Destinations list | administrator | 768 | 17:57 |
 | `dashboard-live-admin-768.png` | Dashboard, Live, last month | administrator | 768 | replaced 12 Nov 2026, 19:00 |
 | `routing-flow-live-admin-768.png` | Routing Flow, Live | administrator | 768 | replaced 28 Nov 2026, 10:07 |
@@ -90,19 +97,22 @@ The two preview captures were replaced on 21 October 2026 at the times shown.
 The Zabbix-filtered Delivery history capture of 21 October 2026 (15:53) and
 the Audit log capture (15:49) were withdrawn on 23 October 2026 and restored
 on 2 November 2026 with their exposed labels masked; see "Withdrawn on
-23 October 2026, restored masked on 2 November 2026" below. Fifteen files of
+23 October 2026, restored masked on 2 November 2026" below. Seventeen files of
 this table were replaced later, as the last column shows: the Filtering
-capture, the Users capture and the 768 px, 390 px and regular user Dashboard
-captures on 12 November 2026 ("Replaced on 12 November 2026" below; the
-Filtering file had already been replaced once on 31 October 2026); the
-1440 px Dashboard capture on 27 November 2026; the Settings capture (first
-replaced on 31 October 2026) and the Audit log capture (restored masked on
-2 November 2026) on 28 November 2026 ("Replaced on 28 November 2026" below);
-and, later the same day, the 1440, 768 and 390 px Routing Flow captures, the
-1440 px Email Alerts rules capture, both Security captures and the
-Zabbix-filtered Delivery history capture ("Replaced again on 28 November
-2026" below). The other 11 files of this table are unchanged since
-21 October 2026.
+capture and the 768 px, 390 px and regular user Dashboard captures on
+12 November 2026 ("Replaced on 12 November 2026" below; the Filtering file had
+already been replaced once on 31 October 2026); the 1440 px Dashboard capture
+on 27 November 2026; the Settings capture (first replaced on 31 October 2026)
+on 28 November 2026 ("Replaced on 28 November 2026" below); later the same
+day the 1440, 768 and 390 px Routing Flow captures, the 1440 px Email Alerts
+rules capture, both Security captures and the Zabbix-filtered Delivery history
+capture ("Replaced again on 28 November 2026" below); that evening the Users
+capture (first replaced on 12 November 2026; "Users capture replaced on
+28 November 2026" below); and on 3 December 2026 the Audit log capture
+(restored masked on 2 November and replaced on 28 November 2026) and both
+Teams Preview captures ("Replaced on 3 December 2026" below). The other 9
+files of this table are unchanged since 21 October 2026, apart from the solid
+dialog backdrop painted into the dialog captures on 3 December 2026.
 
 ## Added on 22 October 2026 (commit 8dc1b2ca)
 
@@ -125,16 +135,18 @@ crew administrator account, same viewports.
 
 Notes on these five files:
 
-- The Preview dialog has no visible source selector: it sends the sample event
-  with the source of the destination's first dedicated route. For the Debug
+- The Preview dialog has no visible source selector: it builds one sample for
+  every selected route that supports the chosen severity, each with that
+  route's source (see the [WebUI guide](../../webui.md)). For the Debug
   capture the preview form's source value was set to the generic Nowlert
   source so that the generic Discord card is shown; an integration with its
   own state label (for example Home Assistant) keeps that label in the header.
 - The Edit mailbox capture shows the QA fixture mailbox
   `qa@ce-qa-fixture.invalid` with the loopback host `127.0.0.1` and port
   `19993`, which the QA fixture uses because no IMAP server exists in
-  Development. The Mailboxes list behind the dialog is hidden by the dialog
-  backdrop; the list itself remains uncaptured (see below).
+  Development. The Mailboxes list behind the dialog was only blurred by the
+  dialog backdrop; on 3 December 2026 the backdrop was painted one solid
+  colour, so the list is not in the file and remains uncaptured (see below).
 - The 390 px rules capture is scrolled so that one complete rule card is
   visible; the page header stays fixed at the top.
 
@@ -153,25 +165,25 @@ shows the health checks, the event counters, the action names, the resource
 names and the details of the selected event.
 
 The Zabbix-filtered Delivery history capture of 21 October 2026 was withdrawn
-on 23 October 2026: its sample rows, although taken from the
-repository's own test fixture, carried VM-numbered host and database labels
-that read like internal infrastructure names. On 2 November 2026 it was
-restored from Git history with the row title, the detail header, the whole
-message body and (after the independent review of the same day) the account
-name in the sidebar corner painted over with solid black rectangles and opened
-at full size afterwards; that file showed the Zabbix source filter, the
-severity and outcome badges, the transport information (SMTP input, the shared
-crew destination, HTTP 200) and the timeline. It was replaced on 28 November
-2026 (see "Replaced again on 28 November 2026" below); the current file shows
-the transport information but not the timeline, which is below the visible
-area. It is listed above but not embedded: the
-Synology-filtered capture below is the embedded reference for the page. That
-capture was first taken from the Development deployment of the `development`
-branch at commit `82c8470af473570a87690e76f9ea0431f49e3013` (application
-version 3.1.6 plus the development changes, after the merge of pull requests
-622 to 626) with the crew administrator account. Both files were replaced on
-28 November 2026 from Development `fd6bd11f` as `nowlert-admin`; see
-"Replaced again on 28 November 2026" below.
+on 23 October 2026: its sample rows, although taken from the repository's own
+test fixture, carried VM-numbered host and database labels that read like
+internal infrastructure names. On 2 November 2026 it was restored from Git
+history with the row title, the detail header, the whole message body and
+(after the independent review of the same day) the account name in the sidebar
+corner painted over with solid black rectangles and opened at full size
+afterwards; that file showed the Zabbix source filter, the severity and
+outcome badges, the transport information (SMTP input, the shared crew
+destination, HTTP 200) and the timeline. It was replaced on 28 November 2026
+(see "Replaced again on 28 November 2026" below); the current file shows the
+transport information but not the timeline, which is below the visible area.
+It is listed above but not embedded: the Synology-filtered capture below is
+the embedded reference for the page. That capture was first taken from the
+Development deployment of the `development` branch at commit
+`82c8470af473570a87690e76f9ea0431f49e3013` (application version 3.1.6 plus the
+development changes, after the merge of pull requests 622 to 626) with the
+crew administrator account. Both files were replaced on 28 November 2026 from
+Development `fd6bd11f` as `nowlert-admin`; see "Replaced again on 28 November
+2026" below.
 
 Neither file is an empty placeholder any longer; both have a retained row in
 the [screenshot privacy review](../../guides/screenshot-privacy.md).
@@ -183,12 +195,11 @@ the [screenshot privacy review](../../guides/screenshot-privacy.md).
 Note on this file: the rows are the Synology sample events of 15 October 2026
 for the device `synthetic-dsm-01`, the device name of the repository's
 Synology test fixture (storage pool degraded, recovered, Hyper Backup
-failure); the detail pane
-shows the message, the outcome badges, the transport information (input,
-destination `CE Development - Discord`, destination type, response code) and
-the timeline. No mailbox, sender, address or token appears. The Email Alerts
-rows of this page are still not captured: their subtitles name the connected
-mailbox addresses.
+failure); the detail pane shows the message, the outcome badges, the transport
+information (input, destination `CE Development - Discord`, destination type,
+response code) and the timeline. No mailbox, sender, address or token appears.
+The Email Alerts rows of this page are still not captured: their subtitles
+name the connected mailbox addresses.
 
 ## Replaced on 31 October 2026 (capture base commit 179cbc02)
 
@@ -248,23 +259,52 @@ Notes on these three files:
   pixels. The two files are kept as they are and this is recorded under
   "Known limits". The remaining 25 captures show no missing glyph.
 
+## Replaced on 3 December 2026 (capture base commit 795e05dc)
+
+The Gate 2 documentation review of 3 December 2026 compared every capture with
+the live application. The Audit log capture had no **Run checks** button in
+its Health checks header (added by pull request 700), and the two Teams
+Preview captures showed an enabled Modern/Classic **Message style** selector,
+while Teams now shows a disabled **Native** one. The three files were replaced
+by captures of the Development deployment of the `development` branch at
+commit `795e05dccdf93709521bb7354fffbc745e89c96b` (application version
+27.0.0), taken on 3 December 2026 between 01:10 and 01:15 (Lisbon, +00:00) in
+the crew's governed Chrome at scale 1, 1440 × 900, dark theme, signed in as
+the crew's Development administrator, whose account name is painted over in
+the Audit log capture.
+
+| File | Page / state | Role | Width |
+|---|---|---|---|
+| `audit-log-overview-admin-1440.png` | Audit log: event counters for the last 7 days, the health checks with **Run checks**, the latest health check run and the event list; the account name in the sidebar corner, the user names in the USER column and the record identifiers under the user and resource of each row painted over with solid black rectangles | administrator | 1440 |
+| `destination-preview-teams-modern-admin-1440.png` | Preview of a Teams destination saved as Modern Card, one Home Assistant route selected, **Generate preview** pressed, output scrolled to the card body (the image block of the Modern Card; the value of its image `url`, which named the deployment host and the card key, painted over with a solid black rectangle) | administrator | 1440 |
+| `destination-preview-teams-classic-admin-1440.png` | The same for a Teams destination saved as Classic Card (output scrolled to the text column set of the Classic Card) | administrator | 1440 |
+
+The two Teams destinations ("Teams Modern Card" and "Teams Classic Card") were
+created for the capture with a Mock Server webhook URL, private to the
+administrator, and deleted right after it. In all three files and in the
+other dialog captures of this folder the page behind a dialog, which the
+application blurs, was painted one solid colour on 3 December 2026, because
+blur is not a masking method the
+[screenshot privacy review](../../guides/screenshot-privacy.md) accepts. Each
+file was opened at full size afterwards.
+
 ## Filtering capture replaced on 31 October 2026 (capture base commit 0c14583c)
 
-The independent review of the `v27.0.0-rc.14` documentation package found that `filtering-list-admin-1440.png` of 21 October 2026 no
-longer matched the application: in that capture the **Disabled** status badge
-of three rows ran into the **Shared** badge of the **Sharing** column, while
-the live page keeps the two columns apart (the Filtering table columns were
-rebalanced on 23 October 2026 by a fix in `src/webui/filtering.css`,
-commit `9573338`, which is part of every build since `v27.0.0-rc.7`). The file
-was replaced on 31 October 2026 by a capture of the
-Development deployment of the `development` branch at commit
-`0c14583ca5428822d0afb15f39daad14f9e6ba6b` (image
-`sha256:fd9183deb371c4cf1dbc7ff2a1a43208e49a10353311aa83185b4290de733b6e`,
-CI run 41177126681), application version 3.1.6 plus the development changes.
-Same crew administrator account, same 1440 × 900 viewport (window width read
-back as 1440 CSS pixels), top of the page, `/api/v2/filters` answered 200 and
-no workspace-data banner was shown; the file was opened at full size before
-being added.
+The independent review of the `v27.0.0-rc.14` documentation package found that
+`filtering-list-admin-1440.png` of 21 October 2026 no longer matched the
+application: in that capture the **Disabled** status badge of three rows ran
+into the **Shared** badge of the **Sharing** column, while the live page keeps
+the two columns apart (the Filtering table columns were rebalanced on 23
+October 2026 by a fix in `src/webui/filtering.css`, commit `9573338`, which is
+part of every build since `v27.0.0-rc.7`). The file was replaced on 31 October
+2026 by a capture of the Development deployment of the `development` branch at
+commit `0c14583ca5428822d0afb15f39daad14f9e6ba6b` (image
+`sha256:fd9183deb371c4cf1dbc7ff2a1a43208e49a10353311aa83185b4290de733b6e`, CI
+run 41177126681), application version 3.1.6 plus the development changes. Same
+crew administrator account, same 1440 × 900 viewport (window width read back
+as 1440 CSS pixels), top of the page, `/api/v2/filters` answered 200 and no
+workspace-data banner was shown; the file was opened at full size before being
+added.
 
 | File | Page / state | Role | Width | Captured (Lisbon) |
 |---|---|---|---|---|
@@ -282,10 +322,11 @@ pixel. None of them was replaced:
   `sign-in-empty-signed-out-768.png` are identical to the live page or differ
   only by a focus ring or hover state (0 to 506 of 1 296 000 pixels).
 - `destination-preview-teams-modern-admin-1440.png` and
-  `destination-preview-teams-classic-admin-1440.png` show the same dialog,
-  selectors, routing block and generated payload; they differ only in the
+  `destination-preview-teams-classic-admin-1440.png` showed the same dialog,
+  selectors, routing block and generated payload; they differed only in the
   scroll position of the output pane (one line) and in the colour state of
-  the **Generate preview** button after the preview was generated.
+  the **Generate preview** button after the preview was generated. (Both were
+  replaced on 3 December 2026, after Teams lost its Modern/Classic selector.)
 - `email-alerts-rules-admin-768.png`, `routing-flow-live-admin-768.png` and
   `routing-flow-live-admin-390.png` show the same layout and controls; they
   differ only in live values (the rule counts per classification, the event
@@ -311,12 +352,14 @@ tokens**, the Users page **Recent activity** lists account events, and the
 Filtering table keeps its **Actions** column pinned without wrapping the
 destination names. The eight files were replaced by captures of the
 Development deployment of the `development` branch at commit
-`0011c903f24cf92ad16c5a0087d97e3e5301fb42` (image `sha256:31a7765173ffdd6fb4eceda9a6f91f3e0fff66b6043dedddfb0d4ae67f9ef0ed`, CI run 43283509150), taken at about 19:00 (Lisbon) on
-12 November 2026 in headless Chrome at scale 1 with the same viewports
-(1440 × 900, 768 × 1024, 390 × 844) and the same crew accounts
-(`ai-crew-admin-…`; `ai-crew-user-…` for the two regular-user captures).
-The Dashboard captures use the **Last 1 month** range, because the last hour
-had no deliveries on Development and would show only the empty-period note.
+`0011c903f24cf92ad16c5a0087d97e3e5301fb42` (image
+`sha256:31a7765173ffdd6fb4eceda9a6f91f3e0fff66b6043dedddfb0d4ae67f9ef0ed`, CI
+run 43283509150), taken at about 19:00 (Lisbon) on 12 November 2026 in
+headless Chrome at scale 1 with the same viewports (1440 × 900, 768 × 1024,
+390 × 844) and the same crew accounts (`ai-crew-admin-…`; `ai-crew-user-…` for
+the two regular-user captures). The Dashboard captures use the **Last 1
+month** range, because the last hour had no deliveries on Development and
+would show only the empty-period note.
 
 | File | Page / state | Role | Width |
 |---|---|---|---|
@@ -354,8 +397,9 @@ the Routing Flow capture dated from 21 October 2026. Both 1440 px captures
 were replaced on 27 November 2026 by captures of the Development deployment
 with the month's data (**Last 1 month**), signed in as the crew's Development
 administrator account and opened at full size the same day. The Development
-build and the capture times other than the ones in the main table (11:58 and
-12:02) were not recorded for these two files.
+build and the capture times were not recorded beyond 11:58 for the Dashboard
+(main table) and 12:02 for the Routing Flow capture, which was itself replaced
+again on 28 November 2026.
 
 | File | Page / state | Role | Width |
 |---|---|---|---|
@@ -422,22 +466,21 @@ cards, whose layout did not change, so it was kept.
 
 ## Users capture replaced on 28 November 2026 (capture base commit 1dd32db2)
 
-The translation fixes changed what the Users capture shows: since pull
-request 682 the **Role** column reads **Administrator** or **User** instead of
-`admin` or `user`, and since pull request 684 **Recent activity** names each
-event with its readable action label (**Session · Login**) instead of the
-code. The capture of
-12 November 2026 also showed the crew's test accounts. It was replaced by a
-capture of the Development deployment of the `development` branch at commit
-`1dd32db2d3f2d3c97bef2272caafe1f0bc75d49d` (application version 27.0.0),
-taken on 28 November 2026 at 20:11 (Lisbon, +00:00) in headless Chrome at
-scale 1, dark theme, 1440 × 900, signed in as the neutral Development test
-administrator `nowlert-admin`. The regular account `nowlert-user` was
-created for the capture with a random password and deleted right after it.
-The search filters the list to these two accounts. The record identifier under
-`nowlert-user` is hidden by a solid black rectangle; nothing else is masked.
-The file was opened at full size after the capture. No credential, token,
-private address or personal name is shown.
+The translation fixes changed what the Users capture shows: since pull request
+682 the **Role** column reads **Administrator** or **User** instead of `admin`
+or `user`, and since pull request 684 **Recent activity** names each event
+with its readable action label (**Session · Login**) instead of the code. The
+capture of 12 November 2026 also showed the crew's test accounts. It was
+replaced by a capture of the Development deployment of the `development`
+branch at commit `1dd32db2d3f2d3c97bef2272caafe1f0bc75d49d` (application
+version 27.0.0), taken on 28 November 2026 at 20:11 (Lisbon, +00:00) in
+headless Chrome at scale 1, dark theme, 1440 × 900, signed in as the neutral
+Development test administrator `nowlert-admin`. The regular account
+`nowlert-user` was created for the capture with a random password and deleted
+right after it. The search filters the list to these two accounts. The record
+identifier under `nowlert-user` is hidden by a solid black rectangle; nothing
+else is masked. The file was opened at full size after the capture. No
+credential, token, private address or personal name is shown.
 
 | File | Page / state | Role | Width |
 |---|---|---|---|
@@ -490,13 +533,12 @@ private address or personal name is shown.
   This is a presentation limit of the current development interface, observed
   live on 21 October 2026 and still visible in the capture of 28 November 2026
   ("CE - Discord Filte"), not a documentation error.
-- In the Preview dialog, changing the **Message style** selector did not
-  change the generated payload in this build: the preview request sends only
-  the sample event, and the payload is rendered in the style saved on the
-  destination (observed live on 21 October 2026 and matching the preview
-  request in `src/webui/app.js`). The preview pair therefore uses two
-  destinations saved with different styles, and the selector in each capture
-  was set to the style saved on that destination.
+- In the Preview dialog the **Message style** selector changes the generated
+  payload for Discord and generic webhook destinations, which offer **Modern
+  Card** and **Classic Card**. For Microsoft Teams (and Slack) it shows a
+  disabled **Native**, and the payload follows the style saved on the
+  destination. The Teams preview pair therefore uses two destinations saved
+  with different styles (checked live on 3 December 2026).
 - The generated payloads shown in `destination-preview-teams-classic-admin-1440.png`
   and `destination-preview-discord-debug-admin-1440.png` contain emoji
   characters (the Home Assistant house emoji and the event emoji) that the
