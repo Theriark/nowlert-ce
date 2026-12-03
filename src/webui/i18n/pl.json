@@ -1652,6 +1652,7 @@
  "Match the requested format.": "Użyj wymaganego formatu.",
  "Matched an Ignore rule": "Dopasowano regułę Ignoruj",
  "Matched:": "Dopasowano:",
+ "Matches {0} only": "Pasuje tylko do {0}",
  "matches wildcard": "pasuje do wzorca",
  "max_messages_per_sync must be an integer": "max_messages_per_sync musi być liczbą całkowitą",
  "max_messages_per_sync must be between 1 and {0}": "max_messages_per_sync musi mieścić się w zakresie od 1 do {0}",

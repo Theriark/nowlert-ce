@@ -90,8 +90,10 @@
   longest option, and the Entries select has room for three digits.
 - Filtering vocabulary (#724 live finding V-1): values with the same label
   ("warn" and "warning" from Prometheus, Proxmox, Synology and Home Assistant)
-  are one "Warning" choice. A saved rule with either value or both loads
-  checked and saves the same values. Translations that gave two values of one
+  are one "Warning" choice. A saved rule with both values loads checked; a
+  rule with only one loads as a partial (indeterminate) choice with the hint
+  "Matches warn only" and saves that value unchanged until it is clicked,
+  which checks it for both. Translations that gave two values of one
   integration the same label (for example German "Fehler" for both error and
   failure) are now distinct, and `tests/test_vocabulary_labels.py` checks this
   for every language.

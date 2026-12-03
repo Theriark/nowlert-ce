@@ -1652,6 +1652,7 @@
  "Match the requested format.": "Brug det ønskede format.",
  "Matched an Ignore rule": "Matchede en ignoreringsregel",
  "Matched:": "Matchet:",
+ "Matches {0} only": "Matcher kun {0}",
  "matches wildcard": "matcher jokertegn",
  "max_messages_per_sync must be an integer": "max_messages_per_sync skal være et heltal",
  "max_messages_per_sync must be between 1 and {0}": "max_messages_per_sync skal være mellem 1 og {0}",

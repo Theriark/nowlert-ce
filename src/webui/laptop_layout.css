@@ -167,20 +167,20 @@ dialog:not(#destination-dialog) form > .modal-actions {
   #view-deliveries .delivery-history-filters > .search-field { grid-column: 1 / span 2 !important; }
 }
 
-@media (min-width: 1181px) and (max-width: 1439px) {
+@media (min-width: 1181px) and (max-width: 1439.98px) {
   #view-deliveries .delivery-history-filters { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
   #view-deliveries .delivery-history-filters > * { grid-column: auto !important; }
   #view-deliveries .delivery-history-filters > .search-field { grid-column: 1 / span 2 !important; }
 }
 
-@media (min-width: 521px) and (max-width: 1180px) {
+@media (min-width: 521px) and (max-width: 1180.98px) {
   #view-deliveries .delivery-history-filters { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
   #view-deliveries .delivery-history-filters > * { grid-column: auto !important; }
   #view-deliveries .delivery-history-filters > .search-field,
   #view-deliveries .delivery-history-filters > .delivery-history-clear { grid-column: 1 / -1 !important; }
 }
 
-@media (max-width: 520px) {
+@media (max-width: 520.98px) {
   #view-deliveries .delivery-history-filters { grid-template-columns: minmax(0, 1fr) !important; }
   #view-deliveries .delivery-history-filters > * { grid-column: 1 / -1 !important; }
 

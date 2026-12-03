@@ -1652,6 +1652,7 @@
  "Match the requested format.": "Используйте требуемый формат.",
  "Matched an Ignore rule": "Сработало правило игнорирования",
  "Matched:": "Совпало:",
+ "Matches {0} only": "Совпадает только с {0}",
  "matches wildcard": "соответствует шаблону",
  "max_messages_per_sync must be an integer": "max_messages_per_sync должно быть целым числом",
  "max_messages_per_sync must be between 1 and {0}": "max_messages_per_sync должно быть от 1 до {0}",

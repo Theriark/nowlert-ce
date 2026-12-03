@@ -1652,6 +1652,7 @@
  "Match the requested format.": "Käytä pyydettyä muotoa.",
  "Matched an Ignore rule": "Vastasi ohitussääntöä",
  "Matched:": "Vastaa:",
+ "Matches {0} only": "Vastaa vain arvoa {0}",
  "matches wildcard": "vastaa jokerimerkkiä",
  "max_messages_per_sync must be an integer": "max_messages_per_sync-arvon on oltava kokonaisluku",
  "max_messages_per_sync must be between 1 and {0}": "max_messages_per_sync-arvon on oltava välillä 1–{0}",

@@ -676,13 +676,18 @@
     return choice.values.filter((value) => current.has(value.toLowerCase()));
   }
 
-  // The values a checked choice saves. A rule that already held some of the
-  // choice's values keeps exactly those, so an unchanged rule saves with the
-  // same meaning; a newly checked choice saves all of its values.
+  // The values a choice saves. A partly saved choice (a rule with only
+  // "warn") stays indeterminate until it is clicked and keeps exactly the
+  // values it held, so an unchanged rule matches the same events; a checked
+  // choice saves all of its values (#726 review F1).
   function enumChoiceValues(input) {
-    const stored = JSON.parse(input.dataset.filterStored || "[]");
-    if (stored.length) return stored;
+    if (input.indeterminate) return JSON.parse(input.dataset.filterStored || "[]");
     return JSON.parse(input.dataset.filterValues || "[]");
+  }
+
+  // A choice whose saved rule holds some but not all of its values.
+  function enumChoicePartial(choice, stored) {
+    return stored.length > 0 && stored.length < choice.values.length;
   }
 
   function renderEnumFields() {
@@ -702,8 +707,18 @@
         input.dataset.filterEnum = field.key;
         input.dataset.filterValues = JSON.stringify(choice.values);
         input.dataset.filterStored = JSON.stringify(stored);
-        input.checked = stored.length > 0;
-        choices.append(element("label", { className: "filtering-choice" }, [input, element("span", { text: choice.label })]));
+        const partial = enumChoicePartial(choice, stored);
+        input.checked = stored.length > 0 && !partial;
+        input.indeterminate = partial;
+        const parts = [input, element("span", { text: choice.label })];
+        if (partial) {
+          // The saved rule matches only these values; checking the box
+          // covers all of the choice's values.
+          const hint = element("small", { className: "filtering-choice-hint", text: t("Matches {0} only", stored.join(", ")) });
+          input.addEventListener("change", () => hint.remove(), { once: true });
+          parts.push(hint);
+        }
+        choices.append(element("label", { className: "filtering-choice" }, parts));
       }
       group.append(choices);
       container.append(group);
@@ -782,7 +797,7 @@
     const rules = {};
     for (const field of integration.fields.filter((item) => item.kind === "enum")) {
       const inputs = [...document.querySelectorAll(`[data-filter-enum="${CSS.escape(field.key)}"]`)];
-      const selected = inputs.filter((input) => input.checked).flatMap(enumChoiceValues);
+      const selected = inputs.filter((input) => input.checked || input.indeterminate).flatMap(enumChoiceValues);
       if (selected.length > 0) rules[field.key] = selected;
     }
     for (const field of integration.fields.filter((item) => item.kind === "text")) {

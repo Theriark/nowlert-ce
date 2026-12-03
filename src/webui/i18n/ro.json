@@ -1652,6 +1652,7 @@
  "Match the requested format.": "Respectă formatul solicitat.",
  "Matched an Ignore rule": "S-a potrivit cu o regulă Ignoră",
  "Matched:": "Potrivite:",
+ "Matches {0} only": "Se potrivește doar cu {0}",
  "matches wildcard": "se potrivește cu metacaracterul",
  "max_messages_per_sync must be an integer": "max_messages_per_sync trebuie să fie un număr întreg",
  "max_messages_per_sync must be between 1 and {0}": "max_messages_per_sync trebuie să fie între 1 și {0}",

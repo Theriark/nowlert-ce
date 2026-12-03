@@ -1,8 +1,9 @@
 // #724 live finding V-1: values with the same label are one Filtering
 // choice. Prometheus, Proxmox, Synology and Home Assistant send both "warn"
 // and "warning", which are both "Warning"; the editor shows one "Warning"
-// (German "Warnung") checkbox, and a saved rule with warn, warning or both
-// loads checked and saves the same values back.
+// (German "Warnung") checkbox. #726 review F1: a saved rule with only one of
+// them loads the choice indeterminate (partial) and saves that one value back;
+// clicking it checks it and saves both; a rule with both loads checked.
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import test from "node:test";
@@ -29,22 +30,34 @@ function context(language) {
     labels,
     functionSource(app, "capitalizeText"),
     "function capitalize(value) { return t(capitalizeText(value)); }",
-    ...["enumChoices", "storedChoiceValues", "enumChoiceValues"].map((name) => functionSource(filtering, name)),
-    "this.api = {enumChoices, storedChoiceValues, enumChoiceValues};",
+    ...["enumChoices", "storedChoiceValues", "enumChoiceValues", "enumChoicePartial"].map((name) => functionSource(filtering, name)),
+    "this.api = {enumChoices, storedChoiceValues, enumChoiceValues, enumChoicePartial};",
   ].join("\n"), sandbox);
   return sandbox.api;
 }
 
 const PROMETHEUS = ["critical", "warning", "warn", "info", "information", "unknown"];
 
-// What renderEnumFields puts on a checkbox, and what editorRules saves from it.
-function roundTrip(api, saved, checked = null) {
+// What renderEnumFields puts on a checkbox, and what editorRules saves from
+// it. A click on a checkbox clears indeterminate and toggles checked, as a
+// browser does.
+function roundTrip(api, saved, clicks = 0) {
   const current = new Set(saved.map((value) => value.toLowerCase()));
   const choice = api.enumChoices(PROMETHEUS).find((item) => item.values.includes("warn"));
   const stored = api.storedChoiceValues(choice, current);
-  const input = {dataset: {filterValues: JSON.stringify(choice.values), filterStored: JSON.stringify(stored)}, checked: stored.length > 0};
-  if (checked !== null) input.checked = checked;
-  return {loaded: stored.length > 0, saved: input.checked ? api.enumChoiceValues(input) : []};
+  const partial = api.enumChoicePartial(choice, stored);
+  const input = {
+    dataset: {filterValues: JSON.stringify(choice.values), filterStored: JSON.stringify(stored)},
+    checked: stored.length > 0 && !partial,
+    indeterminate: partial,
+  };
+  const loaded = input.indeterminate ? "partial" : input.checked ? "checked" : "unchecked";
+  for (let click = 0; click < clicks; click += 1) {
+    input.checked = input.indeterminate ? true : !input.checked;
+    input.indeterminate = false;
+  }
+  const saved_ = input.checked || input.indeterminate ? [...api.enumChoiceValues(input)] : [];
+  return {loaded, saved: saved_};
 }
 
 test("warn and warning are one Warning choice in English and German", () => {
@@ -57,20 +70,33 @@ test("warn and warning are one Warning choice in English and German", () => {
   }
 });
 
-test("a saved rule with warn, warning or both loads checked and saves the same values", () => {
+test("a saved rule with only warn or only warning loads partial and saves that value; clicking saves both", () => {
   const api = context("en");
-  assert.deepEqual(JSON.parse(JSON.stringify(roundTrip(api, ["warn"]))), {loaded: true, saved: ["warn"]});
-  assert.deepEqual(JSON.parse(JSON.stringify(roundTrip(api, ["warning"]))), {loaded: true, saved: ["warning"]});
-  assert.deepEqual(JSON.parse(JSON.stringify(roundTrip(api, ["WARN", "Warning"]))), {loaded: true, saved: ["warning", "warn"]});
-  // Not saved before: unchecked, and checking it saves both values.
-  assert.deepEqual(JSON.parse(JSON.stringify(roundTrip(api, ["critical"]))), {loaded: false, saved: []});
-  assert.deepEqual(JSON.parse(JSON.stringify(roundTrip(api, ["critical"], true))), {loaded: false, saved: ["warning", "warn"]});
-  // Unchecking a saved choice removes all of its values.
-  assert.deepEqual(JSON.parse(JSON.stringify(roundTrip(api, ["warn", "warning"], false))), {loaded: true, saved: []});
+  assert.deepEqual(roundTrip(api, ["warn"]), {loaded: "partial", saved: ["warn"]});
+  assert.deepEqual(roundTrip(api, ["warning"]), {loaded: "partial", saved: ["warning"]});
+  assert.deepEqual(roundTrip(api, ["warn"], 1), {loaded: "partial", saved: ["warning", "warn"]});
+  assert.deepEqual(roundTrip(api, ["warn"], 2), {loaded: "partial", saved: []});
+  // Both saved: checked, saves both; a click removes both.
+  assert.deepEqual(roundTrip(api, ["WARN", "Warning"]), {loaded: "checked", saved: ["warning", "warn"]});
+  assert.deepEqual(roundTrip(api, ["warn", "warning"], 1), {loaded: "checked", saved: []});
+  // Not saved: unchecked; a click saves both.
+  assert.deepEqual(roundTrip(api, ["critical"]), {loaded: "unchecked", saved: []});
+  assert.deepEqual(roundTrip(api, ["critical"], 1), {loaded: "unchecked", saved: ["warning", "warn"]});
+});
+
+test("a partial choice says which value it matches, in every catalogue", () => {
+  const filtering = read("filtering.js");
+  const render = functionSource(filtering, "renderEnumFields");
+  assert.match(render, /input\.indeterminate = partial;/);
+  assert.match(render, /t\("Matches \{0\} only", stored\.join\(", "\)\)/);
+  for (const code of ["cs", "da", "de", "el", "es", "fi", "fr", "it", "ja", "nb", "nl", "pl", "pt", "ro", "ru", "sv", "tr", "uk", "zh"]) {
+    const text = JSON.parse(read(`i18n/${code}.json`))["Matches {0} only"];
+    assert.ok(text && text.includes("{0}"), `${code} translates "Matches {0} only"`);
+  }
 });
 
 test("the editor saves through the choice values, not the checkbox value", () => {
   const filtering = read("filtering.js");
-  assert.match(functionSource(filtering, "editorRules"), /\.flatMap\(enumChoiceValues\)/);
+  assert.match(functionSource(filtering, "editorRules"), /input\.checked \|\| input\.indeterminate\)\.flatMap\(enumChoiceValues\)/);
   assert.match(functionSource(filtering, "renderEnumFields"), /enumChoices\(field\.values\)/);
 });
