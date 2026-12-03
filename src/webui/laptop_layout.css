@@ -231,7 +231,8 @@ dialog:not(#destination-dialog) form > .modal-actions {
  * history and Audit log a badge wraps between words inside its column; in the
  * Filtering and Backups tables a badge stays on one line and its column grows,
  * instead of the word running into the next column or past its border. */
-#view-deliveries .delivery-history-row > * {
+#view-deliveries .delivery-history-row > *,
+#view-deliveries .delivery-history-meta > * {
   min-width: 0;
 }
 
@@ -263,29 +264,6 @@ dialog:not(#destination-dialog) form > .modal-actions {
 html:not([lang^="en"]) #view-audit .audit-log-columns,
 html:not([lang^="en"]) #view-audit .audit-log-row {
   grid-template-columns: minmax(112px, 0.7fr) minmax(176px, 1.15fr) minmax(112px, 0.7fr) minmax(140px, 0.9fr) minmax(160px, 0.7fr) !important;
-}
-
-/* Delivery history (Gate 2 G-2): a list panel narrower than the 866px the
- * row layout needs (windows of about 821px to 1120px, where the inspector
- * is under the list) shows the single-column rows of the 820px layout: the
- * title and the chevron, with the details in the inspector. No column is
- * squeezed, so no pill breaks inside a word and the row never scrolls
- * sideways. */
-@media (min-width: 821px) {
-  @container delivery-history-list (max-width: 865.98px) {
-    #view-deliveries .delivery-history-columns {
-      display: none;
-    }
-
-    #view-deliveries .delivery-history-row {
-      grid-template-columns: minmax(0, 1fr) auto;
-      gap: 8px;
-    }
-
-    #view-deliveries .delivery-history-row > :not(.delivery-history-title-cell):not(.delivery-history-chevron) {
-      display: none;
-    }
-  }
 }
 
 /* Columns sized by their content, so a longer status word widens its column. */

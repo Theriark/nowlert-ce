@@ -691,75 +691,93 @@ function needChrome(t) {
   return binary;
 }
 
-// Delivery history (Gate 2 screenshot retest F-2): a long severity or
-// outcome label ("INFORMATIONAL", "Wiederholung geplant") stays inside its
-// column at every width instead of running into the next chip. Gate 2 G-2:
-// the list never scrolls sideways, every row's chevron is in view and, from
-// 1181px, Title keeps at least 140px. #724 review F1: the longest values of
-// every language ("ACKNOWLEDGEMENT", "ΠΡΟΓΡΑΜΜΑΤΙΣΤΗΚΕ ΕΠΑΝΑΛΗΨΗ",
-// "ZEITÜBERSCHREITUNG", "LUOKITTELEMATON") never break inside a word.
+// Delivery history (Gate 2 F-2, G-2; #724 reviews F1 and R1; Test Engineer
+// P1-P3 on 49f888b): with the longest severity, outcome and source values of
+// every language ("ACKNOWLEDGEMENT", "НЕ КЛАССИФИЦИРОВАНО", "ΠΡΟΓΡΑΜΜΑΤΙΣΤΗΚΕ
+// ΕΠΑΝΑΛΗΨΗ", "ZEITÜBERSCHREITUNG", "Home Assistant", "Sample destination"),
+// at every width the list never scrolls sideways, no word of a pill or a
+// source name breaks, no pill is cut off or runs into the next value, every
+// chevron is in view, and from 821px severity, outcome and time are shown in
+// every row. From 1400px the inspector is beside the list.
 const LONG_SEVERITIES = ["acknowledgement", "informational", "not_classified", "timed_out", "waiting_confirmation", "unspecified", "alerthandler", "critical", "warning"];
 const LONG_OUTCOMES = ["retry_scheduled", "failed", "filtered", "delivered"];
-const DELIVERY_LAYOUT_WIDTHS = [1440, 1181, 1501, 1800, 1024, 768, 390];
+const LONG_SOURCES = ["home_assistant", "github_actions", "xo", "unifi_network", "supermicro", "prometheus", "dell_idrac"];
+const DELIVERY_LAYOUT_WIDTHS = [821, 900, 1024, 1181, 1400, 1440, 1536, 1800, 768, 390];
+const DELIVERY_SHOT_WIDTHS = [1440, 1024, 768, 390];
 function longLabelDeliveries(pathname, body) {
   if (!pathname.startsWith("/api/v2/deliveries") || !Array.isArray(body.deliveries)) return body;
   const template = body.deliveries[0];
   // At least one row per severity, so every long value is on the page.
-  while (template && body.deliveries.length < LONG_SEVERITIES.length) body.deliveries.push({...template, id: `${template.id}-long-${body.deliveries.length}`});
+  while (template && body.deliveries.length < LONG_SEVERITIES.length + 3) body.deliveries.push({...template, id: `${template.id}-long-${body.deliveries.length}`});
   body.deliveries.forEach((item, index) => {
     item.severity = LONG_SEVERITIES[index % LONG_SEVERITIES.length];
     item.outcome = LONG_OUTCOMES[index % LONG_OUTCOMES.length];
+    // Every other row keeps its own source ("Sample destination 154").
+    if (index % 2 === 1) item.source = LONG_SOURCES[Math.floor(index / 2) % LONG_SOURCES.length];
   });
-  if (typeof body.total === "number") body.total = Math.max(body.total, body.deliveries.length);
   return body;
 }
 function deliveryRowLayout() {
   const problems = [];
+  const visible = (node) => Boolean(node && node.getClientRects().length && getComputedStyle(node).visibility !== "hidden");
+  // Every word of a text cell stays on one line (only whole words wrap).
+  const brokenWords = (cell) => {
+    const broken = [];
+    const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      for (const word of node.data.matchAll(/\S+/g)) {
+        const range = document.createRange();
+        range.setStart(node, word.index);
+        range.setEnd(node, word.index + word[0].length);
+        const tops = new Set([...range.getClientRects()].filter((rect) => rect.width > 0).map((rect) => Math.round(rect.top)));
+        if (tops.size > 1) broken.push(word[0]);
+      }
+    }
+    return broken;
+  };
   const list = document.querySelector("#view-deliveries .delivery-history-list-scroll");
-  if (!list || !list.getClientRects().length) return ["the Delivery history list is not shown"];
+  if (!visible(list)) return ["the Delivery history list is not shown"];
   if (list.scrollWidth > list.clientWidth) problems.push(`the list scrolls sideways (scrollWidth ${list.scrollWidth} > clientWidth ${list.clientWidth})`);
   const header = document.querySelector("#view-deliveries .delivery-history-columns");
-  if (header?.getClientRects().length && header.scrollWidth > header.clientWidth) problems.push(`the column header overflows (${header.scrollWidth} > ${header.clientWidth})`);
+  if (visible(header) && header.scrollWidth > header.clientWidth) problems.push(`the column header overflows (${header.scrollWidth} > ${header.clientWidth})`);
   const listBox = list.getBoundingClientRect();
   const visibleRight = listBox.left + list.clientLeft + list.clientWidth;
   for (const row of document.querySelectorAll("#view-deliveries .delivery-history-row")) {
-    if (!row.getClientRects().length) continue;
+    if (!visible(row)) continue;
     if (row.scrollWidth > row.clientWidth + 1) problems.push(`a row overflows (${row.scrollWidth} > ${row.clientWidth})`);
     const chevron = row.querySelector(".delivery-history-chevron");
     const mark = chevron?.getBoundingClientRect();
-    if (!mark || !chevron.getClientRects().length || mark.width < 1) problems.push("a row has no chevron");
+    if (!visible(chevron) || mark.width < 1) problems.push("a row has no chevron");
     else if (mark.right > visibleRight + 0.5 || mark.left < listBox.left) problems.push(`a chevron is out of view (${Math.round(mark.right - visibleRight)}px past the list)`);
     const title = row.querySelector(".delivery-history-title-cell");
-    if (window.innerWidth >= 1181 && title && title.getBoundingClientRect().width < 139.5) problems.push(`Title is only ${Math.round(title.getBoundingClientRect().width)}px wide`);
-    const cells = [...row.children].filter((cell) => cell.getClientRects().length);
-    cells.forEach((cell, index) => {
-      if (!cell.classList.contains("badge")) return;
-      const box = cell.getBoundingClientRect();
-      if (cell.scrollWidth > cell.clientWidth + 1) problems.push(`"${cell.textContent.trim()}" is cut off`);
-      // Only whole words may wrap: every word of the label is on one line.
+    if (window.innerWidth >= 821 && visible(title) && title.getBoundingClientRect().width < 139.5) problems.push(`Title is only ${Math.round(title.getBoundingClientRect().width)}px wide`);
+    const source = row.querySelector(".delivery-history-source strong");
+    if (visible(source)) for (const word of brokenWords(source)) problems.push(`the source "${source.textContent.trim()}" breaks inside "${word}"`);
+    const values = [...row.querySelectorAll(".badge, .delivery-history-time")];
+    if (values.length !== 3) problems.push(`a row has ${values.length} of severity, outcome and time`);
+    if (window.innerWidth >= 821 && values.some((value) => !visible(value))) problems.push("severity, outcome or time is hidden");
+    values.filter(visible).forEach((cell, index) => {
       const label = cell.textContent.trim();
-      for (const node of cell.childNodes) {
-        if (node.nodeType !== Node.TEXT_NODE) continue;
-        for (const word of node.data.matchAll(/\S+/g)) {
-          const range = document.createRange();
-          range.setStart(node, word.index);
-          range.setEnd(node, word.index + word[0].length);
-          const tops = new Set([...range.getClientRects()].filter((rect) => rect.width > 0).map((rect) => Math.round(rect.top)));
-          if (tops.size > 1) problems.push(`"${label}" breaks inside "${word[0]}"`);
-        }
-      }
-      const next = cells[index + 1];
-      if (!next) return;
+      const box = cell.getBoundingClientRect();
+      if (cell.scrollWidth > cell.clientWidth + 1) problems.push(`"${label}" is cut off`);
+      if (box.right > visibleRight + 0.5) problems.push(`"${label}" is out of view`);
+      for (const word of brokenWords(cell)) problems.push(`"${label}" breaks inside "${word}"`);
+      const next = values[index + 1];
+      if (!visible(next)) return;
       const other = next.getBoundingClientRect();
       const sameLine = box.top < other.bottom && box.bottom > other.top;
-      if (sameLine && box.right > other.left + 1) problems.push(`"${cell.textContent.trim()}" runs ${Math.round(box.right - other.left)}px into "${next.textContent.trim()}"`);
+      if (sameLine && box.right > other.left + 1) problems.push(`"${label}" runs ${Math.round(box.right - other.left)}px into "${next.textContent.trim()}"`);
     });
   }
+  // From 1400px the inspector is beside the list, not under it.
+  const detail = document.querySelector("#view-deliveries .delivery-history-detail");
+  const panel = document.querySelector("#view-deliveries .delivery-history-list-panel");
+  if (window.innerWidth >= 1400 && visible(detail) && detail.getBoundingClientRect().left < panel.getBoundingClientRect().right) problems.push("the inspector is not beside the list");
   return [...new Set(problems)];
 }
 
-for (const language of ["en-GB", "de-DE", "el-GR", "fi-FI"]) {
-  test(`Delivery history labels fit their columns and the list never scrolls sideways in ${language}`, {timeout: 180000}, async (t) => {
+for (const language of ["en-GB", "de-DE", "el-GR", "fi-FI", "ru-RU"]) {
+  test(`Delivery history labels fit their columns and the list never scrolls sideways in ${language}`, {timeout: 240000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
     const page = await webuiLows(binary, language, {transform: longLabelDeliveries});
@@ -768,9 +786,9 @@ for (const language of ["en-GB", "de-DE", "el-GR", "fi-FI"]) {
       await page.open("deliveries", "document.querySelector('#view-deliveries .delivery-history-row')");
       for (const width of DELIVERY_LAYOUT_WIDTHS) {
         await page.browser.send("Emulation.setDeviceMetricsOverride", {width, height: 900, deviceScaleFactor: 1, mobile: width < 500}, page.sessionId);
-        await sleep(1200);
+        await sleep(1000);
         for (const problem of await page.evaluate(`(${deliveryRowLayout})()`)) problems.push(`${width}px: ${problem}`);
-        if (process.env.I18N_PAGES_SHOTS && LAYOUT_WIDTHS.includes(width)) {
+        if (process.env.I18N_PAGES_SHOTS && DELIVERY_SHOT_WIDTHS.includes(width)) {
           await page.evaluate(`(() => {
             const panel = document.querySelector("#view-deliveries .delivery-history-list-panel");
             panel?.scrollIntoView({block: "start"});
@@ -790,6 +808,60 @@ for (const language of ["en-GB", "de-DE", "el-GR", "fi-FI"]) {
     assert.deepEqual(page.errors, [], "no script errors");
   });
 }
+
+// #724 review R1: where the inspector is under the list, selecting a row
+// scrolls the inspector into view and moves focus to its heading; beside the
+// list, nothing scrolls and focus stays in the list.
+test("selecting a Delivery history row reveals the stacked inspector and focuses its heading", {timeout: 180000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const page = await webuiLows(binary, "en-GB", {transform: longLabelDeliveries});
+  const problems = [];
+  try {
+    await page.open("deliveries", "document.querySelector('#view-deliveries .delivery-history-row')");
+    for (const width of [1440, 1181, 1024, 768, 390]) {
+      await page.browser.send("Emulation.setDeviceMetricsOverride", {width, height: 900, deviceScaleFactor: 1, mobile: width < 500}, page.sessionId);
+      await sleep(1000);
+      const result = await page.evaluate(`(async () => {
+        const rows = [...document.querySelectorAll("#view-deliveries .delivery-history-row")];
+        const row = rows[3];
+        row.scrollIntoView({block: "center"});
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        const id = row.dataset.deliveryHistoryId;
+        const before = row.getBoundingClientRect().top;
+        row.focus();
+        row.click();
+        await new Promise((resolve) => setTimeout(resolve, 1200));
+        const detail = document.querySelector("#view-deliveries .delivery-history-detail");
+        const panel = document.querySelector("#view-deliveries .delivery-history-list-panel");
+        const heading = detail.querySelector(".delivery-history-detail-heading");
+        const box = heading.getBoundingClientRect();
+        const again = document.querySelector('#view-deliveries .delivery-history-row[data-delivery-history-id="' + id + '"]');
+        return {
+          stacked: detail.getBoundingClientRect().top >= panel.getBoundingClientRect().bottom - 1,
+          headingInView: box.top >= 0 && box.bottom <= window.innerHeight,
+          focused: document.activeElement === heading,
+          rowMoved: Math.round(Math.abs(again.getBoundingClientRect().top - before)),
+          selected: again.getAttribute("aria-pressed"),
+        };
+      })()`);
+      if (result.selected !== "true") problems.push(`${width}px: the clicked row is not selected`);
+      if (width >= 1400) {
+        if (result.stacked) problems.push(`${width}px: the inspector is under the list`);
+        if (result.focused) problems.push(`${width}px: focus left the list beside the inspector`);
+        if (result.rowMoved > 2) problems.push(`${width}px: the list scrolled by ${result.rowMoved}px`);
+      } else {
+        if (!result.stacked) problems.push(`${width}px: the inspector is expected under the list`);
+        if (!result.headingInView) problems.push(`${width}px: the inspector heading is not in view after the click`);
+        if (!result.focused) problems.push(`${width}px: focus did not move to the inspector heading`);
+      }
+    }
+  } finally {
+    await page.close();
+  }
+  assert.deepEqual(problems, []);
+  assert.deepEqual(page.errors, [], "no script errors");
+});
 
 for (const language of ["de-DE", "el-GR", "ru-RU", "fi-FI"]) {
   test(`the Dashboard summary title, pills and health details fit in ${language}`, {timeout: 180000}, async (t) => {

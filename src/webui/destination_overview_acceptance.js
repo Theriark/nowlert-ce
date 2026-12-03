@@ -466,17 +466,36 @@
           element("strong", { text: deliveryTitle(item) }),
           element("small", { text: deliveryDescription(item) }),
         ]),
-        badge(capitalize(item.severity || "unknown"), deliveryTone(item.severity)),
-        badge(capitalize(item.outcome || "unknown"), deliveryTone(item.outcome)),
-        element("span", { className: "delivery-history-time", text: formatTime(item.completed_at || item.created_at) }),
+        // Severity, outcome and time: three columns of the one-line row, or
+        // the second line of the two-line row when the list is narrow.
+        element("span", { className: "delivery-history-meta" }, [
+          badge(capitalize(item.severity || "unknown"), deliveryTone(item.severity)),
+          badge(capitalize(item.outcome || "unknown"), deliveryTone(item.outcome)),
+          element("span", { className: "delivery-history-time", text: formatTime(item.completed_at || item.created_at) }),
+        ]),
         element("span", { className: "delivery-history-chevron", text: "›", attributes: { "aria-hidden": "true" } }),
       );
       row.addEventListener("click", () => {
         selectedDeliveryId = id;
         renderWorkbench();
+        revealStackedDetail();
       });
       list.append(row);
     }
+  }
+
+  // When the inspector is under the list (narrow windows), a selected row's
+  // details would stay off screen: scroll them into view and move focus to
+  // their heading. Beside the list nothing moves.
+  function revealStackedDetail() {
+    const panel = byId("delivery-history-detail");
+    const list = document.querySelector("#view-deliveries .delivery-history-list-panel");
+    const heading = panel?.querySelector(".delivery-history-detail-heading");
+    if (!panel || !list || !heading) return;
+    if (panel.getBoundingClientRect().top < list.getBoundingClientRect().bottom - 1) return;
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    panel.scrollIntoView({ block: "start", behavior: reduced ? "auto" : "smooth" });
+    heading.focus({ preventScroll: true });
   }
 
   function detailItem(label, value) {
@@ -557,7 +576,7 @@
 
     const destination = (state.destinations || []).find((candidate) => candidate.id === item.destination_id);
     const message = deliveryDescription(item);
-    const heading = element("div", { className: "delivery-history-detail-heading" });
+    const heading = element("div", { className: "delivery-history-detail-heading", attributes: { tabindex: "-1" } });
     const identity = element("div", { className: "delivery-history-detail-identity" });
     identity.append(sourceIcon(item.source));
     identity.append(element("div", {}, [
