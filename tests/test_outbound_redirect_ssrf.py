@@ -797,6 +797,12 @@ def _throwaway_ca_and_certificate(tmp_path, server_name):
         .not_valid_before(now - datetime.timedelta(minutes=1))
         .not_valid_after(now + datetime.timedelta(hours=1))
         .add_extension(x509.BasicConstraints(ca=True, path_length=None), critical=True)
+        .add_extension(x509.KeyUsage(
+            digital_signature=True, content_commitment=False, key_encipherment=False,
+            data_encipherment=False, key_agreement=False, key_cert_sign=True,
+            crl_sign=True, encipher_only=False, decipher_only=False,
+        ), critical=True)
+        .add_extension(x509.SubjectKeyIdentifier.from_public_key(ca_key.public_key()), critical=False)
         .sign(ca_key, hashes.SHA256())
     )
     key = ec.generate_private_key(ec.SECP256R1())
@@ -807,6 +813,19 @@ def _throwaway_ca_and_certificate(tmp_path, server_name):
         .not_valid_before(now - datetime.timedelta(minutes=1))
         .not_valid_after(now + datetime.timedelta(hours=1))
         .add_extension(x509.SubjectAlternativeName([x509.DNSName(server_name)]), critical=False)
+        # Python 3.13 verifies with VERIFY_X509_STRICT: key identifiers and
+        # key usage must be present.
+        .add_extension(x509.BasicConstraints(ca=False, path_length=None), critical=True)
+        .add_extension(x509.KeyUsage(
+            digital_signature=True, content_commitment=False, key_encipherment=False,
+            data_encipherment=False, key_agreement=False, key_cert_sign=False,
+            crl_sign=False, encipher_only=False, decipher_only=False,
+        ), critical=True)
+        .add_extension(x509.ExtendedKeyUsage([x509.oid.ExtendedKeyUsageOID.SERVER_AUTH]), critical=False)
+        .add_extension(x509.SubjectKeyIdentifier.from_public_key(key.public_key()), critical=False)
+        .add_extension(
+            x509.AuthorityKeyIdentifier.from_issuer_public_key(ca_key.public_key()), critical=False,
+        )
         .sign(ca_key, hashes.SHA256())
     )
     paths = {
@@ -892,3 +911,33 @@ def test_tls_over_a_pinned_connection_rejects_a_certificate_for_another_name(
             policy=OutboundPolicy(resolver=resolver), json={"a": 1}, timeout=5, verify=str(ca),
         )
     assert pinned_to_loopback and pinned_to_loopback[0][0] == "127.0.0.1"
+
+
+def test_throwaway_certificate_passes_strict_x509_verification(tmp_path):
+    # Python 3.13 verifies with VERIFY_X509_STRICT by default (CI); the test
+    # certificates must pass it on every Python version.
+    import ssl
+
+    paths = _throwaway_ca_and_certificate(tmp_path, "pinned.test")
+    client = ssl.create_default_context(cafile=str(paths["ca"]))
+    client.verify_flags |= ssl.VERIFY_X509_STRICT
+    server = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    server.load_cert_chain(paths["certificate"], paths["key"])
+    listener = socket.socket()
+    listener.bind(("127.0.0.1", 0))
+    listener.listen(1)
+
+    def serve():
+        connection, _ = listener.accept()
+        try:
+            server.wrap_socket(connection, server_side=True).close()
+        except OSError:
+            connection.close()
+
+    threading.Thread(target=serve, daemon=True).start()
+    try:
+        with socket.create_connection(listener.getsockname()) as raw:
+            with client.wrap_socket(raw, server_hostname="pinned.test") as tls:
+                assert tls.version()
+    finally:
+        listener.close()
