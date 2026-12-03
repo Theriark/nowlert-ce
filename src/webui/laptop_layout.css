@@ -265,63 +265,26 @@ html:not([lang^="en"]) #view-audit .audit-log-row {
   grid-template-columns: minmax(112px, 0.7fr) minmax(176px, 1.15fr) minmax(112px, 0.7fr) minmax(140px, 0.9fr) minmax(160px, 0.7fr) !important;
 }
 
-/* Delivery history in other languages (Gate 2 G-2). Measured on
- * Development, the longest common pills are about 150px ("ΠΡΟΓΡΑΜΜΑΤΙΣΤΗΚΕ",
- * "ИНФОРМАЦИОННЫЙ"; "FEHLGESCHLAGEN" 131px), "НЕ КЛАССИФИЦИРОВАНО" is
- * 161px and a September time is up to 136px ("28. Sept. 2026, 16:06"): too
- * wide for Severity, Outcome and Time beside a readable Title in the 752px
- * list at 1440px. So from 1400px to 1799px the inspector goes under the
- * list, as it already does from 1181px to 1399px; from 1800px the list takes
- * the larger share. The columns follow the list panel's width (the
- * delivery-history-list container):
- * - from 862px: Severity 160px, Outcome 152px, Time 136px and Title at least
- *   140px (156 + 140 + 160 + 152 + 136 + 16, five 12px gaps, 32px padding and
- *   the 10px scrollbar gutter);
- * - from 748px (windows of about 1000px to 1110px): the English total (646px
- *   of columns), with 132px pills; Time may wrap after the date;
- * - narrower (821px to about 1000px windows): the small minimums below, so
- *   the row still never scrolls sideways. A word wider than its pill column
- *   then breaks inside the pill. */
+/* Delivery history (Gate 2 G-2): a list panel narrower than the 866px the
+ * row layout needs (windows of about 821px to 1120px, where the inspector
+ * is under the list) shows the single-column rows of the 820px layout: the
+ * title and the chevron, with the details in the inspector. No column is
+ * squeezed, so no pill breaks inside a word and the row never scrolls
+ * sideways. */
 @media (min-width: 821px) {
-  html:not([lang^="en"]) #view-deliveries .delivery-history-columns,
-  html:not([lang^="en"]) #view-deliveries .delivery-history-row {
-    grid-template-columns: minmax(156px, 0.9fr) minmax(92px, 1.5fr) minmax(132px, 0.6fr) minmax(132px, 0.6fr) minmax(118px, 0.8fr) 16px;
-  }
-
-  @container delivery-history-list (min-width: 862px) {
-    html:not([lang^="en"]) #view-deliveries .delivery-history-columns,
-    html:not([lang^="en"]) #view-deliveries .delivery-history-row {
-      grid-template-columns: minmax(156px, 0.9fr) minmax(140px, 1.5fr) minmax(160px, 0.6fr) minmax(152px, 0.6fr) minmax(136px, 0.8fr) 16px;
+  @container delivery-history-list (max-width: 865.98px) {
+    #view-deliveries .delivery-history-columns {
+      display: none;
     }
-  }
 
-  @container delivery-history-list (max-width: 747.98px) {
-    html #view-deliveries .delivery-history-columns,
-    html #view-deliveries .delivery-history-row,
-    html:not([lang^="en"]) #view-deliveries .delivery-history-columns,
-    html:not([lang^="en"]) #view-deliveries .delivery-history-row {
-      grid-template-columns: minmax(120px, 0.9fr) minmax(64px, 1.5fr) minmax(88px, 0.6fr) minmax(88px, 0.6fr) minmax(88px, 0.8fr) 16px;
+    #view-deliveries .delivery-history-row {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px;
     }
-  }
-}
 
-@media (min-width: 1400px) and (max-width: 1799px) {
-  html:not([lang^="en"]) #view-deliveries .delivery-history-workbench {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  html:not([lang^="en"]) #view-deliveries .delivery-history-list-scroll {
-    max-height: 620px;
-  }
-
-  html:not([lang^="en"]) #view-deliveries .delivery-history-detail-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 1800px) {
-  html:not([lang^="en"]) #view-deliveries .delivery-history-workbench {
-    grid-template-columns: minmax(0, 1.3fr) minmax(400px, 0.7fr);
+    #view-deliveries .delivery-history-row > :not(.delivery-history-title-cell):not(.delivery-history-chevron) {
+      display: none;
+    }
   }
 }
 

@@ -93,15 +93,14 @@ def test_f4_delivery_history_list_keeps_source_and_time_readable_at_1440():
     css = _read("management_consistency.css")
     desktop = css[css.index("@media (min-width: 821px) {"):]
     columns = _block(desktop, "#view-deliveries .delivery-history-columns,")
+    # One row layout for every language (Gate 2 G-2, #724 review F1): Severity
+    # 164px ("НЕ КЛАССИФИЦИРОВАНО" 161px, "ACKNOWLEDGEMENT" 148px on
+    # Development), Outcome 152px ("ΠΡΟΓΡΑΜΜΑΤΙΣΤΗΚΕ" 149px), Time 136px
+    # ("28. Sept. 2026, 16:06") and Title at least 140px.
     assert (
-        "grid-template-columns: minmax(156px, 0.9fr) minmax(128px, 1.5fr) "
-        "minmax(126px, 0.6fr) minmax(92px, 0.6fr) minmax(128px, 0.8fr) 16px;"
+        "grid-template-columns: minmax(156px, 0.9fr) minmax(140px, 1.5fr) "
+        "minmax(164px, 0.6fr) minmax(152px, 0.6fr) minmax(136px, 0.8fr) 16px;"
     ) in columns
-    # Row minimums plus five 12px gaps and 32px padding fit the 752px list
-    # (the 764px panel that the 1.3fr share yields at 1440px with the
-    # navigation expanded, less its 10px scrollbar gutter). Title has 10px
-    # more than in #723 (Gate 2 G-2): "INFORMATIONAL" is a 120px pill.
-    assert 156 + 128 + 126 + 92 + 128 + 16 + 5 * 12 + 32 <= 764 - 10 - 2
 
     # The Source name wraps onto a second line instead of truncating to
     # "Email A...": the 48px icon plus the bold name need 158px on one line.
@@ -114,49 +113,35 @@ def test_f4_delivery_history_list_keeps_source_and_time_readable_at_1440():
     assert "word-break: normal;" in source
     assert "overflow-wrap: anywhere;" not in source
 
-    # Up to 1799px: at 1501px the default split left a 679px list (Gate 2 G-2).
+    # Up to 1799px the inspector goes under the list (F4 kept a 752px list
+    # beside it at 1440px, too narrow for these columns); the list is 1175px
+    # at 1440px. From 1800px the list takes the larger share.
     mid = css[css.index("@media (min-width: 1181px) and (max-width: 1799px) {"):]
-    workbench = _block(mid, "#view-deliveries .delivery-history-workbench {")
-    assert "grid-template-columns: minmax(0, 1.3fr) minmax(400px, 0.7fr);" in workbench
-
-    # With a 400px inspector the Transport and Timeline cards stack, so their
-    # values never break mid-word.
-    detail_grid = _block(mid, "#view-deliveries .delivery-history-detail-grid {")
-    assert "grid-template-columns: minmax(0, 1fr);" in detail_grid
-
+    assert "grid-template-columns: minmax(0, 1fr);" in _block(mid, "#view-deliveries .delivery-history-workbench {")
+    assert "grid-template-columns: repeat(2, minmax(0, 1fr));" in _block(mid, "#view-deliveries .delivery-history-detail-grid {")
+    wide = css[css.index("@media (min-width: 1800px) {"):]
+    assert "grid-template-columns: minmax(0, 1.3fr) minmax(400px, 0.7fr);" in _block(wide, "#view-deliveries .delivery-history-workbench {")
 
 
 def test_g2_delivery_history_columns_follow_the_list_width_in_every_language():
     # Gate 2 G-2: in German, Greek and Finnish the 788px of row minimums
-    # overflowed the 752px list at 1440px. The columns now follow the list
-    # panel (a container), so no width scrolls the list sideways.
+    # overflowed the 752px list at 1440px. The list panel is a container: a
+    # panel narrower than the 866px the row needs shows the single-column
+    # rows of the 820px layout, so no column is squeezed.
     css = _read("management_consistency.css")
     assert "container: delivery-history-list / inline-size;" in _block(css, "#view-deliveries .delivery-history-list-panel {")
+    # Columns, five 12px gaps, 32px padding and the 10px scrollbar gutter.
+    assert 156 + 140 + 164 + 152 + 136 + 16 + 5 * 12 + 32 + 10 == 866
 
     laptop = _read("laptop_layout.css")
-    section = laptop[laptop.index("/* Delivery history in other languages (Gate 2 G-2)."):]
-    other = _block(section, 'html:not([lang^="en"]) #view-deliveries .delivery-history-columns,')
-    assert "minmax(156px, 0.9fr) minmax(92px, 1.5fr) minmax(132px, 0.6fr) minmax(132px, 0.6fr) minmax(118px, 0.8fr) 16px;" in other
-    # The same 646px of columns as English, under the 748px tier.
-    assert 156 + 92 + 132 + 132 + 118 + 16 == 156 + 128 + 126 + 92 + 128 + 16 == 646
+    section = laptop[laptop.index("@container delivery-history-list (max-width: 865.98px) {"):]
+    assert "display: none;" in _block(section, "#view-deliveries .delivery-history-columns {")
+    assert "grid-template-columns: minmax(0, 1fr) auto;" in _block(section, "#view-deliveries .delivery-history-row {")
+    assert "display: none;" in _block(section, "#view-deliveries .delivery-history-row > :not(.delivery-history-title-cell):not(.delivery-history-chevron) {")
+    # No language-specific Delivery history grid is left.
+    assert 'html:not([lang^="en"]) #view-deliveries .delivery-history-row {' not in laptop
+    assert 'html:not([lang^="en"]) #view-deliveries .delivery-history-workbench' not in laptop
 
-    wide = section[section.index("@container delivery-history-list (min-width: 862px) {"):]
-    assert "minmax(156px, 0.9fr) minmax(140px, 1.5fr) minmax(160px, 0.6fr) minmax(152px, 0.6fr) minmax(136px, 0.8fr) 16px;" in _block(wide, "html:not")
-    # Columns, five 12px gaps, 32px padding and the 10px scrollbar gutter.
-    assert 156 + 140 + 160 + 152 + 136 + 16 + 5 * 12 + 32 + 10 == 862
-
-    narrow = section[section.index("@container delivery-history-list (max-width: 747.98px) {"):]
-    rule = _block(narrow, "html #view-deliveries .delivery-history-columns,")
-    assert "minmax(120px, 0.9fr) minmax(64px, 1.5fr) minmax(88px, 0.6fr) minmax(88px, 0.6fr) minmax(88px, 0.8fr) 16px;" in rule
-    assert 'html:not([lang^="en"]) #view-deliveries .delivery-history-row' in rule
-
-    # From 1400px to 1799px the inspector goes under the list in other
-    # languages, so at 1440px the list is wide enough for the 862px tier;
-    # from 1800px the list takes the larger share.
-    stack = section[section.index("@media (min-width: 1400px) and (max-width: 1799px) {"):]
-    assert "grid-template-columns: minmax(0, 1fr);" in _block(stack, 'html:not([lang^="en"]) #view-deliveries .delivery-history-workbench {')
-    wide_window = section[section.index("@media (min-width: 1800px) {"):]
-    assert "grid-template-columns: minmax(0, 1.3fr) minmax(400px, 0.7fr);" in _block(wide_window, 'html:not([lang^="en"]) #view-deliveries .delivery-history-workbench {')
 
 def test_f5_audit_log_outcome_column_is_not_clipped_at_1440():
     layer = _layer()

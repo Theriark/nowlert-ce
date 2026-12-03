@@ -695,16 +695,22 @@ function needChrome(t) {
 // outcome label ("INFORMATIONAL", "Wiederholung geplant") stays inside its
 // column at every width instead of running into the next chip. Gate 2 G-2:
 // the list never scrolls sideways, every row's chevron is in view and, from
-// 1400px, Title keeps at least 128px.
-const LONG_SEVERITIES = ["informational", "unspecified", "information", "critical", "warning"];
-const DELIVERY_LAYOUT_WIDTHS = [1440, 1501, 1024, 768, 390];
+// 1181px, Title keeps at least 140px. #724 review F1: the longest values of
+// every language ("ACKNOWLEDGEMENT", "ΠΡΟΓΡΑΜΜΑΤΙΣΤΗΚΕ ΕΠΑΝΑΛΗΨΗ",
+// "ZEITÜBERSCHREITUNG", "LUOKITTELEMATON") never break inside a word.
+const LONG_SEVERITIES = ["acknowledgement", "informational", "not_classified", "timed_out", "waiting_confirmation", "unspecified", "alerthandler", "critical", "warning"];
+const LONG_OUTCOMES = ["retry_scheduled", "failed", "filtered", "delivered"];
+const DELIVERY_LAYOUT_WIDTHS = [1440, 1181, 1501, 1800, 1024, 768, 390];
 function longLabelDeliveries(pathname, body) {
   if (!pathname.startsWith("/api/v2/deliveries") || !Array.isArray(body.deliveries)) return body;
+  const template = body.deliveries[0];
+  // At least one row per severity, so every long value is on the page.
+  while (template && body.deliveries.length < LONG_SEVERITIES.length) body.deliveries.push({...template, id: `${template.id}-long-${body.deliveries.length}`});
   body.deliveries.forEach((item, index) => {
     item.severity = LONG_SEVERITIES[index % LONG_SEVERITIES.length];
-    if (index % 3 === 1) item.outcome = "retry_scheduled";
-    if (index % 3 === 2) item.outcome = "failed";
+    item.outcome = LONG_OUTCOMES[index % LONG_OUTCOMES.length];
   });
+  if (typeof body.total === "number") body.total = Math.max(body.total, body.deliveries.length);
   return body;
 }
 function deliveryRowLayout() {
@@ -724,16 +730,24 @@ function deliveryRowLayout() {
     if (!mark || !chevron.getClientRects().length || mark.width < 1) problems.push("a row has no chevron");
     else if (mark.right > visibleRight + 0.5 || mark.left < listBox.left) problems.push(`a chevron is out of view (${Math.round(mark.right - visibleRight)}px past the list)`);
     const title = row.querySelector(".delivery-history-title-cell");
-    if (window.innerWidth >= 1400 && title && title.getBoundingClientRect().width < 127.5) problems.push(`Title is only ${Math.round(title.getBoundingClientRect().width)}px wide`);
+    if (window.innerWidth >= 1181 && title && title.getBoundingClientRect().width < 139.5) problems.push(`Title is only ${Math.round(title.getBoundingClientRect().width)}px wide`);
     const cells = [...row.children].filter((cell) => cell.getClientRects().length);
     cells.forEach((cell, index) => {
       if (!cell.classList.contains("badge")) return;
       const box = cell.getBoundingClientRect();
       if (cell.scrollWidth > cell.clientWidth + 1) problems.push(`"${cell.textContent.trim()}" is cut off`);
-      // A one-word label must stay on one line; only words may wrap.
+      // Only whole words may wrap: every word of the label is on one line.
       const label = cell.textContent.trim();
-      const line = parseFloat(getComputedStyle(cell).lineHeight) || 16;
-      if (!/\s/.test(label) && box.height > line * 1.6 + 8) problems.push(`"${label}" breaks inside the word`);
+      for (const node of cell.childNodes) {
+        if (node.nodeType !== Node.TEXT_NODE) continue;
+        for (const word of node.data.matchAll(/\S+/g)) {
+          const range = document.createRange();
+          range.setStart(node, word.index);
+          range.setEnd(node, word.index + word[0].length);
+          const tops = new Set([...range.getClientRects()].filter((rect) => rect.width > 0).map((rect) => Math.round(rect.top)));
+          if (tops.size > 1) problems.push(`"${label}" breaks inside "${word[0]}"`);
+        }
+      }
       const next = cells[index + 1];
       if (!next) return;
       const other = next.getBoundingClientRect();

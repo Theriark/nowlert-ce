@@ -85,10 +85,12 @@
   languages, in the Delivery history pills and inspector, the Filtering editor
   and the Routing Flow filter cards. A new value without a label fails
   `tests/test_vocabulary_labels.py`.
-- Delivery history (Gate 2 G-2): the list no longer scrolls sideways in German,
-  Greek or Finnish at 1440 px, or in English at 1501 px. The columns follow the
-  list's own width, other languages show the inspector under the list from
-  1400 px to 1799 px, and Title is 10 px wider in English.
+- Delivery history (Gate 2 G-2, #724 review F1): the list no longer scrolls
+  sideways in German, Greek or Finnish at 1440 px, or in English at 1501 px,
+  and no severity or outcome pill breaks inside a word ("ACKNOWLEDGEMENT").
+  Up to 1799 px the inspector is under the list in every language, the
+  columns give Severity, Outcome and Time room for the longest label of every
+  language, and a list narrower than that shows the single-column rows.
 - Preview dialog (pull request 619): the assigned routes drawer shows its Done
   button with the editor's accent colours, and route rows with an
   Active/Disabled badge keep the badge in a third column instead of wrapping
