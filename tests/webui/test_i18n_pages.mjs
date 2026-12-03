@@ -1091,6 +1091,24 @@ test("the Routing Flow metrics use the installation language in de-DE", {timeout
   assert.deepEqual(page.errors, [], "no script errors");
 });
 
+// #728: the legacy Dashboard "Success" card (#metric-success), no longer
+// filled since its renderer was retired, is not on the page; the operations
+// Dashboard replaces that markup.
+test("the legacy Dashboard Success card is not shown", {timeout: 120000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const page = await webuiLows(binary, "de-DE");
+  let shown;
+  try {
+    await page.open("dashboard", "document.querySelector('#view-dashboard.ops-dashboard')");
+    shown = await page.evaluate(`["metric-success", "metric-success-note"].filter((id) => document.getElementById(id)?.getClientRects().length)`);
+  } finally {
+    await page.close();
+  }
+  assert.deepEqual([...shown], []);
+  assert.deepEqual(page.errors, [], "no script errors");
+});
+
 // #726 live finding L-3: an administrator's private view-only cards, and
 // read-only shared cards, have two actions (Send test, Preview) that fill the
 // row, like an owner card's four.

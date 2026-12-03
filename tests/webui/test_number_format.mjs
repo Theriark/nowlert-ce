@@ -131,3 +131,16 @@ test("every count in a translated string is formatted in the installation langua
   // The Delivery history heading next to the pager.
   assert.match(read("destination_overview_acceptance.js"), /t\("\{0\} events", formatNumber\(total\)\)/);
 });
+
+// Test Engineer (#728): the Users page percentages take the language's
+// percent format through formatPercent, not a "%" inside the string.
+test("the Users page percentages use formatPercent", () => {
+  const reference = read("reference_acceptance.js");
+  assert.match(reference, /t\("\{0\} enabled", formatPercent\(active \/ users\.length \* 100, 0\)\)/);
+  assert.match(reference, /t\("\{0\} of users", formatPercent\(admins \/ users\.length \* 100, 0\)\)/);
+  assert.doesNotMatch(reference, /\{0\}%/);
+  for (const code of ["cs", "da", "de", "el", "es", "fi", "fr", "it", "ja", "nb", "nl", "pl", "pt", "ro", "ru", "sv", "tr", "uk", "zh"]) {
+    const catalogue = JSON.parse(read(`i18n/${code}.json`));
+    for (const key of ["{0} enabled", "{0} of users"]) assert.ok(catalogue[key]?.includes("{0}") && !catalogue[key].includes("%"), `${code}: ${key}`);
+  }
+});
