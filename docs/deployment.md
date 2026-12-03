@@ -270,6 +270,12 @@ administrator approved private-network delivery, and every redirect is
 checked the same way, for at most three hops. Configure the proxy to refuse
 private and link-local destinations if you rely on it for outbound access.
 
+Nowlert still resolves the destination host (and every redirect host) with
+the container's own DNS for that check, also when a proxy is used. On a
+proxy-only network without DNS for external names, the check fails and the
+delivery is refused as an unresolvable destination; this is unchanged from
+earlier releases.
+
 ## Portainer stacks
 
 Use absolute host paths in `.env`, for example:

@@ -19,7 +19,10 @@
   outputs never reuses the unchecked first connection. Through a proxy from
   the environment (`HTTPS_PROXY`/`HTTP_PROXY`), which stays supported, that
   connection goes to the proxy, so only the URL and redirect checks apply
-  (logged once; see docs/deployment.md). IPv4 addresses embedded in NAT64
+  (logged once; see docs/deployment.md). The destination is still resolved
+  with the container's DNS for the address check, so a proxy-only network
+  without DNS for external names fails the check, as before. IPv4 addresses
+  embedded in NAT64
   addresses (`64:ff9b::/96`) are judged as IPv4, so a private one is refused
   unless private-network delivery is approved. Nowlert Mobile keeps refusing
   every redirect.
