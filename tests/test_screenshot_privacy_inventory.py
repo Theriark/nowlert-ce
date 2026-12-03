@@ -176,3 +176,28 @@ def test_captures_carry_no_exif_or_personal_text_metadata(relative):
         assert not personal, f"{relative} carries personal text metadata: {personal}"
     elif data[:2] == b"\xff\xd8":
         assert not jpeg_has_exif(data), f"{relative} carries an Exif segment"
+
+
+# Deployment host names (the Development and Stage sites under theriark.dev)
+# must not reach the published captures. Pixels cannot be read here, so the
+# text that travels with the images is checked (the capture index, the JSON
+# and HTML readback records and the inventory itself), and the inventory's
+# own checklist must tell the person adding a capture to look for them.
+DEPLOYMENT_HOST_RE = re.compile(r"theriark\.dev", re.IGNORECASE)
+TEXT_SUFFIXES = {".md", ".json", ".html", ".txt", ".csv"}
+
+
+def test_image_text_and_inventory_name_no_deployment_host():
+    found = [
+        path.relative_to(ROOT).as_posix()
+        for path in [PRIVACY, *IMAGES.rglob("*")]
+        if path.is_file()
+        and path.suffix.lower() in TEXT_SUFFIXES
+        and DEPLOYMENT_HOST_RE.search(path.read_text(encoding="utf-8", errors="replace"))
+    ]
+    assert found == []
+
+
+def test_inventory_checklist_asks_for_deployment_hosts_and_urls():
+    steps = PRIVACY.read_text(encoding="utf-8").split("## Adding or replacing an image", 1)[1]
+    assert "host name of the Development or Stage deployment" in " ".join(steps.split())

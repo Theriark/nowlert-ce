@@ -270,13 +270,13 @@ by captures of the Development deployment of the `development` branch at
 commit `795e05dccdf93709521bb7354fffbc745e89c96b` (application version
 27.0.0), taken on 3 December 2026 between 01:10 and 01:15 (Lisbon, +00:00) in
 the crew's governed Chrome at scale 1, 1440 × 900, dark theme, signed in as
-the crew's Development administrator (the sidebar cuts its name to
-`ai-crew-adm…`).
+the crew's Development administrator, whose account name is painted over in
+the Audit log capture.
 
 | File | Page / state | Role | Width |
 |---|---|---|---|
-| `audit-log-overview-admin-1440.png` | Audit log: event counters for the last 7 days, the health checks with **Run checks**, the latest health check run and the event list; the record identifiers under the user and resource of each row painted over with solid black rectangles | administrator | 1440 |
-| `destination-preview-teams-modern-admin-1440.png` | Preview of a Teams destination saved as Modern Card, one Home Assistant route selected, **Generate preview** pressed, output scrolled to the card body (the image block of the Modern Card) | administrator | 1440 |
+| `audit-log-overview-admin-1440.png` | Audit log: event counters for the last 7 days, the health checks with **Run checks**, the latest health check run and the event list; the account name in the sidebar corner, the user names in the USER column and the record identifiers under the user and resource of each row painted over with solid black rectangles | administrator | 1440 |
+| `destination-preview-teams-modern-admin-1440.png` | Preview of a Teams destination saved as Modern Card, one Home Assistant route selected, **Generate preview** pressed, output scrolled to the card body (the image block of the Modern Card; the value of its image `url`, which named the deployment host and the card key, painted over with a solid black rectangle) | administrator | 1440 |
 | `destination-preview-teams-classic-admin-1440.png` | The same for a Teams destination saved as Classic Card (output scrolled to the text column set of the Classic Card) | administrator | 1440 |
 
 The two Teams destinations ("Teams Modern Card" and "Teams Classic Card") were
