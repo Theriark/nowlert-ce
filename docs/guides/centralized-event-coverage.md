@@ -29,8 +29,8 @@ duplicate callbacks before retiring an old subscription during a planned change.
 
 For Xen Orchestra, choose **Always** on every supported backup job and leave
 report compaction/success suppression disabled when full reports are needed.
-All six saved job conditions are Always; the reporting details of each
-job still deserve review. This setting does not export all XO tasks or audit logs.
+All six saved job conditions are Always; the reporting details of each job
+still deserve review. This setting does not export all XO tasks or audit logs.
 
 Portainer thresholds, evaluation periods, Kubernetes-only rules, Alertmanager
 grouping/inhibition, and source-side silences can affect the emitted stream.

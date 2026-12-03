@@ -120,7 +120,7 @@ audit event.
 | GET | `/api/v2/integration-settings` | session | integration behavior + isolated errors |
 | GET/PUT | `/api/v2/integration-settings/{source}` | session / administrator + CSRF | inspect/update one integration record (`xo` and `zabbix` accept only `"show_ids": false`: those IDs are always hidden) |
 | GET/PUT | `/api/v2/source-categories` | session / administrator + CSRF | list/update categories |
-| DELETE | `/api/v2/source-categories/{source}` | administrator + CSRF | reset category override |
+| DELETE | `/api/v2/source-categories/{source}` | administrator + CSRF | always refused with 400 "built-in integrations cannot be removed"; change a category with `PUT` |
 | GET | `/api/v2/preferences` | session | regional preferences |
 | PUT | `/api/v2/preferences` | administrator + CSRF | update regional preferences |
 | GET | `/api/v2/version` | session | running/advertised version |
@@ -172,8 +172,9 @@ exactly the parts formatted and joined with "; " (cut to 500 characters).
   part without values is a whole message, for example `"healthy"` or a
   configuration error.
 - `values` is a list of strings inserted as they are: names, numbers and the
-  SQLite integrity result (`integrity check: {0}` when it is not `ok`). Values are never translated. A list of several
-  names (for example `missing: A, B`) is one value joined with ", ".
+  SQLite integrity result (`integrity check: {0}` when it is not `ok`). Values
+  are never translated. A list of several names (for example `missing: A, B`)
+  is one value joined with ", ".
 - The backup schedule (`daily`, `weekly`, `monthly`) is part of the template,
   never a value, so every language can word the sentence.
 - `detail_parts` follows `detail`'s 500-character limit: each value is cut to
@@ -198,7 +199,7 @@ once-per-day boundary survive container restarts and image updates.
 | Method | Path | Access | Purpose |
 |---|---|---|---|
 | GET | `/api/v2/destinations` | session | list visible destinations + row errors |
-| POST | `/api/v2/destinations` | session + CSRF | create an own destination with a write-only secret (an administrator may set `owner_user_id`) |
+| POST | `/api/v2/destinations` | session + CSRF | create an own destination with a write-only secret (an administrator may set `owner_user_id`; see below for `allow_private_network`) |
 | GET | `/api/v2/destinations/{id}` | visible session | read secret-free metadata |
 | PATCH | `/api/v2/destinations/{id}` | owner + CSRF | update metadata/type/secret |
 | DELETE | `/api/v2/destinations/{id}` | owner + CSRF | delete destination |
@@ -207,7 +208,7 @@ once-per-day boundary survive container restarts and image updates.
 | GET/PUT | `/api/v2/destinations/{id}/private-network` | administrator (+ CSRF for PUT) | read, approve or withdraw private-network delivery on any destination |
 | GET | `/api/v2/routes` | session | list visible routes + row errors |
 | POST | `/api/v2/routes` | session + CSRF | create route |
-| GET | `/api/v2/routes/{id}` | owner/admin | return route |
+| GET | `/api/v2/routes/{id}` | session | return route (any built-in route; `destination_ids` lists only destinations the caller can see) |
 | PATCH | `/api/v2/routes/{id}` | owner/admin + CSRF | update route atomically |
 | DELETE | `/api/v2/routes/{id}` | owner/admin + CSRF | delete route |
 | POST | `/api/v2/events` | scoped token or session + CSRF | route normalized application event |
@@ -221,11 +222,15 @@ leaves out keep their stored values, and for an email destination
 `"headers": null` or `{}` and `"body_template": null` or `""` clear them, and
 `"allow_private_network": false` turns private-network delivery off. Only an
 administrator may turn `allow_private_network` on (403 otherwise, on create
-and on update). The approval covers one delivery target: an owner who is not
-an administrator can still save a destination where an administrator turned
-it on and keeps it, but changing the webhook URL (the secret), the email
-`server`, `port` or `security`, or the type turns it off until an
-administrator approves the new target. A refused request changes nothing,
+and on update). An administrator who creates a private destination for
+another account with `owner_user_id` cannot set it either (403): the
+destination is created as its owner's, and the administrator approves it
+afterwards with the `private-network` action below. The approval covers one
+delivery target: an owner who is not an administrator can still save a
+destination where an administrator turned it on and keeps it, but sending a
+webhook URL (the secret, even the same URL again), changing the email
+`server`, `port` or `security`, or changing the type turns it off until an
+administrator approves the target again. A refused request changes nothing,
 not even the secret. When an update withdraws the approval, the response has
 `"private_network_approval_withdrawn": true` and a catalogued `notice`
 ("Private-network delivery was turned off because the delivery target
@@ -258,11 +263,12 @@ lands between the comparison and the write is refused too. The response is
 `{"destination_id": "…", "allow_private_network": true, "changed": true,
 "target": "host:port"}`, and the audit log records
 `destination.approve_private_network` or
-`destination.withdraw_private_network` with the owner's id and the target. It answers 403
-for a non-administrator, 400 for another output type or a value that is not
-a boolean, and 400 while destinations are managed by the YAML configuration
-(edit the YAML instead). The WebUI does not show this action yet; use the
-API.
+`destination.withdraw_private_network` with the owner's id and the target. It
+answers 403 for a non-administrator, 400 for another output type or a value
+that is not a boolean, and 400 while destinations are managed by the YAML
+configuration (edit the YAML instead). The WebUI has no control for this
+action; use the API. In the WebUI, an administrator's own email destination
+has an **Allow private-network target** checkbox in its editor.
 
 Route filters are bounded and normalized server-side. See
 [platform-routing.md](platform-routing.md) for dedicated/fallback behavior.
@@ -273,7 +279,10 @@ Validation rules worth knowing:
   must be a complete, credential-free `https://` address; anything else is
   refused with 400 before the destination is saved, for example "Discord
   webhook URL must be a complete https:// address without a user name or
-  password, …".
+  password, …". A Slack URL must also point to `hooks.slack.com` or
+  `hooks.slack-gov.com`. The URL is checked on every create and update path,
+  including an administrator creating a destination for another account and
+  the configuration import.
 - Route names are unique across all accounts, ignoring case. A new or renamed
   route that reuses a name answers 409 "A route named … already exists. Choose
   another name." Every writer follows the same rule: the built-in routes seeded
@@ -304,7 +313,7 @@ server-side.
 |---|---|---|---|
 | GET | `/api/v2/routing-flow/{range}` | session | Routing Flow snapshot; range `10m`, `15m`, `1h`, `3h`, `6h`, `1d`, `1m` or `1y` |
 | GET | `/api/v2/filters` | session | filtering overview of visible destinations |
-| GET/PUT/DELETE | `/api/v2/filters/destinations/{id}` | destination owner (+ CSRF for writes) | read/replace/clear a destination's filters |
+| GET/PUT/DELETE | `/api/v2/filters/destinations/{id}` | destination owner (+ CSRF for writes) | read a destination's filters, rename them (`PUT` takes only `{"name": "…"}`) or clear them |
 | GET/PUT | `/api/v2/filters/destinations/{id}/enabled` | destination owner (+ CSRF for PUT) | turn filtering for a destination on or off |
 | GET/PUT/DELETE | `/api/v2/filters/destinations/{id}/sources/{source}` | destination owner (+ CSRF for writes) | one integration's filter on that destination |
 

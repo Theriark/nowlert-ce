@@ -1,10 +1,9 @@
 # TrueNAS 26 integration
 
-For the current WebUI routing model and a verified TrueNAS 25.04.2.6 deployment,
-see [TrueNAS to Discord](guides/truenas-to-discord.md). The historical YAML routing
-examples below are not required for that current WebUI-managed flow.
+For the current WebUI routing model and a verified TrueNAS 25.04.2.6
+deployment, see [TrueNAS to Discord](guides/truenas-to-discord.md).
 
-TrueNAS support is provisional in Nowlert `1.4.0`. It follows the public
+TrueNAS support is provisional. It follows the public
 TrueNAS 26 middleware alert-service layout. Private test-email and test-alert
 samples, plus a fresh live Send Test Alert, have been validated on NOWLERT-HOST.
 Broader real-world alert variants and customized layouts remain provisional.
@@ -66,9 +65,9 @@ Edit or add the Email alert service:
 
 TrueNAS sends the selected level and more severe alerts. The v26 API calls the
 service type `Mail` and supports Info, Notice, Warning, Error, Critical, Alert,
-and Emergency levels. See the official
-[TrueNAS API version selector](https://api.truenas.com/). Use `/api/docs/` on
-your appliance for its installed version and the `alertservice.create` method.
+and Emergency levels. See the official [TrueNAS API version
+selector](https://api.truenas.com/). Use `/api/docs/` on your appliance for its
+installed version and the `alertservice.create` method.
 
 ## Dedicated routing
 
@@ -111,9 +110,10 @@ python3 scripts/replay_email.py \
 ```
 
 Inspect logs for `Detected TrueNAS email`, `TRUENAS PARSED`, the hostname,
-event types and count, the `Platform routing 'truenas': matched=... delivered=...`
-line, formatter selection, and delivery result. Replay does not require external network access or a webhook when
-parser-only validation is being performed.
+event types and count, the
+`Platform routing 'truenas': matched=... delivered=...` line, formatter
+selection, and delivery result. Replay does not require external network access
+or a webhook when parser-only validation is being performed.
 
 ## Supported event areas
 

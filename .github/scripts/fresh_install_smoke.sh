@@ -60,7 +60,11 @@ for _ in $(seq 1 45); do
 done
 
 echo "----- startup log -----"
-docker compose -p "$PROJECT" -f compose.production.yaml logs --no-color --tail 80 || true
+# The first-run setup token is printed on the line after its prompt; mask it
+# so a CI log never shows one, even for this throwaway container.
+docker compose -p "$PROJECT" -f compose.production.yaml logs --no-color --tail 80 2>&1 \
+  | awk 'mask { sub(/\|.*/, "| <setup token masked>"); mask = 0 } /single-use setup token:/ { mask = 1 } { print }' \
+  || true
 echo "-----------------------"
 if [ "$healthy" != 1 ]; then
   echo "::error::Fresh install did not start (README quick start, empty secrets/)"

@@ -75,26 +75,26 @@ A route persists:
 
 - integration/source key;
 - normalized input type;
-- destination;
 - numeric priority;
 - enabled state; and
 - bounded filter criteria.
+
+Destination assignments are stored separately, so one route can feed several
+destinations.
 
 Matching is deterministic: priority first, then normalized route name for stable
 tie-breaking.
 
 ## Route filters
 
-The WebUI presents four meaningful filter groups:
+The WebUI has no route editor or Routes page. Routes are assigned to a
+destination in **Destinations → Manage routes**, and per-destination filtering
+is set in **Filtering**. Built-in routes are created without filter criteria.
 
-- host patterns;
-- event patterns;
-- included severities; and
-- included statuses.
-
-Host and event filters support include/exclude patterns. Values are
-case-insensitive and may use shell-style wildcard patterns such as `backup*` or
-`test-*`.
+Route filter criteria can still be set through the routes API
+(`/api/v2/routes`). Host and event filters support include/exclude patterns.
+Values are case-insensitive and may use shell-style wildcard patterns such as
+`backup*` or `test-*`.
 
 A representative route filter document is:
 
@@ -113,24 +113,10 @@ Interpretation:
 
 - host/event include values are ORed within their category;
 - separate categories are ANDed;
-- explicit host/event exclusions win after include matching;
-- only selected severity/status values are included; and
-- an unselected severity/status is implicitly excluded in the current route
-  editor.
+- explicit exclusions win after include matching; and
+- when `severities` or `statuses` is set, only the listed values are included.
 
-The current UI intentionally does not expose redundant **Excluded Severities**
-or **Excluded Statuses** lists.
-
-Included Severity/Status controls support normal single-click additive and
-subtractive selection while retaining native range/drag behavior. The available
-choices are scoped to the selected integration/input contract.
-
-## Full-list criteria
-
-Selecting the full list is still meaningful configuration. Nowlert preserves and
-displays full-list severity/status criteria on the Routes page even when the
-other criterion is a partial selection. This prevents a saved route from
-appearing less constrained or differently configured than it really is.
+`exclude_severities` and `exclude_statuses` are also accepted.
 
 ## Dedicated routes and fallback
 
@@ -145,8 +131,10 @@ Evaluation order:
 5. if no dedicated route matched, evaluate enabled fallback routes; and
 6. suppress duplicate delivery to the same destination.
 
-This means a dedicated Dell iDRAC, Zabbix, or other integration route does not
-also fan out through a generic fallback unless no dedicated route matched.
+A fallback route never matches an event from a catalogued integration, such as
+Dell iDRAC, Zabbix or Synology. Such an event is delivered only through a
+dedicated route for that integration and input; if none matches, it is not
+delivered. Fallback routes carry events from sources outside the catalogue.
 
 ## Delivery orchestration
 

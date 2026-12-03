@@ -2,11 +2,11 @@
 
 Current Nowlert deployments intentionally separate three responsibilities:
 
-1. **Data Tools** move credential-free user-created configuration.
+1. **Data tools** move credential-free user-created configuration.
 2. **Housekeeping** controls how long operational history is retained locally.
 3. **Recovery backups** capture the complete application state for rollback and disaster recovery.
 
-Do not treat a Data Tools export as a recovery backup.
+Do not treat a Data tools export as a recovery backup.
 
 ## Current authority model
 
@@ -16,7 +16,7 @@ The active configuration model is `platform_database_v1`.
 - `config/config.yaml` contains process/bootstrap and listener/security settings.
 - destination credentials remain in private secret files; NAS credentials stay on the host.
 
-## Data Tools: safe user configuration
+## Data tools: safe user configuration
 
 The administrator-only export produces a versioned `nowlert.platform.v2` JSON
 document containing safe user-created configuration:
@@ -57,9 +57,11 @@ the paths, and the destination is imported disabled.
 
 Custom webhook headers and a body template are **API-only settings**: the
 WebUI destination editor shows only the label, message style and Webhook URL
-of a generic webhook, so they cannot be re-entered there. After importing,
-set them again with the API as the destination's owner, then enable the
-destination:
+of a generic webhook, so they cannot be re-entered there. They are kept for
+compatibility with older releases; current delivery does not apply them (see
+[platform-outputs.md](platform-outputs.md)), so restoring them only keeps the
+stored configuration complete. To restore them after importing, set them
+again with the API as the destination's owner, then enable the destination:
 
 ```http
 PATCH /api/v2/destinations/<id>
@@ -72,24 +74,27 @@ X-CSRF-Token: <token>
  "enabled": true}
 ```
 
-For a generic webhook, a `settings` object that leaves out `method`,
-`headers`, `body_template`, `timeout_seconds`, `sign_hmac` or
-`allow_private_network` keeps the stored value, so a later save in the WebUI
-editor (which sends only its own fields) does not delete what you restored. To
+For a generic webhook, a `settings` object that leaves out `method`, `headers`,
+`body_template`, `timeout_seconds`, `sign_hmac` or `allow_private_network`
+keeps the stored value, so a later save in the WebUI editor (which sends only
+its own fields) does not delete what you restored. An email destination keeps a
+stored `allow_private_network` the same way when the request leaves it out. To
 remove them, send `"headers": null` or `"headers": {}`, and
-`"body_template": null` or `"body_template": ""`; `"allow_private_network":
-false` turns private-network delivery off. Only an administrator may turn
-`allow_private_network` on, and the approval covers one target: changing the
-webhook URL of a private-network destination (or the SMTP server, port or
-security of an email destination) needs an administrator, or drops the
-approval. An administrator approves or withdraws it on any destination, also
-another account's, with `PUT /api/v2/destinations/<id>/private-network` and
+`"body_template": null` or `"body_template": ""`;
+`"allow_private_network": false` turns private-network delivery off. Only an
+administrator may turn `allow_private_network` on, and the approval covers one
+target: when an owner who is not an administrator sends the webhook URL of a
+private-network destination (even the same URL again) or changes the SMTP
+server, port or security of an email destination, the approval is dropped; an
+administrator's own change keeps it. An administrator approves or withdraws it
+on any destination, also another account's, with
+`PUT /api/v2/destinations/<id>/private-network` and
 `{"allow_private_network": true, "expected_target": "<host:port>"}`, after
 reading the target host and port with `GET` (`expected_target` is required to
-approve; API only for now; see [platform-api.md](platform-api.md)). Any
-other redacted setting (for example a Mobile base URL whose query held a
-token) is set again in the destination editor. The preview warning says
-which of the two applies.
+approve; the WebUI has no control for another account's destination; see
+[platform-api.md](platform-api.md)). Any other redacted setting (for example a
+Mobile base URL whose query held a token) is set again in the destination
+editor. The preview warning says which of the two applies.
 
 Credential-dependent destinations imported from safe JSON remain disabled until
 an authorized owner supplies their credential through the normal write-only form.
@@ -118,8 +123,11 @@ inspection. They are not transient browser data.
 Default retention is:
 
 - Delivery history: **90 days**;
-- Audit log: **365 days**; and
-- completed backup-run records: **180 days**.
+- Audit log: **365 days**;
+- completed backup-run records: **180 days**;
+- Email Alerts received message metadata: **90 days**;
+- Email Alerts retained raw message content: **7 days**; and
+- Email Alerts processing history: **90 days**.
 
 The WebUI offers recommended fixed retention choices for each category and a
 `Keep forever` option. Housekeeping is either **Enabled** or **Disabled**; there

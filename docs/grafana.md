@@ -9,43 +9,22 @@ authorization and keep resolved notifications enabled. Follow the
 native contact-point and managed-rule firing/recovery tests on the specified
 development image. This validation does not establish stable-release availability.
 
-## SMTP compatibility background
+## Email notifications
 
-Grafana Alerting support was introduced in Nowlert `v1.3.0` and remains
-provisional in the current stable release. It was implemented without
-production Grafana email samples and is currently verified against clearly
-labelled synthetic fixtures. Real-sample validation is tracked in issue #26.
+The catalogue lists Grafana with the **HTTP** input only. Nowlert still
+recognises Grafana alert email that reaches its SMTP listener, but there is no
+Grafana SMTP route and a Fallback route never matches a catalogued
+integration, so that email is not delivered. Use the native webhook.
 
-## Initial event coverage
+## Event coverage
 
 - Grafana contact-point test notifications
 - Firing alerts
 - Resolved and normal alerts
-- Warning and pending alerts
+- Pending alerts
 - No Data alerts
 - Datasource and evaluation errors
 - Grouped notifications containing multiple alerts
-
-The parser supports plain-text, HTML, and multipart email, retains unknown
-labelled fields in metadata, and extracts common rule, folder, dashboard,
-panel, datasource, labels, values, event-time, and link fields.
-
-## Configure Grafana conceptually
-
-Grafana must first be configured with an SMTP server, normally through its
-configuration file or equivalent environment variables. Point that SMTP
-configuration at the host running Nowlert:
-
-| Setting | Development | Production |
-|---|---|---|
-| SMTP host | Nowlert development host | Nowlert host |
-| SMTP port | `8026` when using the published development port | `8025` |
-| Authentication | Disabled for fixture replay | Optional SMTP AUTH after STARTTLS |
-| TLS | Disabled for fixture replay | Optional explicit STARTTLS |
-
-Then create an Email contact point in Grafana Alerting and route the desired
-notification policies to it. Menu labels and template fields vary between
-Grafana releases and custom contact-point templates.
 
 ## Dedicated Discord routing
 
@@ -70,47 +49,11 @@ python3 -m pip install -r requirements-dev.txt
 python3 -m pytest -q
 ```
 
-With Nowlert listening on the development host port, replay the synthetic
-firing fixture:
-
-```bash
-python3 scripts/replay_email.py \
-  tests/fixtures/grafana/alert_firing.eml \
-  --host 127.0.0.1 \
-  --port 8026
-```
-
-Other useful fixtures include:
-
-```bash
-python3 scripts/replay_email.py tests/fixtures/grafana/alert_resolved.eml
-python3 scripts/replay_email.py tests/fixtures/grafana/alert_no_data.eml
-python3 scripts/replay_email.py tests/fixtures/grafana/datasource_error.eml
-```
-
-The replay utility performs no SMTP authentication and defaults to
-`127.0.0.1:8026` for local development.
-
 ## Known limitations
 
-- Synthetic fixtures do not prove compatibility with every Grafana release,
-  Grafana Cloud template, or custom contact-point template.
-- Initial labelled-field aliases target English-style templates.
+- Tests use synthetic payloads and do not prove compatibility with every
+  Grafana release, Grafana Cloud template, or custom contact-point template.
 - Labels and values are preserved as readable text rather than interpreted as
   a complete Grafana data model.
 - Grouped notifications expose their count and preserve per-alert labelled
   fields, but do not yet create a separate card section for every alert.
-- SMTP AUTH and STARTTLS are optional. They must be enabled together using the
-  security settings documented in `docs/smtp-security.md`.
-
-## Request for anonymized samples
-
-Anonymized real Grafana `.eml` samples are welcome. Before sharing, replace
-email addresses, instance and organization names, URLs, hostnames, labels,
-values, dashboard and panel names, datasource names, rule identifiers, and
-any credentials or private annotations. Never share webhook URLs.
-
-Please include the Grafana version, deployment type, and whether a custom
-notification template was used when known. Real samples will help verify and
-refine this provisional parser; they should not be committed verbatim when
-they contain production data.

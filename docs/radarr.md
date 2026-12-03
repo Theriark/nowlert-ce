@@ -26,6 +26,9 @@ Assign **Radarr HTTP** and issue a `radarr`-scoped token. In Radarr go to
 https://nowlert.example/radarr/events
 ```
 
+Under **Custom Headers**, add the key `X-Nowlert-Token` with the token as its
+value. Without the token, Nowlert answers `401`.
+
 Enable every notification trigger offered by your version, including health
 issues/recoveries, updates, grabs/imports, movie additions/deletions and manual
 interaction events. Use **Test** and save. Radarr sends its native JSON directly.

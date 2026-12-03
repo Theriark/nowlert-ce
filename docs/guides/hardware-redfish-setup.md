@@ -59,14 +59,14 @@ test separately; a synthetic delivery alone does not verify controller emission.
 
 For this older iLO, the working callback was a dedicated, controller-restricted
 HTTPS listener on the local Docker host, port 18443. It accepts TLS connections
-without SNI. The development image at commit `d1daf765b4c98a40f884610d75c97b1f4dfb7b51`
-accepts chunked HTTP bodies natively and acknowledges `/redfish/hpe` with HTTP 200.
-Later images, including the current release candidate, keep both behaviours.
-The test used the TLS listener forwarding directly to Nowlert; no buffering
-adapter was involved. TLS certificates and the no-SNI listener are still an
-instance-specific configuration. The main
-website listener remains separate. Do not assume this configuration also works
-for the controller configuration examples.
+without SNI. The development image at commit
+`d1daf765b4c98a40f884610d75c97b1f4dfb7b51` accepts chunked HTTP bodies natively
+and acknowledges `/redfish/hpe` with HTTP 200. Later images, including the
+current release candidate, keep both behaviours. The test used the TLS listener
+forwarding directly to Nowlert; no buffering adapter was involved. TLS
+certificates and the no-SNI listener are still an instance-specific
+configuration. The main website listener remains separate. Do not assume this
+configuration also works for the controller configuration examples.
 
 ## 1. Issue a hardware token
 
@@ -78,10 +78,10 @@ for the controller configuration examples.
 3. In **Name**, enter `Hardware Redfish controllers`.
 4. In **Allowed integrations**, the list of the configured integrations where
    each click adds or removes one (no Ctrl needed), click **Supermicro**,
-   **HPE iLO**, and **Dell iDRAC** and nothing else. Administrators also see **All sources (administrator only)**;
-   do not use it for a controller token. Leave **Custom source identifiers**
-   empty. A separate token per controller is also possible and allows
-   independent rotation.
+   **HPE iLO**, and **Dell iDRAC** and nothing else. Administrators also see
+   **All sources (administrator only)**; do not use it for a controller token.
+   Leave **Custom source identifiers** empty. A separate token per controller
+   is also possible and allows independent rotation.
 5. In **Requests per minute**, keep the default 60 or set the limit you need.
 6. Choose **Issue token**. A **Shown once** dialog titled with the token name
    displays the value next to a **Copy** button; Nowlert stores only its digest

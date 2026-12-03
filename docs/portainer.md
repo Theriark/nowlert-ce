@@ -1,6 +1,6 @@
 # Portainer Alerting integration
 
-Nowlert v1.8 accepts Portainer Business Edition Alerting webhooks at:
+Nowlert accepts Portainer Business Edition Alerting webhooks at:
 
 ```text
 POST /portainer/alerts
@@ -18,8 +18,9 @@ credentials.
 | 2.42.0 | Business Edition | Alerting email | Discovery pending |
 
 The validated webhook is an Alertmanager-compatible envelope containing one or
-more alerts. Nowlert creates one normalized notification per alert and maps
-Portainer `firing` events by severity. A `resolved` event maps to a successful
+more alerts. Nowlert creates one normalized notification per alert. A
+`firing` alert labelled `critical` or `error` becomes a failure; any other
+firing alert becomes a warning. A `resolved` event maps to a successful
 recovery notification.
 
 ## Current platform setup
@@ -87,10 +88,10 @@ host port `18080` to the trusted management network and do not expose it to the
 internet.
 
 The query token exists because Portainer's webhook channel accepts only a URL
-and cannot set `X-Nowlert-Token`. The Portainer receiver accepts exactly one nonblank `?token=` value and validates
-its application scope, expiry, and rate limit. The legacy shared-secret path compares it using a
-timing-safe operation. Header authentication remains accepted on every native
-endpoint.
+and cannot set `X-Nowlert-Token`. The Portainer receiver accepts exactly one
+nonblank `?token=` value and validates its application scope, expiry, and rate
+limit. The legacy shared-secret path compares it using a timing-safe
+operation. Header authentication remains accepted on every native endpoint.
 
 Avoid sending the query-token URL through a reverse proxy whose access logs
 record query strings. Nowlert suppresses HTTP access logging, raw request
@@ -103,7 +104,7 @@ Nowlert uses these validated fields:
 | Portainer field | Nowlert use |
 |---|---|
 | `status` | Firing or resolved state |
-| `alerts[].labels.severity` | Information, warning, or failure mapping |
+| `alerts[].labels.severity` | Failure for `critical` or `error`, otherwise warning while firing |
 | `summary` / `alertname` | Card title |
 | `annotations.description` | Alert message |
 | `instance` | Instance field and optional host routing metadata |

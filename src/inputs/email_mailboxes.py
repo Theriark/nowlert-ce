@@ -33,6 +33,7 @@ from email_alert_pipeline import EmailAlertProcessor
 from environment import first_environment, secret_environment
 from email_security import build_email_preview
 from inputs.microsoft_certificate import certificate_material, client_authentication
+from logger import log
 from storage.audit_events import AuditEventStore
 from storage.database import Database
 from storage.email_alerts import EmailAlertStore, EmailMailbox, EmailMessage
@@ -98,6 +99,30 @@ def email_oauth_applications(configuration=None, *, environment=None) -> dict:
         or ""
     ).strip()
 
+    def client_secret(prefix: str) -> str:
+        # Mailbox login is optional. A configured secret file that cannot be
+        # read leaves that provider's login unconfigured (and says so in the
+        # log) instead of stopping the whole service, so alert delivery still
+        # starts on a fresh install (Gate 2 H-1).
+        try:
+            value = secret_environment(
+                f"NOWLERT_EMAIL_{prefix}_CLIENT_SECRET",
+                default_file=(
+                    "/run/secrets/"
+                    f"nowlert_email_{prefix.casefold()}_client_secret"
+                ),
+                default="",
+                environment=environment,
+            )
+        except ValueError as error:
+            log.warning(
+                "Email Alerts %s mailbox login is not configured: %s",
+                "Gmail" if prefix == "GMAIL" else "Microsoft 365",
+                error,
+            )
+            return ""
+        return str(value or "").strip()
+
     def application(prefix: str, *, certificate_configured: bool = False) -> dict:
         return {
             "client_id": str(
@@ -108,18 +133,7 @@ def email_oauth_applications(configuration=None, *, environment=None) -> dict:
                 )
                 or ""
             ).strip(),
-            "client_secret": "" if certificate_configured else str(
-                secret_environment(
-                    f"NOWLERT_EMAIL_{prefix}_CLIENT_SECRET",
-                    default_file=(
-                        "/run/secrets/"
-                        f"nowlert_email_{prefix.casefold()}_client_secret"
-                    ),
-                    default="",
-                    environment=environment,
-                )
-                or ""
-            ).strip(),
+            "client_secret": "" if certificate_configured else client_secret(prefix),
             "redirect_uri": str(
                 first_environment(
                     f"NOWLERT_EMAIL_{prefix}_REDIRECT_URI",

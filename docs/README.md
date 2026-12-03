@@ -167,9 +167,8 @@ private details were withdrawn from the checkout and are listed there.
 from that inventory or carries EXIF or author metadata.
 
 Capture replacement images from test accounts and test data in the current
-development UI.
-Never publish captures that show passwords, destination
-URLs, API tokens, setup tokens, private hostnames, email addresses, or other
+development UI. Never publish captures that show passwords, destination URLs,
+API tokens, setup tokens, private hostnames, email addresses, or other
 secret/personal material. See the
 [screenshot privacy review](guides/screenshot-privacy.md).
 

@@ -17,7 +17,6 @@
   through the credential redactor, and the redacted paths are listed in
   `settings_redacted`. Import accepts the redacted export, lists those
   settings for re-entry and imports the destination disabled.
-
 - Data Tools export (round-11 PR-E, L3): a webhook `headers` value that is not
   an object is dropped, and the credential sanitizer also hides
   `user:password@` in URLs and `Basic` credentials.
@@ -221,20 +220,20 @@
   fails on any comparison against shown text, and a browser test toggles a
   destination's status and sharing in German and Greek and checks the API
   state and the chip after each click.
-- Readiness fixes, round 9 (pull request 695): filter values such as hosts
-  and events and custom source IDs are shown exactly as typed, never
-  title-cased or translated; severity, status and outcome values read as
-  Nowlert's translated labels, also in the Delivery history filters
-  ("Retry scheduled", "Unspecified" were English); integration names,
-  Filtering field labels and operators, Routing Flow filter groups and rules,
-  route-editor sources and Settings integration names are translated; import
-  preview errors and warnings and Audit log failure messages are shown
-  translated or replaced by a translated general message; labels followed by
-  a value use each language's own colon; long single words such as the Greek
-  "Retry scheduled" badge stay inside their column and pill; the duplicate
-  destination name check before saving follows the server's rule (Unicode
-  normalisation, spaces collapsed, case folded, only among the same owner's
-  destinations) and shows the typed name as it is.
+- Readiness fixes, round 9 (pull request 695): filter values such as hosts and
+  events and custom source IDs are shown exactly as typed, never title-cased or
+  translated; severity, status and outcome values read as Nowlert's translated
+  labels, also in the Delivery history filters ("Retry scheduled",
+  "Unspecified" were English); integration names, Filtering field labels and
+  operators, Routing Flow filter groups and rules, route-editor sources (the
+  route editor was removed later, in round 11) and Settings integration names
+  are translated; import preview errors and warnings and Audit log failure
+  messages are shown translated or replaced by a translated general message;
+  labels followed by a value use each language's own colon; long single words
+  such as the Greek "Retry scheduled" badge stay inside their column and pill;
+  the duplicate destination name check before saving follows the server's rule
+  (Unicode normalisation, spaces collapsed, case folded, only among the same
+  owner's destinations) and shows the typed name as it is.
 - Backups (pull request 696): "Download safe JSON" saved no file and showed
   "The action failed." since round 8, because the export still called a
   helper that round 8 removed. The export works again; a test now fails on
@@ -259,27 +258,27 @@
   the route card and in its dialog; filter card field names use the
   integration's field labels, translated; health details are drawn from
   `detail_parts`, so a name holding "; " stays whole and untranslated.
-- WebUI fixes, round 11: the route editor's source list is built from the
-  translated integration and input names, without a console warning per
-  option; the destination name check before saving is always the one that
-  follows the server's rule, so an administrator may reuse another owner's
-  name; the text-logic test reads whole statements and variables, and the
-  Dashboard percentages drop ".0" when formatted instead of rewriting the
-  shown text; the Backups overview cache is not restored in another
-  language; an unnamed destination's dialog title reads "Edit destination";
-  a "Download safe JSON" answer without a document saves no file and reports
-  no success, and the download link is released after the download starts;
-  values already translated are not translated twice. Filtering: the message
-  after saving a filter and after switching destination filtering on says
-  whether the integration filters take effect, as the list shows; a named
-  filter whose last integration filter is removed stays listed (the
-  overview API lists it for its owner with no integrations). **Send test**
-  shows **Sending…** and is disabled while it waits. The Audit log health
-  cards load the current checks every time the page opens; the run saved in
-  the browser is only shown, with its time, until they arrive, and **Run
-  checks** is also next to the cards. The German and Greek
-  Dashboard summary title and health details wrap instead of running into
-  the next tile or being cut off.
+- WebUI fixes, round 11: the route editor's source list (the editor was
+  removed later in round 11; see Routes below) is built from the translated
+  integration and input names, without a console warning per option; the
+  destination name check before saving is always the one that follows the
+  server's rule, so an administrator may reuse another owner's name; the
+  text-logic test reads whole statements and variables, and the Dashboard
+  percentages drop ".0" when formatted instead of rewriting the shown text; the
+  Backups overview cache is not restored in another language; an unnamed
+  destination's dialog title reads "Edit destination"; a "Download safe JSON"
+  answer without a document saves no file and reports no success, and the
+  download link is released after the download starts; values already
+  translated are not translated twice. Filtering: the message after saving a
+  filter and after switching destination filtering on says whether the
+  integration filters take effect, as the list shows; a named filter whose last
+  integration filter is removed stays listed (the overview API lists it for its
+  owner with no integrations). **Send test** shows **Sending…** and is disabled
+  while it waits. The Audit log health cards load the current checks every time
+  the page opens; the run saved in the browser is only shown, with its time,
+  until they arrive, and **Run checks** is also next to the cards. The German
+  and Greek Dashboard summary title and health details wrap instead of running
+  into the next tile or being cut off.
 - Import preview warnings (round-11 PR-E, M-2/L1): the destination warnings
   and the v1 migration warnings are catalogued templates, translated in all 19
   languages, with names and setting paths kept as values; the catalogue
@@ -356,6 +355,15 @@
 - Routes (round-11 PR-O, F-3): the hidden legacy Routes view, its route
   form and their handlers are removed; routes are assigned in Destinations >
   Manage routes, which is unchanged.
+- Fresh installation (Gate 2 H-1): a quick start with an empty `secrets/`
+  folder no longer stops at startup with "… secret file does not exist". The
+  supplied Compose files and `.env.example` leave
+  `NOWLERT_EMAIL_GMAIL_CLIENT_SECRET_FILE` and
+  `NOWLERT_EMAIL_MICROSOFT_CLIENT_SECRET_FILE` empty; Nowlert still reads
+  `/run/secrets/nowlert_email_gmail_client_secret` and
+  `/run/secrets/nowlert_email_microsoft_client_secret` when they exist. A
+  mailbox client secret file that cannot be read now leaves that mailbox
+  login off with a warning instead of stopping the service.
 
 ### Changed
 

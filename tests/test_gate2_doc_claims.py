@@ -1,0 +1,93 @@
+"""Gate 2 docs (3 Dec 2026): the code facts behind H-2, H-3, H-4 and M-4.
+
+Each test pins the behaviour the corrected documentation now describes, so
+the documentation and the code cannot drift apart again.
+"""
+
+from __future__ import annotations
+
+from email.message import EmailMessage
+from types import SimpleNamespace
+
+import pytest
+
+from dispatcher import Dispatcher
+from integrations.catalog import integration
+from models import Notification
+from storage.routes import RouteStore
+from test_application_alerts import install, payload
+from test_portainer_webhook import RunningServer, request
+
+
+def test_h2_radarr_events_need_a_radarr_scoped_token_in_the_header():
+    # docs/radarr.md: the token goes in X-Nowlert-Token; without it the
+    # token-scoped endpoint answers 401.
+    install()
+    with RunningServer() as server:
+        server.server.api.platform = object()
+        server.server.api.authorize_source = lambda headers, source, remote: (
+            source == "radarr" and headers.get("X-Nowlert-Token") == "radarr-token"
+        )
+        body = payload("radarr")
+        assert request(server.port, "/radarr/events", body, {"Content-Type": "application/json"}) == 401
+        assert request(server.port, "/radarr/events", body, {
+            "Content-Type": "application/json", "X-Nowlert-Token": "radarr-token",
+        }) == 204
+
+
+def _semaphore_mail(sender, recipient):
+    message = EmailMessage()
+    message["From"] = sender
+    message["To"] = recipient
+    message["Subject"] = "Task failed"
+    message.set_content("Task 42 with template 'Infrastructure apply' has failed!")
+    return message
+
+
+def test_h3_semaphore_mail_is_recognised_only_with_semaphore_in_an_address():
+    # docs/semaphore.md: an arbitrary recipient such as alerts@example.com is
+    # not enough; "semaphore" must appear in From, To or Cc.
+    assert Dispatcher().parse(_semaphore_mail("automation@example.com", "alerts@example.com")).source == "generic"
+    assert Dispatcher().parse(_semaphore_mail("automation@example.com", "semaphore@nowlert.local")).source == "semaphore"
+    assert Dispatcher().parse(_semaphore_mail("semaphore@example.com", "alerts@example.com")).source == "semaphore"
+
+
+def _route(source, input_type=""):
+    # RouteStore.matches reads only the route's source and input type.
+    return SimpleNamespace(source=source, input_type=input_type, filters={})
+
+
+@pytest.mark.parametrize("source", ["synology", "grafana", "dell_idrac"])
+def test_h4_fallback_route_never_matches_a_catalogued_integration(source):
+    # docs/synology.md, docs/platform-routing.md: a "*" route does not catch
+    # a named integration whose own route is missing.
+    notification = Notification(source=source, title="t", body="b")
+    assert integration(source) is not None
+    assert RouteStore.matches(_route("*"), notification) is False
+    assert RouteStore.matches(_route(source), notification) is True
+
+
+def test_h4_fallback_route_matches_an_unnamed_source():
+    notification = Notification(source="my-custom-tool", title="t", body="b")
+    assert integration("my-custom-tool") is None
+    assert RouteStore.matches(_route("*"), notification) is True
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["grafana", "dell_idrac", "hpe_ilo", "proxmox", "supermicro", "unifi_drive"],
+)
+def test_m4_integrations_documented_without_smtp_have_no_smtp_input(source):
+    # The integration pages no longer offer an SMTP/email path for these.
+    item = integration(source)
+    assert item is not None
+    assert "smtp" not in tuple(item.get("inputs") or ())
+
+
+def test_m4_smtp_mail_does_not_match_an_http_or_redfish_route():
+    # Mail for such an integration matches neither its HTTP/Redfish route nor
+    # a fallback, so an SMTP path would not deliver.
+    for source, route_input in (("grafana", "http"), ("dell_idrac", "redfish")):
+        mail = Notification(source=source, title="t", body="b", metadata={"_input_type": "smtp"})
+        assert RouteStore.matches(_route(source, route_input), mail) is False
+        assert RouteStore.matches(_route("*"), mail) is False

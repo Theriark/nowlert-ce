@@ -1,15 +1,19 @@
 # Product icons
 
-These 256 px transparent PNGs are used as Discord thumbnails and Microsoft
-Teams header images. They are locally hosted with the other Nowlert assets,
-so card rendering does not depend on a vendor CDN at delivery time.
+These transparent PNGs are used as Discord thumbnails and Microsoft Teams
+header images. The base icons are at most 256 px; the white active variants
+keep their vendor dimensions. They are locally hosted with the other Nowlert
+assets, so card rendering does not depend on a vendor CDN at delivery time.
 
-Every product-specific image below is derived from an official vendor page or
-official source repository. Conversion is limited to rasterization, scaling,
-transparent-background cleanup, and centering in a square canvas. Light or
-reverse vendor variants are used where needed for Teams' dark card surface.
+Every infrastructure product image below is derived from an official vendor
+page or official source repository. Conversion is limited to rasterization,
+scaling, transparent-background cleanup, and centering in a square canvas.
+Light or reverse vendor variants are used where needed for Teams' dark card
+surface. The application notification icons (Checkmk, Semaphore, Sonarr,
+Radarr, Metabase and GitHub Actions) and the white active variants are
+described in [application-alerts-attribution.md](application-alerts-attribution.md).
 
-| Integration | Asset | Official source | Notes |
+| Integration | Asset | Source | Notes |
 |---|---|---|---|
 | Xen Orchestra | `xen-orchestra.png` | [Vates Xen Orchestra repository](https://github.com/vatesfr/xen-orchestra/blob/master/packages/xo-web/src/assets/favicon.svg) | Official application favicon |
 | Grafana | `grafana.png` | [Grafana repository](https://github.com/grafana/grafana/blob/main/public/img/grafana_icon.svg) | Official Grafana mark |
@@ -22,11 +26,17 @@ reverse vendor variants are used where needed for Teams' dark card surface.
 | UniFi Network | `unifi-network.png` | [Ubiquiti brand resources](https://techspecs.ui.com/brand) | Official Network lockup |
 | UniFi Protect | `unifi-protect.png` | [Ubiquiti brand resources](https://techspecs.ui.com/brand) | Official Protect lockup |
 | UniFi Drive | `unifi-drive.png` | [Ubiquiti brand resources](https://techspecs.ui.com/brand) | Official UniFi mark; the brand page does not publish a Drive-specific asset |
-| Zabbix | `zabbix.png` | [Zabbix repository](https://github.com/zabbix/zabbix/blob/master/ui/assets/styles/sass/img/zabbix-logo-compact.svg) | Official compact logo |
+| Zabbix | `zabbix.png` | [Zabbix repository](https://github.com/zabbix/zabbix/blob/master/sass/img/zabbix-logo-compact.svg) | Official compact logo |
 | Redfish | `redfish.png` | [DMTF Redfish Developer Hub](https://redfish.dmtf.org/) | Official DMTF Redfish logo |
 | Supermicro | `supermicro.png` | [Supermicro logo resources](https://www.supermicro.com/en/supermicro-logos) | Official corporate logo |
 | HPE iLO | `hpe-ilo.png` | [HPE media assets](https://www.hpe.com/us/en/newsroom/media-assets.html) | Official reverse HPE logo |
 | Dell iDRAC | `dell-idrac.png` | [Dell media library](https://www.dell.com/en-us/dt/corporate/newsroom/media-library.htm) | Official Dell Technologies mark |
+| Checkmk | `checkmk.png` | [Checkmk website icon](https://checkmk.com/android-chrome-192x192.png) | Official website icon, 192 px; see the attribution file |
+| Semaphore | `semaphore.png` | [Homarr Labs dashboard-icons](https://github.com/homarr-labs/dashboard-icons) | Community icon set; see the attribution file |
+| Sonarr | `sonarr.png` | [Homarr Labs dashboard-icons](https://github.com/homarr-labs/dashboard-icons) | Community icon set; see the attribution file |
+| Radarr | `radarr.png` | [Homarr Labs dashboard-icons](https://github.com/homarr-labs/dashboard-icons) | Community icon set; see the attribution file |
+| Metabase | `metabase.png` | [Homarr Labs dashboard-icons](https://github.com/homarr-labs/dashboard-icons) | Community icon set; see the attribution file |
+| GitHub Actions | `github-actions.png`, `github-actions-white.png` | [Homarr Labs dashboard-icons](https://github.com/homarr-labs/dashboard-icons); [GitHub logo package](https://brand.github.com/GitHub_Logos.zip) | Homarr-derived icon kept for existing card URLs; the white variant is GitHub's official Invertocat; see the attribution file |
 | Home Assistant | `home-assistant.png` | [Home Assistant frontend repository](https://github.com/home-assistant/frontend/blob/dev/public/static/icons/favicon-512x512.png) | Official application icon |
 | Generic webhook | `nowlert.png` | Nowlert product asset | Approved Nowlert product mark |
 

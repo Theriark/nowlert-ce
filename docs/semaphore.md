@@ -54,10 +54,11 @@ retained rather than silently treated as failures.
 
 Assign **Semaphore SMTP**. Point Semaphore's native email settings at the
 Nowlert SMTP listener (normally port 8025), using the TLS/authentication policy
-configured on that listener. Use `alerts@example.com` as the recipient, or
-include Semaphore in the configured sender identity. Enable email alerts and
-project alerts. Nowlert recognizes the stock Task ... with template ... has
-failed message and reports the template/run ID as an automation failure.
+configured on that listener. The From, To or Cc header must contain
+`semaphore`, for example a sender of `semaphore@example.com`; otherwise the
+mail is not recognised as Semaphore. Enable email alerts and project alerts.
+Nowlert recognizes the stock Task ... with template ... has failed message and
+reports the template/run ID as an automation failure.
 
 **Semaphore's stock SMTP template reports failures only.** Use its Slack
 notification provider for broader task-result coverage. Do not claim SMTP

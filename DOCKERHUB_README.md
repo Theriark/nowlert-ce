@@ -54,13 +54,14 @@ images; this does not claim that development changes have been published.
 
 Nowlert CE is a desktop web application. These captures show the WebUI of the
 v27.0.0 release-candidate line at desktop width (1440 × 900 px), taken from the
-Development deployment with the crew's Development test accounts and test data:
-the Dashboard and Routing Flow on 27 November 2026, Destinations and Sign in on
-21 October 2026. The stable `3.1.6` image has an older WebUI.
+Development deployment with Development test accounts and test data: the
+Dashboard on 27 November 2026, Routing Flow on 28 November 2026, and
+Destinations and Sign in on 21 October 2026. The stable `3.1.6` image has an
+older WebUI.
 
 ### Dashboard
 
-![Nowlert CE Dashboard at 1440 px with integration, destination and route counts, delivery performance chart and recent activity](https://raw.githubusercontent.com/Theriark/nowlert-ce/development/docs/images/v27.0.0-rc.1/dashboard-live-admin-1440.png)
+![Nowlert CE Dashboard at 1440 px with integration, destination and route counts, deliveries per day for the last month and recent activity](https://raw.githubusercontent.com/Theriark/nowlert-ce/development/docs/images/v27.0.0-rc.1/dashboard-live-admin-1440.png)
 
 ### Routing Flow
 
@@ -110,6 +111,14 @@ docker logs -f nowlert-ce
 
 Set `NOWLERT_UID` and `NOWLERT_GID` in `.env` to the numeric identity that owns
 the mounted directories.
+
+The `secrets` folder may stay empty when Gmail or Microsoft 365 mailbox login
+is not used. To enable it, register your own OAuth application, put its client
+ID in `.env` and its client secret in `secrets/` as
+`nowlert_email_gmail_client_secret` or `nowlert_email_microsoft_client_secret`;
+Nowlert reads these files from `/run/secrets` when they exist. Set
+`NOWLERT_EMAIL_*_CLIENT_SECRET_FILE` only for a file at another path; if that
+file cannot be read, Nowlert logs a warning and leaves that login off.
 
 On first start, the container prints a short-lived, single-use setup token.
 Open the WebUI and choose the first administrator username/password. No default
@@ -204,7 +213,8 @@ Before upgrading:
 5. keep the matched backup until acceptance passes.
 
 Current development migrates supported older databases to schema 19. Take a
-verified recovery snapshot before upgrading and retain the original image for rollback.
+verified recovery snapshot before upgrading and retain the original image for
+rollback.
 
 ## Immutable release provenance
 

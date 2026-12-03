@@ -43,7 +43,7 @@ The WebUI uses display names; operators do not need to type parser identifiers.
 
 ## Route choices
 
-Route forms combine integration and input, for example:
+Built-in routes combine integration and input, for example:
 
 ```text
 Zabbix (SMTP)
@@ -55,11 +55,11 @@ Fallback (HTTP)
 Fallback (Redfish)
 ```
 
-A route persists both source/integration identity and input type.
-
-The route editor scopes severity/status choices to the selected
-integration/input contract. This avoids showing irrelevant criteria and makes
-the saved route representation match what the integration can emit.
+A route persists both source/integration identity and input type. Each
+built-in route matches only events received through its own input, so an
+integration listed above without SMTP has no route for mail it sends to the
+SMTP listener. In the WebUI, routes are assigned to a destination in
+**Destinations → Manage routes**; the WebUI has no route editor or Routes page.
 
 ## Fallback behavior
 
@@ -71,20 +71,15 @@ Wildcard routes are true fallbacks:
 4. evaluate fallback routes only if no dedicated route matched; and
 5. suppress repeated delivery to the same destination.
 
+A fallback route never matches an event from an integration in the table
+above. Such an event needs its own dedicated route.
+
 ## Route criteria
 
-The current WebUI exposes:
-
-- host include/exclude patterns;
-- event include/exclude patterns;
-- included severities; and
-- included statuses.
-
-Unselected severity/status values are implicitly excluded. The UI does not show
-redundant excluded-severity or excluded-status controls.
-
-Selecting the full list is preserved and displayed as configured on the Routes
-page.
+Built-in routes have no filter criteria; per-destination filtering is set in
+**Filtering**. Host, event, severity and status criteria on a route itself can
+be set only through the routes API; see
+[platform-routing.md](platform-routing.md#route-filters).
 
 ## Categories
 
@@ -106,4 +101,5 @@ matching.
 See [platform-routing.md](platform-routing.md) for the full matching model and
 [`integrations/`](integrations/) for product-specific setup notes.
 
-Checkmk host/service notifications: HTTP `/checkmk/events`, application source scope `checkmk`; see [setup guide](checkmk.md).
+Checkmk host/service notifications use HTTP `/checkmk/events` with an
+application token scoped to `checkmk`; see the [setup guide](checkmk.md).
