@@ -1141,6 +1141,26 @@ test("the sidebar keeps COMMUNITY EDITION in English in zh-CN", {timeout: 120000
   assert.deepEqual(page.errors, [], "no script errors");
 });
 
+// The first-run setup brand keeps "Community Edition" in English in zh-CN
+// too (Ruben's 3 Dec decision, item 216). The setup view is part of the page
+// and translated with it, even while it is hidden after sign-in.
+test("the first-run setup brand keeps Community Edition in English in zh-CN", {timeout: 120000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const page = await webuiLows(binary, "zh-CN");
+  let brand;
+  try {
+    await page.open("dashboard", "document.querySelector('.sidebar-edition-expanded')");
+    brand = await page.evaluate(`[document.documentElement.lang, document.querySelector("#bootstrap-view .bootstrap-brand small").textContent.trim(), document.querySelector("#bootstrap-view .bootstrap-brand strong").textContent.trim()]`);
+  } finally {
+    await page.close();
+  }
+  assert.equal(brand[0].slice(0, 2), "zh");
+  assert.equal(brand[1], "Community Edition");
+  assert.equal(brand[2], "Nowlert");
+  assert.deepEqual(page.errors, [], "no script errors");
+});
+
 // #726 live finding L-3: an administrator's private view-only cards, and
 // read-only shared cards, have two actions (Send test, Preview) that fill the
 // row, like an owner card's four.

@@ -156,8 +156,9 @@ in docs/platform-outputs.md.
 
 ### Fixed
 
-- Chinese sidebar (Ruben's decision, 3 Dec 2026): "COMMUNITY EDITION" stays in
-  English, as in the other 18 languages; a catalogue test keeps it so.
+- Chinese edition name (Ruben's decision, 3 Dec 2026, item 216): the sidebar
+  "COMMUNITY EDITION" and the first-run setup brand "Community Edition" stay in
+  English, as in the other 18 languages; a catalogue test keeps both so.
 - Numbers in the installation language (#726 live finding L-1): counts,
   sizes, durations and percentages use the WebUI language, like dates and
   times. German Delivery history showed "3,402 Einträge" and now shows
