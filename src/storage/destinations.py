@@ -299,6 +299,12 @@ class DestinationStore:
             str(row["owner_user_id"]),
             bool(row["shared"]),
         )
+        self._store_test_result(destination_id, result)
+        return self.get(actor, destination_id)
+
+    def _store_test_result(self, destination_id: str, result) -> None:
+        """Write only the last-test columns of one destination."""
+
         outcome = "success" if bool(getattr(result, "success", False)) else "failed"
         response_status = getattr(result, "response_status", None)
         if response_status is not None:
@@ -326,7 +332,6 @@ class DestinationStore:
                     str(destination_id),
                 ),
             )
-        return self.get(actor, destination_id)
 
     def set_enabled(
         self,

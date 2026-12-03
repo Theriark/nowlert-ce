@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import replace
 import uuid
 
+from logger import log
 from models import Notification
 from outputs.platform import OutputPreview, PlatformOutputRegistry
 from storage.audit_events import AuditEventStore
@@ -175,14 +176,21 @@ class PlatformOutputService:
         return result
 
     def _audit_result(self, actor, destination_id, result):
+        recorded = True
         try:
             self.destinations.record_test_result(
                 actor,
                 destination_id,
                 result,
             )
-        except (KeyError, PermissionError):
-            pass
+        except (KeyError, PermissionError) as error:
+            # Never silent: the card would keep showing an older result.
+            recorded = False
+            log.warning(
+                "Send test result for destination %s was not stored: %s",
+                destination_id,
+                type(error).__name__,
+            )
 
         self._audit(
             actor,
@@ -194,6 +202,7 @@ class PlatformOutputService:
                 "response_status": result.response_status,
                 "retryable": result.retryable,
                 "safe_error": str(result.safe_error or "")[:500],
+                "result_recorded": recorded,
             },
         )
 
