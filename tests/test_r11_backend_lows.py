@@ -286,3 +286,65 @@ def test_documented_patch_restores_api_only_webhook_settings(platform_api):  # n
     assert "### Restoring custom webhook headers and body templates" in portability
     assert "PATCH /api/v2/destinations/<id>" in portability
     assert "for a generic webhook are API-only settings" in " ".join(webui.split())
+
+
+@pytest.mark.parametrize(
+    "output_type, settings, secret, fragment",
+    [
+        ("webhook", {}, {"url": "not-a-url"}, "complete https:// address"),
+        ("webhook", {}, {"url": "http://example.invalid/hook"}, "complete https:// address"),
+        ("webhook", {}, {"url": "https://user:pass@example.invalid/hook"}, "complete https:// address"),
+        ("webhook", {}, {"url": "https://example.invalid/hook#part"}, "complete https:// address"),
+        ("slack", {}, {"url": "https://mock-dev.example.com/synthetic/slack"}, "hooks.slack.com"),
+        (
+            "nowlert_mobile",
+            {"base_url": "https://mobile.example.com", "topic_id": "6f1c2a8e-4d1b-4c55-9f7e-2a7b9c3d4e5f"},
+            {"api_token": ""},
+            "publish key",
+        ),
+    ],
+)
+def test_admin_creating_for_another_user_validates_the_url(  # noqa: F811
+    platform_api, output_type, settings, secret, fragment
+):
+    # Gate 2 docs M-14: the administrator path that creates a private
+    # destination for another account applies the same checks as the normal
+    # create, before anything is written.
+    headers = login(platform_api)
+    response = call(
+        platform_api,
+        "POST",
+        "/api/v2/destinations",
+        {
+            "name": f"For owner {output_type}",
+            "output_type": output_type,
+            "settings": settings,
+            "owner_user_id": platform_api["owner"].id,
+            "shared": False,
+            "secret": secret,
+        },
+        headers,
+    )
+    assert response.status == 400, response.payload
+    assert fragment in response.payload["error"]
+    with platform_api["database"].connect() as connection:
+        assert connection.execute("SELECT COUNT(*) FROM destinations").fetchone()[0] == 0
+        assert connection.execute("SELECT COUNT(*) FROM secret_records").fetchone()[0] == 0
+
+
+def test_admin_creating_for_another_user_accepts_a_valid_url(platform_api):  # noqa: F811
+    response = call(
+        platform_api,
+        "POST",
+        "/api/v2/destinations",
+        {
+            "name": "For owner valid",
+            "output_type": "webhook",
+            "settings": {},
+            "owner_user_id": platform_api["owner"].id,
+            "shared": False,
+            "secret": {"url": "https://hooks.example.com/nowlert"},
+        },
+        login(platform_api),
+    )
+    assert response.status == 201, response.payload

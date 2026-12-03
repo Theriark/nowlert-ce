@@ -1,8 +1,10 @@
 # Dell iDRAC
 
-Nowlert v1.9.0 provides a fixture-validated Dell iDRAC candidate through
-`POST /redfish/dell` and conservative delivered iDRAC email alerts. Both paths
-use the `dell_idrac` routing key.
+Nowlert provides a Dell iDRAC integration through `POST /redfish/dell`,
+using the `dell_idrac` routing key. Dell iDRAC has only the **Redfish** input:
+Nowlert still recognises iDRAC alert email, but there is no Dell iDRAC SMTP
+route and a Fallback route never matches a catalogued integration, so that
+email is not delivered.
 
 Use this Redfish Event Service destination:
 
@@ -11,9 +13,9 @@ http://nowlert.example:8080/redfish/dell
 ```
 
 Authenticate with a source-scoped header token where supported. Otherwise use
-a trusted token-injecting reverse proxy or the existing SMTP listener. The
-adapter recognizes storage, power, thermal, memory, network, security,
-firmware, chassis, and availability events and retains safe operator actions.
+a trusted token-injecting reverse proxy. The adapter recognizes storage, power,
+thermal, memory, network, security, firmware, chassis, and availability events
+and retains safe operator actions.
 
 Destinations, routes and tokens are managed in the WebUI, not in
 `config.yaml`. Create a source-scoped Event API token for Dell iDRAC under

@@ -22,8 +22,8 @@ polling hosts or running an additional monitoring agent.
 Run these steps as the **Checkmk site user**, inside the site container if used.
 
 1. Copy the `tools/checkmk_notification.py` script from the Nowlert CE source
-   repository to
-   `~/local/share/check_mk/notifications/nowlert`, then make it executable:
+   repository to `~/local/share/check_mk/notifications/nowlert`, then make it
+   executable:
 
    ```sh
    chmod 0755 ~/local/share/check_mk/notifications/nowlert
@@ -51,9 +51,10 @@ Run these steps as the **Checkmk site user**, inside the site container if used.
    Checkmk still observes its normal notification periods, acknowledgements,
    downtime suppression and host/service contact rules. Those can prevent an
    event from being emitted upstream; Nowlert cannot receive suppressed events.
-5. Save; activate only if Checkmk shows pending changes. Use Checkmk's test notification on a disposable
-   monitored object. Verify accepted HTTP 204, then inspect Nowlert Delivery
-   history and the destination. Acceptance alone is not proof of delivery.
+5. Save; activate only if Checkmk shows pending changes. Use Checkmk's test
+   notification on a disposable monitored object. Verify accepted HTTP 204,
+   then inspect Nowlert Delivery history and the destination. Acceptance alone
+   is not proof of delivery.
 
 ## Central filtering and troubleshooting
 

@@ -47,8 +47,10 @@ guide link to that guide.
 
 ## Email Alerts
 
-Email Alerts connects Gmail and Microsoft 365 mailboxes and routes classified
-messages through Nowlert; it is a mailbox connection, not an SMTP listener.
+Email Alerts connects Gmail, Microsoft 365 and IMAP / IMAPS mailboxes and
+routes classified messages through Nowlert; it is a mailbox connection, not an
+SMTP listener. IMAP mailboxes are described in the
+[WebUI Email Alerts section](../webui.md#email-alerts).
 
 - [Gmail email alerts](../guides/gmail-email-alerts.md)
 - [Microsoft 365 / Outlook email alerts](../guides/microsoft-email-alerts.md)

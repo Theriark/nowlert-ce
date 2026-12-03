@@ -1810,19 +1810,7 @@ class PlatformAPI:
             owner_id = self._owner(data, actor)
             output_type = data.get("output_type")
             settings = data.get("settings", {})
-            normalized_settings = normalize_output_settings(output_type, settings)
-            if str(output_type or "").strip().casefold() == "nowlert_mobile":
-                self._mobile_publish_key(data.get("secret"))
-            if "secret" in data:
-                validate_destination_secret_url(output_type, data.get("secret"))
-            if (
-                str(output_type or "").strip().casefold() == "email"
-                and normalized_settings.get("username")
-                and not self._email_password_configured(data.get("secret"))
-            ):
-                raise ValueError(
-                    "Email destination password is required when username is configured"
-                )
+            self._validated_new_destination(data)
             if not self.destinations.name_available(owner_id, data.get("name")):
                 raise ConflictError(
                     f"A destination named {str(data.get('name') or '').strip()} already exists."
@@ -3526,6 +3514,34 @@ class PlatformAPI:
     @staticmethod
     def _mobile_publish_key(secret):
         validate_mobile_publish_key(secret)
+
+    def _validated_new_destination(self, data) -> dict:
+        """The checks every destination create applies before any write.
+
+        Settings, the credential's URL (shape, Slack's own hosts), the Mobile
+        publish key and the email password rule. Shared by the normal create
+        and the administrator's create for another account
+        (api/filtering.py), so neither path can skip one.
+        """
+
+        output_type = data.get("output_type")
+        normalized_settings = normalize_output_settings(
+            output_type, data.get("settings", {})
+        )
+        kind = str(output_type or "").strip().casefold()
+        if kind == "nowlert_mobile":
+            self._mobile_publish_key(data.get("secret"))
+        if "secret" in data:
+            validate_destination_secret_url(output_type, data.get("secret"))
+        if (
+            kind == "email"
+            and normalized_settings.get("username")
+            and not self._email_password_configured(data.get("secret"))
+        ):
+            raise ValueError(
+                "Email destination password is required when username is configured"
+            )
+        return normalized_settings
 
     @staticmethod
     def _delivery(item, route_name=None):

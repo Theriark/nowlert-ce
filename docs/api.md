@@ -40,8 +40,10 @@ Send a token as `Authorization: Bearer TOKEN` or `X-Nowlert-Token: TOKEN`.
 Roles:
 
 - `application`: submit only the integrations allowed for the token;
-- `admin`: access backend administration endpoints and any source; only an
-  administrator can issue an `admin` token.
+- `admin`: also access the backend administration endpoints; only an
+  administrator can issue an `admin` token. An `admin` token has no source
+  bypass: like an `application` token, it submits only the integrations in
+  its scope.
 
 Event API tokens are not browser sessions and cannot manage v2 platform
 resources. Do not mix them with the `/api/v2` session authentication model.
@@ -85,16 +87,18 @@ fallback route) must be assigned to at least one enabled destination under
 
 `GET /api/config` returns `<configured>` for secret leaves. Sending that masked
 document back in `PUT /api/config` preserves the existing secret values. The
-service validates before writing, creates mode-`0600` backups, uses an atomic
-replace, reloads configuration under a lock, and retains the ten newest
-backups. `config.yaml` holds only the bootstrap settings; destinations, routes
-and Event API tokens live in platform state and are not changed by
-`PUT /api/config`. Listener bind address, port, maximum request size, SMTP
-transport, and TLS settings require a controlled container restart. Audit
-records omit bodies, credentials, and query strings and are
-created mode `0600`.
+service validates before writing, copies the current file into a private
+`backups` folder (mode `0700`) next to `config.yaml`, keeping the file's own
+mode, uses an atomic replace, reloads configuration under a lock, and retains
+the ten newest backups. `config.yaml` holds only the bootstrap settings;
+destinations, routes and Event API tokens live in platform state and are not
+changed by `PUT /api/config`. Listener bind address, port, maximum request
+size, SMTP transport, and TLS settings require a controlled container restart.
+Audit records omit bodies, credentials, and query strings and are created mode
+`0600`.
 
 The API should remain on a trusted network or behind TLS termination in Nginx
 Proxy Manager. Do not publish port 8080 directly to the Internet. Apply
-firewall restrictions, use long random tokens, mount token files read-only,
-and configure conservative per-token rate limits.
+firewall restrictions, issue each application its own Event API token with
+only the integrations it needs, rotate or revoke tokens in the WebUI, and
+configure conservative per-token rate limits.

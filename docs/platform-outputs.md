@@ -35,7 +35,7 @@ Credential-like values must not be placed in the public settings document.
 | Slack | message style, Classic detail option, and destination label | Slack webhook URL |
 | Webhook | message style and destination label | webhook URL |
 | Email | SMTP host/port/security, username, From/To/CC/Reply-To | SMTP password when authentication is used |
-| Nowlert Mobile | HTTPS base URL, topic UUID and destination label | topic-scoped publish key |
+| Nowlert Mobile | message style, HTTPS base URL, topic UUID and destination label | topic-scoped publish key |
 
 ## Nowlert Mobile
 
@@ -145,6 +145,13 @@ owner-scoped destination secrets and are never returned to the browser.
 New SMTP destinations reject private or non-global network targets by default.
 Administrators can explicitly enable the private-network target option for an
 internal relay. TLS certificate validation remains enabled in either case.
+The approval covers the SMTP server, port and security it was given for. An
+owner who is not an administrator keeps it while saving other changes, but
+changing any of those three (or the destination type) turns it off: the
+response carries a notice, the audit log records
+`destination.withdraw_private_network`, and an administrator approves the new
+target again with `PUT /api/v2/destinations/{id}/private-network` (see
+[Platform API](platform-api.md)).
 
 Create an Email destination under **Destinations → + New destination** in the
 WebUI (fields **SMTP server**, **Port**, **Security**, **Username**, **From**,
@@ -243,16 +250,28 @@ Delivery uses a fixed HTTPS `POST` with JSON, a 15-second timeout, and the
 custom headers, payload templates, HMAC keys, or private-network overrides.
 
 Existing destinations created by older versions may retain the former advanced
-HTTP settings until they are saved through the simplified editor. This is an
-upgrade-compatibility path only; new Generic Webhook destinations use the
-backend-owned contract above.
+HTTP settings (`method`, `headers`, `body_template`, `timeout_seconds`,
+`sign_hmac`). They are API-only: a save through the simplified editor keeps
+them, and they are changed or cleared only with the API (see
+[Data portability](data-portability.md)). This is an upgrade-compatibility
+path only: current delivery does not apply these settings, and every Generic
+Webhook destination is sent with the backend-owned contract above.
 
 ## Outbound network policy
 
-HTTP-based destinations require public HTTPS delivery targets. The Email destination
-validates its SMTP host before connecting and blocks private/non-global addresses by
-default; administrators may explicitly allow a private SMTP relay. Generic Webhook
-does not expose a private-network override in the simplified editor.
+HTTP-based destinations require public HTTPS delivery targets by default. The
+Email destination validates its SMTP host before connecting and blocks
+private/non-global addresses by default. A Generic Webhook or Email
+destination can be approved for a private-network target by an administrator
+only, with `PUT /api/v2/destinations/{id}/private-network` and the
+`expected_target` (`host:port`) read with `GET` from the same path; owners who
+are not administrators cannot approve it. The approval covers that one
+target: an owner who changes the webhook URL or the SMTP server, port or
+security loses it until an administrator approves again. In the WebUI, an
+administrator's own Email destination also has an **Allow private-network
+target** checkbox; the Generic Webhook editor has no such control. Discord,
+Microsoft Teams, Slack and Nowlert Mobile destinations always need a public
+target.
 
 ## Preview and test delivery
 

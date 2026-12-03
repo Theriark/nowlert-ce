@@ -1,4 +1,4 @@
-# Portainer discovery for v1.8.0
+# Portainer discovery
 
 This guide preserves the private-sample discovery workflow used to design the
 production integration. Production configuration now lives in the

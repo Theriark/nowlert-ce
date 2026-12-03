@@ -113,6 +113,12 @@ jobs:
           set -euo pipefail
           docker build --tag nowlert:ci .
 
+      - name: Fresh install from the README quick start
+        shell: bash
+        run: |
+          set -euo pipefail
+          .github/scripts/fresh_install_smoke.sh nowlert:ci
+
   deploy-development:
     name: Build and deploy CE Development
     permissions:

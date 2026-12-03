@@ -236,15 +236,8 @@ class PlatformAPI(BasePlatformAPI):
         owner_id = self._owner(data, actor)
         output_type = data.get("output_type")
         settings = data.get("settings", {})
-        normalized_settings = normalize_output_settings(output_type, settings)
-        if (
-            str(output_type or "").strip().casefold() == "email"
-            and normalized_settings.get("username")
-            and not self._email_password_configured(data.get("secret"))
-        ):
-            raise ValueError(
-                "Email destination password is required when username is configured"
-            )
+        # The same checks as the normal create, before any write (Gate 2 M-14).
+        self._validated_new_destination(data)
         if not self.destinations.name_available(owner_id, data.get("name")):
             raise ConflictError(
                 f"A destination named {str(data.get('name') or '').strip()} already exists."

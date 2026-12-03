@@ -100,13 +100,17 @@ routes on a fresh instance; creating a duplicate route is unnecessary.
 
 See the [illustrated hardware setup](hardware-redfish-setup.md) for screenshots,
 subscription payloads, and the tested firmware compatibility results. The local
-iDRAC8 test is not verified end to end because its callback TLS negotiation failed.
+iDRAC8 was verified end to end on 3 October: a native User Login callback
+reached Nowlert through a separate compatibility TLS listener and was delivered
+with HTTP 200. The original listener still has no TLS cipher in common with
+this firmware.
 
 Start with broad matching for validation. Afterwards, use host/event/severity or
 status criteria to restrict delivery if required.
 
-Dedicated Dell iDRAC routes are evaluated before wildcard Redfish fallback
-routes. A fallback is considered only when no enabled dedicated route matches.
+Dell iDRAC is a named integration, so a wildcard Redfish fallback route never
+matches its events. Only an assigned **Dell iDRAC Redfish** route delivers
+them; without one, the event is not delivered.
 
 ## 5. Configure the Redfish subscription in iDRAC
 
@@ -160,8 +164,8 @@ Classic Card presentation selected on the destination.
 
 ## Authentication compatibility
 
-Current v3.x platform state is database-authoritative for Event API tokens,
-routes and destinations. Older documentation may show token or routing YAML from
+Current platform state is database-authoritative for Event API tokens, routes
+and destinations. Older documentation may show token or routing YAML from
 v1.x-era releases. Do not recreate those legacy WebUI-managed YAML sections in
 a current deployment.
 

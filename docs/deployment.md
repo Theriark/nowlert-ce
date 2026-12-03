@@ -64,6 +64,13 @@ id -g
 Set `NOWLERT_UID` and `NOWLERT_GID` in `.env` to the identity that owns the
 mounted directories.
 
+The `secrets` directory may stay empty when Email Alerts mailbox login with
+Gmail or Microsoft 365 is not used: the supplied `.env.example` and Compose
+files leave `NOWLERT_EMAIL_GMAIL_CLIENT_SECRET_FILE` and
+`NOWLERT_EMAIL_MICROSOFT_CLIENT_SECRET_FILE` empty, so Nowlert starts without
+any client secret. To enable that login, see
+[Email Alerts OAuth applications](#email-alerts-oauth-applications).
+
 `NOWLERT_AVAILABLE_VERSION` is optional. Deployment automation can set it to
 the newest version it offers (for example `27.0.1`); `GET /api/v2/version`
 then reports it as `available` and sets `update_available` when it is newer
@@ -172,19 +179,19 @@ container image.
 
 Mailbox users never provide OAuth application credentials. The operator
 configures the application once and mounts the client secret into the
-container's secret boundary.
+container's secret boundary. This login is optional: without it the
+`secrets` directory may stay empty and Nowlert starts normally.
 
 Configure public application values in `.env`:
 
 ```dotenv
 NOWLERT_EMAIL_GMAIL_CLIENT_ID=<your-google-client-id>
-NOWLERT_EMAIL_GMAIL_CLIENT_SECRET_FILE=/run/secrets/nowlert_email_gmail_client_secret
 NOWLERT_EMAIL_MICROSOFT_CLIENT_ID=<your-entra-client-id>
 NOWLERT_EMAIL_MICROSOFT_TENANT_ID=<your-directory-tenant-id>
-NOWLERT_EMAIL_MICROSOFT_CLIENT_SECRET_FILE=/run/secrets/nowlert_email_microsoft_client_secret
 ```
 
-Store only the secret values in the host secret directory:
+Store only the secret values in the host secret directory, under these
+conventional names:
 
 ```text
 ./secrets/nowlert_email_gmail_client_secret
@@ -192,13 +199,26 @@ Store only the secret values in the host secret directory:
 ```
 
 The production Compose definition already mounts `NOWLERT_SECRETS_DIR`
-read-only at `/run/secrets`. Docker Swarm/Portainer operators may instead
-attach Docker secrets using the same in-container filenames.
+read-only at `/run/secrets`, and Nowlert reads
+`/run/secrets/nowlert_email_gmail_client_secret` and
+`/run/secrets/nowlert_email_microsoft_client_secret` whenever they exist, so
+no `*_CLIENT_SECRET_FILE` setting is needed. Docker Swarm/Portainer operators
+may instead attach Docker secrets using the same in-container filenames.
+
+Set `NOWLERT_EMAIL_GMAIL_CLIENT_SECRET_FILE` or
+`NOWLERT_EMAIL_MICROSOFT_CLIENT_SECRET_FILE` only when the secret is at a
+different path inside the container, and leave them empty otherwise. If a path
+that is set cannot be read, Nowlert still starts: it logs "Email Alerts …
+mailbox login is not configured: … secret file does not exist" and leaves that
+provider's login off until the file is in place. A Microsoft application that signs in with a certificate
+(`NOWLERT_EMAIL_MICROSOFT_CERTIFICATE_FILE` and
+`NOWLERT_EMAIL_MICROSOFT_PRIVATE_KEY_FILE`) needs no client secret.
 
 The application resolves each client secret in this order:
 
-1. the explicit `NOWLERT_EMAIL_*_CLIENT_SECRET_FILE` path;
-2. the conventional `/run/secrets/nowlert_email_*_client_secret` file; then
+1. the explicit `NOWLERT_EMAIL_*_CLIENT_SECRET_FILE` path, when set;
+2. the conventional `/run/secrets/nowlert_email_*_client_secret` file, when
+   it exists; then
 3. the legacy `NOWLERT_EMAIL_*_CLIENT_SECRET` environment variable.
 
 The environment-variable secret form remains supported for upgrades, but it is
@@ -269,9 +289,10 @@ The release path is Development -> Stage -> Release CE. Both buttons run from
 Gate 2 approval runs `promote-stage.yml`; Gate 3 approval runs `release.yml`.
 `main` is never merged into `development`.
 
-Versions follow one line: the first release is 27.0.0 and its candidates are
-`v27.0.0-rc.1`, `v27.0.0-rc.2`, ... All tags are annotated. The runtime image
-is pinned by immutable digest from Development to the release.
+The current stable release is 3.1.6. The next release, the first of the new
+version line, is 27.0.0; its candidates are `v27.0.0-rc.1`, `v27.0.0-rc.2`, ...
+All tags are annotated. The runtime image is pinned by immutable digest from
+Development to the release.
 
 ## Development
 
@@ -306,11 +327,11 @@ for CE Development; Stage and public release environments remain opted out.
 
 The deployment helper preserves unrelated Dokploy environment variables and
 verifies the Datadog identity, Runtime SCA, IAST, and Agent transport settings
-after the deployment is healthy. CE Development explicitly connects to the dedicated Datadog Agent
-through the private `dokploy-network` service alias `datadog-agent` on trace
-port `8126`; the Agent does not publish that port on the host. Stage and public
-release environments are not opted into this Development-only runtime-security
-transport contract.
+after the deployment is healthy. CE Development explicitly connects to the
+dedicated Datadog Agent through the private `dokploy-network` service alias
+`datadog-agent` on trace port `8126`; the Agent does not publish that port on
+the host. Stage and public release environments are not opted into this
+Development-only runtime-security transport contract.
 
 ## Stage
 

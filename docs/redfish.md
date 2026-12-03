@@ -1,6 +1,6 @@
 # Redfish Event Service
 
-Nowlert v1.9.0 accepts bounded standard Redfish Event Service envelopes and
+Nowlert accepts bounded standard Redfish Event Service envelopes and
 normalizes them through the existing notification model, router, Discord
 formatters, and Microsoft Teams formatters.
 
@@ -14,8 +14,8 @@ formatters, and Microsoft Teams formatters.
 | `/redfish/dell` | `dell_idrac` | Explicit Dell iDRAC adapter |
 
 Requests must use `POST` with `Content-Type: application/json`. Authentication
-may use the existing global `http.shared_secret` or an enabled v1.9 token whose
-`sources` contains the normalized source. Send the token in
+may use the existing global `http.shared_secret` or an enabled Event API token
+whose `sources` contains the normalized source. Send the token in
 `X-Nowlert-Token` or as `Authorization: Bearer TOKEN`.
 
 The native HTTP input accepts both `Content-Length` and
@@ -49,19 +49,22 @@ api:
 
 `config.yaml` keeps only the listener; it refuses `redfish` and `api.tokens`
 sections. Create the hardware token in the WebUI under **Security →
-Event API tokens**, allowing only the Redfish integrations you use
-(Redfish, Supermicro, HPE iLO, Dell iDRAC); its value is shown once. An
-administrator sets the duplicate-event window (for example 300 seconds) under
-**Filtering → Integration behavior → Redfish transport → Edit**. Nowlert accepts
-at most 64 events per envelope. Duplicate fingerprints inside the configured
-window return `204` but are not routed again. Raw payloads, credentials, event
-fingerprints, and full management URLs are not shown in cards or access logs.
+Event API tokens**, allowing only the Redfish integrations you use; its value
+is shown once. Supermicro, HPE iLO and Dell iDRAC are listed under **Allowed
+integrations**. The shared `/redfish/events` endpoint needs the `redfish`
+source, which is not listed there: type `redfish` under **Custom source
+identifiers**. An administrator sets the duplicate-event window (for example
+300 seconds) under **Filtering → Integration behavior → Redfish transport →
+Edit**. Nowlert accepts at most 64 events per envelope. Duplicate fingerprints
+inside the configured window return `204` but are not routed again. Raw
+payloads, credentials, event fingerprints, and full management URLs are not
+shown in cards or access logs.
 
 ## Validation status
 
-The v1.9.0 adapters are validated with synthetic standard envelopes and SMTP
-fixtures. Vendor firmware versions can change registries and fields; real
-Supermicro, HPE, and Dell delivery remains a post-release compatibility gate.
+The adapters are validated with synthetic standard envelopes. Vendor firmware
+versions can change registries and fields; real Supermicro, HPE, and Dell
+delivery remains a post-release compatibility gate.
 Use a non-critical test event first and compare the received card with the
 source controller event log.
 

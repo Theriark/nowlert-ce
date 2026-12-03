@@ -24,9 +24,11 @@ Discord / Teams / Slack / ...
 
 The direct SMTP listener described here does not poll a mailbox. Mailbox-based
 ingestion is a separate feature, **Email Alerts**, which connects Gmail or
-Microsoft 365 mailboxes through their APIs; see the
+Microsoft 365 mailboxes through their APIs, or an IMAP / IMAPS mailbox with
+its host, port, security, username and password. See the
 [Gmail](gmail-email-alerts.md) and [Microsoft 365](microsoft-email-alerts.md)
-guides if the sending product can only reach a mailbox.
+guides, or the [WebUI Email Alerts section](../webui.md#email-alerts) for IMAP,
+if the sending product can only reach a mailbox.
 
 ## Where this fits
 

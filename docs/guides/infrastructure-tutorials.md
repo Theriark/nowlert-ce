@@ -115,5 +115,5 @@ and **iLO4 Redfish to Discord on the documented listener and image**. Do not lab
 a native hardware fault/recovery pair as verified from an informational/test
 event alone. Dell and Supermicro controller-native delivery and Drive native
 alarm delivery are captured in the linked guides. Portainer's native warning
-and matching recovery are also verified. A subscription readback or laptop-generated receiver test
-does not establish controller delivery.
+and matching recovery are also verified. A subscription readback or
+laptop-generated receiver test does not establish controller delivery.

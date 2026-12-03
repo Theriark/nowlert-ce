@@ -53,9 +53,12 @@ the Notify action off for these new forwarding alarms unless you also want
 UniFi's own email/mobile notifications.
 
 Use a hostname and certificate that the console can resolve and trust. In this
-deployment the direct HTTP listener redirected requests to the HTTPS site;
-the saved webhooks use the HTTPS destination directly. Do not assume a
-published container port accepts plain HTTP without checking its configuration.
+deployment the site's plain HTTP address redirected requests to HTTPS, so the
+Network and Protect webhooks use the HTTPS destination directly. The saved
+Drive callback is the exception: it uses the published container port over
+private-LAN HTTP, as recorded in
+[Drive native validation](#drive-native-validation-3-october-2026). Check the
+listener configuration before relying on plain HTTP.
 
 ## 3. Network: cover every available event category
 
@@ -147,12 +150,13 @@ and HTTP 200 describe the successful notification delivery.
 ![Native Network delivery](../images/unifi-setup/network-delivery.png)
 
 Drive's alarm editor did not expose a Test Alarm control. We separately posted
-a representative default Drive payload using its restricted token: the receiver
-returned HTTP 204 and the notification reached Storage with HTTP 200. This
-validates parsing, authentication, route assignment and destination delivery.
-It is **not evidence that UNAS emitted a native callback**. Native Drive
-delivery remains to be checked when a configured event occurs. Do not provoke
-a storage fault or change production backup jobs merely to force a test.
+a representative default Drive payload using its restricted token: the
+receiver returned HTTP 204 and the notification reached Storage with HTTP 200.
+This validates parsing, authentication, route assignment and destination
+delivery. It is **not evidence that UNAS emitted a native callback**. Native
+Drive delivery was verified separately on 3 October; see
+[Drive native validation](#drive-native-validation-3-october-2026). Do not
+provoke a storage fault or change production backup jobs merely to force a test.
 
 ![Drive receiver test delivered to Storage](../images/unifi-setup/drive-receiver-delivery.png)
 
@@ -235,9 +239,9 @@ and [Protect webhook documentation](https://help.ui.com/hc/en-us/articles/254787
 The saved **Shared Drive Created** alarm was exercised by creating an empty,
 admin-only share named `NowlertNativeValidation20261003`. No production share
 or file was modified. This installation's saved Drive callback uses the private
-LAN endpoint `http://192.0.2.10:18080/unifi/drive` with its scoped token header;
-it differs from the HTTPS example above. Private HTTP does not encrypt the
-callback or token. Prefer compatible HTTPS for new deployments.
+LAN endpoint `http://192.0.2.10:18080/unifi/drive` with its scoped token
+header; it differs from the HTTPS example above. Private HTTP does not encrypt
+the callback or the token. Prefer compatible HTTPS for new deployments.
 
 The native alarm produced **Shared Drive Created** in Nowlert at 02:37
 Europe/London, delivered through **UniFi Drive HTTP** to **Storage**, attempt 1,

@@ -4,15 +4,14 @@
 `v27.0.0-rc.N` pre-release tags. The current release candidate is the latest
 GitHub pre-release of `Theriark/nowlert-ce`; its exact version, source commit
 and image digest are recorded in that pre-release and in the matching
-documentation package, not in this note. A release
-candidate is not a stable release: `src/version.py` reports `27.0.0`, the
-version the candidates are released as, while the current stable release
-remains v3.1.6 and no stable v27.0.0 tag or image alias exists. This note
-records what the `development` branch contains beyond
-v3.1.6 so that operators, testers and documentation reviewers can tell current
-development behavior from the released line. When v27.0.0 is released, its
-numbered release note and QA checklist replace this note as the current
-release material.
+documentation package, not in this note. A release candidate is not a stable
+release: `src/version.py` reports `27.0.0`, the version the candidates are
+released as, while the current stable release remains v3.1.6 and no stable
+v27.0.0 tag or image alias exists. This note records what the `development`
+branch contains beyond v3.1.6 so that operators, testers and documentation
+reviewers can tell current development behavior from the released line. When
+v27.0.0 is released, its numbered release note and QA checklist replace this
+note as the current release material.
 
 ## Compatibility
 
@@ -33,9 +32,9 @@ release material.
 
 ### Inputs and integrations
 
-- **Email Alerts**: Gmail and Microsoft 365 mailbox connections (private or
-  shared), deterministic rules grouped into groups, an Activity view, and
-  routing of classified messages through Nowlert.
+- **Email Alerts**: Gmail, Microsoft 365 and IMAP mailbox connections
+  (private or shared), deterministic rules grouped into groups, an Activity
+  view, and routing of classified messages through Nowlert.
 - New built-in integrations: Prometheus (Alertmanager), Checkmk, Semaphore,
   Sonarr, Radarr, Metabase and GitHub Actions, each with receiver tests and
   Event API token scopes.
@@ -162,14 +161,14 @@ release material.
   request 692).
 - Readiness fixes, round 8 (29 November 2026, pull request 693): translation
   is opt-in. The page arrives with the catalogue of the installation's
-  language, and only interface text is translated: the static page text
-  marked `data-i18n` (with the attributes in `data-i18n-attrs`), the
-  strings the scripts pass to `t()`, the markup they pass to `tHtml()` and
-  the CSS content labels of narrow tables, so the user's own data
-  is shown exactly as typed everywhere and no invisible mark is added to it
-  any more. Saving another language reloads the page in it. Server messages,
-  configuration validation errors included, are shown translated or replaced
-  by a translated general message.
+  language, and only interface text is translated: the static page text marked
+  `data-i18n` (with the attributes in `data-i18n-attrs`), the strings the
+  scripts pass to `t()`, the markup they pass to `tHtml()` and the CSS content
+  labels of narrow tables, so the user's own data is shown exactly as typed
+  everywhere and no invisible mark is added to it any more. Saving another
+  language reloads the page in it. Server messages, configuration validation
+  errors included, are shown translated or replaced by a translated general
+  message.
 - Destination cards in other languages (29 November 2026, pull request 694):
   the status and sharing chips follow the destination record again (after
   round 8 they showed Disabled and Private in every other language than
@@ -179,9 +178,54 @@ release material.
 - Readiness fixes, round 9 (29 November 2026, pull request 695): filter
   values, hosts, events and custom source IDs are shown as typed; the
   remaining English labels (Delivery history filters, Filtering fields and
-  operators, Routing Flow filter groups, route-editor sources, import preview
-  messages) are translated; long Greek badges fit; the duplicate destination
-  name check follows the server's rule.
+  operators, Routing Flow filter groups, the sources of the route editor that
+  round 11 later removed, import preview messages) are translated; long Greek
+  badges fit; the duplicate destination name check follows the server's rule.
+- Backups (pull request 696): **Download safe JSON** saves its file again; a
+  test fails on any call to a function no WebUI script defines.
+- Readiness fixes, round 10 (pull request 697): Routing Flow filter rules are
+  written from the structured rules and translated; import preview messages
+  keep the item they name; Audit log details translate the delivery error;
+  a missing delivery source reads as "Unknown".
+- Readiness fixes, round 11 (pull requests 698 to 713):
+  - Routing Flow no longer stops drawing on a filter saved before per-rule
+    policies, and shows custom source IDs as typed; health check details are
+    drawn from the new structured `detail_parts`, so a name holding "; "
+    stays whole (pull requests 698 and 699).
+  - **Send test** shows **Sending…** while it waits; the Audit log health
+    cards load the current checks each time the page opens and have a **Run
+    checks** button; the Dashboard Storage line and summary pills wrap in
+    German and Greek (pull requests 700 and 705).
+  - Import preview warnings are translated templates; a Slack webhook URL
+    outside `hooks.slack.com` and `hooks.slack-gov.com` is refused when the
+    destination is saved; the Routing Flow API sends filter rules only as
+    `policy_rules` (pull request 702).
+  - The hidden legacy Routes view and its route form are removed; routes are
+    assigned in **Destinations → Manage routes** (pull request 713).
+  - Continuous Integration lints the WebUI scripts with ESLint, which fails
+    on undefined names and bare `location`/`history` use (pull requests 701,
+    704, 707 and 711).
+
+### Security
+
+- **Data tools export** (pull requests 698 and 702): webhook header values
+  and `body_template` are no longer exported, every destination's settings
+  pass through the credential redactor and the redacted paths are listed in
+  `settings_redacted`; the import lists them for re-entry and imports the
+  destination disabled.
+- **Private-network destinations** (pull requests 703, 706, 708 to 710, 712 and
+  713): only an administrator may turn `allow_private_network` on, on create
+  and on update; database migration 19 turns it off on destinations whose owner
+  is not an administrator. A WebUI editor save keeps the API-only webhook
+  settings and an administrator's approval on webhook and email destinations.
+  The approval covers one target: when an owner who is not an administrator
+  sends the webhook URL or changes the SMTP server, port or security, it is
+  withdrawn, the response carries a notice that the WebUI shows translated, and
+  the audit log records it. An administrator approves or withdraws it on any
+  webhook or email destination with
+  `PUT /api/v2/destinations/{id}/private-network`, sending back the
+  `expected_target` (`host:port`) read with `GET`; a target changed in between
+  answers 409. See [platform API](../platform-api.md).
 
 ### Operations
 
@@ -226,10 +270,13 @@ release material.
   index records the date of every file and, where it was recorded, the
   Development build and account. The v3.1.0 set is historical; the v2.5.2 and
   v1.9.6 captures show the retired product name and remain outdated.
-- A release candidate still needs: a version bump with a numbered release note
-  and QA checklist, independent visual review of those captures, and the normal
-  Development -> Stage -> Finalize CE Release path described in
-  [deployment](../deployment.md).
+- The version is already 27.0.0. Before v27.0.0 is released it still needs:
+  a numbered release note and QA checklist, independent visual review of
+  those captures, and the normal Development -> Stage -> Release CE path
+  (the **Promote CE to Stage** and **Release CE** workflows,
+  `.github/workflows/promote-stage.yml` and `.github/workflows/release.yml`)
+  described in [deployment](../deployment.md).
 
-See the [WebUI guide](../webui.md), the [integration setup index](../integrations/README.md)
-and the [technical use-case guides](../guides/README.md) for current steps.
+See the [WebUI guide](../webui.md), the
+[integration setup index](../integrations/README.md) and the
+[technical use-case guides](../guides/README.md) for current steps.

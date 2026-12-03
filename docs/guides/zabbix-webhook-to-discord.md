@@ -10,9 +10,10 @@ then apply delivery filters centrally. This walkthrough was tested on **Zabbix
 1. Create or edit your destination in **Destinations** and test it.
 2. Open **Manage routes**, select the built-in **Zabbix HTTP** route, click
    **Done**, then **Save changes**. Do not create duplicate routes.
-3. Open **Security → Event API tokens**, then issue an application token scoped only to
-   `zabbix`. Choose a rate limit suited to your alert volume; this deployment
-   uses 300 events/minute. Copy the value privately when issued.
+3. Open **Security → Event API tokens**, then issue an application token
+   scoped only to `zabbix`. Choose a rate limit suited to your alert volume;
+   this deployment uses 300 events/minute. Copy the value privately when
+   issued.
 
 The Zabbix server must reach your Nowlert HTTPS address. A private address works
 when both servers can reach the same LAN; it does not require a public callback.
@@ -64,11 +65,12 @@ hosts/events you intend to forward. Add a recovery operation such as **Notify
 all involved**. Avoid a second overlapping action, which duplicates delivery.
 
 In the tested deployment, the existing enabled action **Report problems to
-the configured recipient** has no narrowing conditions, sends problems via all media, and notifies
-all involved on recovery. Its existing suppression/symptom pause settings were
-retained. It has no update operation: acknowledgements and comments are not
-forwarded unless an update operation is added. Internal-event actions are
-separate from trigger actions; inspect their conditions and recipients too.
+the configured recipient** has no narrowing conditions, sends problems via all
+media, and notifies all involved on recovery. Its existing suppression/symptom
+pause settings were retained. It has no update operation: acknowledgements and
+comments are not forwarded unless an update operation is added. Internal-event
+actions are separate from trigger actions; inspect their conditions and
+recipients too.
 
 ![Existing problem and recovery operations](../images/zabbix-setup/action-operations.png)
 

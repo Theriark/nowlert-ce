@@ -1,7 +1,7 @@
 # Synology DSM integration
 
-Nowlert v1.8 includes Synology DSM ingestion through SMTP and an
-authenticated native HTTP endpoint:
+Nowlert includes Synology DSM ingestion through SMTP and an authenticated
+native HTTP endpoint:
 
 ```text
 POST /synology/events
@@ -40,21 +40,16 @@ and clearly retains the real-system validation requirement.
 
 Current releases use database-authoritative Destinations and Routes managed
 through the WebUI. Synology supports two independent normalized inputs:
-**SMTP** and **HTTP**.
+**SMTP** and **HTTP**, each with its own built-in route.
 
-When both DSM email notifications and the native webhook are used, create one
-dedicated Route for each transport:
+When both DSM email notifications and the native webhook are used, open each
+intended destination under **Destinations**, choose **Edit → Manage routes**
+and select both built-in routes, **Synology SMTP** and **Synology HTTP**.
 
-- Integration: **Synology**, Input: **SMTP** -> the intended Synology
-  Destination(s).
-- Integration: **Synology**, Input: **HTTP** -> the intended Synology
-  Destination(s).
-
-A **Fallback SMTP** Route is evaluated only when no enabled dedicated
-Synology SMTP Route matches. If the Synology SMTP Route is missing or disabled,
-the email is therefore expected to use the SMTP fallback while retaining
-`source = synology`; Discord and other outputs can still render the Synology
-presentation because fallback routing does not change the parsed source.
+Synology is a catalogued integration, so a **Fallback SMTP** or **Fallback
+HTTP** route never matches its events. If the Synology route for a transport
+is not assigned, disabled or filtered out, events received through that
+transport are not delivered.
 
 Do not add legacy `outputs` or `routing` sections to current
 `platform_database_v1` configurations. Destination credentials and Route
@@ -95,10 +90,10 @@ The JSON representation is:
 }
 ```
 
-The same fields may be sent as
-`application/x-www-form-urlencoded`. Form providers use flat fields such as
-`nas_name`, `model`, `storage_pool`, `volume`, `disk`, `package`, `task`,
-`username`, and `source_ip` instead of the nested `metadata` object.
+The same fields may be sent as `application/x-www-form-urlencoded`. Form
+providers use flat fields such as `nas_name`, `model`, `storage_pool`,
+`volume`, `disk`, `package`, `task`, `username`, and `source_ip` instead of the
+nested `metadata` object.
 
 Keep `schema` and `source` literal. Map only variables exposed by the installed
 DSM notification template into `title`, `message`, `timestamp`, and operational

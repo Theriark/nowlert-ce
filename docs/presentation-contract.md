@@ -44,8 +44,9 @@ below `platform.state_dir/teams-modern-cards` under an unguessable immutable
 token and exposed through the exact public health path using
 `/api/health?teams_modern_card=<token>.png`. Plain `/api/health` remains the
 normal health JSON endpoint. Health JSON is explicitly marked `no-store` for
-browser and CDN caches so it cannot mask tokenized image requests. The cache retains images for 90 days and removes
-expired entries opportunistically as new cards are published.
+browser and CDN caches so it cannot mask tokenized image requests. The cache
+retains images for 90 days and removes expired entries opportunistically as
+new cards are published.
 
 The public origin comes from `NOWLERT_TEAMS_PUBLIC_BASE_URL`, falling back to
 `webui.public_url`. Modern delivery is fail-closed: if the image cannot be
@@ -165,7 +166,10 @@ can still be rendered as critical when no resolved state is present.
 
 ## Integration artwork
 
-Normalized 256 px transparent PNGs are packaged under `assets/icons/`.
+Transparent PNGs are packaged under `assets/icons/`. Most are 256 × 256 px;
+a few keep the size of their source artwork (for example the Checkmk,
+Metabase and GitHub Actions marks and the wide white Synology, QNAP and
+Supermicro variants).
 Product-specific artwork should come from an official vendor source or source
 repository. Record provenance/mechanical transformations in
 `assets/icons/README.md`; do not introduce generated initials or lookalike

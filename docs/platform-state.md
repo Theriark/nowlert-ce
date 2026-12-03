@@ -38,7 +38,7 @@ snapshot in full.
 Normal metadata operations do not return secret values or secret filesystem
 paths.
 
-## Schema 18
+## Schema 19
 
 Current development uses database schema **19**.
 
@@ -55,13 +55,20 @@ The current schema covers:
 - delivery history;
 - audit history;
 - backup target/run metadata;
-- housekeeping run history; and
-- destination-test health state.
+- housekeeping run history;
+- destination-test health state; and
+- Email Alerts mailboxes (private or shared), rule groups, rules, received
+  message metadata, retained raw message content and processing history.
 
-Schema 18 records a source event identity across destination fanout, filtering
-and retries. Routing Flow counts visible source events separately from destination
-deliveries. Source counts are unavailable (`null`) for periods containing older
-rows without identities; they are not estimated from titles or timestamps.
+Schema 18 added a source event identity recorded across destination fanout,
+filtering and retries. Routing Flow counts visible source events separately
+from destination deliveries. Source counts are unavailable (`null`) for periods
+containing older rows without identities; they are not estimated from titles or
+timestamps.
+
+Schema 19 clears `allow_private_network` on every destination whose owner is
+not an administrator, because earlier builds let such an owner turn it on; an
+administrator approves the destination again.
 
 A database created by a newer unsupported schema is rejected instead of being
 silently downgraded. Recovery restore can stage and migrate an older supported
@@ -85,18 +92,20 @@ Local account protection includes:
 
 ### Multi-factor authentication and recovery
 
-On the **Security** page, select the **MFA status** card to enroll an authenticator and manage MFA
-(screen readers announce the card as "Manage multi-factor authentication.
-Current status: Enabled" or "… Current status: Disabled").
+On the **Security** page, select the **MFA status** card to enroll an
+authenticator and manage MFA (screen readers announce the card as "Manage
+multi-factor authentication. Current status: Enabled" or "… Current status:
+Disabled").
 Administrators can require MFA for local accounts. Enrollment returns ten
 one-time recovery codes, each containing 128 bits of randomness. Save them
 privately when displayed; only their hashes are stored.
 
-Login, protected reauthentication and MFA disable accept an unused recovery code
-as an alternative to a TOTP code. Each recovery code can be used once.
-Existing enrolled users can select the **MFA status** card, then **Regenerate recovery codes**,
-with their password and a current TOTP code. Regeneration invalidates the
-entire previous recovery-code set. This describes current development behavior.
+Login, protected reauthentication and MFA disable accept an unused recovery
+code as an alternative to a TOTP code. Each recovery code can be used once.
+Existing enrolled users can select the **MFA status** card, then **Regenerate
+recovery codes**, with their password and a current TOTP code. Regeneration
+invalidates the entire previous recovery-code set. This describes current
+development behavior.
 
 ### Administrator user deletion
 
@@ -146,7 +155,9 @@ available for administrator inspection until their retention boundary is
 reached.
 
 Housekeeping defaults are 90 days for delivery history, 365 days for audit
-history and 180 days for completed backup-run records. The WebUI exposes fixed
+history and 180 days for completed backup-run records. Email Alerts has three
+more: 90 days for received message metadata, 7 days for retained raw message
+content and 90 days for processing history. The WebUI exposes fixed
 recommended retention choices plus `Keep forever`. Housekeeping is scheduler
 only: when enabled it runs once per local calendar day at the configured time.
 The daily period key is persisted in SQLite, so restart/update does not repeat a
@@ -210,9 +221,10 @@ backup policy.
 
 ## Upgrade and rollback
 
-Schema 18 upgrades older supported snapshots without inventing historical source
-identities. An older application build cannot open the upgraded database; rollback
-requires its compatible pre-upgrade database backup and matching secret files.
+The upgrade to schema 19 migrates older supported snapshots without inventing
+historical source identities. An older application build cannot open the
+upgraded database; rollback requires its compatible pre-upgrade database backup
+and matching secret files.
 
 Before an upgrade:
 

@@ -70,6 +70,9 @@ chmod 600 .env config/config.yaml
 chmod 700 logs logs/emails secrets state external-backups
 ```
 
+The `secrets` folder may stay empty when the Gmail and Microsoft 365 mailbox
+login below is not used; Nowlert starts without any client secret.
+
 Set `NOWLERT_UID` and `NOWLERT_GID` in `.env` to the numeric user/group that
 owns the mounted directories:
 
@@ -108,12 +111,17 @@ There is no default password.
 
 Nowlert CE does not contain a Theriark-owned OAuth secret. Each self-hosted
 operator registers its own Google and/or Microsoft OAuth application for its
-Nowlert URL. Put the public client ID in `.env` and mount the client secret
-under `/run/secrets`; mailbox users then only see **Continue to Google** or
-**Continue to Microsoft**.
+Nowlert URL. Put the public client ID in `.env` and the client secret in the
+`secrets` folder as `nowlert_email_gmail_client_secret` or
+`nowlert_email_microsoft_client_secret`; Nowlert reads these files from
+`/run/secrets` when they exist. Set `NOWLERT_EMAIL_*_CLIENT_SECRET_FILE` only
+when the file is at another path; if that file cannot be read, Nowlert still
+starts, logs a warning and leaves that mailbox login off. Mailbox users then
+only see **Continue to Google** or **Continue to Microsoft**.
 
-See [Container deployment and release flow](docs/deployment.md#email-alerts-oauth-applications)
-for the exact secret filenames and redirect URI requirements.
+See
+[Container deployment and release flow](docs/deployment.md#email-alerts-oauth-applications)
+for the redirect URI requirements.
 
 ---
 
@@ -163,11 +171,11 @@ See [v3.1.6 release notes](docs/releases/v3.1.6.md) and the
 Nowlert CE is a desktop web application. The captures below show its current
 WebUI at desktop width (1440 × 900 px) as it looks on the v27.0.0
 release-candidate line. They come from the Development deployment of the
-`development` branch with the crew's Development test accounts and test data.
-The Dashboard capture was retaken on 12 November 2026, after the delivery
-chart changed from a running total to deliveries per period (pull requests
-654 and 655); the Routing Flow, Destinations and sign-in captures date from
-21 October 2026 and still match the application. The
+`development` branch with Development test accounts and test data. The
+Dashboard capture was retaken on 27 November 2026 with the month's data (it
+shows deliveries per period, the chart of pull requests 654 and 655) and the
+Routing Flow capture on 28 November 2026; the Destinations and sign-in
+captures date from 21 October 2026. The
 [capture index](docs/images/v27.0.0-rc.1/README.md) records the date and
 build of every capture.
 
@@ -347,7 +355,7 @@ The bundled same-origin WebUI provides:
 - Delivery history;
 - Audit log;
 - Users;
-- Backups and Data tools;
+- Backups (with the Data tools export and import);
 - integration settings;
 - regional preferences; and
 - operational health/restart controls.
@@ -472,8 +480,10 @@ A wildcard route evaluated only when no dedicated integration route matches.
 
 ## Event API token
 
-A source-scoped token accepted only by `POST /api/v2/events`. It is not a WebUI
-login credential and cannot manage platform resources.
+A source-scoped token accepted by `POST /api/v2/events` and by the HTTP and
+Redfish endpoints of the integrations in its scope (for example
+`/radarr/events` or `/redfish/dell`). It is not a WebUI login credential and
+cannot manage platform resources.
 
 ---
 
@@ -725,9 +735,11 @@ main carries the approved Stage source
 version tag + stable aliases for the same digest
 ```
 
-The promotion and release workflows reject a source SHA that does not match the
-expected environment branch or desired-state ledger. Stable registry aliases
-are created from the already-approved immutable image; they do not rebuild the
+The promotion and release workflows reject a source commit or image digest
+that does not match what the environment runs: Stage promotion takes the
+image CE Development runs, and the release takes the `stage` head, the digest
+Stage runs and the candidate tag that seals both. Stable registry aliases are
+created from the already-approved immutable image; they do not rebuild the
 application from the release tag.
 
 Operational workflow details are in [Deployment](docs/deployment.md).
@@ -768,9 +780,9 @@ Core guides:
 - [Presentation contract](docs/presentation-contract.md)
 - [Roadmap](docs/roadmap.md)
 
-Historical release notes and acceptance checklists remain under `docs/releases/`
-and `docs/*-acceptance-checklist.md`. They describe the versions they were
-written for and are intentionally not rewritten as current guidance.
+Historical release notes and validation checklists remain under
+`docs/releases/` and `docs/releases/validation/`. They describe the versions
+they were written for and are intentionally not rewritten as current guidance.
 
 ---
 

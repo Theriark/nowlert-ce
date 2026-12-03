@@ -1,7 +1,7 @@
 # Proxmox VE integration candidate
 
-Nowlert v1.8 includes fixture-validated Proxmox VE ingestion through SMTP and
-an authenticated native HTTP endpoint:
+Nowlert includes fixture-validated Proxmox VE ingestion through an
+authenticated native HTTP endpoint:
 
 ```text
 POST /proxmox/events
@@ -21,8 +21,8 @@ fixtures cannot prove compatibility with every Proxmox release and template.
 - storage, Ceph, ZFS, pool, disk, and volume events;
 - security, certificate, update, and general system notifications.
 
-Both transports normalize to the `proxmox` source key and use dedicated
-Discord embeds or Microsoft Teams Adaptive Cards.
+Events normalize to the `proxmox` source key and use dedicated Discord embeds
+or Microsoft Teams Adaptive Cards.
 
 ## Nowlert configuration
 
@@ -44,24 +44,12 @@ route.
 
 Do not commit the real secret or destination URLs.
 
-## SMTP candidate
+## Email notifications
 
-Point a Proxmox notification target at Nowlert's SMTP listener. Detection
-accepts Proxmox-branded senders or characteristic `pve`/`vzdump` backup,
-replication, and status subjects. It does not require the sender address to be
-`root@pam` or use a particular private domain.
-
-The initial parser handles text and HTML MIME bodies, labelled fields, and
-common guest-result rows shaped like:
-
-```text
-VMID NAME STATUS TIME SIZE MESSAGE
-100 synthetic-guest OK 00:12:00 32.00 GiB
-101 synthetic-db FAILED 00:00:18 8.00 GiB synthetic timeout
-```
-
-Unknown Proxmox layouts still produce a bounded generic Proxmox notification
-instead of exposing or retaining raw content in output cards.
+Proxmox has only the **HTTP** input. Nowlert still recognises Proxmox
+notification email that reaches its SMTP listener, but there is no Proxmox
+SMTP route and a Fallback route never matches a catalogued integration, so that
+email is not delivered. Use a webhook target.
 
 ## Native webhook contract
 
@@ -99,9 +87,9 @@ variables and JSON-escaping helper offered by the installed version. Keep
 `replication`, `storage`, `cluster`, `availability`, `security`, `guest`, or
 `system`; otherwise Nowlert infers a category from the bounded text fields.
 
-Only scalar values are accepted in `metadata`, and at most 64 metadata keys are
-processed. Extra metadata is retained for normalization but is not rendered in
-Discord or Teams cards.
+Only scalar values are accepted in `metadata`. A request with more than 64
+metadata keys is rejected with `400`. Extra metadata is retained for
+normalization but is not rendered in Discord or Teams cards.
 
 ## Development validation
 
@@ -124,21 +112,12 @@ curl -sS -o /dev/null -w 'authenticated=%{http_code}\n' \
 Expected responses are `401` and `204`. The authenticated request should
 produce one development Discord or Teams card.
 
-Replay the synthetic SMTP fixture through the existing safe replay tool:
-
-```bash
-python scripts/replay_email.py \
-  tests/fixtures/proxmox/backup_failure.eml \
-  --host 127.0.0.1 \
-  --port 8026
-```
-
 ## Deferred real-system validation
 
 Before marking Proxmox support validated:
 
 1. record the exact Proxmox VE version and notification transport;
-2. send a test notification through SMTP and the configured webhook target;
+2. send a test notification through the configured webhook target;
 3. validate one success, warning, failure, and recovery where the product can
    safely produce them;
 4. validate backup, replication, node/cluster, storage, and availability
@@ -155,6 +134,6 @@ integration as a fixture-validated candidate.
 
 Disable the Proxmox notification target, then in **Destinations** open each
 destination that receives Proxmox alerts, choose **Edit → Manage routes** and
-clear the Proxmox VE routes. If the HTTP listener is used only by Proxmox, it
+clear the Proxmox HTTP route. If the HTTP listener is used only by Proxmox, it
 may also be disabled; otherwise keep it enabled for UniFi and Portainer. Other
 sources and routes are unchanged.
