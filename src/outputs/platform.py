@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import json
 import socket
 
@@ -23,6 +25,7 @@ from outputs.platform_common import (
     event_identifier,
     http_delivery_result,
     refused_delivery_result,
+    render_template,
     request_failure,
     safe_event_envelope,
     secret_url,
@@ -30,8 +33,15 @@ from outputs.platform_common import (
 )
 from outputs.settings import (
     SLACK_WEBHOOK_HOSTS,
+    WEBHOOK_BODY_LIMIT,
+    WEBHOOK_TRANSPORT_CUSTOM,
+    check_custom_transport,
+    credential_headers,
+    hmac_secret_bytes,
+    is_discord_webhook_url,
     normalize_output_settings,
     validate_mobile_publish_key,
+    webhook_transport_state,
 )
 from outputs.teams import TeamsModernImageUnavailable, TeamsOutput
 from outputs.teams_modern_image import (
@@ -622,6 +632,8 @@ class SlackPlatformAdapter(_HTTPAdapter):
 
 class WebhookPlatformAdapter(_HTTPAdapter):
     output_type = "webhook"
+    # Preview takes the credential (PlatformOutputService.preview).
+    previews_credential = True
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -842,12 +854,7 @@ class WebhookPlatformAdapter(_HTTPAdapter):
 
     @staticmethod
     def _is_discord_webhook(url: str) -> bool:
-        host = str(urlsplit(url).hostname or "").casefold()
-        return (
-            host in {"discord.com", "discordapp.com"}
-            or host.endswith(".discord.com")
-            or host.endswith(".discordapp.com")
-        )
+        return is_discord_webhook_url(url)
 
     @staticmethod
     def _discord_destination(destination: Destination, style: str) -> Destination:
@@ -857,43 +864,128 @@ class WebhookPlatformAdapter(_HTTPAdapter):
             settings={"components_v2": style == "modern"},
         )
 
-    def preview(self, destination, notification):
+    def _standard_payload(self, destination, notification, style):
+        payload = safe_event_envelope(notification)
+        if style == "classic":
+            payload["presentation"] = self._classic_presentation(
+                destination,
+                notification,
+            )
+        elif str(notification.source or "").strip().casefold() == "prometheus":
+            classic = self._classic_presentation(
+                destination,
+                notification,
+            )
+            payload["presentation"] = self._prometheus_modern_presentation(
+                payload,
+                classic,
+            )
+        else:
+            payload["presentation"] = self._presentation(payload, style)
+        return payload
+
+    @staticmethod
+    def _body(payload) -> bytes:
+        """The exact request body of a custom transport (and the bytes its
+        signature covers)."""
+
+        return json.dumps(
+            payload,
+            sort_keys=True,
+            separators=(",", ":"),
+            ensure_ascii=False,
+        ).encode("utf-8")
+
+    def preview(self, destination, notification, secret_value=None, *, credential_known=False):
+        """What delivery sends. ``credential_known`` (with ``secret_value``)
+        adds what the credential decides: signed or failing closed, and how
+        many credential headers are sent (never their names or values)."""
+
         settings = normalize_output_settings(
             "webhook",
             destination.settings,
             require_complete=True,
         )
-        payload = safe_event_envelope(notification)
-        if settings["message_style"] == "classic":
-            payload["presentation"] = self._classic_presentation(
-                destination,
-                notification,
+        state = webhook_transport_state(settings)
+        if state != WEBHOOK_TRANSPORT_CUSTOM:
+            payload = self._standard_payload(
+                destination, notification, settings["message_style"]
             )
-        else:
-            if str(notification.source or "").strip().casefold() == "prometheus":
-                classic = self._classic_presentation(
-                    destination,
-                    notification,
-                )
-                payload["presentation"] = self._prometheus_modern_presentation(
-                    payload,
-                    classic,
-                )
-            else:
-                payload["presentation"] = self._presentation(
-                    payload,
-                    settings["message_style"],
-                )
-        return OutputPreview(
-            "webhook",
-            "application/json",
-            payload,
-            {
+            metadata = {
                 "method": "POST",
                 "signed": False,
                 "message_style": settings["message_style"],
-            },
-        )
+                "transport": state,
+                "timeout_seconds": 15,
+            }
+            if (
+                credential_known
+                and not self._discord_secret(secret_value)
+                and self._pending_without_key(settings, secret_value)
+            ):
+                metadata["error_code"] = _HMAC_SECRET_MISSING.error_code
+                metadata["error"] = _HMAC_SECRET_MISSING.safe_error
+            return OutputPreview("webhook", "application/json", payload, metadata)
+        template = settings.get("body_template")
+        if template not in (None, "", {}):
+            payload = render_template(template, notification)
+        else:
+            payload = self._standard_payload(
+                destination, notification, settings["message_style"]
+            )
+        metadata = {
+            "method": settings["method"],
+            "signed": bool(settings["sign_hmac"]),
+            "message_style": settings["message_style"],
+            "transport": state,
+            "timeout_seconds": settings["timeout_seconds"],
+            "header_names": sorted(settings.get("headers") or {}),
+            "body_template": template not in (None, "", {}),
+        }
+        failure = None
+        try:
+            check_custom_transport(settings)
+        except ValueError:
+            failure = _WEBHOOK_SETTINGS_INVALID
+        if failure is None and len(self._body(payload)) > WEBHOOK_BODY_LIMIT:
+            failure = _WEBHOOK_BODY_TOO_LARGE
+        if credential_known and self._discord_secret(secret_value):
+            # Delivery sends a Discord URL natively (deliver checks it first),
+            # so the custom transport's checks do not apply.
+            credential_known = False
+        if credential_known:
+            try:
+                credentials = decode_secret(secret_value)
+                metadata["credential_header_count"] = len(credential_headers(credentials))
+            except ValueError:
+                credentials = {}
+                failure = failure or _WEBHOOK_CREDENTIAL_INVALID
+            if failure is None and settings["sign_hmac"] and not hmac_secret_bytes(credentials):
+                failure = _HMAC_SECRET_MISSING
+        if failure is not None:
+            metadata["error_code"] = failure.error_code
+            metadata["error"] = failure.safe_error
+        return OutputPreview("webhook", "application/json", payload, metadata)
+
+    @staticmethod
+    def _discord_secret(secret_value) -> bool:
+        try:
+            credentials = decode_secret(secret_value)
+        except ValueError:
+            return False
+        return is_discord_webhook_url(credentials.get("url") or credentials.get("value"))
+
+    @staticmethod
+    def _pending_without_key(settings, secret_value) -> bool:
+        """A pending row that asks for signing but has no key (fails closed
+        while PENDING_SIGNING_WITHOUT_KEY_FAILS_CLOSED is on)."""
+
+        if not PENDING_SIGNING_WITHOUT_KEY_FAILS_CLOSED or settings.get("sign_hmac") is not True:
+            return False
+        try:
+            return not hmac_secret_bytes(decode_secret(secret_value))
+        except ValueError:
+            return True
 
     def deliver(self, destination, secret_value, notification):
         try:
@@ -902,7 +994,6 @@ class WebhookPlatformAdapter(_HTTPAdapter):
                 destination.settings,
                 require_complete=True,
             )
-            preview = self.preview(destination, notification)
             credentials = decode_secret(secret_value)
             url = self._url(
                 credentials.get("url") or credentials.get("value"),
@@ -912,6 +1003,8 @@ class WebhookPlatformAdapter(_HTTPAdapter):
             return DeliveryResult(False, error_code="invalid_destination")
 
         if self._is_discord_webhook(url):
+            # Always native Discord delivery; custom transport settings are
+            # not used for a Discord URL (the destination shows a warning).
             discord_destination = self._discord_destination(
                 destination,
                 settings["message_style"],
@@ -922,6 +1015,21 @@ class WebhookPlatformAdapter(_HTTPAdapter):
                 notification,
             )
 
+        if webhook_transport_state(settings) == WEBHOOK_TRANSPORT_CUSTOM:
+            return self._deliver_custom(
+                destination, settings, credentials, url, notification
+            )
+
+        if self._pending_without_key(settings, secret_value):
+            # A pending row that asks for signing but has no key is never
+            # sent unsigned (Ruben, item 221).
+            return _HMAC_SECRET_MISSING
+        # Standard (and pending review): unchanged, a plain POST of the
+        # event envelope.
+        try:
+            preview = self.preview(destination, notification)
+        except ValueError:
+            return DeliveryResult(False, error_code="invalid_destination")
         return self._post(
             url,
             payload=preview.payload,
@@ -932,6 +1040,90 @@ class WebhookPlatformAdapter(_HTTPAdapter):
                 "X-Nowlert-Idempotency-Key": event_identifier(notification),
             },
         )
+
+    def _deliver_custom(self, destination, settings, credentials, url, notification):
+        """The owner-saved transport: method, headers, template, timeout and
+        an HMAC signature over the exact body. Every refusal fails closed
+        with its own error code; nothing is sent unsigned or half-built."""
+
+        try:
+            check_custom_transport(settings)
+        except ValueError:
+            return _WEBHOOK_SETTINGS_INVALID
+        try:
+            secret_headers = credential_headers(credentials)
+        except ValueError:
+            return _WEBHOOK_CREDENTIAL_INVALID
+        signing_key = hmac_secret_bytes(credentials)
+        if settings["sign_hmac"] and not signing_key:
+            return _HMAC_SECRET_MISSING
+        try:
+            preview = self.preview(destination, notification)
+        except ValueError:
+            return DeliveryResult(False, error_code="invalid_destination")
+        body = self._body(preview.payload)
+        if len(body) > WEBHOOK_BODY_LIMIT:
+            return _WEBHOOK_BODY_TOO_LARGE
+        # Settings headers, then the credential's, then Nowlert's own, so
+        # nothing replaces the body type, idempotency key or signature.
+        headers = {**(settings.get("headers") or {}), **secret_headers}
+        headers["Content-Type"] = "application/json"
+        headers["X-Nowlert-Idempotency-Key"] = event_identifier(notification)
+        if settings["sign_hmac"]:
+            digest = hmac.new(signing_key, body, hashlib.sha256).hexdigest()
+            headers["X-Nowlert-Signature"] = f"sha256={digest}"
+        try:
+            response = outbound_request(
+                self.http_client,
+                url,
+                policy=self._policy(settings),
+                method=settings["method"],
+                data=body,
+                headers=headers,
+                timeout=settings["timeout_seconds"],
+                # Headers, body and signature stay with the owner's origin.
+                same_origin_only=True,
+            )
+        except OutboundRefused as error:
+            return refused_delivery_result(error.code)
+        except requests.RequestException as error:
+            return request_failure(error)
+        except Exception:
+            return DeliveryResult(False, error_code="transport_error")
+        return self._response_result(response)
+
+
+# A pending-review row with sign_hmac on and no hmac_secret fails closed like
+# an active row (hmac_secret_missing): Ruben, 3 Dec 2026 (item 221). False
+# would keep the older plain unsigned POST for such rows.
+PENDING_SIGNING_WITHOUT_KEY_FAILS_CLOSED = True
+
+# Custom transport refusals (catalogued in src/webui/i18n). Never retried:
+# the same settings would be refused again.
+_HMAC_SECRET_MISSING = DeliveryResult(
+    False,
+    retryable=False,
+    error_code="hmac_secret_missing",
+    safe_error="Signing is on, but the webhook credential has no signing key; nothing was sent. Add a signing key or switch signing off, then save.",
+)
+_WEBHOOK_SETTINGS_INVALID = DeliveryResult(
+    False,
+    retryable=False,
+    error_code="webhook_settings_invalid",
+    safe_error="The webhook's method, headers or template are not allowed; nothing was sent. Review and save the destination.",
+)
+_WEBHOOK_CREDENTIAL_INVALID = DeliveryResult(
+    False,
+    retryable=False,
+    error_code="webhook_credential_invalid",
+    safe_error="The webhook credential's headers are not allowed; nothing was sent.",
+)
+_WEBHOOK_BODY_TOO_LARGE = DeliveryResult(
+    False,
+    retryable=False,
+    error_code="webhook_body_too_large",
+    safe_error="The webhook body is larger than 64 KiB; nothing was sent.",
+)
 
 
 class EmailPlatformAdapter(PlatformOutputAdapter):

@@ -9,6 +9,7 @@ from urllib.parse import unquote
 from api.filtering import PlatformAPI as BasePlatformAPI
 from api.response import APIResponse
 from integrations.catalog import canonical_source
+from outputs.settings import webhook_transport_state
 from storage.destination_access import (
     AccessControlledDeliveryHistoryStore,
     AccessControlledDestinationStore,
@@ -42,6 +43,16 @@ class AcceptanceDestinationAccessStore(DestinationAccessStore):
     def can_manage_filters(self, actor, destination) -> bool:
         return actor.user_id == str(destination["owner_user_id"])
 
+    # A shared destination's edit and filter permissions are still stored
+    # (existing clients keep working), but in this access model only the
+    # owner edits a destination or its filters, so a grant has no effect.
+    # grants_apply says so instead of implying it applies.
+    def list_for_user(self, actor, user_id) -> list[dict]:
+        return [{**item, "grants_apply": False} for item in super().list_for_user(actor, user_id)]
+
+    def set_for_user(self, actor, user_id, destination_id, **grants) -> dict:
+        return {**super().set_for_user(actor, user_id, destination_id, **grants), "grants_apply": False}
+
     def private_destination_metadata(self, actor) -> list[dict]:
         if not actor.is_admin:
             return []
@@ -51,7 +62,7 @@ class AcceptanceDestinationAccessStore(DestinationAccessStore):
                 SELECT d.id, d.owner_user_id, d.name, d.output_type, d.enabled,
                        d.last_test_at, d.last_test_outcome,
                        d.last_test_response_status, d.last_test_error_code,
-                       d.last_test_safe_error,
+                       d.last_test_safe_error, d.settings_json,
                        u.username AS owner_username
                 FROM destinations AS d
                 JOIN users AS u ON u.id = d.owner_user_id
@@ -75,9 +86,23 @@ class AcceptanceDestinationAccessStore(DestinationAccessStore):
                 # time, HTTP status, error code and the stored safe message
                 # only: never the URL, settings or credentials.
                 **self._last_test_metadata(row),
+                # A generic webhook's custom transport state (standard,
+                # pending_review or custom), so the administrator sees a
+                # pending review too; never the settings themselves.
+                "webhook_transport_state": self._webhook_transport_state(row),
             }
             for row in rows
         ]
+
+    @staticmethod
+    def _webhook_transport_state(row):
+        if str(row["output_type"]) != "webhook":
+            return None
+        try:
+            settings = json.loads(str(row["settings_json"] or "{}"))
+        except (TypeError, ValueError):
+            settings = {}
+        return webhook_transport_state(settings)
 
     @staticmethod
     def _last_test_metadata(row) -> dict:

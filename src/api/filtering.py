@@ -12,9 +12,13 @@ from api.platform import PlatformAPI as BasePlatformAPI
 from api.response import APIResponse
 from integrations.catalog import canonical_source
 from outputs.settings import (
+    custom_transport_values,
+    hmac_secret_bytes,
+    is_discord_webhook_url,
     merge_api_only_webhook_settings,
     normalize_output_settings,
     validate_destination_secret_url,
+    webhook_transport_state,
 )
 from storage.destination_access import (
     AccessControlledAuditEventStore,
@@ -250,9 +254,8 @@ class PlatformAPI(BasePlatformAPI):
         )
         owner_id = self._owner(data, actor)
         output_type = data.get("output_type")
-        settings = data.get("settings", {})
         # The same checks as the normal create, before any write (Gate 2 M-14).
-        self._validated_new_destination(data)
+        settings, data = self._validated_new_destination(data)
         if not self.destinations.name_available(owner_id, data.get("name")):
             raise ConflictError(
                 f"A destination named {str(data.get('name') or '').strip()} already exists."
@@ -421,8 +424,13 @@ class PlatformAPI(BasePlatformAPI):
             raise PermissionError(
                 "only administrators can allow private-network destinations"
             )
-        next_settings = normalized_settings
         approval_withdrawn = normalized_settings is not requested_settings
+        normalized_settings, webhook_secret = self._review_webhook_write(
+            actor, destination, data, next_type, normalized_settings
+        )
+        next_settings = normalized_settings
+        if webhook_secret is not None:
+            data = {**data, "secret": webhook_secret}
         if "secret" in data:
             validate_destination_secret_url(next_type, data.get("secret"))
         if (
@@ -873,7 +881,25 @@ class PlatformAPI(BasePlatformAPI):
         data = self._destination(item)
         row = self._access_store().destination_row(item.id)
         data.update(self._access_store().public_permissions(actor, row))
+        if "webhook_transport" in data and actor.user_id == item.owner_user_id:
+            data["webhook_transport"]["warnings"] = self._webhook_transport_warnings(item)
         return data
+
+    def _webhook_transport_warnings(self, item) -> list[str]:
+        """Codes the owner's card shows for a generic webhook's custom
+        transport: discord_url (the values are not used for a Discord URL)
+        and hmac_secret_missing (signing without a key: a custom transport
+        fails closed, a pending one cannot be activated)."""
+
+        if not custom_transport_values(item.settings):
+            return []
+        credential = self._stored_webhook_credential(item)
+        url = credential.get("url") or credential.get("value")
+        if is_discord_webhook_url(url):
+            return ["discord_url"]
+        if item.settings.get("sign_hmac") is True and not hmac_secret_bytes(credential):
+            return ["hmac_secret_missing"]
+        return []
 
     def _destination(self, item):
         data = BasePlatformAPI._destination(item)
@@ -888,6 +914,13 @@ class PlatformAPI(BasePlatformAPI):
                 "SELECT route_id FROM route_destinations WHERE destination_id = ? ORDER BY route_id",
                 (item.id,),
             )]
+        if item.output_type == "webhook":
+            # standard, pending_review (custom values kept but not used until
+            # the owner reviews and saves) or custom (honoured).
+            data["webhook_transport"] = {
+                "state": webhook_transport_state(item.settings),
+                "warnings": [],
+            }
         return data
 
     def _route(self, item):

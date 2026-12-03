@@ -21,11 +21,19 @@ from logger import log
 from api.security import Principal, RateLimiter
 from outputs.platform import PlatformOutputRegistry
 from outputs.service import PlatformOutputService
+from outputs.platform_common import decode_secret
 from outputs.settings import (
+    credential_object,
+    custom_transport_values,
+    is_discord_webhook_url,
     merge_api_only_webhook_settings,
+    merge_webhook_credential,
     normalize_output_settings,
+    requests_activation,
+    review_webhook_transport,
     validate_destination_secret_url,
     validate_mobile_publish_key,
+    validate_webhook_credential,
 )
 from storage.api_tokens import APITokenStore
 from storage.audit_events import AuditEventStore
@@ -1809,8 +1817,7 @@ class PlatformAPI:
             )
             owner_id = self._owner(data, actor)
             output_type = data.get("output_type")
-            settings = data.get("settings", {})
-            self._validated_new_destination(data)
+            settings, data = self._validated_new_destination(data)
             if not self.destinations.name_available(owner_id, data.get("name")):
                 raise ConflictError(
                     f"A destination named {str(data.get('name') or '').strip()} already exists."
@@ -2993,8 +3000,13 @@ class PlatformAPI:
                 raise PermissionError(
                     "only administrators can allow private-network destinations"
                 )
-            next_settings = normalized_settings
             approval_withdrawn = normalized_settings is not requested_settings
+            normalized_settings, webhook_secret = self._review_webhook_write(
+                actor, destination, data, next_type, normalized_settings
+            )
+            next_settings = normalized_settings
+            if webhook_secret is not None:
+                data = {**data, "secret": webhook_secret}
             if next_type == "nowlert_mobile":
                 if "secret" in data:
                     self._mobile_publish_key(data.get("secret"))
@@ -3298,6 +3310,95 @@ class PlatformAPI:
             return bool(text)
         return False
 
+    def _stored_webhook_credential(self, destination) -> dict:
+        """The decrypted credential JSON of a webhook destination ({} when
+        it has none). Read as its owner; never returned by the API."""
+
+        if destination is None or destination.output_type != "webhook":
+            return {}
+        try:
+            target = self.destinations.for_delivery_metadata(
+                Actor(destination.owner_user_id, "user"), destination.id
+            )
+            if not target.secret_id:
+                return {}
+            value = self.secrets.resolve(
+                Actor(destination.owner_user_id, "user"), target.secret_id
+            )
+            decoded = decode_secret(value)
+        except (KeyError, OSError, PermissionError, RuntimeError, ValueError):
+            return {}
+        return decoded if isinstance(decoded, dict) else {}
+
+    def _review_webhook_write(self, actor, destination, data, next_type, settings):
+        """Decide a generic webhook's custom transport for a create
+        (``destination`` None) or an update, and the credential to store.
+
+        Returns ``(settings, secret)``: the settings with the server-managed
+        custom_transport marker, and the credential to save in place of
+``data["secret"]`` (outputs.settings.merge_webhook_credential: a whole
+        credential replaces, a URL-only edit keeps hmac_secret and the
+        credential headers, a partial update merges and null removes a key),
+        or None when the request sends no secret. Only a new destination or
+        its owner's save of settings turns the custom transport on.
+        """
+
+        if str(next_type or "").strip().casefold() != "webhook":
+            return settings, None
+        same_type = destination is not None and destination.output_type == "webhook"
+        stored_settings = destination.settings if same_type else {}
+        needs_stored = same_type and (
+            "secret" in data or custom_transport_values(settings)
+        )
+        stored_credential = (
+            self._stored_webhook_credential(destination) if needs_stored else {}
+        )
+        owner = destination is None or actor.user_id == destination.owner_user_id
+        secret = None
+        if "secret" in data:
+            # Only the owner's edit merges into the stored credential. Anyone
+            # else (a shared editor, an administrator on a shared destination)
+            # replaces it whole, as before, so the owner's signing key and
+            # credential headers never follow a URL someone else chose.
+            secret = (
+                merge_webhook_credential(
+                    stored_credential if same_type else None, data.get("secret")
+                )
+                if owner
+                else data.get("secret")
+            )
+            credential = credential_object(secret)
+            validate_webhook_credential(credential)
+        else:
+            credential = stored_credential
+        url = credential.get("url") or credential.get("value")
+        stored_url = stored_credential.get("url") or stored_credential.get("value")
+        transport_requested = bool(
+            custom_transport_values(data.get("settings"))
+        ) or (
+            "secret" in data
+            and is_discord_webhook_url(url)
+            and not is_discord_webhook_url(stored_url)
+        )
+        # A new destination, or its owner's save that names a transport key
+        # or sends "custom_transport": true. A rename or an enable toggle
+        # never turns it on.
+        activate = destination is None or (
+            owner and requests_activation(data.get("settings"))
+        )
+        reviewed = review_webhook_transport(
+            "webhook",
+            stored_settings,
+            settings,
+            activate=activate,
+            credential=credential,
+            url=url,
+            transport_requested=transport_requested,
+            credential_replaced="secret" in data and not owner,
+            credential_changed="secret" in data,
+        )
+        return reviewed, secret
+
     @staticmethod
     def _secret_value(value):
         if isinstance(value, str):
@@ -3515,11 +3616,13 @@ class PlatformAPI:
     def _mobile_publish_key(secret):
         validate_mobile_publish_key(secret)
 
-    def _validated_new_destination(self, data) -> dict:
+    def _validated_new_destination(self, data) -> tuple[dict, dict]:
         """The checks every destination create applies before any write.
 
         Settings, the credential's URL (shape, Slack's own hosts), the Mobile
-        publish key and the email password rule. Shared by the normal create
+        publish key, the email password rule and a generic webhook's custom
+        transport. Returns the settings to store and ``data`` with the
+        credential to store. Shared by the normal create
         and the administrator's create for another account
         (api/filtering.py), so neither path can skip one.
         """
@@ -3528,6 +3631,12 @@ class PlatformAPI:
         normalized_settings = normalize_output_settings(
             output_type, data.get("settings", {})
         )
+        # A new destination's custom transport is honoured at once.
+        normalized_settings, webhook_secret = self._review_webhook_write(
+            None, None, data, output_type, normalized_settings
+        )
+        if webhook_secret is not None:
+            data = {**data, "secret": webhook_secret}
         kind = str(output_type or "").strip().casefold()
         if kind == "nowlert_mobile":
             self._mobile_publish_key(data.get("secret"))
@@ -3541,7 +3650,7 @@ class PlatformAPI:
             raise ValueError(
                 "Email destination password is required when username is configured"
             )
-        return normalized_settings
+        return normalized_settings, data
 
     @staticmethod
     def _delivery(item, route_name=None):

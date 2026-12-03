@@ -213,7 +213,10 @@ def test_admin_list_shows_the_stored_result_on_a_private_destination(platform):
         "id", "owner_user_id", "owner_username", "name", "output_type", "enabled",
         "shared", "metadata_only", "last_test_at", "last_test_outcome",
         "last_test_response_status", "last_test_error_code", "last_test_safe_error",
+        "webhook_transport_state",
     }
+    # Stored with a custom header and never reviewed by its owner.
+    assert item["webhook_transport_state"] == "pending_review"
     encoded = json.dumps(item)
     for leaked in ("settings", "secret", "http", "tenant-value", "X-Tenant", "example"):
         assert leaked not in encoded.replace("destination returned HTTP 404", "")

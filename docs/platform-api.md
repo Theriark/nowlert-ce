@@ -100,7 +100,7 @@ Tokens are:
 | PUT | `/api/v2/account/mfa` | session + CSRF | confirm enrolment with an authenticator `code`; returns recovery codes once |
 | DELETE | `/api/v2/account/mfa` | session + CSRF | turn multi-factor authentication off (`password` and `code`) |
 | POST | `/api/v2/account/mfa/recovery-codes` | session + CSRF | replace recovery codes (`password` and `code`) |
-| GET/PUT | `/api/v2/users/{id}/destination-permissions` | administrator (+ CSRF for PUT) | list/set a user's edit and filter permissions on shared destinations |
+| GET/PUT | `/api/v2/users/{id}/destination-permissions` | administrator (+ CSRF for PUT) | list/set a user's edit and filter permissions on shared destinations (stored, but not applied in this release: `grants_apply: false`) |
 
 A wrong current password on `PUT /api/v2/account/password` returns 403 with
 `"code": "password_invalid"` and the message "The current password is not
@@ -212,6 +212,47 @@ once-per-day boundary survive container restarts and image updates.
 | PATCH | `/api/v2/routes/{id}` | owner/admin + CSRF | update route atomically |
 | DELETE | `/api/v2/routes/{id}` | owner/admin + CSRF | delete route |
 | POST | `/api/v2/events` | scoped token or session + CSRF | route normalized application event |
+
+A generic webhook's custom transport (`method`, `headers`, `body_template`,
+`timeout_seconds`, `sign_hmac`) is honoured only once its owner has saved it.
+A new destination, or the owner's `PATCH` whose `settings` name a transport
+key or send `"custom_transport": true`, turns it on after the rules in
+[platform-outputs.md](platform-outputs.md). A rename, an enable toggle or a
+save of other settings does not. A change by anyone else to an active
+destination's credential or custom values sends it back to pending review,
+and their `secret` always replaces the credential whole. A destination that
+carries such values from an older release, or from an import, is pending
+review and is delivered as a plain `POST`. Each generic webhook in the API
+output has `"webhook_transport": {"state": "standard" | "pending_review" |
+"custom", "warnings": [...]}`. For the owner, `warnings` may hold
+`discord_url` (the values are not used for a Discord URL) and
+`hmac_secret_missing` (signing without a key). An administrator's
+metadata-only entry for another account's private destination has
+`webhook_transport_state`. The following saves are refused with a 400:
+- turning the custom transport on with `sign_hmac` and no `hmac_secret` in
+  the credential;
+- custom transport values for a Discord URL;
+- a credential `hmac_secret` outside 16 to 4096 bytes, or invalid credential
+  headers.
+
+For a generic webhook, the shape of the `secret` you send decides whether it
+replaces or updates the stored credential:
+- **Whole credential:** an object with `url` and at least one other key, for
+  example `{"url": ..., "headers": {...}}`. It replaces the stored credential
+  exactly as sent. Keys it does not name are dropped, as before.
+- **URL-only edit:** a plain string, or an object with only `url` (what the
+  WebUI editor sends). It keeps the stored `hmac_secret` and credential
+  `headers`.
+- **Partial update:** an object without `url`, for example
+  `{"hmac_secret": "..."}`. It is merged into the stored credential, and a
+  key sent as `null` is removed.
+
+`/api/v2/users/{id}/destination-permissions` stores `can_edit_destination`
+and `can_manage_filters` for a shared destination and answers 200, so
+existing clients keep working. In this release, however, only a
+destination's owner edits it or manages its filters, so a grant has no
+effect. Every listed permission and the `PUT` response carry
+`"grants_apply": false` to say so.
 
 `PATCH /api/v2/destinations/{id}` replaces `settings` with the object sent,
 with two exceptions for a destination that keeps its type: for a generic

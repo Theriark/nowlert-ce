@@ -127,6 +127,8 @@ def test_admin_gets_private_resource_metadata_without_private_configuration(tmp_
             "last_test_response_status": None,
             "last_test_error_code": None,
             "last_test_safe_error": None,
+            # A generic webhook's custom transport state; None for others.
+            "webhook_transport_state": None,
         }
     ]
     assert "settings" not in destination_metadata[0]

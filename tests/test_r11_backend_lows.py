@@ -280,6 +280,9 @@ def test_documented_patch_restores_api_only_webhook_settings(platform_api):  # n
     ).settings
     assert settings["headers"] == {"X-Auth": "restored-value"}
     assert settings["body_template"] == {"text": "${title}"}
+    # Ruben's decisions (3 Dec 2026): the owner's restore is also the review
+    # that turns the custom transport on.
+    assert settings["custom_transport"] is True
 
     portability = (ROOT / "docs" / "data-portability.md").read_text(encoding="utf-8")
     webui = (ROOT / "docs" / "webui.md").read_text(encoding="utf-8")

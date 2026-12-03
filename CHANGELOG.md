@@ -2,6 +2,78 @@
 
 ## Unreleased
 
+### Migration note: generic webhook custom transport
+
+Ruben's decisions of 3 December 2026. Generic webhook settings `method`,
+`headers`, `body_template`, `timeout_seconds` and `sign_hmac` are honoured
+again (they were stored but not applied since 17 September 2026). Details are
+in docs/platform-outputs.md.
+
+- **What changes.** A new destination, or one its owner explicitly
+  activates, is delivered with its method, headers (settings, then credential headers), rendered
+  template (at most 64 KiB) and timeout. With `sign_hmac`, it also carries an
+  `X-Nowlert-Signature: sha256=<hex>` HMAC-SHA256 over the exact body, keyed
+  with the credential's `hmac_secret` (16 to 4096 bytes). `Content-Type`,
+  `X-Nowlert-*` and hop-by-hop headers cannot be set. Credentials such as
+  `Authorization` go only in the encrypted credential.
+- **What does not change.** Existing destinations that carry these settings
+  are not switched over. They are **pending review** and are delivered
+  exactly as before, as a plain `POST`, with one exception (below). The API reports the state
+  (`webhook_transport`, and `webhook_transport_state` on an administrator's
+  metadata-only entry for another account's private destination, without the
+  URL); the WebUI shows it in a later release. Imports start pending review,
+  and exports never mark a destination as active.
+- **How to activate.** The owner reviews the settings and saves them with
+  `PATCH /api/v2/destinations/{id}`, naming a transport key or sending
+  `"custom_transport": true` in `settings`. A rename, an enable toggle or a
+  save of other settings does not activate it.
+- **Changes by anyone else.** If anyone other than the owner changes an
+  active destination's credential or its custom values, it goes back to
+  pending review. Such a change replaces the credential whole, so the
+  owner's signing key and credential headers never follow a URL someone else
+  chose. In this release only the owner can change a destination, so this
+  rule is a safeguard.
+- **Redirects.** A custom transport follows a redirect only within the same
+  origin, keeping its method, body and signature. A redirect to another
+  origin is refused (`redirect_refused`).
+- **Fail closed, and the one case that stops on upgrade.** `sign_hmac`
+  without an `hmac_secret` is never sent unsigned (Ruben, item 221):
+  - turning the custom transport on that way is refused with a 400;
+  - a destination that has `sign_hmac: true` and no signing key sends
+    nothing and reports `hmac_secret_missing` ("Signing is on, but the
+    webhook credential has no signing key; nothing was sent. Add a signing
+    key or switch signing off, then save.") in Delivery history, Send test,
+    Preview and the API's destination warnings;
+  - **on upgrade this includes pending rows.** Older releases sent them as
+    an unsigned plain `POST`; they now stop. Development had none.
+  - **To fix:** as the owner, either add a signing key with
+    `PATCH /api/v2/destinations/{id}` and
+    `{"secret": {"hmac_secret": "<16 to 4096 bytes>"}, "settings": {"custom_transport": true}}`,
+    or turn signing off with `{"settings": {"sign_hmac": false}}`, then save.
+    Either save is the owner's review, so the other custom settings take
+    effect too.
+- **Discord.** A Discord webhook URL stays native Discord delivery. Custom
+  transport settings for it are refused with a 400. Existing rows that carry
+  them keep working and do not use them; the API reports a `discord_url`
+  warning.
+- **Whole numbers.** Integer destination settings (a webhook's
+  `timeout_seconds`, an email `port`) refuse fractions such as `7.5` with a
+  400 instead of storing `7`. Digit strings such as `"7"` stay accepted.
+- **Destination permissions.** `/api/v2/users/{id}/destination-permissions`
+  still stores grants and answers 200. Each permission now carries
+  `"grants_apply": false`, because only the owner edits a destination in
+  this release.
+- **Hidden URL.** The webhook URL, signing key and credential headers are
+  never shown again, in the API, Preview, the administrator's metadata-only
+  entry or exports. This is a security feature and needs no action.
+- **Editing the URL.** A webhook `secret` is handled by its shape:
+  - a plain string, or an object with only `url`, is a URL-only edit and now
+    keeps the credential's `hmac_secret` and headers;
+  - an object without `url` updates only the keys it names, and `null`
+    removes a key;
+  - an object with `url` and other keys is a whole credential and replaces
+    the stored one exactly as before.
+
 ### Security
 
 - Outbound delivery redirects (Code Reviewer, HIGH): Discord, Teams, Slack

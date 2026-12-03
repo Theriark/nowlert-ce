@@ -238,6 +238,370 @@ def merge_api_only_webhook_settings(stored_type, next_type, stored, requested):
     return merged
 
 
+# --- Generic webhook custom transport (Ruben's decisions, 3 Dec 2026) -------
+#
+# A generic webhook's method, headers, body_template, timeout_seconds and
+# sign_hmac are honoured only once the destination's owner has saved it with
+# them (custom_transport: true). A destination that carries such values
+# without that marker is "pending review" and is still delivered exactly as
+# before: a plain POST of the event envelope.
+
+CUSTOM_TRANSPORT_KEY = "custom_transport"
+WEBHOOK_TRANSPORT_STANDARD = "standard"
+WEBHOOK_TRANSPORT_PENDING = "pending_review"
+WEBHOOK_TRANSPORT_CUSTOM = "custom"
+# The values a destination has when nothing custom is set: such a row is
+# delivered on the standard path whatever keys it stores (older releases
+# stored these defaults next to an administrator's allow_private_network).
+_TRANSPORT_DEFAULTS = {
+    "method": "POST",
+    "headers": {},
+    "timeout_seconds": 15,
+    "sign_hmac": False,
+}
+TRANSPORT_KEYS = ("method", "headers", "body_template", "timeout_seconds", "sign_hmac")
+WEBHOOK_BODY_LIMIT = 64 * 1024
+HMAC_SECRET_MIN_BYTES = 16
+HMAC_SECRET_MAX_BYTES = 4096
+# Headers Nowlert sets itself; a destination may not replace them.
+_RESERVED_HEADERS = {"content-type"}
+_RESERVED_HEADER_PREFIX = "x-nowlert-"
+# Hop-by-hop and framing headers (RFC 9110 section 7.6.1) the HTTP client
+# owns, refused in the credential headers too.
+_TRANSPORT_HEADERS = {
+    "connection",
+    "content-length",
+    "host",
+    "keep-alive",
+    "proxy-connection",
+    "te",
+    "trailer",
+    "transfer-encoding",
+    "upgrade",
+}
+
+# Catalogued (src/webui/i18n) messages of the custom transport.
+HMAC_SECRET_REQUIRED_ERROR = (
+    "Signing is on, but the webhook credential has no signing key "
+    "(hmac_secret). Add a signing key of 16 to 4096 bytes or turn signing off."
+)
+DISCORD_CUSTOM_TRANSPORT_ERROR = (
+    "A Discord webhook URL is always delivered as a native Discord message. "
+    "Remove method, headers, body_template, timeout_seconds and sign_hmac, "
+    "or use a non-Discord URL."
+)
+
+
+def custom_transport_values(settings) -> dict:
+    """The transport settings of a webhook that differ from the standard
+    delivery (POST, no extra headers, no template, 15 s, unsigned)."""
+
+    if not isinstance(settings, dict):
+        return {}
+    values = {}
+    for key in TRANSPORT_KEYS:
+        if key not in settings:
+            continue
+        value = settings[key]
+        if key == "body_template":
+            if value not in (None, "", {}):
+                values[key] = value
+        elif key == "method":
+            if str(value or "POST").strip().upper() != "POST":
+                values[key] = value
+        elif value != _TRANSPORT_DEFAULTS[key]:
+            values[key] = value
+    return values
+
+
+def webhook_transport_state(settings) -> str:
+    """standard, pending_review (custom values not yet saved by the owner)
+    or custom (honoured at delivery)."""
+
+    if not custom_transport_values(settings):
+        return WEBHOOK_TRANSPORT_STANDARD
+    if isinstance(settings, dict) and settings.get(CUSTOM_TRANSPORT_KEY) is True:
+        return WEBHOOK_TRANSPORT_CUSTOM
+    return WEBHOOK_TRANSPORT_PENDING
+
+
+def is_discord_webhook_url(url) -> bool:
+    try:
+        host = str(urlsplit(str(url or "")).hostname or "").casefold()
+    except ValueError:
+        return False
+    return (
+        host in {"discord.com", "discordapp.com"}
+        or host.endswith(".discord.com")
+        or host.endswith(".discordapp.com")
+    )
+
+
+def requests_activation(request_settings) -> bool:
+    """True when a save's settings ask to turn the custom transport on: they
+    name a transport key (method, headers, body_template, timeout_seconds,
+    sign_hmac) or send ``"custom_transport": true``. A rename, an enable
+    toggle or a message_style-only save does not."""
+
+    if not isinstance(request_settings, dict):
+        return False
+    return request_settings.get(CUSTOM_TRANSPORT_KEY) is True or any(
+        key in request_settings for key in TRANSPORT_KEYS
+    )
+
+
+def review_webhook_transport(
+    output_type,
+    stored,
+    settings,
+    *,
+    activate: bool,
+    credential=None,
+    url=None,
+    transport_requested: bool = False,
+    credential_replaced: bool = False,
+    credential_changed: bool = False,
+):
+    """Return normalized ``settings`` with the server-managed marker decided.
+
+    ``activate`` is true for a new destination and for its owner's save that
+    asks for it (requests_activation): the custom values are then honoured,
+    after the strict checks (check_custom_transport) and, with sign_hmac, a
+    signing key in ``credential`` (the credential JSON the destination will
+    have). Otherwise the stored marker is kept only while the custom values
+    are the ones the owner saved and nobody else replaced the credential
+    (``credential_replaced``); any other change sends the destination back
+    to pending review. So imports, YAML re-reads and other users' edits never
+    put custom values into effect. A Discord ``url`` stays native Discord
+    delivery: when ``transport_requested`` (the request sets custom values, or
+    moves the URL to Discord) the save is refused; otherwise the values stay
+    stored, unused, and the destination shows a warning.
+    """
+
+    if str(output_type or "").strip().casefold() != "webhook" or not isinstance(settings, dict):
+        return settings
+    result = {key: value for key, value in settings.items() if key != CUSTOM_TRANSPORT_KEY}
+    custom = custom_transport_values(result)
+    if not custom:
+        return result
+    if url is not None and is_discord_webhook_url(url):
+        if transport_requested:
+            raise ValueError(DISCORD_CUSTOM_TRANSPORT_ERROR)
+        return result
+    if not activate:
+        if (
+            isinstance(stored, dict)
+            and stored.get(CUSTOM_TRANSPORT_KEY) is True
+            and not credential_replaced
+            and custom == custom_transport_values(stored)
+        ):
+            # The owner's credential edit must not leave an active signing
+            # destination without its key (it would only fail closed later).
+            if (
+                credential_changed
+                and result.get("sign_hmac") is True
+                and credential is not None
+                and not hmac_secret_bytes(credential)
+            ):
+                raise ValueError(HMAC_SECRET_REQUIRED_ERROR)
+            result[CUSTOM_TRANSPORT_KEY] = True
+        return result
+    check_custom_transport(result)
+    if result.get("sign_hmac") is True and credential is not None:
+        if not hmac_secret_bytes(credential):
+            raise ValueError(HMAC_SECRET_REQUIRED_ERROR)
+    result[CUSTOM_TRANSPORT_KEY] = True
+    return result
+
+
+def check_custom_transport(settings) -> None:
+    """The strict rules a custom transport must meet before it is honoured.
+
+    normalize_output_settings keeps accepting what older releases stored, so
+    a pending row still delivers; these rules apply when the owner turns the
+    custom transport on, and again at delivery.
+    """
+
+    for name in (settings.get("headers") or {}):
+        lowered = str(name).casefold()
+        if (
+            lowered in _RESERVED_HEADERS
+            or lowered.startswith(_RESERVED_HEADER_PREFIX)
+            or lowered in _TRANSPORT_HEADERS
+        ):
+            raise ValueError(f"webhook header is not allowed: {str(name)[:64]}")
+    # The template itself is bounded by normalize_output_settings (settings
+    # at most 16 KiB); the rendered body's 64 KiB cap is checked at delivery.
+
+
+def hmac_secret_bytes(credential) -> bytes:
+    """The credential's signing key as bytes, or b"" when there is none."""
+
+    if not isinstance(credential, dict):
+        return b""
+    value = credential.get("hmac_secret")
+    if not isinstance(value, str) or not value:
+        return b""
+    return value.encode("utf-8")
+
+
+def credential_headers(credential) -> dict:
+    """The validated headers of a webhook credential (for example
+    Authorization), or ValueError."""
+
+    headers = credential.get("headers") if isinstance(credential, dict) else None
+    if headers in (None, {}):
+        return {}
+    if not isinstance(headers, dict) or len(headers) > 32:
+        raise ValueError("webhook credential headers must be an object with at most 32 entries")
+    result = {}
+    for key, value in headers.items():
+        name = str(key or "").strip()
+        lowered = name.casefold()
+        if (
+            not _HEADER.fullmatch(name)
+            or lowered in _TRANSPORT_HEADERS
+            or lowered in _RESERVED_HEADERS
+            or lowered.startswith(_RESERVED_HEADER_PREFIX)
+        ):
+            raise ValueError(f"webhook credential header is not allowed: {name[:64]}")
+        text = value.strip() if isinstance(value, str) else ""
+        if not text or "\r" in text or "\n" in text or len(text) > 2048:
+            raise ValueError(f"webhook credential header {name} has an invalid value")
+        result[name] = text
+    return result
+
+
+def validate_webhook_credential(credential) -> None:
+    """Refuse a webhook credential whose signing key or headers delivery
+    would reject. Only the keys present are checked."""
+
+    if not isinstance(credential, dict):
+        return
+    if "hmac_secret" in credential and credential["hmac_secret"] is not None:
+        value = credential["hmac_secret"]
+        size = len(value.encode("utf-8")) if isinstance(value, str) else 0
+        if not HMAC_SECRET_MIN_BYTES <= size <= HMAC_SECRET_MAX_BYTES:
+            raise ValueError("webhook hmac_secret must contain 16 to 4096 bytes")
+    credential_headers(credential)
+
+
+_URL_KEYS = ("url", "value")
+
+
+def merge_webhook_credential(stored, requested):
+    """The credential to save when a webhook's secret is updated.
+
+    Whole or partial is decided by the shape of the ``secret`` sent:
+
+    * **Whole credential:** an object with ``url`` (or ``value``) and at
+      least one other key. It replaces the stored credential exactly as sent;
+      keys it does not name are dropped, as before.
+    * **URL-only edit:** a plain string, or an object with only ``url`` (what
+      the WebUI editor sends). The stored ``hmac_secret`` and credential
+      ``headers`` are kept.
+    * **Partial update:** an object without ``url``, for example
+      ``{"hmac_secret": "..."}``. It is merged into the stored credential, and
+      a key sent as null is removed.
+
+    When nothing is stored besides the URL, the request is returned
+    unchanged, so the stored bytes are the same as before.
+    """
+
+    if isinstance(requested, bytes):
+        requested = requested.decode("utf-8", "replace")
+    if isinstance(requested, str) and requested.strip().startswith("{"):
+        try:
+            decoded = json.loads(requested.strip())
+        except json.JSONDecodeError:
+            decoded = None
+        if isinstance(decoded, dict):
+            requested = decoded
+    base = dict(stored) if isinstance(stored, dict) else {}
+    kept = {key: value for key, value in base.items() if key not in _URL_KEYS}
+    if isinstance(requested, str):
+        # URL-only edit given as a plain string.
+        if not kept:
+            return requested
+        return {**kept, "url": requested.strip()}
+    if not isinstance(requested, dict):
+        return requested
+    names_url = any(key in requested for key in _URL_KEYS)
+    if names_url and any(key not in _URL_KEYS for key in requested):
+        return requested  # whole credential: full replace
+    if names_url:
+        # URL-only edit.
+        if not kept:
+            return requested
+        return {**kept, **requested}
+    # Partial update without the URL: merge; null removes a key.
+    merged = {**base, **requested}
+    return {key: value for key, value in merged.items() if value is not None}
+
+
+def credential_object(value) -> dict:
+    """A destination secret (string, bytes, JSON text or object) as a
+    credential object: a plain string is the URL."""
+
+    if isinstance(value, bytes):
+        value = value.decode("utf-8", "replace")
+    if isinstance(value, str):
+        text = value.strip()
+        if text.startswith("{"):
+            try:
+                decoded = json.loads(text)
+            except json.JSONDecodeError:
+                return {}
+            return decoded if isinstance(decoded, dict) else {}
+        return {"url": text} if text else {}
+    return dict(value) if isinstance(value, dict) else {}
+
+
+def review_webhook_save(
+    output_type,
+    stored_settings,
+    settings,
+    *,
+    stored_secret=None,
+    secret_sent: bool,
+    secret=None,
+    request_settings=None,
+    activate: bool,
+):
+    """review_webhook_transport for a save that knows the stored and the
+    requested secret (YAML-managed destinations). Returns ``(settings,
+    secret)``: ``secret`` is the merged credential to store (the request
+    merged into the stored one), or the request's own value when it is not a
+    webhook or no secret was sent."""
+
+    if str(output_type or "").strip().casefold() != "webhook":
+        return settings, secret
+    stored = credential_object(stored_secret)
+    if secret_sent:
+        merged = merge_webhook_credential(stored, secret)
+        credential = credential_object(merged)
+        validate_webhook_credential(credential)
+    else:
+        merged = secret
+        credential = stored
+    url = credential.get("url") or credential.get("value")
+    stored_url = stored.get("url") or stored.get("value")
+    transport_requested = bool(custom_transport_values(request_settings)) or (
+        secret_sent and is_discord_webhook_url(url) and not is_discord_webhook_url(stored_url)
+    )
+    reviewed = review_webhook_transport(
+        "webhook",
+        stored_settings,
+        settings,
+        activate=activate,
+        credential=credential,
+        url=url,
+        transport_requested=transport_requested,
+        credential_changed=secret_sent,
+    )
+    return reviewed, merged
+
+
 def _discord(settings, _complete):
     _unknown(settings, {"components_v2"})
     return {"components_v2": _boolean(settings, "components_v2", True)}
@@ -286,12 +650,16 @@ def _webhook(settings, _complete):
         "sign_hmac",
         "timeout_seconds",
     }
-    _unknown(settings, {"message_style", *legacy})
+    _unknown(settings, {"message_style", CUSTOM_TRANSPORT_KEY, *legacy})
 
     style = str(settings.get("message_style", "modern") or "").strip().casefold()
     if style not in {"modern", "classic"}:
         raise ValueError("webhook message_style must be modern or classic")
     result = {"message_style": style}
+    # Server-managed (review_webhook_transport): only an owner's save turns it
+    # on, so any value a caller sends is replaced there.
+    if _boolean(settings, CUSTOM_TRANSPORT_KEY, False):
+        result[CUSTOM_TRANSPORT_KEY] = True
 
     if not any(key in settings for key in legacy):
         return result
@@ -453,11 +821,15 @@ def _boolean(settings, key, default):
 
 def _integer(settings, key, default, minimum, maximum):
     value = settings.get(key, default)
-    if isinstance(value, bool):
+    # Whole numbers only: 7.5 is refused rather than stored as 7. A string of
+    # digits ("7") stays accepted, as before, for older clients and YAML.
+    if isinstance(value, bool) or (isinstance(value, float) and not value.is_integer()):
+        raise ValueError(f"destination setting {key} must be an integer")
+    if isinstance(value, str) and not value.strip().lstrip("+-").isdigit():
         raise ValueError(f"destination setting {key} must be an integer")
     try:
         number = int(value)
-    except (TypeError, ValueError) as error:
+    except (TypeError, ValueError, OverflowError) as error:
         raise ValueError(f"destination setting {key} must be an integer") from error
     if not minimum <= number <= maximum:
         raise ValueError(

@@ -71,7 +71,19 @@ class PlatformOutputService:
             destination = self.destinations.get(actor, destination_id)
             destination = self._with_message_style(destination, message_style)
             adapter = self.registry.get(destination.output_type)
-            preview = adapter.preview(destination, notification)
+            if getattr(adapter, "previews_credential", False):
+                # A custom transport's Preview shows what the credential
+                # decides (signed, or failing closed without a signing key),
+                # never the credential itself.
+                known, secret_value = self._webhook_secret(actor, destination_id)
+                preview = adapter.preview(
+                    destination,
+                    notification,
+                    secret_value,
+                    credential_known=known,
+                )
+            else:
+                preview = adapter.preview(destination, notification)
         except PermissionError:
             self._audit(actor, "destination.preview", destination_id, "denied")
             raise PermissionError("destination is not available") from None
@@ -86,6 +98,20 @@ class PlatformOutputService:
             {"output_type": destination.output_type},
         )
         return preview
+
+    def _webhook_secret(self, actor, destination_id):
+        """(known, credential bytes) of a webhook the actor may deliver to;
+        (False, None) when it cannot be read."""
+
+        try:
+            target = self.destinations.for_delivery(actor, destination_id)
+            if target.secret_id is None:
+                return True, None
+            return True, self.secrets.resolve(
+                Actor(target.destination.owner_user_id, "user"), target.secret_id
+            )
+        except (KeyError, PermissionError, RuntimeError, ValueError):
+            return False, None
 
     @classmethod
     def _canonical_destination_test(
