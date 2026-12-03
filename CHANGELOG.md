@@ -17,7 +17,7 @@
   connect time and every answer checked; TLS still verifies the host name),
   so a DNS answer that changes between the check and the connection fails as
   `address_refused` before any TCP connect, the same for open and closed
-  ports; a redirect on the older YAML
+  ports (a failed lookup is reported as such and never retried unpinned); a redirect on the older YAML
   outputs never reuses the unchecked first connection. Through a proxy from
   the environment (`HTTPS_PROXY`/`HTTP_PROXY`), which stays supported, that
   connection goes to the proxy, so only the URL and redirect checks apply

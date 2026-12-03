@@ -43,6 +43,7 @@ import requests.api
 from requests.adapters import HTTPAdapter
 from urllib3.connection import HTTPConnection, HTTPSConnection
 from urllib3.connectionpool import HTTPConnectionPool, HTTPSConnectionPool
+from urllib3.exceptions import NameResolutionError
 
 from outputs.platform_common import public_address, validate_outbound_url
 
@@ -120,8 +121,11 @@ def _peer_checked(base, policy: OutboundPolicy):
             hostname = self._dns_host
             try:
                 answers = socket.getaddrinfo(hostname, self.port, 0, socket.SOCK_STREAM)
-            except socket.gaierror:
-                return super()._new_conn()  # the usual name-resolution error
+            except socket.gaierror as error:
+                # The usual name-resolution error, without resolving again: a
+                # second lookup would connect unpinned (a DNS server could fail
+                # once, then answer a private address).
+                raise NameResolutionError(self.host, self, error) from error
             addresses = []
             for answer in answers:
                 address = answer[4][0]

@@ -715,3 +715,180 @@ def test_pinned_connect_tries_the_next_checked_address(monkeypatch):
 
     assert connection._new_conn().getpeername()[0] == "93.184.216.35"
     assert connected == [("93.184.216.34", 443), ("93.184.216.35", 443)]
+
+
+# PR #722 re-review L1: a failed lookup is not retried unpinned; and TLS over
+# a pinned connection verifies the original host name end to end.
+
+@pytest.fixture
+def flaky_dns(monkeypatch):
+    """flaky.test: the first lookup fails (SERVFAIL/NXDOMAIN), every later one
+    answers 127.0.0.1."""
+
+    real = socket.getaddrinfo
+    lookups = []
+
+    def lookup(host, port, *args, **kwargs):
+        if str(host).casefold() == "flaky.test":
+            lookups.append(host)
+            if len(lookups) == 1:
+                raise socket.gaierror(socket.EAI_NONAME, "Name or service not known")
+            return real("127.0.0.1", port, *args, **kwargs)
+        return real(host, port, *args, **kwargs)
+
+    monkeypatch.setattr(socket, "getaddrinfo", lookup)
+    return lookups
+
+
+@pytest.mark.parametrize("port_state", ["open", "closed"])
+def test_failed_lookup_is_not_retried_unpinned(
+    port_state, local_server, flaky_dns, connect_log, clean_proxy_env
+):
+    port = local_server if port_state == "open" else _free_port()
+
+    with pytest.raises(requests.ConnectionError) as failed:
+        outbound_request(
+            requests, f"http://flaky.test:{port}/hook",
+            policy=OutboundPolicy(resolver=resolver), json={"probe": True}, timeout=5,
+        )
+
+    assert "NameResolutionError" in repr(failed.value) or "resolve" in str(failed.value).casefold()
+    assert flaky_dns == ["flaky.test"], "the host must be looked up exactly once"
+    assert connect_log == []
+    assert _Recorder.hits == []
+
+
+@pytest.mark.parametrize("port_state", ["open", "closed"])
+def test_failed_lookup_gives_the_same_adapter_result_for_open_and_closed_ports(
+    port_state, local_server, flaky_dns, connect_log, clean_proxy_env, monkeypatch
+):
+    port = local_server if port_state == "open" else _free_port()
+    adapter = WebhookPlatformAdapter(resolver=resolver)
+    monkeypatch.setattr(adapter, "_url", lambda value, settings: str(value))
+
+    result = adapter.deliver(
+        destination("webhook", {"message_style": "modern"}),
+        f"http://flaky.test:{port}/hook".encode(),
+        notification(),
+    )
+
+    assert (result.success, result.error_code) == (False, "transport_unavailable")
+    assert connect_log == []
+
+
+def _throwaway_ca_and_certificate(tmp_path, server_name):
+    import datetime
+
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from cryptography.x509.oid import NameOID
+
+    now = datetime.datetime.now(datetime.timezone.utc)
+
+    def name(text):
+        return x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, text)])
+
+    ca_key = ec.generate_private_key(ec.SECP256R1())
+    ca = (
+        x509.CertificateBuilder()
+        .subject_name(name("Nowlert test CA")).issuer_name(name("Nowlert test CA"))
+        .public_key(ca_key.public_key()).serial_number(x509.random_serial_number())
+        .not_valid_before(now - datetime.timedelta(minutes=1))
+        .not_valid_after(now + datetime.timedelta(hours=1))
+        .add_extension(x509.BasicConstraints(ca=True, path_length=None), critical=True)
+        .sign(ca_key, hashes.SHA256())
+    )
+    key = ec.generate_private_key(ec.SECP256R1())
+    certificate = (
+        x509.CertificateBuilder()
+        .subject_name(name(server_name)).issuer_name(ca.subject)
+        .public_key(key.public_key()).serial_number(x509.random_serial_number())
+        .not_valid_before(now - datetime.timedelta(minutes=1))
+        .not_valid_after(now + datetime.timedelta(hours=1))
+        .add_extension(x509.SubjectAlternativeName([x509.DNSName(server_name)]), critical=False)
+        .sign(ca_key, hashes.SHA256())
+    )
+    paths = {
+        "ca": tmp_path / "ca.pem",
+        "certificate": tmp_path / "server.pem",
+        "key": tmp_path / "server.key",
+    }
+    paths["ca"].write_bytes(ca.public_bytes(serialization.Encoding.PEM))
+    paths["certificate"].write_bytes(certificate.public_bytes(serialization.Encoding.PEM))
+    paths["key"].write_bytes(key.private_bytes(
+        serialization.Encoding.PEM,
+        serialization.PrivateFormat.PKCS8,
+        serialization.NoEncryption(),
+    ))
+    return paths
+
+
+@pytest.fixture
+def tls_server(tmp_path):
+    import ssl
+
+    servers = []
+
+    def start(certificate_name):
+        folder = tmp_path / certificate_name
+        folder.mkdir()
+        paths = _throwaway_ca_and_certificate(folder, certificate_name)
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        context.load_cert_chain(paths["certificate"], paths["key"])
+        seen = []
+        context.sni_callback = lambda _sock, server_name, _ctx: seen.append(server_name)
+        _Recorder.hits = []
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _Recorder)
+        server.socket = context.wrap_socket(server.socket, server_side=True)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        servers.append(server)
+        return server.server_address[1], paths["ca"], seen
+
+    yield start
+    for server in servers:
+        server.shutdown()
+        server.server_close()
+
+
+@pytest.fixture
+def pinned_to_loopback(monkeypatch, connect_log, clean_proxy_env):
+    """pinned.test resolves to 127.0.0.1, and the address rule treats it as
+    allowed so the pinned path (not the approval shortcut) is exercised."""
+
+    real = socket.getaddrinfo
+
+    def lookup(host, port, *args, **kwargs):
+        if str(host).casefold() == "pinned.test":
+            return real("127.0.0.1", port, *args, **kwargs)
+        return real(host, port, *args, **kwargs)
+
+    monkeypatch.setattr(socket, "getaddrinfo", lookup)
+    monkeypatch.setattr("outputs.outbound_http.public_address", lambda _address: True)
+    return connect_log
+
+
+def test_tls_over_a_pinned_connection_verifies_the_host_name(tls_server, pinned_to_loopback):
+    port, ca, seen_server_names = tls_server("pinned.test")
+
+    response = outbound_request(
+        requests, f"https://pinned.test:{port}/hook",
+        policy=OutboundPolicy(resolver=resolver), json={"a": 1}, timeout=5, verify=str(ca),
+    )
+
+    assert response.status_code == 204
+    assert pinned_to_loopback and pinned_to_loopback[0][0] == "127.0.0.1"
+    assert seen_server_names == ["pinned.test"], "SNI carries the original host name"
+
+
+def test_tls_over_a_pinned_connection_rejects_a_certificate_for_another_name(
+    tls_server, pinned_to_loopback
+):
+    port, ca, _seen = tls_server("other.test")
+
+    with pytest.raises(requests.exceptions.SSLError):
+        outbound_request(
+            requests, f"https://pinned.test:{port}/hook",
+            policy=OutboundPolicy(resolver=resolver), json={"a": 1}, timeout=5, verify=str(ca),
+        )
+    assert pinned_to_loopback and pinned_to_loopback[0][0] == "127.0.0.1"
