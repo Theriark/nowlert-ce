@@ -141,3 +141,14 @@ def test_documented_builtin_route_names_match_the_code():
     assert documented
     for name in documented:
         assert name in names, name
+
+
+def test_final_retest_fallback_list_and_routes_paths():
+    # Gate 2 final retest F-1, F-2: filters belong to destinations, and the
+    # route update path carries the route id.
+    inputs = _flat("docs/integrations-and-inputs.md")
+    api = _flat("docs/platform-api.md")
+    assert "2. apply their filters;" not in inputs
+    assert "apply each matched destination's filters" in inputs
+    assert "`POST`/`PATCH /api/v2/routes`" not in api
+    assert "`PATCH /api/v2/routes/{id}` answer 400" in api

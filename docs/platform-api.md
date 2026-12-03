@@ -270,9 +270,9 @@ configuration (edit the YAML instead). The WebUI has no control for this
 action; use the API. In the WebUI, an administrator's own email destination
 has an **Allow private-network target** checkbox in its editor.
 
-Routes carry no filter criteria: `POST`/`PATCH /api/v2/routes` answer 400 to
-a non-empty `filters` object, accept an empty one, and return
-`"filters": {}`. Filtering is set per destination under
+Routes carry no filter criteria: `POST /api/v2/routes` and
+`PATCH /api/v2/routes/{id}` answer 400 to a non-empty `filters` object, accept
+an empty one, and return `"filters": {}`. Filtering is set per destination under
 `/api/v2/filters/destinations`. See [platform-routing.md](platform-routing.md)
 for dedicated/fallback behavior.
 
