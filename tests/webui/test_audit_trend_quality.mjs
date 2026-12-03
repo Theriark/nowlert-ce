@@ -15,7 +15,10 @@ function functionSource(file, name, indent = '') {
   return source.slice(start, end + indent.length + 2);
 }
 
-const context = {...ENGLISH_I18N};
+const context = {...ENGLISH_I18N,
+  // app.js formatPercent in the en-GB installation language.
+  formatPercent: (value, digits = 1) => new Intl.NumberFormat("en-GB", {style: "percent", maximumFractionDigits: digits}).format(Number(value) / 100),
+};
 vm.runInNewContext(
   ['trendQuality', 'trendData'].map(name => functionSource('audit_log_refinement.js', name, '  ')).join('\n'),
   context,

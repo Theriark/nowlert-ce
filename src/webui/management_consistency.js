@@ -615,7 +615,7 @@
 
     const count = panel.querySelectorAll(".settings-resource-card").length;
     const signature = String(count);
-    const expectedCount = (count === 1 ? t("1 integration") : t("{0} integrations", count));
+    const expectedCount = (count === 1 ? t("1 integration") : t("{0} integrations", formatNumber(count)));
     if (
       heading.dataset.referenceHeading === signature
       && heading.querySelector(".integration-behavior-heading-copy h3")

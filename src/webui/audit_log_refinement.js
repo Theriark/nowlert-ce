@@ -395,7 +395,7 @@
         ? Number(qaAuditPagination.total || 0)
         : 0;
       const total = document.getElementById("audit-log-total-count");
-      if (total && knownTotal) total.textContent = knownTotal.toLocaleString();
+      if (total && knownTotal) total.textContent = formatNumber(knownTotal);
     }
   }
 
@@ -405,12 +405,12 @@
   }
 
   function trendData(current, previous) {
-    if (previous === 0 && current === 0) return { text: "→ 0%", tone: "neutral" };
+    if (previous === 0 && current === 0) return { text: `→ ${formatPercent(0, 0)}`, tone: "neutral" };
     if (previous === 0) return { text: t("↑ New"), tone: "up" };
     const percent = Math.round(((current - previous) / previous) * 100);
-    if (percent > 0) return { text: `↑ ${percent}%`, tone: "up" };
-    if (percent < 0) return { text: `↓ ${Math.abs(percent)}%`, tone: "down" };
-    return { text: "→ 0%", tone: "neutral" };
+    if (percent > 0) return { text: `↑ ${formatPercent(percent, 0)}`, tone: "up" };
+    if (percent < 0) return { text: `↓ ${formatPercent(Math.abs(percent), 0)}`, tone: "down" };
+    return { text: `→ ${formatPercent(0, 0)}`, tone: "neutral" };
   }
 
   function auditAnalyticsStorageKey() {
@@ -492,7 +492,7 @@
     for (const [key, value] of Object.entries(values)) {
       const id = key === "failed" ? "audit-log-failed-count" : `audit-log-${key}-count`;
       const node = document.getElementById(id);
-      if (node) node.textContent = Number(value || 0).toLocaleString();
+      if (node) node.textContent = formatNumber(value || 0);
     }
     for (const key of ["success", "warning", "failed"]) {
       const card = summaryCards()[key];
@@ -544,7 +544,7 @@
       return auditAnalytics;
     })().catch((_error) => {
       const totalNode = document.getElementById("audit-log-total-count");
-      if (totalNode && knownTotal) totalNode.textContent = knownTotal.toLocaleString();
+      if (totalNode && knownTotal) totalNode.textContent = formatNumber(knownTotal);
       return null;
     }).finally(() => {
       analyticsPromise = null;
@@ -636,7 +636,7 @@
   function healthDurationText(durationMs) {
     const value = Math.max(0, Number(durationMs || 0));
     if (value < 1000) return `${Math.round(value)}ms`;
-    if (value < 10_000) return `${(value / 1000).toFixed(1)}s`;
+    if (value < 10_000) return `${formatNumber(value / 1000, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}s`;
     return `${Math.round(value / 1000)}s`;
   }
 

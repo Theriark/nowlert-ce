@@ -378,7 +378,7 @@
       ).length;
       if (typeof toast === "function") {
         toast(
-          (responses.length === 1 ? t("Test delivery: {0} of 1 route template succeeded.", successes) : t("Test delivery: {0} of {1} route templates succeeded.", successes, responses.length)),
+          (responses.length === 1 ? t("Test delivery: {0} of 1 route template succeeded.", formatNumber(successes)) : t("Test delivery: {0} of {1} route templates succeeded.", formatNumber(successes), formatNumber(responses.length))),
           successes === responses.length ? "success" : "error",
         );
       }
@@ -416,7 +416,7 @@
     if (!count || !chips) return;
     const selected = selectedPreviewRoutes();
     count.textContent = previewAssignedRouteIds.size
-      ? t("{0} of {1} routes selected", selected.length, previewAssignedRouteIds.size)
+      ? t("{0} of {1} routes selected", formatNumber(selected.length), formatNumber(previewAssignedRouteIds.size))
       : t("No routes are assigned to this destination");
     chips.replaceChildren();
     for (const route of selected.slice(0, 3)) {
@@ -428,7 +428,7 @@
     }
 
     const wrapper = ref("span", "reference-preview-route-more-wrap");
-    const toggle = ref("button", "reference-preview-route-more", t("+{0} more", selected.length - 3));
+    const toggle = ref("button", "reference-preview-route-more", t("+{0} more", formatNumber(selected.length - 3)));
     toggle.type = "button";
     toggle.id = "reference-preview-route-more-toggle";
     toggle.setAttribute("aria-expanded", previewRouteMoreOpen ? "true" : "false");
@@ -458,7 +458,7 @@
     const query = String(byId("reference-preview-route-search")?.value || "").trim().toLowerCase();
     const assigned = assignedPreviewRoutes();
     const visible = assigned.filter((route) => !query || `${route.name || ""} ${routeLabel(route)} ${route.input_type || ""}`.toLowerCase().includes(query));
-    counter.textContent = t("{0} of {1} selected", previewRouteSelection.size, assigned.length);
+    counter.textContent = t("{0} of {1} selected", formatNumber(previewRouteSelection.size), formatNumber(assigned.length));
     list.replaceChildren();
     if (!visible.length) {
       list.append(ref("div", "route-assignment-empty reference-preview-route-empty", assigned.length ? t("No assigned routes match.") : t("No routes are assigned to this destination.")));
@@ -884,8 +884,10 @@ function ensurePreviewReferenceLayout() {
     const never = users.filter((item) => !item.last_login && !item.last_login_at).length;
     const values = { "reference-users-total": users.length, "reference-users-active": active, "reference-users-admins": admins, "reference-users-never": never };
     Object.entries(values).forEach(([id, value]) => { if (byId(id)) byId(id).textContent = value; });
-    if (byId("reference-users-active-detail")) byId("reference-users-active-detail").textContent = users.length ? t("{0}% enabled", Math.round(active / users.length * 100)) : t("No accounts");
-    if (byId("reference-users-admins-detail")) byId("reference-users-admins-detail").textContent = users.length ? t("{0}% of users", Math.round(admins / users.length * 100)) : t("No accounts");
+    // The percentage carries the language's own sign and spacing ("50 %",
+    // "%50"), so the strings take a formatted percent (Test Engineer, #728).
+    if (byId("reference-users-active-detail")) byId("reference-users-active-detail").textContent = users.length ? t("{0} enabled", formatPercent(active / users.length * 100, 0)) : t("No accounts");
+    if (byId("reference-users-admins-detail")) byId("reference-users-admins-detail").textContent = users.length ? t("{0} of users", formatPercent(admins / users.length * 100, 0)) : t("No accounts");
     const counts = { all: users.length, admin: admins, user: users.length - admins };
     document.querySelectorAll(".reference-user-filter").forEach((button) => {
       button.classList.toggle("is-active", button.dataset.userFilter === userFilter);
@@ -903,7 +905,7 @@ function ensurePreviewReferenceLayout() {
       row.classList.toggle("reference-user-row-last-visible", isVisible && row.dataset.userId === lastVisibleUserId);
     });
     const start = matching.length ? (userPage - 1) * USER_PAGE_SIZE + 1 : 0; const end = matching.length ? Math.min(userPage * USER_PAGE_SIZE, matching.length) : 0;
-    if (byId("reference-users-range")) byId("reference-users-range").textContent = t("Showing {0}–{1} of {2} users", start, end, matching.length);
+    if (byId("reference-users-range")) byId("reference-users-range").textContent = t("Showing {0}–{1} of {2} users", formatNumber(start), formatNumber(end), formatNumber(matching.length));
     const pageBox = byId("reference-users-pages");
     if (pageBox) {
       pageBox.replaceChildren();
@@ -1160,7 +1162,7 @@ function ensurePreviewReferenceLayout() {
     const end = matching.length ? Math.min(startIndex + TOKEN_PAGE_SIZE, matching.length) : 0;
     const range = byId("reference-token-range");
     if (range) range.textContent = matching.length
-      ? t("Showing {0}–{1} of {2} API tokens", start, end, matching.length)
+      ? t("Showing {0}–{1} of {2} API tokens", formatNumber(start), formatNumber(end), formatNumber(matching.length))
       : t("Showing 0 API tokens");
 
     const pageBox = byId("reference-token-pages");
@@ -1169,7 +1171,7 @@ function ensurePreviewReferenceLayout() {
       for (let page = 1; page <= pages; page += 1) {
         const button = ref("button", page === tokenPage ? "is-current" : "", String(page));
         button.type = "button";
-        button.setAttribute("aria-label", t("API token page {0}", page));
+        button.setAttribute("aria-label", t("API token page {0}", formatNumber(page)));
         button.addEventListener("click", () => {
           tokenPage = page;
           syncApiTokensReference();

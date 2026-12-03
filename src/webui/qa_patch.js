@@ -435,7 +435,7 @@ function qaPager(containerId, pagination, onPage) {
   // Routes retain the compact pager.
   if (!directNavigation) {
     const status = element("span", {
-      text: (total === 1 ? t("Page {0} of {1} · 1 item", page, totalPages) : t("Page {0} of {1} · {2} items", page, totalPages, Number(total).toLocaleString())),
+      text: (total === 1 ? t("Page {0} of {1} · 1 item", formatNumber(page), formatNumber(totalPages)) : t("Page {0} of {1} · {2} items", formatNumber(page), formatNumber(totalPages), formatNumber(total))),
     });
     container.append(previous, status, next);
     return container;
@@ -465,7 +465,7 @@ function qaPager(containerId, pagination, onPage) {
       max: String(totalPages),
       step: "1",
       inputmode: "numeric",
-      "aria-label": t("Page number, 1 to {0}", totalPages),
+      "aria-label": t("Page number, 1 to {0}", formatNumber(totalPages)),
     },
   });
 
@@ -475,7 +475,7 @@ function qaPager(containerId, pagination, onPage) {
     [
       t("Page "),
       pageInput,
-      (total === 1 ? t(" of {0} · 1 item", totalPages) : t(" of {0} · {1} items", totalPages, Number(total).toLocaleString())),
+      (total === 1 ? t(" of {0} · 1 item", formatNumber(totalPages)) : t(" of {0} · {1} items", formatNumber(totalPages), formatNumber(total))),
     ],
   );
 

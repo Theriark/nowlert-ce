@@ -944,6 +944,217 @@ for (const language of ["en-GB", "de-DE"]) {
   }
 }
 
+// #726 live finding L-2: in the Filtering editor, the partial-choice hint
+// ("Warning: Matches warn only") sits on its own line under the choices, so
+// the "Warning" chip is as wide as its text and the gap to the next chip is
+// the grid's gap; the hint describes the checkbox for screen readers.
+const PROMETHEUS_SEVERITIES = ["critical", "warning", "warn", "info", "information", "unknown"];
+function partialFilterView(pathname) {
+  if (pathname !== "/api/v2/filters/destinations/l2-dest") return null;
+  return {
+    destination: {id: "l2-dest", name: "Ops webhook", output_type: "webhook", shared: false, owned: true, can_manage_filters: true},
+    filter_name: "",
+    integrations: [{
+      source: "prometheus", name: "Prometheus", configured: true, filter_enabled: true, inputs: [{id: "http", name: "HTTP"}],
+      fields: [{key: "severity", label: "Severity", kind: "enum", values: PROMETHEUS_SEVERITIES}],
+      rules: {severity: ["warn"]}, legacy_clauses: [],
+    }],
+  };
+}
+function choiceGridProblems() {
+  const problems = [];
+  const grid = document.querySelector("#filter-enum-fields .filtering-choice-grid");
+  if (!grid) return ["the Severity choices are not shown"];
+  const labels = [...grid.querySelectorAll(".filtering-choice")];
+  const gap = parseFloat(getComputedStyle(grid).columnGap) || 0;
+  for (const [index, label] of labels.entries()) {
+    const chip = label.querySelector("span").getBoundingClientRect();
+    const box = label.getBoundingClientRect();
+    if (box.width > chip.width + 1) problems.push(`"${label.textContent.trim()}" is ${Math.round(box.width - chip.width)}px wider than its chip`);
+    const next = labels[index + 1]?.getBoundingClientRect();
+    if (next && Math.abs(next.top - box.top) < 2 && next.left - box.right > gap + 1) problems.push(`${Math.round(next.left - box.right - gap)}px extra gap after "${label.textContent.trim()}"`);
+  }
+  const input = grid.querySelector("input:indeterminate");
+  if (!input) problems.push("no partial (indeterminate) choice");
+  const hint = input && document.getElementById(input.getAttribute("aria-describedby") || "");
+  if (!hint) problems.push("the partial choice is not described by a hint");
+  else {
+    if (grid.contains(hint)) problems.push("the hint is inside the chip grid");
+    if (hint.getBoundingClientRect().top < grid.getBoundingClientRect().bottom - 1) problems.push("the hint is not under the choices");
+    if (!/warn/.test(hint.textContent)) problems.push(`the hint "${hint.textContent}" does not name warn`);
+  }
+  const root = document.documentElement;
+  if (root.scrollWidth > root.clientWidth) problems.push("the page scrolls sideways");
+  return problems;
+}
+for (const language of ["en-GB", "de-DE"]) {
+  test(`the partial-choice hint leaves the Filtering chip grid unchanged in ${language}`, {timeout: 180000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const handle = (request, url, response) => {
+      const view = request.method === "GET" && partialFilterView(url.pathname);
+      if (!view) return false;
+      response.writeHead(200, {"Content-Type": "application/json"});
+      response.end(JSON.stringify(view));
+      return true;
+    };
+    const page = await webuiLows(binary, language, {handle});
+    const problems = [];
+    try {
+      await page.open("filtering", "document.getElementById('filtering-dialog')");
+      await page.evaluate(`(async () => {
+        const open = document.createElement("button");
+        open.dataset.filterAction = "manage-destination";
+        open.dataset.filterId = "l2-dest";
+        document.body.append(open);
+        open.click();
+        open.remove();
+        for (let i = 0; i < 50 && !document.querySelector('[data-filter-action="configure-integration"]'); i += 1) await new Promise((r) => setTimeout(r, 100));
+        document.querySelector('[data-filter-action="configure-integration"]').click();
+        for (let i = 0; i < 50 && !document.querySelector("#filter-enum-fields .filtering-choice"); i += 1) await new Promise((r) => setTimeout(r, 100));
+      })()`);
+      for (const width of [1440, 768, 390]) {
+        await page.browser.send("Emulation.setDeviceMetricsOverride", {width, height: 900, deviceScaleFactor: 1, mobile: width < 500}, page.sessionId);
+        await sleep(700);
+        for (const problem of await page.evaluate(`(${choiceGridProblems})()`)) problems.push(`${width}px: ${problem}`);
+        if (process.env.I18N_PAGES_SHOTS) {
+          await page.evaluate(`document.querySelector("#filter-enum-fields")?.scrollIntoView({block: "center"})`);
+          await sleep(300);
+          const shot = await page.browser.send("Page.captureScreenshot", {format: "png"}, page.sessionId);
+          writeFileSync(join(process.env.I18N_PAGES_SHOTS, `${language}-filtering-partial-hint-${width}.png`), Buffer.from(shot.data, "base64"));
+        }
+      }
+    } finally {
+      await page.close();
+    }
+    assert.deepEqual(problems, []);
+    assert.deepEqual(page.errors, [], "no script errors");
+  });
+}
+
+// #726 live finding L-1: the Delivery history pager counts in the
+// installation language ("3.402" in German, "3 402" in Russian, "3,402" in
+// Japanese), not in the browser's language.
+function largeDeliveryTotal(pathname, body) {
+  if (pathname.startsWith("/api/v2/deliveries/page") && body.pagination) Object.assign(body.pagination, {total: 3402, total_pages: 137});
+  return body;
+}
+for (const [language, expected] of [["de-DE", "3.402"], ["ru-RU", "3 402"], ["ja-JP", "3,402"]]) {
+  test(`the Delivery history pager count uses the installation language in ${language}`, {timeout: 120000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const page = await webuiLows(binary, language, {transform: largeDeliveryTotal});
+    let status;
+    try {
+      await page.open("deliveries", "document.querySelector('#view-deliveries .qa-page-status')?.textContent.includes('137')");
+      status = await page.evaluate(`document.querySelector('#view-deliveries .qa-page-status').textContent`);
+    } finally {
+      await page.close();
+    }
+    assert.ok(status.includes(expected), `"${status}" shows ${expected}`);
+    assert.deepEqual(page.errors, [], "no script errors");
+  });
+}
+
+// #726 live finding L-1: the Routing Flow metrics count in the installation
+// language too ("12.345" in German).
+function largeRoutingMetrics(pathname, body) {
+  if (pathname.startsWith("/api/v2/routing-flow/") && body.metrics) Object.assign(body.metrics, {received: 12345, delivered: 11800, filtered: 520, pending: 15, failed: 10});
+  return body;
+}
+test("the Routing Flow metrics use the installation language in de-DE", {timeout: 120000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const page = await webuiLows(binary, "de-DE", {transform: largeRoutingMetrics});
+  let metrics;
+  let percents;
+  try {
+    await page.open("routing-flow", "document.querySelector('#rf-metrics .rf-metric strong')");
+    metrics = await page.evaluate(`[...document.querySelectorAll('#rf-metrics .rf-metric strong')].map((node) => node.textContent)`);
+    // #728 review N2: the zoom label uses the German percent format ("100 %").
+    percents = await page.evaluate(`({zoom: document.getElementById("rf-zoom-value").textContent})`);
+    if (process.env.I18N_PAGES_SHOTS) {
+      for (const width of [1440, 768, 390]) {
+        await page.browser.send("Emulation.setDeviceMetricsOverride", {width, height: 900, deviceScaleFactor: 1, mobile: width < 500}, page.sessionId);
+        await sleep(700);
+        await page.evaluate(`document.getElementById("rf-metrics")?.scrollIntoView({block: "center"})`);
+        await sleep(300);
+        const shot = await page.browser.send("Page.captureScreenshot", {format: "png"}, page.sessionId);
+        writeFileSync(join(process.env.I18N_PAGES_SHOTS, `de-DE-routing-flow-metrics-${width}.png`), Buffer.from(shot.data, "base64"));
+      }
+    }
+  } finally {
+    await page.close();
+  }
+  assert.deepEqual([...metrics], ["12.345", "11.800", "520", "15", "10"]);
+  assert.equal(percents.zoom, "100\u00a0%");
+  assert.deepEqual(page.errors, [], "no script errors");
+});
+
+// #728: the legacy Dashboard "Success" card (#metric-success), no longer
+// filled since its renderer was retired, is not on the page; the operations
+// Dashboard replaces that markup.
+test("the legacy Dashboard Success card is not shown", {timeout: 120000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const page = await webuiLows(binary, "de-DE");
+  let shown;
+  try {
+    await page.open("dashboard", "document.querySelector('#view-dashboard.ops-dashboard')");
+    shown = await page.evaluate(`["metric-success", "metric-success-note"].filter((id) => document.getElementById(id)?.getClientRects().length)`);
+  } finally {
+    await page.close();
+  }
+  assert.deepEqual([...shown], []);
+  assert.deepEqual(page.errors, [], "no script errors");
+});
+
+// #726 live finding L-3: an administrator's private view-only cards, and
+// read-only shared cards, have two actions (Send test, Preview) that fill the
+// row, like an owner card's four.
+function privateActionProblems() {
+  const problems = [];
+  if (!document.querySelector("#destination-list .acceptance-private-destination .acceptance-private-actions")) return ["no private card actions are shown"];
+  const rows = [...document.querySelectorAll("#destination-list .resource-actions")].filter((row) => row.getClientRects().length);
+  if (!rows.length) return ["no private card actions are shown"];
+  for (const row of rows) {
+    const style = getComputedStyle(row);
+    const inner = row.getBoundingClientRect().width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    const buttons = [...row.querySelectorAll(".button")].filter((button) => button.getClientRects().length);
+    const used = buttons.reduce((sum, button) => sum + button.getBoundingClientRect().width, 0) + (buttons.length - 1) * (parseFloat(style.columnGap) || 0);
+    if (used < inner - 2) problems.push(`the ${buttons.length} actions fill ${Math.round(used)} of ${Math.round(inner)}px`);
+    const tops = new Set(buttons.map((button) => Math.round(button.getBoundingClientRect().top)));
+    if (tops.size > 1) problems.push("the actions wrap onto two lines");
+  }
+  return [...new Set(problems)];
+}
+for (const language of ["en-GB", "de-DE"]) {
+  test(`an administrator's private-card actions fill the row in ${language}`, {timeout: 180000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const page = await webuiLows(binary, language);
+    const problems = [];
+    try {
+      await page.open("destinations", "document.querySelector('#destination-list .acceptance-private-actions')");
+      for (const width of [1440, 768, 390]) {
+        await page.browser.send("Emulation.setDeviceMetricsOverride", {width, height: 900, deviceScaleFactor: 1, mobile: width < 500}, page.sessionId);
+        await sleep(700);
+        for (const problem of await page.evaluate(`(${privateActionProblems})()`)) problems.push(`${width}px: ${problem}`);
+        if (process.env.I18N_PAGES_SHOTS) {
+          await page.evaluate(`document.querySelector("#destination-list .acceptance-private-destination")?.scrollIntoView({block: "center"})`);
+          await sleep(300);
+          const shot = await page.browser.send("Page.captureScreenshot", {format: "png"}, page.sessionId);
+          writeFileSync(join(process.env.I18N_PAGES_SHOTS, `${language}-private-card-actions-${width}.png`), Buffer.from(shot.data, "base64"));
+        }
+      }
+    } finally {
+      await page.close();
+    }
+    assert.deepEqual(problems, []);
+    assert.deepEqual(page.errors, [], "no script errors");
+  });
+}
+
 // #724 reviews R1, A1 and A2: where the inspector is under the list,
 // selecting a row scrolls the inspector into view and focuses the labelled
 // panel ("Selected delivery details"); beside the list nothing scrolls and

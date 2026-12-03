@@ -807,7 +807,7 @@ def test_20260918_webui_polish_regressions():
     assert "function openUserActivityDialog()" in reference
     assert "reference-users-recent-toggle" in reference
     assert "reference-users-page-size" not in reference
-    assert 'textContent = t("Showing {0}–{1} of {2} users", start, end, matching.length)' in reference
+    assert 'textContent = t("Showing {0}–{1} of {2} users", formatNumber(start), formatNumber(end), formatNumber(matching.length))' in reference
     assert ".reference-settings-grid > *" in reference_css
     assert "restart-header-button" not in reference_css
 
@@ -853,7 +853,7 @@ def test_20260918_round_two_screenshot_regressions():
     # Users no longer renders a page-size chip or trailing punctuation.
     assert "reference-users-page-size" not in reference
     assert 'Showing 0 users</span>' in reference
-    assert 't("Showing {0}–{1} of {2} users", start, end, matching.length)' in reference
+    assert 't("Showing {0}–{1} of {2} users", formatNumber(start), formatNumber(end), formatNumber(matching.length))' in reference
 
     # Settings and Security are explicitly compact instead of stretching.
     assert ".reference-settings-grid {" in styles
@@ -1095,15 +1095,15 @@ def test_private_destination_admin_card_tracks_owner_state_and_matches_read_only
     assert "opacity: 0.45;" in management_css
     assert "pointer-events: none;" in management_css
 
-    # Admin private cards keep the same action order and four-column desktop
-    # geometry as ordinary read-only cards instead of stretching two buttons.
+    # Admin private cards keep the same action order and geometry as ordinary
+    # read-only cards; since #726 live finding L-3, a card with two actions
+    # shares the row equally at every width instead of filling half of it.
     action_block = destination[
         destination.index('className: "resource-actions acceptance-private-actions"'):
         destination.index("card.append(actions);")
     ]
     assert action_block.index('actionButton(t("Send test")') < action_block.index('actionButton(t("Preview")')
-    assert "grid-template-columns: repeat(4, minmax(0, 1fr)) !important;" in destination_css
-    assert "@media (max-width: 620px)" in destination_css
+    assert "#view-destinations .resource-actions:has(> .button:nth-child(2):last-child) {" in destination_css
     assert "grid-template-columns: repeat(2, minmax(0, 1fr)) !important;" in destination_css
 
 def test_refresh_request_budget_and_dashboard_first_paint_regressions():

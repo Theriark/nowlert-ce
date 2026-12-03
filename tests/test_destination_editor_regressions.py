@@ -14,6 +14,8 @@ function t(english, ...values) {
 }
 function tHtml(markup) { return String(markup ?? ""); }
 function translatable() { return true; }
+function formatNumber(value, options = {}) { return new Intl.NumberFormat("en-GB", options).format(Number(value)); }
+function formatPercent(value, digits = 1) { return formatNumber(Number(value) / 100, { style: "percent", maximumFractionDigits: digits }); }
 function serverText(message, fallback) { const text = typeof message === "string" ? message.trim() : ""; return text || fallback; }
 """
 

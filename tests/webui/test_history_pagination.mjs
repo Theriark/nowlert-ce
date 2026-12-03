@@ -55,6 +55,8 @@ for (const id of ['delivery-pagination', 'audit-pagination']) {
       document: {createElement: tag => new Node(tag)},
       REFERENCE_PAGERS: new Set(['delivery-pagination', 'audit-pagination']),
       qaScrollPageBottom: () => { scrolled++; },
+      // app.js formatNumber in the en-GB installation language.
+      formatNumber: (value, options = {}) => new Intl.NumberFormat("en-GB", options).format(Number(value)),
     };
     const source = read('qa_patch.js');
     vm.runInNewContext(source.slice(source.indexOf('function qaPager('), source.indexOf('\nfunction qaMountPager(')), context);

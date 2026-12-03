@@ -50,7 +50,8 @@
   function dot(kind = "") { return el("span", `rf-dot ${kind}`); }
   // The user's own names are shown as they are; only t() text is translated.
   function userData(node) { return node; }
-  function metricText(value) { return value === null || value === undefined ? "—" : Number(value).toLocaleString(); }
+  // A metric in the installation language (formatNumber, #726 live L-1).
+  function metricText(value) { return value === null || value === undefined ? "—" : formatNumber(value); }
   function active() { return Boolean(state.user && state.currentView === PAGE && !document.hidden); }
   function linkKey(route, destination) { return JSON.stringify([route, destination]); }
   function destinationLogo(destination) {
@@ -84,7 +85,7 @@
     <div class="rf-canvas">
       <div id="rf-empty" class="rf-empty" hidden></div>
       <div id="rf-graph" class="rf-graph"><svg id="rf-edges" class="rf-edges" aria-hidden="true"><g id="rf-edge-layer"></g><g id="rf-particle-layer"></g></svg></div>
-      <div class="rf-canvas-footer"><div class="rf-controls"><div class="rf-zoom"><button id="rf-minus" type="button" aria-label="Zoom out">−</button><span id="rf-zoom-value">100%</span><button id="rf-plus" type="button" aria-label="Zoom in">+</button></div><button id="rf-fit" class="rf-control" type="button">Fit to view</button></div><svg id="rf-minimap" class="rf-minimap" viewBox="0 0 130 46" role="img" aria-label="Routing overview minimap"></svg></div>
+      <div class="rf-canvas-footer"><div class="rf-controls"><div class="rf-zoom"><button id="rf-minus" type="button" aria-label="Zoom out">−</button><span id="rf-zoom-value"></span><button id="rf-plus" type="button" aria-label="Zoom in">+</button></div><button id="rf-fit" class="rf-control" type="button">Fit to view</button></div><svg id="rf-minimap" class="rf-minimap" viewBox="0 0 130 46" role="img" aria-label="Routing overview minimap"></svg></div>
     </div>
     <div class="rf-history"><div class="rf-history-heading"><h3>Recent Deliveries</h3><button id="rf-history-toggle" class="rf-control" type="button">View all</button></div><div class="rf-table-scroll"><table><thead><tr><th>Time</th><th>Integration</th><th>Destination</th><th>Status</th><th>Attempt</th></tr></thead><tbody id="rf-history-body"></tbody></table></div><p id="rf-history-empty" class="rf-empty" hidden>No deliveries recorded in this window.</p></div>
   `);
@@ -233,7 +234,7 @@
     const policies = activePolicies(link);
     return policies.map((policy, index) => {
       const summary = policySummary(policy) || t("All notifications");
-      const label = link.fallback ? t(policy.name) : (policies.length > 1 ? t("Rule {0}", index + 1) : t("Rules"));
+      const label = link.fallback ? t(policy.name) : (policies.length > 1 ? t("Rule {0}", formatNumber(index + 1)) : t("Rules"));
       return detailRow(label, summary);
     });
   }
@@ -254,7 +255,7 @@
     const received = metrics.received;
     const filtered = metrics.filtered;
     if (!Number.isFinite(received) || !Number.isFinite(filtered) || received <= 0) return "—";
-    return `${Math.round((filtered / received) * 100)}%`;
+    return formatPercent((filtered / received) * 100, 0);
   }
   function filterTagTone(value) {
     const normalized = String(value || "").trim().toLowerCase();
@@ -439,7 +440,7 @@
       }
 
       toggle.textContent = `+${hiddenValues.length}`;
-      toggle.setAttribute("aria-label", t("Show {0} more filter values", hiddenValues.length));
+      toggle.setAttribute("aria-label", t("Show {0} more filter values", formatNumber(hiddenValues.length)));
       popover.replaceChildren();
       for (const value of hiddenValues) {
         const item = el("span", "rf-filter-value-popover-item");
@@ -610,7 +611,7 @@
       }
 
       toggle.textContent = `+${hiddenSources.length}`;
-      toggle.setAttribute("aria-label", t("Show {0} more filter sources", hiddenSources.length));
+      toggle.setAttribute("aria-label", t("Show {0} more filter sources", formatNumber(hiddenSources.length)));
       popover.replaceChildren();
       for (const source of hiddenSources) {
         const item = el("span", "rf-filter-source-popover-item");
@@ -660,7 +661,7 @@
       sourceSummary.append(overflowWrap);
       sourceSummary.setAttribute(
         "aria-label",
-        (configuredSources.length === 1 ? t("1 configured filter source") : t("{0} configured filter sources", configuredSources.length)),
+        (configuredSources.length === 1 ? t("1 configured filter source") : t("{0} configured filter sources", formatNumber(configuredSources.length))),
       );
       scheduleSourceFit();
     };
@@ -1082,7 +1083,7 @@
         const n = el("span", `rf-${color}`); n.append(dot(color), document.createTextNode(counted[k](metricText(d.metrics[k])))); counts.append(n);
       });
       const assigned = current.links.filter(link => link.destination_id === d.id).length;
-      node.append(top, counts, el("small", "rf-last", (assigned === 1 ? t("Enabled · 1 active route") : t("Enabled · {0} active routes", assigned))));
+      node.append(top, counts, el("small", "rf-last", (assigned === 1 ? t("Enabled · 1 active route") : t("Enabled · {0} active routes", formatNumber(assigned)))));
     }
 
     const hasGraph = current.routes.length > 0 || current.destinations.length > 0;
@@ -1121,7 +1122,7 @@
       row.append(time, source, target, status, el("td", "", item.attempt_number)); body.append(row);
     }
     $("rf-history-empty").hidden = Boolean(items.length);
-    $("rf-history-toggle").textContent = allHistory ? t("Show less") : t("View all ({0})", data.history.length);
+    $("rf-history-toggle").textContent = allHistory ? t("Show less") : t("View all ({0})", formatNumber(data.history.length));
     $("rf-history-toggle").disabled = data.history.length <= 4;
   }
   function render() {
@@ -1486,6 +1487,14 @@
     if (options.preserveCache !== true) state.routingFlowSnapshots = {};
     return previousExpire(options);
   };
+  // The installation language and time zone arrive with the workspace. A
+  // Routing Flow drawn before then (a direct #routing-flow load) is drawn
+  // again from the data it has, so its numbers and times use them (#726 live
+  // L-1).
+  document.addEventListener("nowlert:workspace-loaded", () => {
+    setZoom(zoom);
+    if (data && !section.hidden) render();
+  });
   document.addEventListener("nowlert:routing-topology-changed", () => {
     invalidate();
     if (warmController) {
@@ -1507,7 +1516,7 @@
     refresh({ allowCache: true, forceRender: true });
   }
   $("rf-range").addEventListener("change",()=>changeRoutingRange($("rf-range").value));
-  function setZoom(value){zoom=Math.min(1,Math.max(.7,Math.round(value*10)/10));$("rf-graph").style.transform=`scale(${zoom})`;$("rf-zoom-value").textContent=`${Math.round(zoom*100)}%`;$("rf-plus").disabled=zoom===1;$("rf-minus").disabled=zoom===.7;}
+  function setZoom(value){zoom=Math.min(1,Math.max(.7,Math.round(value*10)/10));$("rf-graph").style.transform=`scale(${zoom})`;$("rf-zoom-value").textContent=formatPercent(zoom*100,0);$("rf-plus").disabled=zoom===1;$("rf-minus").disabled=zoom===.7;}
   $("rf-minus").addEventListener("click",()=>setZoom(zoom-.1));$("rf-plus").addEventListener("click",()=>setZoom(zoom+.1));$("rf-fit").addEventListener("click",()=>setZoom(1));
   $("rf-history-toggle").addEventListener("click",()=>{allHistory=!allHistory;if(data)renderHistory();});
   new ResizeObserver(()=>{if(resizeFrame!==null)cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(()=>{resizeFrame=null;if(data&&active())renderGraph();else drawEdges();});}).observe($("rf-graph"));

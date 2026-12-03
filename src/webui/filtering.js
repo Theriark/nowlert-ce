@@ -304,8 +304,8 @@
       ? Number(policy.active_count)
       : integrations.filter(integration => integration.filter_enabled).length;
     const label = policy.filtering_enabled === false
-      ? t("{0} configured · disabled", configured)
-      : t("{0} configured · {1} active", configured, active);
+      ? t("{0} configured · disabled", formatNumber(configured))
+      : t("{0} configured · {1} active", formatNumber(configured), formatNumber(active));
     const control = element("button", {
       className: "filtering-overview-list filtering-overview-header",
       type: "button",
@@ -459,7 +459,7 @@
     byId("filter-destination-continue").disabled = false;
     for (const item of available) {
       const count = Number(item.available_integration_count || 0);
-      const option = element("option", { value: item.id, text: (count === 1 ? t("{0} · 1 integration", item.name) : t("{0} · {1} integrations", item.name, count)) });
+      const option = element("option", { value: item.id, text: (count === 1 ? t("{0} · 1 integration", item.name) : t("{0} · {1} integrations", item.name, formatNumber(count))) });
       if (item.id === selectedId) option.selected = true;
       select.append(option);
     }
@@ -718,6 +718,7 @@
       const group = element("fieldset", { className: "filtering-enum-group" });
       group.append(element("legend", { text: t(field.label) }));
       const choices = element("div", { className: "filtering-choice-grid" });
+      const hints = [];
       for (const choice of enumChoices(field.values)) {
         // The checkbox keeps the values; its label is the translated vocabulary.
         const stored = storedChoiceValues(choice, current);
@@ -728,17 +729,27 @@
         const partial = enumChoicePartial(choice, stored);
         input.checked = stored.length > 0 && !partial;
         input.indeterminate = partial;
-        const parts = [input, element("span", { text: choice.label })];
         if (partial) {
-          // The saved rule matches only these values; checking the box
-          // covers all of the choice's values.
-          const hint = element("small", { className: "filtering-choice-hint", text: t("Matches {0} only", stored.join(", ")) });
-          input.addEventListener("change", () => hint.remove(), { once: true });
-          parts.push(hint);
+          // The saved rule matches only these values; checking the box covers
+          // all of the choice's values. The hint is a full-width line under
+          // the choices, so the chip grid keeps its widths (#726 live finding
+          // L-2), and it describes the checkbox for screen readers.
+          const id = `filtering-choice-hint-${field.key}-${choice.values[0]}`.replace(/[^\w-]/g, "-");
+          const hint = element("small", {
+            className: "filtering-choice-hint",
+            text: t("{0}: {1}", choice.label, t("Matches {0} only", stored.join(", "))),
+            attributes: { id },
+          });
+          input.setAttribute("aria-describedby", id);
+          input.addEventListener("change", () => {
+            hint.remove();
+            input.removeAttribute("aria-describedby");
+          }, { once: true });
+          hints.push(hint);
         }
-        choices.append(element("label", { className: "filtering-choice" }, parts));
+        choices.append(element("label", { className: "filtering-choice" }, [input, element("span", { text: choice.label })]));
       }
-      group.append(choices);
+      group.append(choices, ...hints);
       container.append(group);
     }
   }

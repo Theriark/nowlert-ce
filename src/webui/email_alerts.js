@@ -437,7 +437,7 @@ function emailRenderGroups() {
     const rules = emailAlertsState.rules.filter((rule) => rule.group_id === group.id);
     const enabledRules = rules.filter((rule) => rule.enabled).length;
     const quietWindow = group.quiet_window_seconds
-      ? t("{0} min", Math.round(group.quiet_window_seconds / 60))
+      ? t("{0} min", formatNumber(Math.round(group.quiet_window_seconds / 60)))
       : t("Off");
     const actions = element("div", { className: "email-card-actions email-group-card-actions" }, [
       emailGroupActionButton(t("Edit"), "edit", "edit-group", group.id),
@@ -622,7 +622,7 @@ function emailRefreshRuleCounts() {
     const count = counts[card.dataset.emailRuleCount] || 0;
     const value = card.querySelector("strong");
     const caption = card.querySelector(".email-classification-caption");
-    if (value) value.textContent = count;
+    if (value) value.textContent = formatNumber(count);
     if (caption) caption.textContent = emailEnabledRuleCaption(count);
   }
 }
@@ -1568,11 +1568,11 @@ async function emailOpenPreview(messageId) {
     frame.srcdoc = preview.html || tHtml("<p>No previewable message body.</p>");
     security.replaceChildren(
       emailBadge(
-        (Number(preview.active_content_blocked || 0) === 1 ? t("1 active-content item blocked") : t("{0} active-content items blocked", Number(preview.active_content_blocked || 0))),
+        (Number(preview.active_content_blocked || 0) === 1 ? t("1 active-content item blocked") : t("{0} active-content items blocked", formatNumber(Number(preview.active_content_blocked || 0)))),
         "state-healthy",
       ),
       emailBadge(
-        (Number(preview.remote_content_blocked || 0) === 1 ? t("1 remote-content item blocked") : t("{0} remote-content items blocked", Number(preview.remote_content_blocked || 0))),
+        (Number(preview.remote_content_blocked || 0) === 1 ? t("1 remote-content item blocked") : t("{0} remote-content items blocked", formatNumber(Number(preview.remote_content_blocked || 0)))),
         "state-healthy",
       ),
       element("span", {
@@ -2269,7 +2269,7 @@ async function emailAction(action, id, node) {
     if (action === "sync-mailbox") {
       node.disabled = true;
       const response = await request(`/email-mailboxes/${id}/sync`, { method: "POST", body: {} });
-      toast(t("Mailbox synchronized: {0} new, {1} duplicate.", response.sync.created, response.sync.duplicates), "success");
+      toast(t("Mailbox synchronized: {0} new, {1} duplicate.", formatNumber(response.sync.created), formatNumber(response.sync.duplicates)), "success");
       await emailLoad(true);
       return;
     }
@@ -2317,7 +2317,7 @@ async function emailAction(action, id, node) {
       });
       const result = response.result || {};
       const summary = result.reason === "routed"
-        ? (result.delivered === 1 ? t("Routed to 1 destination.") : t("Routed to {0} destinations.", result.delivered))
+        ? (result.delivered === 1 ? t("Routed to 1 destination.") : t("Routed to {0} destinations.", formatNumber(result.delivered)))
         : result.reason === "quiet_window"
           ? t("Reprocessing matched a rule but was suppressed by the group quiet window.")
           : result.reason === "classification_ignore"

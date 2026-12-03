@@ -644,7 +644,7 @@
       element("div", { className: "delivery-history-status-row" }, [
         badge(capitalize(item.outcome || "unknown"), deliveryTone(item.outcome)),
         badge(capitalize(item.event_status || item.severity || "unknown"), deliveryTone(item.event_status || item.severity)),
-        badge(t("Attempt {0}", item.attempt_number || 1)),
+        badge(t("Attempt {0}", formatNumber(item.attempt_number || 1))),
         item.retryable ? badge(t("Retryable"), "warning") : null,
       ]),
     ]);
@@ -739,7 +739,7 @@
       ? Number(qaDeliveryPagination.total ?? state.deliveries.length)
       : state.deliveries.length;
     const totalLabel = byId("delivery-history-total");
-    if (totalLabel) totalLabel.textContent = (total === 1 ? t("1 event") : t("{0} events", total));
+    if (totalLabel) totalLabel.textContent = (total === 1 ? t("1 event") : t("{0} events", formatNumber(total)));
 
     renderRows(items);
     renderDetail(items.find((item) => deliveryId(item) === selectedDeliveryId));

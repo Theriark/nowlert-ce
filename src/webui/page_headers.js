@@ -632,7 +632,7 @@
     };
     for (const [id, value] of Object.entries(values)) {
       const node = byId(id);
-      if (node) node.textContent = Number(value || 0).toLocaleString();
+      if (node) node.textContent = formatNumber(value || 0);
     }
   }
 
@@ -936,7 +936,7 @@
     const checks = Array.isArray(state.healthChecks) ? state.healthChecks : [];
     strip.hidden = checks.length === 0;
     const count = byId("audit-log-health-count");
-    if (count) count.textContent = (checks.length === 1 ? t("1 check") : t("{0} checks", checks.length));
+    if (count) count.textContent = (checks.length === 1 ? t("1 check") : t("{0} checks", formatNumber(checks.length)));
   }
 
   function renderAuditWorkbench() {

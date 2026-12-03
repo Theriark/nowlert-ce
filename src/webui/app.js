@@ -347,8 +347,8 @@ function validityMessage(field) {
     return field.type === "url" ? t("Enter a valid URL.") : t("Enter a valid value.");
   }
   if (validity.badInput) return t("Enter a number.");
-  if (validity.tooShort) return t("Use at least {0} characters.", field.minLength);
-  if (validity.tooLong) return t("Use at most {0} characters.", field.maxLength);
+  if (validity.tooShort) return t("Use at least {0} characters.", formatNumber(field.minLength));
+  if (validity.tooLong) return t("Use at most {0} characters.", formatNumber(field.maxLength));
   if (validity.rangeUnderflow) return t("Enter a value of at least {0}.", field.min);
   if (validity.rangeOverflow) return t("Enter a value of at most {0}.", field.max);
   if (validity.patternMismatch) return field.title || t("Match the requested format.");
@@ -621,7 +621,7 @@ class APIError extends Error {
 // sentences that say what to do. Every other message is shown unchanged.
 const FRIENDLY_CLIENT_MESSAGES = [
   [/^invalid credentials$/i, () => t("The username or password is not correct. Check both and try again.")],
-  [/^password must contain at least (\d+) characters$/i, (match) => t("The password must contain at least {0} characters. Choose a longer password.", match[1])],
+  [/^password must contain at least (\d+) characters$/i, (match) => t("The password must contain at least {0} characters. Choose a longer password.", formatNumber(match[1]))],
   [/^username is already configured$/i, () => t("That username is already in use. Choose another username.")],
   [/^(token|destination|secret|email group|email mailbox|backup target) name is already configured(?: for this owner)?$/i, (match) => ({
     token: t("An Event API token with this name already exists. Choose another name."),
@@ -802,6 +802,24 @@ function empty(container, title, copy) {
       element("span", { text: copy }),
     ]),
   );
+}
+
+// A number in the installation language ("3.402" in German, "3 402" in
+// Russian), like dates and times; toLocaleString() without a locale used the
+// browser's language instead (#726 live finding L-1).
+function formatNumber(value, options = {}) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return String(value ?? "");
+  return new Intl.NumberFormat(state.preferences?.language || "en-GB", options).format(number);
+}
+
+// A percentage (0-100) in the installation language, with the language's
+// sign and spacing: "97,5 %" in French or German, "%97,5" in Turkish,
+// "97.5%" in English (#728 review N1).
+function formatPercent(value, digits = 1) {
+  const number = Number(value);
+  if (value === null || value === undefined || !Number.isFinite(number)) return "—";
+  return formatNumber(number / 100, { style: "percent", maximumFractionDigits: digits });
 }
 
 function formatTime(value) {
@@ -1102,7 +1120,7 @@ function updateSessionWarning() {
   }
   if (remaining <= SESSION_IDLE_WARNING_MS) {
     const minutes = Math.max(1, Math.ceil(remaining / 60000));
-    byId("session-warning-copy").textContent = minutes === 1 ? t("Session expires in about 1 minute.") : t("Session expires in about {0} minutes.", minutes);
+    byId("session-warning-copy").textContent = minutes === 1 ? t("Session expires in about 1 minute.") : t("Session expires in about {0} minutes.", formatNumber(minutes));
     warning.hidden = false;
     return;
   }
@@ -1897,8 +1915,6 @@ function renderDashboard() {
   byId("metric-destinations").textContent = metrics.destinations ?? "—";
   byId("metric-routes").textContent = metrics.routes ?? "—";
   byId("metric-tokens").textContent = metrics.applications ?? "—";
-  byId("metric-success").textContent = metrics.success_percent === null || metrics.success_percent === undefined ? "—" : `${metrics.success_percent}%`;
-  byId("metric-success-note").textContent = metrics.requests ? t("{0} of {1} delivered", metrics.delivered, metrics.requests) : t("No requests in range");
   byId("metric-requests").textContent = metrics.requests ?? "—";
   byId("history-range").value = state.historyRange;
   renderFlow();
@@ -1915,7 +1931,7 @@ function renderDashboard() {
       element("span", { className: "event-indicator", text: delivered ? "✓" : "!" }),
       element("div", {}, [
         element("strong", { text: item.device_name ? `${item.device_name} · ${item.event_name || item.title}` : item.event_name || item.title || t("Untitled event") }),
-        element("small", { text: t("{0} · {1} · attempt {2}", sourceName(item.source), t(capitalize(item.severity)), item.attempt_number) }),
+        element("small", { text: t("{0} · {1} · attempt {2}", sourceName(item.source), t(capitalize(item.severity)), formatNumber(item.attempt_number)) }),
       ]),
       element("div", {}, [badge(item.outcome, outcome), element("small", { text: relativeTime(item.completed_at || item.created_at) })]),
     ]));
@@ -2414,13 +2430,13 @@ function renderIntegrationSettings() {
 function integrationSettingSummary(source, settings) {
   if (source === "xo") return settings.show_ids ? t("Job and run IDs shown") : t("Job and run IDs hidden");
   if (source === "zabbix") return settings.show_ids ? t("Problem IDs shown") : t("Problem IDs hidden");
-  if (source === "dell_idrac") return t("{0} trusted client(s)", (settings.suppress_ipmi_session_audit_from || []).length);
-  if (source === "unifi_protect") return t("{0} device alias(es)", Object.keys(settings.device_aliases || {}).length);
+  if (source === "dell_idrac") return t("{0} trusted client(s)", formatNumber((settings.suppress_ipmi_session_audit_from || []).length));
+  if (source === "unifi_protect") return t("{0} device alias(es)", formatNumber(Object.keys(settings.device_aliases || {}).length));
   if (source === "home_assistant") {
     const aliases = settings.aliases || {};
-    return t("{0} endpoint and {1} component alias(es)", Object.keys(aliases.endpoints || {}).length, Object.keys(aliases.components || {}).length);
+    return t("{0} endpoint and {1} component alias(es)", formatNumber(Object.keys(aliases.endpoints || {}).length), formatNumber(Object.keys(aliases.components || {}).length));
   }
-  return t("{0} second deduplication window", Number(settings.deduplication_window_seconds || 0));
+  return t("{0} second deduplication window", formatNumber(Number(settings.deduplication_window_seconds || 0)));
 }
 
 function settingCheckbox(id, label, checked) {
@@ -2999,7 +3015,7 @@ function renderTokens() {
     body.append(element("tr", {}, [
       element("td", {}, [element("strong", { text: item.name }), element("small", { text: yamlManaged ? t("Configured credential · {0}", item.credential_source) : t("Issued credential · version {0}", item.version) })]),
       element("td", { text: item.source_scopes.map(sourceName).join(", ") || t("None") }),
-      element("td", { text: t("{0}/min", item.rate_limit_per_minute) }),
+      element("td", { text: t("{0}/min", formatNumber(item.rate_limit_per_minute)) }),
       element("td", { text: item.last_used_at ? relativeTime(item.last_used_at) : t("Never used") }),
       element("td", {}, element("button", {
         className: `badge status-button ${unavailable || revoked ? "danger" : inactive ? "warning" : "success"}`,
@@ -3045,7 +3061,7 @@ function renderDeliveries() {
           ...(item.device_name ? [" • 📍 ", userDataText("span", item.device_name)] : []),
         ]),
         element("p", { className: "event-description", text: item.event_description || error }),
-        element("div", { className: "resource-meta" }, [keyedBadge(item.delivery_status === "accepted" ? t("Accepted") : delivered ? t("Delivered") : capitalize(item.outcome), delivered ? "success" : "danger", `outcome:${item.delivery_status === "accepted" ? "accepted" : item.outcome || ""}`), keyedBadge(capitalize(item.severity), style, `level:${String(item.severity || "").toLowerCase()}`), keyedBadge(statusText, style, `level:${String(item.event_status || item.severity || item.outcome || "").toLowerCase()}`), badge(t("Attempt {0}", item.attempt_number)), badge(t("Input {0}", item.input_type || sourceInputType(item.source))), item.response_status ? badge(t("Destination HTTP {0}", item.response_status)) : null]),
+        element("div", { className: "resource-meta" }, [keyedBadge(item.delivery_status === "accepted" ? t("Accepted") : delivered ? t("Delivered") : capitalize(item.outcome), delivered ? "success" : "danger", `outcome:${item.delivery_status === "accepted" ? "accepted" : item.outcome || ""}`), keyedBadge(capitalize(item.severity), style, `level:${String(item.severity || "").toLowerCase()}`), keyedBadge(statusText, style, `level:${String(item.event_status || item.severity || item.outcome || "").toLowerCase()}`), badge(t("Attempt {0}", formatNumber(item.attempt_number))), badge(t("Input {0}", item.input_type || sourceInputType(item.source))), item.response_status ? badge(t("Destination HTTP {0}", item.response_status)) : null]),
       ]),
       element("div", { className: "timeline-meta" }, [element("span", { text: formatTime(item.completed_at || item.created_at) }), item.retryable ? element("small", { text: t("Retryable") }) : null]),
     ]));
@@ -3255,8 +3271,8 @@ function renderUsers() {
 function formatBytes(value) {
   const bytes = Number(value || 0);
   if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return t("{0} KiB", (bytes / 1024).toFixed(1));
-  return t("{0} MiB", (bytes / (1024 * 1024)).toFixed(1));
+  if (bytes < 1024 * 1024) return t("{0} KiB", formatNumber(bytes / 1024, { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
+  return t("{0} MiB", formatNumber(bytes / (1024 * 1024), { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
 }
 
 function formatClockValue(value) {
@@ -3307,7 +3323,7 @@ function backupTargetTypeLabel(type) {
 function backupSnapshotDetail(item) {
   const parts = [
     item.config_included ? t("Full snapshot") : t("Legacy state-only"),
-    (Number(item.secret_files) === 1 ? t("1 file") : t("{0} files", item.secret_files)),
+    (Number(item.secret_files) === 1 ? t("1 file") : t("{0} files", formatNumber(item.secret_files))),
     t("DB schema {0}", item.schema_version),
   ];
   if (item.application_version) parts.push(`v${String(item.application_version).replace(/^v/i, "")}`);
@@ -3328,7 +3344,7 @@ function backupScheduleSummary() {
     const days = [t("Monday"), t("Tuesday"), t("Wednesday"), t("Thursday"), t("Friday"), t("Saturday"), t("Sunday")];
     return { count: "1", detail: t("Weekly · {0}, {1}", t(days[Number(settings.weekday || 0)]), time) };
   }
-  return { count: "1", detail: t("Monthly · day {0}, {1}", Number(settings.day || 1), time) };
+  return { count: "1", detail: t("Monthly · day {0}, {1}", formatNumber(Number(settings.day || 1)), time) };
 }
 
 function backupNextRunLabel(settings) {
@@ -3340,7 +3356,7 @@ function backupNextRunLabel(settings) {
     const days = [t("Monday"), t("Tuesday"), t("Wednesday"), t("Thursday"), t("Friday"), t("Saturday"), t("Sunday")];
     return t("Next run: {0} at {1}", t(days[Number(settings?.weekday || 0)]), time);
   }
-  return t("Next run: Day {0} at {1}", Number(settings?.day || 1), time);
+  return t("Next run: Day {0} at {1}", formatNumber(Number(settings?.day || 1)), time);
 }
 
 function backupSystemHealth() {
@@ -3352,7 +3368,7 @@ function backupSystemHealth() {
   const healthy = writable === enabled.length && state.externalBackupErrors.length === 0;
   return healthy
     ? { label: t("Healthy"), note: t("All destinations writable"), healthy: true }
-    : { label: t("Attention"), note: t("{0} of {1} destinations verified writable", writable, enabled.length), healthy: false };
+    : { label: t("Attention"), note: t("{0} of {1} destinations verified writable", formatNumber(writable), formatNumber(enabled.length)), healthy: false };
 }
 
 function renderBackupOverview() {
@@ -3363,7 +3379,7 @@ function renderBackupOverview() {
   }
   const destinationTotal = state.backupTargets.length;
   const destinationNote = destinationTotal
-    ? t("{0} local · {1} NFS · {2} SMB", counts.local, counts.nfs, counts.smb)
+    ? t("{0} local · {1} NFS · {2} SMB", formatNumber(counts.local), formatNumber(counts.nfs), formatNumber(counts.smb))
     : t("No destinations configured");
   const snapshotIds = new Set([
     ...state.backups.map((item) => item.id),
@@ -3375,9 +3391,9 @@ function renderBackupOverview() {
     .sort((left, right) => Number(right.created_at || 0) - Number(left.created_at || 0));
   const latest = allSnapshots[0];
 
-  byId("backup-summary-destinations").textContent = String(destinationTotal);
+  byId("backup-summary-destinations").textContent = formatNumber(destinationTotal);
   byId("backup-summary-destinations-note").textContent = destinationNote;
-  byId("backup-summary-snapshots").textContent = String(snapshotIds.size);
+  byId("backup-summary-snapshots").textContent = formatNumber(snapshotIds.size);
   byId("backup-summary-snapshots-note").textContent = t("Across all destinations");
   byId("backup-summary-schedule").textContent = schedule.count;
   byId("backup-summary-schedule-note").textContent = schedule.detail;
@@ -3423,7 +3439,7 @@ function renderBackupRecoveryTable() {
   if (status) {
     const visible = rows.length;
     status.replaceChildren(
-      document.createTextNode(t("{0} of {1} snapshots shown ", visible, state.backups.length)),
+      document.createTextNode(t("{0} of {1} snapshots shown ", formatNumber(visible), formatNumber(state.backups.length))),
       element("span", { text: "›", attributes: { "aria-hidden": "true" } }),
     );
   }
@@ -3467,7 +3483,7 @@ function renderStoredBackupTable() {
   if (status) {
     const visible = rows.length;
     status.replaceChildren(
-      document.createTextNode(t("{0} of {1} copies shown ", visible, state.externalBackups.length)),
+      document.createTextNode(t("{0} of {1} copies shown ", formatNumber(visible), formatNumber(state.externalBackups.length))),
       element("span", { text: "›", attributes: { "aria-hidden": "true" } }),
     );
   }
@@ -3564,7 +3580,7 @@ async function loadExternalBackups({ silent = false } = {}) {
     if (typeof qaSaveWorkspaceCache === "function") qaSaveWorkspaceCache();
     if (!silent && errors.length) {
       toast(
-        errors.length === 1 ? t("1 backup destination could not be inspected.") : t("{0} backup destinations could not be inspected.", errors.length),
+        errors.length === 1 ? t("1 backup destination could not be inspected.") : t("{0} backup destinations could not be inspected.", formatNumber(errors.length)),
         "error",
       );
     }
@@ -3616,9 +3632,9 @@ function renderConfiguration() {
   byId("configuration-card-copy").textContent = t("SMTP, HTTP, and Redfish are managed independently. Click a status to change it, then restart Nowlert.");
   const badges = byId("configuration-summary");
   badges.replaceChildren(
-    badge(t("{0} inputs", summary.inputs)),
-    badge(t("{0} destinations", summary.outputs)),
-    badge(t("{0} routes", summary.routes)),
+    badge(t("{0} inputs", formatNumber(summary.inputs))),
+    badge(t("{0} destinations", formatNumber(summary.outputs))),
+    badge(t("{0} routes", formatNumber(summary.routes))),
     badge(sync.ready ? t("Synchronized") : t("Repair required"), sync.ready ? "success" : "danger"),
   );
   const inputs = byId("configuration-inputs");
@@ -3717,7 +3733,7 @@ function renderHousekeepingRecentRuns(status) {
   for (const run of recentRuns) {
     const success = String(run.outcome || "").toLowerCase() === "success";
     const outcome = success ? t("Completed successfully") : capitalize(run.outcome || "completed");
-    const removed = t("Removed {0} delivery records, {1} audit records, and {2} backup run records.", Number(run.deliveries_deleted || 0).toLocaleString(), Number(run.audit_deleted || 0).toLocaleString(), Number(run.backup_runs_deleted || 0).toLocaleString());
+    const removed = t("Removed {0} delivery records, {1} audit records, and {2} backup run records.", formatNumber(run.deliveries_deleted || 0), formatNumber(run.audit_deleted || 0), formatNumber(run.backup_runs_deleted || 0));
     container.append(element("div", {
       className: `housekeeping-run-item ${success ? "is-success" : "is-warning"}`,
     }, [
@@ -3754,11 +3770,11 @@ function renderHousekeepingSettings() {
   const emailContentStatus = status.email_raw_content || {};
   const emailProcessingStatus = status.email_processing_history || {};
   byId("housekeeping-email-metadata-count").textContent =
-    (Number(emailMetadataStatus.rows || 0) === 1 ? t("1 retained metadata record; separate from ordinary event history.") : t("{0} retained metadata records; separate from ordinary event history.", Number(emailMetadataStatus.rows || 0).toLocaleString()));
+    (Number(emailMetadataStatus.rows || 0) === 1 ? t("1 retained metadata record; separate from ordinary event history.") : t("{0} retained metadata records; separate from ordinary event history.", formatNumber(emailMetadataStatus.rows || 0)));
   byId("housekeeping-email-content-count").textContent =
-    (Number(emailContentStatus.rows || 0) === 1 ? t("1 retained sanitized preview record; attachment payloads are never retained.") : t("{0} retained sanitized preview records; attachment payloads are never retained.", Number(emailContentStatus.rows || 0).toLocaleString()));
+    (Number(emailContentStatus.rows || 0) === 1 ? t("1 retained sanitized preview record; attachment payloads are never retained.") : t("{0} retained sanitized preview records; attachment payloads are never retained.", formatNumber(emailContentStatus.rows || 0)));
   byId("housekeeping-email-processing-count").textContent =
-    (Number(emailProcessingStatus.rows || 0) === 1 ? t("1 retained Email processing record.") : t("{0} retained Email processing records.", Number(emailProcessingStatus.rows || 0).toLocaleString()));
+    (Number(emailProcessingStatus.rows || 0) === 1 ? t("1 retained Email processing record.") : t("{0} retained Email processing records.", formatNumber(emailProcessingStatus.rows || 0)));
 
   const timeSelect = byId("housekeeping-time");
   timeSelect.disabled = !enabled;
@@ -4288,7 +4304,7 @@ function renderImportIssues(preview) {
   if (!list || !more || !count) return;
 
   const all = importPreviewIssues(preview);
-  count.textContent = String(all.length);
+  count.textContent = formatNumber(all.length);
   const filter = byId("import-issue-filter")?.value || "all";
   const visible = filter === "all" ? all : all.filter((item) => item.kind === filter);
   list.replaceChildren();
@@ -4336,13 +4352,13 @@ function renderImportPreview(preview) {
     validState.className = valid ? "is-valid" : "is-invalid";
   }
 
-  if (byId("import-metric-errors")) byId("import-metric-errors").textContent = String(errors);
-  if (byId("import-metric-warnings")) byId("import-metric-warnings").textContent = String(warnings);
+  if (byId("import-metric-errors")) byId("import-metric-errors").textContent = formatNumber(errors);
+  if (byId("import-metric-warnings")) byId("import-metric-warnings").textContent = formatNumber(warnings);
   if (byId("import-metric-destinations")) {
-    byId("import-metric-destinations").textContent = String(importPreviewCount(preview, "destinations"));
+    byId("import-metric-destinations").textContent = formatNumber(importPreviewCount(preview, "destinations"));
   }
   if (byId("import-metric-routes")) {
-    byId("import-metric-routes").textContent = String(importPreviewCount(preview, "routes"));
+    byId("import-metric-routes").textContent = formatNumber(importPreviewCount(preview, "routes"));
   }
 
   byId("import-result").textContent = JSON.stringify(preview || {}, null, 2);
@@ -4390,9 +4406,9 @@ async function previewImport(kind, portableFileId = "portable-file") {
       : portable ? t("Import user configuration") : t("v1.x YAML migration preview");
     byId("import-summary").textContent = response.preview.valid
       ? portable
-        ? t("Validated Nowlert export: {0} destinations and {1} routes are ready to import.", response.preview.summary.destinations, response.preview.summary.routes)
-        : t("{0} destinations and {1} routes are ready.{2}", response.preview.summary.destinations, response.preview.summary.routes, local ? t(" Applying this creates state and configuration backups, imports credentials server-side, and activates WebUI routing.") : "")
-      : t("Preview completed. {0} issue(s) must be resolved before this document can be applied.", Array.isArray(response.preview.errors) ? response.preview.errors.length : 0);
+        ? t("Validated Nowlert export: {0} destinations and {1} routes are ready to import.", formatNumber(response.preview.summary.destinations), formatNumber(response.preview.summary.routes))
+        : t("{0} destinations and {1} routes are ready.{2}", formatNumber(response.preview.summary.destinations), formatNumber(response.preview.summary.routes), local ? t(" Applying this creates state and configuration backups, imports credentials server-side, and activates WebUI routing.") : "")
+      : t("Preview completed. {0} issue(s) must be resolved before this document can be applied.", formatNumber(Array.isArray(response.preview.errors) ? response.preview.errors.length : 0));
     renderImportPreview(response.preview);
     byId("import-apply").disabled = !response.preview.valid;
     byId("import-dialog").showModal();
@@ -4429,7 +4445,7 @@ async function applyImport() {
     const migrationFile = byId("migration-file");
     if (migrationFile) migrationFile.value = "";
     await loadWorkspace();
-    toast(pending.kind === "local_yaml" ? t("Activated {0} destinations and {1} routes.", result.destinations_created, result.routes_created) : t("Imported {0} destinations and {1} routes.", result.destinations_created, result.routes_created));
+    toast(pending.kind === "local_yaml" ? t("Activated {0} destinations and {1} routes.", formatNumber(result.destinations_created), formatNumber(result.routes_created)) : t("Imported {0} destinations and {1} routes.", formatNumber(result.destinations_created), formatNumber(result.routes_created)));
   } catch (error) {
     showError("import-error", error);
   }
