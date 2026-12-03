@@ -383,6 +383,13 @@
   guide no longer promise that a fallback route catches a catalogued
   integration's events; built-in route names in
   docs/integrations-and-inputs.md match the real names.
+- Docs (Gate 2 knowledge-pack review G-75, G-76): docs/README.md states the
+  capture index's counts and accounts (17 of 26 replaced, the 3 December
+  Audit log capture a crew administrator's with names masked); the
+  deployment guide and the Gmail and Microsoft 365 guides say mailbox
+  credential files are read only at start, so a fixed or rotated file needs
+  a restart, and provider status shows `credential_file_unreadable` until
+  then.
 
 ### Changed
 

@@ -79,27 +79,31 @@ Current captures of the development WebUI live under
 name of the first release candidate). The set was first taken on 21 to 23
 October 2026 from the Development deployment of the `development` branch, then
 application version 3.1.6 plus the development changes, with the crew's
-Development test accounts. Captures whose page changed were replaced later: 15
+Development test accounts. Captures whose page changed were replaced later: 17
 of the 26 files in the main table of the folder index, plus the Synology
 Delivery history and 768 px Email Alerts rules captures, were replaced between
-31 October and 28 November 2026, the latest from Development builds of
-application version 27.0.0 on 28 November 2026, signed in as the neutral
-Development test administrator `nowlert-admin` (and a temporary regular user
-`nowlert-user` for the regular-user Security capture). The other captures still
-show the interface of October 2026 wherever their page has not changed since.
-They use test destinations and test events, at 1440, 768 and 390 pixel widths,
-for an administrator and for a regular user; the folder index records the date
-of every file and, where it was recorded, the Development build and account.
-File names follow `<page>-<state>-<role>-<width>.png`; the folder index lists
-every file with its page, role, viewport and capture time, and names the pages
-that were left out because they would show a mailbox identity, personal names
-or a private address. The [WebUI guide](webui.md) embeds these captures.
-Nowlert CE is a desktop web application, so the Preview of the repository
-README and the Docker Hub README shows the 1440 px Dashboard, Routing Flow,
-Destinations and sign-in captures at full width. The 768 and 390 px captures
-are secondary examples of the responsive layout in a narrow browser window;
-they do not show the Nowlert Mobile app, which is a separate product (see the
-[screenshot privacy review](guides/screenshot-privacy.md)).
+31 October and 3 December 2026, the latest (the Audit log and the two Teams
+Preview captures) from the Development build `795e05dc` of application version
+27.0.0 on 3 December 2026. The eleven still current of those replaced on 28
+November 2026 are signed in as the neutral Development test administrator
+`nowlert-admin` (or, for the regular-user Security capture, the temporary user
+`nowlert-user`); the Audit log capture of 3 December 2026 is a crew
+administrator's, with its account and user names masked, and the other captures
+use the crew's Development test accounts. The captures not replaced still show
+the interface of October 2026 wherever their page has not changed since. They
+use test destinations and test events, at 1440, 768 and 390 pixel widths, for
+an administrator and for a regular user; the folder index records the date of
+every file and, where it was recorded, the Development build and account. File
+names follow `<page>-<state>-<role>-<width>.png`; the folder index lists every
+file with its page, role, viewport and capture time, and names the pages that
+were left out because they would show a mailbox identity, personal names or a
+private address. The [WebUI guide](webui.md) embeds these captures. Nowlert CE
+is a desktop web application, so the Preview of the repository README and the
+Docker Hub README shows the 1440 px Dashboard, Routing Flow, Destinations and
+sign-in captures at full width. The 768 and 390 px captures are secondary
+examples of the responsive layout in a narrow browser window; they do not show
+the Nowlert Mobile app, which is a separate product (see the [screenshot
+privacy review](guides/screenshot-privacy.md)).
 
 Every other raster under `images/` that shows the Nowlert WebUI or a delivered
 card is an older capture and is labeled as such where it is used.

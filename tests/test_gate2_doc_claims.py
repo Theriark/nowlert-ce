@@ -152,3 +152,26 @@ def test_final_retest_fallback_list_and_routes_paths():
     assert "apply each matched destination's filters" in inputs
     assert "`POST`/`PATCH /api/v2/routes`" not in api
     assert "`PATCH /api/v2/routes/{id}` answer 400" in api
+
+
+@pytest.mark.parametrize(
+    "relative",
+    ["docs/deployment.md", "docs/guides/gmail-email-alerts.md", "docs/guides/microsoft-email-alerts.md"],
+)
+def test_g76_docs_say_mailbox_secret_files_are_read_at_start(relative):
+    # Knowledge-pack review G-76: the files are read once at start
+    # (api/platform.py builds MailboxConnectionService with
+    # email_oauth_applications() at construction), so a fix needs a restart.
+    text = _flat(relative)
+    assert "only when" in text and "starts" in text
+    assert "credential_file_unreadable" in text
+
+
+def test_g75_docs_readme_matches_the_capture_index():
+    readme = _flat("docs/README.md")
+    index = (ROOT / "docs" / "images" / "v27.0.0-rc.1" / "README.md").read_text(encoding="utf-8")
+    table = index.split("| File | Page / state |", 1)[1].split("\n\n", 1)[0]
+    rows = [line for line in table.splitlines()[2:] if line.startswith("|")]
+    replaced = sum(1 for line in rows if "replaced" in line.split("|")[5])
+    assert f"replaced later: {replaced} of the {len(rows)} files" in readme
+    assert "Audit log capture of 3 December 2026 is a crew administrator's" in readme
