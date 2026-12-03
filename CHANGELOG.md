@@ -4,6 +4,30 @@
 
 ### Security
 
+- Outbound delivery redirects (Code Reviewer, HIGH): Discord, Teams, Slack
+  and Generic webhook deliveries, the Discord image uploads and the older
+  YAML-configured Discord and Teams outputs no longer let the HTTP client
+  follow redirects. A redirect is followed only when its target passes the
+  same check as the destination URL (credential-free https, a public address
+  unless an administrator approved private-network delivery, Slack's own
+  hosts for Slack), for at most three hops; credential headers are not sent
+  to another origin. Anything else fails without retry as `redirect_refused`,
+  shown in Send test and Delivery history. Without an HTTP proxy, Nowlert
+  connects only to an address it has checked (the host is resolved once at
+  connect time and every answer checked; TLS still verifies the host name),
+  so a DNS answer that changes between the check and the connection fails as
+  `address_refused` before any TCP connect, the same for open and closed
+  ports (a failed lookup is reported as such and never retried unpinned); a redirect on the older YAML
+  outputs never reuses the unchecked first connection. Through a proxy from
+  the environment (`HTTPS_PROXY`/`HTTP_PROXY`), which stays supported, that
+  connection goes to the proxy, so only the URL and redirect checks apply
+  (logged once; see docs/deployment.md). The destination is still resolved
+  with the container's DNS for the address check, so a proxy-only network
+  without DNS for external names fails the check, as before. IPv4 addresses
+  embedded in NAT64
+  addresses (`64:ff9b::/96`) are judged as IPv4, so a private one is refused
+  unless private-network delivery is approved. Nowlert Mobile keeps refusing
+  every redirect.
 - Private-network destinations (round-11 PR-I, PR #706 review F3): before
   this release the destination update path let an owner who is not an
   administrator turn on `allow_private_network`. Database migration 19

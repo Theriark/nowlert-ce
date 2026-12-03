@@ -255,6 +255,27 @@ The instance-level client secret is never copied into mailbox records. Mailbox
 records retain only owner-scoped OAuth state/access/refresh tokens. Existing
 mailboxes created before this model remain readable for compatibility.
 
+### Outbound proxy
+
+Destination deliveries honour the standard proxy variables (`HTTPS_PROXY`,
+`HTTP_PROXY`, `ALL_PROXY` and `NO_PROXY`) of the container environment.
+Without a proxy, Nowlert checks the address it actually connects to before
+sending anything, which stops a DNS answer that changes between the check and
+the connection (DNS rebinding). Through a proxy, that connection goes to the
+proxy, which resolves and reaches the destination itself, so this last check
+cannot run in Nowlert and is left to the proxy; the log says so once. Every
+other check still applies to proxied deliveries: the destination URL must be
+a credential-free `https` address on a public network unless an
+administrator approved private-network delivery, and every redirect is
+checked the same way, for at most three hops. Configure the proxy to refuse
+private and link-local destinations if you rely on it for outbound access.
+
+Nowlert still resolves the destination host (and every redirect host) with
+the container's own DNS for that check, also when a proxy is used. On a
+proxy-only network without DNS for external names, the check fails and the
+delivery is refused as an unresolvable destination; this is unchanged from
+earlier releases.
+
 ## Portainer stacks
 
 Use absolute host paths in `.env`, for example:
