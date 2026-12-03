@@ -13,11 +13,12 @@ from parsers.application_alerts import NAMES as APPLICATION_NAMES
 
 import json
 
-import requests
+import requests  # noqa: F401  (tests patch requests.post)
 
 from urllib.parse import urlsplit
 
 from config import config
+from outputs.outbound_http import yaml_webhook_post
 from outputs.discord import DiscordOutput
 from outputs.teams_modern_image import publish_teams_modern_image
 from formatters.teams import TeamsFormatter
@@ -294,7 +295,7 @@ class TeamsOutput:
 
         try:
 
-            response = requests.post(
+            response = yaml_webhook_post(
                 webhook,
                 json=payload,
                 timeout=15,

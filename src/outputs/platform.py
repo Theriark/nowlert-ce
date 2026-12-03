@@ -17,10 +17,12 @@ from formatters.nowlert_mobile import mobile_payload
 from models import Notification
 from outputs.discord import DiscordOutput
 from outputs.email import EmailOutput
+from outputs.outbound_http import OutboundPolicy, OutboundRefused, outbound_request
 from outputs.platform_common import (
     decode_secret,
     event_identifier,
     http_delivery_result,
+    refused_delivery_result,
     request_failure,
     safe_event_envelope,
     secret_url,
@@ -81,14 +83,27 @@ class _HTTPAdapter(PlatformOutputAdapter):
             resolver=self.resolver,
         )
 
-    def _post(self, url, *, payload, timeout, headers=None):
+    def _policy(self, settings, *, allowed_hosts=None) -> OutboundPolicy:
+        """The rules every hop of this destination's delivery must satisfy."""
+
+        return OutboundPolicy(
+            allow_private_network=bool((settings or {}).get("allow_private_network")),
+            allowed_hosts=allowed_hosts,
+            resolver=self.resolver,
+        )
+
+    def _post(self, url, *, payload, timeout, policy, headers=None):
         try:
-            response = self.http_client.post(
+            response = outbound_request(
+                self.http_client,
                 url,
+                policy=policy,
                 json=payload,
                 headers=headers,
                 timeout=timeout,
             )
+        except OutboundRefused as error:
+            return refused_delivery_result(error.code)
         except requests.RequestException as error:
             return request_failure(error)
         except Exception:
@@ -160,8 +175,10 @@ class DiscordPlatformAdapter(_HTTPAdapter):
                         wait=True,
                     )
                     try:
-                        response = self.http_client.post(
+                        response = outbound_request(
+                            self.http_client,
                             url,
+                            policy=self._policy(destination.settings),
                             data={
                                 "payload_json": json.dumps(
                                     self.output.modern_image_payload(
@@ -181,6 +198,8 @@ class DiscordPlatformAdapter(_HTTPAdapter):
                             },
                             timeout=15,
                         )
+                    except OutboundRefused as error:
+                        return refused_delivery_result(error.code)
                     except requests.RequestException as error:
                         return request_failure(error)
                     except Exception:
@@ -256,6 +275,7 @@ class DiscordPlatformAdapter(_HTTPAdapter):
                 url,
                 payload=preview.payload,
                 timeout=15,
+                policy=self._policy(destination.settings),
             )
 
         filename, path, thumbnail = icon
@@ -269,8 +289,10 @@ class DiscordPlatformAdapter(_HTTPAdapter):
 
         try:
             with path.open("rb") as stream:
-                response = self.http_client.post(
+                response = outbound_request(
+                    self.http_client,
                     url,
+                    policy=self._policy(destination.settings),
                     data={
                         "payload_json": json.dumps(
                             preview.payload,
@@ -287,6 +309,8 @@ class DiscordPlatformAdapter(_HTTPAdapter):
                     },
                     timeout=15,
                 )
+        except OutboundRefused as error:
+            return refused_delivery_result(error.code)
         except requests.RequestException as error:
             return request_failure(error)
         except OSError:
@@ -432,7 +456,12 @@ class TeamsPlatformAdapter(_HTTPAdapter):
                     f"exceeds the {self.output.MAX_PAYLOAD_BYTES}-byte limit."
                 ),
             )
-        return self._post(url, payload=preview.payload, timeout=15)
+        return self._post(
+            url,
+            payload=preview.payload,
+            timeout=15,
+            policy=self._policy(destination.settings),
+        )
 
 
 class SlackPlatformAdapter(_HTTPAdapter):
@@ -579,7 +608,16 @@ class SlackPlatformAdapter(_HTTPAdapter):
                 raise ValueError("Slack webhook host is invalid")
         except ValueError:
             return DeliveryResult(False, error_code="invalid_destination")
-        return self._post(url, payload=preview.payload, timeout=15)
+        return self._post(
+            url,
+            payload=preview.payload,
+            timeout=15,
+            # Every redirect hop must stay on Slack's own webhook hosts.
+            policy=self._policy(
+                destination.settings,
+                allowed_hosts=SLACK_WEBHOOK_HOSTS,
+            ),
+        )
 
 
 class WebhookPlatformAdapter(_HTTPAdapter):
@@ -888,6 +926,7 @@ class WebhookPlatformAdapter(_HTTPAdapter):
             url,
             payload=preview.payload,
             timeout=15,
+            policy=self._policy(settings),
             headers={
                 "Content-Type": "application/json",
                 "X-Nowlert-Idempotency-Key": event_identifier(notification),

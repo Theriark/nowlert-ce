@@ -22,9 +22,10 @@ from urllib.parse import (
     urlunsplit,
 )
 
-import requests
+import requests  # noqa: F401  (tests patch requests.post)
 
 from config import config
+from outputs.outbound_http import yaml_webhook_post
 from environment import compatible_environment
 from formatters.discord import DiscordFormatter
 from formatters.discord_generic import GenericDiscordFormatter
@@ -196,7 +197,7 @@ class DiscordOutput:
                         {},
                         wait=True,
                     )
-                    response = requests.post(
+                    response = yaml_webhook_post(
                         delivery_webhook,
                         data={
                             "payload_json": json.dumps(
@@ -276,7 +277,7 @@ class DiscordOutput:
             icon = self._local_icon(payload, formatter)
 
             if icon is None:
-                response = requests.post(
+                response = yaml_webhook_post(
                     delivery_webhook,
                     json=payload,
                     timeout=15,
@@ -291,7 +292,7 @@ class DiscordOutput:
                     }
                 ]
                 with path.open("rb") as stream:
-                    response = requests.post(
+                    response = yaml_webhook_post(
                         delivery_webhook,
                         data={
                             "payload_json": json.dumps(payload),

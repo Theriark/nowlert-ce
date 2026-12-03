@@ -88,7 +88,9 @@ def test_components_v2_delivery_uploads_packaged_icon(monkeypatch, tmp_path):
         status_code = 204
         text = ""
 
-    def fake_post(url, data, files, timeout):
+    def fake_post(url, data, files, timeout, **kwargs):
+        # Outbound delivery never lets requests follow a redirect itself.
+        assert kwargs.get("allow_redirects") is False
         captured["url"] = url
         captured["payload"] = json.loads(data["payload_json"])
         captured["filename"] = files["files[0]"][0]

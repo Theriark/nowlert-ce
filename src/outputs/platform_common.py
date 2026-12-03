@@ -229,6 +229,24 @@ def http_delivery_result(response) -> DeliveryResult:
     )
 
 
+def refused_delivery_result(code: str) -> DeliveryResult:
+    """A delivery stopped because a redirect or the connected address is not
+    allowed (outputs/outbound_http.py). Never retried: retrying would meet
+    the same refusal."""
+
+    redirect = code == "redirect_refused"
+    return DeliveryResult(
+        False,
+        retryable=False,
+        error_code="redirect_refused" if redirect else "address_refused",
+        safe_error=(
+            "The destination redirected the delivery to an address that is not allowed; the redirect was not followed."
+            if redirect
+            else "The destination resolved to an address that is not allowed when Nowlert connected; nothing was sent."
+        ),
+    )
+
+
 def request_failure(error: Exception) -> DeliveryResult:
     retryable = isinstance(error, (requests.Timeout, requests.ConnectionError))
     return DeliveryResult(
