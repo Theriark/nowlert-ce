@@ -875,6 +875,75 @@ for (const language of ["en-GB", "de-DE", "el-GR", "ru-RU"]) {
   });
 }
 
+// Gate 2 (#725 screenshots, issues 1 and 2): an administrator's Destinations
+// list with other users' private view-only cards shows no "No destinations"
+// placeholder, and those cards sit in the same card grid as owner cards,
+// one grid track wide, instead of a single full-width column.
+function adminPrivateDestinations(withOwnCards) {
+  return (pathname, body) => {
+    if (pathname !== "/api/v2/destinations" || !Array.isArray(body.private_resources)) return body;
+    if (!withOwnCards) body.destinations = [];
+    Object.assign(body.private_resources[0], {
+      last_test_at: 1764770000, last_test_outcome: "failed", last_test_response_status: 0,
+      last_test_error_code: "invalid_destination", last_test_safe_error: "The destination configuration is invalid.",
+    });
+    return body;
+  };
+}
+function destinationGridProblems() {
+  const problems = [];
+  const list = document.getElementById("destination-list");
+  const cards = [...list.querySelectorAll(":scope > .resource-card")].filter((card) => card.getClientRects().length);
+  const privateCards = cards.filter((card) => card.classList.contains("acceptance-private-destination"));
+  const ownCards = cards.filter((card) => card.dataset.destinationId);
+  if (!privateCards.length) return ["no private view-only card is listed"];
+  const placeholder = [...list.querySelectorAll(".empty-state")].filter((node) => node.getClientRects().length);
+  if (placeholder.length) problems.push(`"${placeholder[0].textContent.trim().slice(0, 40)}" is shown above ${privateCards.length} listed cards`);
+  const style = getComputedStyle(list);
+  if (style.display !== "grid") problems.push(`the list is display: ${style.display}, not a card grid`);
+  const tracks = style.gridTemplateColumns.split(" ").map(parseFloat).filter(Number.isFinite);
+  const track = tracks[0] || 0;
+  for (const card of privateCards) {
+    const width = card.getBoundingClientRect().width;
+    if (Math.abs(width - track) > 1.5) problems.push(`a private card is ${Math.round(width)}px wide, the grid track ${Math.round(track)}px (${tracks.length} tracks)`);
+  }
+  if (ownCards.length && Math.abs(ownCards[0].getBoundingClientRect().width - privateCards[0].getBoundingClientRect().width) > 1.5) {
+    problems.push(`a private card is ${Math.round(privateCards[0].getBoundingClientRect().width)}px wide, an owner card ${Math.round(ownCards[0].getBoundingClientRect().width)}px`);
+  }
+  const root = document.documentElement;
+  if (root.scrollWidth > root.clientWidth) problems.push(`the page scrolls sideways (${root.scrollWidth} > ${root.clientWidth})`);
+  return [...new Set(problems)];
+}
+
+for (const language of ["en-GB", "de-DE"]) {
+  for (const withOwnCards of [false, true]) {
+    test(`an administrator's private view-only destination cards use the card grid in ${language} (${withOwnCards ? "with" : "without"} own destinations)`, {timeout: 180000}, async (t) => {
+      const binary = needChrome(t);
+      if (!binary) return;
+      const page = await webuiLows(binary, language, {transform: adminPrivateDestinations(withOwnCards)});
+      const problems = [];
+      try {
+        await page.open("destinations", "document.querySelector('#destination-list .acceptance-private-destination')");
+        for (const width of [1440, 1024, 768, 390]) {
+          await page.browser.send("Emulation.setDeviceMetricsOverride", {width, height: 900, deviceScaleFactor: 1, mobile: width < 500}, page.sessionId);
+          await sleep(900);
+          for (const problem of await page.evaluate(`(${destinationGridProblems})()`)) problems.push(`${width}px: ${problem}`);
+          if (process.env.I18N_PAGES_SHOTS && !withOwnCards) {
+            await page.evaluate(`document.querySelector("#destination-list .acceptance-private-destination")?.scrollIntoView({block: "center"})`);
+            await sleep(300);
+            const shot = await page.browser.send("Page.captureScreenshot", {format: "png"}, page.sessionId);
+            writeFileSync(join(process.env.I18N_PAGES_SHOTS, `${language}-admin-private-destinations-${width}.png`), Buffer.from(shot.data, "base64"));
+          }
+        }
+      } finally {
+        await page.close();
+      }
+      assert.deepEqual(problems, []);
+      assert.deepEqual(page.errors, [], "no script errors");
+    });
+  }
+}
+
 // #724 reviews R1, A1 and A2: where the inspector is under the list,
 // selecting a row scrolls the inspector into view and focuses the labelled
 // panel ("Selected delivery details"); beside the list nothing scrolls and

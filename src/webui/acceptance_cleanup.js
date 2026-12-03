@@ -80,6 +80,12 @@
     const list = document.getElementById("destination-list");
     if (!list) return;
     const resources = Array.isArray(items) ? items : [];
+    // Other users' private cards are listed, so the list is not empty: drop
+    // the "No destinations" placeholder that renderDestinations paints for an
+    // administrator without destinations of their own. It contradicted the
+    // cards, and professional.css turns a list holding it into a single
+    // full-width column (Gate 2, #725 screenshots, issues 1 and 2).
+    if (resources.length) list.querySelectorAll(":scope > .empty-state").forEach((node) => node.remove());
     const signature = privateDestinationSignature(resources);
     const existing = [...list.querySelectorAll(".acceptance-private-destination")];
     if (

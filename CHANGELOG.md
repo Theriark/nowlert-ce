@@ -79,6 +79,10 @@
 
 ### Fixed
 
+- Destinations, administrator view (Gate 2, #725 screenshots): an
+  administrator without destinations of their own no longer sees "No
+  destinations" above other users' private view-only cards, and those cards
+  sit in the same card grid as owner cards instead of spanning the whole row.
 - Delivery history selects (#724 live findings S-1, S-2): no filter, sort or
   Entries select cuts its text any more ("Alle Schweregrade", "Newest first",
   "100"). The filter bar uses four columns from 1440 px, three from 1181 px,
