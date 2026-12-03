@@ -1067,9 +1067,12 @@ test("the Routing Flow metrics use the installation language in de-DE", {timeout
   if (!binary) return;
   const page = await webuiLows(binary, "de-DE", {transform: largeRoutingMetrics});
   let metrics;
+  let percents;
   try {
     await page.open("routing-flow", "document.querySelector('#rf-metrics .rf-metric strong')");
     metrics = await page.evaluate(`[...document.querySelectorAll('#rf-metrics .rf-metric strong')].map((node) => node.textContent)`);
+    // #728 review N2: the zoom label uses the German percent format ("100 %").
+    percents = await page.evaluate(`({zoom: document.getElementById("rf-zoom-value").textContent})`);
     if (process.env.I18N_PAGES_SHOTS) {
       for (const width of [1440, 768, 390]) {
         await page.browser.send("Emulation.setDeviceMetricsOverride", {width, height: 900, deviceScaleFactor: 1, mobile: width < 500}, page.sessionId);
@@ -1084,6 +1087,7 @@ test("the Routing Flow metrics use the installation language in de-DE", {timeout
     await page.close();
   }
   assert.deepEqual([...metrics], ["12.345", "11.800", "520", "15", "10"]);
+  assert.equal(percents.zoom, "100\u00a0%");
   assert.deepEqual(page.errors, [], "no script errors");
 });
 

@@ -85,7 +85,7 @@
     <div class="rf-canvas">
       <div id="rf-empty" class="rf-empty" hidden></div>
       <div id="rf-graph" class="rf-graph"><svg id="rf-edges" class="rf-edges" aria-hidden="true"><g id="rf-edge-layer"></g><g id="rf-particle-layer"></g></svg></div>
-      <div class="rf-canvas-footer"><div class="rf-controls"><div class="rf-zoom"><button id="rf-minus" type="button" aria-label="Zoom out">−</button><span id="rf-zoom-value">100%</span><button id="rf-plus" type="button" aria-label="Zoom in">+</button></div><button id="rf-fit" class="rf-control" type="button">Fit to view</button></div><svg id="rf-minimap" class="rf-minimap" viewBox="0 0 130 46" role="img" aria-label="Routing overview minimap"></svg></div>
+      <div class="rf-canvas-footer"><div class="rf-controls"><div class="rf-zoom"><button id="rf-minus" type="button" aria-label="Zoom out">−</button><span id="rf-zoom-value"></span><button id="rf-plus" type="button" aria-label="Zoom in">+</button></div><button id="rf-fit" class="rf-control" type="button">Fit to view</button></div><svg id="rf-minimap" class="rf-minimap" viewBox="0 0 130 46" role="img" aria-label="Routing overview minimap"></svg></div>
     </div>
     <div class="rf-history"><div class="rf-history-heading"><h3>Recent Deliveries</h3><button id="rf-history-toggle" class="rf-control" type="button">View all</button></div><div class="rf-table-scroll"><table><thead><tr><th>Time</th><th>Integration</th><th>Destination</th><th>Status</th><th>Attempt</th></tr></thead><tbody id="rf-history-body"></tbody></table></div><p id="rf-history-empty" class="rf-empty" hidden>No deliveries recorded in this window.</p></div>
   `);
@@ -255,7 +255,7 @@
     const received = metrics.received;
     const filtered = metrics.filtered;
     if (!Number.isFinite(received) || !Number.isFinite(filtered) || received <= 0) return "—";
-    return `${Math.round((filtered / received) * 100)}%`;
+    return formatPercent((filtered / received) * 100, 0);
   }
   function filterTagTone(value) {
     const normalized = String(value || "").trim().toLowerCase();
@@ -1492,6 +1492,7 @@
   // again from the data it has, so its numbers and times use them (#726 live
   // L-1).
   document.addEventListener("nowlert:workspace-loaded", () => {
+    setZoom(zoom);
     if (data && !section.hidden) render();
   });
   document.addEventListener("nowlert:routing-topology-changed", () => {
@@ -1515,7 +1516,7 @@
     refresh({ allowCache: true, forceRender: true });
   }
   $("rf-range").addEventListener("change",()=>changeRoutingRange($("rf-range").value));
-  function setZoom(value){zoom=Math.min(1,Math.max(.7,Math.round(value*10)/10));$("rf-graph").style.transform=`scale(${zoom})`;$("rf-zoom-value").textContent=`${Math.round(zoom*100)}%`;$("rf-plus").disabled=zoom===1;$("rf-minus").disabled=zoom===.7;}
+  function setZoom(value){zoom=Math.min(1,Math.max(.7,Math.round(value*10)/10));$("rf-graph").style.transform=`scale(${zoom})`;$("rf-zoom-value").textContent=formatPercent(zoom*100,0);$("rf-plus").disabled=zoom===1;$("rf-minus").disabled=zoom===.7;}
   $("rf-minus").addEventListener("click",()=>setZoom(zoom-.1));$("rf-plus").addEventListener("click",()=>setZoom(zoom+.1));$("rf-fit").addEventListener("click",()=>setZoom(1));
   $("rf-history-toggle").addEventListener("click",()=>{allHistory=!allHistory;if(data)renderHistory();});
   new ResizeObserver(()=>{if(resizeFrame!==null)cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(()=>{resizeFrame=null;if(data&&active())renderGraph();else drawEdges();});}).observe($("rf-graph"));

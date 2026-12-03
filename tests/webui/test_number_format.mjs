@@ -55,10 +55,28 @@ test("the whole WebUI formats numbers through formatNumber, never toLocale*() wi
       if (/\.toLocale(?:String|DateString|TimeString)\(\s*\)/.test(line)) offenders.push(`${name}:${index + 1} toLocale*()`);
       if (/\.toFixed\(/.test(line)) offenders.push(`${name}:${index + 1} toFixed()`);
       if (/Intl\.\w+\(\s*(?:\)|undefined\b|\{|\[\s*\])/.test(line)) offenders.push(`${name}:${index + 1} Intl without a locale`);
+      // A "%" glued to a number in a template, outside CSS lengths
+      // (style.width, transform, SVG offsets): use formatPercent (#728 N2).
+      if (/\$\{[^}]*\}%/.test(line) && !/\.style\.|style\.width|transform|offset/.test(line)) offenders.push(`${name}:${index + 1} template "%"`);
     });
   }
   assert.deepEqual(offenders, []);
   // The Delivery history and Audit log pagers, and the Routing Flow metrics.
   assert.match(read("qa_patch.js"), /t\(" of \{0\} · \{1\} items", totalPages, formatNumber\(total\)\)/);
   assert.match(read("routing_flow.js"), /function metricText\(value\) \{ return value === null \|\| value === undefined \? "—" : formatNumber\(value\); \}/);
+});
+
+// #728 review N2: a Routing Flow filter's Reduction is a percentage in the
+// installation language ("33 %" in German, "%33" in Turkish).
+test("the Routing Flow filter Reduction uses formatPercent", () => {
+  const source = read("routing_flow.js");
+  const start = source.indexOf("  function filterReductionText(");
+  const body = source.slice(start, source.indexOf("\n  }\n", start) + 4);
+  for (const [language, expected] of [["de-DE", "33\u00a0%"], ["tr-TR", "%33"], ["en-GB", "33%"]]) {
+    const context = formattersFor(language);
+    vm.runInContext(`${body}\nthis.filterReductionText = filterReductionText;`, context);
+    assert.equal(context.filterReductionText({received: 300, filtered: 100}), expected);
+    assert.equal(context.filterReductionText({received: 0, filtered: 0}), "—");
+  }
+  assert.match(source, /\$\("rf-zoom-value"\)\.textContent=formatPercent\(zoom\*100,0\)/);
 });

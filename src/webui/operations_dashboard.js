@@ -377,7 +377,6 @@
     return { delivered, retry, failed, total, successRate };
   }
 
-  // A percentage with one decimal, without a redundant ".0" (100%, 97.5%).
   function renderKpis(attempts) {
     const topology = activeTopology();
     const stats = successStats(attempts);

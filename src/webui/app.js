@@ -1915,8 +1915,6 @@ function renderDashboard() {
   byId("metric-destinations").textContent = metrics.destinations ?? "—";
   byId("metric-routes").textContent = metrics.routes ?? "—";
   byId("metric-tokens").textContent = metrics.applications ?? "—";
-  byId("metric-success").textContent = metrics.success_percent === null || metrics.success_percent === undefined ? "—" : `${metrics.success_percent}%`;
-  byId("metric-success-note").textContent = metrics.requests ? t("{0} of {1} delivered", metrics.delivered, metrics.requests) : t("No requests in range");
   byId("metric-requests").textContent = metrics.requests ?? "—";
   byId("history-range").value = state.historyRange;
   renderFlow();
