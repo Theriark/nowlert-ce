@@ -330,7 +330,10 @@ stored by older releases, as field/values maps. A policy the viewer may not
 read has `restricted: true`, and one managed by an administrator has
 `managed: true`; their `rules` hold a fixed English placeholder
 (`Filter details private`, `Managed by administrator`) that the WebUI
-replaces with its own translated text. Use the flags, not that text.
+replaces with its own translated text. Use the flags, not that text. Each
+policy also carries `fields`, the integration's field vocabulary (`key`,
+`label`, `kind` and, for `enum` fields, `values`), so a client can word enum
+values in its own language.
 
 ### Email Alerts
 

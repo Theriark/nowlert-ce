@@ -222,6 +222,23 @@ def snapshot(api, actor, range_key):
                     field["key"]: field["label"]
                     for field in schema["fields"]
                 }
+                # The field vocabulary (key, label, kind, values), so the link
+                # dialog words enum values in the viewer's language with the
+                # partial-label convention ("Warning (warn)"), as the filter
+                # card does. Never the parser's payload paths.
+                fields = [
+                    {
+                        "key": field["key"],
+                        "label": field["label"],
+                        "kind": field.get("kind", "text"),
+                        **(
+                            {"values": list(field.get("values") or [])}
+                            if field.get("kind") == "enum"
+                            else {}
+                        ),
+                    }
+                    for field in schema["fields"]
+                ]
                 policy = link_policies.get(key)
                 policy_rules = _public_policy_rules(api.filters, policy)
                 configured = bool(
@@ -293,6 +310,7 @@ def snapshot(api, actor, range_key):
                             else api.filters._legacy_public(key, policy)
                         ),
                         "labels": labels,
+                        "fields": fields,
                     }
                 )
             links.append(

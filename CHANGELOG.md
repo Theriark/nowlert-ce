@@ -455,6 +455,11 @@
   else's destination. The administrator's view of another account's private
   destination now carries the last test's outcome, time, HTTP status, error
   code and safe message (never its address, settings or credentials).
+- Routing Flow link dialog (Code Reviewer note on #726): link-level policies
+  now carry the integration's field vocabulary (`fields`: key, label, kind
+  and enum values, never payload paths), so the dialog translates enum
+  values with the partial-label convention ("Warning (warn)"), as the filter
+  card does, instead of showing raw values such as `warn` or `warning`.
 
 ### Changed
 
