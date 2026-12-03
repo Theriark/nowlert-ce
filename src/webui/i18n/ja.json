@@ -2511,7 +2511,7 @@
  "Sign out": "サインアウト",
  "Sign-in failed.": "サインインに失敗しました。",
  "Signing is on, but the webhook credential has no signing key (hmac_secret). Add a signing key of 16 to 4096 bytes or turn signing off.": "署名が有効ですが、Webhook の認証情報に署名キー (hmac_secret) がありません。16 ～ 4096 バイトの署名キーを追加するか、署名を無効にしてください。",
- "Signing is on, but the webhook credential has no signing key; nothing was sent.": "署名が有効ですが、Webhook の認証情報に署名キーがありません。何も送信されませんでした。",
+ "Signing is on, but the webhook credential has no signing key; nothing was sent. Add a signing key or switch signing off, then save.": "署名が有効ですが、Webhook の認証情報に署名キーがありません。何も送信されませんでした。署名キーを追加するか署名を無効にしてから、保存してください。",
  "Site": "サイト",
  "Six digit authenticator code": "6 桁の認証コード",
  "Size": "サイズ",

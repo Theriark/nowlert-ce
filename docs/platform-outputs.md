@@ -272,7 +272,7 @@ encrypted credential (the `secret` object, write-only and never exported):
 ```
 
 Credential headers follow the same name rules, with values of up to 2048
-characters, and are dropped if a redirect leaves the original origin.
+characters, and are never sent to another origin (see Redirects below).
 Headers are applied in this order: the settings headers, then the credential
 headers, then `Content-Type: application/json`,
 `X-Nowlert-Idempotency-Key` and the signature, which nothing can replace.
@@ -284,16 +284,23 @@ over the raw body you received, before parsing it. The signature has no
 timestamp; de-duplicate on `X-Nowlert-Idempotency-Key`.
 
 **Fail closed.** A destination with `sign_hmac: true` and no `hmac_secret`
-is never sent unsigned:
+is never sent unsigned, whether it is active or pending review:
 - **Saving it** with the custom transport turned on is refused with a 400.
 - **If it still has no key at delivery time** (for example after a credential
   restore), nothing is sent. Delivery history, Send test and Preview show
   `hmac_secret_missing`: "Signing is on, but the webhook credential has no
-  signing key; nothing was sent."
+  signing key; nothing was sent. Add a signing key or switch signing off,
+  then save."
 - **The destination card** shows a warning.
 - **Other delivery-time refusals** have their own codes and send nothing:
   `webhook_settings_invalid`, `webhook_credential_invalid` and
   `webhook_body_too_large`.
+
+**Redirects.** A custom transport follows a redirect only within the same
+origin (scheme, host and port), keeping a 307/308's method, body and
+signature. A redirect to another origin is refused as `redirect_refused`,
+so its headers, body and signature never reach another host. The standard
+delivery keeps the redirect rules of the outbound network policy below.
 
 **Preview and Send test** use the same path as delivery. Preview reports the
 `method`, `timeout_seconds`, `signed`, the settings header names and the
@@ -306,9 +313,15 @@ Discord URL are refused with a 400, also when an edit moves a destination
 with custom settings to a Discord URL. An existing destination that already
 carries them keeps working, does not use them, and shows a warning.
 
-**Editing the URL.** A request whose `secret` holds only the `url` (as the
-WebUI editor sends) keeps the stored `hmac_secret` and credential headers.
-Send `"hmac_secret": null` or `"headers": null` to remove them.
+**Editing the credential.** The shape of the `secret` decides what happens:
+- **URL only:** a `secret` with only the `url` (as the WebUI editor sends it)
+  keeps the stored `hmac_secret` and credential headers.
+- **Without a `url`:** a `secret` such as `{"hmac_secret": null}` updates only
+  the keys it names. `null` removes a key.
+- **`url` plus other keys:** a `secret` with the `url` and other keys is a
+  whole credential and replaces the stored one.
+
+See [platform-api.md](platform-api.md).
 
 ### Upgrading: pending review
 
@@ -318,18 +331,33 @@ Nothing is switched over automatically:
 
 - A destination that carries a custom `method`, `headers`, `body_template`,
   `timeout_seconds` or `sign_hmac` is **pending review**. It is still
-  delivered exactly as before, as a plain `POST` of the event envelope. The
-  API reports it as `"webhook_transport": {"state": "pending_review"}`. The
-  owner's destination card and an administrator's metadata-only card for
-  another account's private destination show it. The administrator's card
-  never shows the URL.
-- **To activate it,** the owner reviews the settings and saves the
-  destination: a WebUI editor save or a `PATCH` with `settings`. The custom
-  transport is validated by the rules above and honoured from then on
-  (`"state": "custom"`). Turning a destination on or off, renaming it or
-  changing only its URL does not activate it.
-- **New destinations,** and destinations their owner saves, get the custom
-  transport at once.
+  delivered exactly as before, as a plain `POST` of the event envelope.
+- **The one exception stops on upgrade.** A pending destination with
+  `sign_hmac: true` and no signing key in its credential was sent unsigned by
+  older releases. It now sends nothing and reports `hmac_secret_missing`,
+  because a signed webhook is never sent unsigned. To fix it, the owner does
+  one of these and saves:
+  - adds a signing key: `PATCH` with
+    `{"secret": {"hmac_secret": "<16 to 4096 bytes>"}, "settings": {"custom_transport": true}}`;
+  - turns signing off: `{"settings": {"sign_hmac": false}}`.
+  Either save is the owner's review, so the destination's other custom
+  settings take effect too. The
+  API reports it as `"webhook_transport": {"state": "pending_review"}`. An
+  administrator's metadata-only entry for another account's private
+  destination has `webhook_transport_state`, and never the URL.
+- **To activate it,** the owner reviews the settings and saves them with
+  `PATCH /api/v2/destinations/{id}` as the owner. The `settings` must name a
+  transport key (`method`, `headers`, `body_template`, `timeout_seconds` or
+  `sign_hmac`) or send `"custom_transport": true`. The custom transport is
+  validated by the rules above and honoured from then on (`"state": "custom"`).
+  These do not activate it: turning the destination on or off, renaming it,
+  changing only its URL, or saving other settings such as `message_style`.
+- **New destinations** with custom values get the custom transport at once.
+- **Changes by anyone else** to an active destination's credential, method,
+  headers, template, timeout or signing send it back to pending review. Their
+  credential change replaces the credential whole, so the owner's signing key
+  and credential headers never follow a URL someone else chose. In this
+  release only the owner can change a destination; the rule is a safeguard.
 - **Imported destinations** start pending review, whatever their state was
   when they were exported.
 - **Stored defaults count as standard.** Rows that store only the default
@@ -338,6 +366,17 @@ Nothing is switched over automatically:
 
 The server manages the `custom_transport` marker in the stored settings. A
 value a client sends for it is ignored.
+
+**The webhook URL is hidden by design.** The URL, signing key and credential
+headers are stored encrypted and are never shown again:
+- the API never returns them;
+- Preview shows only header names and a count;
+- an administrator's metadata-only entry for another account's destination
+  never includes the URL;
+- exports leave them out.
+
+This is a security feature, not a problem: nothing is missing and no action is
+needed. Enter a new URL only when you want to change it.
 
 ## Outbound network policy
 

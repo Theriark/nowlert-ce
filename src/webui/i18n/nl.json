@@ -2511,7 +2511,7 @@
  "Sign out": "Afmelden",
  "Sign-in failed.": "Aanmelden mislukt.",
  "Signing is on, but the webhook credential has no signing key (hmac_secret). Add a signing key of 16 to 4096 bytes or turn signing off.": "Ondertekening staat aan, maar de webhookreferenties hebben geen ondertekeningssleutel (hmac_secret). Voeg een ondertekeningssleutel van 16 tot 4096 bytes toe of zet ondertekening uit.",
- "Signing is on, but the webhook credential has no signing key; nothing was sent.": "Ondertekening staat aan, maar de webhookreferenties hebben geen ondertekeningssleutel; er is niets verzonden.",
+ "Signing is on, but the webhook credential has no signing key; nothing was sent. Add a signing key or switch signing off, then save.": "Ondertekening staat aan, maar de webhookreferenties hebben geen ondertekeningssleutel; er is niets verzonden. Voeg een ondertekeningssleutel toe of zet ondertekening uit en sla daarna op.",
  "Site": "Site",
  "Six digit authenticator code": "Zescijferige authenticatiecode",
  "Size": "Grootte",

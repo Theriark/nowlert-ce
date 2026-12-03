@@ -23,11 +23,13 @@ from outputs.platform import PlatformOutputRegistry
 from outputs.service import PlatformOutputService
 from outputs.platform_common import decode_secret
 from outputs.settings import (
+    credential_object,
     custom_transport_values,
     is_discord_webhook_url,
     merge_api_only_webhook_settings,
     merge_webhook_credential,
     normalize_output_settings,
+    requests_activation,
     review_webhook_transport,
     validate_destination_secret_url,
     validate_mobile_publish_key,
@@ -3334,11 +3336,11 @@ class PlatformAPI:
 
         Returns ``(settings, secret)``: the settings with the server-managed
         custom_transport marker, and the credential to save in place of
-        ``data["secret"]`` (the request merged into the stored credential, so
-        a URL-only edit keeps hmac_secret and the credential headers; null
-        removes a key), or None when the request sends no secret. Only a new
-        destination or its owner's save of settings turns the custom
-        transport on.
+``data["secret"]`` (outputs.settings.merge_webhook_credential: a whole
+        credential replaces, a URL-only edit keeps hmac_secret and the
+        credential headers, a partial update merges and null removes a key),
+        or None when the request sends no secret. Only a new destination or
+        its owner's save of settings turns the custom transport on.
         """
 
         if str(next_type or "").strip().casefold() != "webhook":
@@ -3351,13 +3353,22 @@ class PlatformAPI:
         stored_credential = (
             self._stored_webhook_credential(destination) if needs_stored else {}
         )
+        owner = destination is None or actor.user_id == destination.owner_user_id
         secret = None
         if "secret" in data:
-            secret = merge_webhook_credential(
-                stored_credential if same_type else None, data.get("secret")
+            # Only the owner's edit merges into the stored credential. Anyone
+            # else (a shared editor, an administrator on a shared destination)
+            # replaces it whole, as before, so the owner's signing key and
+            # credential headers never follow a URL someone else chose.
+            secret = (
+                merge_webhook_credential(
+                    stored_credential if same_type else None, data.get("secret")
+                )
+                if owner
+                else data.get("secret")
             )
-            validate_webhook_credential(secret)
-            credential = secret if isinstance(secret, dict) else {}
+            credential = credential_object(secret)
+            validate_webhook_credential(credential)
         else:
             credential = stored_credential
         url = credential.get("url") or credential.get("value")
@@ -3369,8 +3380,11 @@ class PlatformAPI:
             and is_discord_webhook_url(url)
             and not is_discord_webhook_url(stored_url)
         )
+        # A new destination, or its owner's save that names a transport key
+        # or sends "custom_transport": true. A rename or an enable toggle
+        # never turns it on.
         activate = destination is None or (
-            "settings" in data and actor.user_id == destination.owner_user_id
+            owner and requests_activation(data.get("settings"))
         )
         reviewed = review_webhook_transport(
             "webhook",
@@ -3380,6 +3394,8 @@ class PlatformAPI:
             credential=credential,
             url=url,
             transport_requested=transport_requested,
+            credential_replaced="secret" in data and not owner,
+            credential_changed="secret" in data,
         )
         return reviewed, secret
 

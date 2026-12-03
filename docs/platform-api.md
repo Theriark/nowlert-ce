@@ -215,8 +215,12 @@ once-per-day boundary survive container restarts and image updates.
 
 A generic webhook's custom transport (`method`, `headers`, `body_template`,
 `timeout_seconds`, `sign_hmac`) is honoured only once its owner has saved it.
-A new destination, or the owner's `PATCH` with `settings`, turns it on after
-the rules in [platform-outputs.md](platform-outputs.md). A destination that
+A new destination, or the owner's `PATCH` whose `settings` name a transport
+key or send `"custom_transport": true`, turns it on after the rules in
+[platform-outputs.md](platform-outputs.md). A rename, an enable toggle or a
+save of other settings does not. A change by anyone else to an active
+destination's credential or custom values sends it back to pending review,
+and their `secret` always replaces the credential whole. A destination that
 carries such values from an older release, or from an import, is pending
 review and is delivered as a plain `POST`. Each generic webhook in the API
 output has `"webhook_transport": {"state": "standard" | "pending_review" |
@@ -231,9 +235,17 @@ metadata-only entry for another account's private destination has
 - a credential `hmac_secret` outside 16 to 4096 bytes, or invalid credential
   headers.
 
-A `secret` object for a generic webhook is merged into the stored
-credential: a URL-only edit keeps `hmac_secret` and the credential `headers`,
-and a key sent as `null` is removed.
+For a generic webhook, the shape of the `secret` you send decides whether it
+replaces or updates the stored credential:
+- **Whole credential:** an object with `url` and at least one other key, for
+  example `{"url": ..., "headers": {...}}`. It replaces the stored credential
+  exactly as sent. Keys it does not name are dropped, as before.
+- **URL-only edit:** a plain string, or an object with only `url` (what the
+  WebUI editor sends). It keeps the stored `hmac_secret` and credential
+  `headers`.
+- **Partial update:** an object without `url`, for example
+  `{"hmac_secret": "..."}`. It is merged into the stored credential, and a
+  key sent as `null` is removed.
 
 `PATCH /api/v2/destinations/{id}` replaces `settings` with the object sent,
 with two exceptions for a destination that keeps its type: for a generic

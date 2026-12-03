@@ -337,6 +337,19 @@ def is_discord_webhook_url(url) -> bool:
     )
 
 
+def requests_activation(request_settings) -> bool:
+    """True when a save's settings ask to turn the custom transport on: they
+    name a transport key (method, headers, body_template, timeout_seconds,
+    sign_hmac) or send ``"custom_transport": true``. A rename, an enable
+    toggle or a message_style-only save does not."""
+
+    if not isinstance(request_settings, dict):
+        return False
+    return request_settings.get(CUSTOM_TRANSPORT_KEY) is True or any(
+        key in request_settings for key in TRANSPORT_KEYS
+    )
+
+
 def review_webhook_transport(
     output_type,
     stored,
@@ -346,15 +359,20 @@ def review_webhook_transport(
     credential=None,
     url=None,
     transport_requested: bool = False,
+    credential_replaced: bool = False,
+    credential_changed: bool = False,
 ):
     """Return normalized ``settings`` with the server-managed marker decided.
 
-    ``activate`` is true for a new destination and for its owner's save of
-    settings: the custom values are then honoured, after the strict checks
-    (check_custom_transport) and, with sign_hmac, a signing key in
-    ``credential`` (the credential JSON the destination will have). Otherwise
-    the stored marker is kept, so imports, YAML re-reads and other writes
-    never turn the custom transport on. A Discord ``url`` stays native Discord
+    ``activate`` is true for a new destination and for its owner's save that
+    asks for it (requests_activation): the custom values are then honoured,
+    after the strict checks (check_custom_transport) and, with sign_hmac, a
+    signing key in ``credential`` (the credential JSON the destination will
+    have). Otherwise the stored marker is kept only while the custom values
+    are the ones the owner saved and nobody else replaced the credential
+    (``credential_replaced``); any other change sends the destination back
+    to pending review. So imports, YAML re-reads and other users' edits never
+    put custom values into effect. A Discord ``url`` stays native Discord
     delivery: when ``transport_requested`` (the request sets custom values, or
     moves the URL to Discord) the save is refused; otherwise the values stay
     stored, unused, and the destination shows a warning.
@@ -371,7 +389,21 @@ def review_webhook_transport(
             raise ValueError(DISCORD_CUSTOM_TRANSPORT_ERROR)
         return result
     if not activate:
-        if isinstance(stored, dict) and stored.get(CUSTOM_TRANSPORT_KEY) is True:
+        if (
+            isinstance(stored, dict)
+            and stored.get(CUSTOM_TRANSPORT_KEY) is True
+            and not credential_replaced
+            and custom == custom_transport_values(stored)
+        ):
+            # The owner's credential edit must not leave an active signing
+            # destination without its key (it would only fail closed later).
+            if (
+                credential_changed
+                and result.get("sign_hmac") is True
+                and credential is not None
+                and not hmac_secret_bytes(credential)
+            ):
+                raise ValueError(HMAC_SECRET_REQUIRED_ERROR)
             result[CUSTOM_TRANSPORT_KEY] = True
         return result
     check_custom_transport(result)
@@ -454,31 +486,55 @@ def validate_webhook_credential(credential) -> None:
     credential_headers(credential)
 
 
-def merge_webhook_credential(stored, requested):
-    """The credential JSON to save when a webhook's secret is updated.
+_URL_KEYS = ("url", "value")
 
-    The editor sends only the URL; the stored signing key (hmac_secret) and
-    credential headers are kept. A key sent as null is removed. A plain
-    string is the URL. Returns a dict.
+
+def merge_webhook_credential(stored, requested):
+    """The credential to save when a webhook's secret is updated.
+
+    Whole or partial is decided by the shape of the ``secret`` sent:
+
+    * **Whole credential:** an object with ``url`` (or ``value``) and at
+      least one other key. It replaces the stored credential exactly as sent;
+      keys it does not name are dropped, as before.
+    * **URL-only edit:** a plain string, or an object with only ``url`` (what
+      the WebUI editor sends). The stored ``hmac_secret`` and credential
+      ``headers`` are kept.
+    * **Partial update:** an object without ``url``, for example
+      ``{"hmac_secret": "..."}``. It is merged into the stored credential, and
+      a key sent as null is removed.
+
+    When nothing is stored besides the URL, the request is returned
+    unchanged, so the stored bytes are the same as before.
     """
 
     if isinstance(requested, bytes):
         requested = requested.decode("utf-8", "replace")
+    if isinstance(requested, str) and requested.strip().startswith("{"):
+        try:
+            decoded = json.loads(requested.strip())
+        except json.JSONDecodeError:
+            decoded = None
+        if isinstance(decoded, dict):
+            requested = decoded
+    base = dict(stored) if isinstance(stored, dict) else {}
+    kept = {key: value for key, value in base.items() if key not in _URL_KEYS}
     if isinstance(requested, str):
-        text = requested.strip()
-        if text.startswith("{"):
-            try:
-                requested = json.loads(text)
-            except json.JSONDecodeError:
-                requested = {"url": text}
-        else:
-            requested = {"url": text}
+        # URL-only edit given as a plain string.
+        if not kept:
+            return requested
+        return {**kept, "url": requested.strip()}
     if not isinstance(requested, dict):
         return requested
-    base = dict(stored) if isinstance(stored, dict) else {}
-    if "url" in requested or "value" in requested:
-        base.pop("url", None)
-        base.pop("value", None)
+    names_url = any(key in requested for key in _URL_KEYS)
+    if names_url and any(key not in _URL_KEYS for key in requested):
+        return requested  # whole credential: full replace
+    if names_url:
+        # URL-only edit.
+        if not kept:
+            return requested
+        return {**kept, **requested}
+    # Partial update without the URL: merge; null removes a key.
     merged = {**base, **requested}
     return {key: value for key, value in merged.items() if value is not None}
 
@@ -523,8 +579,8 @@ def review_webhook_save(
     stored = credential_object(stored_secret)
     if secret_sent:
         merged = merge_webhook_credential(stored, secret)
-        validate_webhook_credential(merged)
-        credential = merged if isinstance(merged, dict) else {}
+        credential = credential_object(merged)
+        validate_webhook_credential(credential)
     else:
         merged = secret
         credential = stored
@@ -541,6 +597,7 @@ def review_webhook_save(
         credential=credential,
         url=url,
         transport_requested=transport_requested,
+        credential_changed=secret_sent,
     )
     return reviewed, merged
 

@@ -2511,7 +2511,7 @@
  "Sign out": "Abmelden",
  "Sign-in failed.": "Anmeldung fehlgeschlagen.",
  "Signing is on, but the webhook credential has no signing key (hmac_secret). Add a signing key of 16 to 4096 bytes or turn signing off.": "Die Signatur ist aktiviert, aber die Webhook-Zugangsdaten enthalten keinen Signaturschlüssel (hmac_secret). Fügen Sie einen Signaturschlüssel mit 16 bis 4096 Byte hinzu oder deaktivieren Sie die Signatur.",
- "Signing is on, but the webhook credential has no signing key; nothing was sent.": "Die Signatur ist aktiviert, aber die Webhook-Zugangsdaten enthalten keinen Signaturschlüssel; es wurde nichts gesendet.",
+ "Signing is on, but the webhook credential has no signing key; nothing was sent. Add a signing key or switch signing off, then save.": "Die Signatur ist aktiviert, aber die Webhook-Zugangsdaten enthalten keinen Signaturschlüssel; es wurde nichts gesendet. Fügen Sie einen Signaturschlüssel hinzu oder deaktivieren Sie die Signatur und speichern Sie dann.",
  "Site": "Standort",
  "Six digit authenticator code": "Sechsstelliger Authentifizierungscode",
  "Size": "Größe",

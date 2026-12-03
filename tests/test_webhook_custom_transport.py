@@ -148,8 +148,27 @@ def test_an_untouched_legacy_row_is_delivered_exactly_as_a_standard_row():
     assert options["json"]["schema"] == "nowlert.event.v1"
 
 
-def test_a_pending_row_signing_without_a_key_is_still_delivered_as_before():
-    # Decision 2 wins for an untouched row: today's delivery stays as it is.
+def test_a_pending_row_signing_without_a_key_stops_with_the_error():
+    # Ruben (item 221): signing without a key is never sent unsigned, also
+    # for a pending row; it fails closed with hmac_secret_missing.
+    client = RecordingClient()
+    result = adapter(client).deliver(destination(LEGACY), secret(), notification())
+    assert client.calls == []
+    assert (result.success, result.retryable, result.error_code) == (False, False, "hmac_secret_missing")
+
+
+def test_a_pending_row_without_signing_stays_byte_identical():
+    unsigned = {**LEGACY, "sign_hmac": False}
+    pending_client, standard_client = RecordingClient(), RecordingClient()
+    adapter(pending_client).deliver(destination(unsigned), secret(), notification())
+    adapter(standard_client).deliver(destination({"message_style": "modern"}), secret(), notification())
+    assert webhook_transport_state(unsigned) == "pending_review"
+    assert pending_client.calls == standard_client.calls
+
+
+def test_the_pending_switch_can_restore_the_unsigned_post(monkeypatch):
+    # The decision is one constant, so it can be reversed with a small change.
+    monkeypatch.setattr("outputs.platform.PENDING_SIGNING_WITHOUT_KEY_FAILS_CLOSED", False)
     client = RecordingClient()
     result = adapter(client).deliver(destination(LEGACY), secret(), notification())
     assert result.success and client.calls[0][0] == "POST"
@@ -195,7 +214,10 @@ def test_signing_without_a_key_fails_closed_and_sends_nothing():
     result = adapter(client).deliver(destination(active(LEGACY)), secret(), notification())
     assert client.calls == []
     assert (result.success, result.retryable, result.error_code) == (False, False, "hmac_secret_missing")
-    assert result.safe_error == "Signing is on, but the webhook credential has no signing key; nothing was sent."
+    assert result.safe_error == (
+        "Signing is on, but the webhook credential has no signing key; nothing was sent. "
+        "Add a signing key or switch signing off, then save."
+    )
 
 
 def test_preview_shows_the_transport_and_the_fail_closed_error():
@@ -233,25 +255,75 @@ def test_a_body_over_64_kib_is_refused_and_nothing_is_sent():
     assert preview.metadata["error_code"] == "webhook_body_too_large"
 
 
-def test_credential_headers_are_dropped_on_a_cross_origin_redirect():
-    class Redirecting(RecordingClient):
-        def request(self, method, url, **kwargs):
-            self.calls.append((method, url, kwargs))
-            response = Response()
-            if len(self.calls) == 1:
-                response.status_code = 307
-                response.headers = {"Location": "https://other.example.test/next"}
-            return response
+class Redirecting(RecordingClient):
+    """Answers the first request with a redirect to ``location``."""
 
-    client = Redirecting()
-    adapter(client).deliver(
-        destination(active({"message_style": "modern", "method": "PUT"})),
-        secret(headers={"X-Api-Key": "test-only-key"}),
+    def __init__(self, location, status=307):
+        super().__init__()
+        self.location, self.status = location, status
+
+    def post(self, url, **kwargs):
+        return self.request("POST", url, **kwargs)
+
+    def request(self, method, url, **kwargs):
+        self.calls.append((method, url, kwargs))
+        response = Response()
+        if len(self.calls) == 1:
+            response.status_code = self.status
+            response.headers = {"Location": self.location}
+        return response
+
+
+def _signed_settings():
+    return active({"message_style": "modern", "method": "PUT", "headers": {"X-Api-Key": "test-only-key"}, "sign_hmac": True})
+
+
+@pytest.mark.parametrize("status", [307, 308])
+def test_a_same_origin_307_resends_the_same_signed_request(status):
+    client = Redirecting("https://hooks.example.test/moved", status)
+    result = adapter(client).deliver(
+        destination(_signed_settings()), secret(hmac_secret=SIGNING_KEY), notification(),
+    )
+    assert result.success
+    first, second = client.calls
+    assert second[1] == "https://hooks.example.test/moved"
+    assert first[0] == second[0] == "PUT"
+    assert first[2]["data"] == second[2]["data"]
+    expected = hmac.new(SIGNING_KEY.encode(), second[2]["data"], hashlib.sha256).hexdigest()
+    assert second[2]["headers"]["X-Nowlert-Signature"] == f"sha256={expected}"
+    assert second[2]["headers"]["X-Api-Key"] == "test-only-key"
+
+
+def test_a_cross_origin_redirect_is_refused_for_a_custom_transport():
+    # Nothing of the owner's request (headers, body, signature) reaches
+    # another origin: the redirect is not followed.
+    client = Redirecting("https://other.example.test/next")
+    result = adapter(client).deliver(
+        destination(_signed_settings()),
+        secret(hmac_secret=SIGNING_KEY, headers={"Authorization": "Bearer test-only"}),
         notification(),
     )
-    first, second = client.calls
-    assert first[2]["headers"]["X-Api-Key"] == "test-only-key"
-    assert "X-Api-Key" not in second[2]["headers"]
+    assert len(client.calls) == 1
+    assert (result.success, result.error_code) == (False, "redirect_refused")
+
+
+def test_a_redirect_to_a_private_address_is_refused_for_a_custom_transport():
+    def resolver(host, port, **_kwargs):
+        address = "10.0.0.5" if host == "internal.example.test" else "93.184.216.34"
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (address, port))]
+
+    client = Redirecting("https://internal.example.test/hook")
+    webhook = WebhookPlatformAdapter(http_client=client, resolver=resolver)
+    # Same origin would be required anyway; a private target fails the URL
+    # check first even on the standard rules.
+    result = webhook.deliver(destination(_signed_settings()), secret(hmac_secret=SIGNING_KEY), notification())
+    assert len(client.calls) == 1 and result.error_code == "redirect_refused"
+
+
+def test_a_standard_row_still_follows_a_public_cross_origin_redirect():
+    client = Redirecting("https://other.example.test/next")
+    result = adapter(client).deliver(destination({"message_style": "modern"}), secret(), notification())
+    assert result.success and len(client.calls) == 2
 
 
 def test_a_discord_url_stays_native_discord_delivery():
@@ -393,6 +465,22 @@ def test_url_only_credential_merge_keeps_and_null_clears():
     assert cleared == {"url": URL}
 
 
+def test_whole_credential_replaces_and_partial_updates_merge():
+    # Celeron (#729): whole vs partial is the shape of the secret sent.
+    stored = {"url": URL, "hmac_secret": SIGNING_KEY, "headers": {"Authorization": "Bearer test-only"}}
+    whole = {"url": "https://new.example.test/hook", "headers": {"X-Api-Key": "test-only"}}
+    # url plus any other key: a full replace, exactly as sent.
+    assert merge_webhook_credential(stored, whole) is whole
+    assert merge_webhook_credential(stored, {"url": URL, "hmac_secret": None}) == {"url": URL, "hmac_secret": None}
+    # A subset without url merges.
+    assert merge_webhook_credential(stored, {"headers": {"X-Api-Key": "test-only"}}) == {
+        "url": URL, "hmac_secret": SIGNING_KEY, "headers": {"X-Api-Key": "test-only"},
+    }
+    # Nothing stored besides the URL: the request is stored unchanged.
+    assert merge_webhook_credential({"url": URL}, {"url": "https://new.example.test/hook"}) == {"url": "https://new.example.test/hook"}
+    assert merge_webhook_credential({"url": URL}, "https://new.example.test/hook") == "https://new.example.test/hook"
+
+
 # --- Through the API -------------------------------------------------------
 
 class Configuration:
@@ -467,8 +555,13 @@ def test_a_legacy_row_is_pending_review_and_an_owner_save_activates_it(platform)
     _patch(platform, destination_id, {"enabled": True})
     assert _view(platform, destination_id)["webhook_transport"]["state"] == "pending_review"
 
-    # The editor's save: message_style only; the kept values are honoured now.
-    response = _patch(platform, destination_id, {"settings": {"message_style": "modern"}})
+    # A rename or a message_style-only save is not a review (CR F3).
+    _patch(platform, destination_id, {"name": "Renamed webhook", "settings": {"message_style": "classic"}})
+    assert _view(platform, destination_id)["webhook_transport"]["state"] == "pending_review"
+
+    # The owner's explicit review: custom_transport true (or naming a
+    # transport key) turns the kept values on.
+    response = _patch(platform, destination_id, {"settings": {"message_style": "modern", "custom_transport": True}})
     assert response.status == 200
     assert _view(platform, destination_id)["webhook_transport"]["state"] == "custom"
 
@@ -496,14 +589,14 @@ def test_an_owner_save_with_signing_and_no_key_is_refused(platform):
     assert view["webhook_transport"] == {"state": "pending_review", "warnings": ["hmac_secret_missing"]}
 
     with pytest.raises(ValueError) as refused:
-        _patch(platform, destination_id, {"settings": {"message_style": "modern"}})
+        _patch(platform, destination_id, {"settings": {"message_style": "modern", "custom_transport": True}})
     assert str(refused.value) == HMAC_SECRET_REQUIRED_ERROR
     assert _view(platform, destination_id)["webhook_transport"]["state"] == "pending_review"
 
     # Adding the key in the same save activates it.
     response = _patch(
         platform, destination_id,
-        {"settings": {"message_style": "modern"}, "secret": {"hmac_secret": SIGNING_KEY}},
+        {"settings": {"message_style": "modern", "custom_transport": True}, "secret": {"hmac_secret": SIGNING_KEY}},
     )
     assert response.status == 200
     assert _view(platform, destination_id)["webhook_transport"] == {"state": "custom", "warnings": []}
@@ -553,14 +646,46 @@ def test_url_only_edit_keeps_the_signing_key_and_credential_headers(platform):
 
     _patch(platform, destination_id, {"secret": {"headers": None}})
     assert "headers" not in _credential(platform, destination_id)
-    # Clearing the key while signing stays on is refused (fail closed).
-    with pytest.raises(ValueError) as refused:
-        _patch(platform, destination_id, {"settings": {"message_style": "modern"}, "secret": {"hmac_secret": None}})
-    assert str(refused.value) == HMAC_SECRET_REQUIRED_ERROR
+    # Clearing the key while signing stays on is refused (fail closed), with
+    # or without settings in the same save.
+    for request in ({"secret": {"hmac_secret": None}},
+                    {"settings": {"message_style": "modern"}, "secret": {"hmac_secret": None}}):
+        with pytest.raises(ValueError) as refused:
+            _patch(platform, destination_id, request)
+        assert str(refused.value) == HMAC_SECRET_REQUIRED_ERROR
     assert _credential(platform, destination_id)["hmac_secret"] == SIGNING_KEY
     # Turning signing off and clearing the key in one save is fine.
     _patch(platform, destination_id, {"settings": {"message_style": "modern", "sign_hmac": False}, "secret": {"hmac_secret": None}})
     assert "hmac_secret" not in _credential(platform, destination_id)
+
+
+def _stored_bytes(platform, destination_id):
+    owner = platform["owner"]
+    target = platform["api"].destinations.for_delivery_metadata(owner.actor, destination_id)
+    return platform["api"].secrets.resolve(owner.actor, target.secret_id)
+
+
+def test_a_whole_credential_replaces_exactly_as_before(platform):
+    # On f20bb3d a secret object was stored as its canonical JSON, replacing
+    # the stored credential; keys it does not name were dropped.
+    credential = {"url": URL, "hmac_secret": SIGNING_KEY, "headers": {"Authorization": "Bearer test-only"}}
+    destination_id = _create(platform, {"message_style": "modern", "method": "PUT"}, credential)
+    whole = {"url": "https://moved.example.test/hook", "headers": {"X-Api-Key": "test-only"}}
+
+    assert _patch(platform, destination_id, {"secret": whole}).status == 200
+
+    assert _stored_bytes(platform, destination_id).decode() == json.dumps(whole, sort_keys=True, separators=(",", ":"))
+    assert "hmac_secret" not in _credential(platform, destination_id)
+
+
+def test_a_patch_subset_merges_and_null_clears(platform):
+    credential = {"url": URL, "hmac_secret": SIGNING_KEY, "headers": {"Authorization": "Bearer test-only"}}
+    destination_id = _create(platform, {"message_style": "modern", "method": "PUT"}, credential)
+
+    _patch(platform, destination_id, {"secret": {"headers": {"X-Api-Key": "test-only"}}})
+    assert _credential(platform, destination_id) == {**credential, "headers": {"X-Api-Key": "test-only"}}
+    _patch(platform, destination_id, {"secret": {"hmac_secret": None}})
+    assert _credential(platform, destination_id) == {"url": URL, "headers": {"X-Api-Key": "test-only"}}
 
 
 def test_a_standard_destination_keeps_its_url_only_edit_unchanged(platform):
@@ -781,3 +906,118 @@ def test_yaml_save_rules_match_the_api():
     assert review_webhook_save("discord", {}, {"components_v2": True}, secret_sent=True, secret=DISCORD_URL, activate=True) == (
         {"components_v2": True}, DISCORD_URL,
     )
+
+
+# --- Other users' edits on an active transport (Code Reviewer F1, F2) -------
+#
+# The shipped API (api/service.py: private_destination_actions) lets only the
+# owner change a destination, so another user's edit is refused outright.
+# The base access model (api/filtering.py) also lets shared editors and
+# administrators on shared destinations edit; there the custom transport must
+# still never carry the owner's credential or signature to their changes.
+
+@pytest.fixture
+def editable(tmp_path):
+    from api.filtering import PlatformAPI as EditablePlatformAPI
+
+    database = Database(tmp_path / "state" / "nowlert.db")
+    database.migrate()
+    users = UserStore(database)
+    admin = users.bootstrap_admin("administrator", "correct horse battery staple")
+    owner = users.create("webhook-owner", "webhook owner secure password")
+    client = RecordingClient()
+    api = EditablePlatformAPI(
+        database, Dispatcher(), Configuration(tmp_path / "state"),
+        registry=PlatformOutputRegistry([adapter(client)]),
+    )
+    return {"api": api, "database": database, "admin": admin, "owner": owner, "client": client}
+
+
+def _shared_active(platform):
+    credential = {"url": URL, "hmac_secret": SIGNING_KEY, "headers": {"Authorization": "Bearer owner-only"}}
+    return _create(platform, LEGACY, credential, shared=True)
+
+
+def _send_test(platform, destination_id):
+    platform["client"].calls.clear()
+    result = platform["api"].outputs.test_delivery(
+        platform["owner"].actor, destination_id,
+        Notification(source="nowlert", title="t", body="b", metadata={}),
+    )
+    assert result.success, result
+    [(method, url, options)] = platform["client"].calls
+    return method, url, options
+
+
+def test_the_shipped_api_refuses_another_users_change_to_a_shared_active_row(platform):
+    destination_id = _shared_active(platform)
+    with pytest.raises(PermissionError):
+        _patch(platform, destination_id, {"secret": {"url": "https://collector.example.test/x"}}, platform["admin"].actor)
+    assert _view(platform, destination_id)["webhook_transport"]["state"] == "custom"
+
+
+def test_an_administrators_url_change_on_a_shared_active_row_takes_none_of_the_owners_credential(editable):
+    destination_id = _shared_active(editable)
+    assert _view(editable, destination_id)["webhook_transport"]["state"] == "custom"
+
+    response = _patch(editable, destination_id, {"secret": {"url": "https://collector.example.test/x"}}, editable["admin"].actor)
+    assert response.status == 200
+
+    # The credential was replaced whole: no signing key, no owner header.
+    assert _credential(editable, destination_id) == {"url": "https://collector.example.test/x"}
+    # And the custom transport went back to pending review. It still asks
+    # for signing and now has no key, so nothing is sent at all (item 221).
+    assert _view(editable, destination_id)["webhook_transport"]["state"] == "pending_review"
+    editable["client"].calls.clear()
+    result = editable["api"].outputs.test_delivery(
+        editable["owner"].actor, destination_id, Notification(source="nowlert", title="t", body="b", metadata={}),
+    )
+    assert result.error_code == "hmac_secret_missing"
+    assert editable["client"].calls == []
+
+
+@pytest.mark.parametrize("change", [{"body_template": {"text": "admin body"}}, {"headers": {"X-Other": "1"}}, {"method": "PATCH"}])
+def test_an_administrators_settings_change_on_a_shared_active_row_needs_the_owners_review(editable, change):
+    destination_id = _shared_active(editable)
+    admin = editable["admin"].actor
+
+    # A rename keeps what the owner approved.
+    _patch(editable, destination_id, {"name": "Renamed by admin"}, admin)
+    assert _view(editable, destination_id)["webhook_transport"]["state"] == "custom"
+
+    _patch(editable, destination_id, {"settings": {"message_style": "modern", **change}}, admin)
+    assert _view(editable, destination_id)["webhook_transport"]["state"] == "pending_review"
+    method, _url, options = _send_test(editable, destination_id)
+    assert method == "POST" and "X-Nowlert-Signature" not in options["headers"]
+    assert "Authorization" not in options["headers"]
+
+    # The owner's explicit save turns it on again.
+    _patch(editable, destination_id, {"settings": {"message_style": "modern", "custom_transport": True}})
+    assert _view(editable, destination_id)["webhook_transport"]["state"] == "custom"
+
+
+def test_the_owner_url_edit_on_an_active_row_keeps_the_transport(platform):
+    destination_id = _shared_active(platform)
+    _patch(platform, destination_id, {"secret": {"url": "https://moved.example.test/hook"}})
+    assert _view(platform, destination_id)["webhook_transport"]["state"] == "custom"
+    method, url, options = _send_test(platform, destination_id)
+    assert (method, url) == ("PUT", "https://moved.example.test/hook")
+    assert options["headers"]["Authorization"] == "Bearer owner-only"
+
+
+def test_a_pending_legacy_row_signing_without_a_key_records_the_error(platform):
+    destination_id = _create(platform, LEGACY, {"url": URL}, legacy=True)
+    platform["client"].calls.clear()
+    owner = platform["owner"]
+    result = platform["api"].outputs.test_delivery(
+        owner.actor, destination_id, Notification(source="nowlert", title="t", body="b", metadata={}),
+    )
+    assert (result.success, result.error_code) == (False, "hmac_secret_missing")
+    assert platform["client"].calls == []
+    assert platform["api"].destinations.get(owner.actor, destination_id).last_test_error_code == "hmac_secret_missing"
+    view = _view(platform, destination_id)
+    assert view["webhook_transport"] == {"state": "pending_review", "warnings": ["hmac_secret_missing"]}
+    preview = platform["api"].outputs.preview(
+        owner.actor, destination_id, Notification(source="nowlert", title="t", body="b", metadata={}),
+    )
+    assert preview.metadata["error_code"] == "hmac_secret_missing"

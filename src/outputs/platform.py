@@ -911,18 +911,17 @@ class WebhookPlatformAdapter(_HTTPAdapter):
             payload = self._standard_payload(
                 destination, notification, settings["message_style"]
             )
-            return OutputPreview(
-                "webhook",
-                "application/json",
-                payload,
-                {
-                    "method": "POST",
-                    "signed": False,
-                    "message_style": settings["message_style"],
-                    "transport": state,
-                    "timeout_seconds": 15,
-                },
-            )
+            metadata = {
+                "method": "POST",
+                "signed": False,
+                "message_style": settings["message_style"],
+                "transport": state,
+                "timeout_seconds": 15,
+            }
+            if credential_known and self._pending_without_key(settings, secret_value):
+                metadata["error_code"] = _HMAC_SECRET_MISSING.error_code
+                metadata["error"] = _HMAC_SECRET_MISSING.safe_error
+            return OutputPreview("webhook", "application/json", payload, metadata)
         template = settings.get("body_template")
         if template not in (None, "", {}):
             payload = render_template(template, notification)
@@ -960,6 +959,18 @@ class WebhookPlatformAdapter(_HTTPAdapter):
             metadata["error"] = failure.safe_error
         return OutputPreview("webhook", "application/json", payload, metadata)
 
+    @staticmethod
+    def _pending_without_key(settings, secret_value) -> bool:
+        """A pending row that asks for signing but has no key (fails closed
+        while PENDING_SIGNING_WITHOUT_KEY_FAILS_CLOSED is on)."""
+
+        if not PENDING_SIGNING_WITHOUT_KEY_FAILS_CLOSED or settings.get("sign_hmac") is not True:
+            return False
+        try:
+            return not hmac_secret_bytes(decode_secret(secret_value))
+        except ValueError:
+            return True
+
     def deliver(self, destination, secret_value, notification):
         try:
             settings = normalize_output_settings(
@@ -993,6 +1004,10 @@ class WebhookPlatformAdapter(_HTTPAdapter):
                 destination, settings, credentials, url, notification
             )
 
+        if self._pending_without_key(settings, secret_value):
+            # A pending row that asks for signing but has no key is never
+            # sent unsigned (Ruben, item 221).
+            return _HMAC_SECRET_MISSING
         # Standard (and pending review): unchanged, a plain POST of the
         # event envelope.
         try:
@@ -1050,7 +1065,8 @@ class WebhookPlatformAdapter(_HTTPAdapter):
                 data=body,
                 headers=headers,
                 timeout=settings["timeout_seconds"],
-                credential_headers=frozenset(name.casefold() for name in secret_headers),
+                # Headers, body and signature stay with the owner's origin.
+                same_origin_only=True,
             )
         except OutboundRefused as error:
             return refused_delivery_result(error.code)
@@ -1061,13 +1077,18 @@ class WebhookPlatformAdapter(_HTTPAdapter):
         return self._response_result(response)
 
 
+# A pending-review row with sign_hmac on and no hmac_secret fails closed like
+# an active row (hmac_secret_missing): Ruben, 3 Dec 2026 (item 221). False
+# would keep the older plain unsigned POST for such rows.
+PENDING_SIGNING_WITHOUT_KEY_FAILS_CLOSED = True
+
 # Custom transport refusals (catalogued in src/webui/i18n). Never retried:
 # the same settings would be refused again.
 _HMAC_SECRET_MISSING = DeliveryResult(
     False,
     retryable=False,
     error_code="hmac_secret_missing",
-    safe_error="Signing is on, but the webhook credential has no signing key; nothing was sent.",
+    safe_error="Signing is on, but the webhook credential has no signing key; nothing was sent. Add a signing key or switch signing off, then save.",
 )
 _WEBHOOK_SETTINGS_INVALID = DeliveryResult(
     False,

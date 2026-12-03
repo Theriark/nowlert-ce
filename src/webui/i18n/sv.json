@@ -2511,7 +2511,7 @@
  "Sign out": "Logga ut",
  "Sign-in failed.": "Inloggningen misslyckades.",
  "Signing is on, but the webhook credential has no signing key (hmac_secret). Add a signing key of 16 to 4096 bytes or turn signing off.": "Signering är på, men webhookens autentiseringsuppgifter saknar signeringsnyckel (hmac_secret). Lägg till en signeringsnyckel på 16 till 4096 byte eller stäng av signering.",
- "Signing is on, but the webhook credential has no signing key; nothing was sent.": "Signering är på, men webhookens autentiseringsuppgifter saknar signeringsnyckel; inget skickades.",
+ "Signing is on, but the webhook credential has no signing key; nothing was sent. Add a signing key or switch signing off, then save.": "Signering är på, men webhookens autentiseringsuppgifter saknar signeringsnyckel; inget skickades. Lägg till en signeringsnyckel eller stäng av signering och spara sedan.",
  "Site": "Plats",
  "Six digit authenticator code": "Sexsiffrig autentiseringskod",
  "Size": "Storlek",

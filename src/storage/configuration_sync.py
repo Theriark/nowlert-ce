@@ -21,6 +21,7 @@ from outputs.settings import (
     OUTPUT_TYPES,
     merge_api_only_webhook_settings,
     normalize_output_settings,
+    requests_activation,
     review_webhook_save,
     validate_destination_secret_url,
     validate_mobile_publish_key,
@@ -336,9 +337,10 @@ class UnifiedConfigurationService:
             raise ValueError(
                 "new credentials are required when changing destination type"
             )
-        # Only an administrator's save of settings (the YAML destinations'
-        # owner) turns the custom transport on; a URL-only edit keeps the
-        # stored signing key and credential headers.
+        # Only an administrator's save (the YAML destinations' owner) whose
+        # settings name a transport key or send "custom_transport": true turns
+        # the custom transport on; a URL-only edit keeps the stored signing
+        # key and credential headers.
         settings, secret = review_webhook_save(
             next_type,
             current["settings"] if next_type == output_type else {},
@@ -347,7 +349,7 @@ class UnifiedConfigurationService:
             secret_sent="secret" in data,
             secret=data.get("secret", current["secret_value"]),
             request_settings=data.get("settings"),
-            activate="settings" in data,
+            activate=requests_activation(data.get("settings")),
         )
         if "secret" in data:
             validate_destination_secret_url(next_type, secret)

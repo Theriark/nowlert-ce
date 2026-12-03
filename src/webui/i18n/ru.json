@@ -2511,7 +2511,7 @@
  "Sign out": "Выйти",
  "Sign-in failed.": "Не удалось войти.",
  "Signing is on, but the webhook credential has no signing key (hmac_secret). Add a signing key of 16 to 4096 bytes or turn signing off.": "Подпись включена, но в учётных данных вебхука нет ключа подписи (hmac_secret). Добавьте ключ подписи длиной от 16 до 4096 байт или отключите подпись.",
- "Signing is on, but the webhook credential has no signing key; nothing was sent.": "Подпись включена, но в учётных данных вебхука нет ключа подписи; ничего не отправлено.",
+ "Signing is on, but the webhook credential has no signing key; nothing was sent. Add a signing key or switch signing off, then save.": "Подпись включена, но в учётных данных вебхука нет ключа подписи; ничего не отправлено. Добавьте ключ подписи или отключите подпись, затем сохраните.",
  "Site": "Сайт",
  "Six digit authenticator code": "Шестизначный код аутентификатора",
  "Size": "Размер",

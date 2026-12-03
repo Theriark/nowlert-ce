@@ -57,6 +57,7 @@ _CREDENTIAL_HEADERS = frozenset(
 # Internal details (logs only); users see the catalogued delivery messages
 # from platform_common.refused_delivery_result.
 _PEER_REFUSED = "connected address is not allowed"
+_CROSS_ORIGIN = "redirect to another origin is not allowed for a custom webhook transport"
 _HOST_REFUSED = "destination host is not allowed"
 _TOO_MANY = "too many redirects"
 
@@ -263,15 +264,16 @@ def outbound_request(
     method: str = "POST",
     headers: dict | None = None,
     max_redirects: int = MAXIMUM_REDIRECTS,
-    credential_headers: frozenset = frozenset(),
+    same_origin_only: bool = False,
     **kwargs,
 ):
     """Send one delivery request, following only redirects that pass the policy.
 
     Returns the final ``requests`` response (or the test client's response).
     Raises :class:`OutboundRefused` for a refused redirect or peer address;
-    transport errors propagate as usual. ``credential_headers`` (lower-case
-    names) are dropped, like Authorization, when a redirect leaves the origin.
+    transport errors propagate as usual. With ``same_origin_only`` (a generic
+    webhook's custom transport) a redirect to another origin is refused, so
+    its headers, body and signature never reach another host.
     """
 
     session = _checked_session(policy) if _uses_real_requests(http_client) else None
@@ -330,11 +332,12 @@ def outbound_request(
                 raise OutboundRefused("redirect_refused", _TOO_MANY)
             following = urljoin(current, location)
             if _origin(following) != _origin(current):
+                if same_origin_only:
+                    raise OutboundRefused("redirect_refused", _CROSS_ORIGIN)
                 headers = {
                     name: value
                     for name, value in headers.items()
                     if name.casefold() not in _CREDENTIAL_HEADERS
-                    and name.casefold() not in credential_headers
                 }
             if status in {301, 302, 303} and method not in {"GET", "HEAD"}:
                 # The same method change as browsers and requests: the body

@@ -2511,7 +2511,7 @@
  "Sign out": "Terminar sessão",
  "Sign-in failed.": "O início de sessão falhou.",
  "Signing is on, but the webhook credential has no signing key (hmac_secret). Add a signing key of 16 to 4096 bytes or turn signing off.": "A assinatura está ativada, mas as credenciais do webhook não têm chave de assinatura (hmac_secret). Adicione uma chave de assinatura com 16 a 4096 bytes ou desative a assinatura.",
- "Signing is on, but the webhook credential has no signing key; nothing was sent.": "A assinatura está ativada, mas as credenciais do webhook não têm chave de assinatura; nada foi enviado.",
+ "Signing is on, but the webhook credential has no signing key; nothing was sent. Add a signing key or switch signing off, then save.": "A assinatura está ativada, mas as credenciais do webhook não têm chave de assinatura; nada foi enviado. Adicione uma chave de assinatura ou desative a assinatura e depois guarde.",
  "Site": "Site",
  "Six digit authenticator code": "Código do autenticador de seis dígitos",
  "Size": "Tamanho",

@@ -2511,7 +2511,7 @@
  "Sign out": "Αποσύνδεση",
  "Sign-in failed.": "Η σύνδεση απέτυχε.",
  "Signing is on, but the webhook credential has no signing key (hmac_secret). Add a signing key of 16 to 4096 bytes or turn signing off.": "Η υπογραφή είναι ενεργή, αλλά τα διαπιστευτήρια του webhook δεν έχουν κλειδί υπογραφής (hmac_secret). Προσθέστε κλειδί υπογραφής 16 έως 4096 byte ή απενεργοποιήστε την υπογραφή.",
- "Signing is on, but the webhook credential has no signing key; nothing was sent.": "Η υπογραφή είναι ενεργή, αλλά τα διαπιστευτήρια του webhook δεν έχουν κλειδί υπογραφής· δεν στάλθηκε τίποτα.",
+ "Signing is on, but the webhook credential has no signing key; nothing was sent. Add a signing key or switch signing off, then save.": "Η υπογραφή είναι ενεργή, αλλά τα διαπιστευτήρια του webhook δεν έχουν κλειδί υπογραφής· δεν στάλθηκε τίποτα. Προσθέστε κλειδί υπογραφής ή απενεργοποιήστε την υπογραφή και, στη συνέχεια, αποθηκεύστε.",
  "Site": "Τοποθεσία",
  "Six digit authenticator code": "Εξαψήφιος κωδικός εφαρμογής ελέγχου ταυτότητας",
  "Size": "Μέγεθος",
