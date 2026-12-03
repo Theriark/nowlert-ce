@@ -621,7 +621,7 @@ class APIError extends Error {
 // sentences that say what to do. Every other message is shown unchanged.
 const FRIENDLY_CLIENT_MESSAGES = [
   [/^invalid credentials$/i, () => t("The username or password is not correct. Check both and try again.")],
-  [/^password must contain at least (\d+) characters$/i, (match) => t("The password must contain at least {0} characters. Choose a longer password.", match[1])],
+  [/^password must contain at least (\d+) characters$/i, (match) => t("The password must contain at least {0} characters. Choose a longer password.", formatNumber(match[1]))],
   [/^username is already configured$/i, () => t("That username is already in use. Choose another username.")],
   [/^(token|destination|secret|email group|email mailbox|backup target) name is already configured(?: for this owner)?$/i, (match) => ({
     token: t("An Event API token with this name already exists. Choose another name."),
@@ -1120,7 +1120,7 @@ function updateSessionWarning() {
   }
   if (remaining <= SESSION_IDLE_WARNING_MS) {
     const minutes = Math.max(1, Math.ceil(remaining / 60000));
-    byId("session-warning-copy").textContent = minutes === 1 ? t("Session expires in about 1 minute.") : t("Session expires in about {0} minutes.", minutes);
+    byId("session-warning-copy").textContent = minutes === 1 ? t("Session expires in about 1 minute.") : t("Session expires in about {0} minutes.", formatNumber(minutes));
     warning.hidden = false;
     return;
   }
@@ -1931,7 +1931,7 @@ function renderDashboard() {
       element("span", { className: "event-indicator", text: delivered ? "✓" : "!" }),
       element("div", {}, [
         element("strong", { text: item.device_name ? `${item.device_name} · ${item.event_name || item.title}` : item.event_name || item.title || t("Untitled event") }),
-        element("small", { text: t("{0} · {1} · attempt {2}", sourceName(item.source), t(capitalize(item.severity)), item.attempt_number) }),
+        element("small", { text: t("{0} · {1} · attempt {2}", sourceName(item.source), t(capitalize(item.severity)), formatNumber(item.attempt_number)) }),
       ]),
       element("div", {}, [badge(item.outcome, outcome), element("small", { text: relativeTime(item.completed_at || item.created_at) })]),
     ]));
@@ -3061,7 +3061,7 @@ function renderDeliveries() {
           ...(item.device_name ? [" • 📍 ", userDataText("span", item.device_name)] : []),
         ]),
         element("p", { className: "event-description", text: item.event_description || error }),
-        element("div", { className: "resource-meta" }, [keyedBadge(item.delivery_status === "accepted" ? t("Accepted") : delivered ? t("Delivered") : capitalize(item.outcome), delivered ? "success" : "danger", `outcome:${item.delivery_status === "accepted" ? "accepted" : item.outcome || ""}`), keyedBadge(capitalize(item.severity), style, `level:${String(item.severity || "").toLowerCase()}`), keyedBadge(statusText, style, `level:${String(item.event_status || item.severity || item.outcome || "").toLowerCase()}`), badge(t("Attempt {0}", item.attempt_number)), badge(t("Input {0}", item.input_type || sourceInputType(item.source))), item.response_status ? badge(t("Destination HTTP {0}", item.response_status)) : null]),
+        element("div", { className: "resource-meta" }, [keyedBadge(item.delivery_status === "accepted" ? t("Accepted") : delivered ? t("Delivered") : capitalize(item.outcome), delivered ? "success" : "danger", `outcome:${item.delivery_status === "accepted" ? "accepted" : item.outcome || ""}`), keyedBadge(capitalize(item.severity), style, `level:${String(item.severity || "").toLowerCase()}`), keyedBadge(statusText, style, `level:${String(item.event_status || item.severity || item.outcome || "").toLowerCase()}`), badge(t("Attempt {0}", formatNumber(item.attempt_number))), badge(t("Input {0}", item.input_type || sourceInputType(item.source))), item.response_status ? badge(t("Destination HTTP {0}", item.response_status)) : null]),
       ]),
       element("div", { className: "timeline-meta" }, [element("span", { text: formatTime(item.completed_at || item.created_at) }), item.retryable ? element("small", { text: t("Retryable") }) : null]),
     ]));
@@ -3323,7 +3323,7 @@ function backupTargetTypeLabel(type) {
 function backupSnapshotDetail(item) {
   const parts = [
     item.config_included ? t("Full snapshot") : t("Legacy state-only"),
-    (Number(item.secret_files) === 1 ? t("1 file") : t("{0} files", item.secret_files)),
+    (Number(item.secret_files) === 1 ? t("1 file") : t("{0} files", formatNumber(item.secret_files))),
     t("DB schema {0}", item.schema_version),
   ];
   if (item.application_version) parts.push(`v${String(item.application_version).replace(/^v/i, "")}`);
@@ -3344,7 +3344,7 @@ function backupScheduleSummary() {
     const days = [t("Monday"), t("Tuesday"), t("Wednesday"), t("Thursday"), t("Friday"), t("Saturday"), t("Sunday")];
     return { count: "1", detail: t("Weekly · {0}, {1}", t(days[Number(settings.weekday || 0)]), time) };
   }
-  return { count: "1", detail: t("Monthly · day {0}, {1}", Number(settings.day || 1), time) };
+  return { count: "1", detail: t("Monthly · day {0}, {1}", formatNumber(Number(settings.day || 1)), time) };
 }
 
 function backupNextRunLabel(settings) {
@@ -3356,7 +3356,7 @@ function backupNextRunLabel(settings) {
     const days = [t("Monday"), t("Tuesday"), t("Wednesday"), t("Thursday"), t("Friday"), t("Saturday"), t("Sunday")];
     return t("Next run: {0} at {1}", t(days[Number(settings?.weekday || 0)]), time);
   }
-  return t("Next run: Day {0} at {1}", Number(settings?.day || 1), time);
+  return t("Next run: Day {0} at {1}", formatNumber(Number(settings?.day || 1)), time);
 }
 
 function backupSystemHealth() {
@@ -3632,9 +3632,9 @@ function renderConfiguration() {
   byId("configuration-card-copy").textContent = t("SMTP, HTTP, and Redfish are managed independently. Click a status to change it, then restart Nowlert.");
   const badges = byId("configuration-summary");
   badges.replaceChildren(
-    badge(t("{0} inputs", summary.inputs)),
-    badge(t("{0} destinations", summary.outputs)),
-    badge(t("{0} routes", summary.routes)),
+    badge(t("{0} inputs", formatNumber(summary.inputs))),
+    badge(t("{0} destinations", formatNumber(summary.outputs))),
+    badge(t("{0} routes", formatNumber(summary.routes))),
     badge(sync.ready ? t("Synchronized") : t("Repair required"), sync.ready ? "success" : "danger"),
   );
   const inputs = byId("configuration-inputs");

@@ -81,12 +81,30 @@ test("the Routing Flow filter Reduction uses formatPercent", () => {
   assert.match(source, /\$\("rf-zoom-value"\)\.textContent=formatPercent\(zoom\*100,0\)/);
 });
 
-// Test Engineer (#728): a count passed raw into a translated string showed
-// "3402 Ereignisse" next to the pager's "3.402". Every t() argument named
-// like a count (…length, …count, …total, …size, created, deleted, selected,
-// active, configured, delivered, failed …) goes through formatNumber or
-// formatPercent.
-const COUNT_NAME = /(?:length|count|total|size|created|deleted|duplicates|selected|active|configured|enabled|visible|writable|successes|delivered|failed|pending|errors|warnings|matching|hidden|rows)\b/i;
+// Test Engineer and #728 review L1: a count passed raw into a translated
+// string showed "3402 Ereignisse" next to the pager's "3.402". Every t()
+// argument must be one of:
+// - formatted (formatNumber, formatPercent);
+// - text: a string, a t() call or a choice between t() calls, the output of
+//   a text helper (names, labels, times, messages, joins), or a value whose
+//   name says it is text;
+// - a code value that is shown as written (HTTP status, version, id, error
+//   code, route number, input limit), listed in CODE_VALUES.
+// So a new count cannot slip through under a new name.
+const TEXT_HELPERS = /^(?:formatTime|relativeTime|ageText|sourceName|friendlyName|capitalize|serverText|uiErrorMessage|inputLabel|emailProviderLabel|filterFieldLabel|policyFieldLabel|policyValueTexts|auditActionLabel|auditDetailValue|detailValue|destinationTestDetail|bucketLabel|rangeLabel|routeLabel|shortAuditId|String)\(/;
+const TEXT_NAMES = /(?:^|\.)(?:name|label|labels\[\w+\]|username|time|text|textContent|detail|message|reference|source|severity|status|action|shown|unit|input|input_type|outputName|savedAt|nextRun|available|value|key|topic_name|credential_source|check_error|age|subject|sender|running)\b/;
+const CODE_VALUES = new Set([
+  // HTTP status codes and error codes, shown as sent.
+  "item.response_status", "testResult.response_status", "result.response_status", "delivery.response_status", "code",
+  // Versions and ids.
+  "item.version", "item.schema_version", "id", "backupId", "item.actor_user_id", "field.key",
+  // A route or destination number taken from its name, a Slack id.
+  "numbered[2]", "slack[2]",
+  // Input limits, shown as the field takes them (they can be ports).
+  "field.min", "field.max",
+  // Routing Flow counts already formatted by metricText.
+  "n",
+]);
 function translatedCalls(source) {
   const calls = [];
   const start = /\bt\(\s*"((?:[^"\\]|\\.)*\{\d\}(?:[^"\\]|\\.)*)"\s*,/g;
@@ -111,26 +129,40 @@ function translatedCalls(source) {
         from = index + 1;
       }
     }
-    calls.push({text: match[1], args: args.map((arg) => arg.trim()), line: source.slice(0, match.index).split("\n").length});
+    calls.push({text: match[1], args: args.map((arg) => arg.replace(/\s+/g, " ").trim()), line: source.slice(0, match.index).split("\n").length});
   }
   return calls;
 }
+function acceptedArgument(arg) {
+  if (/^format(?:Number|Percent)\(/.test(arg)) return true;
+  if (/^["'`]/.test(arg) || /^t\(/.test(arg) || /\?\s*t\(/.test(arg) || /\|\|\s*t\(/.test(arg)) return true;
+  if (/^\(?[^()]*\?\s*t\(/.test(arg)) return true;
+  if (TEXT_HELPERS.test(arg.replace(/^\(/, "")) || /\.join\(|\.slice\(|\.trim\(\)|\.toUpperCase\(\)|t\(integration\.name\)|\? formatTime\(/.test(arg)) return true;
+  // Label and name tables (INTEGRATION_SETTING_LABELS[source], OUTPUT_NAMES[type]).
+  if (/^(?:[A-Z_]+_(?:LABELS|NAMES)|labels)\[/.test(arg)) return true;
+  if (CODE_VALUES.has(arg)) return true;
+  return TEXT_NAMES.test(arg.split(/\s*\|\|\s*/)[0].replace(/[()]/g, ""));
+}
 
-test("every count in a translated string is formatted in the installation language", () => {
+test("every number in a translated string is formatted, or is a listed code value", () => {
   const offenders = [];
   for (const name of readdirSync(WEBUI).filter((file) => file.endsWith(".js"))) {
     for (const call of translatedCalls(read(name))) {
       for (const arg of call.args) {
-        if (/^format(?:Number|Percent)\(/.test(arg) || /^t\(/.test(arg)) continue;
-        if (/^["'`]/.test(arg)) continue;
-        if (COUNT_NAME.test(arg)) offenders.push(`${name}:${call.line} t("${call.text.slice(0, 40)}", ${arg})`);
+        if (!acceptedArgument(arg)) offenders.push(`${name}:${call.line} t("${call.text.slice(0, 40)}", ${arg})`);
       }
     }
   }
   assert.deepEqual(offenders, []);
+  // The scan catches a raw count under any name, as review L1 found.
+  assert.equal(acceptedArgument("workspaceIssues"), false);
+  assert.equal(acceptedArgument("summary.inputs"), false);
+  assert.equal(acceptedArgument("model.remainder"), false);
+  assert.equal(acceptedArgument("formatNumber(workspaceIssues)"), true);
   // The Delivery history heading next to the pager.
   assert.match(read("destination_overview_acceptance.js"), /t\("\{0\} events", formatNumber\(total\)\)/);
 });
+
 
 // Test Engineer (#728): the Users page percentages take the language's
 // percent format through formatPercent, not a "%" inside the string.

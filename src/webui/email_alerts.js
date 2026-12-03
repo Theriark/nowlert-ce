@@ -437,7 +437,7 @@ function emailRenderGroups() {
     const rules = emailAlertsState.rules.filter((rule) => rule.group_id === group.id);
     const enabledRules = rules.filter((rule) => rule.enabled).length;
     const quietWindow = group.quiet_window_seconds
-      ? t("{0} min", Math.round(group.quiet_window_seconds / 60))
+      ? t("{0} min", formatNumber(Math.round(group.quiet_window_seconds / 60)))
       : t("Off");
     const actions = element("div", { className: "email-card-actions email-group-card-actions" }, [
       emailGroupActionButton(t("Edit"), "edit", "edit-group", group.id),

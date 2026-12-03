@@ -10,6 +10,8 @@ function t(english, ...values) {
 function tHtml(markup) { return String(markup ?? ""); }
 function translatable() { return true; }
 function uiText(english) { return t(english); }
+function formatNumber(value, options = {}) { return new Intl.NumberFormat("en-GB", options).format(Number(value)); }
+function formatPercent(value, digits = 1) { return formatNumber(Number(value) / 100, { style: "percent", maximumFractionDigits: digits }); }
 `;
 
 export const ENGLISH_I18N = {
@@ -20,4 +22,7 @@ export const ENGLISH_I18N = {
   tHtml(markup) { return String(markup ?? ""); },
   translatable() { return true; },
   uiText(english) { return String(english ?? ""); },
+  // app.js formatNumber and formatPercent in the en-GB installation language.
+  formatNumber(value, options = {}) { return new Intl.NumberFormat("en-GB", options).format(Number(value)); },
+  formatPercent(value, digits = 1) { return new Intl.NumberFormat("en-GB", {style: "percent", maximumFractionDigits: digits}).format(Number(value) / 100); },
 };

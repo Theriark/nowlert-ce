@@ -234,7 +234,7 @@
     const policies = activePolicies(link);
     return policies.map((policy, index) => {
       const summary = policySummary(policy) || t("All notifications");
-      const label = link.fallback ? t(policy.name) : (policies.length > 1 ? t("Rule {0}", index + 1) : t("Rules"));
+      const label = link.fallback ? t(policy.name) : (policies.length > 1 ? t("Rule {0}", formatNumber(index + 1)) : t("Rules"));
       return detailRow(label, summary);
     });
   }
@@ -1083,7 +1083,7 @@
         const n = el("span", `rf-${color}`); n.append(dot(color), document.createTextNode(counted[k](metricText(d.metrics[k])))); counts.append(n);
       });
       const assigned = current.links.filter(link => link.destination_id === d.id).length;
-      node.append(top, counts, el("small", "rf-last", (assigned === 1 ? t("Enabled · 1 active route") : t("Enabled · {0} active routes", assigned))));
+      node.append(top, counts, el("small", "rf-last", (assigned === 1 ? t("Enabled · 1 active route") : t("Enabled · {0} active routes", formatNumber(assigned)))));
     }
 
     const hasGraph = current.routes.length > 0 || current.destinations.length > 0;

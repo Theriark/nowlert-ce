@@ -635,7 +635,7 @@
       const titleNode = node("strong", "", title);
       copy.append(titleNode, node("small", "", sourceName(item.source)));
       const severity = node("span", `ops-severity severity-${String(item.severity || "info").toLowerCase()}`, capitalize(item.severity || t("Info")));
-      const attempt = node("span", "ops-attempt", t("Attempt {0}", item.attempt_number || 1));
+      const attempt = node("span", "ops-attempt", t("Attempt {0}", formatNumber(item.attempt_number || 1)));
       const outcomeClass = classifyAttempt(item);
       const outcome = node("span", `ops-outcome ${outcomeClass}`, capitalize(String(item.outcome || outcomeClass).toLowerCase()));
       const time = node("small", "ops-activity-time", relativeTime(item.completed_at || item.created_at));
@@ -738,9 +738,9 @@
         : t("Showing the saved run of {0} while the latest checks load.", savedAt));
     }
     return [
-      { icon: "api", name: t("API"), detail: workspaceIssues ? (workspaceIssues === 1 ? t("1 workspace request issue") : t("{0} workspace request issues", workspaceIssues)) : t("API service is running normally"), status: workspaceIssues ? "warning" : "healthy" },
-      { icon: "delivery", name: t("Deliveries"), detail: failures ? (failures === 1 ? t("1 terminal failure in range") : t("{0} terminal failures in range", failures)) : t("Alert delivery pipeline is operational"), status: failures ? "warning" : "healthy" },
-      { icon: "audit", name: t("Audit"), detail: auditIssues ? (auditIssues === 1 ? t("1 recorded issue") : t("{0} recorded issues", auditIssues)) : t("No recorded audit issues"), status: auditIssues ? "warning" : "healthy" },
+      { icon: "api", name: t("API"), detail: workspaceIssues ? (workspaceIssues === 1 ? t("1 workspace request issue") : t("{0} workspace request issues", formatNumber(workspaceIssues))) : t("API service is running normally"), status: workspaceIssues ? "warning" : "healthy" },
+      { icon: "delivery", name: t("Deliveries"), detail: failures ? (failures === 1 ? t("1 terminal failure in range") : t("{0} terminal failures in range", formatNumber(failures))) : t("Alert delivery pipeline is operational"), status: failures ? "warning" : "healthy" },
+      { icon: "audit", name: t("Audit"), detail: auditIssues ? (auditIssues === 1 ? t("1 recorded issue") : t("{0} recorded issues", formatNumber(auditIssues))) : t("No recorded audit issues"), status: auditIssues ? "warning" : "healthy" },
       { icon: "storage", name: t("Storage"), detail: (storageDetail.length && storageDetail) || (storageCheck ? t("Storage check completed") : t("Waiting for the latest health check")), status: storageCheck && !storagePlaceholder ? normalizedHealthStatus(storageCheck.status) : "unknown", placeholder: storagePlaceholder },
     ];
   }
@@ -858,7 +858,7 @@
     if (!item) return;
     if (!lastUpdatedAt) { item.textContent = t("Waiting for data"); return; }
     const seconds = Math.max(0, Math.floor((Date.now() - lastUpdatedAt) / 1000));
-    item.textContent = seconds < 5 ? t("Updated just now") : t("Updated {0}s ago", seconds);
+    item.textContent = seconds < 5 ? t("Updated just now") : t("Updated {0}s ago", formatNumber(seconds));
   }
 
   const previousRenderDashboard = renderDashboard;

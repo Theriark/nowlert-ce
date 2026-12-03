@@ -522,7 +522,7 @@ if (typeof module !== "undefined" && module.exports) {
     const wrapper = element("span", { className: "destination-route-more-wrap" });
     const trigger = element("button", {
       className: "destination-route-pill-more",
-      text: t("+{0} more", model.remainder),
+      text: t("+{0} more", formatNumber(model.remainder)),
       type: "button",
       attributes: {
         id: "destination-route-more-toggle",

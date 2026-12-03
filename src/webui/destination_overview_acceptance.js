@@ -644,7 +644,7 @@
       element("div", { className: "delivery-history-status-row" }, [
         badge(capitalize(item.outcome || "unknown"), deliveryTone(item.outcome)),
         badge(capitalize(item.event_status || item.severity || "unknown"), deliveryTone(item.event_status || item.severity)),
-        badge(t("Attempt {0}", item.attempt_number || 1)),
+        badge(t("Attempt {0}", formatNumber(item.attempt_number || 1))),
         item.retryable ? badge(t("Retryable"), "warning") : null,
       ]),
     ]);

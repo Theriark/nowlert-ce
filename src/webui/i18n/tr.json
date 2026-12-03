@@ -92,7 +92,7 @@
  "{0} of {1} routes selected": "{1} rotadan {0} tanesi seçildi",
  "{0} of {1} selected": "{1} içinden {0} seçildi",
  "{0} of {1} snapshots shown": "{1} anlık görüntüden {0} tanesi gösteriliyor",
- "{0} of users": "Kullanıcıların {0}'ı",
+ "{0} of users": "Kullanıcı payı: {0}",
  "{0} operational checks are healthy.": "{0} operasyonel denetim sağlıklı.",
  "{0} preview": "{0} önizlemesi",
  "{0} private destinations": "{0} özel hedef",
