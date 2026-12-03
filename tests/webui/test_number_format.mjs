@@ -16,11 +16,12 @@ function appFunction(name) {
   return app.slice(start, app.indexOf("\n}\n", start) + 3);
 }
 
-function formatterFor(language) {
+function formattersFor(language) {
   const context = vm.createContext({state: {preferences: {language}}, Intl, Number, String});
-  vm.runInContext(`${appFunction("formatNumber")}\nthis.formatNumber = formatNumber;`, context);
-  return context.formatNumber;
+  vm.runInContext(`${appFunction("formatNumber")}\n${appFunction("formatPercent")}\nthis.formatNumber = formatNumber; this.formatPercent = formatPercent;`, context);
+  return context;
 }
+const formatterFor = (language) => formattersFor(language).formatNumber;
 
 test("formatNumber uses the installation language", () => {
   assert.equal(formatterFor("de-DE")(3402), "3.402");
@@ -32,11 +33,28 @@ test("formatNumber uses the installation language", () => {
   assert.equal(formatterFor("ja-JP")(99.5, {maximumFractionDigits: 1}), "99.5");
 });
 
+// #728 review N1: a percentage takes the language's sign and spacing, not a
+// "%" glued to the digits.
+test("formatPercent uses the language's percent format", () => {
+  assert.equal(formattersFor("fr-FR").formatPercent(97.5), "97,5\u00a0%");
+  assert.equal(formattersFor("de-DE").formatPercent(97.5), "97,5\u00a0%");
+  assert.equal(formattersFor("tr-TR").formatPercent(97.5), "%97,5");
+  assert.equal(formattersFor("en-GB").formatPercent(97.5), "97.5%");
+  assert.equal(formattersFor("de-DE").formatPercent(100), "100\u00a0%");
+  assert.equal(formattersFor("en-GB").formatPercent(42, 0), "42%");
+  assert.equal(formattersFor("en-GB").formatPercent(null), "—");
+});
+
 test("the whole WebUI formats numbers through formatNumber, never toLocale*() without a locale", () => {
   const offenders = [];
   for (const name of readdirSync(WEBUI).filter((file) => file.endsWith(".js"))) {
     read(name).split("\n").forEach((line, index) => {
-      if (/\.toLocale(?:String|DateString|TimeString)\(\s*\)/.test(line) && !line.trim().startsWith("//")) offenders.push(`${name}:${index + 1}`);
+      if (line.trim().startsWith("//")) return;
+      // toLocale*() and Intl formatters without a locale, and toFixed(), which
+      // always writes "." (#728 review N1).
+      if (/\.toLocale(?:String|DateString|TimeString)\(\s*\)/.test(line)) offenders.push(`${name}:${index + 1} toLocale*()`);
+      if (/\.toFixed\(/.test(line)) offenders.push(`${name}:${index + 1} toFixed()`);
+      if (/Intl\.\w+\(\s*(?:\)|undefined\b|\{|\[\s*\])/.test(line)) offenders.push(`${name}:${index + 1} Intl without a locale`);
     });
   }
   assert.deepEqual(offenders, []);

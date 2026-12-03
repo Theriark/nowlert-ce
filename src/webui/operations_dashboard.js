@@ -378,11 +378,6 @@
   }
 
   // A percentage with one decimal, without a redundant ".0" (100%, 97.5%).
-  function formatPercent(value, digits = 1) {
-    if (value === null || value === undefined || !Number.isFinite(value)) return "—";
-    return `${formatNumber(value, { maximumFractionDigits: digits })}%`;
-  }
-
   function renderKpis(attempts) {
     const topology = activeTopology();
     const stats = successStats(attempts);
@@ -680,7 +675,7 @@
       const track = node("span", "ops-ranking-track");
       const fill = node("i", "ops-ranking-fill"); fill.style.width = `${Math.max(4, (count / total) * 100)}%`; track.append(fill);
       const countNode = node("span", "ops-ranking-count", formatNumber(count));
-      const percent = node("span", "ops-ranking-percent", `${Math.round((count / total) * 100)}%`);
+      const percent = node("span", "ops-ranking-percent", formatPercent((count / total) * 100, 0));
       row.append(rank, visual, name, track, countNode, percent);
       container.append(row);
     });
@@ -702,7 +697,7 @@
       const track = node("span", "ops-ranking-track");
       const fill = node("i", "ops-ranking-fill"); fill.style.width = `${Math.max(4, (count / total) * 100)}%`; track.append(fill);
       const countNode = node("span", "ops-ranking-count", formatNumber(count));
-      const percent = node("span", "ops-ranking-percent", `${Math.round((count / total) * 100)}%`);
+      const percent = node("span", "ops-ranking-percent", formatPercent((count / total) * 100, 0));
       row.append(rank, visual, name, track, countNode, percent);
       container.append(row);
     });

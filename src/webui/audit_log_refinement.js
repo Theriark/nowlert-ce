@@ -405,12 +405,12 @@
   }
 
   function trendData(current, previous) {
-    if (previous === 0 && current === 0) return { text: "→ 0%", tone: "neutral" };
+    if (previous === 0 && current === 0) return { text: `→ ${formatPercent(0, 0)}`, tone: "neutral" };
     if (previous === 0) return { text: t("↑ New"), tone: "up" };
     const percent = Math.round(((current - previous) / previous) * 100);
-    if (percent > 0) return { text: `↑ ${percent}%`, tone: "up" };
-    if (percent < 0) return { text: `↓ ${Math.abs(percent)}%`, tone: "down" };
-    return { text: "→ 0%", tone: "neutral" };
+    if (percent > 0) return { text: `↑ ${formatPercent(percent, 0)}`, tone: "up" };
+    if (percent < 0) return { text: `↓ ${formatPercent(Math.abs(percent), 0)}`, tone: "down" };
+    return { text: `→ ${formatPercent(0, 0)}`, tone: "neutral" };
   }
 
   function auditAnalyticsStorageKey() {

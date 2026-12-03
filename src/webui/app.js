@@ -813,6 +813,15 @@ function formatNumber(value, options = {}) {
   return new Intl.NumberFormat(state.preferences?.language || "en-GB", options).format(number);
 }
 
+// A percentage (0-100) in the installation language, with the language's
+// sign and spacing: "97,5 %" in French or German, "%97,5" in Turkish,
+// "97.5%" in English (#728 review N1).
+function formatPercent(value, digits = 1) {
+  const number = Number(value);
+  if (value === null || value === undefined || !Number.isFinite(number)) return "—";
+  return formatNumber(number / 100, { style: "percent", maximumFractionDigits: digits });
+}
+
 function formatTime(value) {
   if (value === null || value === undefined || value === "") return t("Never");
   const number = Number(value);
