@@ -809,52 +809,90 @@ for (const language of ["en-GB", "de-DE", "el-GR", "fi-FI", "ru-RU"]) {
   });
 }
 
-// #724 review R1: where the inspector is under the list, selecting a row
-// scrolls the inspector into view and moves focus to its heading; beside the
-// list, nothing scrolls and focus stays in the list.
-test("selecting a Delivery history row reveals the stacked inspector and focuses its heading", {timeout: 180000}, async (t) => {
+// #724 reviews R1, A1 and A2: where the inspector is under the list,
+// selecting a row scrolls the inspector into view and focuses the labelled
+// panel ("Selected delivery details"); beside the list nothing scrolls and
+// focus stays on the selected row, so Tab and the arrow keys carry on from
+// there.
+const KEYS = {Tab: 9, ArrowDown: 40, ArrowUp: 38};
+async function pressKey(page, key) {
+  for (const type of ["keyDown", "keyUp"]) {
+    await page.browser.send("Input.dispatchKeyEvent", {type, key, code: key, windowsVirtualKeyCode: KEYS[key]}, page.sessionId);
+  }
+  await sleep(150);
+}
+const FOCUS_STATE = `(() => {
+  const active = document.activeElement;
+  const row = active?.closest?.(".delivery-history-row");
+  const rows = [...document.querySelectorAll("#view-deliveries .delivery-history-row")];
+  const detail = document.querySelector("#view-deliveries .delivery-history-detail");
+  const panel = document.querySelector("#view-deliveries .delivery-history-list-panel");
+  const box = detail.getBoundingClientRect();
+  return {
+    tag: active?.tagName || "",
+    id: active?.id || "",
+    label: active?.getAttribute?.("aria-label") || "",
+    rowIndex: row === active ? rows.indexOf(row) : -1,
+    inDetail: Boolean(active && detail.contains(active) && active !== detail),
+    stacked: box.top >= panel.getBoundingClientRect().bottom - 1,
+    detailInView: box.top < window.innerHeight && box.top >= 0,
+  };
+})()`;
+test("selecting a Delivery history row keeps keyboard focus in place", {timeout: 180000}, async (t) => {
   const binary = needChrome(t);
   if (!binary) return;
   const page = await webuiLows(binary, "en-GB", {transform: longLabelDeliveries});
   const problems = [];
+  const clickRow = (index) => page.evaluate(`(async () => {
+    const row = document.querySelectorAll("#view-deliveries .delivery-history-row")[${index}];
+    row.scrollIntoView({block: "center"});
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    window.__rowTop = row.getBoundingClientRect().top;
+    row.focus();
+    row.click();
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    return row.dataset.deliveryHistoryId;
+  })()`);
+  // The inspector's close button is removed (management_consistency.js) and
+  // hidden (management_consistency.css), so there is no close path to test;
+  // assert that it stays unreachable.
+  const closeButtonShown = () => page.evaluate(`[...document.querySelectorAll("#view-deliveries .delivery-history-detail-close")].some((node) => node.getClientRects().length > 0)`);
   try {
     await page.open("deliveries", "document.querySelector('#view-deliveries .delivery-history-row')");
-    for (const width of [1440, 1181, 1024, 768, 390]) {
+    for (const width of [1440, 1800, 1181, 1024, 768, 390]) {
+      const at = (text) => problems.push(`${width}px: ${text}`);
       await page.browser.send("Emulation.setDeviceMetricsOverride", {width, height: 900, deviceScaleFactor: 1, mobile: width < 500}, page.sessionId);
       await sleep(1000);
-      const result = await page.evaluate(`(async () => {
-        const rows = [...document.querySelectorAll("#view-deliveries .delivery-history-row")];
-        const row = rows[3];
-        row.scrollIntoView({block: "center"});
-        await new Promise((resolve) => setTimeout(resolve, 200));
-        const id = row.dataset.deliveryHistoryId;
-        const before = row.getBoundingClientRect().top;
-        row.focus();
-        row.click();
-        await new Promise((resolve) => setTimeout(resolve, 1200));
-        const detail = document.querySelector("#view-deliveries .delivery-history-detail");
-        const panel = document.querySelector("#view-deliveries .delivery-history-list-panel");
-        const heading = detail.querySelector(".delivery-history-detail-heading");
-        const box = heading.getBoundingClientRect();
-        const again = document.querySelector('#view-deliveries .delivery-history-row[data-delivery-history-id="' + id + '"]');
-        return {
-          stacked: detail.getBoundingClientRect().top >= panel.getBoundingClientRect().bottom - 1,
-          headingInView: box.top >= 0 && box.bottom <= window.innerHeight,
-          focused: document.activeElement === heading,
-          rowMoved: Math.round(Math.abs(again.getBoundingClientRect().top - before)),
-          selected: again.getAttribute("aria-pressed"),
-        };
-      })()`);
-      if (result.selected !== "true") problems.push(`${width}px: the clicked row is not selected`);
+      await clickRow(3);
+      let state = await page.evaluate(FOCUS_STATE);
       if (width >= 1400) {
-        if (result.stacked) problems.push(`${width}px: the inspector is under the list`);
-        if (result.focused) problems.push(`${width}px: focus left the list beside the inspector`);
-        if (result.rowMoved > 2) problems.push(`${width}px: the list scrolled by ${result.rowMoved}px`);
+        if (state.stacked) at("the inspector is under the list");
+        if (state.rowIndex !== 3) at(`focus is on ${state.tag || "nothing"} after selecting row 4, not on that row`);
+        const moved = await page.evaluate(`Math.round(Math.abs(document.querySelectorAll("#view-deliveries .delivery-history-row")[3].getBoundingClientRect().top - window.__rowTop))`);
+        if (moved > 2) at(`the list scrolled by ${moved}px`);
+        await pressKey(page, "ArrowDown");
+        state = await page.evaluate(FOCUS_STATE);
+        if (state.rowIndex !== 4) at(`ArrowDown moved focus to ${state.tag} (row ${state.rowIndex + 1}), not row 5`);
+        await pressKey(page, "ArrowUp");
+        await pressKey(page, "ArrowUp");
+        state = await page.evaluate(FOCUS_STATE);
+        if (state.rowIndex !== 2) at(`ArrowUp moved focus to row ${state.rowIndex + 1}, not row 3`);
+        await pressKey(page, "Tab");
+        state = await page.evaluate(FOCUS_STATE);
+        if (state.rowIndex !== 3) at(`Tab moved focus to ${state.tag} (row ${state.rowIndex + 1}), not row 4`);
       } else {
-        if (!result.stacked) problems.push(`${width}px: the inspector is expected under the list`);
-        if (!result.headingInView) problems.push(`${width}px: the inspector heading is not in view after the click`);
-        if (!result.focused) problems.push(`${width}px: focus did not move to the inspector heading`);
+        if (!state.stacked) at("the inspector is expected under the list");
+        if (!state.detailInView) at("the inspector is not in view after the click");
+        if (state.id !== "delivery-history-detail" || state.tag !== "ASIDE" || state.label !== "Selected delivery details") at(`focus is on ${state.tag}#${state.id} "${state.label}", not the labelled inspector`);
+        await pressKey(page, "Tab");
+        state = await page.evaluate(FOCUS_STATE);
+        if (!state.inDetail) at(`Tab from the inspector moved focus to ${state.tag}#${state.id}, outside its controls`);
       }
+      if (await closeButtonShown()) at("a Clear selected delivery button is shown");
+      // Selecting another row again: focus follows the same rule.
+      await clickRow(1);
+      state = await page.evaluate(FOCUS_STATE);
+      if (width >= 1400 ? state.rowIndex !== 1 : state.id !== "delivery-history-detail") at(`after selecting row 2, focus is on ${state.tag}#${state.id} (row ${state.rowIndex + 1})`);
     }
   } finally {
     await page.close();

@@ -287,6 +287,12 @@
   scroll-margin-top: 112px;
 }
 
+/* The inspector takes focus after a row is selected beside a stacked list;
+ * a focus ring shows only for keyboard focus. */
+#view-deliveries .delivery-history-detail:focus:not(:focus-visible) {
+  outline: none;
+}
+
 @media (min-width: 821px) {
   #view-deliveries .delivery-history-columns,
   #view-deliveries .delivery-history-row {

@@ -354,7 +354,7 @@
 
     const detail = element("aside", {
       className: "delivery-history-detail",
-      attributes: { id: "delivery-history-detail", "aria-label": t("Selected delivery details") },
+      attributes: { id: "delivery-history-detail", "aria-label": t("Selected delivery details"), tabindex: "-1" },
     });
     workbench.append(listPanel, detail);
 
@@ -478,7 +478,18 @@
       row.addEventListener("click", () => {
         selectedDeliveryId = id;
         renderWorkbench();
-        revealStackedDetail();
+        if (!revealStackedDetail()) focusDeliveryRow(id);
+      });
+      // Up and Down move between rows, so the list can be triaged from the
+      // keyboard one event after another.
+      row.addEventListener("keydown", (event) => {
+        if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+        const rows = [...list.querySelectorAll(".delivery-history-row")];
+        const next = rows[rows.indexOf(row) + (event.key === "ArrowDown" ? 1 : -1)];
+        if (!next) return;
+        event.preventDefault();
+        next.focus({ preventScroll: true });
+        next.scrollIntoView({ block: "nearest" });
       });
       list.append(row);
     }
@@ -486,16 +497,25 @@
 
   // When the inspector is under the list (narrow windows), a selected row's
   // details would stay off screen: scroll them into view and move focus to
-  // their heading. Beside the list nothing moves.
+  // the panel, which screen readers announce as "Selected delivery details".
+  // Returns false when the inspector is beside the list and nothing moved.
   function revealStackedDetail() {
     const panel = byId("delivery-history-detail");
     const list = document.querySelector("#view-deliveries .delivery-history-list-panel");
-    const heading = panel?.querySelector(".delivery-history-detail-heading");
-    if (!panel || !list || !heading) return;
-    if (panel.getBoundingClientRect().top < list.getBoundingClientRect().bottom - 1) return;
+    if (!panel || !list) return false;
+    if (panel.getBoundingClientRect().top < list.getBoundingClientRect().bottom - 1) return false;
     const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     panel.scrollIntoView({ block: "start", behavior: reduced ? "auto" : "smooth" });
-    heading.focus({ preventScroll: true });
+    panel.focus({ preventScroll: true });
+    return true;
+  }
+
+  // Rendering the list replaces its rows, so the focused row button is gone:
+  // focus the new button of the same delivery to keep the keyboard's place.
+  function focusDeliveryRow(id) {
+    if (!id) return;
+    const selector = `#view-deliveries .delivery-history-row[data-delivery-history-id="${CSS.escape(id)}"]`;
+    document.querySelector(selector)?.focus({ preventScroll: true });
   }
 
   function detailItem(label, value) {
@@ -576,7 +596,7 @@
 
     const destination = (state.destinations || []).find((candidate) => candidate.id === item.destination_id);
     const message = deliveryDescription(item);
-    const heading = element("div", { className: "delivery-history-detail-heading", attributes: { tabindex: "-1" } });
+    const heading = element("div", { className: "delivery-history-detail-heading" });
     const identity = element("div", { className: "delivery-history-detail-identity" });
     identity.append(sourceIcon(item.source));
     identity.append(element("div", {}, [
@@ -590,8 +610,10 @@
       attributes: { "aria-label": t("Clear selected delivery") },
     });
     close.addEventListener("click", () => {
+      const previous = selectedDeliveryId;
       selectedDeliveryId = "";
       renderWorkbench();
+      focusDeliveryRow(previous);
     });
     heading.append(identity, badge(capitalize(item.severity || "unknown"), deliveryTone(item.severity)), close);
 

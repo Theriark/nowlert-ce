@@ -141,8 +141,10 @@ def test_g2_r1_delivery_history_rows_take_two_lines_when_the_list_is_narrow():
     script = _read("destination_overview_acceptance.js")
     assert 'element("span", { className: "delivery-history-meta" }' in script
     # A selection scrolls the stacked inspector into view and focuses it.
-    assert "revealStackedDetail();" in script
-    assert 'heading.focus({ preventScroll: true });' in script
+    assert "if (!revealStackedDetail()) focusDeliveryRow(id);" in script
+    assert "panel.focus({ preventScroll: true });" in script
+    # The focus target is the labelled panel (#724 review A2).
+    assert '"aria-label": t("Selected delivery details"), tabindex: "-1"' in script
     assert "scroll-margin-top: 112px;" in _block(css, "#view-deliveries .delivery-history-detail {")
 
     # No language-specific Delivery history grid and no hidden values.
