@@ -79,6 +79,16 @@
 
 ### Fixed
 
+- Numbers in the installation language (#726 live finding L-1): counts,
+  sizes, durations and percentages use the WebUI language, like dates and
+  times. German Delivery history showed "3,402 Einträge" and now shows
+  "3.402".
+- Filtering editor (#726 live finding L-2): the partial-choice hint
+  ("Warning: Matches warn only") is a line under the choices, so the chip
+  grid keeps its spacing; it describes the checkbox for screen readers.
+- Destinations (#726 live finding L-3): a card with two actions (an
+  administrator's private view-only card, a read-only shared card) uses the
+  whole row for Send test and Preview.
 - Destinations, administrator view (Gate 2, #725 screenshots): an
   administrator without destinations of their own no longer sees "No
   destinations" above other users' private view-only cards, and those cards

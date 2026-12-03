@@ -632,7 +632,7 @@
     };
     for (const [id, value] of Object.entries(values)) {
       const node = byId(id);
-      if (node) node.textContent = Number(value || 0).toLocaleString();
+      if (node) node.textContent = formatNumber(value || 0);
     }
   }
 

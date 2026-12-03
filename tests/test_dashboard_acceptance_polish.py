@@ -58,8 +58,10 @@ def test_percentages_drop_redundant_point_zero_and_success_has_spacing():
     script = _read("src/webui/operations_acceptance.js")
     css = _read("src/webui/operations_acceptance.css")
     dashboard = _read("src/webui/operations_dashboard.js")
-    # formatPercent drops the ".0"; the page no longer rewrites shown text.
-    assert 'value.toFixed(digits).replace(/\\.0+$/, "")' in dashboard
+    # formatPercent drops the ".0" (no minimum fraction digits) and uses the
+    # installation language's decimal separator; the page no longer rewrites
+    # shown text.
+    assert "formatNumber(value, { maximumFractionDigits: digits })" in dashboard
     assert "formatPercent(Math.abs(delta))" in dashboard
     assert "compactPercentages" not in script
     assert '.ops-kpi-success .ops-kpi-delta' in css

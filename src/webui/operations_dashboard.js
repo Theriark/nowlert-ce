@@ -380,7 +380,7 @@
   // A percentage with one decimal, without a redundant ".0" (100%, 97.5%).
   function formatPercent(value, digits = 1) {
     if (value === null || value === undefined || !Number.isFinite(value)) return "—";
-    return `${value.toFixed(digits).replace(/\.0+$/, "")}%`;
+    return `${formatNumber(value, { maximumFractionDigits: digits })}%`;
   }
 
   function renderKpis(attempts) {
@@ -390,9 +390,9 @@
     byId("ops-kpi-destinations").textContent = String(topology.destinations);
     byId("ops-kpi-routes").textContent = String(topology.routes);
     byId("ops-kpi-success").textContent = formatPercent(stats.successRate);
-    byId("ops-kpi-success-note").textContent = stats.total ? t("{0} delivered", stats.delivered.toLocaleString()) : t("No deliveries in range");
-    byId("ops-kpi-failures").textContent = stats.failed.toLocaleString();
-    byId("ops-kpi-failures-note").textContent = stats.failed === 1 ? t("1 failed delivery") : t("{0} failed deliveries", stats.failed.toLocaleString());
+    byId("ops-kpi-success-note").textContent = stats.total ? t("{0} delivered", formatNumber(stats.delivered)) : t("No deliveries in range");
+    byId("ops-kpi-failures").textContent = formatNumber(stats.failed);
+    byId("ops-kpi-failures-note").textContent = stats.failed === 1 ? t("1 failed delivery") : t("{0} failed deliveries", formatNumber(stats.failed));
 
     const previous = state.metrics?.history_previous;
     renderDelta("ops-success-delta", stats.successRate, previous?.successRate, true);
@@ -411,7 +411,7 @@
       return;
     }
     const delta = Number(current) - Number(previous);
-    strong.textContent = `${delta > 0 ? "▲ +" : delta < 0 ? "▼ " : "±"}${percentage ? formatPercent(Math.abs(delta)) : Math.abs(delta).toLocaleString()}`;
+    strong.textContent = `${delta > 0 ? "▲ +" : delta < 0 ? "▼ " : "±"}${percentage ? formatPercent(Math.abs(delta)) : formatNumber(Math.abs(delta))}`;
     container.classList.toggle("negative", percentage ? delta < 0 : delta > 0);
     container.classList.toggle("positive", percentage ? delta > 0 : delta < 0);
     note.textContent = t("vs. previous window");
@@ -529,7 +529,7 @@
       svg.append(grid);
       const label = document.createElementNS(SVG_NS, "text");
       label.setAttribute("x", padding.left - 10); label.setAttribute("y", y + 4); label.setAttribute("text-anchor", "end"); label.setAttribute("class", "ops-chart-axis");
-      label.textContent = value.toLocaleString();
+      label.textContent = formatNumber(value);
       svg.append(label);
     }
 
@@ -619,7 +619,7 @@
     const labelRow = node("span", "ops-summary-label");
     if (["delivered", "failed", "retry"].includes(kind)) labelRow.append(node("i", `ops-summary-dot ${kind}`));
     labelRow.append(document.createTextNode(label));
-    item.append(labelRow, node("strong", "", typeof value === "number" ? value.toLocaleString() : value));
+    item.append(labelRow, node("strong", "", typeof value === "number" ? formatNumber(value) : value));
     return item;
   }
 
@@ -679,7 +679,7 @@
       const name = node("strong", "ops-ranking-name", sourceName(source));
       const track = node("span", "ops-ranking-track");
       const fill = node("i", "ops-ranking-fill"); fill.style.width = `${Math.max(4, (count / total) * 100)}%`; track.append(fill);
-      const countNode = node("span", "ops-ranking-count", count.toLocaleString());
+      const countNode = node("span", "ops-ranking-count", formatNumber(count));
       const percent = node("span", "ops-ranking-percent", `${Math.round((count / total) * 100)}%`);
       row.append(rank, visual, name, track, countNode, percent);
       container.append(row);
@@ -701,7 +701,7 @@
       const name = node("strong", "ops-ranking-name", destination?.name || t("Unresolved destination"));
       const track = node("span", "ops-ranking-track");
       const fill = node("i", "ops-ranking-fill"); fill.style.width = `${Math.max(4, (count / total) * 100)}%`; track.append(fill);
-      const countNode = node("span", "ops-ranking-count", count.toLocaleString());
+      const countNode = node("span", "ops-ranking-count", formatNumber(count));
       const percent = node("span", "ops-ranking-percent", `${Math.round((count / total) * 100)}%`);
       row.append(rank, visual, name, track, countNode, percent);
       container.append(row);
@@ -787,7 +787,7 @@
       "ops-config-audit": currentHealth(attempts).filter(item => item.status !== "healthy").length,
     };
     for (const [id, count] of Object.entries(counts)) {
-      byId(id).textContent = count.toLocaleString();
+      byId(id).textContent = formatNumber(count);
       byId(id).dataset.count = String(count);
     }
   }

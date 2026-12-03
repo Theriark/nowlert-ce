@@ -804,6 +804,15 @@ function empty(container, title, copy) {
   );
 }
 
+// A number in the installation language ("3.402" in German, "3 402" in
+// Russian), like dates and times; toLocaleString() without a locale used the
+// browser's language instead (#726 live finding L-1).
+function formatNumber(value, options = {}) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return String(value ?? "");
+  return new Intl.NumberFormat(state.preferences?.language || "en-GB", options).format(number);
+}
+
 function formatTime(value) {
   if (value === null || value === undefined || value === "") return t("Never");
   const number = Number(value);
@@ -3255,8 +3264,8 @@ function renderUsers() {
 function formatBytes(value) {
   const bytes = Number(value || 0);
   if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return t("{0} KiB", (bytes / 1024).toFixed(1));
-  return t("{0} MiB", (bytes / (1024 * 1024)).toFixed(1));
+  if (bytes < 1024 * 1024) return t("{0} KiB", formatNumber(bytes / 1024, { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
+  return t("{0} MiB", formatNumber(bytes / (1024 * 1024), { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
 }
 
 function formatClockValue(value) {
@@ -3717,7 +3726,7 @@ function renderHousekeepingRecentRuns(status) {
   for (const run of recentRuns) {
     const success = String(run.outcome || "").toLowerCase() === "success";
     const outcome = success ? t("Completed successfully") : capitalize(run.outcome || "completed");
-    const removed = t("Removed {0} delivery records, {1} audit records, and {2} backup run records.", Number(run.deliveries_deleted || 0).toLocaleString(), Number(run.audit_deleted || 0).toLocaleString(), Number(run.backup_runs_deleted || 0).toLocaleString());
+    const removed = t("Removed {0} delivery records, {1} audit records, and {2} backup run records.", formatNumber(run.deliveries_deleted || 0), formatNumber(run.audit_deleted || 0), formatNumber(run.backup_runs_deleted || 0));
     container.append(element("div", {
       className: `housekeeping-run-item ${success ? "is-success" : "is-warning"}`,
     }, [
@@ -3754,11 +3763,11 @@ function renderHousekeepingSettings() {
   const emailContentStatus = status.email_raw_content || {};
   const emailProcessingStatus = status.email_processing_history || {};
   byId("housekeeping-email-metadata-count").textContent =
-    (Number(emailMetadataStatus.rows || 0) === 1 ? t("1 retained metadata record; separate from ordinary event history.") : t("{0} retained metadata records; separate from ordinary event history.", Number(emailMetadataStatus.rows || 0).toLocaleString()));
+    (Number(emailMetadataStatus.rows || 0) === 1 ? t("1 retained metadata record; separate from ordinary event history.") : t("{0} retained metadata records; separate from ordinary event history.", formatNumber(emailMetadataStatus.rows || 0)));
   byId("housekeeping-email-content-count").textContent =
-    (Number(emailContentStatus.rows || 0) === 1 ? t("1 retained sanitized preview record; attachment payloads are never retained.") : t("{0} retained sanitized preview records; attachment payloads are never retained.", Number(emailContentStatus.rows || 0).toLocaleString()));
+    (Number(emailContentStatus.rows || 0) === 1 ? t("1 retained sanitized preview record; attachment payloads are never retained.") : t("{0} retained sanitized preview records; attachment payloads are never retained.", formatNumber(emailContentStatus.rows || 0)));
   byId("housekeeping-email-processing-count").textContent =
-    (Number(emailProcessingStatus.rows || 0) === 1 ? t("1 retained Email processing record.") : t("{0} retained Email processing records.", Number(emailProcessingStatus.rows || 0).toLocaleString()));
+    (Number(emailProcessingStatus.rows || 0) === 1 ? t("1 retained Email processing record.") : t("{0} retained Email processing records.", formatNumber(emailProcessingStatus.rows || 0)));
 
   const timeSelect = byId("housekeeping-time");
   timeSelect.disabled = !enabled;

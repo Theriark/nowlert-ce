@@ -395,7 +395,7 @@
         ? Number(qaAuditPagination.total || 0)
         : 0;
       const total = document.getElementById("audit-log-total-count");
-      if (total && knownTotal) total.textContent = knownTotal.toLocaleString();
+      if (total && knownTotal) total.textContent = formatNumber(knownTotal);
     }
   }
 
@@ -492,7 +492,7 @@
     for (const [key, value] of Object.entries(values)) {
       const id = key === "failed" ? "audit-log-failed-count" : `audit-log-${key}-count`;
       const node = document.getElementById(id);
-      if (node) node.textContent = Number(value || 0).toLocaleString();
+      if (node) node.textContent = formatNumber(value || 0);
     }
     for (const key of ["success", "warning", "failed"]) {
       const card = summaryCards()[key];
@@ -544,7 +544,7 @@
       return auditAnalytics;
     })().catch((_error) => {
       const totalNode = document.getElementById("audit-log-total-count");
-      if (totalNode && knownTotal) totalNode.textContent = knownTotal.toLocaleString();
+      if (totalNode && knownTotal) totalNode.textContent = formatNumber(knownTotal);
       return null;
     }).finally(() => {
       analyticsPromise = null;
@@ -636,7 +636,7 @@
   function healthDurationText(durationMs) {
     const value = Math.max(0, Number(durationMs || 0));
     if (value < 1000) return `${Math.round(value)}ms`;
-    if (value < 10_000) return `${(value / 1000).toFixed(1)}s`;
+    if (value < 10_000) return `${formatNumber(value / 1000, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}s`;
     return `${Math.round(value / 1000)}s`;
   }
 

@@ -285,8 +285,7 @@
    accent outline, half-way between unchecked and checked, and the values it
    matches under it (#726 review F1). */
 .filtering-choice input:indeterminate + span { background: color-mix(in srgb, var(--accent) 22%, var(--surface-solid)); border-color: var(--accent); border-style: dashed; }
-.filtering-choice:has(.filtering-choice-hint) { display: inline-grid; gap: 0.18rem; justify-items: start; }
-.filtering-choice-hint { color: var(--muted, #aab3bd); font-size: 0.62rem; line-height: 1.25; }
+.filtering-choice-hint { color: var(--muted, #aab3bd); display: block; font-size: 0.62rem; line-height: 1.25; margin-top: 0.4rem; }
 
 .filtering-text-fields { display: grid; gap: 0.42rem; margin-top: 0.65rem; }
 .filtering-text-field {

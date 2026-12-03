@@ -1095,15 +1095,15 @@ def test_private_destination_admin_card_tracks_owner_state_and_matches_read_only
     assert "opacity: 0.45;" in management_css
     assert "pointer-events: none;" in management_css
 
-    # Admin private cards keep the same action order and four-column desktop
-    # geometry as ordinary read-only cards instead of stretching two buttons.
+    # Admin private cards keep the same action order and geometry as ordinary
+    # read-only cards; since #726 live finding L-3, a card with two actions
+    # shares the row equally at every width instead of filling half of it.
     action_block = destination[
         destination.index('className: "resource-actions acceptance-private-actions"'):
         destination.index("card.append(actions);")
     ]
     assert action_block.index('actionButton(t("Send test")') < action_block.index('actionButton(t("Preview")')
-    assert "grid-template-columns: repeat(4, minmax(0, 1fr)) !important;" in destination_css
-    assert "@media (max-width: 620px)" in destination_css
+    assert "#view-destinations .resource-actions:has(> .button:nth-child(2):last-child) {" in destination_css
     assert "grid-template-columns: repeat(2, minmax(0, 1fr)) !important;" in destination_css
 
 def test_refresh_request_budget_and_dashboard_first_paint_regressions():
