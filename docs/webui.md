@@ -5,32 +5,33 @@ the application image. The browser uses the authenticated same-origin
 `/api/v2` contract and never needs direct access to SQLite or secret files.
 
 This guide describes the current development interface, which already differs
-from the released v3.1.6 WebUI; see
-[development after v3.1.6](releases/post-v3.1.6-development.md) for the list of
-changes. v3.1.6 is the last stable release; the development build is the
-v27.0.0 release-candidate line and reports application version 27.0.0.
-The screenshots under `images/v27.0.0-rc.1/` were captured from the Development
-deployment of the `development` branch with the crew's Development test accounts
-and test data: most on 21 to 23 October 2026, the Settings, the two Security and
-the Filtering captures on 31 October, the November WebUI changes on 12 November
-(PR 659) and the 1440 px Dashboard and Routing Flow on 27 November 2026 (see the
-[folder index](images/v27.0.0-rc.1/README.md)). The WebUI changes merged since
-October are the Destinations empty-state fix (PR 641); sign-in, page speed and
-laptop layout, the Security page without its duplicate Restart button, the
-Delivery Performance chart, the Users activity list, the click-to-pick token
-integrations and the Email Alerts rule cards (PRs 651 to 658); Restart Nowlert
-in the administrator's account menu, the View filter dialog footer and the phone
-menu (PRs 663 to 665); and the fingerprinted script and stylesheet links that
-keep a browser from using an old file after an update (PR 666). The
-desktop (1440 px)
-captures are the reference views of each page; the
-[narrow browser windows](#narrow-browser-windows) section shows the
-responsive layout at 768 and 390 px. Each file name
-ends with the account role and the viewport width in pixels, and
-[the folder index](images/v27.0.0-rc.1/README.md) lists every capture with
-the live observations of those days. Older captures are listed as history in
-the [documentation index](README.md#historical-screenshots); this guide no
-longer embeds them.
+from the released v3.1.6 WebUI; see [development after
+v3.1.6](releases/post-v3.1.6-development.md) for the list of changes. v3.1.6 is
+the last stable release; the development build is the v27.0.0 release-candidate
+line and reports application version 27.0.0. The screenshots under
+`images/v27.0.0-rc.1/` were captured from the Development deployment of the
+`development` branch with the crew's Development test accounts and test data:
+most on 21 to 23 October 2026; the Settings, the two Security and the Filtering
+captures on 31 October; the November WebUI changes on 12 November (PR 659); the
+1440 px Dashboard on 27 November; the Settings, Audit log, Routing Flow, Email
+Alerts rules, Security, Zabbix Delivery history and Users captures on 28
+November; and the Audit log and the two Teams Preview captures on 3 December
+2026 (see the [folder index](images/v27.0.0-rc.1/README.md)). The WebUI changes
+merged since October are the Destinations empty-state fix (PR 641); sign-in,
+page speed and laptop layout, the Security page without its duplicate Restart
+button, the Delivery Performance chart, the Users activity list, the
+click-to-pick token integrations and the Email Alerts rule cards (PRs 651 to
+658); Restart Nowlert in the administrator's account menu, the View filter
+dialog footer and the phone menu (PRs 663 to 665); and the fingerprinted script
+and stylesheet links that keep a browser from using an old file after an update
+(PR 666). The desktop (1440 px) captures are the reference views of each page;
+the [narrow browser windows](#narrow-browser-windows) section shows the
+responsive layout at 768 and 390 px. Each file name ends with the account role
+and the viewport width in pixels, and [the folder
+index](images/v27.0.0-rc.1/README.md) lists every capture with the live
+observations of those days. Older captures are listed as history in the
+[documentation index](README.md#historical-screenshots); this guide no longer
+embeds them.
 
 ## Activation
 
@@ -80,10 +81,9 @@ The sidebar offers **Dashboard**, **Routing Flow**, **Destinations**,
 **Mailboxes** and **Activity**), **Delivery history** and **Settings** to every
 signed-in user. **Audit log**, **Backups** and **Users** are shown to
 administrators only. The account chip at the bottom of the sidebar (your name
-and role) opens the account menu
-with **Security** and **Sign out**; for administrators it also
-offers **Restart Nowlert**, which opens a confirmation. There is no separate
-restart button in the page header.
+and role) opens the account menu with **Security** and **Sign out**; for
+administrators it also offers **Restart Nowlert**, which opens a confirmation.
+There is no separate restart button in the page header.
 
 There is no separate Sources, Routes, Inputs, API access, Updates or Data tools
 page: those functions live inside the pages described below.
@@ -177,8 +177,9 @@ webhooks**. MQTT and ntfy are no longer offered by the destination editor.
 ![Destinations (development, administrator, 1440 px)](images/v27.0.0-rc.1/destinations-list-admin-1440.png)
 
 **+ New destination** opens the editor, titled **Add destination**, with the
-destination name, type, enabled and shared switches, a **Connection and presentation** section and the
-write-only credential fields for the chosen type:
+destination name, type, enabled and shared switches, a **Connection and
+presentation** section and the write-only credential fields for the chosen
+type:
 
 - The display label is a text field whose name depends on the type:
   **Channel** for Discord and Slack, **Channel / workflow** for Microsoft
@@ -190,7 +191,8 @@ write-only credential fields for the chosen type:
   Teams, Slack, Nowlert Mobile and generic webhooks (Slack defaults to Classic
   Card, the others to Modern Card). Discord offers **Modern Card** or
   **Classic Card** in the same **Message style** selector.
-- **Webhook URL** is the write-only secret for Discord, Teams and Slack.
+- **Webhook URL** is the write-only secret for Discord and Teams, and
+  **Slack webhook URL** for Slack.
 - **Nowlert Mobile** connects through **Connect Nowlert Mobile** and a
   temporary code approved in the mobile app; see
   [Nowlert Mobile](integrations/nowlert-mobile.md).
@@ -208,16 +210,18 @@ server does not answer, its button is disabled and reads **Sending…**.
 **Preview** opens a dialog with the severity and message style selectors, the
 route summary, an editable sample message and the generated payload for the
 destination type. **Generate preview** renders the payload without sending
-anything; **Send test delivery** is the separate action that delivers.
-**Manage routes** in the dialog opens the same assigned routes drawer as the
-editor: each route row shows its checkbox, integration icon, name and an
-**Active** or **Disabled** badge in its own column, and the **Done** button at
-the bottom of the drawer closes it. The **Message style** selector opens on
-the style saved on the destination (for example **Modern Card** for a
-Microsoft Teams destination saved as Modern Card), and the generated payload
-follows that saved style. Preview builds one sample for every selected route
-that supports the chosen severity, so with several routes the output lists
-one entry per route.
+anything; **Send test delivery** is the separate action that delivers. **Manage
+routes** in the dialog opens the same assigned routes drawer as the editor:
+each route row shows its checkbox, integration icon, name and an **Active** or
+**Disabled** badge in its own column, and the **Done** button at the bottom of
+the drawer closes it. For Discord and generic webhooks the **Message style**
+selector offers **Modern Card** and **Classic Card** and opens on the style
+saved on the destination. For Microsoft Teams, Slack and the other types it
+shows a disabled **Native**: the generated payload then follows the style saved
+on the destination (for example the Modern Card layout for a Teams destination
+saved as Modern Card). Preview builds one sample for every selected route that
+supports the chosen severity, so with several routes the output lists one entry
+per route.
 
 ![Preview dialog with the Manage routes drawer open (development, administrator, 1440 px)](images/v27.0.0-rc.1/destination-preview-routes-drawer-admin-1440.png)
 
@@ -270,8 +274,15 @@ security of an email destination, needs an administrator: when an owner who
 is not an administrator changes it, private-network delivery is turned off
 until an administrator approves the new target. The save answer says so, and
 the WebUI shows that notice, translated, after the save confirmation.
-The approval itself is not in the WebUI yet: an administrator sets it with
-`PUT /api/v2/destinations/{id}/private-network` (see
+In the WebUI, an administrator editing their own email destination sees an
+**Allow private-network target** checkbox; saving with it ticked approves the
+current SMTP server for private-network delivery, and clearing it withdraws the
+approval. A generic webhook, and any destination another account owns, has no
+such control: an administrator reads the current target with
+`GET /api/v2/destinations/{id}/private-network` and approves it with
+`PUT /api/v2/destinations/{id}/private-network` and
+`{"allow_private_network": true, "expected_target": "<target from the GET>"}`
+(withdrawing needs only `{"allow_private_network": false}`; see
 [platform-api.md](platform-api.md)).
 
 ### Route assignments
@@ -285,11 +296,11 @@ Built-in integrations are packaged application capabilities. Routes are named
 after the integration and its input, for example **Xen Orchestra SMTP** or
 **Zabbix HTTP**. The normalized input badges are **SMTP**, **HTTP**,
 **Redfish**, and **Email Alerts**. Dedicated matching routes are evaluated
-before wildcard **Fallback** routes. Route names are unique across all accounts: each
-account owns its own copy of the built-in routes, and an account created after
-another one gets numbered names such as **Checkmk HTTP (2)**. The WebUI assigns
-routes to destinations (**Destinations** > **Manage routes**); it has no page to
-create, rename or delete a route.
+before wildcard **Fallback** routes. Route names are unique across all
+accounts: each account owns its own copy of the built-in routes, and an account
+created after another one gets numbered names such as **Checkmk HTTP (2)**. The
+WebUI assigns routes to destinations (**Destinations** > **Manage routes**); it
+has no page to create, rename or delete a route.
 
 ### Filtering
 
@@ -358,7 +369,10 @@ event and appear in Delivery history. See the
 
 ### Event API tokens
 
-Select your account name at the bottom of the sidebar, then open **Security → Event API tokens** to issue, rotate or revoke an Event API token. **New token** opens the **Issue Event API token** dialog, whose **Issue token** button creates the token.
+Select your account name at the bottom of the sidebar, then open
+**Security → Event API tokens** to issue, rotate or revoke an Event API token.
+**New token** opens the **Issue Event API token** dialog, whose **Issue token**
+button creates the token.
 
 Event API tokens authorize external applications to submit
 `POST /api/v2/events`. They are not required for SMTP, dedicated vendor webhook
@@ -423,34 +437,33 @@ see activity allowed by the ownership model; administrators can inspect all
 retained audit events. Filters, date range and sort are applied on the server
 before paging, and it uses the same pagination contract as Delivery history.
 
-The page shows the health checks, the filterable event list and the details
-of the selected event. Each time the page is opened it runs the health checks
+The page shows the health checks, the filterable event list and the details of
+the selected event. Each time the page is opened it runs the health checks
 again; until they answer, the last run saved in the browser is shown with a
 note giving its time. **Run checks**, in the page header and next to the health
-cards, runs them again at any time. The health checks cover the database, configuration,
-destination credentials, route assignments, the backup target (the selected
-target and schedule, or local-only backups), delivery failures in the last hour
-and mailbox synchronization: mailboxes that cannot synchronize, or three or
-more failed synchronizations in 24 hours, show a warning. Each part of a
-health check's detail is shown on its own line, and each line is a whole
-sentence in the chosen language. The delivery check names the destinations
-you can see whose deliveries failed in the last hour, the three with the most
-failures with their counts, and adds a line with how many more destinations
-had failures. For an administrator, failures to other accounts' private
-destinations, which the administrator's Delivery history does not show, get
-one line with their total and a next line with the owners and their counts,
-so you know whom to ask; failures to destinations that have been deleted
-since get a line of their own. A regular user is not told about other
-accounts' private destinations or about deleted ones. Each event
-shows a readable action label (for example **User · Create**), translated into
-the chosen language, with the action code (`user.create`) in small type under
-it; the code is an identifier and stays the same in every language, so it can
-be searched and compared across installations. In the
-capture below only the record identifiers under the user and the resource of
-each row are masked, with solid black rectangles. The User column and
-the account chip in the sidebar show `nowlert-admin`, the neutral Development
-test administrator that took the capture (see the
-[screenshot privacy review](guides/screenshot-privacy.md)).
+cards, runs them again at any time. The health checks cover the database,
+configuration, destination credentials, route assignments, the backup target
+(the selected target and schedule, or local-only backups), delivery failures in
+the last hour and mailbox synchronization: mailboxes that cannot synchronize,
+or three or more failed synchronizations in 24 hours, show a warning. Each part
+of a health check's detail is shown on its own line, and each line is a whole
+sentence in the chosen language. The delivery check names the destinations you
+can see whose deliveries failed in the last hour, the three with the most
+failures with their counts, and adds a line with how many more destinations had
+failures. For an administrator, failures to other accounts' private
+destinations, which the administrator's Delivery history does not show, get one
+line with their total and a next line with the owners and their counts, so you
+know whom to ask; failures to destinations that have been deleted since get a
+line of their own. A regular user is not told about other accounts' private
+destinations or about deleted ones. Each event shows a readable action label
+(for example **User · Create**), translated into the chosen language, with the
+action code (`user.create`) in small type under it; the code is an identifier
+and stays the same in every language, so it can be searched and compared across
+installations. In the capture below only the record identifiers under the user
+and the resource of each row are masked, with solid black rectangles. The User
+column and the account chip in the sidebar show `nowlert-admin`, the neutral
+Development test administrator that took the capture (see the [screenshot
+privacy review](guides/screenshot-privacy.md)).
 
 ![Audit log with health checks, event list and event details (development, administrator, 1440 px); record identifiers masked](images/v27.0.0-rc.1/audit-log-overview-admin-1440.png)
 
@@ -531,8 +544,7 @@ not make unrelated settings or pages unavailable.
 ### Security
 
 **Security** in the account menu (select your account name at the bottom of the
-sidebar) opens the **Security** page for the signed-in
-account:
+sidebar) opens the **Security** page for the signed-in account:
 
 - **Profile**: account name, role, session times, **Choose picture** (and
   **Remove** when a picture is set), access status, account role, member
@@ -551,7 +563,9 @@ account:
 
 ### Backups and Data tools
 
-The Backups administration dashboard provides summary health, configured destinations, scheduled backup settings, portable Data Tools, local Recovery snapshots, and Stored copies discovered on Local/NFS/SMB targets.
+The Backups administration dashboard provides summary health, configured
+destinations, scheduled backup settings, portable Data tools, local Recovery
+snapshots, and Stored copies discovered on Local/NFS/SMB targets.
 
 The administration UI provides:
 
@@ -588,10 +602,11 @@ sidebar leaves the page and slides in from the left over the content when the
 menu button (☰) in the page header is pressed; above that width it stays a
 column on the left, and the owl mark at its top collapses it to icons. The
 Dashboard metric cards sit in five columns above 1180 px, in three columns at
-1180 px and narrower and in one column at 840 px and narrower. Destination
-cards fill one full-width column at 1100 px and narrower. Both captured widths
-below therefore show the sidebar behind the menu button, the Dashboard with one
-metric card per row and full-width destination cards. The Routing Flow metric
+1180 px and narrower, in two columns from 900 px down to 560 px and in one
+column below 560 px. Destination cards fill one full-width column at 1100 px
+and narrower. Both captured widths below therefore show the sidebar behind the
+menu button and full-width destination cards; the 768 px Dashboard shows two
+metric cards per row and the 390 px Dashboard one. The Routing Flow metric
 cards use their own grid: the captures show them in three columns at 768 px
 and in two columns at 390 px. At 900 px and narrower the Email Alerts rules
 table becomes a list of stacked rule cards (rule name and status first, then

@@ -34,8 +34,10 @@ never as "verified".
   Debug preview, Email Alerts rules at 768 and 390 px, Edit mailbox dialog of
   the QA fixture's IMAP test mailbox) and inspected at full size before
   being added. The Edit mailbox capture shows the fixture address
-  `qa@ce-qa-fixture.invalid` and the loopback host `127.0.0.1`; the list
-  behind the dialog is hidden by the backdrop.
+  `qa@ce-qa-fixture.invalid` and the loopback host `127.0.0.1`. The list
+  behind the dialog was only blurred by the dialog backdrop; on 3 December
+  2026 that backdrop was replaced with one solid colour, so the list is not
+  in the file.
 - 23 October 2026 (P1 privacy re-check of the packaged
   Development set): all 31 rasters under `images/v27.0.0-rc.1/` were
   downloaded from `development` at commit `82c8470a` and opened at full size.
@@ -62,14 +64,15 @@ never as "verified".
   Orchestra card of 22 October. The rows below that previously read
   "unreviewed" now record this inspection; the other rows keep their earlier
   record date, but each was also opened on 23 October 2026.
-- 23 October 2026, independent test of that change: the Audit
-  log capture of the Development set showed, in its audit rows, the user name
-  of the Development deployment's administrator account together with
-  truncated internal record identifiers. That account is not one of the
-  crew test accounts, the folder index did not list it among the names
-  shown, and nothing in the repository establishes it as a test account, so
-  the capture was withdrawn rather than described as one. The statement above
-  about the other thirty captures of the folder no longer covers it. The Audit log page is described in writing instead.
+- 23 October 2026, independent test of that change: the Audit log capture of
+  the Development set showed, in its audit rows, the user name of the
+  Development deployment's administrator account together with truncated
+  internal record identifiers. That account is not one of the crew test
+  accounts, the folder index did not list it among the names shown, and
+  nothing in the repository establishes it as a test account, so the capture
+  was withdrawn rather than described as one. The statement above about the
+  other thirty captures of the folder no longer covers it. The Audit log page
+  is described in writing instead.
 - 23 October 2026: the three token captures that the crew
   cannot open were unlinked from current documentation. The hardware Redfish
   guide, the Portainer guide and the infrastructure tutorials index now
@@ -257,6 +260,20 @@ observations and the guard test, not this prose, is the authority.
   user `nowlert-user` deleted after the capture. It was opened at full size
   before being added. One solid black box hides the record identifier under
   `nowlert-user`; nothing else is masked.
+- 3 December 2026 (Gate 2 documentation review of 6ebd95f): three captures
+  were retaken on Development at 795e05d as the crew administrator: the Audit
+  log overview (it now shows **Run checks**; record identifiers painted
+  black) and both Teams Preview captures (Teams now shows a disabled
+  **Native** style; two temporary destinations with a mock URL were deleted
+  afterwards). The partial masks on the two v1.9.6 Xen Orchestra cards were
+  extended until no part of the repository label is readable. The seven
+  alarm names with the retired product name in `unifi-setup/network-alarms.png`
+  are painted black, as in `protect-alarms.png`. In 13 dialog captures the
+  dialog backdrop, which blurred the page behind the dialog, was replaced
+  with one solid colour, because blur is not a masking method this page
+  accepts. Every inventory row with a mask now says what it hides. Masks in
+  older captures are either solid black or a flat dark grey in the page's
+  colours; both are opaque.
 
 ## Withdrawn captures
 
@@ -436,26 +453,26 @@ raster under `docs/images/` needs a row.
 | Capture | Status | Record |
 |---|---|---|
 | `images/logo.png` | retained | product logo, not a capture |
-| `images/discord-xen-orchestra-v1.9.6.png` | retained | historical card; not embedded; opened 22 Oct 2026; masked 2 Nov 2026, cycle 3 (the bot name in the header, the backup job label in the title and the footer that named the retired product and an organisation; the earlier masks of the repository and VM names kept); still shows the event type, severity, mode, duration, sizes, speeds, times and the version fragment of the footer |
+| `images/discord-xen-orchestra-v1.9.6.png` | retained | historical card; not embedded; opened 22 Oct 2026; masked 2 Nov 2026, cycle 3 (the bot name in the header, the backup job label in the title and the footer that named the retired product and an organisation; the earlier masks of the repository and VM names kept); the subtitle and Repository masks extended over the end of the private repository label ("…Backups", "…ps") 3 Dec 2026; still shows the event type, severity, mode, duration, sizes, speeds, times and the version fragment of the footer; the card text reads v1.9.5 because the v1.9.6 file name came from the release it was filed under |
 | `images/discord-unifi-v1.9.6.png` | retained | historical cards; not embedded; restored from Git history and masked 2 Nov 2026 (camera label in the title, message and trigger device, drive label in the title and system line; after the independent review the same day also the alarm rule name and both footers that named the retired product and its lab); still shows event types, severities and times |
 | `images/teams-qnap-v1.9.6.png` | retained | historical card; not embedded; restored from Git history and masked 2 Nov 2026 (NAS label in the title, the sender name line and the avatar; after the independent review also the footer that named the retired product and its lab); still shows the firmware versions |
-| `images/teams-xen-orchestra-v1.9.6.png` | retained | historical card; not embedded; restored from Git history and masked 2 Nov 2026 (job name in the title, repository and the VM name; the earlier partial masks kept; after the independent review also the footer fragment that named the retired product); still shows the result count and times |
+| `images/teams-xen-orchestra-v1.9.6.png` | retained | historical card; not embedded; restored from Git history and masked 2 Nov 2026 (job name in the title, repository and the VM name; the earlier partial masks kept; after the independent review also the footer fragment that named the retired product); the subtitle mask extended over the end of the private repository label ("…ps Backups") 3 Dec 2026; still shows the result count and times; the card text reads v1.9.5 because the v1.9.6 file name came from the release it was filed under |
 | `images/xo-discord.png` | retained | historical card; not embedded; restored from Git history and masked 2 Nov 2026 (job name, repository and the three VM names; after the independent review also the bot name in the header and the footer that named the retired product and its lab); still shows mode, duration, sizes and speeds |
 | `images/xo-teams.png` | retained | historical card; not embedded; restored from Git history and masked 2 Nov 2026 (job name, repository and the two VM names; after the independent review also the footer that named the retired product and its lab); still shows mode, duration, sizes, speeds and times |
 | `images/v2.5.2-api-access.png` | retained | historical v2.5.2 capture; not embedded; restored from Git history unchanged 2 Nov 2026 (token names and rate limits only, no token value) |
-| `images/v2.5.2-destinations.png` | retained | historical v2.5.2 capture; not embedded; opened 23 Oct 2026 |
+| `images/v2.5.2-destinations.png` | retained | historical v2.5.2 capture; not embedded; opened 23 Oct 2026; flat dark-grey boxes hide three destination names (the first, second and fourth cards of the top row); still shows the other destination and channel names, badges and buttons; opened again 3 Dec 2026 |
 | `images/v2.5.2-discord-idrac.png` | retained | historical v2.5.2 capture embedded by the Dell iDRAC guide as outdated; reviewed 15 Oct 2026 |
 | `images/v2.5.2-discord-zabbix.png` | retained | historical v2.5.2 capture; not embedded; opened 23 Oct 2026 |
 | `images/v2.5.2-inputs.png` | retained | historical v2.5.2 capture; not embedded; opened 23 Oct 2026; bind address `0.0.0.0` only |
 | `images/v2.5.2-overview.png` | retained | historical v2.5.2 capture; not embedded; opened 23 Oct 2026 |
 | `images/v2.5.2-routes.png` | retained | historical v2.5.2 capture; not embedded; restored from Git history and masked 2 Nov 2026 (host filter text of one route); still shows route names, integrations, inputs and status |
-| `images/v2.5.2-routing-flow.png` | retained | historical v2.5.2 capture; not embedded; opened 23 Oct 2026 |
+| `images/v2.5.2-routing-flow.png` | retained | historical v2.5.2 capture; not embedded; opened 23 Oct 2026; flat dark-grey boxes hide two destination names (the iDRAC and iLO destination cards); opened again 3 Dec 2026 |
 | `images/v2.5.2-settings.png` | retained | historical v2.5.2 capture; not embedded; opened 23 Oct 2026; blurred top-left corner covered by a black box 27 Nov 2026 |
 | `images/v2.5.2-sources.png` | retained | historical v2.5.2 capture; not embedded; opened 23 Oct 2026 |
 | `images/v2.5.2-teams.png` | retained | historical v2.5.2 capture; not embedded; opened 23 Oct 2026 |
-| `images/v3.1.0-dashboard.png` | retained | historical v3.1.0 capture; reviewed 15 Oct 2026 |
-| `images/v3.1.0-destinations.png` | retained | historical v3.1.0 capture; reviewed 15 Oct 2026 |
-| `images/v3.1.0-delivery-history.png` | retained | historical v3.1.0 capture; not embedded; restored from Git history and masked 3 Nov 2026 with five small black boxes over the private values only (the camera name in two row messages, the gateway name in one row title and its location line, and a device and person name in one row message; the earlier large mask was removed); still shows the page header, titles, sources, outcome chips, attempt and transport chips and times |
+| `images/v3.1.0-dashboard.png` | retained | historical v3.1.0 capture; reviewed 15 Oct 2026; one large flat dark-grey box covers the top of the right column (the recent activity panel with device and event names); still shows the counters, the chart, Top Sources, Top Destinations and System health; opened again 3 Dec 2026 |
+| `images/v3.1.0-destinations.png` | retained | historical v3.1.0 capture; reviewed 15 Oct 2026; the names of three destinations (the first, second and fourth cards of the top row) are covered with boxes in the card colour; opened again 3 Dec 2026 |
+| `images/v3.1.0-delivery-history.png` | retained | historical v3.1.0 capture; not embedded; restored from Git history 2 Nov 2026 and masked again 3 Nov 2026 (pull request 650) with five small black boxes over the private values only (the camera name in two row messages, the gateway name in one row title and its location line, and a device and person name in one row message; the earlier large mask was removed); still shows the page header, titles, sources, outcome chips, attempt and transport chips and times |
 | `images/v3.1.0-discord-idrac.png` | retained | historical v3.1.0 capture; not embedded; opened 23 Oct 2026 |
 | `images/v3.1.0-discord-unifi.png` | retained | historical v3.1.0 capture; not embedded; opened 23 Oct 2026 |
 | `images/v3.1.0-discord-xen-orchestra.png` | retained | historical v3.1.0 card embedded by the Xen Orchestra to Discord guide as historical; restored from Git history and masked 2 Nov 2026 (job name in the title and message, repository and the two VM names; the earlier partial masks kept; on 2 Nov 2026, cycle 3, also the trailing title glyph that was left beside the title mask); still shows mode, duration, sizes, speeds, times and the product footer; subtitle mask extended over the end of the repository label 27 Nov 2026 |
@@ -465,84 +482,84 @@ raster under `docs/images/` needs a row.
 | `images/application-setup/checkmk-sending-conditions.jpg` | retained | reviewed 15 Oct 2026 |
 | `images/application-setup/checkmk-single-recipient.png` | retained | restored from Git history and masked 2 Nov 2026 (the recipient account selector); still shows the rule editor, the Nowlert method and the auto-generated parameter label |
 | `images/application-setup/metabase-delivery-alert.jpg` | retained | restored from Git history and masked 2 Nov 2026 (the collection label in the header); still shows the question title, the database label, the SQL text and the Edit alerts dialog |
-| `images/application-setup/metabase-native-question-delivered.png` | retained | reviewed 15 Oct 2026 |
-| `images/application-setup/metabase-webhook.png` | retained | reviewed 15 Oct 2026; no token value |
-| `images/application-setup/radarr-all-events.jpg` | retained | reviewed 15 Oct 2026 |
-| `images/application-setup/semaphore-native-test.png` | retained | reviewed 15 Oct 2026 |
-| `images/application-setup/sonarr-all-events.png` | retained | reviewed 15 Oct 2026 |
+| `images/application-setup/metabase-native-question-delivered.png` | retained | reviewed 15 Oct 2026; a flat dark-grey box over the account chip in the bottom-left corner of the sidebar; opened again 3 Dec 2026 |
+| `images/application-setup/metabase-webhook.png` | retained | reviewed 15 Oct 2026; no token value; one small box hides a word of the webhook description (the collection name in "Centralized … question alerts"); opened again 3 Dec 2026 |
+| `images/application-setup/radarr-all-events.jpg` | retained | reviewed 15 Oct 2026; no mask; opened again 3 Dec 2026 |
+| `images/application-setup/semaphore-native-test.png` | retained | reviewed 15 Oct 2026; black boxes hide the project name in the breadcrumb and the dialog title, the user name after "Started by", the inventory name prefix in the log lines, the path before "terraformrc" and the five VM names in the inventory list; still shows the task status, log times, the CLI warning and the Slack alert lines; the mouse pointer is visible beside the CLI warning; opened again 3 Dec 2026 |
+| `images/application-setup/sonarr-all-events.png` | retained | reviewed 15 Oct 2026; one box at the end of the event tags covers the last tag ("On Manual Interaction Required"), ordinary Sonarr text that cannot be recovered without a new Sonarr capture; opened again 3 Dec 2026 |
 | `images/email-setup/gmail-api-enabled.jpg` | retained | reviewed 15 Oct 2026; opened 30 Oct 2026; account header excluded |
 | `images/email-setup/mailboxes-healthy-sanitized.png` | retained | sanitized copy made and opened 30 Oct 2026; both account labels masked |
 | `images/email-setup/microsoft-mail-read-redacted.png` | retained | reviewed 15 Oct 2026; opened 30 Oct 2026; signed-in address concealed |
 | `images/email-setup/noip-warning-activity-sanitized.png` | retained | sanitized copy made and opened 30 Oct 2026; search text, hostname, sender line and mailbox label masked |
-| `images/hardware-setup/dell-subscription-record.png` | retained | rendered token-free API readback with RFC 5737 addresses; reviewed 15 and 21 Oct 2026 |
-| `images/hardware-setup/hpe-native-image-delivery.png` | retained | reviewed 15 Oct 2026 |
-| `images/hardware-setup/hpe-subscription-record.png` | retained | rendered token-free API readback with RFC 5737 addresses; reviewed 15 and 21 Oct 2026 |
-| `images/hardware-setup/ilo-resource-filter-proof.png` | retained | reviewed 15 Oct 2026 |
-| `images/hardware-setup/ilo-resource-filter.png` | retained | reviewed 15 Oct 2026 |
-| `images/hardware-setup/nowlert-destinations.png` | retained | reviewed 15 Oct 2026 |
-| `images/hardware-setup/nowlert-hardware-destination.png` | retained | reviewed 15 Oct 2026; stored webhook hidden |
-| `images/hardware-setup/nowlert-hardware-routes.png` | retained | reviewed 15 Oct 2026 |
-| `images/hardware-setup/nowlert-token-list.png` | retained | reviewed 15 and 21 Oct 2026; opened at full size 27 Nov 2026, token list with no token value; linked again from the hardware Redfish guide 27 Nov 2026 |
-| `images/hardware-setup/nowlert-token-scope.png` | retained | reviewed 15 and 21 Oct 2026; opened at full size 27 Nov 2026, scope form before issuance with no token value; linked again from the hardware Redfish guide 27 Nov 2026 |
-| `images/hardware-setup/nowlert-xen-destination.png` | retained | reviewed 15 Oct 2026 |
-| `images/hardware-setup/nowlert-xen-routes.png` | retained | reviewed 15 Oct 2026 |
-| `images/hardware-setup/portainer-hpe-callback.png` | retained | reviewed 15 Oct 2026 |
-| `images/hardware-setup/portainer-stack-running.png` | retained | reviewed 15 Oct 2026; opened 30 Oct 2026 |
+| `images/hardware-setup/dell-subscription-record.png` | retained | rendered token-free API readback; reviewed 15 and 21 Oct 2026; flat dark boxes hide the subscription path, the @odata.id, the receiver host in the Destination URL and the Context value (only the port and path of the URL stay); no address is readable; opened again 3 Dec 2026 |
+| `images/hardware-setup/hpe-native-image-delivery.png` | retained | reviewed 15 Oct 2026; a flat dark-grey box over the account chip in the bottom-left corner of the sidebar; a small box hides the end of the controller label in the message; historical capture at 1191 px of the hardware lab instance (values wrap in the narrow detail pane); opened again 3 Dec 2026 |
+| `images/hardware-setup/hpe-subscription-record.png` | retained | rendered token-free API readback; reviewed 15 and 21 Oct 2026; flat dark boxes hide the receiver host in the Destination URL and the Context value (the subscription path and @odata.id stay); no address is readable; opened again 3 Dec 2026 |
+| `images/hardware-setup/ilo-resource-filter-proof.png` | retained | reviewed 15 Oct 2026; a flat dark-grey box over the account chip in the bottom-left corner of the sidebar; opened again 3 Dec 2026 |
+| `images/hardware-setup/ilo-resource-filter.png` | retained | reviewed 15 Oct 2026; the blurred page behind the dialog (the app's own dialog backdrop) replaced with one solid colour 3 Dec 2026, so nothing behind the dialog is shown |
+| `images/hardware-setup/nowlert-destinations.png` | retained | reviewed 15 Oct 2026; a flat dark-grey box over the account chip in the bottom-left corner of the sidebar; flat dark-grey boxes over the owner chip of each destination card; historical capture at 1191 px of the hardware lab instance (the Send test and last-test chips are cut at that width); opened again 3 Dec 2026 |
+| `images/hardware-setup/nowlert-hardware-destination.png` | retained | reviewed 15 Oct 2026; stored webhook hidden; the blurred page behind the dialog replaced with one solid colour 3 Dec 2026 |
+| `images/hardware-setup/nowlert-hardware-routes.png` | retained | reviewed 15 Oct 2026; the blurred page behind the dialog replaced with one solid colour 3 Dec 2026 |
+| `images/hardware-setup/nowlert-token-list.png` | retained | reviewed 15 and 21 Oct 2026; opened at full size 27 Nov 2026, token list with no token value; linked again from the hardware Redfish guide 27 Nov 2026; a small flat box at the bottom-left covers the account chip; the mouse pointer is visible in the header; opened again 3 Dec 2026 |
+| `images/hardware-setup/nowlert-token-scope.png` | retained | reviewed 15 and 21 Oct 2026; opened at full size 27 Nov 2026, scope form before issuance with no token value; linked again from the hardware Redfish guide 27 Nov 2026; a flat box at the bottom-left covers the account chip; the mouse pointer is visible over the integration list; opened again 3 Dec 2026 |
+| `images/hardware-setup/nowlert-xen-destination.png` | retained | reviewed 15 Oct 2026; stored webhook hidden; the blurred page behind the dialog replaced with one solid colour 3 Dec 2026 |
+| `images/hardware-setup/nowlert-xen-routes.png` | retained | reviewed 15 Oct 2026; the blurred page behind the dialog replaced with one solid colour 3 Dec 2026 |
+| `images/hardware-setup/portainer-hpe-callback.png` | retained | reviewed 15 Oct 2026; flat dark boxes hide the remote and client IP addresses in the log line; still shows the request path, status and headers; opened again 3 Dec 2026 |
+| `images/hardware-setup/portainer-stack-running.png` | retained | reviewed 15 Oct 2026; opened 30 Oct 2026; flat dark boxes hide the container IP addresses, the top-right account corner and the first stack action button (its label cannot be recovered without a new Portainer capture); opened again 3 Dec 2026 |
 | `images/hardware-setup/portainer-tls-config-sanitized.png` | retained | sanitized copy made and opened 30 Oct 2026; bind address, default SNI and site address masked |
-| `images/hardware-setup/portainer-tls-forwarding.png` | retained | reviewed 15 Oct 2026; opened 30 Oct 2026 |
-| `images/hardware-setup/supermicro-subscription-record.png` | retained | rendered token-free API readback with RFC 5737 addresses; reviewed 15 and 21 Oct 2026 |
-| `images/hardware-setup/xen-orchestra-backup-reports.png` | retained | reviewed 15 Oct 2026 |
-| `images/hardware-setup/xen-orchestra-backup-test.png` | retained | reviewed 15 Oct 2026 |
-| `images/hardware-setup/xen-orchestra-delivery.png` | retained | reviewed 15 Oct 2026; masked 2 Nov 2026 after the QA return of 27 Oct 2026 (the backup job label line of the Message body); still shows the truncated row titles, the SMTP input, the Operational destination, HTTP 200 and the timeline |
-| `images/hardware-setup/xen-orchestra-transport-auth.png` | retained | reviewed 15 Oct 2026 |
-| `images/hardware-setup/xen-orchestra-transport-email.png` | retained | reviewed 15 Oct 2026 |
-| `images/home-assistant-setup/enabled-automations-sanitized.png` | retained | sanitized copy made and opened 30 Oct 2026; personal dashboard label in the sidebar masked |
-| `images/home-assistant-setup/native-delivery-proof.png` | retained | reviewed 15 Oct 2026; opened 30 Oct 2026 |
-| `images/home-assistant-setup/native-test-sanitized.png` | retained | sanitized copy made and opened 30 Oct 2026; personal dashboard label in the sidebar masked |
-| `images/home-assistant-setup/transport-response-sanitized.png` | retained | sanitized copy made and opened 30 Oct 2026; personal dashboard label in the sidebar masked |
-| `images/monitoring-setup/dell-native-delivery-sanitized.png` | retained | sanitized copy made and opened 30 Oct 2026; controller address masked in the message, list row and detail pane |
+| `images/hardware-setup/portainer-tls-forwarding.png` | retained | reviewed 15 Oct 2026; opened 30 Oct 2026; flat dark boxes hide the top-right account corner and the controller address list on the `@controllers remote_ip` line; opened again 3 Dec 2026 |
+| `images/hardware-setup/supermicro-subscription-record.png` | retained | rendered token-free API readback; reviewed 15 and 21 Oct 2026; flat dark boxes hide the receiver host in the Destination URL and the Context value (the subscription path and @odata.id stay); no address is readable; opened again 3 Dec 2026 |
+| `images/hardware-setup/xen-orchestra-backup-reports.png` | retained | reviewed 15 Oct 2026; a black box hides the report recipient address in the mails Item field; the mouse pointer is visible at the top-right; opened again 3 Dec 2026 |
+| `images/hardware-setup/xen-orchestra-backup-test.png` | retained | reviewed 15 Oct 2026; a black box hides the report recipient address; the mouse pointer is visible beside Add; opened again 3 Dec 2026 |
+| `images/hardware-setup/xen-orchestra-delivery.png` | retained | reviewed 15 Oct 2026; masked 2 Nov 2026 after the QA return of 27 Oct 2026 (the backup job label line of the Message body); still shows the truncated row titles, the SMTP input, the Operational destination, HTTP 200 and the timeline; historical capture at 1007 px of the hardware lab instance ("Operational" wraps in the narrow pane) |
+| `images/hardware-setup/xen-orchestra-transport-auth.png` | retained | reviewed 15 Oct 2026; a black box hides the SMTP host; the mouse pointer is visible on the right; opened again 3 Dec 2026 |
+| `images/hardware-setup/xen-orchestra-transport-email.png` | retained | reviewed 15 Oct 2026; black boxes hide the sender address and the SMTP host; the mouse pointer is visible at the top-right; opened again 3 Dec 2026 |
+| `images/home-assistant-setup/enabled-automations-sanitized.png` | retained | sanitized copy made and opened 30 Oct 2026; personal dashboard label in the sidebar masked; a flat dark-grey box covers the account corner at the bottom-left; opened again 3 Dec 2026 |
+| `images/home-assistant-setup/native-delivery-proof.png` | retained | reviewed 15 Oct 2026; opened 30 Oct 2026; a flat dark-grey box over the account chip in the bottom-left corner of the sidebar; opened again 3 Dec 2026 |
+| `images/home-assistant-setup/native-test-sanitized.png` | retained | sanitized copy made and opened 30 Oct 2026; personal dashboard label in the sidebar masked; a flat dark-grey box covers the account corner at the bottom-left; opened again 3 Dec 2026 |
+| `images/home-assistant-setup/transport-response-sanitized.png` | retained | sanitized copy made and opened 30 Oct 2026; personal dashboard label in the sidebar masked; a flat dark-grey box covers the account corner at the bottom-left; opened again 3 Dec 2026 |
+| `images/monitoring-setup/dell-native-delivery-sanitized.png` | retained | sanitized copy made and opened 30 Oct 2026; controller address masked in the message, list row and detail pane; a flat dark-grey box over the account chip in the bottom-left corner of the sidebar; opened again 3 Dec 2026 |
 | `images/monitoring-setup/drive-backup-trigger-catalogue.png` | retained | reviewed 15 Oct 2026; opened 30 Oct 2026; console details concealed |
-| `images/monitoring-setup/drive-native-delivery.png` | retained | reviewed 15 Oct 2026 |
-| `images/monitoring-setup/drive-native-test-share.png` | retained | reviewed 15 Oct 2026 |
-| `images/monitoring-setup/grafana-contact.png` | retained | reviewed 15 Oct 2026 |
-| `images/monitoring-setup/grafana-native-test.png` | retained | reviewed 15 Oct 2026 |
+| `images/monitoring-setup/drive-native-delivery.png` | retained | reviewed 15 Oct 2026; a flat dark-grey box over the account chip in the bottom-left corner of the sidebar; opened again 3 Dec 2026 |
+| `images/monitoring-setup/drive-native-test-share.png` | retained | reviewed 15 Oct 2026; flat boxes cover the console name at the top-left and the drive list above and below the NowlertNativeValidation test share (they hide the names of the other 15 shared and personal drives); still shows the filters, the test share and its detail pane; opened again 3 Dec 2026 |
+| `images/monitoring-setup/grafana-contact.png` | retained | reviewed 15 Oct 2026; a flat box hides the webhook URL under the Nowlert CE contact point; opened again 3 Dec 2026 |
+| `images/monitoring-setup/grafana-native-test.png` | retained | reviewed 15 Oct 2026; a flat box hides the webhook URL field behind the Test contact point dialog; opened again 3 Dec 2026 |
 | `images/monitoring-setup/native-rule-delivery-readback.png` | retained | reviewed 15 Oct 2026 |
-| `images/monitoring-setup/portainer-native-active-alert.png` | retained | reviewed 15 Oct 2026 |
+| `images/monitoring-setup/portainer-native-active-alert.png` | retained | reviewed 15 Oct 2026; a flat dark box covers the top-right account corner; opened again 3 Dec 2026 |
 | `images/monitoring-setup/portainer-native-delivery-lifecycle.png` | retained | restored from Git history and masked 2 Nov 2026 (the account corner of the sidebar with the profile portrait); still shows the Portainer rows with the loopback address, the simulated callbacks and the detail pane |
-| `images/monitoring-setup/portainer-threshold-restored-new.png` | retained | reviewed 15 Oct 2026 |
-| `images/monitoring-setup/supermicro-native-delivery.png` | retained | reviewed 15 Oct 2026 |
-| `images/monitoring-setup/supermicro-native-test-pair.png` | retained | reviewed 15 Oct 2026 |
-| `images/portainer-setup/alert-manager-enabled.png` | retained | reviewed 15 Oct 2026 |
-| `images/portainer-setup/all-rules-enabled.png` | retained | reviewed 15 Oct 2026 |
-| `images/portainer-setup/ilo-expanded-event-delivery.png` | retained | reviewed 15 Oct 2026 |
-| `images/portainer-setup/node-rule-enabled.png` | retained | reviewed 15 Oct 2026 |
-| `images/portainer-setup/receiver-routing-proof.png` | retained | reviewed 15 Oct 2026 |
-| `images/portainer-setup/route-assignment.png` | retained | reviewed 15 Oct 2026 |
-| `images/portainer-setup/token-scope.png` | retained | reviewed 15 and 21 Oct 2026; opened at full size 27 Nov 2026, scope form before issuance with no token value; linked again from the Portainer guide 27 Nov 2026 |
-| `images/portainer-setup/webhook-channel.png` | retained | reviewed 15 Oct 2026 |
+| `images/monitoring-setup/portainer-threshold-restored-new.png` | retained | reviewed 15 Oct 2026; a flat dark box covers the top-right account corner; opened again 3 Dec 2026 |
+| `images/monitoring-setup/supermicro-native-delivery.png` | retained | reviewed 15 Oct 2026; a flat dark-grey box over the account chip in the bottom-left corner of the sidebar; opened again 3 Dec 2026 |
+| `images/monitoring-setup/supermicro-native-test-pair.png` | retained | reviewed 15 Oct 2026; the Destination value of the detail pane and the account chip at the bottom-left are covered with boxes in the panel colour; still shows both QA controller test rows, the Redfish input and HTTP 200; opened again 3 Dec 2026 |
+| `images/portainer-setup/alert-manager-enabled.png` | retained | reviewed 15 Oct 2026; a flat dark box covers the top-right account corner; opened again 3 Dec 2026 |
+| `images/portainer-setup/all-rules-enabled.png` | retained | reviewed 15 Oct 2026; flat dark boxes cover the top-right account corner and the Severity badges of two Environment rows (Environment Down and Environment High Network Usage); those badges are ordinary Portainer text that cannot be recovered without a new Portainer capture; opened again 3 Dec 2026 |
+| `images/portainer-setup/ilo-expanded-event-delivery.png` | retained | reviewed 15 Oct 2026; a flat dark-grey box over the account chip in the bottom-left corner of the sidebar; historical capture of the hardware lab instance with the sidebar collapsed to its icons (it reads "NO" / "COMMU") and the source logos not yet loaded; opened again 3 Dec 2026 |
+| `images/portainer-setup/node-rule-enabled.png` | retained | reviewed 15 Oct 2026; a flat dark box covers the top-right account corner; opened again 3 Dec 2026 |
+| `images/portainer-setup/receiver-routing-proof.png` | retained | reviewed 15 Oct 2026; a flat dark-grey box over the account chip in the bottom-left corner of the sidebar; a flat box covers the Severity value and the "Status:" label of the tag row (ordinary Nowlert text, not recoverable without a new capture); opened again 3 Dec 2026 |
+| `images/portainer-setup/route-assignment.png` | retained | reviewed 15 Oct 2026; the blurred page behind the dialog replaced with one solid colour 3 Dec 2026 |
+| `images/portainer-setup/token-scope.png` | retained | reviewed 15 and 21 Oct 2026; opened at full size 27 Nov 2026, scope form before issuance with no token value; linked again from the Portainer guide 27 Nov 2026; the blurred page behind the dialog (profile picture and account text) replaced with one solid colour 3 Dec 2026 |
+| `images/portainer-setup/webhook-channel.png` | retained | reviewed 15 Oct 2026; a flat dark box covers the top-right account corner; the webhook URL is the documentation placeholder `NOWLERT_HOST` with `YOUR_PORTAINER_TOKEN`; opened again 3 Dec 2026 |
 | `images/portainer-setup/xen-backup-report-coverage.png` | retained | restored from Git history and masked 2 Nov 2026 (the three job names and identifiers that the earlier large mask left visible); still shows modes, schedule names, states and Report when values |
-| `images/truenas-setup/delivery-proof.png` | retained | reviewed 15 Oct 2026 |
+| `images/truenas-setup/delivery-proof.png` | retained | reviewed 15 Oct 2026; a flat dark-grey box over the account chip in the bottom-left corner of the sidebar; small boxes hide the appliance hostname before "| test" in the row title and the detail header; opened again 3 Dec 2026 |
 | `images/truenas-setup/info-alert-service.png` | retained | restored from Git history and masked 2 Nov 2026 (the appliance hostname above the edition label in the sidebar; the earlier masks of the recipient field and header kept); still shows the alert service list and the Edit Alert Service form |
-| `images/unifi-setup/camera-names.png` | retained | reviewed 15 Oct 2026; aliases confirmed fully masked 22 Oct 2026 |
-| `images/unifi-setup/drive-alarms.png` | retained | reviewed 15 Oct 2026 |
-| `images/unifi-setup/drive-receiver-delivery.png` | retained | reviewed 15 Oct 2026 |
-| `images/unifi-setup/network-alarms.png` | retained | reviewed 15 Oct 2026; labelled outdated pending recapture |
-| `images/unifi-setup/network-delivery.png` | retained | reviewed 15 Oct 2026 |
+| `images/unifi-setup/camera-names.png` | retained | reviewed 15 Oct 2026; aliases confirmed fully masked 22 Oct 2026 (one flat column-high box over the row titles); a flat dark-grey box over the account chip in the bottom-left corner of the sidebar |
+| `images/unifi-setup/drive-alarms.png` | retained | reviewed 15 Oct 2026; flat dark boxes hide the alarm list area to the right of the table (alarm history), the creator name under Created By and the account corner; opened again 3 Dec 2026 |
+| `images/unifi-setup/drive-receiver-delivery.png` | retained | reviewed 15 Oct 2026; one flat column-high box over the row titles (drive and device names); a flat dark-grey box over the account chip in the bottom-left corner of the sidebar; opened again 3 Dec 2026 |
+| `images/unifi-setup/network-alarms.png` | retained | reviewed 15 Oct 2026; labelled outdated pending recapture; one black box over the seven alarm names that carried the retired product name 3 Dec 2026 (as in protect-alarms); the mouse pointer is visible over the Name/Trigger header |
+| `images/unifi-setup/network-delivery.png` | retained | reviewed 15 Oct 2026; one flat column-high box over the row titles (device names) and one over the message of the selected event; a flat dark-grey box over the account chip in the bottom-left corner of the sidebar; opened again 3 Dec 2026 |
 | `images/unifi-setup/protect-alarms.png` | retained | restored from Git history and masked 2 Nov 2026 (the three alarm names that carried a location label; after the independent review the same day also the four alarm names that carried the retired product name); still shows the Nowlert alarm rows, categories, actions, hit counts and the detail panel |
-| `images/unifi-setup/protect-delivery.png` | retained | reviewed 15 Oct 2026 |
-| `images/unifi-setup/protect-noise-filter.png` | retained | reviewed 15 Oct 2026 |
-| `images/v27.0.0-rc.1/audit-log-overview-admin-1440.png` | retained | Development capture, 28 Nov 2026, as the neutral test administrator `nowlert-admin` (replaces the masked capture of 21 Oct 2026); the record identifiers under the user and resource of each row painted over with solid black rectangles; embedded by the WebUI guide |
-| `images/v27.0.0-rc.1/dashboard-live-admin-1440.png` | retained | Development capture, 27 Nov 2026, Live with the month's data (replaces the capture of 12 Nov 2026, which showed the page still loading); opened at full size 27 Nov 2026; crew administrator, synthetic test events; README and Docker Hub Preview |
+| `images/unifi-setup/protect-delivery.png` | retained | reviewed 15 Oct 2026; one flat column-high box over the row titles (camera names); a flat dark-grey box over the account chip in the bottom-left corner of the sidebar; opened again 3 Dec 2026 |
+| `images/unifi-setup/protect-noise-filter.png` | retained | reviewed 15 Oct 2026; a flat dark-grey box over the account chip in the bottom-left corner of the sidebar; opened again 3 Dec 2026 |
+| `images/v27.0.0-rc.1/audit-log-overview-admin-1440.png` | retained | Development capture, 3 Dec 2026, from 795e05d, signed in as the crew administrator (its name is cut to `ai-crew-adm…` by the sidebar), replacing the capture of 28 Nov 2026 that had no Run checks button; the record identifiers under the user and resource of each row painted over with solid black rectangles; embedded by the WebUI guide |
+| `images/v27.0.0-rc.1/dashboard-live-admin-1440.png` | retained | Development capture, 27 Nov 2026, Live with the month's data (replaces the capture of 12 Nov 2026, which showed the page still loading); opened at full size 27 Nov 2026; crew administrator; Recent Activity shows the synthetic QA Checkmk events of 23 Nov 2026 with the test host names `nm42-qa-host` and `nm42-qa-host2` (checked on Development 3 Dec 2026); README and Docker Hub Preview |
 | `images/v27.0.0-rc.1/dashboard-live-admin-390.png` | retained | Development capture, 12 Nov 2026 (replaces the capture of 21 Oct 2026); opened at full size 12 Nov 2026, no account, owner, destination or channel name; responsive-layout example in the WebUI guide |
 | `images/v27.0.0-rc.1/dashboard-live-admin-768.png` | retained | Development capture, 12 Nov 2026 (replaces the capture of 21 Oct 2026); opened at full size 12 Nov 2026 |
 | `images/v27.0.0-rc.1/dashboard-live-user-1440.png` | retained | Development capture, 12 Nov 2026 (replaces the capture of 21 Oct 2026); opened at full size 12 Nov 2026; crew user account |
 | `images/v27.0.0-rc.1/delivery-history-synology-admin-1440.png` | retained | Development capture, 28 Nov 2026, as `nowlert-admin` (replaces the capture of 23 Oct 2026); test fixture device `synthetic-dsm-01` only |
 | `images/v27.0.0-rc.1/delivery-history-zabbix-admin-1440.png` | retained | Development capture, 28 Nov 2026, as `nowlert-admin` (replaces the masked capture of 21 Oct 2026); the row titles, the detail header and the whole message body painted over with solid black rectangles; still shows the Zabbix filter, badges and transport information (the timeline is below the visible area); not embedded, the Synology capture is the reference |
-| `images/v27.0.0-rc.1/destination-editor-teams-admin-1440.png` | retained | Development capture, 21 Oct 2026 |
-| `images/v27.0.0-rc.1/destination-preview-teams-classic-admin-1440.png` | retained | Development capture, 21 Oct 2026 |
-| `images/v27.0.0-rc.1/destination-preview-teams-modern-admin-1440.png` | retained | Development capture, 21 Oct 2026 |
-| `images/v27.0.0-rc.1/destination-preview-routes-drawer-admin-1440.png` | retained | Development capture, 22 Oct 2026 |
-| `images/v27.0.0-rc.1/destination-preview-discord-debug-admin-1440.png` | retained | Development capture, 22 Oct 2026 |
+| `images/v27.0.0-rc.1/destination-editor-teams-admin-1440.png` | retained | Development capture, 21 Oct 2026; the blurred page behind the dialog replaced with one solid colour 3 Dec 2026 |
+| `images/v27.0.0-rc.1/destination-preview-teams-classic-admin-1440.png` | retained | Development capture, 3 Dec 2026, from 795e05d (replaces the capture of 21 Oct 2026, which showed a Modern/Classic selector Teams no longer has); temporary destination "Teams Classic Card" (mock URL, deleted after the capture); the page behind the dialog painted one solid colour |
+| `images/v27.0.0-rc.1/destination-preview-teams-modern-admin-1440.png` | retained | Development capture, 3 Dec 2026, from 795e05d (replaces the capture of 21 Oct 2026); temporary destination "Teams Modern Card" (mock URL, deleted after the capture); the page behind the dialog painted one solid colour |
+| `images/v27.0.0-rc.1/destination-preview-routes-drawer-admin-1440.png` | retained | Development capture, 22 Oct 2026; the blurred page behind the dialog replaced with one solid colour 3 Dec 2026 |
+| `images/v27.0.0-rc.1/destination-preview-discord-debug-admin-1440.png` | retained | Development capture, 22 Oct 2026; the blurred page behind the dialog replaced with one solid colour 3 Dec 2026 |
 | `images/v27.0.0-rc.1/destinations-list-admin-1440.png` | retained | Development capture, 21 Oct 2026; opened at full size 25 Oct 2026; README and Docker Hub Preview |
 | `images/v27.0.0-rc.1/destinations-list-admin-390.png` | retained | Development capture, 21 Oct 2026 |
 | `images/v27.0.0-rc.1/destinations-list-admin-768.png` | retained | Development capture, 21 Oct 2026 |
@@ -551,7 +568,7 @@ raster under `docs/images/` needs a row.
 | `images/v27.0.0-rc.1/email-alerts-rules-admin-1440.png` | retained | Development capture, 28 Nov 2026, as `nowlert-admin` (replaces the capture of 21 Oct 2026); CE QA test rules and groups only |
 | `images/v27.0.0-rc.1/email-alerts-rules-admin-768.png` | retained | Development capture, 28 Nov 2026, as `nowlert-admin` (replaces the capture of 22 Oct 2026); CE QA test rules and groups only |
 | `images/v27.0.0-rc.1/email-alerts-rules-admin-390.png` | retained | Development capture, 22 Oct 2026 |
-| `images/v27.0.0-rc.1/email-alerts-mailbox-edit-imap-admin-1440.png` | retained | Development capture, 22 Oct 2026; fixture address and loopback host only |
+| `images/v27.0.0-rc.1/email-alerts-mailbox-edit-imap-admin-1440.png` | retained | Development capture, 22 Oct 2026; fixture address and loopback host only; the blurred Mailboxes list behind the dialog replaced with one solid colour 3 Dec 2026, so the list is not shown |
 | `images/v27.0.0-rc.1/filtering-list-admin-1440.png` | retained | Development capture, 12 Nov 2026 (replaces the capture of 31 Oct 2026); shared crew test destinations, their filter names and badges, Integration behavior cards with zero aliases |
 | `images/v27.0.0-rc.1/routing-flow-live-admin-1440.png` | retained | Development capture, 28 Nov 2026, Live, last month, as `nowlert-admin` (replaces the capture of 27 Nov 2026); test integrations and destinations; README and Docker Hub Preview |
 | `images/v27.0.0-rc.1/routing-flow-live-admin-390.png` | retained | Development capture, 28 Nov 2026, as `nowlert-admin` (replaces the capture of 21 Oct 2026); no account, owner, destination or channel name; responsive-layout example in the WebUI guide |
@@ -581,16 +598,16 @@ and never paste a real controller, relay or receiver address into one.
 The three packaged captures whose file names mention tokens
 (`images/hardware-setup/nowlert-token-list.png`,
 `images/hardware-setup/nowlert-token-scope.png` and
-`images/portainer-setup/token-scope.png`) have an inspection recorded on
-21 October 2026 describing a token name, the issued token list with the value
+`images/portainer-setup/token-scope.png`) have an inspection recorded on 21
+October 2026 describing a token name, the issued token list with the value
 hidden, or the pre-issuance scope form, and no token value. The independent
 review of 22 October 2026 could not open these three files: the crew's run
 refused to read them because of their file names, and that rule was not
-bypassed. The 21 October record is therefore unconfirmed by that review, and
-a person had to open the three files and update their rows. That was done on
-27 November 2026 (see the decided items above): no token value is visible, and
-the guides embed them again next to the written steps. A file name that mentions a token is
-not, by itself, evidence of a leak; inspect the image.
+bypassed. The 21 October record is therefore unconfirmed by that review, and a
+person had to open the three files and update their rows. That was done on 27
+November 2026 (see the decided items above): no token value is visible, and
+the guides embed them again next to the written steps. A file name that
+mentions a token is not, by itself, evidence of a leak; inspect the image.
 
 ## Adding or replacing an image
 
@@ -600,8 +617,9 @@ not, by itself, evidence of a leak; inspect the image.
    the repository.
 2. Inspect the full image at readable size, including account chrome, sidebars,
    message previews, URLs, logs, personal folders and profile pictures.
-3. If private information remains, hide it with solid black boxes (the crew's
-   redaction tool paints them and changes nothing else) and keep the image;
+3. If private information remains, hide it with solid, opaque boxes (black,
+   or a flat dark grey in the page's colours; the crew's redaction tool paints
+   them and changes nothing else) and keep the image;
    never remove or empty it, because the tutorials depend on it. Reopen the
    result at full size and confirm that no value is still readable. Do not
    rely on blur, on a partial mask that leaves part of a value readable or on

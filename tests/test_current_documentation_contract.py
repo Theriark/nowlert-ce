@@ -78,10 +78,11 @@ def test_current_guides_include_security_step_for_event_tokens():
     section = (ROOT / "docs/webui.md").read_text(encoding="utf-8").split("### Event API tokens", 1)[1].split("###", 1)[0]
     # The menu under the account name has no "Profile menu" label; its item is
     # Security, and the Security page heads the token section Event API tokens.
+    # Compared with line breaks folded, so the sentence may wrap.
     assert (
         "Select your account name at the bottom of the sidebar, then open "
         "**Security → Event API tokens**"
-    ) in section
+    ) in " ".join(section.split())
 
 
 def test_current_docs_do_not_name_a_profile_menu_label():
