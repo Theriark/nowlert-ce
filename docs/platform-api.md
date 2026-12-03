@@ -100,7 +100,7 @@ Tokens are:
 | PUT | `/api/v2/account/mfa` | session + CSRF | confirm enrolment with an authenticator `code`; returns recovery codes once |
 | DELETE | `/api/v2/account/mfa` | session + CSRF | turn multi-factor authentication off (`password` and `code`) |
 | POST | `/api/v2/account/mfa/recovery-codes` | session + CSRF | replace recovery codes (`password` and `code`) |
-| GET/PUT | `/api/v2/users/{id}/destination-permissions` | administrator (+ CSRF for PUT) | list/set a user's edit and filter permissions on shared destinations |
+| GET/PUT | `/api/v2/users/{id}/destination-permissions` | administrator (+ CSRF for PUT) | list/set a user's edit and filter permissions on shared destinations (stored, but not applied in this release: `grants_apply: false`) |
 
 A wrong current password on `PUT /api/v2/account/password` returns 403 with
 `"code": "password_invalid"` and the message "The current password is not
@@ -246,6 +246,13 @@ replaces or updates the stored credential:
 - **Partial update:** an object without `url`, for example
   `{"hmac_secret": "..."}`. It is merged into the stored credential, and a
   key sent as `null` is removed.
+
+`/api/v2/users/{id}/destination-permissions` stores `can_edit_destination`
+and `can_manage_filters` for a shared destination and answers 200, so
+existing clients keep working. In this release, however, only a
+destination's owner edits it or manages its filters, so a grant has no
+effect. Every listed permission and the `PUT` response carry
+`"grants_apply": false` to say so.
 
 `PATCH /api/v2/destinations/{id}` replaces `settings` with the object sent,
 with two exceptions for a destination that keeps its type: for a generic

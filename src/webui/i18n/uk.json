@@ -130,7 +130,7 @@
  "{0}: included": "{0}: включено",
  "{0}: not included": "{0}: не включено",
  "{0}: settings were removed from the export ({1}); set them again in the destination editor; the destination will be imported disabled": "{0}: налаштування видалено з експорту ({1}); задайте їх знову в редакторі призначення; призначення буде імпортовано вимкненим",
- "{0}: the custom webhook transport (method, headers, body template, timeout, signing) is pending review; until the owner reviews and saves the destination, it is delivered as a standard POST": "{0}: користувацьке передавання вебхука (метод, заголовки, шаблон тіла, тайм-аут, підпис) очікує перевірки; доки власник не перевірить і не збереже призначення, доставлення йде звичайним POST",
+ "{0}: the custom webhook transport (method, headers, body template, timeout, signing) is pending review; until the owner reviews and saves the destination, it is delivered as a standard POST, but with signing on it sends nothing until a signing key is added or signing is switched off": "{0}: користувацьке передавання вебхука (метод, заголовки, шаблон тіла, тайм-аут, підпис) очікує перевірки; доки власник не перевірить і не збереже призначення, доставлення йде звичайним POST, але з увімкненим підписом нічого не надсилається, доки не буде додано ключ підпису або вимкнено підпис",
  "{0}. Change destination filtering state": "{0}. Змінити стан фільтрації призначення",
  "{0}. Change destination sharing": "{0}. Змінити спільний доступ до призначення",
  "{0}. Selected window: {1}. Delivered: {2}, failed: {3}, retry: {4}. Busiest slot: {5}.": "{0}. Вибране вікно: {1}. Доставлено: {2}, невдалих: {3}, повторних спроб: {4}. Найзавантаженіший інтервал: {5}.",

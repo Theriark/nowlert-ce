@@ -130,7 +130,7 @@
  "{0}: included": "{0}: opgenomen",
  "{0}: not included": "{0}: niet opgenomen",
  "{0}: settings were removed from the export ({1}); set them again in the destination editor; the destination will be imported disabled": "{0}: instellingen zijn uit de export verwijderd ({1}); stel ze opnieuw in in de bestemmingseditor; de bestemming wordt uitgeschakeld geïmporteerd",
- "{0}: the custom webhook transport (method, headers, body template, timeout, signing) is pending review; until the owner reviews and saves the destination, it is delivered as a standard POST": "{0}: het aangepaste webhooktransport (methode, headers, bodysjabloon, time-out, ondertekening) wacht op controle; totdat de eigenaar de bestemming controleert en opslaat, wordt deze als standaard-POST bezorgd",
+ "{0}: the custom webhook transport (method, headers, body template, timeout, signing) is pending review; until the owner reviews and saves the destination, it is delivered as a standard POST, but with signing on it sends nothing until a signing key is added or signing is switched off": "{0}: het aangepaste webhooktransport (methode, headers, bodysjabloon, time-out, ondertekening) wacht op controle; totdat de eigenaar de bestemming controleert en opslaat, wordt deze als standaard-POST bezorgd, maar met ondertekening aan wordt er niets verzonden totdat een ondertekeningssleutel is toegevoegd of ondertekening is uitgezet",
  "{0}. Change destination filtering state": "{0}. Filterstatus van bestemming wijzigen",
  "{0}. Change destination sharing": "{0}. Delen van bestemming wijzigen",
  "{0}. Selected window: {1}. Delivered: {2}, failed: {3}, retry: {4}. Busiest slot: {5}.": "{0}. Geselecteerde periode: {1}. Afgeleverd: {2}, mislukt: {3}, opnieuw geprobeerd: {4}. Drukste tijdvak: {5}.",

@@ -378,7 +378,12 @@ def test_header_name_must_be_a_token():
         normalize_output_settings("webhook", {"headers": {"Bad Name": "value"}})
 
 
-@pytest.mark.parametrize("timeout, valid", [(0, False), (1, True), (30, True), (31, False), ("7", True), (True, False)])
+@pytest.mark.parametrize("timeout, valid", [
+    (0, False), (1, True), (30, True), (31, False), (True, False),
+    # TE V-1: whole numbers only; a digit string stays accepted for older
+    # clients and YAML.
+    (7.5, False), ("7.5", False), ("seven", False), (7.0, True), ("7", True),
+])
 def test_timeout_bounds(timeout, valid):
     if valid:
         assert normalize_output_settings("webhook", {"timeout_seconds": timeout})["timeout_seconds"] == int(timeout)
@@ -752,6 +757,8 @@ def test_export_and_import_keep_the_pending_state(platform):
     plan = portability.preview_document(admin, document)
     pending_warnings = [text for text in plan.warnings if "pending review" in text]
     assert len(pending_warnings) == 2
+    # TE F-2: the warning covers signing rows, which send nothing without a key.
+    assert all("with signing on it sends nothing until a signing key is added" in text for text in pending_warnings)
     portability.apply_document(admin, document, plan.fingerprint)
 
     for name in ("Pending webhook", "Webhook"):
@@ -1021,3 +1028,35 @@ def test_a_pending_legacy_row_signing_without_a_key_records_the_error(platform):
         owner.actor, destination_id, Notification(source="nowlert", title="t", body="b", metadata={}),
     )
     assert preview.metadata["error_code"] == "hmac_secret_missing"
+
+
+# --- Test Engineer pass on 228aeb7 (F-1, grant question) ---------------------
+
+def test_preview_of_a_discord_url_follows_delivery_and_reports_no_signing_error():
+    # TE F-1: deliver() sends a Discord URL natively before any signing check,
+    # so Preview must not report hmac_secret_missing for it.
+    webhook = adapter()
+    discord_secret = json.dumps({"url": DISCORD_URL}).encode()
+    for settings in (LEGACY, active(LEGACY)):
+        preview = webhook.preview(destination(settings), notification(), discord_secret, credential_known=True)
+        assert "error_code" not in preview.metadata, settings
+    # A non-Discord URL still reports it.
+    preview = webhook.preview(destination(LEGACY), notification(), secret(), credential_known=True)
+    assert preview.metadata["error_code"] == "hmac_secret_missing"
+
+
+def test_a_destination_permission_grant_says_it_does_not_apply(platform):
+    # TE question: in this release only the owner edits a destination, so a
+    # grant is stored (clients keep working) but reports grants_apply false.
+    users = UserStore(platform["database"])
+    editor = users.create("granted-editor", "granted editor secure password")
+    destination_id = _create(platform, {"message_style": "modern"}, {"url": URL}, shared=True)
+    access = platform["api"].destination_access
+    admin = platform["admin"].actor
+
+    result = access.set_for_user(admin, editor.id, destination_id, can_edit_destination=True, can_manage_filters=True)
+    assert result["can_edit_destination"] is True and result["grants_apply"] is False
+    [listed] = [item for item in access.list_for_user(admin, editor.id) if item["destination_id"] == destination_id]
+    assert listed["grants_apply"] is False
+    with pytest.raises(PermissionError):
+        _patch(platform, destination_id, {"name": "Edited by grant"}, editor.actor)

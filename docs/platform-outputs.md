@@ -259,7 +259,7 @@ A generic webhook can also carry a custom transport, set with the API
 | `method` | `POST`, `PUT` or `PATCH` |
 | `headers` | an object of at most 32 headers; token names of at most 64 characters, values of at most 512 characters without CR or LF. `Host`, `Content-Length`, `Content-Type`, `Connection`, `Transfer-Encoding`, `Upgrade`, `TE`, `Trailer`, `Keep-Alive`, `Proxy-Connection`, `Cookie`, `Authorization`, `Proxy-Authorization` and any `X-Nowlert-*` header are refused |
 | `body_template` | a JSON object rendered with the placeholders `${title}`, `${body}`, `${severity}`, `${status}`, `${source}`, `${category}`, `${host}` and `${event_id}`; values are inserted inside JSON strings, so the body stays valid JSON. The rendered body may not exceed 64 KiB |
-| `timeout_seconds` | 1 to 30 (default 15) |
+| `timeout_seconds` | a whole number from 1 to 30 (default 15). A digit string such as `"7"` is accepted for older clients; `7.5` is refused |
 | `sign_hmac` | `true` signs every request |
 
 Credentials never go in `settings`. They belong in the destination's

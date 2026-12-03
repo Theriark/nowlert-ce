@@ -130,7 +130,7 @@
  "{0}: included": "{0}：已包含",
  "{0}: not included": "{0}：未包含",
  "{0}: settings were removed from the export ({1}); set them again in the destination editor; the destination will be imported disabled": "{0}：设置已从导出中删除（{1}）；请在目标编辑器中重新设置；目标将以停用状态导入",
- "{0}: the custom webhook transport (method, headers, body template, timeout, signing) is pending review; until the owner reviews and saves the destination, it is delivered as a standard POST": "{0}：自定义 Webhook 传输（方法、标头、正文模板、超时、签名）正在等待审核；在所有者审核并保存该目标之前，它将以标准 POST 投递",
+ "{0}: the custom webhook transport (method, headers, body template, timeout, signing) is pending review; until the owner reviews and saves the destination, it is delivered as a standard POST, but with signing on it sends nothing until a signing key is added or signing is switched off": "{0}：自定义 Webhook 传输（方法、标头、正文模板、超时、签名）正在等待审核；在所有者审核并保存该目标之前，它将以标准 POST 投递，但如果开启了签名，在添加签名密钥或关闭签名之前不会发送任何内容",
  "{0}. Change destination filtering state": "{0}。更改目标筛选状态",
  "{0}. Change destination sharing": "{0}。更改目标共享",
  "{0}. Selected window: {1}. Delivered: {2}, failed: {3}, retry: {4}. Busiest slot: {5}.": "{0}。所选时间窗口：{1}。已投递：{2}，失败：{3}，重试：{4}。最繁忙时段：{5}。",

@@ -56,6 +56,13 @@ in docs/platform-outputs.md.
   transport settings for it are refused with a 400. Existing rows that carry
   them keep working and do not use them; the API reports a `discord_url`
   warning.
+- **Whole numbers.** Integer destination settings (a webhook's
+  `timeout_seconds`, an email `port`) refuse fractions such as `7.5` with a
+  400 instead of storing `7`. Digit strings such as `"7"` stay accepted.
+- **Destination permissions.** `/api/v2/users/{id}/destination-permissions`
+  still stores grants and answers 200. Each permission now carries
+  `"grants_apply": false`, because only the owner edits a destination in
+  this release.
 - **Hidden URL.** The webhook URL, signing key and credential headers are
   never shown again, in the API, Preview, the administrator's metadata-only
   entry or exports. This is a security feature and needs no action.

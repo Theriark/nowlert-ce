@@ -130,7 +130,7 @@
  "{0}: included": "{0}: sisällytetty",
  "{0}: not included": "{0}: ei sisällytetty",
  "{0}: settings were removed from the export ({1}); set them again in the destination editor; the destination will be imported disabled": "{0}: asetuksia poistettiin viennistä ({1}); aseta ne uudelleen kohteen muokkaimessa; kohde tuodaan poistettuna käytöstä",
- "{0}: the custom webhook transport (method, headers, body template, timeout, signing) is pending review; until the owner reviews and saves the destination, it is delivered as a standard POST": "{0}: mukautettu webhook-siirto (menetelmä, otsakkeet, rungon malli, aikakatkaisu, allekirjoitus) odottaa tarkistusta; kunnes omistaja tarkistaa ja tallentaa kohteen, se toimitetaan tavallisena POST-pyyntönä",
+ "{0}: the custom webhook transport (method, headers, body template, timeout, signing) is pending review; until the owner reviews and saves the destination, it is delivered as a standard POST, but with signing on it sends nothing until a signing key is added or signing is switched off": "{0}: mukautettu webhook-siirto (menetelmä, otsakkeet, rungon malli, aikakatkaisu, allekirjoitus) odottaa tarkistusta; kunnes omistaja tarkistaa ja tallentaa kohteen, se toimitetaan tavallisena POST-pyyntönä, mutta kun allekirjoitus on käytössä, mitään ei lähetetä ennen kuin allekirjoitusavain lisätään tai allekirjoitus poistetaan käytöstä",
  "{0}. Change destination filtering state": "{0}. Muuta kohteen suodatuksen tilaa",
  "{0}. Change destination sharing": "{0}. Muuta kohteen jakamista",
  "{0}. Selected window: {1}. Delivered: {2}, failed: {3}, retry: {4}. Busiest slot: {5}.": "{0}. Valittu aikaväli: {1}. Toimitettu: {2}, epäonnistui: {3}, uusintayrityksiä: {4}. Vilkkain jakso: {5}.",

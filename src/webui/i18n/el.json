@@ -130,7 +130,7 @@
  "{0}: included": "{0}: περιλαμβάνεται",
  "{0}: not included": "{0}: δεν περιλαμβάνεται",
  "{0}: settings were removed from the export ({1}); set them again in the destination editor; the destination will be imported disabled": "{0}: ρυθμίσεις αφαιρέθηκαν από την εξαγωγή ({1})· ορίστε τις ξανά στον επεξεργαστή προορισμού· ο προορισμός θα εισαχθεί απενεργοποιημένος",
- "{0}: the custom webhook transport (method, headers, body template, timeout, signing) is pending review; until the owner reviews and saves the destination, it is delivered as a standard POST": "{0}: η προσαρμοσμένη μεταφορά webhook (μέθοδος, κεφαλίδες, πρότυπο σώματος, χρονικό όριο, υπογραφή) εκκρεμεί για έλεγχο· μέχρι ο κάτοχος να ελέγξει και να αποθηκεύσει τον προορισμό, παραδίδεται ως τυπικό POST",
+ "{0}: the custom webhook transport (method, headers, body template, timeout, signing) is pending review; until the owner reviews and saves the destination, it is delivered as a standard POST, but with signing on it sends nothing until a signing key is added or signing is switched off": "{0}: η προσαρμοσμένη μεταφορά webhook (μέθοδος, κεφαλίδες, πρότυπο σώματος, χρονικό όριο, υπογραφή) εκκρεμεί για έλεγχο· μέχρι ο κάτοχος να ελέγξει και να αποθηκεύσει τον προορισμό, παραδίδεται ως τυπικό POST, αλλά με ενεργή την υπογραφή δεν στέλνεται τίποτα μέχρι να προστεθεί κλειδί υπογραφής ή να απενεργοποιηθεί η υπογραφή",
  "{0}. Change destination filtering state": "{0}. Αλλαγή κατάστασης φιλτραρίσματος προορισμού",
  "{0}. Change destination sharing": "{0}. Αλλαγή κοινής χρήσης προορισμού",
  "{0}. Selected window: {1}. Delivered: {2}, failed: {3}, retry: {4}. Busiest slot: {5}.": "{0}. Επιλεγμένο διάστημα: {1}. Παραδόθηκαν: {2}, απέτυχαν: {3}, σε επανάληψη: {4}. Μέγιστη κίνηση: {5}.",

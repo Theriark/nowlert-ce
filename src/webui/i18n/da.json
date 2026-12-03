@@ -130,7 +130,7 @@
  "{0}: included": "{0}: medtaget",
  "{0}: not included": "{0}: ikke medtaget",
  "{0}: settings were removed from the export ({1}); set them again in the destination editor; the destination will be imported disabled": "{0}: indstillinger blev fjernet fra eksporten ({1}); angiv dem igen i destinationseditoren; destinationen importeres deaktiveret",
- "{0}: the custom webhook transport (method, headers, body template, timeout, signing) is pending review; until the owner reviews and saves the destination, it is delivered as a standard POST": "{0}: den tilpassede webhook-transport (metode, headere, brødtekstskabelon, timeout, signering) afventer gennemgang; indtil ejeren gennemgår og gemmer destinationen, leveres den som en almindelig POST",
+ "{0}: the custom webhook transport (method, headers, body template, timeout, signing) is pending review; until the owner reviews and saves the destination, it is delivered as a standard POST, but with signing on it sends nothing until a signing key is added or signing is switched off": "{0}: den tilpassede webhook-transport (metode, headere, brødtekstskabelon, timeout, signering) afventer gennemgang; indtil ejeren gennemgår og gemmer destinationen, leveres den som en almindelig POST, men med signering slået til sendes intet, før der tilføjes en signeringsnøgle, eller signering slås fra",
  "{0}. Change destination filtering state": "{0}. Skift destinationens filtreringstilstand",
  "{0}. Change destination sharing": "{0}. Skift deling af destinationen",
  "{0}. Selected window: {1}. Delivered: {2}, failed: {3}, retry: {4}. Busiest slot: {5}.": "{0}. Valgt vindue: {1}. Leveret: {2}, mislykkedes: {3}, nye forsøg: {4}. Travleste interval: {5}.",

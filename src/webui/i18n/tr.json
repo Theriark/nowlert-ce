@@ -130,7 +130,7 @@
  "{0}: included": "{0}: dahil",
  "{0}: not included": "{0}: dahil değil",
  "{0}: settings were removed from the export ({1}); set them again in the destination editor; the destination will be imported disabled": "{0}: ayarlar dışa aktarımdan kaldırıldı ({1}); bunları hedef düzenleyicisinde yeniden ayarlayın; hedef devre dışı olarak içe aktarılacak",
- "{0}: the custom webhook transport (method, headers, body template, timeout, signing) is pending review; until the owner reviews and saves the destination, it is delivered as a standard POST": "{0}: özel webhook aktarımı (yöntem, üst bilgiler, gövde şablonu, zaman aşımı, imzalama) inceleme bekliyor; sahibi hedefi inceleyip kaydedene kadar standart bir POST olarak teslim edilir",
+ "{0}: the custom webhook transport (method, headers, body template, timeout, signing) is pending review; until the owner reviews and saves the destination, it is delivered as a standard POST, but with signing on it sends nothing until a signing key is added or signing is switched off": "{0}: özel webhook aktarımı (yöntem, üst bilgiler, gövde şablonu, zaman aşımı, imzalama) inceleme bekliyor; sahibi hedefi inceleyip kaydedene kadar standart bir POST olarak teslim edilir, ancak imzalama açıkken bir imzalama anahtarı eklenene veya imzalama kapatılana kadar hiçbir şey gönderilmez",
  "{0}. Change destination filtering state": "{0}. Hedef filtreleme durumunu değiştir",
  "{0}. Change destination sharing": "{0}. Hedef paylaşımını değiştir",
  "{0}. Selected window: {1}. Delivered: {2}, failed: {3}, retry: {4}. Busiest slot: {5}.": "{0}. Seçilen aralık: {1}. Teslim edildi: {2}, başarısız: {3}, yeniden deneme: {4}. En yoğun dilim: {5}.",

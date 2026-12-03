@@ -821,11 +821,15 @@ def _boolean(settings, key, default):
 
 def _integer(settings, key, default, minimum, maximum):
     value = settings.get(key, default)
-    if isinstance(value, bool):
+    # Whole numbers only: 7.5 is refused rather than stored as 7. A string of
+    # digits ("7") stays accepted, as before, for older clients and YAML.
+    if isinstance(value, bool) or (isinstance(value, float) and not value.is_integer()):
+        raise ValueError(f"destination setting {key} must be an integer")
+    if isinstance(value, str) and not value.strip().lstrip("+-").isdigit():
         raise ValueError(f"destination setting {key} must be an integer")
     try:
         number = int(value)
-    except (TypeError, ValueError) as error:
+    except (TypeError, ValueError, OverflowError) as error:
         raise ValueError(f"destination setting {key} must be an integer") from error
     if not minimum <= number <= maximum:
         raise ValueError(

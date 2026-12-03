@@ -130,7 +130,7 @@
  "{0}: included": "{0}: inclus",
  "{0}: not included": "{0}: neinclus",
  "{0}: settings were removed from the export ({1}); set them again in the destination editor; the destination will be imported disabled": "{0}: setări eliminate din export ({1}); setați-le din nou în editorul destinației; destinația va fi importată dezactivată",
- "{0}: the custom webhook transport (method, headers, body template, timeout, signing) is pending review; until the owner reviews and saves the destination, it is delivered as a standard POST": "{0}: transportul webhook personalizat (metodă, anteturi, șablon de corp, timp limită, semnare) așteaptă revizuirea; până când proprietarul revizuiește și salvează destinația, aceasta este livrată ca POST standard",
+ "{0}: the custom webhook transport (method, headers, body template, timeout, signing) is pending review; until the owner reviews and saves the destination, it is delivered as a standard POST, but with signing on it sends nothing until a signing key is added or signing is switched off": "{0}: transportul webhook personalizat (metodă, anteturi, șablon de corp, timp limită, semnare) așteaptă revizuirea; până când proprietarul revizuiește și salvează destinația, aceasta este livrată ca POST standard, dar cu semnarea activată nu se trimite nimic până când nu se adaugă o cheie de semnare sau semnarea nu este dezactivată",
  "{0}. Change destination filtering state": "{0}. Schimbă starea filtrării destinației",
  "{0}. Change destination sharing": "{0}. Schimbă partajarea destinației",
  "{0}. Selected window: {1}. Delivered: {2}, failed: {3}, retry: {4}. Busiest slot: {5}.": "{0}. Interval selectat: {1}. Livrate: {2}, eșuate: {3}, reîncercate: {4}. Cel mai aglomerat interval: {5}.",

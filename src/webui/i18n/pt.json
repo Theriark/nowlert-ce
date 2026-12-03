@@ -130,7 +130,7 @@
  "{0}: included": "{0}: incluído",
  "{0}: not included": "{0}: não incluído",
  "{0}: settings were removed from the export ({1}); set them again in the destination editor; the destination will be imported disabled": "{0}: foram removidas definições da exportação ({1}); defina-as novamente no editor do destino; o destino será importado desativado",
- "{0}: the custom webhook transport (method, headers, body template, timeout, signing) is pending review; until the owner reviews and saves the destination, it is delivered as a standard POST": "{0}: o transporte de webhook personalizado (método, cabeçalhos, modelo do corpo, tempo limite, assinatura) aguarda revisão; até o proprietário rever e guardar o destino, é entregue como um POST padrão",
+ "{0}: the custom webhook transport (method, headers, body template, timeout, signing) is pending review; until the owner reviews and saves the destination, it is delivered as a standard POST, but with signing on it sends nothing until a signing key is added or signing is switched off": "{0}: o transporte de webhook personalizado (método, cabeçalhos, modelo do corpo, tempo limite, assinatura) aguarda revisão; até o proprietário rever e guardar o destino, é entregue como um POST padrão, mas com a assinatura ativada nada é enviado até ser adicionada uma chave de assinatura ou a assinatura ser desativada",
  "{0}. Change destination filtering state": "{0}. Alterar o estado da filtragem do destino",
  "{0}. Change destination sharing": "{0}. Alterar a partilha do destino",
  "{0}. Selected window: {1}. Delivered: {2}, failed: {3}, retry: {4}. Busiest slot: {5}.": "{0}. Período selecionado: {1}. Entregues: {2}, falhadas: {3}, a repetir: {4}. Pico: {5}.",

@@ -918,7 +918,11 @@ class WebhookPlatformAdapter(_HTTPAdapter):
                 "transport": state,
                 "timeout_seconds": 15,
             }
-            if credential_known and self._pending_without_key(settings, secret_value):
+            if (
+                credential_known
+                and not self._discord_secret(secret_value)
+                and self._pending_without_key(settings, secret_value)
+            ):
                 metadata["error_code"] = _HMAC_SECRET_MISSING.error_code
                 metadata["error"] = _HMAC_SECRET_MISSING.safe_error
             return OutputPreview("webhook", "application/json", payload, metadata)
@@ -945,6 +949,10 @@ class WebhookPlatformAdapter(_HTTPAdapter):
             failure = _WEBHOOK_SETTINGS_INVALID
         if failure is None and len(self._body(payload)) > WEBHOOK_BODY_LIMIT:
             failure = _WEBHOOK_BODY_TOO_LARGE
+        if credential_known and self._discord_secret(secret_value):
+            # Delivery sends a Discord URL natively (deliver checks it first),
+            # so the custom transport's checks do not apply.
+            credential_known = False
         if credential_known:
             try:
                 credentials = decode_secret(secret_value)
@@ -958,6 +966,14 @@ class WebhookPlatformAdapter(_HTTPAdapter):
             metadata["error_code"] = failure.error_code
             metadata["error"] = failure.safe_error
         return OutputPreview("webhook", "application/json", payload, metadata)
+
+    @staticmethod
+    def _discord_secret(secret_value) -> bool:
+        try:
+            credentials = decode_secret(secret_value)
+        except ValueError:
+            return False
+        return is_discord_webhook_url(credentials.get("url") or credentials.get("value"))
 
     @staticmethod
     def _pending_without_key(settings, secret_value) -> bool:

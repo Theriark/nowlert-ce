@@ -130,7 +130,7 @@
  "{0}: included": "{0}: zahrnuto",
  "{0}: not included": "{0}: nezahrnuto",
  "{0}: settings were removed from the export ({1}); set them again in the destination editor; the destination will be imported disabled": "{0}: nastavení byla z exportu odebrána ({1}); nastavte je znovu v editoru cíle; cíl bude importován jako vypnutý",
- "{0}: the custom webhook transport (method, headers, body template, timeout, signing) is pending review; until the owner reviews and saves the destination, it is delivered as a standard POST": "{0}: vlastní přenos webhooku (metoda, hlavičky, šablona těla, časový limit, podpis) čeká na kontrolu; dokud vlastník cíl nezkontroluje a neuloží, doručuje se jako standardní POST",
+ "{0}: the custom webhook transport (method, headers, body template, timeout, signing) is pending review; until the owner reviews and saves the destination, it is delivered as a standard POST, but with signing on it sends nothing until a signing key is added or signing is switched off": "{0}: vlastní přenos webhooku (metoda, hlavičky, šablona těla, časový limit, podpis) čeká na kontrolu; dokud vlastník cíl nezkontroluje a neuloží, doručuje se jako standardní POST, ale se zapnutým podepisováním se nic neodešle, dokud nebude přidán podpisový klíč nebo podepisování vypnuto",
  "{0}. Change destination filtering state": "{0}. Změnit stav filtrování cíle",
  "{0}. Change destination sharing": "{0}. Změnit sdílení cíle",
  "{0}. Selected window: {1}. Delivered: {2}, failed: {3}, retry: {4}. Busiest slot: {5}.": "{0}. Vybrané období: {1}. Doručeno: {2}, selhalo: {3}, opakování: {4}. Nejvytíženější interval: {5}.",

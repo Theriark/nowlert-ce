@@ -414,7 +414,8 @@ class PlatformPortabilityService:
                         f"{item['name']}: the custom webhook transport (method, headers, "
                         "body template, timeout, signing) is pending review; until the "
                         "owner reviews and saves the destination, it is delivered as a "
-                        "standard POST"
+                        "standard POST, but with signing on it sends nothing until a "
+                        "signing key is added or signing is switched off"
                     )
                 if editable:
                     warnings.append(

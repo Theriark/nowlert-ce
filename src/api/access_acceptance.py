@@ -43,6 +43,16 @@ class AcceptanceDestinationAccessStore(DestinationAccessStore):
     def can_manage_filters(self, actor, destination) -> bool:
         return actor.user_id == str(destination["owner_user_id"])
 
+    # A shared destination's edit and filter permissions are still stored
+    # (existing clients keep working), but in this access model only the
+    # owner edits a destination or its filters, so a grant has no effect.
+    # grants_apply says so instead of implying it applies.
+    def list_for_user(self, actor, user_id) -> list[dict]:
+        return [{**item, "grants_apply": False} for item in super().list_for_user(actor, user_id)]
+
+    def set_for_user(self, actor, user_id, destination_id, **grants) -> dict:
+        return {**super().set_for_user(actor, user_id, destination_id, **grants), "grants_apply": False}
+
     def private_destination_metadata(self, actor) -> list[dict]:
         if not actor.is_admin:
             return []

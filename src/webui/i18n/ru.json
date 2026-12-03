@@ -130,7 +130,7 @@
  "{0}: included": "{0}: включено",
  "{0}: not included": "{0}: не включено",
  "{0}: settings were removed from the export ({1}); set them again in the destination editor; the destination will be imported disabled": "{0}: настройки удалены из экспорта ({1}); задайте их снова в редакторе получателя; получатель будет импортирован отключённым",
- "{0}: the custom webhook transport (method, headers, body template, timeout, signing) is pending review; until the owner reviews and saves the destination, it is delivered as a standard POST": "{0}: пользовательская передача вебхука (метод, заголовки, шаблон тела, тайм-аут, подпись) ожидает проверки; пока владелец не проверит и не сохранит получателя, доставка идёт обычным POST",
+ "{0}: the custom webhook transport (method, headers, body template, timeout, signing) is pending review; until the owner reviews and saves the destination, it is delivered as a standard POST, but with signing on it sends nothing until a signing key is added or signing is switched off": "{0}: пользовательская передача вебхука (метод, заголовки, шаблон тела, тайм-аут, подпись) ожидает проверки; пока владелец не проверит и не сохранит получателя, доставка идёт обычным POST, но при включённой подписи ничего не отправляется, пока не будет добавлен ключ подписи или подпись не будет отключена",
  "{0}. Change destination filtering state": "{0}. Изменить состояние фильтрации назначения",
  "{0}. Change destination sharing": "{0}. Изменить общий доступ к назначению",
  "{0}. Selected window: {1}. Delivered: {2}, failed: {3}, retry: {4}. Busiest slot: {5}.": "{0}. Выбранный интервал: {1}. Доставлено: {2}, с ошибкой: {3}, повтор: {4}. Пик: {5}.",

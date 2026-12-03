@@ -130,7 +130,7 @@
  "{0}: included": "{0}: 含める",
  "{0}: not included": "{0}: 含めない",
  "{0}: settings were removed from the export ({1}); set them again in the destination editor; the destination will be imported disabled": "{0}: 設定がエクスポートから削除されました ({1})。宛先エディターで再設定してください。宛先は無効の状態でインポートされます",
- "{0}: the custom webhook transport (method, headers, body template, timeout, signing) is pending review; until the owner reviews and saves the destination, it is delivered as a standard POST": "{0}: カスタム Webhook 送信 (メソッド、ヘッダー、本文テンプレート、タイムアウト、署名) は確認待ちです。所有者が宛先を確認して保存するまで、標準の POST として配信されます",
+ "{0}: the custom webhook transport (method, headers, body template, timeout, signing) is pending review; until the owner reviews and saves the destination, it is delivered as a standard POST, but with signing on it sends nothing until a signing key is added or signing is switched off": "{0}: カスタム Webhook 送信 (メソッド、ヘッダー、本文テンプレート、タイムアウト、署名) は確認待ちです。所有者が宛先を確認して保存するまで、標準の POST として配信されます。ただし、署名が有効な場合は、署名キーを追加するか署名を無効にするまで何も送信されません",
  "{0}. Change destination filtering state": "{0}。送信先のフィルタリング状態を変更",
  "{0}. Change destination sharing": "{0}。送信先の共有を変更",
  "{0}. Selected window: {1}. Delivered: {2}, failed: {3}, retry: {4}. Busiest slot: {5}.": "{0}。選択した期間: {1}。配信済み: {2}、失敗: {3}、再試行: {4}。最多の時間帯: {5}。",

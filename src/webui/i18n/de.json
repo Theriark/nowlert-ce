@@ -130,7 +130,7 @@
  "{0}: included": "{0}: eingeschlossen",
  "{0}: not included": "{0}: nicht eingeschlossen",
  "{0}: settings were removed from the export ({1}); set them again in the destination editor; the destination will be imported disabled": "{0}: Einstellungen wurden aus dem Export entfernt ({1}); legen Sie sie im Zieleditor erneut fest; das Ziel wird deaktiviert importiert",
- "{0}: the custom webhook transport (method, headers, body template, timeout, signing) is pending review; until the owner reviews and saves the destination, it is delivered as a standard POST": "{0}: Der benutzerdefinierte Webhook-Versand (Methode, Header, Body-Vorlage, Zeitlimit, Signatur) wartet auf Prüfung; bis der Eigentümer das Ziel prüft und speichert, wird es als normaler POST zugestellt",
+ "{0}: the custom webhook transport (method, headers, body template, timeout, signing) is pending review; until the owner reviews and saves the destination, it is delivered as a standard POST, but with signing on it sends nothing until a signing key is added or signing is switched off": "{0}: Der benutzerdefinierte Webhook-Versand (Methode, Header, Body-Vorlage, Zeitlimit, Signatur) wartet auf Prüfung; bis der Eigentümer das Ziel prüft und speichert, wird es als normaler POST zugestellt, aber bei aktivierter Signatur wird nichts gesendet, bis ein Signaturschlüssel hinzugefügt oder die Signatur deaktiviert wird",
  "{0}. Change destination filtering state": "{0}. Filterstatus des Ziels ändern",
  "{0}. Change destination sharing": "{0}. Freigabe des Ziels ändern",
  "{0}. Selected window: {1}. Delivered: {2}, failed: {3}, retry: {4}. Busiest slot: {5}.": "{0}. Ausgewählter Zeitraum: {1}. Zugestellt: {2}, fehlgeschlagen: {3}, erneut versucht: {4}. Spitzenwert: {5}.",
