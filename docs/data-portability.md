@@ -55,13 +55,16 @@ the paths, and the destination is imported disabled.
 
 ### Restoring custom webhook headers and body templates
 
-Custom webhook headers and a body template are **API-only settings**: the
-WebUI destination editor shows only the label, message style and Webhook URL
-of a generic webhook, so they cannot be re-entered there. They are kept for
-compatibility with older releases; current delivery does not apply them (see
-[platform-outputs.md](platform-outputs.md)), so restoring them only keeps the
-stored configuration complete. To restore them after importing, set them
-again with the API as the destination's owner, then enable the destination:
+Custom webhook headers and a body template are part of a generic webhook's
+custom transport (see [platform-outputs.md](platform-outputs.md)). They are
+set with the API as the destination's owner. An imported generic webhook that
+still carries custom transport settings (`method`, `timeout_seconds`,
+`sign_hmac`) starts **pending review**: it is delivered as a plain `POST`
+until its owner saves it, and the import preview says so. Export never marks
+a destination as active, and the credential (URL, `hmac_secret`, credential
+headers) is never exported, so set it again too. To restore the settings
+after importing, send them with the credential as the destination's owner,
+then enable the destination. This save also activates the custom transport:
 
 ```http
 PATCH /api/v2/destinations/<id>
@@ -69,8 +72,10 @@ Content-Type: application/json
 X-CSRF-Token: <token>
 
 {"settings": {"message_style": "modern", "method": "POST",
-              "headers": {"X-Auth": "<value>"},
+              "headers": {"X-Team": "<value>"},
               "body_template": {"text": "${title}"}},
+ "secret": {"url": "https://hooks.example.com/nowlert",
+            "hmac_secret": "<signing key>"},
  "enabled": true}
 ```
 

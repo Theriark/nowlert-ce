@@ -14,7 +14,13 @@ from dataclasses import dataclass
 import yaml
 
 from integrations.catalog import canonical_source
-from outputs.settings import normalize_output_settings, validate_public_https_url
+from outputs.settings import (
+    CUSTOM_TRANSPORT_KEY,
+    WEBHOOK_TRANSPORT_PENDING,
+    normalize_output_settings,
+    validate_public_https_url,
+    webhook_transport_state,
+)
 from storage.audit_events import AuditEventStore
 from storage.database import Database
 from storage.destinations import DestinationStore
@@ -279,6 +285,9 @@ class PlatformPortabilityService:
             settings, redacted = export_safe_settings(
                 json.loads(str(row["settings_json"]))
             )
+            # An import starts every custom webhook transport pending review,
+            # so the export never marks one as active.
+            settings.pop(CUSTOM_TRANSPORT_KEY, None)
             settings_redacted += len(redacted)
             exported = {
                 "ref": destination_refs[str(row["id"])],
@@ -396,6 +405,16 @@ class PlatformPortabilityService:
                         f"removed from the export ({api_only}); they are API-only "
                         "settings, so set them again with PATCH /api/v2/destinations/<id>; "
                         "the destination will be imported disabled"
+                    )
+                if (
+                    item["output_type"] == "webhook"
+                    and webhook_transport_state(item["settings"]) == WEBHOOK_TRANSPORT_PENDING
+                ):
+                    warnings.append(
+                        f"{item['name']}: the custom webhook transport (method, headers, "
+                        "body template, timeout, signing) is pending review; until the "
+                        "owner reviews and saves the destination, it is delivered as a "
+                        "standard POST"
                     )
                 if editable:
                     warnings.append(
@@ -843,6 +862,10 @@ class PlatformPortabilityService:
         output_type = str(raw.get("output_type") or "").strip().casefold()
         raw_settings, reentry = self._redacted_settings(raw)
         settings = normalize_output_settings(output_type, raw_settings)
+        # An imported generic webhook's custom transport (method, headers,
+        # template, timeout, signing) is never honoured at once: it stays
+        # pending review until the owner saves the destination.
+        settings.pop(CUSTOM_TRANSPORT_KEY, None)
         shared = self._boolean(raw, "shared", False)
         enabled = self._boolean(raw, "enabled", True)
         required = self._boolean(raw, "secret_required", False)

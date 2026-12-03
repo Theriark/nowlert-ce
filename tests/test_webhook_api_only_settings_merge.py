@@ -31,7 +31,11 @@ def _webhook(platform):
             "output_type": "webhook",
             "settings": {"message_style": "modern"},
             "shared": True,
-            "secret": {"url": "https://example.invalid/events"},
+            # sign_hmac needs a signing key (throwaway test value).
+            "secret": {
+                "url": "https://example.invalid/events",
+                "hmac_secret": "test-signing-key-not-real",
+            },
         },
         headers,
     )
@@ -72,6 +76,8 @@ def test_editor_style_save_keeps_restored_headers_and_body_template(platform_api
     # CR703-N1: the timeout and signing choice survive an editor save too.
     assert settings["timeout_seconds"] == 25
     assert settings["sign_hmac"] is True
+    # The owner's editor save keeps the custom transport turned on.
+    assert settings["custom_transport"] is True
 
 
 @pytest.mark.parametrize(

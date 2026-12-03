@@ -21,6 +21,7 @@ from outputs.settings import (
     OUTPUT_TYPES,
     merge_api_only_webhook_settings,
     normalize_output_settings,
+    review_webhook_save,
     validate_destination_secret_url,
     validate_mobile_publish_key,
 )
@@ -250,6 +251,16 @@ class UnifiedConfigurationService:
         enabled = self._boolean(data.get("enabled", True), "enabled")
         shared = self._boolean(data.get("shared", True), "shared")
         secret = data.get("secret")
+        # A new destination's custom transport is honoured at once.
+        settings, secret = review_webhook_save(
+            output_type,
+            {},
+            settings,
+            secret_sent=secret is not None,
+            secret=secret,
+            request_settings=data.get("settings"),
+            activate=True,
+        )
         if output_type == "nowlert_mobile":
             validate_mobile_publish_key(secret)
         if secret is not None:
@@ -321,15 +332,25 @@ class UnifiedConfigurationService:
             if "shared" in data
             else current["shared"]
         )
-        if "secret" in data:
-            secret = data["secret"]
-            validate_destination_secret_url(next_type, secret)
-        elif next_type == output_type:
-            secret = current["secret_value"]
-        else:
+        if "secret" not in data and next_type != output_type:
             raise ValueError(
                 "new credentials are required when changing destination type"
             )
+        # Only an administrator's save of settings (the YAML destinations'
+        # owner) turns the custom transport on; a URL-only edit keeps the
+        # stored signing key and credential headers.
+        settings, secret = review_webhook_save(
+            next_type,
+            current["settings"] if next_type == output_type else {},
+            settings,
+            stored_secret=current["secret_value"] if next_type == output_type else None,
+            secret_sent="secret" in data,
+            secret=data.get("secret", current["secret_value"]),
+            request_settings=data.get("settings"),
+            activate="settings" in data,
+        )
+        if "secret" in data:
+            validate_destination_secret_url(next_type, secret)
 
         next_target = target
         if next_type == "nowlert_mobile":

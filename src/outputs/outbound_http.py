@@ -263,13 +263,15 @@ def outbound_request(
     method: str = "POST",
     headers: dict | None = None,
     max_redirects: int = MAXIMUM_REDIRECTS,
+    credential_headers: frozenset = frozenset(),
     **kwargs,
 ):
     """Send one delivery request, following only redirects that pass the policy.
 
     Returns the final ``requests`` response (or the test client's response).
     Raises :class:`OutboundRefused` for a refused redirect or peer address;
-    transport errors propagate as usual.
+    transport errors propagate as usual. ``credential_headers`` (lower-case
+    names) are dropped, like Authorization, when a redirect leaves the origin.
     """
 
     session = _checked_session(policy) if _uses_real_requests(http_client) else None
@@ -332,6 +334,7 @@ def outbound_request(
                     name: value
                     for name, value in headers.items()
                     if name.casefold() not in _CREDENTIAL_HEADERS
+                    and name.casefold() not in credential_headers
                 }
             if status in {301, 302, 303} and method not in {"GET", "HEAD"}:
                 # The same method change as browsers and requests: the body

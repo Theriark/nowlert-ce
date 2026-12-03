@@ -2,6 +2,41 @@
 
 ## Unreleased
 
+### Migration note: generic webhook custom transport
+
+Ruben's decisions of 3 December 2026. Generic webhook settings `method`,
+`headers`, `body_template`, `timeout_seconds` and `sign_hmac` are honoured
+again (they were stored but not applied since 17 September 2026). Details are
+in docs/platform-outputs.md.
+
+- **What changes.** A new destination, or one its owner saves, is delivered
+  with its method, headers (settings, then credential headers), rendered
+  template (at most 64 KiB) and timeout. With `sign_hmac`, it also carries an
+  `X-Nowlert-Signature: sha256=<hex>` HMAC-SHA256 over the exact body, keyed
+  with the credential's `hmac_secret` (16 to 4096 bytes). `Content-Type`,
+  `X-Nowlert-*` and hop-by-hop headers cannot be set. Credentials such as
+  `Authorization` go only in the encrypted credential.
+- **What does not change.** Existing destinations that carry these settings
+  are not switched over. They are **pending review** and are delivered
+  exactly as before, as a plain `POST`. The owner's card shows this. So does
+  an administrator's metadata-only card for another account's private
+  destination, without the URL. Imports start pending review, and exports
+  never mark a destination as active.
+- **How to activate.** The owner reviews the settings and saves the
+  destination: a WebUI editor save or a `PATCH` with `settings`.
+- **Fail closed.** `sign_hmac` without an `hmac_secret` is never sent
+  unsigned:
+  - turning the custom transport on that way is refused with a 400;
+  - a destination that loses its key sends nothing and reports
+    `hmac_secret_missing` in Delivery history, Send test, Preview and on its
+    card.
+- **Discord.** A Discord webhook URL stays native Discord delivery. Custom
+  transport settings for it are refused with a 400. Existing rows that carry
+  them keep working, do not use them, and show a warning.
+- **Editing the URL.** A URL-only edit now keeps the credential's
+  `hmac_secret` and headers instead of replacing the whole credential. Send
+  `null` to remove one.
+
 ### Security
 
 - Outbound delivery redirects (Code Reviewer, HIGH): Discord, Teams, Slack

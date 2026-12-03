@@ -213,6 +213,28 @@ once-per-day boundary survive container restarts and image updates.
 | DELETE | `/api/v2/routes/{id}` | owner/admin + CSRF | delete route |
 | POST | `/api/v2/events` | scoped token or session + CSRF | route normalized application event |
 
+A generic webhook's custom transport (`method`, `headers`, `body_template`,
+`timeout_seconds`, `sign_hmac`) is honoured only once its owner has saved it.
+A new destination, or the owner's `PATCH` with `settings`, turns it on after
+the rules in [platform-outputs.md](platform-outputs.md). A destination that
+carries such values from an older release, or from an import, is pending
+review and is delivered as a plain `POST`. Each generic webhook in the API
+output has `"webhook_transport": {"state": "standard" | "pending_review" |
+"custom", "warnings": [...]}`. For the owner, `warnings` may hold
+`discord_url` (the values are not used for a Discord URL) and
+`hmac_secret_missing` (signing without a key). An administrator's
+metadata-only entry for another account's private destination has
+`webhook_transport_state`. The following saves are refused with a 400:
+- turning the custom transport on with `sign_hmac` and no `hmac_secret` in
+  the credential;
+- custom transport values for a Discord URL;
+- a credential `hmac_secret` outside 16 to 4096 bytes, or invalid credential
+  headers.
+
+A `secret` object for a generic webhook is merged into the stored
+credential: a URL-only edit keeps `hmac_secret` and the credential `headers`,
+and a key sent as `null` is removed.
+
 `PATCH /api/v2/destinations/{id}` replaces `settings` with the object sent,
 with two exceptions for a destination that keeps its type: for a generic
 webhook, the API-only settings `method`, `headers`, `body_template`,

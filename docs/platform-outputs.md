@@ -245,17 +245,99 @@ Automation consumers should use the stable event-envelope fields for routing and
 logic. The `presentation` object is rendering metadata for receivers that want
 to reproduce Nowlert's approved card presentation.
 
-Delivery uses a fixed HTTPS `POST` with JSON, a 15-second timeout, and the
-`X-Nowlert-Idempotency-Key` header. The WebUI does not expose request methods,
-custom headers, payload templates, HMAC keys, or private-network overrides.
+By default, delivery uses an HTTPS `POST` with JSON, a 15-second timeout, and
+the `X-Nowlert-Idempotency-Key` header. The WebUI editor does not expose
+private-network overrides.
 
-Existing destinations created by older versions may retain the former advanced
-HTTP settings (`method`, `headers`, `body_template`, `timeout_seconds`,
-`sign_hmac`). They are API-only: a save through the simplified editor keeps
-them, and they are changed or cleared only with the API (see
-[Data portability](data-portability.md)). This is an upgrade-compatibility
-path only: current delivery does not apply these settings, and every Generic
-Webhook destination is sent with the backend-owned contract above.
+### Custom transport: method, headers, template, timeout and signature
+
+A generic webhook can also carry a custom transport, set with the API
+(`PATCH /api/v2/destinations/{id}` as the owner):
+
+| Setting | Rule |
+|---|---|
+| `method` | `POST`, `PUT` or `PATCH` |
+| `headers` | an object of at most 32 headers; token names of at most 64 characters, values of at most 512 characters without CR or LF. `Host`, `Content-Length`, `Content-Type`, `Connection`, `Transfer-Encoding`, `Upgrade`, `TE`, `Trailer`, `Keep-Alive`, `Proxy-Connection`, `Cookie`, `Authorization`, `Proxy-Authorization` and any `X-Nowlert-*` header are refused |
+| `body_template` | a JSON object rendered with the placeholders `${title}`, `${body}`, `${severity}`, `${status}`, `${source}`, `${category}`, `${host}` and `${event_id}`; values are inserted inside JSON strings, so the body stays valid JSON. The rendered body may not exceed 64 KiB |
+| `timeout_seconds` | 1 to 30 (default 15) |
+| `sign_hmac` | `true` signs every request |
+
+Credentials never go in `settings`. They belong in the destination's
+encrypted credential (the `secret` object, write-only and never exported):
+
+```json
+{"url": "https://hooks.example.com/nowlert",
+ "hmac_secret": "<16 to 4096 bytes>",
+ "headers": {"Authorization": "Bearer <token>"}}
+```
+
+Credential headers follow the same name rules, with values of up to 2048
+characters, and are dropped if a redirect leaves the original origin.
+Headers are applied in this order: the settings headers, then the credential
+headers, then `Content-Type: application/json`,
+`X-Nowlert-Idempotency-Key` and the signature, which nothing can replace.
+
+**Signature.** With `sign_hmac: true`, Nowlert sends
+`X-Nowlert-Signature: sha256=<hex>`, the HMAC-SHA256 of the exact request
+body bytes with the credential's `hmac_secret` (UTF-8) as the key. Verify it
+over the raw body you received, before parsing it. The signature has no
+timestamp; de-duplicate on `X-Nowlert-Idempotency-Key`.
+
+**Fail closed.** A destination with `sign_hmac: true` and no `hmac_secret`
+is never sent unsigned:
+- **Saving it** with the custom transport turned on is refused with a 400.
+- **If it still has no key at delivery time** (for example after a credential
+  restore), nothing is sent. Delivery history, Send test and Preview show
+  `hmac_secret_missing`: "Signing is on, but the webhook credential has no
+  signing key; nothing was sent."
+- **The destination card** shows a warning.
+- **Other delivery-time refusals** have their own codes and send nothing:
+  `webhook_settings_invalid`, `webhook_credential_invalid` and
+  `webhook_body_too_large`.
+
+**Preview and Send test** use the same path as delivery. Preview reports the
+`method`, `timeout_seconds`, `signed`, the settings header names and the
+number of credential headers (never their values), and `error_code` when the
+delivery would fail closed.
+
+**Discord URLs.** A generic webhook whose URL is a Discord webhook is always
+delivered as a native Discord message. Custom transport settings for a
+Discord URL are refused with a 400, also when an edit moves a destination
+with custom settings to a Discord URL. An existing destination that already
+carries them keeps working, does not use them, and shows a warning.
+
+**Editing the URL.** A request whose `secret` holds only the `url` (as the
+WebUI editor sends) keeps the stored `hmac_secret` and credential headers.
+Send `"hmac_secret": null` or `"headers": null` to remove them.
+
+### Upgrading: pending review
+
+Releases from 17 September 2026 until this one stored these settings but did
+not apply them: every generic webhook was sent as the plain `POST` above.
+Nothing is switched over automatically:
+
+- A destination that carries a custom `method`, `headers`, `body_template`,
+  `timeout_seconds` or `sign_hmac` is **pending review**. It is still
+  delivered exactly as before, as a plain `POST` of the event envelope. The
+  API reports it as `"webhook_transport": {"state": "pending_review"}`. The
+  owner's destination card and an administrator's metadata-only card for
+  another account's private destination show it. The administrator's card
+  never shows the URL.
+- **To activate it,** the owner reviews the settings and saves the
+  destination: a WebUI editor save or a `PATCH` with `settings`. The custom
+  transport is validated by the rules above and honoured from then on
+  (`"state": "custom"`). Turning a destination on or off, renaming it or
+  changing only its URL does not activate it.
+- **New destinations,** and destinations their owner saves, get the custom
+  transport at once.
+- **Imported destinations** start pending review, whatever their state was
+  when they were exported.
+- **Stored defaults count as standard.** Rows that store only the default
+  values (`POST`, no headers, no template, 15 seconds, unsigned) are not
+  pending, for example next to an administrator's `allow_private_network`.
+
+The server manages the `custom_transport` marker in the stored settings. A
+value a client sends for it is ignored.
 
 ## Outbound network policy
 
