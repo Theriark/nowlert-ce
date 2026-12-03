@@ -135,11 +135,22 @@ dialog:not(#destination-dialog) form > .modal-actions {
 #view-destinations .resource-card.destination-reference-card { display: flex !important; flex-direction: column !important; }
 #view-destinations .resource-card.destination-reference-card > .resource-meta { margin-top: auto !important; }
 
-/* Delivery history: filters fill a clean grid on laptop widths. */
-@media (min-width: 901px) and (max-width: 1440px) {
+/* Delivery history: filters fill a clean grid on laptop widths. From 821px
+ * (Test Engineer W-1: at 821px the six-track desktop bar was 884px wide and
+ * the page scrolled sideways by 63-80px) every track can shrink, and a
+ * longer "Clear filters" label ("Filter zurücksetzen", "Сбросить фильтры")
+ * wraps between words inside its button instead of widening the bar. */
+@media (min-width: 821px) and (max-width: 1440px) {
   #view-deliveries .delivery-history-filters { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
   #view-deliveries .delivery-history-filters > * { grid-column-start: auto !important; }
   #view-deliveries .delivery-history-filters > .search-field { grid-column: 1 / span 2 !important; }
+}
+
+#view-deliveries .delivery-history-clear {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 
 /* Filtering: the integration-behaviour icon is hidden elsewhere, so drop the space kept for it. */

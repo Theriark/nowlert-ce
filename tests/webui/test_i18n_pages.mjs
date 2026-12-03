@@ -702,7 +702,7 @@ function needChrome(t) {
 const LONG_SEVERITIES = ["acknowledgement", "informational", "not_classified", "timed_out", "waiting_confirmation", "unspecified", "alerthandler", "critical", "warning"];
 const LONG_OUTCOMES = ["retry_scheduled", "failed", "filtered", "delivered"];
 const LONG_SOURCES = ["home_assistant", "github_actions", "xo", "unifi_network", "supermicro", "prometheus", "dell_idrac"];
-const DELIVERY_LAYOUT_WIDTHS = [821, 900, 1024, 1181, 1400, 1440, 1536, 1800, 768, 390];
+const DELIVERY_LAYOUT_WIDTHS = [821, 900, 1024, 1181, 1400, 1440, 1536, 1800, 1920, 768, 390];
 const DELIVERY_SHOT_WIDTHS = [1440, 1024, 768, 390];
 function longLabelDeliveries(pathname, body) {
   if (!pathname.startsWith("/api/v2/deliveries") || !Array.isArray(body.deliveries)) return body;
@@ -735,6 +735,14 @@ function deliveryRowLayout() {
     }
     return broken;
   };
+  // Test Engineer W-1: the page itself never scrolls sideways (the filter
+  // bar was 884px wide at 821px).
+  const root = document.documentElement;
+  if (root.scrollWidth > root.clientWidth) problems.push(`the page scrolls sideways (scrollWidth ${root.scrollWidth} > clientWidth ${root.clientWidth})`);
+  for (const node of document.querySelectorAll("#view-deliveries, #view-deliveries .delivery-history-filters, #view-deliveries .delivery-history-filters > *")) {
+    const box = node.getBoundingClientRect();
+    if (visible(node) && box.right > root.clientWidth + 0.5) problems.push(`${node.id || node.className.split(" ").pop()} ends ${Math.round(box.right - root.clientWidth)}px past the page`);
+  }
   const list = document.querySelector("#view-deliveries .delivery-history-list-scroll");
   if (!visible(list)) return ["the Delivery history list is not shown"];
   if (list.scrollWidth > list.clientWidth) problems.push(`the list scrolls sideways (scrollWidth ${list.scrollWidth} > clientWidth ${list.clientWidth})`);
@@ -815,9 +823,11 @@ for (const language of ["en-GB", "de-DE", "el-GR", "fi-FI", "ru-RU"]) {
 // focus stays on the selected row, so Tab and the arrow keys carry on from
 // there.
 const KEYS = {Tab: 9, ArrowDown: 40, ArrowUp: 38};
-async function pressKey(page, key) {
+// CDP modifier bits: Alt 1, Ctrl 2, Meta 4, Shift 8.
+const MODIFIERS = {Alt: 1, Ctrl: 2, Meta: 4, Shift: 8};
+async function pressKey(page, key, modifiers = 0) {
   for (const type of ["keyDown", "keyUp"]) {
-    await page.browser.send("Input.dispatchKeyEvent", {type, key, code: key, windowsVirtualKeyCode: KEYS[key]}, page.sessionId);
+    await page.browser.send("Input.dispatchKeyEvent", {type, key, code: key, windowsVirtualKeyCode: KEYS[key], modifiers}, page.sessionId);
   }
   await sleep(150);
 }
@@ -880,6 +890,16 @@ test("selecting a Delivery history row keeps keyboard focus in place", {timeout:
         await pressKey(page, "Tab");
         state = await page.evaluate(FOCUS_STATE);
         if (state.rowIndex !== 3) at(`Tab moved focus to ${state.tag} (row ${state.rowIndex + 1}), not row 4`);
+        // With Alt, Ctrl, Meta or Shift held, Up and Down are left to the
+        // browser and the system: focus stays on row 4.
+        for (const [name, bit] of Object.entries(MODIFIERS)) {
+          for (const key of ["ArrowDown", "ArrowUp"]) {
+            await pressKey(page, key, bit);
+            state = await page.evaluate(FOCUS_STATE);
+            if (state.rowIndex !== 3) at(`${name}+${key} moved focus to row ${state.rowIndex + 1}`);
+            await page.evaluate(`document.querySelectorAll("#view-deliveries .delivery-history-row")[3].focus()`);
+          }
+        }
       } else {
         if (!state.stacked) at("the inspector is expected under the list");
         if (!state.detailInView) at("the inspector is not in view after the click");

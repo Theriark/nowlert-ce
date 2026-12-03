@@ -484,6 +484,8 @@
       // keyboard one event after another.
       row.addEventListener("keydown", (event) => {
         if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+        // Leave browser and system shortcuts (Alt+Up, Shift+Down...) alone.
+        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
         const rows = [...list.querySelectorAll(".delivery-history-row")];
         const next = rows[rows.indexOf(row) + (event.key === "ArrowDown" ? 1 : -1)];
         if (!next) return;
