@@ -24,9 +24,10 @@ def _narrow_desktop_block() -> str:
 
 def test_narrow_range_follows_the_wider_walk_rules_it_overrides():
     css = _read("management_consistency.css")
-    # Same selectors and specificity as the 1181-1500px Development walk rules, so the
-    # narrow desktop block must come later in the file to win between 1181 and 1399.
-    walk = css.index("@media (min-width: 1181px) and (max-width: 1500px) {")
+    # Same selectors and specificity as the 1181-1799px / 1181-1500px Development walk
+    # rules, so the narrow desktop block must come later in the file to win between
+    # 1181 and 1399.
+    walk = css.index("@media (min-width: 1181px) and (max-width: 1799px) {")
     audit_walk = css.rindex("@media (min-width: 1181px) and (max-width: 1500px) {")
     assert css.index(MARKER) > walk
     assert css.index(MARKER) > audit_walk
@@ -61,9 +62,9 @@ def test_delivery_and_audit_workbenches_stack_between_1181_and_1399():
 
     # Measured on Development (navigation expanded): side by side, the list
     # panel was 524px at 1181px and 620px at 1280px, narrower than the 738px
-    # Delivery row (156 + 118 + 132 + 92 + 132 + 16, five 12px gaps, 32px
+    # Delivery row (156 + 128 + 126 + 92 + 128 + 16, five 12px gaps, 32px
     # padding). Stacked, the list is 936px at 1181px.
-    delivery_row = 156 + 118 + 132 + 92 + 132 + 16 + 5 * 12 + 32
+    delivery_row = 156 + 128 + 126 + 92 + 128 + 16 + 5 * 12 + 32
     assert delivery_row == 738
     assert 524 < delivery_row <= 936
     assert 620 < delivery_row

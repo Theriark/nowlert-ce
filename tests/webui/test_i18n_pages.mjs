@@ -693,20 +693,38 @@ function needChrome(t) {
 
 // Delivery history (Gate 2 screenshot retest F-2): a long severity or
 // outcome label ("INFORMATIONAL", "Wiederholung geplant") stays inside its
-// column at every width instead of running into the next chip.
+// column at every width instead of running into the next chip. Gate 2 G-2:
+// the list never scrolls sideways, every row's chevron is in view and, from
+// 1400px, Title keeps at least 128px.
 const LONG_SEVERITIES = ["informational", "unspecified", "information", "critical", "warning"];
+const DELIVERY_LAYOUT_WIDTHS = [1440, 1501, 1024, 768, 390];
 function longLabelDeliveries(pathname, body) {
   if (!pathname.startsWith("/api/v2/deliveries") || !Array.isArray(body.deliveries)) return body;
   body.deliveries.forEach((item, index) => {
     item.severity = LONG_SEVERITIES[index % LONG_SEVERITIES.length];
     if (index % 3 === 1) item.outcome = "retry_scheduled";
+    if (index % 3 === 2) item.outcome = "failed";
   });
   return body;
 }
 function deliveryRowLayout() {
   const problems = [];
+  const list = document.querySelector("#view-deliveries .delivery-history-list-scroll");
+  if (!list || !list.getClientRects().length) return ["the Delivery history list is not shown"];
+  if (list.scrollWidth > list.clientWidth) problems.push(`the list scrolls sideways (scrollWidth ${list.scrollWidth} > clientWidth ${list.clientWidth})`);
+  const header = document.querySelector("#view-deliveries .delivery-history-columns");
+  if (header?.getClientRects().length && header.scrollWidth > header.clientWidth) problems.push(`the column header overflows (${header.scrollWidth} > ${header.clientWidth})`);
+  const listBox = list.getBoundingClientRect();
+  const visibleRight = listBox.left + list.clientLeft + list.clientWidth;
   for (const row of document.querySelectorAll("#view-deliveries .delivery-history-row")) {
     if (!row.getClientRects().length) continue;
+    if (row.scrollWidth > row.clientWidth + 1) problems.push(`a row overflows (${row.scrollWidth} > ${row.clientWidth})`);
+    const chevron = row.querySelector(".delivery-history-chevron");
+    const mark = chevron?.getBoundingClientRect();
+    if (!mark || !chevron.getClientRects().length || mark.width < 1) problems.push("a row has no chevron");
+    else if (mark.right > visibleRight + 0.5 || mark.left < listBox.left) problems.push(`a chevron is out of view (${Math.round(mark.right - visibleRight)}px past the list)`);
+    const title = row.querySelector(".delivery-history-title-cell");
+    if (window.innerWidth >= 1400 && title && title.getBoundingClientRect().width < 127.5) problems.push(`Title is only ${Math.round(title.getBoundingClientRect().width)}px wide`);
     const cells = [...row.children].filter((cell) => cell.getClientRects().length);
     cells.forEach((cell, index) => {
       if (!cell.classList.contains("badge")) return;
@@ -727,19 +745,25 @@ function deliveryRowLayout() {
 }
 
 for (const language of ["en-GB", "de-DE", "el-GR", "fi-FI"]) {
-  test(`Delivery history severity and outcome labels fit their columns in ${language}`, {timeout: 180000}, async (t) => {
+  test(`Delivery history labels fit their columns and the list never scrolls sideways in ${language}`, {timeout: 180000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
     const page = await webuiLows(binary, language, {transform: longLabelDeliveries});
     const problems = [];
     try {
       await page.open("deliveries", "document.querySelector('#view-deliveries .delivery-history-row')");
-      for (const width of LAYOUT_WIDTHS) {
+      for (const width of DELIVERY_LAYOUT_WIDTHS) {
         await page.browser.send("Emulation.setDeviceMetricsOverride", {width, height: 900, deviceScaleFactor: 1, mobile: width < 500}, page.sessionId);
         await sleep(1200);
         for (const problem of await page.evaluate(`(${deliveryRowLayout})()`)) problems.push(`${width}px: ${problem}`);
-        if (process.env.I18N_PAGES_SHOTS) {
-          await page.evaluate("document.querySelector('#view-deliveries .delivery-history-list')?.scrollIntoView({block: 'start'})");
+        if (process.env.I18N_PAGES_SHOTS && LAYOUT_WIDTHS.includes(width)) {
+          await page.evaluate(`(() => {
+            const panel = document.querySelector("#view-deliveries .delivery-history-list-panel");
+            panel?.scrollIntoView({block: "start"});
+            let scroller = panel?.parentElement;
+            while (scroller && scroller.scrollHeight <= scroller.clientHeight) scroller = scroller.parentElement;
+            (scroller || document.scrollingElement).scrollBy(0, -120);
+          })()`);
           await sleep(300);
           const shot = await page.browser.send("Page.captureScreenshot", {format: "png"}, page.sessionId);
           writeFileSync(join(process.env.I18N_PAGES_SHOTS, `${language}-delivery-history-${width}.png`), Buffer.from(shot.data, "base64"));

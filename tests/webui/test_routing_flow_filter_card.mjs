@@ -32,10 +32,16 @@ function descriptorFor(catalogue = null) {
   const context = vm.createContext({
     t: (text, ...values) => fill(catalogue?.[text] ?? text, values),
     translatable: (text) => !catalogue || Object.hasOwn(catalogue, text),
+    capitalize: (value) => {
+      const text = String(value || "").replaceAll("_", " ");
+      const label = text ? text[0].toUpperCase() + text.slice(1) : text;
+      return catalogue?.[label] ?? label;
+    },
   });
   vm.runInContext([
     constantSource("LEGACY_FIELD_LABELS"),
     functionSource("policyFieldName"),
+    functionSource("policyValueText"),
     functionSource("fieldLabelText"),
     functionSource("filterCardDescriptor"),
     "this.filterCardDescriptor = filterCardDescriptor;",
@@ -90,13 +96,13 @@ const VOCABULARY_FILTER = {
 test("filter card field names come from the field vocabulary in English", () => {
   const descriptor = context.filterCardDescriptor(VOCABULARY_FILTER);
   assert.equal(descriptor.title, "Alert name (1) · Severity (1)");
-  assert.deepEqual(plain(descriptor.groups).map((group) => group.values), [["Disk full"], ["high"]]);
+  assert.deepEqual(plain(descriptor.groups).map((group) => group.values), [["Disk full"], ["High"]]);
 });
 
-test("filter card field names are translated in German and the values are not", () => {
+test("filter card field names and enum values are translated in German and typed values are not", () => {
   const descriptor = descriptorFor(GERMAN)(VOCABULARY_FILTER);
   assert.equal(descriptor.title, `${GERMAN["Alert name"]} (1) · ${GERMAN.Severity} (1)`);
-  assert.deepEqual(plain(descriptor.groups).map((group) => group.values), [["Disk full"], ["high"]]);
+  assert.deepEqual(plain(descriptor.groups).map((group) => group.values), [["Disk full"], [GERMAN.High]]);
 });
 
 test("a legacy clause \"Label: value\" is grouped by a vocabulary label too", () => {

@@ -261,10 +261,17 @@
   grid-template-columns: minmax(0, 1fr) auto;
 }
 
+/* The Delivery history columns follow the width of the list panel, not of
+ * the window (container queries in laptop_layout.css), so the row never
+ * scrolls sideways (Gate 2 G-2). */
+#view-deliveries .delivery-history-list-panel {
+  container: delivery-history-list / inline-size;
+}
+
 @media (min-width: 821px) {
   #view-deliveries .delivery-history-columns,
   #view-deliveries .delivery-history-row {
-    grid-template-columns: minmax(156px, 0.9fr) minmax(118px, 1.5fr) minmax(132px, 0.6fr) minmax(92px, 0.6fr) minmax(132px, 0.8fr) 16px;
+    grid-template-columns: minmax(156px, 0.9fr) minmax(128px, 1.5fr) minmax(126px, 0.6fr) minmax(92px, 0.6fr) minmax(128px, 0.8fr) 16px;
   }
 
   /* The Source name (48px icon plus the bold product name) may wrap onto a
@@ -281,13 +288,17 @@
 
 /* Development walk finding F4: at 1440px the event list kept only
  * 658px beside the detail inspector, so Source showed "Ema..." and Time
- * wrapped. Between 1181px and 1500px the list takes the larger share (the
+ * wrapped. Between 1181px and 1799px the list takes the larger share (the
  * inspector keeps a 400px minimum), the inspector stacks its Transport and
- * Timeline cards so their values never break mid-word, and Time has a 132px
- * minimum for one line. The row minimums (156 + 118 + 132 + 92 + 132 + 16
- * plus five 12px gaps and 32px padding = 738px) fit the 764px list panel at
- * 1440px. The single-column layout below 1181px is unchanged. */
-@media (min-width: 1181px) and (max-width: 1500px) {
+ * Timeline cards so their values never break mid-word, and Time has a 128px
+ * minimum for one line. The row minimums (156 + 128 + 126 + 92 + 128 + 16
+ * plus five 12px gaps and 32px padding = 738px) fit the 752px list (764px
+ * panel less its 10px scrollbar gutter) at 1440px. The range used to end at 1500px,
+ * and the default split then left 679px at 1501px, so English rows
+ * overflowed there (Gate 2 G-2). "INFORMATIONAL" is a 120px pill on Development, so Severity needs
+ * 126px rather than 132px, and Time needs 128px; Title gets the 10px back.
+ * The single-column layout below 1181px is unchanged. */
+@media (min-width: 1181px) and (max-width: 1799px) {
   #view-deliveries .delivery-history-workbench {
     grid-template-columns: minmax(0, 1.3fr) minmax(400px, 0.7fr);
   }
@@ -298,7 +309,7 @@
 }
 
 /* Severity and outcome pills stay inside their column: Severity has a
- * 132px minimum so the longest English label ("INFORMATIONAL") fits on one
+ * 126px minimum so the longest English label ("INFORMATIONAL") fits on one
  * line, and a longer label wraps between words (or, for one long word, inside
  * the pill) instead of running into the next chip (Gate 2 screenshot retest
  * F-2). */

@@ -169,6 +169,15 @@
     const descriptor = (Array.isArray(p?.fields) ? p.fields : []).find(item => item && item.key === lookup);
     return descriptor?.label || p?.labels?.[key] || key.replaceAll("_", " ");
   }
+  // A rule value as shown: a value of an enum field (severity, status) is
+  // Nowlert's vocabulary and is translated; a typed value stays as typed.
+  function policyValueText(p, field, value) {
+    const key = String(field);
+    const nativeKey = key.startsWith("exclude_") ? key.slice("exclude_".length) : key;
+    const lookup = { severities: "severity", statuses: "status" }[nativeKey] || nativeKey;
+    const descriptor = (Array.isArray(p?.fields) ? p.fields : []).find(item => item && item.key === lookup);
+    return descriptor?.kind === "enum" ? capitalize(value) : String(value);
+  }
   function policyFieldLabel(p, field) {
     return fieldLabelText(policyFieldName(p, field));
   }
@@ -182,7 +191,7 @@
     if (rules.length) {
       return rules.map((rule) => {
         const parts = Object.entries(rule.conditions || {}).map(([field, values]) => (
-          t("{0}: {1}", policyFieldLabel(p, field), (Array.isArray(values) ? values : [values]).join(", "))
+          t("{0}: {1}", policyFieldLabel(p, field), (Array.isArray(values) ? values : [values]).map((value) => policyValueText(p, field, value)).join(", "))
         ));
         if (!parts.length) return "";
         const action = String(rule.action || "allow").toLowerCase() === "block" ? t("Block") : t("Allow");
@@ -273,7 +282,7 @@
           for (const [field, rawValues] of Object.entries(rule.conditions || {})) {
             const label = policyFieldName(policy, field);
             const values = Array.isArray(rawValues) ? rawValues : [rawValues];
-            values.forEach(value => addValue(label, value));
+            values.forEach(value => addValue(label, policyValueText(policy, field, value)));
           }
         }
         continue;
