@@ -261,33 +261,106 @@
   grid-template-columns: minmax(0, 1fr) auto;
 }
 
+/* Delivery history rows (Gate 2 G-2, #724 reviews F1 and R1). Measured on
+ * Development (Inter), the longest pills are 161px ("НЕ КЛАССИФИЦИРОВАНО"),
+ * 149px ("ΠΡΟΓΡΑΜΜΑΤΙΣΤΗΚΕ") and 148px ("ACKNOWLEDGEMENT"), and a September
+ * time is up to 136px ("28. Sept. 2026, 16:06"). The one-line row gives
+ * Source 164px, Severity 164px, Outcome 152px, Time 136px and Title at
+ * least 140px; it needs an 874px list panel (164 + 140 + 164 + 152 + 136 +
+ * 16, five 12px gaps, 32px padding and the 10px scrollbar gutter). In a
+ * narrower panel (the list beside the inspector at 1400-1700px, or windows
+ * of about 821-1130px) the row has two lines: the source, the title and the chevron,
+ * then severity, outcome and time under the title, each at its natural width
+ * and wrapping to another line when needed. Every value stays visible, the
+ * row never scrolls sideways and no word breaks. */
+#view-deliveries .delivery-history-list-panel {
+  container: delivery-history-list / inline-size;
+}
+
+#view-deliveries .delivery-history-meta {
+  display: contents;
+}
+
+/* The page header is sticky: keep the inspector's heading below it when a
+ * row selection scrolls the stacked inspector into view. */
+#view-deliveries .delivery-history-detail {
+  scroll-margin-top: 112px;
+}
+
+/* The inspector takes focus after a row is selected beside a stacked list;
+ * a focus ring shows only for keyboard focus. */
+#view-deliveries .delivery-history-detail:focus:not(:focus-visible) {
+  outline: none;
+}
+
 @media (min-width: 821px) {
   #view-deliveries .delivery-history-columns,
   #view-deliveries .delivery-history-row {
-    grid-template-columns: minmax(156px, 0.9fr) minmax(118px, 1.5fr) minmax(132px, 0.6fr) minmax(92px, 0.6fr) minmax(132px, 0.8fr) 16px;
+    grid-template-columns: minmax(164px, 0.9fr) minmax(140px, 1.5fr) minmax(164px, 0.6fr) minmax(152px, 0.6fr) minmax(136px, 0.8fr) 16px;
   }
 
   /* The Source name (48px icon plus the bold product name) may wrap onto a
    * second line between words instead of truncating; the row already has
-   * two lines. The 156px minimum leaves 100px for the name, enough for the
-   * longest single word of the catalogue ("Prometheus", "Supermicro", about
-   * 86px), so no name breaks mid-word ("Checkm / k" at the old 116px). */
+   * two lines. Source is 164px in both row shapes, which leaves 108px for
+   * the name: enough for the longest single word ("Prometheus", 103px in the
+   * test browser's fallback font), so no name breaks mid-word ("destina /
+   * tion", "Networ / k" in squeezed columns, Test Engineer P3). */
   #view-deliveries .delivery-history-row .delivery-history-source strong {
     overflow-wrap: break-word;
     white-space: normal;
     word-break: normal;
   }
+
+  @container delivery-history-list (max-width: 873.98px) {
+    #view-deliveries .delivery-history-columns {
+      display: none;
+    }
+
+    #view-deliveries .delivery-history-row {
+      grid-template-areas:
+        "source title chevron"
+        "source meta chevron";
+      grid-template-columns: 164px minmax(0, 1fr) 16px;
+      row-gap: 8px;
+    }
+
+    #view-deliveries .delivery-history-row > .delivery-history-source {
+      grid-area: source;
+    }
+
+    #view-deliveries .delivery-history-row > .delivery-history-title-cell {
+      grid-area: title;
+    }
+
+    #view-deliveries .delivery-history-row > .delivery-history-chevron {
+      grid-area: chevron;
+    }
+
+    #view-deliveries .delivery-history-row > .delivery-history-meta {
+      align-items: center;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 10px;
+      grid-area: meta;
+      min-width: 0;
+    }
+
+    #view-deliveries .delivery-history-meta > .badge,
+    #view-deliveries .delivery-history-meta > .delivery-history-time {
+      flex: 0 0 auto;
+    }
+  }
 }
 
-/* Development walk finding F4: at 1440px the event list kept only
- * 658px beside the detail inspector, so Source showed "Ema..." and Time
- * wrapped. Between 1181px and 1500px the list takes the larger share (the
- * inspector keeps a 400px minimum), the inspector stacks its Transport and
- * Timeline cards so their values never break mid-word, and Time has a 132px
- * minimum for one line. The row minimums (156 + 118 + 132 + 92 + 132 + 16
- * plus five 12px gaps and 32px padding = 738px) fit the 764px list panel at
- * 1440px. The single-column layout below 1181px is unchanged. */
-@media (min-width: 1181px) and (max-width: 1500px) {
+/* Development walk finding F4: between 1181px and 1799px the list takes the
+ * larger share beside the inspector (400px minimum), and the inspector
+ * stacks its Transport and Timeline cards so their values never break
+ * mid-word. From 1181px to 1399px the narrow desktop block below puts the
+ * inspector under the list. A list narrower than the one-line row uses the
+ * two-line row above instead of squeezed columns (at 1440px the list is
+ * 752px; the default split left 679px at 1501px, where English rows used to
+ * overflow, Gate 2 G-2). */
+@media (min-width: 1181px) and (max-width: 1799px) {
   #view-deliveries .delivery-history-workbench {
     grid-template-columns: minmax(0, 1.3fr) minmax(400px, 0.7fr);
   }
@@ -297,12 +370,18 @@
   }
 }
 
+@media (min-width: 1800px) {
+  #view-deliveries .delivery-history-workbench {
+    grid-template-columns: minmax(0, 1.3fr) minmax(400px, 0.7fr);
+  }
+}
+
 /* Severity and outcome pills stay inside their column: Severity has a
- * 132px minimum so the longest English label ("INFORMATIONAL") fits on one
- * line, and a longer label wraps between words (or, for one long word, inside
+ * 164px minimum so the longest label of any language fits on one line,
+ * and a longer label wraps between words (or, for one long word, inside
  * the pill) instead of running into the next chip (Gate 2 screenshot retest
  * F-2). */
-#view-deliveries .delivery-history-row > .badge {
+#view-deliveries .delivery-history-meta > .badge {
   max-width: 100%;
   overflow: visible;
   text-overflow: clip;

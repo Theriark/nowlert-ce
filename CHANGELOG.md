@@ -79,6 +79,19 @@
 
 ### Fixed
 
+- Severity and status labels (Gate 2 P1): the 32 severity and status values
+  of the integration catalogue that had no label ("informational", "timed_out",
+  "downtimestart", "waiting_confirmation" and others) are translated in all 19
+  languages, in the Delivery history pills and inspector, the Filtering editor
+  and the Routing Flow filter cards. A new value without a label fails
+  `tests/test_vocabulary_labels.py`.
+- Delivery history (Gate 2 G-2; #724 reviews F1 and R1): the list no longer
+  scrolls sideways in any language, and no severity, outcome or source word
+  breaks inside a word ("ACKNOWLEDGEMENT", "НЕ КЛАССИФИЦИРОВАНО"). From
+  1400 px the inspector stays beside the list. When the list is too narrow
+  for one line per event, each row takes two lines, with severity, outcome
+  and time under the title. Where the inspector is under the list, selecting
+  an event scrolls to its details and moves focus to them.
 - Preview dialog (pull request 619): the assigned routes drawer shows its Done
   button with the editor's accent colours, and route rows with an
   Active/Disabled badge keep the badge in a third column instead of wrapping

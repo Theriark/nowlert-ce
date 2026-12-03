@@ -691,55 +691,119 @@ function needChrome(t) {
   return binary;
 }
 
-// Delivery history (Gate 2 screenshot retest F-2): a long severity or
-// outcome label ("INFORMATIONAL", "Wiederholung geplant") stays inside its
-// column at every width instead of running into the next chip.
-const LONG_SEVERITIES = ["informational", "unspecified", "information", "critical", "warning"];
+// Delivery history (Gate 2 F-2, G-2; #724 reviews F1 and R1; Test Engineer
+// P1-P3 on 49f888b): with the longest severity, outcome and source values of
+// every language ("ACKNOWLEDGEMENT", "НЕ КЛАССИФИЦИРОВАНО", "ΠΡΟΓΡΑΜΜΑΤΙΣΤΗΚΕ
+// ΕΠΑΝΑΛΗΨΗ", "ZEITÜBERSCHREITUNG", "Home Assistant", "Sample destination"),
+// at every width the list never scrolls sideways, no word of a pill or a
+// source name breaks, no pill is cut off or runs into the next value, every
+// chevron is in view, and from 821px severity, outcome and time are shown in
+// every row. From 1400px the inspector is beside the list.
+const LONG_SEVERITIES = ["acknowledgement", "informational", "not_classified", "timed_out", "waiting_confirmation", "unspecified", "alerthandler", "critical", "warning"];
+const LONG_OUTCOMES = ["retry_scheduled", "failed", "filtered", "delivered"];
+const LONG_SOURCES = ["home_assistant", "github_actions", "xo", "unifi_network", "supermicro", "prometheus", "dell_idrac"];
+const DELIVERY_LAYOUT_WIDTHS = [821, 900, 1024, 1181, 1400, 1440, 1536, 1800, 1920, 768, 390];
+const DELIVERY_SHOT_WIDTHS = [1440, 1024, 768, 390];
 function longLabelDeliveries(pathname, body) {
   if (!pathname.startsWith("/api/v2/deliveries") || !Array.isArray(body.deliveries)) return body;
+  const template = body.deliveries[0];
+  // At least one row per severity, so every long value is on the page.
+  while (template && body.deliveries.length < LONG_SEVERITIES.length + 3) body.deliveries.push({...template, id: `${template.id}-long-${body.deliveries.length}`});
   body.deliveries.forEach((item, index) => {
     item.severity = LONG_SEVERITIES[index % LONG_SEVERITIES.length];
-    if (index % 3 === 1) item.outcome = "retry_scheduled";
+    item.outcome = LONG_OUTCOMES[index % LONG_OUTCOMES.length];
+    // Every other row keeps its own source ("Sample destination 154").
+    if (index % 2 === 1) item.source = LONG_SOURCES[Math.floor(index / 2) % LONG_SOURCES.length];
   });
   return body;
 }
 function deliveryRowLayout() {
   const problems = [];
+  const visible = (node) => Boolean(node && node.getClientRects().length && getComputedStyle(node).visibility !== "hidden");
+  // Every word of a text cell stays on one line (only whole words wrap).
+  const brokenWords = (cell) => {
+    const broken = [];
+    const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      for (const word of node.data.matchAll(/\S+/g)) {
+        const range = document.createRange();
+        range.setStart(node, word.index);
+        range.setEnd(node, word.index + word[0].length);
+        const tops = new Set([...range.getClientRects()].filter((rect) => rect.width > 0).map((rect) => Math.round(rect.top)));
+        if (tops.size > 1) broken.push(word[0]);
+      }
+    }
+    return broken;
+  };
+  // Test Engineer W-1: the page itself never scrolls sideways (the filter
+  // bar was 884px wide at 821px).
+  const root = document.documentElement;
+  if (root.scrollWidth > root.clientWidth) problems.push(`the page scrolls sideways (scrollWidth ${root.scrollWidth} > clientWidth ${root.clientWidth})`);
+  for (const node of document.querySelectorAll("#view-deliveries, #view-deliveries .delivery-history-filters, #view-deliveries .delivery-history-filters > *")) {
+    const box = node.getBoundingClientRect();
+    if (visible(node) && box.right > root.clientWidth + 0.5) problems.push(`${node.id || node.className.split(" ").pop()} ends ${Math.round(box.right - root.clientWidth)}px past the page`);
+  }
+  const list = document.querySelector("#view-deliveries .delivery-history-list-scroll");
+  if (!visible(list)) return ["the Delivery history list is not shown"];
+  if (list.scrollWidth > list.clientWidth) problems.push(`the list scrolls sideways (scrollWidth ${list.scrollWidth} > clientWidth ${list.clientWidth})`);
+  const header = document.querySelector("#view-deliveries .delivery-history-columns");
+  if (visible(header) && header.scrollWidth > header.clientWidth) problems.push(`the column header overflows (${header.scrollWidth} > ${header.clientWidth})`);
+  const listBox = list.getBoundingClientRect();
+  const visibleRight = listBox.left + list.clientLeft + list.clientWidth;
   for (const row of document.querySelectorAll("#view-deliveries .delivery-history-row")) {
-    if (!row.getClientRects().length) continue;
-    const cells = [...row.children].filter((cell) => cell.getClientRects().length);
-    cells.forEach((cell, index) => {
-      if (!cell.classList.contains("badge")) return;
-      const box = cell.getBoundingClientRect();
-      if (cell.scrollWidth > cell.clientWidth + 1) problems.push(`"${cell.textContent.trim()}" is cut off`);
-      // A one-word label must stay on one line; only words may wrap.
+    if (!visible(row)) continue;
+    if (row.scrollWidth > row.clientWidth + 1) problems.push(`a row overflows (${row.scrollWidth} > ${row.clientWidth})`);
+    const chevron = row.querySelector(".delivery-history-chevron");
+    const mark = chevron?.getBoundingClientRect();
+    if (!visible(chevron) || mark.width < 1) problems.push("a row has no chevron");
+    else if (mark.right > visibleRight + 0.5 || mark.left < listBox.left) problems.push(`a chevron is out of view (${Math.round(mark.right - visibleRight)}px past the list)`);
+    const title = row.querySelector(".delivery-history-title-cell");
+    if (window.innerWidth >= 821 && visible(title) && title.getBoundingClientRect().width < 139.5) problems.push(`Title is only ${Math.round(title.getBoundingClientRect().width)}px wide`);
+    const source = row.querySelector(".delivery-history-source strong");
+    if (visible(source)) for (const word of brokenWords(source)) problems.push(`the source "${source.textContent.trim()}" breaks inside "${word}"`);
+    const values = [...row.querySelectorAll(".badge, .delivery-history-time")];
+    if (values.length !== 3) problems.push(`a row has ${values.length} of severity, outcome and time`);
+    if (window.innerWidth >= 821 && values.some((value) => !visible(value))) problems.push("severity, outcome or time is hidden");
+    values.filter(visible).forEach((cell, index) => {
       const label = cell.textContent.trim();
-      const line = parseFloat(getComputedStyle(cell).lineHeight) || 16;
-      if (!/\s/.test(label) && box.height > line * 1.6 + 8) problems.push(`"${label}" breaks inside the word`);
-      const next = cells[index + 1];
-      if (!next) return;
+      const box = cell.getBoundingClientRect();
+      if (cell.scrollWidth > cell.clientWidth + 1) problems.push(`"${label}" is cut off`);
+      if (box.right > visibleRight + 0.5) problems.push(`"${label}" is out of view`);
+      for (const word of brokenWords(cell)) problems.push(`"${label}" breaks inside "${word}"`);
+      const next = values[index + 1];
+      if (!visible(next)) return;
       const other = next.getBoundingClientRect();
       const sameLine = box.top < other.bottom && box.bottom > other.top;
-      if (sameLine && box.right > other.left + 1) problems.push(`"${cell.textContent.trim()}" runs ${Math.round(box.right - other.left)}px into "${next.textContent.trim()}"`);
+      if (sameLine && box.right > other.left + 1) problems.push(`"${label}" runs ${Math.round(box.right - other.left)}px into "${next.textContent.trim()}"`);
     });
   }
+  // From 1400px the inspector is beside the list, not under it.
+  const detail = document.querySelector("#view-deliveries .delivery-history-detail");
+  const panel = document.querySelector("#view-deliveries .delivery-history-list-panel");
+  if (window.innerWidth >= 1400 && visible(detail) && detail.getBoundingClientRect().left < panel.getBoundingClientRect().right) problems.push("the inspector is not beside the list");
   return [...new Set(problems)];
 }
 
-for (const language of ["en-GB", "de-DE", "el-GR", "fi-FI"]) {
-  test(`Delivery history severity and outcome labels fit their columns in ${language}`, {timeout: 180000}, async (t) => {
+for (const language of ["en-GB", "de-DE", "el-GR", "fi-FI", "ru-RU"]) {
+  test(`Delivery history labels fit their columns and the list never scrolls sideways in ${language}`, {timeout: 240000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
     const page = await webuiLows(binary, language, {transform: longLabelDeliveries});
     const problems = [];
     try {
       await page.open("deliveries", "document.querySelector('#view-deliveries .delivery-history-row')");
-      for (const width of LAYOUT_WIDTHS) {
+      for (const width of DELIVERY_LAYOUT_WIDTHS) {
         await page.browser.send("Emulation.setDeviceMetricsOverride", {width, height: 900, deviceScaleFactor: 1, mobile: width < 500}, page.sessionId);
-        await sleep(1200);
+        await sleep(1000);
         for (const problem of await page.evaluate(`(${deliveryRowLayout})()`)) problems.push(`${width}px: ${problem}`);
-        if (process.env.I18N_PAGES_SHOTS) {
-          await page.evaluate("document.querySelector('#view-deliveries .delivery-history-list')?.scrollIntoView({block: 'start'})");
+        if (process.env.I18N_PAGES_SHOTS && DELIVERY_SHOT_WIDTHS.includes(width)) {
+          await page.evaluate(`(() => {
+            const panel = document.querySelector("#view-deliveries .delivery-history-list-panel");
+            panel?.scrollIntoView({block: "start"});
+            let scroller = panel?.parentElement;
+            while (scroller && scroller.scrollHeight <= scroller.clientHeight) scroller = scroller.parentElement;
+            (scroller || document.scrollingElement).scrollBy(0, -120);
+          })()`);
           await sleep(300);
           const shot = await page.browser.send("Page.captureScreenshot", {format: "png"}, page.sessionId);
           writeFileSync(join(process.env.I18N_PAGES_SHOTS, `${language}-delivery-history-${width}.png`), Buffer.from(shot.data, "base64"));
@@ -752,6 +816,110 @@ for (const language of ["en-GB", "de-DE", "el-GR", "fi-FI"]) {
     assert.deepEqual(page.errors, [], "no script errors");
   });
 }
+
+// #724 reviews R1, A1 and A2: where the inspector is under the list,
+// selecting a row scrolls the inspector into view and focuses the labelled
+// panel ("Selected delivery details"); beside the list nothing scrolls and
+// focus stays on the selected row, so Tab and the arrow keys carry on from
+// there.
+const KEYS = {Tab: 9, ArrowDown: 40, ArrowUp: 38};
+// CDP modifier bits: Alt 1, Ctrl 2, Meta 4, Shift 8.
+const MODIFIERS = {Alt: 1, Ctrl: 2, Meta: 4, Shift: 8};
+async function pressKey(page, key, modifiers = 0) {
+  for (const type of ["keyDown", "keyUp"]) {
+    await page.browser.send("Input.dispatchKeyEvent", {type, key, code: key, windowsVirtualKeyCode: KEYS[key], modifiers}, page.sessionId);
+  }
+  await sleep(150);
+}
+const FOCUS_STATE = `(() => {
+  const active = document.activeElement;
+  const row = active?.closest?.(".delivery-history-row");
+  const rows = [...document.querySelectorAll("#view-deliveries .delivery-history-row")];
+  const detail = document.querySelector("#view-deliveries .delivery-history-detail");
+  const panel = document.querySelector("#view-deliveries .delivery-history-list-panel");
+  const box = detail.getBoundingClientRect();
+  return {
+    tag: active?.tagName || "",
+    id: active?.id || "",
+    label: active?.getAttribute?.("aria-label") || "",
+    rowIndex: row === active ? rows.indexOf(row) : -1,
+    inDetail: Boolean(active && detail.contains(active) && active !== detail),
+    stacked: box.top >= panel.getBoundingClientRect().bottom - 1,
+    detailInView: box.top < window.innerHeight && box.top >= 0,
+  };
+})()`;
+test("selecting a Delivery history row keeps keyboard focus in place", {timeout: 180000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const page = await webuiLows(binary, "en-GB", {transform: longLabelDeliveries});
+  const problems = [];
+  const clickRow = (index) => page.evaluate(`(async () => {
+    const row = document.querySelectorAll("#view-deliveries .delivery-history-row")[${index}];
+    row.scrollIntoView({block: "center"});
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    window.__rowTop = row.getBoundingClientRect().top;
+    row.focus();
+    row.click();
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    return row.dataset.deliveryHistoryId;
+  })()`);
+  // The inspector's close button is removed (management_consistency.js) and
+  // hidden (management_consistency.css), so there is no close path to test;
+  // assert that it stays unreachable.
+  const closeButtonShown = () => page.evaluate(`[...document.querySelectorAll("#view-deliveries .delivery-history-detail-close")].some((node) => node.getClientRects().length > 0)`);
+  try {
+    await page.open("deliveries", "document.querySelector('#view-deliveries .delivery-history-row')");
+    for (const width of [1440, 1800, 1181, 1024, 768, 390]) {
+      const at = (text) => problems.push(`${width}px: ${text}`);
+      await page.browser.send("Emulation.setDeviceMetricsOverride", {width, height: 900, deviceScaleFactor: 1, mobile: width < 500}, page.sessionId);
+      await sleep(1000);
+      await clickRow(3);
+      let state = await page.evaluate(FOCUS_STATE);
+      if (width >= 1400) {
+        if (state.stacked) at("the inspector is under the list");
+        if (state.rowIndex !== 3) at(`focus is on ${state.tag || "nothing"} after selecting row 4, not on that row`);
+        const moved = await page.evaluate(`Math.round(Math.abs(document.querySelectorAll("#view-deliveries .delivery-history-row")[3].getBoundingClientRect().top - window.__rowTop))`);
+        if (moved > 2) at(`the list scrolled by ${moved}px`);
+        await pressKey(page, "ArrowDown");
+        state = await page.evaluate(FOCUS_STATE);
+        if (state.rowIndex !== 4) at(`ArrowDown moved focus to ${state.tag} (row ${state.rowIndex + 1}), not row 5`);
+        await pressKey(page, "ArrowUp");
+        await pressKey(page, "ArrowUp");
+        state = await page.evaluate(FOCUS_STATE);
+        if (state.rowIndex !== 2) at(`ArrowUp moved focus to row ${state.rowIndex + 1}, not row 3`);
+        await pressKey(page, "Tab");
+        state = await page.evaluate(FOCUS_STATE);
+        if (state.rowIndex !== 3) at(`Tab moved focus to ${state.tag} (row ${state.rowIndex + 1}), not row 4`);
+        // With Alt, Ctrl, Meta or Shift held, Up and Down are left to the
+        // browser and the system: focus stays on row 4.
+        for (const [name, bit] of Object.entries(MODIFIERS)) {
+          for (const key of ["ArrowDown", "ArrowUp"]) {
+            await pressKey(page, key, bit);
+            state = await page.evaluate(FOCUS_STATE);
+            if (state.rowIndex !== 3) at(`${name}+${key} moved focus to row ${state.rowIndex + 1}`);
+            await page.evaluate(`document.querySelectorAll("#view-deliveries .delivery-history-row")[3].focus()`);
+          }
+        }
+      } else {
+        if (!state.stacked) at("the inspector is expected under the list");
+        if (!state.detailInView) at("the inspector is not in view after the click");
+        if (state.id !== "delivery-history-detail" || state.tag !== "ASIDE" || state.label !== "Selected delivery details") at(`focus is on ${state.tag}#${state.id} "${state.label}", not the labelled inspector`);
+        await pressKey(page, "Tab");
+        state = await page.evaluate(FOCUS_STATE);
+        if (!state.inDetail) at(`Tab from the inspector moved focus to ${state.tag}#${state.id}, outside its controls`);
+      }
+      if (await closeButtonShown()) at("a Clear selected delivery button is shown");
+      // Selecting another row again: focus follows the same rule.
+      await clickRow(1);
+      state = await page.evaluate(FOCUS_STATE);
+      if (width >= 1400 ? state.rowIndex !== 1 : state.id !== "delivery-history-detail") at(`after selecting row 2, focus is on ${state.tag}#${state.id} (row ${state.rowIndex + 1})`);
+    }
+  } finally {
+    await page.close();
+  }
+  assert.deepEqual(problems, []);
+  assert.deepEqual(page.errors, [], "no script errors");
+});
 
 for (const language of ["de-DE", "el-GR", "ru-RU", "fi-FI"]) {
   test(`the Dashboard summary title, pills and health details fit in ${language}`, {timeout: 180000}, async (t) => {

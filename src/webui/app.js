@@ -425,6 +425,13 @@ const STATUS_LABELS = [
   t("Information"), t("Invalid"), t("Low"), t("Lowest"), t("Normal"), t("Ok"), t("Pending"), t("Processed"), t("Promoted"), t("Queued"),
   t("Rate limited"), t("Reprocessed"), t("Resolved"), t("Retry scheduled"), t("Running"), t("Skipped"), t("Success"), t("Suppressed"),
   t("Unauthorized"), t("Unknown"), t("Unspecified"), t("Urgent"), t("Warning"),
+  // The rest of the integration catalogue's severity and status vocabulary
+  // (src/integrations/catalog.py route_filters); a test checks every value.
+  t("Action required"), t("Alert"), t("Alert handler"), t("Caution"), t("Cleared"), t("Confirmed"), t("Debug"),
+  t("Downtime cancelled"), t("Downtime ended"), t("Downtime started"), t("Emergency"), t("Fatal"), t("Flapping started"),
+  t("Flapping stopped"), t("In progress"), t("Informational"), t("Neutral"), t("No data"), t("Not classified"),
+  t("Not resolved"), t("Notice"), t("Recovered"), t("Rejected"), t("Restored"), t("Starting"), t("Startup failure"),
+  t("Stopped"), t("Stopping"), t("Test"), t("Timed out"), t("Waiting"), t("Waiting for confirmation"),
 ];
 
 function element(tag, options = {}, children = []) {
@@ -1915,9 +1922,24 @@ function renderDashboard() {
   }
 }
 
+// Values written as one word or abbreviated by the integration, with the
+// label they are shown with.
+const VOCABULARY_LABELS = {
+  alerthandler: "Alert handler",
+  downtimecancelled: "Downtime cancelled",
+  downtimeend: "Downtime ended",
+  downtimestart: "Downtime started",
+  flappingstart: "Flapping started",
+  flappingstop: "Flapping stopped",
+  waiting_confirmation: "Waiting for confirmation",
+  warn: "Warning",
+};
+
 // The English label of a status, outcome, severity or priority value the
 // server sends ("retry_scheduled" -> "Retry scheduled").
 function capitalizeText(value) {
+  const key = String(value || "").trim().toLowerCase();
+  if (Object.hasOwn(VOCABULARY_LABELS, key)) return VOCABULARY_LABELS[key];
   const text = String(value || "").replaceAll("_", " ");
   return text ? text[0].toUpperCase() + text.slice(1) : "—";
 }

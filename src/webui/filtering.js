@@ -226,6 +226,13 @@
     return Array.isArray(integration.legacy_clauses) ? integration.legacy_clauses : [];
   }
 
+  // A rule value as shown: a value of an enum field (severity, status) is
+  // Nowlert's vocabulary and is translated; a typed value stays as typed.
+  function ruleValueText(integration, key, value) {
+    const descriptor = filterFieldDescriptor(integration, key);
+    return descriptor && descriptor.kind === "enum" ? capitalize(value) : value;
+  }
+
   function compactRuleChips(integration) {
     const chips = element("div", { className: "filtering-overview-chips" });
     const seenValues = new Set();
@@ -238,11 +245,12 @@
           const token = text.toLowerCase();
           if (seenValues.has(token)) continue;
           seenValues.add(token);
+          const shown = ruleValueText(integration, key, text);
           chips.append(element("span", {
             className: "filtering-overview-chip filtering-overview-rule-value",
-            text,
-            title: values.join(", "),
-            attributes: { "aria-label": t("{0}: {1}", filterFieldLabel(integration, key), text) },
+            text: shown,
+            title: values.map((item) => ruleValueText(integration, key, String(item))).join(", "),
+            attributes: { "aria-label": t("{0}: {1}", filterFieldLabel(integration, key), shown) },
           }));
         }
       }
@@ -661,7 +669,8 @@
         const input = element("input", { type: "checkbox", value });
         input.dataset.filterEnum = field.key;
         input.checked = current.has(String(value).toLowerCase());
-        choices.append(element("label", { className: "filtering-choice" }, [input, element("span", { text: value })]));
+        // The checkbox keeps the value; its label is the translated vocabulary.
+        choices.append(element("label", { className: "filtering-choice" }, [input, element("span", { text: capitalize(value) })]));
       }
       group.append(choices);
       container.append(group);

@@ -354,7 +354,7 @@
 
     const detail = element("aside", {
       className: "delivery-history-detail",
-      attributes: { id: "delivery-history-detail", "aria-label": t("Selected delivery details") },
+      attributes: { id: "delivery-history-detail", "aria-label": t("Selected delivery details"), tabindex: "-1" },
     });
     workbench.append(listPanel, detail);
 
@@ -466,17 +466,58 @@
           element("strong", { text: deliveryTitle(item) }),
           element("small", { text: deliveryDescription(item) }),
         ]),
-        badge(capitalize(item.severity || "unknown"), deliveryTone(item.severity)),
-        badge(capitalize(item.outcome || "unknown"), deliveryTone(item.outcome)),
-        element("span", { className: "delivery-history-time", text: formatTime(item.completed_at || item.created_at) }),
+        // Severity, outcome and time: three columns of the one-line row, or
+        // the second line of the two-line row when the list is narrow.
+        element("span", { className: "delivery-history-meta" }, [
+          badge(capitalize(item.severity || "unknown"), deliveryTone(item.severity)),
+          badge(capitalize(item.outcome || "unknown"), deliveryTone(item.outcome)),
+          element("span", { className: "delivery-history-time", text: formatTime(item.completed_at || item.created_at) }),
+        ]),
         element("span", { className: "delivery-history-chevron", text: "›", attributes: { "aria-hidden": "true" } }),
       );
       row.addEventListener("click", () => {
         selectedDeliveryId = id;
         renderWorkbench();
+        if (!revealStackedDetail()) focusDeliveryRow(id);
+      });
+      // Up and Down move between rows, so the list can be triaged from the
+      // keyboard one event after another.
+      row.addEventListener("keydown", (event) => {
+        if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+        // Leave browser and system shortcuts (Alt+Up, Shift+Down...) alone.
+        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        const rows = [...list.querySelectorAll(".delivery-history-row")];
+        const next = rows[rows.indexOf(row) + (event.key === "ArrowDown" ? 1 : -1)];
+        if (!next) return;
+        event.preventDefault();
+        next.focus({ preventScroll: true });
+        next.scrollIntoView({ block: "nearest" });
       });
       list.append(row);
     }
+  }
+
+  // When the inspector is under the list (narrow windows), a selected row's
+  // details would stay off screen: scroll them into view and move focus to
+  // the panel, which screen readers announce as "Selected delivery details".
+  // Returns false when the inspector is beside the list and nothing moved.
+  function revealStackedDetail() {
+    const panel = byId("delivery-history-detail");
+    const list = document.querySelector("#view-deliveries .delivery-history-list-panel");
+    if (!panel || !list) return false;
+    if (panel.getBoundingClientRect().top < list.getBoundingClientRect().bottom - 1) return false;
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    panel.scrollIntoView({ block: "start", behavior: reduced ? "auto" : "smooth" });
+    panel.focus({ preventScroll: true });
+    return true;
+  }
+
+  // Rendering the list replaces its rows, so the focused row button is gone:
+  // focus the new button of the same delivery to keep the keyboard's place.
+  function focusDeliveryRow(id) {
+    if (!id) return;
+    const selector = `#view-deliveries .delivery-history-row[data-delivery-history-id="${CSS.escape(id)}"]`;
+    document.querySelector(selector)?.focus({ preventScroll: true });
   }
 
   function detailItem(label, value) {
@@ -571,8 +612,10 @@
       attributes: { "aria-label": t("Clear selected delivery") },
     });
     close.addEventListener("click", () => {
+      const previous = selectedDeliveryId;
       selectedDeliveryId = "";
       renderWorkbench();
+      focusDeliveryRow(previous);
     });
     heading.append(identity, badge(capitalize(item.severity || "unknown"), deliveryTone(item.severity)), close);
 

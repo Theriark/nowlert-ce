@@ -93,33 +93,64 @@ def test_f4_delivery_history_list_keeps_source_and_time_readable_at_1440():
     css = _read("management_consistency.css")
     desktop = css[css.index("@media (min-width: 821px) {"):]
     columns = _block(desktop, "#view-deliveries .delivery-history-columns,")
+    # The one-line row for every language (Gate 2 G-2, #724 reviews F1, R1):
+    # Source 164px (108px for "Prometheus"), Severity 164px
+    # ("НЕ КЛАССИФИЦИРОВАНО" 161px, "ACKNOWLEDGEMENT" 148px on Development),
+    # Outcome 152px ("ΠΡΟΓΡΑΜΜΑΤΙΣΤΗΚΕ" 149px), Time 136px
+    # ("28. Sept. 2026, 16:06") and Title at least 140px.
     assert (
-        "grid-template-columns: minmax(156px, 0.9fr) minmax(118px, 1.5fr) "
-        "minmax(132px, 0.6fr) minmax(92px, 0.6fr) minmax(132px, 0.8fr) 16px;"
+        "grid-template-columns: minmax(164px, 0.9fr) minmax(140px, 1.5fr) "
+        "minmax(164px, 0.6fr) minmax(152px, 0.6fr) minmax(136px, 0.8fr) 16px;"
     ) in columns
-    # Row minimums plus five 12px gaps and 32px padding fit the 764px list
-    # panel that the 1.3fr share yields at 1440px with the navigation expanded.
-    assert 156 + 118 + 132 + 92 + 132 + 16 + 5 * 12 + 32 <= 764
 
-    # The Source name wraps onto a second line instead of truncating to
-    # "Email A...": the 48px icon plus the bold name need 158px on one line.
-    # It wraps only between words: the 156px minimum leaves 100px, more than
-    # the longest single word ("Prometheus", "Supermicro", about 86px), so
-    # "Checkmk" no longer breaks as "Checkm / k".
+    # The Source name wraps onto a second line between words instead of
+    # truncating to "Email A..." or breaking mid-word ("destina / tion").
     source = _block(desktop, "#view-deliveries .delivery-history-row .delivery-history-source strong {")
     assert "white-space: normal;" in source
     assert "overflow-wrap: break-word;" in source
     assert "word-break: normal;" in source
     assert "overflow-wrap: anywhere;" not in source
 
-    mid = css[css.index("@media (min-width: 1181px) and (max-width: 1500px) {"):]
-    workbench = _block(mid, "#view-deliveries .delivery-history-workbench {")
-    assert "grid-template-columns: minmax(0, 1.3fr) minmax(400px, 0.7fr);" in workbench
+    # From 1400px the inspector stays beside the list (1181-1399px stacks in
+    # the narrow desktop block below), with its cards in one column up to
+    # 1799px.
+    mid = css[css.index("@media (min-width: 1181px) and (max-width: 1799px) {"):]
+    assert "grid-template-columns: minmax(0, 1.3fr) minmax(400px, 0.7fr);" in _block(mid, "#view-deliveries .delivery-history-workbench {")
+    assert "grid-template-columns: minmax(0, 1fr);" in _block(mid, "#view-deliveries .delivery-history-detail-grid {")
+    wide = css[css.index("@media (min-width: 1800px) {"):]
+    assert "grid-template-columns: minmax(0, 1.3fr) minmax(400px, 0.7fr);" in _block(wide, "#view-deliveries .delivery-history-workbench {")
 
-    # With a 400px inspector the Transport and Timeline cards stack, so their
-    # values never break mid-word.
-    detail_grid = _block(mid, "#view-deliveries .delivery-history-detail-grid {")
-    assert "grid-template-columns: minmax(0, 1fr);" in detail_grid
+
+def test_g2_r1_delivery_history_rows_take_two_lines_when_the_list_is_narrow():
+    # Gate 2 G-2 and #724 review R1: the list panel is a container. When it is
+    # narrower than the 874px the one-line row needs, a row has two lines
+    # (source, title and chevron; then severity, outcome and time, wrapping),
+    # so every value stays visible and no column is squeezed.
+    css = _read("management_consistency.css")
+    assert "container: delivery-history-list / inline-size;" in _block(css, "#view-deliveries .delivery-history-list-panel {")
+    assert "display: contents;" in _block(css, "#view-deliveries .delivery-history-meta {")
+    assert 164 + 140 + 164 + 152 + 136 + 16 + 5 * 12 + 32 + 10 == 874
+
+    narrow = css[css.index("@container delivery-history-list (max-width: 873.98px) {"):]
+    row = _block(narrow, "#view-deliveries .delivery-history-row {")
+    assert '"source title chevron"' in row and '"source meta chevron"' in row
+    assert "grid-template-columns: 164px minmax(0, 1fr) 16px;" in row
+    meta = _block(narrow, "#view-deliveries .delivery-history-row > .delivery-history-meta {")
+    assert "display: flex;" in meta and "flex-wrap: wrap;" in meta
+
+    script = _read("destination_overview_acceptance.js")
+    assert 'element("span", { className: "delivery-history-meta" }' in script
+    # A selection scrolls the stacked inspector into view and focuses it.
+    assert "if (!revealStackedDetail()) focusDeliveryRow(id);" in script
+    assert "panel.focus({ preventScroll: true });" in script
+    # The focus target is the labelled panel (#724 review A2).
+    assert '"aria-label": t("Selected delivery details"), tabindex: "-1"' in script
+    assert "scroll-margin-top: 112px;" in _block(css, "#view-deliveries .delivery-history-detail {")
+
+    # No language-specific Delivery history grid and no hidden values.
+    laptop = _read("laptop_layout.css")
+    assert 'html:not([lang^="en"]) #view-deliveries .delivery-history-row {' not in laptop
+    assert "@container delivery-history-list" not in laptop
 
 
 def test_f5_audit_log_outcome_column_is_not_clipped_at_1440():

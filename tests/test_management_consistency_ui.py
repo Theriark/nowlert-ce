@@ -105,7 +105,8 @@ def test_management_consistency_styles_cover_workbench_layout_regressions():
     assert "grid-template-columns: minmax(0, 1fr) auto;" in styles
     # F4: the delivery Source column keeps a minimum wide enough for
     # the longest single-word source name, which wraps only between words.
-    assert "minmax(156px, 0.9fr)" in styles
+    # Source 164px: 108px for the longest single word of a source name.
+    assert "minmax(164px, 0.9fr)" in styles
     assert "minmax(116px, 0.8fr)" not in styles
     assert "minmax(126px, 0.82fr)" not in styles
     assert "overflow: visible;" in styles

@@ -105,7 +105,9 @@ def test_filtering_webui_shows_active_filter_cards_and_reference_editor():
     assert "<th>Filters</th>" in script
     assert "filtering-overview-list" in script
     assert "filtering-overview-rule" in script
-    assert 'title: values.join(", ")' in script
+    # The chip title lists every value; severity and status values are shown
+    # translated, like the chip itself (Gate 2 P1).
+    assert 'title: values.map((item) => ruleValueText(integration, key, String(item))).join(", ")' in script
     assert ".filtering-overview-rule::after" in styles
     assert 'content: ": " attr(title);' in styles
     assert "overflow-wrap: anywhere;" in styles
