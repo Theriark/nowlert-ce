@@ -91,13 +91,21 @@ test("the Routing Flow filter Reduction uses formatPercent", () => {
 // - a code value that is shown as written (HTTP status, version, id, error
 //   code, route number, input limit), listed in CODE_VALUES.
 // So a new count cannot slip through under a new name.
-const TEXT_HELPERS = /^(?:formatTime|relativeTime|ageText|sourceName|friendlyName|capitalize|serverText|uiErrorMessage|inputLabel|emailProviderLabel|filterFieldLabel|policyFieldLabel|policyValueTexts|auditActionLabel|auditDetailValue|detailValue|destinationTestDetail|bucketLabel|rangeLabel|routeLabel|shortAuditId|String)\(/;
-const TEXT_NAMES = /(?:^|\.)(?:name|label|labels\[\w+\]|username|time|text|textContent|detail|message|reference|source|severity|status|action|shown|unit|input|input_type|outputName|savedAt|nextRun|available|value|key|topic_name|credential_source|check_error|age|subject|sender|running)\b/;
+// A whole argument that is one call of a text helper.
+const TEXT_HELPERS = /^(?:formatTime|relativeTime|ageText|sourceName|friendlyName|capitalize|serverText|uiErrorMessage|inputLabel|emailProviderLabel|filterFieldLabel|policyFieldLabel|policyValueTexts|auditActionLabel|auditDetailValue|detailValue|destinationTestDetail|bucketLabel|rangeLabel|routeLabel|shortAuditId|sourceInputType)\(/;
+// A value whose name says it is text: the name must END the expression, so
+// name.length or label.size is not text (#728 review rereview3).
+const TEXT_NAMES = /(?:^|\.|\?\.)(?:name|label|labels\[\w+\]|username|time|text|textContent|detail|message|reference|source|severity|status|action|shown|unit|input|input_type|outputName|savedAt|nextRun|available|value|key|topic_name|credential_source|check_error|age|subject|sender|running|address|checked_at)$/;
+// A text value transformed as text (a join, a slice, a trim), the whole
+// expression ending with that call.
+const TEXT_TRANSFORMS = /\.(?:join\([^)]*\)|trim\(\)|toUpperCase\(\))$|^\((?:[\w.]+(?: \|\| [\w.]+)*(?: \|\| "\w+")?)\)\.slice\(0, \d+\)$/;
 const CODE_VALUES = new Set([
   // HTTP status codes and error codes, shown as sent.
   "item.response_status", "testResult.response_status", "result.response_status", "delivery.response_status", "code",
   // Versions and ids.
   "item.version", "item.schema_version", "id", "backupId", "item.actor_user_id", "field.key",
+  // An audit actor id cut to 8 characters.
+  "String(item.actor_user_id).slice(0, 8)",
   // A route or destination number taken from its name, a Slack id.
   "numbered[2]", "slack[2]",
   // Input limits, shown as the field takes them (they can be ports).
@@ -133,15 +141,79 @@ function translatedCalls(source) {
   }
   return calls;
 }
+// Split an expression at a top-level operator ("?" and ":" of a choice, or
+// "||"), outside strings and brackets.
+function splitTopLevel(expression, operator) {
+  const parts = [];
+  let depth = 0;
+  let quote = null;
+  let from = 0;
+  for (let index = 0; index < expression.length; index += 1) {
+    const char = expression[index];
+    if (quote) {
+      if (char === "\\") index += 1;
+      else if (char === quote) quote = null;
+      continue;
+    }
+    if (char === "\"" || char === "'" || char === "`") quote = char;
+    else if ("([{".includes(char)) depth += 1;
+    else if (")]}".includes(char)) depth -= 1;
+    else if (!depth && expression.startsWith(operator, index) && !(operator === "?" && expression[index + 1] === ".")) {
+      parts.push(expression.slice(from, index).trim());
+      from = index + operator.length;
+      index += operator.length - 1;
+    }
+  }
+  parts.push(expression.slice(from).trim());
+  return parts;
+}
+// Whether the bracket at "open" closes at the last character.
+function closesAtEnd(text, open) {
+  let depth = 0;
+  let quote = null;
+  for (let index = open; index < text.length; index += 1) {
+    const char = text[index];
+    if (quote) {
+      if (char === "\\") index += 1;
+      else if (char === quote) quote = null;
+      continue;
+    }
+    if (char === "\"" || char === "'" || char === "`") quote = char;
+    else if ("([{".includes(char)) depth += 1;
+    else if (")]}".includes(char)) {
+      depth -= 1;
+      if (!depth) return index === text.length - 1;
+    }
+  }
+  return false;
+}
+function unwrap(expression) {
+  let text = expression.trim();
+  while (text.startsWith("(") && closesAtEnd(text, 0)) text = text.slice(1, -1).trim();
+  return text;
+}
 function acceptedArgument(arg) {
-  if (/^format(?:Number|Percent)\(/.test(arg)) return true;
-  if (/^["'`]/.test(arg) || /^t\(/.test(arg) || /\?\s*t\(/.test(arg) || /\|\|\s*t\(/.test(arg)) return true;
-  if (/^\(?[^()]*\?\s*t\(/.test(arg)) return true;
-  if (TEXT_HELPERS.test(arg.replace(/^\(/, "")) || /\.join\(|\.slice\(|\.trim\(\)|\.toUpperCase\(\)|t\(integration\.name\)|\? formatTime\(/.test(arg)) return true;
+  const expression = unwrap(arg);
+  // A choice: the condition is not shown; both branches must be accepted.
+  const choice = splitTopLevel(expression, "?");
+  if (choice.length === 2) {
+    const branches = splitTopLevel(choice[1], ":");
+    return branches.length === 2 && branches.every(acceptedArgument);
+  }
+  // A fallback (a || b): every side must be accepted.
+  const fallback = splitTopLevel(expression, "||");
+  if (fallback.length > 1) return fallback.every(acceptedArgument);
+  const formatCall = /^format(?:Number|Percent)\(/.exec(expression);
+  if (formatCall && closesAtEnd(expression, formatCall[0].length - 1)) return true;
+  if (/^(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`[^`$]*`)$/.test(expression)) return true;
+  if (expression.startsWith("t(") && closesAtEnd(expression, 1)) return true;
+  const helper = TEXT_HELPERS.exec(expression);
+  if (helper && closesAtEnd(expression, helper[0].length - 1)) return true;
+  if (TEXT_TRANSFORMS.test(expression)) return true;
   // Label and name tables (INTEGRATION_SETTING_LABELS[source], OUTPUT_NAMES[type]).
-  if (/^(?:[A-Z_]+_(?:LABELS|NAMES)|labels)\[/.test(arg)) return true;
-  if (CODE_VALUES.has(arg)) return true;
-  return TEXT_NAMES.test(arg.split(/\s*\|\|\s*/)[0].replace(/[()]/g, ""));
+  if (/^(?:[A-Z_]+_(?:LABELS|NAMES)|labels)\[[\w.]+\]$/.test(expression)) return true;
+  if (CODE_VALUES.has(expression)) return true;
+  return TEXT_NAMES.test(expression);
 }
 
 test("every number in a translated string is formatted, or is a listed code value", () => {
@@ -159,6 +231,20 @@ test("every number in a translated string is formatted, or is a listed code valu
   assert.equal(acceptedArgument("summary.inputs"), false);
   assert.equal(acceptedArgument("model.remainder"), false);
   assert.equal(acceptedArgument("formatNumber(workspaceIssues)"), true);
+  // rereview3: a text name must end the expression, String() is not text,
+  // and every branch of a choice or a fallback is checked.
+  assert.equal(acceptedArgument("name.length"), false);
+  assert.equal(acceptedArgument("item.label.size"), false);
+  assert.equal(acceptedArgument("String(count)"), false);
+  assert.equal(acceptedArgument("ready ? t(\"Ready\") : count"), false);
+  assert.equal(acceptedArgument("ready ? count : t(\"Ready\")"), false);
+  assert.equal(acceptedArgument("count || t(\"None\")"), false);
+  assert.equal(acceptedArgument("item.name || count"), false);
+  assert.equal(acceptedArgument("ready ? t(\"Ready\") : formatNumber(count)"), true);
+  assert.equal(acceptedArgument("item.name || t(\"Unnamed\")"), true);
+  assert.equal(acceptedArgument("formatNumber(a) + count"), false);
+  assert.equal(acceptedArgument("t(\"x\") + count"), false);
+  assert.equal(acceptedArgument("formatTime(at) + count"), false);
   // The Delivery history heading next to the pager.
   assert.match(read("destination_overview_acceptance.js"), /t\("\{0\} events", formatNumber\(total\)\)/);
 });
