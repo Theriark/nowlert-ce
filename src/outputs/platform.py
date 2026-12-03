@@ -907,6 +907,19 @@ class WebhookPlatformAdapter(_HTTPAdapter):
             require_complete=True,
         )
         state = webhook_transport_state(settings)
+        if credential_known and self._discord_secret(secret_value):
+            # Delivery sends a Discord URL as a native Discord message
+            # (deliver checks it first), so Preview shows that message.
+            native = self.discord_preview.preview(
+                self._discord_destination(destination, settings["message_style"]),
+                notification,
+            )
+            return OutputPreview(
+                "discord",
+                native.content_type,
+                native.payload,
+                {**native.metadata, "delivered_as": "discord", "transport": state},
+            )
         if state != WEBHOOK_TRANSPORT_CUSTOM:
             payload = self._standard_payload(
                 destination, notification, settings["message_style"]
@@ -918,11 +931,7 @@ class WebhookPlatformAdapter(_HTTPAdapter):
                 "transport": state,
                 "timeout_seconds": 15,
             }
-            if (
-                credential_known
-                and not self._discord_secret(secret_value)
-                and self._pending_without_key(settings, secret_value)
-            ):
+            if credential_known and self._pending_without_key(settings, secret_value):
                 metadata["error_code"] = _HMAC_SECRET_MISSING.error_code
                 metadata["error"] = _HMAC_SECRET_MISSING.safe_error
             return OutputPreview("webhook", "application/json", payload, metadata)
@@ -949,10 +958,6 @@ class WebhookPlatformAdapter(_HTTPAdapter):
             failure = _WEBHOOK_SETTINGS_INVALID
         if failure is None and len(self._body(payload)) > WEBHOOK_BODY_LIMIT:
             failure = _WEBHOOK_BODY_TOO_LARGE
-        if credential_known and self._discord_secret(secret_value):
-            # Delivery sends a Discord URL natively (deliver checks it first),
-            # so the custom transport's checks do not apply.
-            credential_known = False
         if credential_known:
             try:
                 credentials = decode_secret(secret_value)

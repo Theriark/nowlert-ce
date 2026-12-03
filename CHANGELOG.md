@@ -142,7 +142,16 @@ in docs/platform-outputs.md.
   exactly as before, as a plain `POST`, with one exception (below). The API reports the state
   (`webhook_transport`, and `webhook_transport_state` on an administrator's
   metadata-only entry for another account's private destination, without the
-  URL); the WebUI shows it in a later release. Imports start pending review,
+  URL). The WebUI shows it too:
+  - a **Review needed** or **Custom transport** badge on the owner's card;
+  - **Review needed** on an administrator's metadata-only card;
+  - a **Custom transport** section in the owner's editor, where saving turns
+    all pending values on;
+  - the signing-key hint and the Discord warning, with a way to remove unused
+    values;
+  - in Preview, Discord URLs show the native Discord message.
+
+  Imports start pending review,
   and exports never mark a destination as active.
 - **How to activate.** The owner reviews the settings and saves them with
   `PATCH /api/v2/destinations/{id}`, naming a transport key or sending

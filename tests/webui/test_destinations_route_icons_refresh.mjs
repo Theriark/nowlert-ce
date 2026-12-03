@@ -142,7 +142,7 @@ function harness(destinations, routes) {
     userDataText: (tag, value, className = '') => element(tag, {className, text: value, attributes: {'data-i18n-skip': ''}}),
   };
   vm.runInNewContext(
-    `const destinationCardSignatures = new WeakMap();\n${functionSource('empty')}\n${functionSource('renderDestinations')}`,
+    `const destinationCardSignatures = new WeakMap();\n${functionSource('empty')}\n${functionSource('webhookTransportWarningText')}\n${functionSource('webhookTransportCardParts')}\n${functionSource('renderDestinations')}`,
     context,
   );
   return {container, context};

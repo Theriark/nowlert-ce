@@ -307,17 +307,34 @@ def test_a_cross_origin_redirect_is_refused_for_a_custom_transport():
     assert (result.success, result.error_code) == (False, "redirect_refused")
 
 
-def test_a_redirect_to_a_private_address_is_refused_for_a_custom_transport():
+def test_a_cross_origin_redirect_to_a_private_host_is_refused_for_a_custom_transport():
+    # The origin rule refuses this before any address check (Code Reviewer
+    # note on #729): the private host is another origin.
     def resolver(host, port, **_kwargs):
         address = "10.0.0.5" if host == "internal.example.test" else "93.184.216.34"
         return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (address, port))]
 
     client = Redirecting("https://internal.example.test/hook")
     webhook = WebhookPlatformAdapter(http_client=client, resolver=resolver)
-    # Same origin would be required anyway; a private target fails the URL
-    # check first even on the standard rules.
     result = webhook.deliver(destination(_signed_settings()), secret(hmac_secret=SIGNING_KEY), notification())
     assert len(client.calls) == 1 and result.error_code == "redirect_refused"
+
+
+def test_a_same_origin_redirect_whose_host_now_resolves_private_is_refused():
+    # Same origin, so the origin rule allows the hop; the private-address
+    # rule refuses it: the host resolves public for the first request and
+    # private when the redirect is checked.
+    answers = iter(["93.184.216.34"])
+
+    def resolver(host, port, **_kwargs):
+        address = next(answers, "10.0.0.5")
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (address, port))]
+
+    client = Redirecting("https://hooks.example.test/moved")
+    webhook = WebhookPlatformAdapter(http_client=client, resolver=resolver)
+    result = webhook.deliver(destination(_signed_settings()), secret(hmac_secret=SIGNING_KEY), notification())
+    assert len(client.calls) == 1
+    assert (result.success, result.error_code) == (False, "redirect_refused")
 
 
 def test_a_standard_row_still_follows_a_public_cross_origin_redirect():
@@ -1040,6 +1057,11 @@ def test_preview_of_a_discord_url_follows_delivery_and_reports_no_signing_error(
     for settings in (LEGACY, active(LEGACY)):
         preview = webhook.preview(destination(settings), notification(), discord_secret, credential_known=True)
         assert "error_code" not in preview.metadata, settings
+        # And it shows the native Discord message delivery sends (WebUI
+        # follow-up): not the generic envelope, POST and 15 s.
+        assert preview.output_type == "discord"
+        assert preview.metadata["delivered_as"] == "discord"
+        assert "schema" not in preview.payload
     # A non-Discord URL still reports it.
     preview = webhook.preview(destination(LEGACY), notification(), secret(), credential_known=True)
     assert preview.metadata["error_code"] == "hmac_secret_missing"
@@ -1060,3 +1082,17 @@ def test_a_destination_permission_grant_says_it_does_not_apply(platform):
     assert listed["grants_apply"] is False
     with pytest.raises(PermissionError):
         _patch(platform, destination_id, {"name": "Edited by grant"}, editor.actor)
+
+
+def test_the_editor_can_remove_unused_values_from_a_discord_row(platform):
+    # WebUI follow-up: the Discord warning's "Remove these unused settings"
+    # sends defaults and clear values only, which the API accepts and which
+    # leave a standard destination (no 400 for the Discord URL).
+    settings = {"message_style": "modern", "method": "PUT", "headers": {"X-Team": "ops"}, "timeout_seconds": 9}
+    destination_id = _create(platform, settings, {"url": DISCORD_URL}, legacy=True)
+    cleared = {"method": "POST", "headers": {}, "body_template": "", "timeout_seconds": 15, "sign_hmac": False}
+
+    response = _patch(platform, destination_id, {"settings": {"message_style": "modern", **cleared}})
+
+    assert response.status == 200
+    assert _view(platform, destination_id)["webhook_transport"] == {"state": "standard", "warnings": []}
