@@ -84,6 +84,7 @@
  "{0} not found": "{0} が見つかりません",
  "{0} OAuth is not configured by the Nowlert administrator": "{0} OAuth は Nowlert 管理者によって設定されていません",
  "{0} OAuth is not configured on this Nowlert instance": "この Nowlert インスタンスでは {0} OAuth が設定されていません",
+ "{0} OAuth is off because its credential file could not be read on this Nowlert instance. An administrator must fix the deployment.": "このNowlertインスタンスで資格情報ファイルを読み取れなかったため、{0} の OAuth は無効です。管理者がデプロイを修正する必要があります。",
  "{0} of {1} copies shown": "{1} 件中 {0} 件のコピーを表示",
  "{0} of {1} delivered": "{1} 件中 {0} 件配信済み",
  "{0} of {1} destinations verified writable": "{1} 件中 {0} 件の送信先で書き込み可能を確認",

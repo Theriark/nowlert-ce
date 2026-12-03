@@ -84,6 +84,7 @@
  "{0} not found": "{0} nenalezeno",
  "{0} OAuth is not configured by the Nowlert administrator": "{0} OAuth nenakonfiguroval správce Nowlert",
  "{0} OAuth is not configured on this Nowlert instance": "{0} OAuth není v této instanci Nowlert nakonfigurováno",
+ "{0} OAuth is off because its credential file could not be read on this Nowlert instance. An administrator must fix the deployment.": "OAuth {0} je vypnutý, protože soubor s přihlašovacími údaji nelze v této instanci Nowlert přečíst. Administrátor musí opravit nasazení.",
  "{0} of {1} copies shown": "Zobrazeno kopií: {0} z {1}",
  "{0} of {1} delivered": "Doručeno {0} z {1}",
  "{0} of {1} destinations verified writable": "Ověřený zápis do cílů: {0} z {1}",

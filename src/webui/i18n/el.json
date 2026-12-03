@@ -84,6 +84,7 @@
  "{0} not found": "Το {0} δεν βρέθηκε",
  "{0} OAuth is not configured by the Nowlert administrator": "Το OAuth για {0} δεν έχει ρυθμιστεί από τον διαχειριστή του Nowlert",
  "{0} OAuth is not configured on this Nowlert instance": "Το OAuth για {0} δεν έχει ρυθμιστεί σε αυτή την εγκατάσταση του Nowlert",
+ "{0} OAuth is off because its credential file could not be read on this Nowlert instance. An administrator must fix the deployment.": "Το OAuth του {0} είναι απενεργοποιημένο επειδή το αρχείο διαπιστευτηρίων δεν ήταν δυνατό να διαβαστεί σε αυτήν την εγκατάσταση του Nowlert. Ένας διαχειριστής πρέπει να διορθώσει την ανάπτυξη.",
  "{0} of {1} copies shown": "Εμφανίζονται {0} από {1} αντίγραφα",
  "{0} of {1} delivered": "Παραδόθηκαν {0} από {1}",
  "{0} of {1} destinations verified writable": "{0} από {1} προορισμοί επαληθεύτηκαν ως εγγράψιμοι",

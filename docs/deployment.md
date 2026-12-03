@@ -209,8 +209,12 @@ Set `NOWLERT_EMAIL_GMAIL_CLIENT_SECRET_FILE` or
 `NOWLERT_EMAIL_MICROSOFT_CLIENT_SECRET_FILE` only when the secret is at a
 different path inside the container, and leave them empty otherwise. If a path
 that is set cannot be read, Nowlert still starts: it logs "Email Alerts …
-mailbox login is not configured: … secret file does not exist" and leaves that
-provider's login off until the file is in place. A Microsoft application that signs in with a certificate
+mailbox login is not configured: … secret file does not exist", leaves that
+provider's login off until the file is in place, and reports
+`"issue": "credential_file_unreadable"` for the provider in
+`GET /api/v2/email-mailbox-providers`; the Email Alerts page shows the same
+reason. The certificate and private key files of a Microsoft application work
+the same way. A Microsoft application that signs in with a certificate
 (`NOWLERT_EMAIL_MICROSOFT_CERTIFICATE_FILE` and
 `NOWLERT_EMAIL_MICROSOFT_PRIVATE_KEY_FILE`) needs no client secret.
 

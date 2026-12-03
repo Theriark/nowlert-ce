@@ -84,6 +84,7 @@
  "{0} not found": "{0}: не найдено",
  "{0} OAuth is not configured by the Nowlert administrator": "Администратор Nowlert не настроил OAuth для {0}",
  "{0} OAuth is not configured on this Nowlert instance": "OAuth для {0} не настроен в этом экземпляре Nowlert",
+ "{0} OAuth is off because its credential file could not be read on this Nowlert instance. An administrator must fix the deployment.": "OAuth {0} отключён, потому что файл учётных данных не удалось прочитать на этом экземпляре Nowlert. Администратор должен исправить развёртывание.",
  "{0} of {1} copies shown": "Показано копий: {0} из {1}",
  "{0} of {1} delivered": "Доставлено {0} из {1}",
  "{0} of {1} destinations verified writable": "Доступны для записи {0} из {1} мест хранения",

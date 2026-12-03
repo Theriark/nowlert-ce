@@ -568,3 +568,11 @@ def test_microsoft_mailbox_tenant_is_instance_managed_and_oauth_returns_to_mailb
     assert "email-microsoft-tenant" not in script
     assert 'request("/email-mailboxes/oauth-failed"' in script
     assert 'emailAlertsState.tab = "mailboxes"' in script
+
+
+def test_email_provider_unreadable_credential_reason_is_shown():
+    # Gate 2 CR714-L1: the Email Alerts page explains an unreadable
+    # credential file instead of the generic "not configured" text.
+    script = (Path(__file__).resolve().parents[1] / "src" / "webui" / "email_alerts.js").read_text(encoding="utf-8")
+    assert 'issue === "credential_file_unreadable"' in script
+    assert "emailProviderUnavailableText(provider)" in script

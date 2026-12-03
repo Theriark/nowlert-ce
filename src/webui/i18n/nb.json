@@ -84,6 +84,7 @@
  "{0} not found": "Fant ikke {0}",
  "{0} OAuth is not configured by the Nowlert administrator": "{0} OAuth er ikke konfigurert av Nowlert-administratoren",
  "{0} OAuth is not configured on this Nowlert instance": "{0} OAuth er ikke konfigurert på denne Nowlert-instansen",
+ "{0} OAuth is off because its credential file could not be read on this Nowlert instance. An administrator must fix the deployment.": "{0} OAuth er slått av fordi påloggingsfilen ikke kunne leses på denne Nowlert-forekomsten. En administrator må rette installasjonen.",
  "{0} of {1} copies shown": "{0} av {1} kopier vises",
  "{0} of {1} delivered": "{0} av {1} levert",
  "{0} of {1} destinations verified writable": "{0} av {1} destinasjoner er bekreftet skrivbare",
