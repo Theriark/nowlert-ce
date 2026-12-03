@@ -853,6 +853,19 @@ for (const language of ["en-GB", "de-DE", "el-GR", "ru-RU"]) {
         for (const problem of await page.evaluate(`(${deliverySelectProblems})()`)) problems.push(`${width}px: ${problem}`);
         const root = await page.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]");
         if (root[0] > root[1]) problems.push(`${width}px: the page scrolls sideways (${root[0]} > ${root[1]})`);
+        if (process.env.I18N_PAGES_SHOTS && DELIVERY_SHOT_WIDTHS.includes(width)) {
+          // The filter bar and the list heading with its sort select.
+          await page.evaluate(`(() => {
+            const bar = document.querySelector("#view-deliveries .delivery-history-filters");
+            bar?.scrollIntoView({block: "start"});
+            let scroller = bar?.parentElement;
+            while (scroller && scroller.scrollHeight <= scroller.clientHeight) scroller = scroller.parentElement;
+            (scroller || document.scrollingElement).scrollBy(0, -110);
+          })()`);
+          await sleep(300);
+          const shot = await page.browser.send("Page.captureScreenshot", {format: "png"}, page.sessionId);
+          writeFileSync(join(process.env.I18N_PAGES_SHOTS, `${language}-delivery-filters-${width}.png`), Buffer.from(shot.data, "base64"));
+        }
       }
     } finally {
       await page.close();
