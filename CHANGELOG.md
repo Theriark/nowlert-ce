@@ -52,6 +52,8 @@
   SQLite's -journal/-wal/-shm files always move with their own database, so
   a crash can no longer leave a hot journal that corrupts the recovered
   database on the next start.
+  The staged database, secret files and configuration copies are synced to
+  disk before anything live is replaced.
   The error no longer shows the container path; it says the backup could not
   be deleted completely and to delete it again, or to check the folder's
   permissions. The system's text is logged for the operator.

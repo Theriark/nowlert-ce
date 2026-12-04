@@ -841,33 +841,77 @@ def test_run_checks_keeps_the_previous_state_while_the_live_database_is_missing(
 
 # --- PR #734 re-review 5: durable journal, commit point, recovery reruns ---
 
-def test_the_journal_is_synced_to_disk_before_the_first_live_file_moves(store, monkeypatch):
+def _record_syncs_and_moves(monkeypatch):
+    """Every fsync (by path) and every rename, in order."""
+
     import os as os_module
-    import stat
 
     from storage import backups as module
 
-    backups, admin = store
-    backup = backups.create(admin.actor)
-    state = backups.database.path.parent
-    synced = []
+    events = []
     real_fsync = module.os.fsync
+    real_replace = module.os.replace
 
     def fsync(descriptor):
-        if stat.S_ISDIR(os_module.fstat(descriptor).st_mode):
-            synced.append({
-                "journal": (state / ".restore-journal.json").exists(),
-                "live_database_in_place": len(list(state.glob(".rollback-*.db"))) == 0,
-            })
+        events.append(("fsync", os_module.readlink(f"/proc/self/fd/{descriptor}")))
         return real_fsync(descriptor)
 
+    def replace(source, target):
+        events.append(("replace", str(source), str(target)))
+        return real_replace(source, target)
+
     monkeypatch.setattr(module.os, "fsync", fsync)
+    monkeypatch.setattr(module.os, "replace", replace)
+    return events
+
+
+def _first(events, predicate):
+    return next(index for index, event in enumerate(events) if predicate(event))
+
+
+def test_staged_files_and_the_journal_reach_the_disk_before_anything_live_moves(tmp_path, monkeypatch):
+    database = Database(tmp_path / "state" / "nowlert.db")
+    database.migrate()
+    admin = UserStore(database).bootstrap_admin("administrator", "correct horse battery staple")
+    config_path = tmp_path / "config" / "config.yaml"
+    config_path.parent.mkdir()
+    config_path.write_text("version: backup\n")
+    secrets = tmp_path / "state" / "secrets"
+    secrets.mkdir(mode=0o700)
+    secret_name = "a" * 32 + ".v1"
+    (secrets / secret_name).write_bytes(b"throwaway-backup-secret")
+    (secrets / secret_name).chmod(0o600)
+    backups = StateBackupStore(
+        database, secret_directory=secrets, backup_directory=tmp_path / "backups", config_path=config_path,
+    )
+    backup = backups.create(admin.actor)
+    state = str(tmp_path / "state")
+    events = _record_syncs_and_moves(monkeypatch)
+
     backups.restore(admin.actor, backup.id, backup.id)
 
-    # The first folder sync: the journal is there and nothing has moved yet.
-    assert synced[0] == {"journal": True, "live_database_in_place": True}
-    # The swap and the commit are synced too.
-    assert len(synced) >= 3
+    first_live_move = _first(events, lambda e: e[0] == "replace" and e[1] == f"{state}/nowlert.db")
+    journal_renamed = _first(events, lambda e: e[0] == "replace" and e[2].endswith("/.restore-journal.json"))
+    synced = lambda test: _first(events, lambda e: e[0] == "fsync" and test(e[1]))  # noqa: E731
+    # The staged copies' contents and their folders, before the journal.
+    staged_database = synced(lambda path: "/.restore-" in path and path.endswith("/nowlert.db"))
+    staged_secret = synced(lambda path: "/.restore-" in path and path.endswith(f"/secrets/{secret_name}"))
+    staged_secrets_folder = synced(lambda path: "/.restore-" in path and path.endswith("/secrets"))
+    staged_config = synced(lambda path: "/.restore-" in path and path.endswith("/config.yaml"))
+    assert max(staged_database, staged_secret, staged_secrets_folder, staged_config) < journal_renamed
+    # The journal's rename is synced (its folder) before the first live move.
+    state_synced = next(
+        index for index, event in enumerate(events)
+        if index > journal_renamed and event == ("fsync", state)
+    )
+    assert journal_renamed < state_synced < first_live_move
+    # config.yaml is written to a temporary file, synced, then renamed.
+    config_renamed = _first(events, lambda e: e[0] == "replace" and e[2] == str(config_path))
+    temporary = events[config_renamed][1]
+    assert _first(events, lambda e: e == ("fsync", temporary)) < config_renamed
+    # The previous config's rollback copy is on disk before the new one is installed.
+    rollback_config = synced(lambda path: "/.rollback-config-" in path)
+    assert rollback_config < config_renamed
 
 
 def test_without_a_journal_the_previous_secrets_come_back_with_the_database(tmp_path):

@@ -222,6 +222,9 @@ synced); a finished restore is never undone, even if that file cannot be
 removed. If not even the rename is possible, the restore is rolled back and
 answers 500. A rolled-back restore removes its journal.
 
+The staged database, each secret file, the staged and the previous
+`config.yaml` copies, and their folders are synced to disk before the journal
+is written; `config.yaml` itself is replaced through a synced temporary file.
 Every write a restore makes (revoking sessions, the integrity check) happens
 on the staged copy before the swap, so nothing writes to `nowlert.db` between
 the swap and the commit. SQLite's side files (`nowlert.db-journal`, `-wal`,

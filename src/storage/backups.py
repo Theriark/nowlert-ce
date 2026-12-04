@@ -131,6 +131,17 @@ def _sync_directory(path: Path, *, strict: bool = False) -> None:
         log.warning("Folder %s could not be synced to disk: %s", path.name, error)
 
 
+def _sync_file(path: Path) -> None:
+    """Write a file's contents to disk before it is moved into the live
+    state: a rename made durable is no use if the file it names is not."""
+
+    descriptor = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+    try:
+        os.fsync(descriptor)
+    finally:
+        os.close(descriptor)
+
+
 def _side_file(database: Path, suffix: str) -> Path:
     return database.with_name(database.name + suffix)
 
@@ -945,16 +956,22 @@ class StateBackupStore:
             # commit, so a crash there leaves no hot journal on it.
             self._revoke_sessions(staged_database)
             self._validate_database(staged_database, require_latest=True)
+            # Its last write is done: on disk before it can become live.
+            _sync_file(staged_database)
 
             staged_secrets = stage / "secrets"
             staged_secrets.mkdir(mode=0o700)
             for item in sorted((source / "secrets").iterdir()):
+                # Each secret file is fsynced as it is written.
                 self._copy_secret(item, staged_secrets / item.name)
+            _sync_directory(staged_secrets, strict=True)
 
             staged_config = None
             if backup.config_included:
                 staged_config = stage / "config.yaml"
                 self._copy_config(source / "config" / "config.yaml", staged_config)
+                _sync_file(staged_config)
+            _sync_directory(stage, strict=True)
 
             moved_database = False
             moved_secrets = False
@@ -1004,6 +1021,7 @@ class StateBackupStore:
                     original_config_existed = self.config_path.exists()
                     if original_config_existed:
                         shutil.copy2(self.config_path, rollback_config)
+                        _sync_file(rollback_config)
                     self._install_config(staged_config, self.config_path)
                     installed_config = True
                     _sync_directory(self.config_path.parent)
@@ -1371,6 +1389,7 @@ class StateBackupStore:
                     os.chown(temporary, original.st_uid, original.st_gid)
                 except PermissionError:
                     pass
+            _sync_file(temporary)
             os.replace(temporary, destination)
         except Exception:
             temporary.unlink(missing_ok=True)
