@@ -962,11 +962,11 @@ def test_a_finished_restore_is_kept_when_its_journal_cannot_be_removed(store, mo
     assert not (state / ".restore-journal.done").exists()
 
 
-def test_a_restore_whose_commit_cannot_be_recorded_is_rolled_back(store, monkeypatch):
+def test_a_restore_whose_commit_cannot_be_recorded_is_rolled_back_and_reported(store, monkeypatch):
     import pathlib
 
     from storage import backups as module
-    from storage.backups import RestoreInterrupted, recover_interrupted_restore
+    from storage.backups import RestoreRollbackFailed, recover_interrupted_restore
 
     backups, admin = store
     backup = backups.create(admin.actor)
@@ -986,12 +986,14 @@ def test_a_restore_whose_commit_cannot_be_recorded_is_rolled_back(store, monkeyp
 
     monkeypatch.setattr(module.os, "replace", replace)
     monkeypatch.setattr(pathlib.Path, "unlink", unlink)
-    with pytest.raises(RestoreInterrupted):
+    # Neither the commit nor the end of the rollback can be recorded: the
+    # previous state is back, but reported as failed (re-review 6 F1).
+    with pytest.raises(RestoreRollbackFailed):
         backups.restore(admin.actor, backup.id, backup.id)
     monkeypatch.setattr(module.os, "replace", real_replace)
     monkeypatch.setattr(pathlib.Path, "unlink", real_unlink)
 
-    # The files match the journal: the previous state, which a restart keeps.
+    # The files are the previous state, which a restart keeps.
     assert "added-after-backup" in _usernames(backups.database)
     recover_interrupted_restore(backups.database.path)
     assert "added-after-backup" in _usernames(backups.database)
@@ -1050,6 +1052,7 @@ def test_a_rerun_removes_the_backups_secrets_when_there_were_none_before(tmp_pat
         "rollback_database": ".rollback-" + "9" * 32 + ".db",
         "rollback_secrets": ".rollback-secrets-" + "9" * 32,
         "secrets_existed": False,
+        "secrets_installed": True,
     }))
 
     assert recover_interrupted_restore(state / "nowlert.db") == "recovered"
@@ -1149,7 +1152,7 @@ def test_a_hot_journal_of_the_discarded_database_never_reaches_the_previous_one(
     def crash(_path):
         raise _Crash()
 
-    monkeypatch.setattr(module.StateBackupStore, "_commit_journal", staticmethod(crash))
+    monkeypatch.setattr(module.StateBackupStore, "_finish_journal", staticmethod(crash))
     with pytest.raises(_Crash):
         backups.restore(admin.actor, backup.id, backup.id)
     monkeypatch.undo()
@@ -1176,7 +1179,7 @@ def test_the_restore_writes_nothing_to_the_live_database_after_the_swap(store, m
     committed = []
     real_replace = module.os.replace
     real_connect = module.sqlite3.connect
-    real_commit = module.StateBackupStore._commit_journal
+    real_commit = module.StateBackupStore._finish_journal
 
     def replace(source, target):
         if str(target) == database_path:
@@ -1195,7 +1198,7 @@ def test_the_restore_writes_nothing_to_the_live_database_after_the_swap(store, m
 
     monkeypatch.setattr(module.os, "replace", replace)
     monkeypatch.setattr(module.sqlite3, "connect", connect)
-    monkeypatch.setattr(module.StateBackupStore, "_commit_journal", staticmethod(commit))
+    monkeypatch.setattr(module.StateBackupStore, "_finish_journal", staticmethod(commit))
     result = backups.restore(admin.actor, backup.id, backup.id)
 
     assert swapped and result["sessions_revoked"] is True
@@ -1214,14 +1217,16 @@ def test_side_files_move_with_their_database_and_come_back_with_it(store, monkey
 
     def write_journal(path, journal):
         real_write(path, journal)
-        # The previous database has a side file of its own at the swap.
-        database_path.with_name("nowlert.db-shm").write_bytes(b"previous database's own")
+        # The previous database has a side file of its own at the swap (the
+        # first write; later ones record the installs).
+        if "secrets_installed" not in journal:
+            database_path.with_name("nowlert.db-shm").write_bytes(b"previous database's own")
 
     def crash(_path):
         raise _Crash()
 
     monkeypatch.setattr(module.StateBackupStore, "_write_journal", staticmethod(write_journal))
-    monkeypatch.setattr(module.StateBackupStore, "_commit_journal", staticmethod(crash))
+    monkeypatch.setattr(module.StateBackupStore, "_finish_journal", staticmethod(crash))
     with pytest.raises(_Crash):
         backups.restore(admin.actor, backup.id, backup.id)
     monkeypatch.undo()
@@ -1251,3 +1256,112 @@ def test_without_a_journal_the_previous_databases_own_journal_stays_with_it(tmp_
 
     assert recover_interrupted_restore(state / "nowlert.db") == "recovered"
     assert own_journal.exists()
+
+
+# --- PR #734 re-review 6 F1: a finished rollback is never replayed ---
+
+def _restore_into_empty_install(tmp_path):
+    """An installation with no secrets folder and no config.yaml, and a
+    backup that brings both."""
+
+    database = Database(tmp_path / "state" / "nowlert.db")
+    database.migrate()
+    admin = UserStore(database).bootstrap_admin("administrator", "correct horse battery staple")
+    config_path = tmp_path / "config" / "config.yaml"
+    config_path.parent.mkdir()
+    config_path.write_text("version: backup\n")
+    secrets = tmp_path / "state" / "secrets"
+    secrets.mkdir(mode=0o700)
+    (secrets / ("a" * 32 + ".v1")).write_bytes(b"throwaway-backup-secret")
+    (secrets / ("a" * 32 + ".v1")).chmod(0o600)
+    backups = StateBackupStore(
+        database, secret_directory=secrets, backup_directory=tmp_path / "backups", config_path=config_path,
+    )
+    backup = backups.create(admin.actor)
+    shutil.rmtree(secrets)
+    config_path.unlink()
+    return backups, admin, backup, secrets, config_path
+
+
+def test_a_finished_rollback_is_never_replayed_over_state_created_later(tmp_path, monkeypatch, caplog):
+    import pathlib
+
+    from storage import backups as module
+    from storage.backups import RestoreInterrupted, recover_interrupted_restore
+
+    backups, admin, backup, secrets, config_path = _restore_into_empty_install(tmp_path)
+    real_validate = module.StateBackupStore._finish_journal
+    real_unlink = pathlib.Path.unlink
+
+    # The swap fails after everything was installed; the rollback succeeds,
+    # but removing the journal fails.
+    def fail_commit(path):
+        if not getattr(fail_commit, "called", False):
+            fail_commit.called = True
+            raise OSError(5, "Input/output error", str(path))
+        return real_validate(path)
+
+    def unlink(path, *args, **kwargs):
+        if path.name == ".restore-journal.json":
+            raise OSError(5, "Input/output error", str(path))
+        return real_unlink(path, *args, **kwargs)
+
+    monkeypatch.setattr(module.StateBackupStore, "_finish_journal", staticmethod(fail_commit))
+    monkeypatch.setattr(pathlib.Path, "unlink", unlink)
+    with pytest.raises(RestoreInterrupted):
+        backups.restore(admin.actor, backup.id, backup.id)
+    monkeypatch.undo()
+    state = backups.database.path.parent
+    assert not secrets.exists() and not config_path.exists(), "the rollback put the empty state back"
+    assert not (state / ".restore-journal.json").exists(), "the end of the rollback is recorded"
+
+    # Days later: real secrets and a config.yaml exist, then Nowlert restarts.
+    secrets.mkdir(mode=0o700)
+    (secrets / ("b" * 32 + ".v1")).write_bytes(b"throwaway-new-secret")
+    config_path.write_text("version: created later\n")
+
+    assert recover_interrupted_restore(backups.database.path, config_path=config_path) is None
+    assert (secrets / ("b" * 32 + ".v1")).exists()
+    assert config_path.read_text() == "version: created later\n"
+
+
+def test_a_rollback_whose_end_cannot_be_recorded_is_reported_as_failed(tmp_path, monkeypatch):
+    from storage import backups as module
+    from storage.backups import RestoreRollbackFailed, restore_recovery
+
+    backups, admin, backup, _secrets, _config_path = _restore_into_empty_install(tmp_path)
+
+    def cannot_close(path):
+        raise OSError(30, "Read-only file system", str(path))
+
+    monkeypatch.setattr(module.StateBackupStore, "_finish_journal", staticmethod(cannot_close))
+    with pytest.raises(RestoreRollbackFailed) as failed:
+        backups.restore(admin.actor, backup.id, backup.id)
+
+    assert "Restore the safety snapshot state-" in str(failed.value)
+    assert restore_recovery(backups.database.path)["outcome"] == "failed"
+
+
+def test_without_install_evidence_a_replay_removes_nothing(tmp_path):
+    import json as json_module
+
+    from storage.backups import recover_interrupted_restore
+
+    state = tmp_path / "state"
+    Database(state / "nowlert.db").migrate()
+    (state / "secrets").mkdir()
+    (state / "secrets" / ("c" * 32 + ".v1")).write_bytes(b"throwaway-secret")
+    config_path = tmp_path / "config" / "config.yaml"
+    config_path.parent.mkdir()
+    config_path.write_text("version: live\n")
+    # A journal from a swap that stopped before anything was installed.
+    (state / ".restore-journal.json").write_text(json_module.dumps({
+        "rollback_database": ".rollback-" + "d" * 32 + ".db",
+        "secrets_existed": False,
+        "config": {"path": str(config_path), "rollback": None, "existed": False},
+    }))
+
+    recover_interrupted_restore(state / "nowlert.db", config_path=config_path)
+
+    assert (state / "secrets" / ("c" * 32 + ".v1")).exists()
+    assert config_path.read_text() == "version: live\n"

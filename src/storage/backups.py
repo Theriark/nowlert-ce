@@ -338,15 +338,22 @@ def _put_previous_state_back(
         if secrets.exists():
             shutil.rmtree(secrets)
         os.replace(state / rollback_secrets, secrets)
-    elif journal.get("secrets_existed") is False and secrets.exists():
-        # There were no secrets before: the ones there came from the backup.
-        # Not tied to the database move, so a rerun finishes it (note 3).
+    elif (
+        journal.get("secrets_existed") is False
+        and journal.get("secrets_installed") is True
+        and secrets.exists()
+    ):
+        # There were no secrets before and the journal records that the
+        # backup's were installed: only then are they removed, so a replay
+        # can never delete secrets created later (re-review 6 F1). Not tied
+        # to the database move, so a rerun finishes it (note 3).
         shutil.rmtree(secrets)
     if config_path is not None:
         if rollback_config is not None and (config_path.parent / rollback_config).exists():
             StateBackupStore._install_config(config_path.parent / rollback_config, config_path)
             (config_path.parent / rollback_config).unlink()
-        elif config.get("existed") is False:
+        elif config.get("existed") is False and config.get("installed") is True:
+            # Only on evidence that the backup's config.yaml was installed.
             config_path.unlink(missing_ok=True)
         _sync_directory(config_path.parent)
     _sync_directory(state)
@@ -888,11 +895,11 @@ class StateBackupStore:
             connection.close()
 
     @staticmethod
-    def _commit_journal(path: Path) -> None:
-        """The commit point: rename the journal (atomic, synced), so a later
-        start never undoes this restore even if removing it fails
-        (PR #734 re-review 5 L2). Raises if the commit cannot be recorded:
-        the caller then rolls back, which matches the journal."""
+    def _finish_journal(path: Path) -> None:
+        """Close the journal: rename it (atomic, synced), so a later start
+        never replays it, even if removing it fails. Marks both the commit
+        of a restore (PR #734 re-review 5 L2) and the end of a rollback
+        (re-review 6 F1). Raises if it cannot be recorded."""
 
         done = path.with_name(_RESTORE_JOURNAL_DONE)
         try:
@@ -907,14 +914,6 @@ class StateBackupStore:
             done.unlink()
         except OSError as error:
             log.warning("The finished restore journal could not be removed: %s", error)
-
-    @staticmethod
-    def _remove_journal(path: Path) -> None:
-        try:
-            path.unlink(missing_ok=True)
-        except OSError as error:
-            # The next start would undo this restore: say so loudly.
-            log.critical("The restore journal %s could not be removed: %s", path.name, error)
 
     def _validate_source(self, source: Path, backup_id: str, *, local: bool = True) -> StateBackup:
         """Validate a backup before a restore touches anything.
@@ -1013,6 +1012,10 @@ class StateBackupStore:
                 os.replace(staged_database, self.database.path)
                 installed_database = True
                 os.chmod(self.database.path, 0o600)
+                # Evidence first (re-review 6 F1): recovery removes the
+                # backup's secrets only when the journal says they went in.
+                journal["secrets_installed"] = True
+                self._write_journal(journal_path, journal)
                 os.replace(staged_secrets, self.secret_directory)
                 installed_secrets = True
                 os.chmod(self.secret_directory, 0o700)
@@ -1022,6 +1025,8 @@ class StateBackupStore:
                     if original_config_existed:
                         shutil.copy2(self.config_path, rollback_config)
                         _sync_file(rollback_config)
+                    journal["config"]["installed"] = True
+                    self._write_journal(journal_path, journal)
                     self._install_config(staged_config, self.config_path)
                     installed_config = True
                     _sync_directory(self.config_path.parent)
@@ -1033,7 +1038,7 @@ class StateBackupStore:
                 forget_integrity_result(self.database.path)
                 # Last: if the commit cannot be recorded, the rollback below
                 # runs, so the files always match the journal.
-                self._commit_journal(journal_path)
+                self._finish_journal(journal_path)
             except Exception as failure:
                 try:
                     if installed_database and self.database.path.exists():
@@ -1078,7 +1083,32 @@ class StateBackupStore:
                     raise RestoreRollbackFailed(
                         f"The restore failed and Nowlert could not fully return to the previous state, so the live data may be incomplete. Restore the safety snapshot {safety.id}."
                     ) from None
-                self._remove_journal(journal_path)
+                # The rollback is finished: record it like a commit, or a
+                # later start would replay this journal over state created
+                # since (re-review 6 F1).
+                try:
+                    self._finish_journal(journal_path)
+                except Exception as finish_failure:
+                    if not moved_database:
+                        # Nothing was moved or installed: replaying the
+                        # journal changes nothing.
+                        log.critical(
+                            "The restore journal of backup %s could not be closed: %s",
+                            backup_id, finish_failure,
+                        )
+                    else:
+                        log.critical(
+                            "Restore of backup %s failed (%s); the previous state was put "
+                            "back, but that could not be recorded (%s), so the next start "
+                            "may change it again. Restore the safety snapshot %s.",
+                            backup_id, failure, finish_failure, safety.id,
+                        )
+                        _RESTORE_RECOVERY[str(self.database.path)] = {
+                            "outcome": "failed", "safety_id": safety.id,
+                        }
+                        raise RestoreRollbackFailed(
+                            f"The restore failed and Nowlert could not fully return to the previous state, so the live data may be incomplete. Restore the safety snapshot {safety.id}."
+                        ) from None
                 if moved_database:
                     # The live state was touched and is back as it was.
                     log.error(

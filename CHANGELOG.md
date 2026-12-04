@@ -54,6 +54,10 @@
   database on the next start.
   The staged database, secret files and configuration copies are synced to
   disk before anything live is replaced.
+  A rolled-back restore is recorded as finished, and recovery removes the
+  backup's secrets or configuration only when the journal shows they were
+  installed, so a later start never deletes secrets or a config.yaml
+  created after a failed restore.
   The error no longer shows the container path; it says the backup could not
   be deleted completely and to delete it again, or to check the folder's
   permissions. The system's text is logged for the operator.
