@@ -29,6 +29,15 @@
   change) that could hang the API the same way. A destination deleted while
   the list is read is left out instead of failing the list with 404; this is
   logged.
+- Lock order (Code Reviewer, follow-up to the destinations list hang): two
+  older paths could also hang every request.
+  - A backup or restore took the backup lock and then waited for every
+    database connection, while an administrator opening Backups held a
+    connection and waited for that lock. Backups and restores now wait for
+    the database first, then take the lock.
+  - The system route check took its lock and then opened a connection, which
+    could wait behind a backup or credential change. It now takes a
+    connection first, then the lock.
 
 ### Migration note: generic webhook custom transport
 

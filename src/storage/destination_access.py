@@ -550,7 +550,12 @@ class SystemRoutingRouteStore(RoutingOnlyRouteStore):
         }
         target_pairs = set(options_by_pair)
 
-        with _SYSTEM_ROUTE_RECONCILE_LOCK:
+        # Lock order: a database connection first, then the lock. Holding
+        # the lock while waiting for a connection (behind a maintenance()
+        # waiter) could deadlock against a read request that holds its
+        # connection and waits for this lock (PR #732 review F4). With a
+        # connection held, this thread's further connections never wait.
+        with self.database.connect() as _held, _SYSTEM_ROUTE_RECONCILE_LOCK:
             with self.database.connect() as connection:
                 rows = connection.execute(
                     """

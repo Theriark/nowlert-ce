@@ -84,6 +84,10 @@ class StateBackupStore:
         self.audit = audit
         self.clock = clock
         self.retention = max(1, min(100, int(retention)))
+        # Lock order: database.maintenance() first, then _lock. A read
+        # request (GET /backups) holds its connection and then takes _lock;
+        # taking _lock first and then waiting in maintenance() for that
+        # connection would hang every request (PR #732 review F3).
         self._lock = threading.RLock()
         self._verified: dict[str, tuple[tuple, StateBackup]] = {}
         self._recorded: dict[str, tuple] | None = None
@@ -246,7 +250,7 @@ class StateBackupStore:
         protected: set[str] | None = None,
     ) -> StateBackup:
         self._require_admin(actor)
-        with self._lock, self.database.maintenance():
+        with self.database.maintenance(), self._lock:
             stamp = datetime.fromtimestamp(
                 self.clock(),
                 timezone.utc,
@@ -329,7 +333,7 @@ class StateBackupStore:
     ) -> dict:
         self._require_admin(actor)
         self._validate_backup_identity(backup_id, confirmation)
-        with self._lock, self.database.maintenance():
+        with self.database.maintenance(), self._lock:
             source = self.backup_directory / str(backup_id)
             return self._restore_from_directory(actor, source, backup_id)
 
@@ -375,7 +379,7 @@ class StateBackupStore:
                 if path.is_symlink():
                     raise ValueError("backup copy contains a symbolic link")
             self._validate(staged)
-            with self._lock, self.database.maintenance():
+            with self.database.maintenance(), self._lock:
                 return self._restore_from_directory(actor, staged, backup_id)
         finally:
             shutil.rmtree(stage_root, ignore_errors=True)
