@@ -109,11 +109,14 @@ class BackupScheduler:
                 _ACTIVE_RUNS.add(period)
         except sqlite3.IntegrityError:
             return None
-        actor = self._administrator()
-        if actor is None:
-            self._finish(period, "skipped_no_administrator", None, None)
-            return {"period": period, "outcome": "skipped_no_administrator"}
         try:
+            # Inside the try: if this lookup fails, the run is still finished
+            # and unregistered, so it cannot block manual backups (PR #733
+            # review note 1).
+            actor = self._administrator()
+            if actor is None:
+                self._finish(period, "skipped_no_administrator", None, None)
+                return {"period": period, "outcome": "skipped_no_administrator"}
             backup = self.store.create(actor)
             external_path = None
             target_id = str(values.get("target_id") or "")

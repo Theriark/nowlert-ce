@@ -509,6 +509,7 @@ class StateBackupStore:
         if not _BACKUP_ID.fullmatch(str(backup_id)):
             raise ValueError("backup identifier is invalid")
 
+        failure = None
         with self._lock:
             path = self.backup_directory / str(backup_id)
 
@@ -519,14 +520,19 @@ class StateBackupStore:
 
             try:
                 shutil.rmtree(path)
-            except Exception:
-                self._audit(
-                    actor,
-                    "state.backup.delete",
-                    "failed",
-                    {"backup_id": backup_id},
-                )
-                raise
+            except Exception as error:
+                failure = error
+
+        if failure is not None:
+            # The audit is a database write: never while holding _lock, which
+            # a backup waiting in maintenance() needs next (PR #733 review L1).
+            self._audit(
+                actor,
+                "state.backup.delete",
+                "failed",
+                {"backup_id": backup_id},
+            )
+            raise failure
 
         self._audit(
             actor,

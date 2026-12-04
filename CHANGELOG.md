@@ -34,7 +34,8 @@
   - A backup or restore took the backup lock and then waited for every
     database connection, while an administrator opening Backups held a
     connection and waited for that lock. Backups and restores now wait for
-    the database first, then take the lock.
+    the database first, then take the lock. A failed backup deletion
+    records its audit event after releasing the lock.
   - The system route check took its lock and then opened a connection, which
     could wait behind a backup or credential change. It now takes a
     connection first, then the lock.
@@ -43,7 +44,8 @@
   "another backup is already running", even after a restart. Open runs that
   no backup is running are now closed as "interrupted": at start-up, and
   when the next backup starts. A backup that is really running still blocks
-  a second one.
+  a second one. Run one Nowlert process per state directory
+  (docs/platform-state.md).
 - Filtering overview (Test Engineer, P-2): a destination deleted while the
   overview was read made it answer 404. The destination is now left out, as
   in the destinations list, and this is logged.

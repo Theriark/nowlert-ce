@@ -213,6 +213,14 @@ A restore:
 8. revokes browser sessions; and
 9. restarts the live service so restored bootstrap configuration is active.
 
+Only one backup runs at a time. A manual backup answers "another backup is
+already running" while a scheduled or manual backup is in progress. A backup
+cut short by a crash or restart is closed as **interrupted** when Nowlert
+starts and when the next backup starts, so it never blocks later backups.
+Nowlert tracks running backups in its own process, so run **one Nowlert
+process per state directory**: a second process sharing the same state could
+close the first one's running backup as interrupted.
+
 The application backup does not contain raw application logs, deployment
 definitions, container image bytes, or externally managed read-only
 `/run/secrets`. Keep those infrastructure-level dependencies under the host

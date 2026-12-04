@@ -166,3 +166,96 @@ def test_the_filters_list_leaves_out_a_destination_deleted_mid_read(platform_api
     listed = {item["id"] for item in response.payload["destinations"]}
     assert kept in listed and vanishing not in listed
     assert vanishing not in {item["destination_id"] for item in response.payload["filters"]}
+
+
+# --- PR #733 review L1 and note 1 --------------------------------------------
+
+def _wait_until(condition, timeout=10.0):
+    import time
+
+    deadline = time.monotonic() + timeout
+    while not condition():
+        assert time.monotonic() < deadline, "condition not reached"
+        time.sleep(0.01)
+
+
+def test_a_failed_delete_audits_outside_the_backup_lock(scheduler, monkeypatch):
+    # L1: the failure audit (a database write) ran inside _lock. A backup that
+    # owns maintenance() and waits for _lock then deadlocked with it.
+    from storage.audit_events import AuditEventStore
+    from storage.backups import StateBackupStore
+
+    _service, database, admin = scheduler
+    # With an audit store, the failure audit is a real database write.
+    store = StateBackupStore(
+        database,
+        audit=AuditEventStore(database),
+        secret_directory=database.path.parent / "secrets",
+        backup_directory=database.path.parent.parent / "backups",
+    )
+    existing = store.create(admin.actor)
+    results, errors = {}, []
+
+    def failing_rmtree(_path, *args, **kwargs):
+        # Inside _lock: let the backup take maintenance() and wait for _lock.
+        backup_thread.start()
+        _wait_until(lambda: database._maintenance_owner is not None)
+        raise OSError("disk refused")
+
+    monkeypatch.setattr("storage.backups.shutil.rmtree", failing_rmtree)
+
+    def backup():
+        try:
+            results["backup"] = store.create(admin.actor)
+        except Exception as error:  # surfaced below
+            errors.append(("backup", error))
+
+    def delete():
+        try:
+            store.delete(admin.actor, existing.id)
+        except OSError as error:
+            results["delete"] = error
+        except Exception as error:  # surfaced below
+            errors.append(("delete", error))
+
+    backup_thread = threading.Thread(target=backup, daemon=True)
+    delete_thread = threading.Thread(target=delete, daemon=True)
+    delete_thread.start()
+    delete_thread.join(timeout=20)
+    backup_thread.join(timeout=20)
+    assert not delete_thread.is_alive() and not backup_thread.is_alive(), "delete and backup hung"
+    assert errors == []
+    assert isinstance(results["delete"], OSError) and "backup" in results
+    with database.connect() as connection:
+        outcomes = [row["outcome"] for row in connection.execute(
+            "SELECT outcome FROM audit_events WHERE action = 'state.backup.delete'"
+        ).fetchall()]
+    assert outcomes == ["failed"]
+
+
+def test_a_failing_administrator_lookup_does_not_leave_the_run_active(tmp_path, monkeypatch):
+    # Note 1: the lookup ran after the run was registered and outside the
+    # try, so a failure left it in _ACTIVE_RUNS and blocked manual backups.
+    monkeypatch.setattr(scheduler_module, "_ACTIVE_RUNS", set())
+    database = Database(tmp_path / "state" / "nowlert.db")
+    database.migrate()
+    admin = UserStore(database).bootstrap_admin("administrator", "correct horse battery staple")
+    configuration = Configuration({
+        "platform": {"backups": {"schedule": "daily", "time": "00:00"}},
+        "presentation": {"timezone": "UTC"},
+    })
+    service = BackupScheduler(database, configuration)
+
+    def broken_lookup():
+        raise RuntimeError("database unavailable")
+
+    monkeypatch.setattr(service, "_administrator", broken_lookup)
+
+    result = service.run_due(now=1_800_000_000)
+
+    assert result["outcome"] == "failed"
+    assert scheduler_module._ACTIVE_RUNS == set()
+    assert _run(database, result["period"])["outcome"] == "failed"
+    monkeypatch.undo()
+    monkeypatch.setattr(scheduler_module, "_ACTIVE_RUNS", set())
+    assert BackupScheduler(database, configuration).run_now(admin.actor)["outcome"] == "success"
