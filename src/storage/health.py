@@ -4,13 +4,37 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import threading
 import time
 from pathlib import Path
 
 from storage.backup_targets import _remote_mounted
 
 
+# The last SQLite integrity result (database path -> (checked_at, result)),
+# shared by every HealthCheckService of this process.
+_INTEGRITY_CACHE: dict[str, tuple[float, str]] = {}
+_INTEGRITY_LOCK = threading.Lock()
+
+
+def forget_integrity_result(database_path) -> None:
+    """Drop the cached integrity result, for example after a restore
+    replaced the database."""
+
+    _INTEGRITY_CACHE.pop(str(database_path), None)
+
+
 class HealthCheckService:
+    # PR #733 Test Engineer P-4: the integrity check holds a database
+    # connection for as long as it reads the whole file (tens of seconds on
+    # a large database), and a backup's maintenance() waits for it while
+    # blocking every new connection. So the result is reused for this long,
+    # only one check runs at a time, and a running check gives way as soon
+    # as maintenance waits (an SQLite progress handler interrupts it).
+    INTEGRITY_CACHE_SECONDS = 600
+    INTEGRITY_SQL = "PRAGMA quick_check"
+    INTEGRITY_PROGRESS_STEPS = 10_000
+
     def __init__(self, database, configuration_sync, *, clock=time.time):
         self.database = database
         self.configuration_sync = configuration_sync
@@ -31,17 +55,65 @@ class HealthCheckService:
 
     def _database(self):
         try:
-            with self.database.connect() as connection:
-                result = str(connection.execute("PRAGMA quick_check").fetchone()[0])
-            # The SQLite result is raw text: a value of a fixed template.
-            return self._check(
-                "database",
-                result == "ok",
-                "SQLite integrity",
-                "ok" if result == "ok" else self._part("integrity check: {0}", result),
-            )
+            result = self._integrity_result()
         except Exception:
             return self._check("database", False, "SQLite integrity", "check failed")
+        if result is None:
+            # Gave way to a backup, restore or credential change, and no
+            # result from the last 10 minutes is known.
+            return self._check(
+                "database",
+                False,
+                "SQLite integrity",
+                "deferred while a backup or restore runs",
+                warning=True,
+            )
+        # The SQLite result is raw text: a value of a fixed template.
+        return self._check(
+            "database",
+            result == "ok",
+            "SQLite integrity",
+            "ok" if result == "ok" else self._part("integrity check: {0}", result),
+        )
+
+    def _integrity_result(self) -> str | None:
+        """The SQLite integrity result: one from the last 10 minutes, or a
+        new check. None (deferred) when no recent result exists and the check
+        cannot run now (it gave way to maintenance, or another request is
+        checking)."""
+
+        key = str(self.database.path)
+        cached = _INTEGRITY_CACHE.get(key)
+        now = self.clock()
+        if cached is not None and now - cached[0] < self.INTEGRITY_CACHE_SECONDS:
+            return cached[1]
+        # From here the cached result (if any) is older than the reuse window:
+        # it is never presented as current, so a check that cannot run now
+        # reports "deferred" (PR #733 review note 1).
+        if self.database.maintenance_waiting():
+            return None
+        if not _INTEGRITY_LOCK.acquire(blocking=False):
+            # Another request is checking right now.
+            return None
+        try:
+            with self.database.connect() as connection:
+                connection.set_progress_handler(
+                    lambda: 1 if self.database.maintenance_waiting() else 0,
+                    self.INTEGRITY_PROGRESS_STEPS,
+                )
+                try:
+                    row = connection.execute(self.INTEGRITY_SQL).fetchone()
+                except sqlite3.OperationalError as error:
+                    if "interrupt" not in str(error).casefold():
+                        raise
+                    return None
+                finally:
+                    connection.set_progress_handler(None, 0)
+            result = str(row[0])
+            _INTEGRITY_CACHE[key] = (now, result)
+            return result
+        finally:
+            _INTEGRITY_LOCK.release()
 
     def _configuration(self):
         if self.configuration_sync is None:

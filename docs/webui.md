@@ -444,7 +444,10 @@ The page shows the health checks, the filterable event list and the details of
 the selected event. Each time the page is opened it runs the health checks
 again; until they answer, the last run saved in the browser is shown with a
 note giving its time. **Run checks**, in the page header and next to the health
-cards, runs them again at any time. The health checks cover the database,
+cards, runs them again at any time. The SQLite integrity result is reused for
+up to 10 minutes. During a backup, restore or credential change, the database
+check shows that recent result, or "deferred while a backup or restore runs"
+when there is none. The health checks cover the database,
 configuration, destination credentials, route assignments, the backup target
 (the selected target and schedule, or local-only backups), delivery failures in
 the last hour and mailbox synchronization: mailboxes that cannot synchronize,

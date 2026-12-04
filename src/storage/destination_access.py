@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import threading
 import time
 
@@ -15,6 +16,7 @@ from storage.delivery import DeliveryHistoryStore
 from storage.destinations import (
     DeliveryDestination,
     DestinationStore,
+    destination_exists,
     private_network_escalation,
 )
 from storage.filtering import RoutingOnlyRouteStore
@@ -23,6 +25,9 @@ from storage.ownership import Actor, OwnershipPolicy
 from storage.route_destinations import RouteDestinationCandidate, RouteDestinationStore
 from storage.routes import route_name_taken
 from storage.validation import ConflictError, normalized_name
+
+# The application's logger (logger.py), without importing its configuration.
+log = logging.getLogger("nowlert")
 
 
 _PERMISSION_NAMESPACE = "destination_user_permissions"
@@ -474,7 +479,18 @@ class AccessControlledDestinationFilterStore(ToggleDestinationFilterStore):
             policies = self._policies_for_destination(destination_id)
             if not policies:
                 continue
-            view = self.destination_view(actor, destination_id)
+            try:
+                view = self.destination_view(actor, destination_id)
+            except KeyError:
+                # Deleted while the list was read: leave it out (a row that
+                # still exists is a real error and is not hidden).
+                if destination_exists(self.database, destination_id):
+                    raise
+                log.info(
+                    "Destination %s was deleted while filters were listed; left out.",
+                    destination_id,
+                )
+                continue
             active = [
                 item["source"]
                 for item in view["integrations"]
@@ -550,7 +566,12 @@ class SystemRoutingRouteStore(RoutingOnlyRouteStore):
         }
         target_pairs = set(options_by_pair)
 
-        with _SYSTEM_ROUTE_RECONCILE_LOCK:
+        # Lock order: a database connection first, then the lock. Holding
+        # the lock while waiting for a connection (behind a maintenance()
+        # waiter) could deadlock against a read request that holds its
+        # connection and waits for this lock (PR #732 review F4). With a
+        # connection held, this thread's further connections never wait.
+        with self.database.connect() as _held, _SYSTEM_ROUTE_RECONCILE_LOCK:
             with self.database.connect() as connection:
                 rows = connection.execute(
                     """

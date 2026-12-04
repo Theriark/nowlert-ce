@@ -29,6 +29,34 @@
   change) that could hang the API the same way. A destination deleted while
   the list is read is left out instead of failing the list with 404; this is
   logged.
+- Lock order (Code Reviewer, follow-up to the destinations list hang): two
+  older paths could also hang every request.
+  - A backup or restore took the backup lock and then waited for every
+    database connection, while an administrator opening Backups held a
+    connection and waited for that lock. Backups and restores now wait for
+    the database first, then take the lock. A failed backup deletion
+    records its audit event after releasing the lock.
+  - The system route check took its lock and then opened a connection, which
+    could wait behind a backup or credential change. It now takes a
+    connection first, then the lock.
+- Backups after a crash (Test Engineer, P-3): a backup interrupted by a crash
+  or restart left its run open, and every manual backup then answered
+  "another backup is already running", even after a restart. Open runs that
+  no backup is running are now closed as "interrupted": at start-up, and
+  when the next backup starts. A backup that is really running still blocks
+  a second one. Run one Nowlert process per state directory
+  (docs/platform-state.md).
+- Health checks during a backup (Test Engineer, P-4): the SQLite integrity
+  check held a database connection while it read the whole database, and a
+  backup waited for it while blocking every other request (tens of seconds
+  on a large database). The result is now reused for 10 minutes, only one
+  check runs at a time, and a running check stops as soon as a backup,
+  restore or credential change waits. It then reports a result from the last
+  10 minutes, or "deferred while a backup or restore runs" as a warning. A
+  restore clears the cached result.
+- Filtering overview (Test Engineer, P-2): a destination deleted while the
+  overview was read made it answer 404. The destination is now left out, as
+  in the destinations list, and this is logged.
 
 ### Migration note: generic webhook custom transport
 

@@ -158,7 +158,7 @@ const SERVER_STRINGS = [
   "SQLite integrity", "Configuration", "Database settings", "Core configuration",
   "Destination credentials", "Enabled route assignments", "External backup", "Backup target",
   "Local backup target", "NFS backup target", "SMB backup target", "Mailbox synchronization", "Recent delivery failures",
-  "ok", "integrity check: {0}", "check failed", "legacy mode", "synchronized", "available", "missing: {0}", "healthy",
+  "ok", "integrity check: {0}", "check failed", "deferred while a backup or restore runs", "legacy mode", "synchronized", "available", "missing: {0}", "healthy",
   "unavailable destination: {0}", "not configured", "disabled", "mounted",
   "mounted path is unavailable",
   "no external backup target is selected", "the selected backup target no longer exists",
@@ -183,6 +183,9 @@ const SERVER_STRINGS = [
   // The notice a destination update returns when it withdrew the
   // private-network approval (storage/destinations.py).
   "Private-network delivery was turned off because the delivery target changed; an administrator must approve it again.",
+  // A backup run left open by a crash or restart (storage/backup_scheduler.py
+  // INTERRUPTED_OUTCOME), shown with capitalize() in the backup run list.
+  "Interrupted",
   // Generic webhook custom transport refusals (outputs/settings.py
   // HMAC_SECRET_REQUIRED_ERROR, DISCORD_CUSTOM_TRANSPORT_ERROR).
   "Signing is on, but the webhook credential has no signing key (hmac_secret). Add a signing key of 16 to 4096 bytes or turn signing off.",

@@ -134,7 +134,10 @@ Notices (`/api/v2/notices`) were removed; those paths answer 404.
 
 `GET /api/v2/health-checks` returns the database, configuration, destination
 credential, route assignment, backup target, recent delivery and mailbox
-synchronization checks, each with `status` `healthy`, `warning` or `error`. The
+synchronization checks, each with `status` `healthy`, `warning` or `error`.
+The database check reuses its SQLite integrity result for up to 10 minutes;
+during a backup, restore or credential change it shows that recent result or,
+when there is none, `warning` with "deferred while a backup or restore runs". The
 recent delivery check names the destinations the caller can see (its own and
 shared ones) with their failed attempts in the last hour: the three with the
 most failures with their counts, then a separate part "N more destination(s)

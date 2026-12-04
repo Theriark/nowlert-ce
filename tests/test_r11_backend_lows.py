@@ -46,13 +46,23 @@ class _Connection:
     def execute(self, _sql, *_args):
         return _Rows(self.result)
 
+    def set_progress_handler(self, _handler, _steps):
+        pass
+
 
 class _IntegrityDatabase:
+    _created = iter(range(1_000_000))
+
     def __init__(self, result):
         self.result = result
+        # Each fake is its own database, so integrity results are not shared.
+        self.path = f"memory-{next(_IntegrityDatabase._created)}"
 
     def connect(self):
         return _Connection(self.result)
+
+    def maintenance_waiting(self):
+        return False
 
 
 def test_sqlite_integrity_result_is_a_value_of_a_catalogued_template():

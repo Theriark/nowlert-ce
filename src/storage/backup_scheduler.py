@@ -15,6 +15,15 @@ from storage.backup_targets import BackupTargetStore
 from storage.ownership import Actor
 
 
+# Backups this process is running (period keys), shared by every scheduler
+# instance (main.py's loop and the API's manual backups). A run row without
+# completed_at that is not listed here was left by a crash or restart: it is
+# closed as "interrupted" instead of blocking every later backup.
+_ACTIVE_RUNS: set[str] = set()
+_ACTIVE_RUNS_LOCK = threading.Lock()
+INTERRUPTED_OUTCOME = "interrupted"
+
+
 class BackupScheduler:
     def __init__(
         self,
@@ -37,6 +46,9 @@ class BackupScheduler:
     def start(self) -> None:
         if self._thread is not None:
             return
+        # Nothing runs yet in this process: every open run row is left over
+        # from before a crash or restart.
+        self.close_interrupted_runs()
         self._thread = threading.Thread(
             target=self._run,
             name="nowlert-backups",
@@ -85,18 +97,26 @@ class BackupScheduler:
         period = self._period(schedule, current)
         started_at = int(self.clock() if now is None else now)
         try:
-            with self.database.transaction() as connection:
-                connection.execute(
-                    "INSERT INTO backup_schedule_runs(period_key, started_at) VALUES (?, ?)",
-                    (period, started_at),
-                )
+            # Database first, then the lock (the lock-order rule): the row is
+            # inserted and registered as running in one step, so a manual
+            # backup never takes it for a stale row.
+            with self.database.connect(), _ACTIVE_RUNS_LOCK:
+                with self.database.transaction() as connection:
+                    connection.execute(
+                        "INSERT INTO backup_schedule_runs(period_key, started_at) VALUES (?, ?)",
+                        (period, started_at),
+                    )
+                _ACTIVE_RUNS.add(period)
         except sqlite3.IntegrityError:
             return None
-        actor = self._administrator()
-        if actor is None:
-            self._finish(period, "skipped_no_administrator", None, None)
-            return {"period": period, "outcome": "skipped_no_administrator"}
         try:
+            # Inside the try: if this lookup fails, the run is still finished
+            # and unregistered, so it cannot block manual backups (PR #733
+            # review note 1).
+            actor = self._administrator()
+            if actor is None:
+                self._finish(period, "skipped_no_administrator", None, None)
+                return {"period": period, "outcome": "skipped_no_administrator"}
             backup = self.store.create(actor)
             external_path = None
             target_id = str(values.get("target_id") or "")
@@ -124,19 +144,24 @@ class BackupScheduler:
 
         period = f"manual:{uuid.uuid4().hex}"
         started_at = int(self.clock())
-        with self.database.transaction() as connection:
-            running = connection.execute(
-                """
-                SELECT 1 FROM backup_schedule_runs
-                WHERE completed_at IS NULL LIMIT 1
-                """
-            ).fetchone()
-            if running is not None:
-                raise ValueError("another backup is already running")
-            connection.execute(
-                "INSERT INTO backup_schedule_runs(period_key, started_at) VALUES (?, ?)",
-                (period, started_at),
-            )
+        with self.database.connect(), _ACTIVE_RUNS_LOCK:
+            with self.database.transaction() as connection:
+                open_runs = [
+                    str(row["period_key"])
+                    for row in connection.execute(
+                        "SELECT period_key FROM backup_schedule_runs WHERE completed_at IS NULL"
+                    ).fetchall()
+                ]
+                if any(key in _ACTIVE_RUNS for key in open_runs):
+                    raise ValueError("another backup is already running")
+                # Open rows no backup in this process is running: left by a
+                # crash or restart, so they no longer block (TE P-3).
+                self._mark_interrupted(connection, open_runs)
+                connection.execute(
+                    "INSERT INTO backup_schedule_runs(period_key, started_at) VALUES (?, ?)",
+                    (period, started_at),
+                )
+            _ACTIVE_RUNS.add(period)
         try:
             backup = self.store.create(actor)
             external_path = None
@@ -179,14 +204,46 @@ class BackupScheduler:
         return Actor(str(row["id"]), "admin") if row is not None else None
 
     def _finish(self, period, outcome, backup_id, external_path) -> None:
-        with self.database.transaction() as connection:
+        try:
+            with self.database.transaction() as connection:
+                connection.execute(
+                    """
+                    UPDATE backup_schedule_runs
+                    SET completed_at = ?, outcome = ?, backup_id = ?, external_path = ?
+                    WHERE period_key = ?
+                    """,
+                    (int(self.clock()), outcome, backup_id, external_path, period),
+                )
+        finally:
+            with _ACTIVE_RUNS_LOCK:
+                _ACTIVE_RUNS.discard(period)
+
+    def close_interrupted_runs(self) -> int:
+        """Close open run rows that no backup in this process is running
+        (left by a crash or restart) as "interrupted". Returns how many."""
+
+        with self.database.connect(), _ACTIVE_RUNS_LOCK:
+            with self.database.transaction() as connection:
+                open_runs = [
+                    str(row["period_key"])
+                    for row in connection.execute(
+                        "SELECT period_key FROM backup_schedule_runs WHERE completed_at IS NULL"
+                    ).fetchall()
+                    if str(row["period_key"]) not in _ACTIVE_RUNS
+                ]
+                self._mark_interrupted(connection, open_runs)
+        return len(open_runs)
+
+    def _mark_interrupted(self, connection, periods) -> None:
+        for period in periods:
+            if period in _ACTIVE_RUNS:
+                continue
             connection.execute(
                 """
-                UPDATE backup_schedule_runs
-                SET completed_at = ?, outcome = ?, backup_id = ?, external_path = ?
-                WHERE period_key = ?
+                UPDATE backup_schedule_runs SET completed_at = ?, outcome = ?
+                WHERE period_key = ? AND completed_at IS NULL
                 """,
-                (int(self.clock()), outcome, backup_id, external_path, period),
+                (int(self.clock()), INTERRUPTED_OUTCOME, period),
             )
 
     @staticmethod

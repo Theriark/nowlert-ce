@@ -9,6 +9,7 @@ from urllib.parse import unquote
 from api.filtering import PlatformAPI as BasePlatformAPI
 from api.response import APIResponse
 from integrations.catalog import canonical_source
+from logger import log
 from outputs.settings import webhook_transport_state
 from storage.destination_access import (
     AccessControlledDeliveryHistoryStore,
@@ -16,7 +17,7 @@ from storage.destination_access import (
     AccessControlledRouteDestinationStore,
     DestinationAccessStore,
 )
-from storage.destinations import DeliveryDestination
+from storage.destinations import DeliveryDestination, destination_exists
 from storage.filtering import FilteredPlatformDeliveryService, _clause_matches
 from storage.route_destinations import RouteDestinationCandidate
 from storage.routing_flow import record_destination_filter_decision
@@ -526,99 +527,111 @@ class PlatformAPI(BasePlatformAPI):
         choices = []
         policies = []
         for destination in self.destinations.list_visible(actor):
-            row = self.destination_access.destination_row(destination.id)
-            owned = actor.user_id == destination.owner_user_id
-            can_manage = self.destination_access.can_manage_filters(actor, row)
-            available = self.filters.available_sources(actor, destination.id)
-            master_enabled = self.filters.destination_filtering_enabled(destination.id)
-            if owned and can_manage:
-                choices.append(
+            try:
+                row = self.destination_access.destination_row(destination.id)
+                owned = actor.user_id == destination.owner_user_id
+                can_manage = self.destination_access.can_manage_filters(actor, row)
+                available = self.filters.available_sources(actor, destination.id)
+                master_enabled = self.filters.destination_filtering_enabled(destination.id)
+                if owned and can_manage:
+                    choices.append(
+                        {
+                            "id": destination.id,
+                            "name": destination.name,
+                            "output_type": destination.output_type,
+                            "enabled": destination.enabled,
+                            "shared": destination.shared,
+                            "owned": True,
+                            "can_manage_filters": True,
+                            "can_change_sharing": bool(owned),
+                            "filtering_enabled": master_enabled,
+                            "available_integration_count": len(available),
+                        }
+                    )
+
+                stored = self.filters._policies_for_destination(destination.id)
+                # A named destination filter whose last integration filter was
+                # removed stays listed for its owner, so it can be configured
+                # again or deleted.
+                filter_name = self.filters.filter_name(destination.id)
+                named = bool(owned and can_manage and filter_name)
+                if not stored and not named:
+                    continue
+                view = self.filters.destination_view(
+                    actor, destination.id, filter_name=filter_name
+                )
+                configured = [
+                    item for item in view["integrations"] if item.get("configured")
+                ]
+                if not configured and not named:
+                    continue
+
+                managed_by_admin = False
+                if not owned:
+                    owner = self.destination_access._user_row(destination.owner_user_id)
+                    managed_by_admin = bool(destination.shared) and str(owner["role"]) == "admin"
+                    if not managed_by_admin:
+                        continue
+
+                effective = [
+                    bool(master_enabled and item.get("filter_enabled", True))
+                    for item in configured
+                ]
+                public_integrations = (
+                    [
+                        {**item, "filter_enabled": enabled}
+                        for item, enabled in zip(configured, effective)
+                    ]
+                    if owned
+                    else [
+                        self._sanitized_integration(item, effective_enabled=enabled)
+                        for item, enabled in zip(configured, effective)
+                    ]
+                )
+                policies.append(
                     {
-                        "id": destination.id,
-                        "name": destination.name,
+                        "destination_id": destination.id,
+                        "destination_name": destination.name,
                         "output_type": destination.output_type,
                         "enabled": destination.enabled,
                         "shared": destination.shared,
-                        "owned": True,
-                        "can_manage_filters": True,
+                        "owned": owned,
+                        "can_manage_filters": bool(can_manage),
                         "can_change_sharing": bool(owned),
+                        "managed_by_admin": managed_by_admin,
                         "filtering_enabled": master_enabled,
-                        "available_integration_count": len(available),
+                        "filter_name": filter_name,
+                        "configured_count": len(configured),
+                        "active_count": sum(effective),
+                        "available_count": len(view["integrations"]),
+                        "sources": [
+                            item["source"]
+                            for item, enabled in zip(configured, effective)
+                            if enabled
+                        ],
+                        "integrations": public_integrations,
+                        "unconfigured_integrations": (
+                            [
+                                {"source": item["source"], "name": item.get("name")}
+                                for item in view["integrations"]
+                                if not item.get("configured")
+                            ]
+                            if owned
+                            else []
+                        ),
                     }
                 )
-
-            stored = self.filters._policies_for_destination(destination.id)
-            # A named destination filter whose last integration filter was
-            # removed stays listed for its owner, so it can be configured
-            # again or deleted.
-            filter_name = self.filters.filter_name(destination.id)
-            named = bool(owned and can_manage and filter_name)
-            if not stored and not named:
-                continue
-            view = self.filters.destination_view(
-                actor, destination.id, filter_name=filter_name
-            )
-            configured = [
-                item for item in view["integrations"] if item.get("configured")
-            ]
-            if not configured and not named:
-                continue
-
-            managed_by_admin = False
-            if not owned:
-                owner = self.destination_access._user_row(destination.owner_user_id)
-                managed_by_admin = bool(destination.shared) and str(owner["role"]) == "admin"
-                if not managed_by_admin:
-                    continue
-
-            effective = [
-                bool(master_enabled and item.get("filter_enabled", True))
-                for item in configured
-            ]
-            public_integrations = (
-                [
-                    {**item, "filter_enabled": enabled}
-                    for item, enabled in zip(configured, effective)
-                ]
-                if owned
-                else [
-                    self._sanitized_integration(item, effective_enabled=enabled)
-                    for item, enabled in zip(configured, effective)
-                ]
-            )
-            policies.append(
-                {
-                    "destination_id": destination.id,
-                    "destination_name": destination.name,
-                    "output_type": destination.output_type,
-                    "enabled": destination.enabled,
-                    "shared": destination.shared,
-                    "owned": owned,
-                    "can_manage_filters": bool(can_manage),
-                    "can_change_sharing": bool(owned),
-                    "managed_by_admin": managed_by_admin,
-                    "filtering_enabled": master_enabled,
-                    "filter_name": filter_name,
-                    "configured_count": len(configured),
-                    "active_count": sum(effective),
-                    "available_count": len(view["integrations"]),
-                    "sources": [
-                        item["source"]
-                        for item, enabled in zip(configured, effective)
-                        if enabled
-                    ],
-                    "integrations": public_integrations,
-                    "unconfigured_integrations": (
-                        [
-                            {"source": item["source"], "name": item.get("name")}
-                            for item in view["integrations"]
-                            if not item.get("configured")
-                        ]
-                        if owned
-                        else []
-                    ),
-                }
-            )
+            except KeyError:
+                # Deleted while the list was read (Test Engineer P-2): leave
+                # it out. A row that still exists is a real error.
+                if destination_exists(self.database, destination.id):
+                    raise
+                choices = [item for item in choices if item["id"] != destination.id]
+                policies = [item for item in policies if item["destination_id"] != destination.id]
+                log.info(
+                    "Destination %s was deleted while filters were listed; left out.",
+                    destination.id,
+                )
 
         return APIResponse(
             200,

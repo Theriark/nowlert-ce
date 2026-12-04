@@ -20,6 +20,7 @@ from pathlib import Path
 
 from storage.audit_events import AuditEventStore
 from storage.database import Database
+from storage.health import forget_integrity_result
 from storage.migrations import LATEST_SCHEMA_VERSION
 from storage.ownership import Actor
 from version import VERSION
@@ -84,6 +85,10 @@ class StateBackupStore:
         self.audit = audit
         self.clock = clock
         self.retention = max(1, min(100, int(retention)))
+        # Lock order: database.maintenance() first, then _lock. A read
+        # request (GET /backups) holds its connection and then takes _lock;
+        # taking _lock first and then waiting in maintenance() for that
+        # connection would hang every request (PR #732 review F3).
         self._lock = threading.RLock()
         self._verified: dict[str, tuple[tuple, StateBackup]] = {}
         self._recorded: dict[str, tuple] | None = None
@@ -246,7 +251,7 @@ class StateBackupStore:
         protected: set[str] | None = None,
     ) -> StateBackup:
         self._require_admin(actor)
-        with self._lock, self.database.maintenance():
+        with self.database.maintenance(), self._lock:
             stamp = datetime.fromtimestamp(
                 self.clock(),
                 timezone.utc,
@@ -329,7 +334,7 @@ class StateBackupStore:
     ) -> dict:
         self._require_admin(actor)
         self._validate_backup_identity(backup_id, confirmation)
-        with self._lock, self.database.maintenance():
+        with self.database.maintenance(), self._lock:
             source = self.backup_directory / str(backup_id)
             return self._restore_from_directory(actor, source, backup_id)
 
@@ -375,7 +380,7 @@ class StateBackupStore:
                 if path.is_symlink():
                     raise ValueError("backup copy contains a symbolic link")
             self._validate(staged)
-            with self._lock, self.database.maintenance():
+            with self.database.maintenance(), self._lock:
                 return self._restore_from_directory(actor, staged, backup_id)
         finally:
             shutil.rmtree(stage_root, ignore_errors=True)
@@ -448,6 +453,8 @@ class StateBackupStore:
                 self._validate_database(self.database.path)
                 with self.database.transaction() as connection:
                     connection.execute("DELETE FROM sessions")
+                # The health check's integrity result described the old file.
+                forget_integrity_result(self.database.path)
             except Exception:
                 if installed_database and self.database.path.exists():
                     self.database.path.unlink()
@@ -505,6 +512,7 @@ class StateBackupStore:
         if not _BACKUP_ID.fullmatch(str(backup_id)):
             raise ValueError("backup identifier is invalid")
 
+        failure = None
         with self._lock:
             path = self.backup_directory / str(backup_id)
 
@@ -515,14 +523,19 @@ class StateBackupStore:
 
             try:
                 shutil.rmtree(path)
-            except Exception:
-                self._audit(
-                    actor,
-                    "state.backup.delete",
-                    "failed",
-                    {"backup_id": backup_id},
-                )
-                raise
+            except Exception as error:
+                failure = error
+
+        if failure is not None:
+            # The audit is a database write: never while holding _lock, which
+            # a backup waiting in maintenance() needs next (PR #733 review L1).
+            self._audit(
+                actor,
+                "state.backup.delete",
+                "failed",
+                {"backup_id": backup_id},
+            )
+            raise failure
 
         self._audit(
             actor,
