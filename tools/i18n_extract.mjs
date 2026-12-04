@@ -211,8 +211,8 @@ const SERVER_STRINGS = [
   "Interrupted",
   // Generic webhook custom transport refusals (outputs/settings.py
   // HMAC_SECRET_REQUIRED_ERROR, DISCORD_CUSTOM_TRANSPORT_ERROR).
-  "Signing is on, but the webhook credential has no signing key (hmac_secret). Add a signing key of 16 to 4096 bytes or turn signing off.",
-  "A Discord webhook URL is always delivered as a native Discord message. Remove method, headers, body_template, timeout_seconds and sign_hmac, or use a non-Discord URL.",
+  "Signing is on but no signing key is stored. Add a signing key of 16 to 4096 bytes, or turn signing off.",
+  "A Discord webhook URL is always delivered as a native Discord message. Remove the method, headers, body template, timeout and signing settings, or use a non-Discord URL.",
   // The same refusals as a Preview says them (outputs/platform.py
   // _PREVIEW_ERRORS, Test Engineer I-2).
   "Signing is on, but no signing key is stored; nothing would be sent. Add a signing key or switch signing off, then save.",

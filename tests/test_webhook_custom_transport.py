@@ -1207,3 +1207,28 @@ def test_preview_says_nothing_would_be_sent_and_delivery_says_nothing_was_sent()
     )
     delivery = adapter(RecordingClient()).deliver(destination(active(LEGACY)), secret(), notification())
     assert "nothing was sent" in delivery.safe_error
+
+
+# --- Test Engineer L-1 on #731: no field names in user-facing messages -------
+
+def test_no_user_facing_message_names_the_hmac_secret_field():
+    # Every catalogued message (source and all 19 translations) is shown to
+    # people: none may name the internal credential field.
+    import pathlib
+
+    i18n = pathlib.Path(__file__).resolve().parents[1] / "src" / "webui" / "i18n"
+    catalogues = sorted(i18n.glob("*.json"))
+    assert len(catalogues) == 20
+    for path in catalogues:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        texts = data if isinstance(data, list) else [*data.keys(), *data.values()]
+        offending = [text for text in texts if "hmac_secret" in text or "sign_hmac" in text]
+        assert offending == [], (path.name, offending)
+    for message in (HMAC_SECRET_REQUIRED_ERROR, DISCORD_CUSTOM_TRANSPORT_ERROR):
+        assert "hmac_secret" not in message and "sign_hmac" not in message and "body_template" not in message
+
+
+def test_a_signing_key_of_the_wrong_length_is_refused_in_plain_words():
+    with pytest.raises(ValueError) as refused:
+        validate_webhook_credential({"url": URL, "hmac_secret": "short"})
+    assert str(refused.value) == "The signing key must contain 16 to 4096 bytes."

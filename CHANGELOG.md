@@ -4,6 +4,11 @@
 
 ### Fixed
 
+- Webhook custom transport messages (Test Engineer L-1): turning the
+  settings on with signing on and no key stored now says "Signing is on but
+  no signing key is stored. Add a signing key of 16 to 4096 bytes, or turn
+  signing off." The signing-key length error and the Discord refusal use
+  plain words too; no message shows hmac_secret or other field names.
 - Restore recovery (item 413): the "state may have changed" Health warning
   stays, also after restarts, while the interrupted restore's journal is
   kept aside. An administrator acknowledges it from the Health card once the

@@ -281,14 +281,15 @@ _TRANSPORT_HEADERS = {
 }
 
 # Catalogued (src/webui/i18n) messages of the custom transport.
+# Plain words, no field names (Test Engineer L-1 on #731).
 HMAC_SECRET_REQUIRED_ERROR = (
-    "Signing is on, but the webhook credential has no signing key "
-    "(hmac_secret). Add a signing key of 16 to 4096 bytes or turn signing off."
+    "Signing is on but no signing key is stored. Add a signing key of 16 to "
+    "4096 bytes, or turn signing off."
 )
 DISCORD_CUSTOM_TRANSPORT_ERROR = (
     "A Discord webhook URL is always delivered as a native Discord message. "
-    "Remove method, headers, body_template, timeout_seconds and sign_hmac, "
-    "or use a non-Discord URL."
+    "Remove the method, headers, body template, timeout and signing "
+    "settings, or use a non-Discord URL."
 )
 
 
@@ -482,7 +483,7 @@ def validate_webhook_credential(credential) -> None:
         value = credential["hmac_secret"]
         size = len(value.encode("utf-8")) if isinstance(value, str) else 0
         if not HMAC_SECRET_MIN_BYTES <= size <= HMAC_SECRET_MAX_BYTES:
-            raise ValueError("webhook hmac_secret must contain 16 to 4096 bytes")
+            raise ValueError("The signing key must contain 16 to 4096 bytes.")
     credential_headers(credential)
 
 
