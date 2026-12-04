@@ -167,3 +167,36 @@ test('the Delete dialog has its own line for an incomplete snapshot', () => {
   assert.match(block, /This removes what is left of this incomplete or damaged snapshot\./);
   assert.match(block, /It cannot be restored after deletion\./, 'verified snapshots keep the general line');
 });
+
+// --- Frontend re-shoot (#734): shield colour and toast ----------------------
+
+test('the health shield turns amber with Attention and back to green', () => {
+  const classes = new Set(['backup-summary-icon', 'success']);
+  const icon = {classList: {toggle: (name, on) => (on ? classes.add(name) : classes.delete(name))}};
+  const health = {textContent: '', closest: () => ({querySelector: () => icon})};
+  const plain = () => ({textContent: '', classList: {toggle() {}}});
+  const nodes = {'backup-summary-health': health};
+  const context = vm.createContext({
+    t: (text, ...values) => values.reduce((out, value, index) => out.replace(`{${index}}`, value), text),
+    formatNumber: (value) => String(value),
+    formatTime: (value) => String(value),
+    isAdmin: () => true,
+    byId: (id) => nodes[id] || (nodes[id] = plain()),
+    backupScheduleSummary: () => ({count: '0', detail: ''}),
+    state: {backupTargets: [], backups: [], externalBackups: [], externalBackupErrors: [], incompleteBackups: [INCOMPLETE]},
+  });
+  vm.runInContext(sourceOf('backupSystemHealth'), context);
+  vm.runInContext(sourceOf('renderBackupOverview'), context);
+  context.renderBackupOverview();
+  assert.equal(health.textContent, 'Attention');
+  assert.ok(!classes.has('success') && classes.has('warning'), 'amber on Attention');
+  context.state.incompleteBackups = [];
+  context.renderBackupOverview();
+  assert.ok(classes.has('success') && !classes.has('warning'), 'green when healthy');
+});
+
+test('deleting an incomplete snapshot says so in the toast', () => {
+  const start = appSource.indexOf('} else if (action === "delete-backup") {');
+  const block = appSource.slice(start, appSource.indexOf('} else if', start + 10));
+  assert.match(block, /toast\(incompleteSnapshot \? t\("Incomplete snapshot deleted\."\) : t\("Recovery snapshot deleted\."\)\)/);
+});

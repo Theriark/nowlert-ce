@@ -12,7 +12,8 @@
   **Incomplete** (`incomplete_backups` in `GET /api/v2/backups`: id and time
   only), so they can be found and deleted after a reload. They have a Delete
   action only, with no restore, mirror or download. Only a real validation
-  failure marks a backup incomplete. A read error, for example a passing
+  failure marks a backup incomplete; a damaged database file inside the
+  backup counts as one. A read error, for example a passing
   NFS or SMB problem, leaves it out of that list load and is logged, so a
   healthy backup is never offered for deletion only.
 - "Not found" answers (404) no longer put quotes around their message, for

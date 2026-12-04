@@ -3420,6 +3420,13 @@ function renderBackupOverview() {
   byId("backup-summary-schedule-note").textContent = schedule.detail;
   byId("backup-summary-health").textContent = health.label;
   byId("backup-summary-health-note").textContent = health.note;
+  // The shield follows the status: green when healthy, amber (the default
+  // icon style) on Attention.
+  const healthIcon = byId("backup-summary-health")?.closest(".backup-summary-item")?.querySelector(".backup-summary-icon");
+  if (healthIcon) {
+    healthIcon.classList.toggle("success", health.healthy);
+    healthIcon.classList.toggle("warning", !health.healthy);
+  }
   byId("backup-last-backup").textContent = latest ? formatTime(latest.created_at) : t("No backup yet");
   byId("backup-system-status").textContent = health.healthy ? t("● All systems healthy") : t("● Needs attention");
   byId("backup-system-status").classList.toggle("warning", !health.healthy);
@@ -5321,7 +5328,7 @@ async function resourceAction(action, id) {
       state.backups = state.backups.filter((item) => item.id !== id);
       state.incompleteBackups = (state.incompleteBackups || []).filter((item) => item.id !== id);
       renderBackups();
-      toast(t("Recovery snapshot deleted."));
+      toast(incompleteSnapshot ? t("Incomplete snapshot deleted.") : t("Recovery snapshot deleted."));
     } else if (action === "toggle-destination") {
       const item = state.destinations.find((candidate) => candidate.id === id);
       const response = await request(`/destinations/${id}`, {

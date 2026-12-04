@@ -138,15 +138,18 @@ class StateBackupStore:
                             )
                         verified[path.name] = (signature, backup)
                         backups.append(backup)
-                    except OSError as error:
+                    except (OSError, sqlite3.OperationalError) as error:
                         # A read error (for example a passing NFS or SMB
-                        # hiccup) says nothing about the backup itself: never
+                        # hiccup, or a database file SQLite cannot open right
+                        # now) says nothing about the backup itself: never
                         # offer only Delete for a backup that may be healthy.
                         # Leave it out of this load and log it (Code Reviewer
-                        # note on #734).
+                        # notes on #734).
                         log.warning("Backup %s could not be read for the list: %s", path.name, error)
                         continue
-                    except (RuntimeError, TypeError, ValueError):
+                    except (RuntimeError, TypeError, ValueError, sqlite3.DatabaseError):
+                        # sqlite3.DatabaseError here is a damaged database
+                        # file ("file is not a database").
                         # A real validation failure: half deleted or damaged.
                         if not path.is_symlink():
                             partial = self._partial_backup(path)

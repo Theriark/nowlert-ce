@@ -159,3 +159,53 @@ def test_a_missing_backup_answers_a_clean_not_found_message(platform_api):  # no
     response = call(platform_api, "DELETE", "/api/v2/backups/state-20261204T000000Z-aaaaaaaa", headers=headers)
     assert response.status == 404
     assert response.payload["error"] == "backup not found"
+
+
+def _replace_database_with_junk(backups, backup_id):
+    import hashlib
+    import json as json_module
+
+    folder = backups.backup_directory / backup_id
+    junk = b"this is not a database " * 64
+    (folder / "nowlert.db").write_bytes(junk)
+    # Keep the manifest's digest right, so the SQLite check itself runs.
+    manifest_path = folder / "manifest.json"
+    manifest = json_module.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["files"]["nowlert.db"] = hashlib.sha256(junk).hexdigest()
+    manifest_path.write_text(json_module.dumps(manifest), encoding="utf-8")
+
+
+def test_a_damaged_database_file_lists_the_backup_as_incomplete(platform_api):  # noqa: F811
+    # Code Reviewer L1 on #734: sqlite3.DatabaseError ("file is not a
+    # database") escaped and GET /api/v2/backups answered 500.
+    headers = login(platform_api)
+    api = platform_api["service"].platform
+    backup_id = call(platform_api, "POST", "/api/v2/backups", {}, headers).payload["backup"]["id"]
+    _replace_database_with_junk(api.backups, backup_id)
+    api.backups._verified.clear()
+
+    listed = call(platform_api, "GET", "/api/v2/backups", headers=headers)
+
+    assert listed.status == 200, listed.payload
+    assert [item["id"] for item in listed.payload["incomplete_backups"]] == [backup_id]
+    assert call(platform_api, "DELETE", f"/api/v2/backups/{backup_id}", headers=headers).status == 204
+    assert not (api.backups.backup_directory / backup_id).exists()
+
+
+def test_a_database_file_sqlite_cannot_open_now_is_left_out_not_incomplete(store, monkeypatch):
+    import sqlite3
+
+    backups, admin = store
+    backup = backups.create(admin.actor)
+
+    def unreadable(_path, **_kwargs):
+        raise sqlite3.OperationalError("unable to open database file")
+
+    monkeypatch.setattr(backups, "_validate_database", unreadable)
+    backups._verified.clear()
+    # Force the full check (the database file is read).
+    monkeypatch.setattr(backups, "_read_verification_record", lambda: {})
+
+    listed, incomplete = backups.list_with_incomplete(admin.actor)
+
+    assert incomplete == [] and backup.id not in {item.id for item in listed}
