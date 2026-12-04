@@ -1063,3 +1063,147 @@ def test_a_journal_naming_another_config_file_is_refused_before_anything_moves(t
     assert recover_interrupted_restore(state / "nowlert.db", config_path=configured) == "failed"
     assert other.read_text() == "someone else's\n"
     assert (state / (".rollback-" + "c" * 32 + ".db")).exists(), "nothing moved"
+
+
+# --- Test Engineer P-9: SQLite side files belong to their own database ---
+
+_HOT_JOURNAL = """
+import os, sqlite3, sys
+connection = sqlite3.connect(sys.argv[1], isolation_level=None)
+connection.execute("PRAGMA cache_size=2")
+connection.execute("BEGIN IMMEDIATE")
+connection.execute("DELETE FROM users")
+connection.execute("CREATE TABLE crash_junk(x)")
+connection.execute(
+    "INSERT INTO crash_junk WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 400) "
+    "SELECT randomblob(4000) FROM n"
+)
+os._exit(9)  # killed mid-transaction: no rollback, the journal stays hot
+"""
+
+
+def _leave_hot_journal(database_path):
+    import subprocess
+    import sys
+
+    subprocess.run([sys.executable, "-c", _HOT_JOURNAL, str(database_path)], check=False, timeout=60)
+    journal = database_path.with_name(database_path.name + "-journal")
+    assert journal.exists() and journal.stat().st_size > 0, "no hot journal was left"
+
+
+def test_a_hot_journal_of_the_discarded_database_never_reaches_the_previous_one(store, monkeypatch):
+    import sqlite3
+
+    from storage import backups as module
+
+    backups, admin = store
+    database_path = backups.database.path
+    backup = backups.create(admin.actor)
+    UserStore(backups.database).create("added-after-backup", "another secure password")
+
+    # Killed right before the commit: the backup's database is live.
+    def crash(_path):
+        raise _Crash()
+
+    monkeypatch.setattr(module.StateBackupStore, "_commit_journal", staticmethod(crash))
+    with pytest.raises(_Crash):
+        backups.restore(admin.actor, backup.id, backup.id)
+    monkeypatch.undo()
+    # Something wrote to the discarded database and was killed (the window
+    # Test Engineer reproduced): a hot journal beside the live name.
+    _leave_hot_journal(database_path)
+
+    started = _start(database_path.parent)
+
+    assert started is not None, "the previous database migrates and starts"
+    assert "added-after-backup" in _usernames(started)
+    with sqlite3.connect(database_path) as connection:
+        assert connection.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+    assert not database_path.with_name("nowlert.db-journal").exists()
+
+
+def test_the_restore_writes_nothing_to_the_live_database_after_the_swap(store, monkeypatch):
+    from storage import backups as module
+
+    backups, admin = store
+    backup = backups.create(admin.actor)
+    database_path = str(backups.database.path)
+    swapped = []
+    committed = []
+    real_replace = module.os.replace
+    real_connect = module.sqlite3.connect
+    real_commit = module.StateBackupStore._commit_journal
+
+    def replace(source, target):
+        if str(target) == database_path:
+            swapped.append(True)
+        return real_replace(source, target)
+
+    def connect(target, *args, **kwargs):
+        # Between the swap and the commit (the audit after it is fine).
+        if swapped and not committed and database_path in str(target) and "mode=ro" not in str(target):
+            raise AssertionError("a write connection to nowlert.db after the swap")
+        return real_connect(target, *args, **kwargs)
+
+    def commit(path):
+        real_commit(path)
+        committed.append(True)
+
+    monkeypatch.setattr(module.os, "replace", replace)
+    monkeypatch.setattr(module.sqlite3, "connect", connect)
+    monkeypatch.setattr(module.StateBackupStore, "_commit_journal", staticmethod(commit))
+    result = backups.restore(admin.actor, backup.id, backup.id)
+
+    assert swapped and result["sessions_revoked"] is True
+    with backups.database.connect() as connection:
+        assert connection.execute("SELECT COUNT(*) FROM sessions").fetchone()[0] == 0
+
+
+def test_side_files_move_with_their_database_and_come_back_with_it(store, monkeypatch):
+    from storage import backups as module
+    from storage.backups import recover_interrupted_restore
+
+    backups, admin = store
+    database_path = backups.database.path
+    backup = backups.create(admin.actor)
+    real_write = module.StateBackupStore._write_journal
+
+    def write_journal(path, journal):
+        real_write(path, journal)
+        # The previous database has a side file of its own at the swap.
+        database_path.with_name("nowlert.db-shm").write_bytes(b"previous database's own")
+
+    def crash(_path):
+        raise _Crash()
+
+    monkeypatch.setattr(module.StateBackupStore, "_write_journal", staticmethod(write_journal))
+    monkeypatch.setattr(module.StateBackupStore, "_commit_journal", staticmethod(crash))
+    with pytest.raises(_Crash):
+        backups.restore(admin.actor, backup.id, backup.id)
+    monkeypatch.undo()
+
+    state = database_path.parent
+    rollback = next(state.glob(".rollback-*.db"))
+    assert rollback.with_name(rollback.name + "-shm").read_bytes() == b"previous database's own"
+    assert not database_path.with_name("nowlert.db-shm").exists()
+    # The discarded database gets a side file of its own after the swap.
+    database_path.with_name("nowlert.db-wal").write_bytes(b"discarded database's")
+
+    assert recover_interrupted_restore(database_path) == "recovered"
+    assert database_path.with_name("nowlert.db-shm").read_bytes() == b"previous database's own"
+    assert not database_path.with_name("nowlert.db-wal").exists()
+    assert not list(state.glob(".rollback-*"))
+
+
+def test_without_a_journal_the_previous_databases_own_journal_stays_with_it(tmp_path):
+    from storage.backups import recover_interrupted_restore
+
+    state = tmp_path / "state"
+    Database(state / "nowlert.db").migrate()
+    # An older version moved only the .db; its own journal kept the live name.
+    (state / "nowlert.db").rename(state / (".rollback-" + "d" * 32 + ".db"))
+    own_journal = state / "nowlert.db-journal"
+    own_journal.write_bytes(b"")
+
+    assert recover_interrupted_restore(state / "nowlert.db") == "recovered"
+    assert own_journal.exists()

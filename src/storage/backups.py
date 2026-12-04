@@ -63,9 +63,13 @@ _JOURNAL_INVALID = "restore journal %s is invalid"
 # so they are swept at startup and before each restore (Test Engineer O-5).
 _STATE_LEFTOVER = re.compile(
     r"^\.(?:restore-[0-9a-f]{32}|restore-journal-[0-9a-f]{32}\.tmp|restore-journal\.done"
-    r"|rollback-[0-9a-f]{32}\.db|rollback-secrets-[0-9a-f]{32})$"
+    r"|rollback-[0-9a-f]{32}\.db(?:-journal|-wal|-shm)?|rollback-secrets-[0-9a-f]{32})$"
 )
 _ROLLBACK_DATABASE = re.compile(r"^\.rollback-[0-9a-f]{32}\.db$")
+# SQLite's files beside a database: part of it. A hot -journal left by a
+# crash is rolled into whatever database has the name on its next open, so
+# they always move with their own database (Test Engineer P-9).
+_DATABASE_SIDE_FILES = ("-journal", "-wal", "-shm")
 _ROLLBACK_SECRETS = re.compile(r"^\.rollback-secrets-[0-9a-f]{32}$")
 _ROLLBACK_CONFIG = re.compile(r"^\.rollback-config-[0-9a-f]{32}\.yaml$")
 # Written beside the live database before a restore moves the first live
@@ -125,6 +129,27 @@ def _sync_directory(path: Path, *, strict: bool = False) -> None:
         if strict:
             raise
         log.warning("Folder %s could not be synced to disk: %s", path.name, error)
+
+
+def _side_file(database: Path, suffix: str) -> Path:
+    return database.with_name(database.name + suffix)
+
+
+def _move_side_files(source: Path, target: Path) -> None:
+    """Move a database's SQLite side files to the name of target."""
+
+    for suffix in _DATABASE_SIDE_FILES:
+        if _side_file(source, suffix).exists():
+            os.replace(_side_file(source, suffix), _side_file(target, suffix))
+
+
+def _remove_side_files(database: Path) -> None:
+    for suffix in _DATABASE_SIDE_FILES:
+        _side_file(database, suffix).unlink(missing_ok=True)
+
+
+def _has_side_files(database: Path) -> bool:
+    return any(_side_file(database, suffix).exists() for suffix in _DATABASE_SIDE_FILES)
 
 
 def _newest(state: Path, pattern, *, directory: bool) -> str | None:
@@ -218,7 +243,14 @@ def recover_interrupted_restore(
         # The database is moved first and the secrets next: put back the
         # newest of each (a power loss may have kept one move and not the
         # other's journal entry, PR #734 re-review 5 L1).
-        journal = {"rollback_database": rollback_database, "rollback_secrets": rollback_secrets}
+        journal = {
+            "rollback_database": rollback_database,
+            "rollback_secrets": rollback_secrets,
+            # Not written by a restore: side files beside the live name are
+            # the previous database's own unless the restore moved its own
+            # aside (P-9).
+            "fallback": True,
+        }
     safety_id = journal.get("safety_id")
     safety_id = safety_id if isinstance(safety_id, str) and _BACKUP_ID.fullmatch(safety_id) else None
     backup_id = journal.get("backup_id")
@@ -277,8 +309,20 @@ def _put_previous_state_back(
         ):
             raise ValueError(_JOURNAL_INVALID % "config")
 
-    if rollback_database is not None and (state / rollback_database).exists():
-        os.replace(state / rollback_database, database_path)
+    if rollback_database is not None:
+        previous = state / rollback_database
+        if previous.exists():
+            # A restore moves the side files aside before the database, so
+            # any beside the live name now belong to the discarded database:
+            # a hot -journal there would be rolled into the previous one on
+            # its next open (Test Engineer P-9). Without a journal (an older
+            # version moved only the .db) they are the previous database's
+            # own and stay, unless its own were moved aside too.
+            if not journal.get("fallback") or _has_side_files(previous):
+                _remove_side_files(database_path)
+            os.replace(previous, database_path)
+        # The previous database's own side files, also on a rerun.
+        _move_side_files(previous, database_path)
     if rollback_secrets is not None and (state / rollback_secrets).exists():
         if secrets.exists():
             shutil.rmtree(secrets)
@@ -823,6 +867,16 @@ class StateBackupStore:
             raise
 
     @staticmethod
+    def _revoke_sessions(database: Path) -> None:
+        connection = sqlite3.connect(database, isolation_level=None)
+        try:
+            connection.execute("BEGIN IMMEDIATE")
+            connection.execute("DELETE FROM sessions")
+            connection.execute("COMMIT")
+        finally:
+            connection.close()
+
+    @staticmethod
     def _commit_journal(path: Path) -> None:
         """The commit point: rename the journal (atomic, synced), so a later
         start never undoes this restore even if removing it fails
@@ -886,6 +940,10 @@ class StateBackupStore:
             shutil.copyfile(source / "nowlert.db", staged_database)
             os.chmod(staged_database, 0o600)
             self._upgrade_database(staged_database)
+            # Every write happens here, on the staged copy (Test Engineer
+            # P-9): after the swap nothing writes to nowlert.db before the
+            # commit, so a crash there leaves no hot journal on it.
+            self._revoke_sessions(staged_database)
             self._validate_database(staged_database, require_latest=True)
 
             staged_secrets = stage / "secrets"
@@ -926,6 +984,10 @@ class StateBackupStore:
             # undone at the next start (recover_interrupted_restore).
             self._write_journal(journal_path, journal)
             try:
+                # Side files first (P-9): a crash between the two moves then
+                # never leaves the previous database's files beside the
+                # discarded one's name.
+                _move_side_files(self.database.path, rollback_database)
                 os.replace(self.database.path, rollback_database)
                 moved_database = True
                 if self.secret_directory.exists():
@@ -949,9 +1011,6 @@ class StateBackupStore:
                 if self.secret_directory.parent != self.database.path.parent:
                     _sync_directory(self.secret_directory.parent)
 
-                self._validate_database(self.database.path)
-                with self.database.transaction() as connection:
-                    connection.execute("DELETE FROM sessions")
                 # The health check's integrity result described the old file.
                 forget_integrity_result(self.database.path)
                 # Last: if the commit cannot be recorded, the rollback below
@@ -962,7 +1021,9 @@ class StateBackupStore:
                     if installed_database and self.database.path.exists():
                         self.database.path.unlink()
                     if moved_database and rollback_database.exists():
+                        _remove_side_files(self.database.path)
                         os.replace(rollback_database, self.database.path)
+                    _move_side_files(rollback_database, self.database.path)
                     if installed_secrets and self.secret_directory.exists():
                         shutil.rmtree(self.secret_directory)
                     if moved_secrets and rollback_secrets.exists():
@@ -1031,6 +1092,7 @@ class StateBackupStore:
         # when it fails, and the result stays a success (PR #734 review F1).
         try:
             rollback_database.unlink(missing_ok=True)
+            _remove_side_files(rollback_database)
             if rollback_secrets.exists():
                 shutil.rmtree(rollback_secrets)
             if rollback_config is not None:

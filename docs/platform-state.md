@@ -220,7 +220,15 @@ beside the database and syncs the folder to disk. When the swap has finished,
 it records that by renaming the journal to `.restore-journal.done` (also
 synced); a finished restore is never undone, even if that file cannot be
 removed. If not even the rename is possible, the restore is rolled back and
-answers 500. A rolled-back restore removes its journal. If Nowlert stops in between (a crash or a kill), the next start finds the
+answers 500. A rolled-back restore removes its journal.
+
+Every write a restore makes (revoking sessions, the integrity check) happens
+on the staged copy before the swap, so nothing writes to `nowlert.db` between
+the swap and the commit. SQLite's side files (`nowlert.db-journal`, `-wal`,
+`-shm`) are part of their database: they are moved aside before it, come back
+with it, and a discarded database's side files are deleted before the previous
+database is put back, so a leftover hot journal is never rolled into the wrong
+database. If Nowlert stops in between (a crash or a kill), the next start finds the
 journal **before it opens or creates the database** and puts the previous
 database, secrets and `config.yaml` back. It logs this as critical and Health
 shows **Interrupted restore**: the previous state was put back, or, if that was

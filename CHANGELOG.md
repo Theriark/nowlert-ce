@@ -48,6 +48,10 @@
   The journal and every swap are synced to disk, a finished restore is
   recorded so a later start never undoes it, and recovery checks the
   journal (including the configured config.yaml) before it moves anything.
+  A restore makes all its writes on the staged copy before the swap, and
+  SQLite's -journal/-wal/-shm files always move with their own database, so
+  a crash can no longer leave a hot journal that corrupts the recovered
+  database on the next start.
   The error no longer shows the container path; it says the backup could not
   be deleted completely and to delete it again, or to check the folder's
   permissions. The system's text is logged for the operator.
