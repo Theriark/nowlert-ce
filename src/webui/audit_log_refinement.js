@@ -604,7 +604,15 @@
       if (!raw) return null;
       const parsed = JSON.parse(raw);
       if (!parsed || !Array.isArray(parsed.checks) || !parsed.checks.length) return null;
-      return makeHealthSnapshot(parsed.checks, parsed.durationMs, parsed.completedAt);
+      // A saved run is only a placeholder until the current checks answer:
+      // it never offers an action (Acknowledge), which may be stale
+      // (#736 review note 1).
+      const checks = parsed.checks.map((check) => {
+        if (!check || typeof check !== "object") return check;
+        const { action: _stale, ...rest } = check;
+        return rest;
+      });
+      return makeHealthSnapshot(checks, parsed.durationMs, parsed.completedAt);
     } catch (_error) {
       return null;
     }

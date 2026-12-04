@@ -2251,3 +2251,68 @@ test("the Acknowledge button fits its label on the Health card at every width in
     assert.equal(result.inside, true, `${where}: the button spills out of the card`);
   }
 });
+
+// #736 review note 1: a stale Acknowledge never stays. A saved run is only a
+// placeholder and never offers it; and an Acknowledge answered 404
+// (acknowledged elsewhere) says so and refreshes the checks, so the card goes.
+test("a stale Acknowledge is never offered from a saved run and a 404 refreshes the checks", {timeout: 240000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const interrupted = {
+    key: "interrupted_restore", name: "Interrupted restore", status: "warning", detail: "a restore was interrupted",
+    detail_parts: [{message: "a restore was interrupted", values: []}, {message: "the state may have changed since", values: []}],
+    action: "acknowledge_uncertain_restore",
+  };
+  let acknowledgedElsewhere = false;
+  let delay = 0;
+  const handle = (request, url, response) => {
+    if (url.pathname === "/api/v2/backups/uncertain-restore/acknowledge" && request.method === "POST") {
+      response.writeHead(404, {"Content-Type": "application/json"});
+      response.end(JSON.stringify({error: "There is no interrupted restore to acknowledge.", code: "resource_not_found"}));
+      return true;
+    }
+    if (request.method !== "GET" || url.pathname !== "/api/v2/health-checks") return false;
+    const body = structuredClone(STUB["/api/v2/health-checks"].body);
+    if (!acknowledgedElsewhere) body.checks.push(interrupted);
+    setTimeout(() => {
+      response.writeHead(200, {"Content-Type": "application/json"});
+      response.end(JSON.stringify(body));
+    }, delay);
+    return true;
+  };
+  const page = await webuiLows(binary, "en-GB", {handle});
+  const card = `[...document.querySelectorAll(".audit-health-card")].find((node) => /Interrupted restore/.test(node.textContent))`;
+  const seen = {};
+  try {
+    // A fresh run shows the card with Acknowledge, and is saved.
+    await page.open("audit", `Boolean(${card} && ${card}.querySelector('[data-action="acknowledge-uncertain-restore"]'))`);
+    // Acknowledged elsewhere; this page reloads while the checks are slow.
+    acknowledgedElsewhere = true;
+    delay = 4000;
+    await page.open("audit", `Boolean(${card})`);
+    seen.placeholder = await page.evaluate(`(() => { const node = ${card}; return {card: Boolean(node), button: Boolean(node && node.querySelector('[data-action="acknowledge-uncertain-restore"]'))}; })()`);
+    await sleep(4500);
+    seen.afterFresh = await page.evaluate(`Boolean(${card})`);
+    // Pressed anyway on a page whose run still showed it: 404, then refresh.
+    acknowledgedElsewhere = false;
+    delay = 0;
+    await page.evaluate(`resourceAction("run-health-checks", "")`);
+    await sleep(800);
+    acknowledgedElsewhere = true;
+    seen.pressed = await page.evaluate(`(async () => {
+      document.querySelectorAll("#toast-region .toast").forEach((node) => node.remove());
+      ${card}.querySelector('[data-action="acknowledge-uncertain-restore"]').click();
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      document.getElementById("confirm-accept").click();
+      for (let tries = 0; tries < 50 && ${card}; tries += 1) await new Promise((resolve) => setTimeout(resolve, 100));
+      return {cardGone: !${card}, toasts: [...document.querySelectorAll("#toast-region .toast")].map((node) => node.textContent.trim())};
+    })()`);
+  } finally {
+    await page.close();
+  }
+  assert.deepEqual(seen.placeholder, {card: true, button: false}, "the saved run shows the warning without Acknowledge");
+  assert.equal(seen.afterFresh, false, "the fresh run no longer has the card");
+  assert.equal(seen.pressed.cardGone, true, "a 404 refreshes the checks");
+  assert.ok(seen.pressed.toasts.includes("There is no interrupted restore to acknowledge."), JSON.stringify(seen.pressed.toasts));
+  assert.deepEqual(page.errors, []);
+});

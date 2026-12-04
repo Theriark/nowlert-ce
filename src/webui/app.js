@@ -5519,8 +5519,15 @@ async function resourceAction(action, id) {
         t("Acknowledge"),
       );
       if (!accepted) return;
-      await request("/backups/uncertain-restore/acknowledge", { method: "POST", body: {} });
-      toast(t("Interrupted restore acknowledged."));
+      try {
+        await request("/backups/uncertain-restore/acknowledge", { method: "POST", body: {} });
+        toast(t("Interrupted restore acknowledged."));
+      } catch (error) {
+        // Already acknowledged (another tab or administrator): say so and
+        // refresh, so the stale button goes (#736 review note 1).
+        if (!(error instanceof APIError) || error.status !== 404) throw error;
+        toast(uiErrorMessage(error), "warning");
+      }
       await resourceAction("run-health-checks", "");
       return;
     } else if (action === "remove-avatar") {
