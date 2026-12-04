@@ -4,6 +4,29 @@
 
 ### Fixed
 
+- Webhook body template messages (#736 review L1) use plain words and give
+  the limit, for example "The body template must be a JSON object." or "An
+  object in the body template has more than 64 keys."
+- Integrations (#736 review L2): Xen Orchestra job/run IDs and Zabbix
+  problem IDs are always hidden; their switches are shown off and disabled
+  with the reason instead of failing on save, and the API refusal no longer
+  names a field.
+- Audit Health card (#736 Test Engineer M-1): the Acknowledge button has its
+  own row under the status line and is as wide as its label, in every
+  language and width. A private-network approval that is not a yes or no
+  is refused in plain words (L-2).
+- Restore recovery (#736 review note 2): each uncertain recovery keeps its
+  own journal, so a second one before an acknowledgement does not overwrite
+  the first; Acknowledge archives them all.
+- Webhook custom transport messages (Test Engineer L-1): turning the
+  settings on with signing on and no key stored now says "Signing is on but
+  no signing key is stored. Add a signing key of 16 to 4096 bytes, or turn
+  signing off." The signing-key length error and the Discord refusal use
+  plain words too; no message shows hmac_secret or other field names.
+- Restore recovery (item 413): the "state may have changed" Health warning
+  stays, also after restarts, while the interrupted restore's journal is
+  kept aside. An administrator acknowledges it from the Health card once the
+  state is checked; the journal is archived and the action is audited.
 - Restore recovery (Test Engineer, O-7): when a restore was rolled back but
   that could not be recorded, the next start no longer says the previous
   state was put back. Health says the state may have changed since and to

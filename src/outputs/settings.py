@@ -281,14 +281,15 @@ _TRANSPORT_HEADERS = {
 }
 
 # Catalogued (src/webui/i18n) messages of the custom transport.
+# Plain words, no field names (Test Engineer L-1 on #731).
 HMAC_SECRET_REQUIRED_ERROR = (
-    "Signing is on, but the webhook credential has no signing key "
-    "(hmac_secret). Add a signing key of 16 to 4096 bytes or turn signing off."
+    "Signing is on but no signing key is stored. Add a signing key of 16 to "
+    "4096 bytes, or turn signing off."
 )
 DISCORD_CUSTOM_TRANSPORT_ERROR = (
     "A Discord webhook URL is always delivered as a native Discord message. "
-    "Remove method, headers, body_template, timeout_seconds and sign_hmac, "
-    "or use a non-Discord URL."
+    "Remove the method, headers, body template, timeout and signing "
+    "settings, or use a non-Discord URL."
 )
 
 
@@ -482,7 +483,7 @@ def validate_webhook_credential(credential) -> None:
         value = credential["hmac_secret"]
         size = len(value.encode("utf-8")) if isinstance(value, str) else 0
         if not HMAC_SECRET_MIN_BYTES <= size <= HMAC_SECRET_MAX_BYTES:
-            raise ValueError("webhook hmac_secret must contain 16 to 4096 bytes")
+            raise ValueError("The signing key must contain 16 to 4096 bytes.")
     credential_headers(credential)
 
 
@@ -683,7 +684,7 @@ def _webhook(settings, _complete):
     template = settings.get("body_template")
     if template is not None:
         if not isinstance(template, dict):
-            raise ValueError("webhook body_template must be an object")
+            raise ValueError("The body template must be a JSON object.")
         _bounded_template(template)
 
     result.update(
@@ -840,21 +841,21 @@ def _integer(settings, key, default, minimum, maximum):
 
 def _bounded_template(value, depth=0):
     if depth > 6:
-        raise ValueError("webhook body_template must not exceed six levels")
+        raise ValueError("The body template must not be nested more than six levels deep.")
     if isinstance(value, dict):
         if len(value) > 64:
-            raise ValueError("webhook body_template contains too many keys")
+            raise ValueError("An object in the body template has more than 64 keys.")
         for key, item in value.items():
             if not str(key) or len(str(key)) > 128:
-                raise ValueError("webhook body_template contains an invalid key")
+                raise ValueError("A key in the body template is empty or longer than 128 characters.")
             _bounded_template(item, depth + 1)
     elif isinstance(value, list):
         if len(value) > 128:
-            raise ValueError("webhook body_template contains too many items")
+            raise ValueError("A list in the body template has more than 128 items.")
         for item in value:
             _bounded_template(item, depth + 1)
     elif isinstance(value, str):
         if len(value) > 4096:
-            raise ValueError("webhook body_template text is too long")
+            raise ValueError("A text in the body template is longer than 4096 characters.")
     elif value is not None and not isinstance(value, (bool, int, float)):
-        raise ValueError("webhook body_template must contain JSON values")
+        raise ValueError("The body template must contain only JSON values.")

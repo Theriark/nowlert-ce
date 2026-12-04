@@ -270,6 +270,16 @@
   font-weight: 800;
 }
 
+/* An action on a card (Acknowledge, item 413): its own row under the status
+   line, in the text column, as wide as its label (#736 TE M-1). */
+#view-audit .audit-health-card > .audit-health-card-action {
+  grid-column: 2;
+  justify-self: start;
+  min-width: max-content;
+  padding-inline: 12px;
+  width: auto;
+}
+
 #view-audit .audit-health-card.is-healthy .audit-health-card-status { color: #79e28d; }
 #view-audit .audit-health-card.is-warning .audit-health-card-status { color: #f0c43f; }
 #view-audit .audit-health-card.is-error .audit-health-card-status { color: #ff7474; }

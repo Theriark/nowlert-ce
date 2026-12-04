@@ -2407,8 +2407,8 @@ const INTEGRATION_SETTING_LABELS = {
 };
 
 const INTEGRATION_SETTING_HELP = {
-  xo: t("Control whether Xen Orchestra job and run identifiers are shown. Delivery selection belongs to Routes."),
-  zabbix: t("Control whether Zabbix problem identifiers are included in notifications."),
+  xo: t("Xen Orchestra job and run identifiers are always left out of notifications. Delivery selection belongs to Routes."),
+  zabbix: t("Zabbix problem identifiers are always left out of notifications."),
   dell_idrac: t("Suppress successful IPMI session login/logout audits from trusted management clients. Failed authentication is never suppressed."),
   unifi_protect: t("Map camera or console MAC addresses to readable names. Use one ‘MAC = Alias’ entry per line."),
   home_assistant: t("Map Home Assistant endpoints and components to readable device names."),
@@ -2449,6 +2449,16 @@ function integrationSettingSummary(source, settings) {
     return t("{0} endpoint and {1} component alias(es)", formatNumber(Object.keys(aliases.endpoints || {}).length), formatNumber(Object.keys(aliases.components || {}).length));
   }
   return t("{0} second deduplication window", formatNumber(Number(settings.deduplication_window_seconds || 0)));
+}
+
+// Xen Orchestra job/run IDs and Zabbix problem IDs are always left out of
+// notifications, and the server refuses to show them: the switch is shown
+// off and disabled with the reason, so the refusal cannot be reached from
+// here (#736 review L2).
+function alwaysHiddenIdsSetting(id, label) {
+  const field = settingCheckbox(id, label, false);
+  field.querySelector("input").disabled = true;
+  return [field, element("p", { className: "field-help", text: t("These IDs are always hidden from notifications.") })];
 }
 
 function settingCheckbox(id, label, checked) {
@@ -2513,11 +2523,9 @@ function openIntegrationSettings(source) {
   const fields = byId("integration-settings-fields");
   fields.replaceChildren();
   if (source === "xo") {
-    fields.append(
-      settingCheckbox("integration-xo-show-ids", t("Show job and run IDs"), settings.show_ids),
-    );
+    fields.append(...alwaysHiddenIdsSetting("integration-xo-show-ids", t("Show job and run IDs")));
   } else if (source === "zabbix") {
-    fields.append(settingCheckbox("integration-zabbix-show-ids", t("Show Zabbix problem IDs"), settings.show_ids));
+    fields.append(...alwaysHiddenIdsSetting("integration-zabbix-show-ids", t("Show Zabbix problem IDs")));
   } else if (source === "dell_idrac") {
     fields.append(settingTextarea(
       "integration-dell-trusted-ips",
@@ -2585,12 +2593,9 @@ async function saveIntegrationSettings(event) {
   const source = byId("integration-settings-source").value;
   let body;
   try {
-    if (source === "xo") {
-      body = {
-        show_ids: byId("integration-xo-show-ids").checked,
-      };
-    } else if (source === "zabbix") {
-      body = { show_ids: byId("integration-zabbix-show-ids").checked };
+    if (source === "xo" || source === "zabbix") {
+      // Always hidden (alwaysHiddenIdsSetting).
+      body = { show_ids: false };
     } else if (source === "dell_idrac") {
       body = {
         suppress_ipmi_session_audit_from: byId("integration-dell-trusted-ips").value.split(/\r?\n/).map((item) => item.trim()).filter(Boolean),
@@ -3720,6 +3725,13 @@ function renderConfiguration() {
   error.hidden = !(sync.errors || []).length;
 }
 
+// A health check the administrator can settle from the card: an
+// interrupted restore whose end was not recorded (item 413). Null otherwise.
+function healthCheckActionButton(check) {
+  if (check?.action !== "acknowledge_uncertain_restore" || !isAdmin()) return null;
+  return actionButton(t("Acknowledge"), "acknowledge-uncertain-restore", "");
+}
+
 function renderHealthChecks() {
   const container = byId("health-check-list");
   container.replaceChildren();
@@ -3728,6 +3740,7 @@ function renderHealthChecks() {
       element("span", { className: `health-indicator ${item.status}`, text: item.status === "healthy" ? "✓" : "!" }),
       element("div", {}, [element("strong", { text: t(item.name) }), element("small", {}, healthDetailParts(item))]),
       badge(capitalize(item.status), item.status === "healthy" ? "success" : item.status === "warning" ? "warning" : "danger"),
+      healthCheckActionButton(item),
     ]));
   }
 }
@@ -5498,6 +5511,24 @@ async function resourceAction(action, id) {
       renderHealthChecks();
       renderAudit();
       toast(t("Health checks completed."));
+      return;
+    } else if (action === "acknowledge-uncertain-restore") {
+      const accepted = await confirmAction(
+        t("Acknowledge the interrupted restore?"),
+        t("Do this after you have checked the destinations, secrets and configuration, or restored the latest safety snapshot. The warning is removed and the restore journal is archived for inspection."),
+        t("Acknowledge"),
+      );
+      if (!accepted) return;
+      try {
+        await request("/backups/uncertain-restore/acknowledge", { method: "POST", body: {} });
+        toast(t("Interrupted restore acknowledged."));
+      } catch (error) {
+        // Already acknowledged (another tab or administrator): say so and
+        // refresh, so the stale button goes (#736 review note 1).
+        if (!(error instanceof APIError) || error.status !== 404) throw error;
+        toast(uiErrorMessage(error), "warning");
+      }
+      await resourceAction("run-health-checks", "");
       return;
     } else if (action === "remove-avatar") {
       const response = await request("/account/avatar", { method: "DELETE" });

@@ -203,13 +203,22 @@ const SERVER_STRINGS = [
   // A backup whose files fail the integrity check (storage/backups.py
   // BACKUP_DAMAGED).
   "This snapshot is damaged and cannot be restored.",
+  // Acknowledging when there is no interrupted restore (storage/backups.py
+  // UNCERTAIN_RESTORE_NOT_FOUND, item 413).
+  "There is no interrupted restore to acknowledge.",
+  // Showing Xen Orchestra or Zabbix IDs, refused (api/platform.py
+  // SHOWN_IDS_REFUSED, #736 review L2).
+  "Job, run and problem IDs are always hidden from notifications.",
+  // A private-network approval that is not a yes or no (storage/
+  // destinations.py PRIVATE_NETWORK_CHOICE, #736 Test Engineer L-2).
+  "Private-network delivery can only be approved or withdrawn (true or false).",
   // A backup run left open by a crash or restart (storage/backup_scheduler.py
   // INTERRUPTED_OUTCOME), shown with capitalize() in the backup run list.
   "Interrupted",
   // Generic webhook custom transport refusals (outputs/settings.py
   // HMAC_SECRET_REQUIRED_ERROR, DISCORD_CUSTOM_TRANSPORT_ERROR).
-  "Signing is on, but the webhook credential has no signing key (hmac_secret). Add a signing key of 16 to 4096 bytes or turn signing off.",
-  "A Discord webhook URL is always delivered as a native Discord message. Remove method, headers, body_template, timeout_seconds and sign_hmac, or use a non-Discord URL.",
+  "Signing is on but no signing key is stored. Add a signing key of 16 to 4096 bytes, or turn signing off.",
+  "A Discord webhook URL is always delivered as a native Discord message. Remove the method, headers, body template, timeout and signing settings, or use a non-Discord URL.",
   // The same refusals as a Preview says them (outputs/platform.py
   // _PREVIEW_ERRORS, Test Engineer I-2).
   "Signing is on, but no signing key is stored; nothing would be sent. Add a signing key or switch signing off, then save.",

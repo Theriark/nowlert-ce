@@ -48,6 +48,8 @@ BACKUP_RESTORE_FAILED = (
 # Shown when a backup's files fail the integrity check before a restore
 # (Test Engineer P-7): nothing was changed.
 BACKUP_DAMAGED = "This snapshot is damaged and cannot be restored."
+# Acknowledging when there is no uncertain restore to acknowledge (404).
+UNCERTAIN_RESTORE_NOT_FOUND = "There is no interrupted restore to acknowledge."
 BACKUP_DELETE_FAILED = (
     "The backup could not be deleted completely. Delete it again; if that "
     "fails too, check the permissions of the backup folder."
@@ -82,6 +84,12 @@ _RESTORE_JOURNAL_DONE = ".restore-journal.done"
 # A journal recovery could not vouch for (its end was not recorded): kept
 # aside as evidence, never replayed (PR #735 review F1).
 _RESTORE_JOURNAL_UNCERTAIN = ".restore-journal-uncertain.json"
+# Each uncertain recovery keeps its own journal, so a second one before an
+# acknowledgement never overwrites the first (#736 review note 2). The fixed
+# name above is still read (kept by #735 before this change).
+_UNCERTAIN_JOURNAL = re.compile(
+    r"^\.restore-journal-uncertain(?:-[0-9]+-[0-9a-f]{8})?\.json$"
+)
 # Database path -> what the startup recovery did; shown by Health.
 _RESTORE_RECOVERY: dict[str, dict] = {}
 _CONFIG_LEFTOVER = re.compile(r"^\.(?:rollback-config|restore-config)-[0-9a-f]{32}\.yaml$")
@@ -101,9 +109,50 @@ def unswept_restore_leftovers(database_path) -> int:
 
 def restore_recovery(database_path) -> dict | None:
     """What the startup recovery of an interrupted restore did, if anything:
-    {"outcome": "recovered" | "uncertain" | "failed", "safety_id": str | None}."""
+    {"outcome": "recovered" | "uncertain" | "failed", "safety_id": str | None}.
+    An uncertain recovery stays reported for as long as its journal is kept
+    aside (.restore-journal-uncertain.json), also after a restart, until an
+    administrator acknowledges it (item 413)."""
 
-    return _RESTORE_RECOVERY.get(str(database_path))
+    recovery = _RESTORE_RECOVERY.get(str(database_path))
+    if recovery is not None:
+        return recovery
+    evidence = _uncertain_journal(Path(database_path))
+    if evidence is None:
+        return None
+    return {"outcome": "uncertain", "safety_id": evidence.get("safety_id"), "count": evidence["count"]}
+
+
+def _uncertain_journals(database_path: Path) -> list[Path]:
+    """The kept-aside journals of uncertain recoveries, oldest first."""
+
+    try:
+        found = [
+            path for path in database_path.parent.iterdir()
+            if _UNCERTAIN_JOURNAL.fullmatch(path.name) and path.is_file() and not path.is_symlink()
+        ]
+    except OSError:
+        return []
+    return sorted(found, key=lambda path: (path.stat().st_mtime, path.name))
+
+
+def _uncertain_journal(database_path: Path) -> dict | None:
+    """What the kept-aside journals of uncertain recoveries say:
+    {"safety_id": the newest one's safety snapshot, "count": how many}, or
+    None when there are none."""
+
+    journals = _uncertain_journals(database_path)
+    if not journals:
+        return None
+    safety_id = None
+    try:
+        journal = json.loads(journals[-1].read_text(encoding="utf-8"))
+        value = journal.get("safety_id") if isinstance(journal, dict) else None
+        if isinstance(value, str) and _BACKUP_ID.fullmatch(value):
+            safety_id = value
+    except (OSError, ValueError):
+        pass
+    return {"safety_id": safety_id, "count": len(journals)}
 
 
 def _live_database_missing(database_path: Path) -> bool:
@@ -301,7 +350,10 @@ def recover_interrupted_restore(
         # as evidence, so later starts neither repeat this nor keep the
         # leftovers swept around it.
         try:
-            os.replace(journal_path, state / _RESTORE_JOURNAL_UNCERTAIN)
+            os.replace(
+                journal_path,
+                state / f".restore-journal-uncertain-{int(time.time())}-{uuid.uuid4().hex[:8]}.json",
+            )
             _sync_directory(state)
         except OSError as error:
             log.error("The restore journal could not be set aside: %s", error)
@@ -816,6 +868,39 @@ class StateBackupStore:
             raise ValueError(BACKUP_RESTORE_FAILED) from None
         finally:
             shutil.rmtree(stage_root, ignore_errors=True)
+
+    def acknowledge_uncertain_restore(self, actor: Actor) -> dict:
+        """An administrator has checked the state after an uncertain
+        recovery: archive its journal (kept for inspection, no longer
+        reported) and clear the Health warning (item 413)."""
+
+        self._require_admin(actor)
+        state = self.database.path.parent
+        with self._lock:
+            evidence = _uncertain_journal(self.database.path)
+            recovery = _RESTORE_RECOVERY.get(str(self.database.path))
+            if evidence is None and not (recovery and recovery.get("outcome") == "uncertain"):
+                raise KeyError(UNCERTAIN_RESTORE_NOT_FOUND)
+            # Every kept-aside journal: one acknowledgement covers them all.
+            archived = 0
+            for journal in _uncertain_journals(self.database.path):
+                os.replace(journal, state / (
+                    f".restore-journal-acknowledged-{int(self.clock())}-{uuid.uuid4().hex[:8]}.json"
+                ))
+                archived += 1
+            if archived:
+                _sync_directory(state)
+            if recovery and recovery.get("outcome") == "uncertain":
+                _RESTORE_RECOVERY.pop(str(self.database.path), None)
+        safety_id = (evidence or recovery or {}).get("safety_id")
+        self._audit(
+            actor,
+            "state.backup.restore_acknowledged",
+            "success",
+            {"safety_backup_id": safety_id, "archived": archived},
+        )
+        log.warning("An administrator acknowledged the uncertain restore (safety snapshot %s).", safety_id or "unknown")
+        return {"acknowledged": True, "safety_backup_id": safety_id}
 
     def sweep_restore_leftovers(self, *, at_startup: bool = False) -> int:
         """Remove what an earlier restore left behind; returns how many

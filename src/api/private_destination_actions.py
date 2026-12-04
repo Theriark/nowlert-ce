@@ -19,6 +19,7 @@ from urllib.parse import urlsplit
 
 from api.access_acceptance import PlatformAPI as AcceptancePlatformAPI
 from api.response import APIResponse
+from storage.destinations import PRIVATE_NETWORK_CHOICE
 from outputs.platform_common import secret_url
 from storage.ownership import Actor
 from storage.validation import ConflictError
@@ -70,7 +71,7 @@ class PlatformAPI(AcceptancePlatformAPI):
             return self._method_not_allowed("GET, PUT")
         data = self._object(payload, {"allow_private_network", "expected_target"})
         if "allow_private_network" not in data:
-            raise ValueError("allow_private_network must be true or false")
+            raise ValueError(PRIVATE_NETWORK_CHOICE)
         allowed = data["allow_private_network"]
         if allowed is True:
             # An approval names the target it approves: the administrator

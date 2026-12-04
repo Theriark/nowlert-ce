@@ -576,6 +576,9 @@
         ? normalizedDetailKey(check.status)
         : "error",
       detail: String(check?.detail || t("No detail reported")),
+      // What an administrator can do from the card (item 413); only a known
+      // action is kept.
+      ...(check?.action === "acknowledge_uncertain_restore" ? { action: check.action } : {}),
       // The parts of the detail as the server sent them (a message and the
       // names in it), so a name holding "; " stays whole.
       ...(Array.isArray(check?.detail_parts) ? {
@@ -601,7 +604,15 @@
       if (!raw) return null;
       const parsed = JSON.parse(raw);
       if (!parsed || !Array.isArray(parsed.checks) || !parsed.checks.length) return null;
-      return makeHealthSnapshot(parsed.checks, parsed.durationMs, parsed.completedAt);
+      // A saved run is only a placeholder until the current checks answer:
+      // it never offers an action (Acknowledge), which may be stale
+      // (#736 review note 1).
+      const checks = parsed.checks.map((check) => {
+        if (!check || typeof check !== "object") return check;
+        const { action: _stale, ...rest } = check;
+        return rest;
+      });
+      return makeHealthSnapshot(checks, parsed.durationMs, parsed.completedAt);
     } catch (_error) {
       return null;
     }
@@ -698,6 +709,13 @@
         );
         copy.querySelector("small").append(...healthDetailParts(check));
         card.append(icon, copy);
+        // Acknowledge an interrupted restore here, administrators only (item 413).
+        const settle = healthCheckActionButton(check);
+        if (settle) {
+          // Under the status line, at its own width (#736 TE M-1).
+          settle.classList.add("audit-health-card-action");
+          card.append(settle);
+        }
         cards.append(card);
       }
     } else {

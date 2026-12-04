@@ -410,14 +410,14 @@ def test_timeout_bounds(timeout, valid):
 
 
 def test_template_size_limits():
-    with pytest.raises(ValueError, match="too long"):
+    with pytest.raises(ValueError, match="longer than 4096 characters"):
         normalize_output_settings("webhook", {"body_template": {"text": "x" * 4097}})
     with pytest.raises(ValueError, match="six levels"):
         nested = {"a": {"b": {"c": {"d": {"e": {"f": {"g": {"h": 1}}}}}}}}
         normalize_output_settings("webhook", {"body_template": nested})
-    with pytest.raises(ValueError, match="must be an object"):
+    with pytest.raises(ValueError, match="must be a JSON object"):
         normalize_output_settings("webhook", {"body_template": "${title}"})
-    with pytest.raises(ValueError, match="too many keys"):
+    with pytest.raises(ValueError, match="more than 64 keys"):
         normalize_output_settings("webhook", {"body_template": {f"k{i}": 1 for i in range(65)}})
     with pytest.raises(ValueError, match="16384 bytes"):
         normalize_output_settings("webhook", {"body_template": {f"k{i}": "y" * 4000 for i in range(5)}})
@@ -1207,3 +1207,44 @@ def test_preview_says_nothing_would_be_sent_and_delivery_says_nothing_was_sent()
     )
     delivery = adapter(RecordingClient()).deliver(destination(active(LEGACY)), secret(), notification())
     assert "nothing was sent" in delivery.safe_error
+
+
+# --- Test Engineer L-1 on #731: no field names in user-facing messages -------
+
+def test_no_user_facing_message_names_the_hmac_secret_field():
+    # Every catalogued message (source and all 19 translations) is shown to
+    # people: none may name the internal credential field.
+    import pathlib
+
+    i18n = pathlib.Path(__file__).resolve().parents[1] / "src" / "webui" / "i18n"
+    catalogues = sorted(i18n.glob("*.json"))
+    assert len(catalogues) == 20
+    for path in catalogues:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        texts = data if isinstance(data, list) else [*data.keys(), *data.values()]
+        offending = [
+            text for text in texts
+            if any(name in text for name in ("hmac_secret", "sign_hmac", "body_template", "show_ids", "allow_private_network"))
+        ]
+        assert offending == [], (path.name, offending)
+    for message in (HMAC_SECRET_REQUIRED_ERROR, DISCORD_CUSTOM_TRANSPORT_ERROR):
+        assert "hmac_secret" not in message and "sign_hmac" not in message and "body_template" not in message
+
+
+def test_a_signing_key_of_the_wrong_length_is_refused_in_plain_words():
+    with pytest.raises(ValueError) as refused:
+        validate_webhook_credential({"url": URL, "hmac_secret": "short"})
+    assert str(refused.value) == "The signing key must contain 16 to 4096 bytes."
+
+
+def test_the_body_template_checks_use_plain_words():
+    # #736 review L1: the Custom transport editor shows these.
+    for template, message in (
+        ([1], "The body template must be a JSON object."),
+        ({"": "x"}, "A key in the body template is empty or longer than 128 characters."),
+    ):
+        with pytest.raises(ValueError) as refused:
+            normalize_output_settings(
+                "webhook", {**LEGACY, "body_template": template, "custom_transport": True}, require_complete=True,
+            )
+        assert str(refused.value) == message

@@ -2045,3 +2045,274 @@ test("the custom transport card's layout holds at every width in en-GB and de-DE
     assert.equal(result.background, result.credentialsBackground, `${where}: card background differs from Credentials`);
   }
 });
+
+// Item 413: an interrupted restore whose end was not recorded stays in
+// Health until an administrator acknowledges it from its card (Audit page).
+// Acknowledge asks first, then archives the journal (POST) and the card
+// goes on the next run. A non-administrator gets no button.
+test("an administrator acknowledges an interrupted restore from its Health card", {timeout: 240000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const interrupted = {
+    key: "interrupted_restore", name: "Interrupted restore", status: "warning",
+    detail: "a restore was interrupted; the state may have changed since; check it, or restore the latest safety snapshot state-20261204T000001Z-bbbbbbbb",
+    detail_parts: [
+      {message: "a restore was interrupted", values: []},
+      {message: "the state may have changed since", values: []},
+      {message: "check it, or restore the latest safety snapshot {0}", values: ["state-20261204T000001Z-bbbbbbbb"]},
+    ],
+    action: "acknowledge_uncertain_restore",
+  };
+  const run = async (role) => {
+    let acknowledged = false;
+    const posts = [];
+    const handle = (request, url, response) => {
+      if (url.pathname === "/api/v2/backups/uncertain-restore/acknowledge" && request.method === "POST") {
+        acknowledged = true;
+        posts.push(url.pathname);
+        response.writeHead(200, {"Content-Type": "application/json"});
+        response.end(JSON.stringify({acknowledgement: {acknowledged: true, safety_backup_id: "state-20261204T000001Z-bbbbbbbb"}}));
+        return true;
+      }
+      if (request.method !== "GET" || url.pathname !== "/api/v2/health-checks") return false;
+      const body = structuredClone(STUB["/api/v2/health-checks"].body);
+      if (!acknowledged) body.checks.push(interrupted);
+      response.writeHead(200, {"Content-Type": "application/json"});
+      response.end(JSON.stringify(body));
+      return true;
+    };
+    const transform = (pathname, body) => {
+      if (pathname === "/api/v2/session" && body?.user) body.user.role = role;
+      return body;
+    };
+    const page = await webuiLows(binary, "en-GB", {handle, transform});
+    try {
+      await page.open("audit", "document.querySelector('.audit-health-card.is-warning')");
+      const before = await page.evaluate(`(() => {
+        const card = [...document.querySelectorAll(".audit-health-card")].find((node) => /Interrupted restore/.test(node.textContent));
+        const button = card && card.querySelector('[data-action="acknowledge-uncertain-restore"]');
+        return {card: Boolean(card), button: button ? button.textContent.trim() : null, text: card ? card.textContent : ""};
+      })()`);
+      if (!before.button) return {before, posts, errors: page.errors};
+      const after = await page.evaluate(`(async () => {
+        document.querySelector('.audit-health-card [data-action="acknowledge-uncertain-restore"]').click();
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        const dialog = document.getElementById("confirm-dialog");
+        const asked = dialog.open ? document.getElementById("confirm-title").textContent : "";
+        document.getElementById("confirm-accept").click();
+        for (let tries = 0; tries < 50; tries += 1) {
+          await new Promise((resolve) => setTimeout(resolve, 100));
+          const still = [...document.querySelectorAll(".audit-health-card")].some((node) => /Interrupted restore/.test(node.textContent));
+          if (!still) break;
+        }
+        return {
+          asked,
+          cardGone: ![...document.querySelectorAll(".audit-health-card")].some((node) => /Interrupted restore/.test(node.textContent)),
+          toasts: [...document.querySelectorAll("#toast-region .toast")].map((node) => node.textContent.trim()),
+        };
+      })()`);
+      return {before, after, posts, errors: page.errors};
+    } finally {
+      await page.close();
+    }
+  };
+
+  const admin = await run("admin");
+  assert.equal(admin.before.card, true, "the warning card is shown");
+  assert.match(admin.before.text, /the state may have changed since/);
+  assert.equal(admin.before.button, "Acknowledge");
+  assert.equal(admin.after.asked, "Acknowledge the interrupted restore?");
+  assert.deepEqual(admin.posts, ["/api/v2/backups/uncertain-restore/acknowledge"]);
+  assert.equal(admin.after.cardGone, true, "the card goes after acknowledging");
+  assert.ok(admin.after.toasts.includes("Interrupted restore acknowledged."), JSON.stringify(admin.after.toasts));
+  assert.deepEqual(admin.errors, []);
+
+  const user = await run("user");
+  assert.equal(user.before.card, true, "everyone still sees the warning");
+  assert.equal(user.before.button, null, "no Acknowledge for a non-administrator");
+  assert.deepEqual(user.posts, []);
+});
+
+// #736 review L2: Xen Orchestra job/run IDs and Zabbix problem IDs are always
+// hidden; the settings dialog shows the switch off and disabled with the
+// reason, and a save sends show_ids: false, so the server's refusal cannot be
+// reached from the WebUI.
+test("the Xen Orchestra and Zabbix ID switches are off, disabled and explained", {timeout: 180000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const puts = [];
+  const handle = (request, url, response) => {
+    const match = url.pathname.match(/^\/api\/v2\/integration-settings\/(xo|zabbix)$/);
+    if (!match || request.method !== "PUT") return false;
+    let raw = "";
+    request.on("data", (chunk) => { raw += chunk; });
+    request.on("end", () => {
+      puts.push({source: match[1], body: JSON.parse(raw || "{}")});
+      response.writeHead(200, {"Content-Type": "application/json"});
+      response.end(JSON.stringify({source: match[1], settings: {show_ids: false}}));
+    });
+    return true;
+  };
+  const page = await webuiLows(binary, "en-GB", {handle});
+  const seen = {};
+  try {
+    await page.open("integrations", "Boolean(state.integrationSettings && state.integrationSettings.xo)");
+    for (const [source, id] of [["xo", "integration-xo-show-ids"], ["zabbix", "integration-zabbix-show-ids"]]) {
+      seen[source] = await page.evaluate(`(async () => {
+        state.integrationSettings["${source}"] = {...(state.integrationSettings["${source}"] || {}), show_ids: true};
+        openIntegrationSettings("${source}");
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        const input = document.getElementById("${id}");
+        const note = input.closest("label").nextElementSibling;
+        const result = {disabled: input.disabled, checked: input.checked, note: note ? note.textContent : "", help: document.getElementById("integration-settings-help").textContent};
+        document.getElementById("integration-settings-form").requestSubmit();
+        await new Promise((resolve) => setTimeout(resolve, 600));
+        result.open = document.getElementById("integration-settings-dialog").open;
+        return result;
+      })()`);
+    }
+  } finally {
+    await page.close();
+  }
+  for (const source of ["xo", "zabbix"]) {
+    assert.equal(seen[source].disabled, true, `${source}: disabled`);
+    assert.equal(seen[source].checked, false, `${source}: off, even if a stored value said otherwise`);
+    assert.equal(seen[source].note, "These IDs are always hidden from notifications.");
+    assert.match(seen[source].help, /always left out of notifications/);
+    assert.equal(seen[source].open, false, `${source}: the save went through`);
+  }
+  assert.deepEqual(puts, [{source: "xo", body: {show_ids: false}}, {source: "zabbix", body: {show_ids: false}}]);
+  assert.deepEqual(page.errors, []);
+});
+
+// #736 Test Engineer M-1: the Acknowledge button on the Audit Health card
+// fits its label and stays inside the card, in English and German at 1440,
+// 768 and 390 (I18N_PAGES_SHOTS saves the card at each width).
+test("the Acknowledge button fits its label on the Health card at every width in en-GB and de-DE", {timeout: 300000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const interrupted = {
+    key: "interrupted_restore", name: "Interrupted restore", status: "warning",
+    detail: "a restore was interrupted",
+    detail_parts: [
+      {message: "a restore was interrupted", values: []},
+      {message: "the state may have changed since", values: []},
+      {message: "check it, or restore the latest safety snapshot {0}", values: ["state-20261204T000001Z-bbbbbbbb"]},
+    ],
+    action: "acknowledge_uncertain_restore",
+  };
+  const handle = (request, url, response) => {
+    if (request.method !== "GET" || url.pathname !== "/api/v2/health-checks") return false;
+    const body = structuredClone(STUB["/api/v2/health-checks"].body);
+    body.checks.push(interrupted);
+    response.writeHead(200, {"Content-Type": "application/json"});
+    response.end(JSON.stringify(body));
+    return true;
+  };
+  const results = [];
+  for (const language of ["en-GB", "de-DE"]) {
+    const page = await webuiLows(binary, language, {handle});
+    try {
+      await page.open("audit", "document.querySelector('.audit-health-card [data-action=\"acknowledge-uncertain-restore\"]')");
+      for (const width of [1440, 768, 390]) {
+        await page.browser.send("Emulation.setDeviceMetricsOverride", {width, height: 1000, deviceScaleFactor: 1, mobile: width < 500}, page.sessionId);
+        await sleep(400);
+        const measured = await page.evaluate(`(() => {
+          const button = document.querySelector('.audit-health-card [data-action="acknowledge-uncertain-restore"]');
+          const card = button.closest(".audit-health-card");
+          card.scrollIntoView({block: "center"});
+          const b = button.getBoundingClientRect();
+          const c = card.getBoundingClientRect();
+          return {
+            label: button.textContent.trim(),
+            overflow: button.scrollWidth - button.clientWidth,
+            buttonWidth: Math.round(b.width),
+            inside: b.left >= c.left - 0.5 && b.right <= c.right + 0.5 && b.bottom <= c.bottom + 0.5,
+          };
+        })()`);
+        results.push({language, width, ...measured});
+        if (process.env.I18N_PAGES_SHOTS) {
+          await sleep(200);
+          const again = await page.evaluate(`(() => { const c = document.querySelector('.audit-health-card [data-action="acknowledge-uncertain-restore"]').closest(".audit-health-card").getBoundingClientRect(); return {x: Math.max(0, c.left + window.scrollX - 8), y: Math.max(0, c.top + window.scrollY - 8), width: c.width + 16, height: c.height + 16, scale: 1}; })()`);
+          const shot = await page.browser.send("Page.captureScreenshot", {format: "png", clip: again}, page.sessionId);
+          writeFileSync(join(process.env.I18N_PAGES_SHOTS, `${language}-acknowledge-card-${width}.png`), Buffer.from(shot.data, "base64"));
+        }
+      }
+      assert.deepEqual(page.errors, [], `no script errors in ${language}`);
+    } finally {
+      await page.close();
+    }
+  }
+  for (const result of results) {
+    const where = `${result.language} ${result.width}`;
+    assert.equal(result.label, result.language === "de-DE" ? "Bestätigen" : "Acknowledge", where);
+    assert.ok(result.overflow <= 0, `${where}: the label overflows the button by ${result.overflow}px`);
+    assert.ok(result.buttonWidth > 60, `${where}: the button is only ${result.buttonWidth}px wide`);
+    assert.equal(result.inside, true, `${where}: the button spills out of the card`);
+  }
+});
+
+// #736 review note 1: a stale Acknowledge never stays. A saved run is only a
+// placeholder and never offers it; and an Acknowledge answered 404
+// (acknowledged elsewhere) says so and refreshes the checks, so the card goes.
+test("a stale Acknowledge is never offered from a saved run and a 404 refreshes the checks", {timeout: 240000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const interrupted = {
+    key: "interrupted_restore", name: "Interrupted restore", status: "warning", detail: "a restore was interrupted",
+    detail_parts: [{message: "a restore was interrupted", values: []}, {message: "the state may have changed since", values: []}],
+    action: "acknowledge_uncertain_restore",
+  };
+  let acknowledgedElsewhere = false;
+  let delay = 0;
+  const handle = (request, url, response) => {
+    if (url.pathname === "/api/v2/backups/uncertain-restore/acknowledge" && request.method === "POST") {
+      response.writeHead(404, {"Content-Type": "application/json"});
+      response.end(JSON.stringify({error: "There is no interrupted restore to acknowledge.", code: "resource_not_found"}));
+      return true;
+    }
+    if (request.method !== "GET" || url.pathname !== "/api/v2/health-checks") return false;
+    const body = structuredClone(STUB["/api/v2/health-checks"].body);
+    if (!acknowledgedElsewhere) body.checks.push(interrupted);
+    setTimeout(() => {
+      response.writeHead(200, {"Content-Type": "application/json"});
+      response.end(JSON.stringify(body));
+    }, delay);
+    return true;
+  };
+  const page = await webuiLows(binary, "en-GB", {handle});
+  const card = `[...document.querySelectorAll(".audit-health-card")].find((node) => /Interrupted restore/.test(node.textContent))`;
+  const seen = {};
+  try {
+    // A fresh run shows the card with Acknowledge, and is saved.
+    await page.open("audit", `Boolean(${card} && ${card}.querySelector('[data-action="acknowledge-uncertain-restore"]'))`);
+    // Acknowledged elsewhere; this page reloads while the checks are slow.
+    acknowledgedElsewhere = true;
+    delay = 4000;
+    await page.open("audit", `Boolean(${card})`);
+    seen.placeholder = await page.evaluate(`(() => { const node = ${card}; return {card: Boolean(node), button: Boolean(node && node.querySelector('[data-action="acknowledge-uncertain-restore"]'))}; })()`);
+    await sleep(4500);
+    seen.afterFresh = await page.evaluate(`Boolean(${card})`);
+    // Pressed anyway on a page whose run still showed it: 404, then refresh.
+    acknowledgedElsewhere = false;
+    delay = 0;
+    await page.evaluate(`resourceAction("run-health-checks", "")`);
+    await sleep(800);
+    acknowledgedElsewhere = true;
+    seen.pressed = await page.evaluate(`(async () => {
+      document.querySelectorAll("#toast-region .toast").forEach((node) => node.remove());
+      ${card}.querySelector('[data-action="acknowledge-uncertain-restore"]').click();
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      document.getElementById("confirm-accept").click();
+      for (let tries = 0; tries < 50 && ${card}; tries += 1) await new Promise((resolve) => setTimeout(resolve, 100));
+      return {cardGone: !${card}, toasts: [...document.querySelectorAll("#toast-region .toast")].map((node) => node.textContent.trim())};
+    })()`);
+  } finally {
+    await page.close();
+  }
+  assert.deepEqual(seen.placeholder, {card: true, button: false}, "the saved run shows the warning without Acknowledge");
+  assert.equal(seen.afterFresh, false, "the fresh run no longer has the card");
+  assert.equal(seen.pressed.cardGone, true, "a 404 refreshes the checks");
+  assert.ok(seen.pressed.toasts.includes("There is no interrupted restore to acknowledge."), JSON.stringify(seen.pressed.toasts));
+  assert.deepEqual(page.errors, []);
+});

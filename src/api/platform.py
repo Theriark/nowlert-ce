@@ -109,6 +109,10 @@ _STATE_WRITING_GETS = (
 )
 
 
+# Refusal for an API caller who asks to show them (catalogued): no field names.
+SHOWN_IDS_REFUSED = "Job, run and problem IDs are always hidden from notifications."
+
+
 class PlatformAPI:
     """Expose platform state without mixing session and application authority."""
 
@@ -521,6 +525,15 @@ class PlatformAPI:
                 return self._configuration_authority(method, payload, actor)
             if path == "/api/v2/backups":
                 return self._backups_endpoint(method, actor)
+            if path == "/api/v2/backups/uncertain-restore/acknowledge":
+                # An administrator has checked the state after a restore whose
+                # end was not recorded (item 413).
+                self._require_admin(actor)
+                if method != "POST":
+                    return self._method_not_allowed("POST")
+                return APIResponse(
+                    200, {"acknowledgement": self.backups.acknowledge_uncertain_restore(actor)}
+                )
             response = self._resource_endpoint(method, path, payload, actor)
             if response is not None:
                 return response
@@ -2510,9 +2523,7 @@ class PlatformAPI:
             # (storage/system_filtering.py), so refuse a value that would
             # only hold until the next restart.
             if key in {"xo", "zabbix"} and data.get("show_ids", False) is not False:
-                raise ValueError(
-                    "Xen Orchestra and Zabbix IDs are always hidden; show_ids can only be false."
-                )
+                raise ValueError(SHOWN_IDS_REFUSED)
             settings = self.configuration_sync.update_integration_settings(
                 actor,
                 key,
