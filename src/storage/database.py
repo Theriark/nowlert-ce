@@ -120,6 +120,11 @@ class Database:
                 self._shared.connection = None
                 self._shared.cache = None
 
+    def in_shared_read(self) -> bool:
+        """True while this thread is inside reading() (holding its connection)."""
+
+        return getattr(self._shared, "connection", None) is not None
+
     def read_cache(self):
         """Per-request dict while reading() is active on this thread, else None."""
 

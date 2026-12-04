@@ -90,6 +90,14 @@ _STATE_WRITING_GETS = (
     re.compile(r"/api/v2/email-messages/[0-9a-f]{32}/preview"),
     re.compile(r"/api/v2/configuration/inventory"),
     re.compile(r"/api/v2/health-checks"),
+    # These also call synchronize(), which takes the configuration sync
+    # lock; waiting for it while holding a read connection closes a cycle
+    # with a request that holds the lock and waits for a connection behind
+    # a maintenance() waiter (PR #732 review F2).
+    re.compile(r"/api/v2/preferences"),
+    re.compile(r"/api/v2/integration-settings"),
+    re.compile(r"/api/v2/backup-settings"),
+    re.compile(r"/api/v2/metrics/[^/]+"),
 )
 
 
@@ -232,7 +240,8 @@ class PlatformAPI:
         return self._handle(method, path, payload, headers, client)
 
     def _shares_read_connection(self, method, path) -> bool:
-        """True for a read request that writes no state files.
+        """True for a read request that writes no state files and never waits
+        for the configuration sync lock.
 
         Not for the GETs in _STATE_WRITING_GETS, and not while the YAML file
         is authoritative for resources: then listing destinations or routes

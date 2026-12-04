@@ -9,6 +9,7 @@ import time
 from urllib.parse import unquote
 
 from api.platform import PlatformAPI as BasePlatformAPI
+from logger import log
 from api.response import APIResponse
 from integrations.catalog import canonical_source
 from outputs.settings import (
@@ -189,8 +190,14 @@ class PlatformAPI(BasePlatformAPI):
                     listed.append(self._destination_for_actor(item, actor))
                 except KeyError:
                     # Deleted while the list was read: leave it out rather
-                    # than fail the whole list with 404.
-                    continue
+                    # than fail the whole list with 404. A row that still
+                    # exists is a real error and is not hidden.
+                    if self._destination_exists(item.id):
+                        raise
+                    log.info(
+                        "Destination %s was deleted while the list was read; left out.",
+                        item.id,
+                    )
             return APIResponse(200, {"destinations": listed, "errors": errors})
 
         if method == "POST" and isinstance(payload, dict):
@@ -875,6 +882,12 @@ class PlatformAPI(BasePlatformAPI):
         if method == "POST" and response.status < 300:
             self.filters.migrate_legacy_route_filters(force=True)
         return response
+
+    def _destination_exists(self, destination_id: str) -> bool:
+        with self.database.connect() as connection:
+            return connection.execute(
+                "SELECT 1 FROM destinations WHERE id = ?", (str(destination_id),)
+            ).fetchone() is not None
 
     def _destination_for_actor(self, item, actor):
         data = self._destination(item)

@@ -18,10 +18,17 @@
   stored:
   - a mailbox's folders and an email preview, which refresh an expired OAuth
     token and can rotate the refresh token;
-  - the configuration inventory and the health checks, which synchronize the
-    configuration;
+  - the configuration inventory, the health checks, preferences, integration
+    and backup settings and the metrics, which synchronize the configuration;
   - every read while the YAML file is authoritative for destinations and
     routes.
+
+  A read request also never waits for the configuration sync lock: when
+  another request is synchronizing, it uses the latest result. Waiting there
+  closed a cycle (sync lock, read connection, a waiting backup or credential
+  change) that could hang the API the same way. A destination deleted while
+  the list is read is left out instead of failing the list with 404; this is
+  logged.
 
 ### Migration note: generic webhook custom transport
 

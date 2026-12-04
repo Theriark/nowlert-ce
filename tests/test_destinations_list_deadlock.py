@@ -276,10 +276,15 @@ def test_a_destination_deleted_while_the_list_is_read_is_left_out(platform_api, 
     api = platform_api["service"].platform
     access = api._access_store()
     real_row = access.destination_row
+    deleted = []
 
     def vanishing_row(destination_id):
-        if destination_id == second:
-            raise KeyError("destination not found")
+        if destination_id == second and not deleted:
+            # The owner deletes it while the list is being read.
+            with api.database.transaction() as connection:
+                connection.execute("DELETE FROM route_destinations WHERE destination_id = ?", (second,))
+                connection.execute("DELETE FROM destinations WHERE id = ?", (second,))
+            deleted.append(second)
         return real_row(destination_id)
 
     monkeypatch.setattr(access, "destination_row", vanishing_row)
@@ -290,3 +295,88 @@ def test_a_destination_deleted_while_the_list_is_read_is_left_out(platform_api, 
     assert response.status == 200
     names = [item["name"] for item in response.payload["destinations"]]
     assert "Custom transport webhook" in names and "Deleted mid-read" not in names
+
+
+def test_a_row_that_still_exists_is_not_silently_dropped(platform_api, monkeypatch):  # noqa: F811
+    # Code Reviewer note: a KeyError for a row that still exists is a real
+    # error, not a race, so it is not hidden.
+    headers = _owner_custom_webhook(platform_api)
+    api = platform_api["service"].platform
+    access = api._access_store()
+
+    def broken_row(destination_id):
+        raise KeyError("unexpected")
+
+    monkeypatch.setattr(access, "destination_row", broken_row)
+    monkeypatch.setattr(api, "_access_store", lambda: access)
+
+    response = call(platform_api, "GET", "/api/v2/destinations", headers=headers)
+    assert response.status == 404
+
+
+# --- PR #732 re-review F2: the sync lock and the database gate ---------------
+
+from storage.configuration_sync import _SYNC_LOCK  # noqa: E402
+from test_unified_configuration import migrated  # noqa: E402,F401
+
+
+def test_a_read_request_never_waits_for_the_sync_lock(migrated):  # noqa: F811
+    # A holds the sync lock and then needs a connection; C waits in
+    # maintenance() for B's read connection; B (inside reading()) calls
+    # preferences(), which synchronizes. B must not wait for A's lock.
+    service, database = migrated["service"], migrated["database"]
+    assert service.synchronize(force=True).ready
+    results, errors = {}, []
+    lock_held, release_lock, b_reading, b_go = (threading.Event() for _ in range(4))
+
+    def guarded(name, function):
+        def run():
+            try:
+                function()
+            except Exception as error:  # surfaced below
+                errors.append((name, error))
+        return threading.Thread(target=run, daemon=True)
+
+    def holder_a():
+        with _SYNC_LOCK:
+            lock_held.set()
+            release_lock.wait(timeout=10)
+            with database.connect() as connection:
+                connection.execute("SELECT 1")
+        results["A"] = True
+
+    def reader_b():
+        with database.reading():
+            b_reading.set()
+            b_go.wait(timeout=10)
+            results["B"] = service.preferences()
+
+    def maintenance_c():
+        with database.maintenance():
+            results["C"] = True
+
+    a, b, c = guarded("A", holder_a), guarded("B", reader_b), guarded("C", maintenance_c)
+    a.start()
+    lock_held.wait(timeout=10)
+    b.start()
+    b_reading.wait(timeout=10)
+    c.start()
+    _wait_until(lambda: database._maintenance_waiters == 1)
+    release_lock.set()
+    b_go.set()
+    deadline = time.monotonic() + 20
+    for thread in (a, b, c):
+        thread.join(timeout=max(0.0, deadline - time.monotonic()))
+    hung = [name for name, thread in zip("ABC", (a, b, c)) if thread.is_alive()]
+    assert not hung, f"threads hung: {hung}"
+    assert errors == []
+    assert set(results) == {"A", "B", "C"} and isinstance(results["B"], dict)
+
+
+def test_the_settings_reads_that_synchronize_skip_the_shared_read(platform_api):  # noqa: F811
+    api = platform_api["service"].platform
+    for path in (
+        "/api/v2/preferences", "/api/v2/integration-settings", "/api/v2/backup-settings",
+        "/api/v2/metrics/1h", "/api/v2/metrics/1d",
+    ):
+        assert api._shares_read_connection("GET", path) is False, path
