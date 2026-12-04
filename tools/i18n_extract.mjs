@@ -158,7 +158,7 @@ const SERVER_STRINGS = [
   "SQLite integrity", "Configuration", "Database settings", "Core configuration",
   "Destination credentials", "Enabled route assignments", "External backup", "Backup target",
   "Local backup target", "NFS backup target", "SMB backup target", "Mailbox synchronization", "Recent delivery failures",
-  "ok", "integrity check: {0}", "check failed", "legacy mode", "synchronized", "available", "missing: {0}", "healthy",
+  "ok", "integrity check: {0}", "check failed", "deferred while a backup or restore runs", "legacy mode", "synchronized", "available", "missing: {0}", "healthy",
   "unavailable destination: {0}", "not configured", "disabled", "mounted",
   "mounted path is unavailable",
   "no external backup target is selected", "the selected backup target no longer exists",

@@ -774,6 +774,7 @@
  "Debug": "Vianetsintä",
  "Deduplication window (seconds)": "Kaksoiskappaleiden poiston ikkuna (sekuntia)",
  "Default": "Oletus",
+ "deferred while a backup or restore runs": "lykätty varmuuskopioinnin tai palautuksen ajaksi",
  "Degraded": "Heikentynyt",
  "Delete": "Poista",
  "Delete “{0}” and all rules in it?": "Poistetaanko ”{0}” ja kaikki sen säännöt?",

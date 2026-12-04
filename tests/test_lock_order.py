@@ -9,6 +9,7 @@ and every later request then blocks.
 
 from __future__ import annotations
 
+import json
 import threading
 import time
 
@@ -129,3 +130,76 @@ def test_route_reconcile_does_not_hang_against_a_read_request(tmp_path):
 
     assert _finish([reader, maintainer, reconciler]) == []
     assert errors == []
+
+
+# --- PR #733 Test Engineer P-4: the integrity check gives way ---------------
+
+def test_a_health_check_gives_way_to_a_backup_and_new_requests_do_not_wait(tmp_path, monkeypatch):
+    # The check holds a connection while it reads the whole database; a
+    # backup's maintenance() waits for it and blocks every new connection.
+    # Here the check never ends on its own: only giving way lets them run.
+    from storage import health as health_module
+    from storage.health import HealthCheckService
+
+    database = _database(tmp_path)
+    monkeypatch.setattr(health_module, "_INTEGRITY_CACHE", {})
+    monkeypatch.setattr(
+        HealthCheckService,
+        "INTEGRITY_SQL",
+        "WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM c) SELECT count(*) FROM c",
+    )
+    monkeypatch.setattr(HealthCheckService, "INTEGRITY_PROGRESS_STEPS", 1000)
+    service = HealthCheckService(database, None)
+    results, order = {}, []
+
+    def health():
+        results["health"] = service._database()
+
+    def backup():
+        with database.maintenance():
+            order.append("backup")
+
+    def request():
+        with database.connect() as connection:
+            connection.execute("SELECT 1")
+        order.append("request")
+
+    checker = threading.Thread(target=health, daemon=True)
+    checker.start()
+    # The check is running and holds its connection.
+    _wait_until(lambda: health_module._INTEGRITY_LOCK.locked() and database._active_connections == 1)
+    backup_thread = threading.Thread(target=backup, daemon=True)
+    request_thread = threading.Thread(target=request, daemon=True)
+    backup_thread.start()
+    _wait_until(lambda: database._maintenance_waiters == 1 or order)
+    request_thread.start()
+
+    assert _finish([checker, backup_thread, request_thread], deadline_seconds=10) == []
+    assert order == ["backup", "request"]
+    check = results["health"]
+    assert check["status"] == "warning"
+    assert "deferred while a backup or restore runs" in json.dumps(check)
+
+
+def test_the_integrity_result_is_reused_for_a_while(tmp_path, monkeypatch):
+    from storage import health as health_module
+    from storage.health import HealthCheckService
+
+    database = _database(tmp_path)
+    monkeypatch.setattr(health_module, "_INTEGRITY_CACHE", {})
+    now = [1_800_000_000.0]
+    service = HealthCheckService(database, None, clock=lambda: now[0])
+    calls = []
+    real_connect = database.connect
+
+    def counting_connect():
+        calls.append(1)
+        return real_connect()
+
+    monkeypatch.setattr(database, "connect", counting_connect)
+    assert service._database()["status"] == "healthy"
+    assert service._database()["status"] == "healthy"
+    assert len(calls) == 1, "the second check reuses the result"
+    now[0] += HealthCheckService.INTEGRITY_CACHE_SECONDS + 1
+    assert service._database()["status"] == "healthy"
+    assert len(calls) == 2

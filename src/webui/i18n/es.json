@@ -774,6 +774,7 @@
  "Debug": "Depuración",
  "Deduplication window (seconds)": "Ventana de deduplicación (segundos)",
  "Default": "Predeterminado",
+ "deferred while a backup or restore runs": "aplazada mientras se ejecuta una copia de seguridad o una restauración",
  "Degraded": "Degradado",
  "Delete": "Eliminar",
  "Delete “{0}” and all rules in it?": "¿Eliminar «{0}» y todas sus reglas?",

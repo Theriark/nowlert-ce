@@ -774,6 +774,7 @@
  "Debug": "Налагодження",
  "Deduplication window (seconds)": "Вікно дедуплікації (секунди)",
  "Default": "За замовчуванням",
+ "deferred while a backup or restore runs": "відкладено, доки триває резервне копіювання або відновлення",
  "Degraded": "Погіршено",
  "Delete": "Видалити",
  "Delete “{0}” and all rules in it?": "Видалити «{0}» і всі правила в ній?",

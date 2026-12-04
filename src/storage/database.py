@@ -120,6 +120,13 @@ class Database:
                 self._shared.connection = None
                 self._shared.cache = None
 
+    def maintenance_waiting(self) -> bool:
+        """True while a maintenance() call waits for connections to close
+        (or runs): long reads should give way."""
+
+        with self._gate:
+            return self._maintenance_waiters > 0 or self._maintenance_owner is not None
+
     def in_shared_read(self) -> bool:
         """True while this thread is inside reading() (holding its connection)."""
 

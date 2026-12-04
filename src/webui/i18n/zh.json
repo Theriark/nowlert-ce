@@ -774,6 +774,7 @@
  "Debug": "调试",
  "Deduplication window (seconds)": "去重时间窗口（秒）",
  "Default": "默认",
+ "deferred while a backup or restore runs": "备份或恢复正在进行，已推迟",
  "Degraded": "性能下降",
  "Delete": "删除",
  "Delete “{0}” and all rules in it?": "要删除“{0}”及其中的所有规则吗？",

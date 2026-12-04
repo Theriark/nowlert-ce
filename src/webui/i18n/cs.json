@@ -774,6 +774,7 @@
  "Debug": "Ladění",
  "Deduplication window (seconds)": "Okno deduplikace (sekundy)",
  "Default": "Výchozí",
+ "deferred while a backup or restore runs": "odloženo během zálohování nebo obnovy",
  "Degraded": "Zhoršený stav",
  "Delete": "Smazat",
  "Delete “{0}” and all rules in it?": "Smazat „{0}“ a všechna pravidla v ní?",

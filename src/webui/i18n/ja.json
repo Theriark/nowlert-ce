@@ -774,6 +774,7 @@
  "Debug": "デバッグ",
  "Deduplication window (seconds)": "重複排除ウィンドウ（秒）",
  "Default": "既定",
+ "deferred while a backup or restore runs": "バックアップまたは復元の実行中のため延期",
  "Degraded": "性能低下",
  "Delete": "削除",
  "Delete “{0}” and all rules in it?": "「{0}」とその中のすべてのルールを削除しますか？",

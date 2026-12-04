@@ -774,6 +774,7 @@
  "Debug": "Felsökning",
  "Deduplication window (seconds)": "Dedupliceringsfönster (sekunder)",
  "Default": "Standard",
+ "deferred while a backup or restore runs": "uppskjuten medan en säkerhetskopiering eller återställning pågår",
  "Degraded": "Försämrad",
  "Delete": "Ta bort",
  "Delete “{0}” and all rules in it?": "Ta bort ”{0}” och alla regler i den?",
