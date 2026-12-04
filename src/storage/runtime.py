@@ -30,7 +30,7 @@ def state_directory(configuration) -> Path:
     return path
 
 
-def initialize_state(configuration) -> Database | None:
+def initialize_state(configuration, *, config_path=None) -> Database | None:
     """Initialize platform state unless an operator explicitly disables it."""
 
     enabled = configuration.get("platform", "enabled", default=None)
@@ -41,7 +41,7 @@ def initialize_state(configuration) -> Database | None:
     # left the live state in .rollback-*, and opening would create an empty
     # database in its place (PR #734 review L1).
     try:
-        recover_interrupted_restore(database_path)
+        recover_interrupted_restore(database_path, config_path=config_path)
     except Exception as error:  # never block the start; Health and the log say what happened
         print(
             f"CRITICAL: an interrupted restore could not be checked ({error}).",

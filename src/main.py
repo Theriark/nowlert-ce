@@ -69,7 +69,7 @@ def main() -> int:
 
         install_http_matrix_parity()
 
-        state_database = initialize_state(config)
+        state_database = initialize_state(config, config_path=CONFIG_FILE)
 
         if state_database is not None:
 

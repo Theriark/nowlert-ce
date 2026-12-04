@@ -618,12 +618,13 @@ def _crash_restore(monkeypatch, backups, admin, backup_id, crash_when):
     monkeypatch.setattr(module.os, "replace", real_replace)
 
 
-def _start(state_dir):
+def _start(state_dir, config_path=None):
     from storage.runtime import initialize_state
     from test_state_database import Configuration
 
     return initialize_state(
-        Configuration({"platform": {"enabled": True, "state_dir": str(state_dir)}})
+        Configuration({"platform": {"enabled": True, "state_dir": str(state_dir)}}),
+        config_path=config_path,
     )
 
 
@@ -704,7 +705,7 @@ def test_a_crash_after_the_new_database_and_secrets_were_installed_is_undone(tmp
     )
     assert "added-after-backup" not in _usernames(database)
 
-    started = _start(tmp_path / "state")
+    started = _start(tmp_path / "state", config_path)
 
     assert "added-after-backup" in _usernames(started)
     assert sorted(path.name for path in secrets.iterdir()) == ["a" * 32 + ".v1", "b" * 32 + ".v1"]
@@ -836,3 +837,229 @@ def test_run_checks_keeps_the_previous_state_while_the_live_database_is_missing(
 
     assert backups.refresh_restore_leftovers() == 0
     assert rollback.exists()
+
+
+# --- PR #734 re-review 5: durable journal, commit point, recovery reruns ---
+
+def test_the_journal_is_synced_to_disk_before_the_first_live_file_moves(store, monkeypatch):
+    import os as os_module
+    import stat
+
+    from storage import backups as module
+
+    backups, admin = store
+    backup = backups.create(admin.actor)
+    state = backups.database.path.parent
+    synced = []
+    real_fsync = module.os.fsync
+
+    def fsync(descriptor):
+        if stat.S_ISDIR(os_module.fstat(descriptor).st_mode):
+            synced.append({
+                "journal": (state / ".restore-journal.json").exists(),
+                "live_database_in_place": len(list(state.glob(".rollback-*.db"))) == 0,
+            })
+        return real_fsync(descriptor)
+
+    monkeypatch.setattr(module.os, "fsync", fsync)
+    backups.restore(admin.actor, backup.id, backup.id)
+
+    # The first folder sync: the journal is there and nothing has moved yet.
+    assert synced[0] == {"journal": True, "live_database_in_place": True}
+    # The swap and the commit are synced too.
+    assert len(synced) >= 3
+
+
+def test_without_a_journal_the_previous_secrets_come_back_with_the_database(tmp_path):
+    from storage.backups import recover_interrupted_restore
+
+    state = tmp_path / "state"
+    state.mkdir()
+    previous = Database(state / "nowlert.db")
+    previous.migrate()
+    (state / "nowlert.db").rename(state / (".rollback-" + "4" * 32 + ".db"))
+    (state / ("." + "rollback-secrets-" + "5" * 32)).mkdir()
+    (state / (".rollback-secrets-" + "5" * 32) / ("6" * 32 + ".v1")).write_bytes(b"throwaway-old-secret")
+    (state / "secrets").mkdir()
+    (state / "secrets" / ("7" * 32 + ".v1")).write_bytes(b"throwaway-backup-secret")
+
+    # The journal's rename did not survive a power loss.
+    assert recover_interrupted_restore(state / "nowlert.db") == "recovered"
+
+    assert (state / "nowlert.db").stat().st_size > 0
+    assert sorted(path.name for path in (state / "secrets").iterdir()) == ["6" * 32 + ".v1"]
+
+
+def test_a_finished_restore_is_kept_when_its_journal_cannot_be_removed(store, monkeypatch):
+    import pathlib
+
+    from storage.backups import recover_interrupted_restore
+
+    backups, admin = store
+    backup = backups.create(admin.actor)
+    UserStore(backups.database).create("added-after-backup", "another secure password")
+    real_unlink = pathlib.Path.unlink
+
+    def unlink(path, *args, **kwargs):
+        if path.name.startswith(".restore-journal"):
+            raise OSError(5, "Input/output error", str(path))
+        return real_unlink(path, *args, **kwargs)
+
+    monkeypatch.setattr(pathlib.Path, "unlink", unlink)
+    backups.restore(admin.actor, backup.id, backup.id)
+    monkeypatch.setattr(pathlib.Path, "unlink", real_unlink)
+    state = backups.database.path.parent
+    assert (state / ".restore-journal.done").exists()
+    assert not (state / ".restore-journal.json").exists()
+
+    # A restart days later keeps the restored state.
+    assert recover_interrupted_restore(backups.database.path) is None
+    assert "added-after-backup" not in _usernames(backups.database)
+    assert not (state / ".restore-journal.done").exists()
+
+
+def test_a_restore_whose_commit_cannot_be_recorded_is_rolled_back(store, monkeypatch):
+    import pathlib
+
+    from storage import backups as module
+    from storage.backups import RestoreInterrupted, recover_interrupted_restore
+
+    backups, admin = store
+    backup = backups.create(admin.actor)
+    UserStore(backups.database).create("added-after-backup", "another secure password")
+    real_replace = module.os.replace
+    real_unlink = pathlib.Path.unlink
+
+    def replace(source, target):
+        if str(target).endswith(".restore-journal.done"):
+            raise OSError(30, "Read-only file system", str(target))
+        return real_replace(source, target)
+
+    def unlink(path, *args, **kwargs):
+        if path.name == ".restore-journal.json":
+            raise OSError(30, "Read-only file system", str(path))
+        return real_unlink(path, *args, **kwargs)
+
+    monkeypatch.setattr(module.os, "replace", replace)
+    monkeypatch.setattr(pathlib.Path, "unlink", unlink)
+    with pytest.raises(RestoreInterrupted):
+        backups.restore(admin.actor, backup.id, backup.id)
+    monkeypatch.setattr(module.os, "replace", real_replace)
+    monkeypatch.setattr(pathlib.Path, "unlink", real_unlink)
+
+    # The files match the journal: the previous state, which a restart keeps.
+    assert "added-after-backup" in _usernames(backups.database)
+    recover_interrupted_restore(backups.database.path)
+    assert "added-after-backup" in _usernames(backups.database)
+
+
+def test_a_crash_during_recovery_is_finished_by_the_next_start(tmp_path, monkeypatch):
+    from storage import backups as module
+    from storage.backups import recover_interrupted_restore
+
+    database = Database(tmp_path / "state" / "nowlert.db")
+    database.migrate()
+    admin = UserStore(database).bootstrap_admin("administrator", "correct horse battery staple")
+    secrets = tmp_path / "state" / "secrets"
+    secrets.mkdir(mode=0o700)
+    backups = StateBackupStore(database, secret_directory=secrets, backup_directory=tmp_path / "backups")
+    backup = backups.create(admin.actor)
+    (secrets / ("b" * 32 + ".v1")).write_bytes(b"throwaway-live-secret")
+    (secrets / ("b" * 32 + ".v1")).chmod(0o600)
+    UserStore(database).create("added-after-backup", "another secure password")
+    # Crash after the backup's database and secrets were installed.
+    _crash_restore(
+        monkeypatch, backups, admin, backup.id,
+        lambda source, target: source.endswith("/secrets") and target == str(secrets),
+    )
+
+    # The first recovery is killed after the database is back, before the secrets.
+    real_replace = module.os.replace
+
+    def replace(source, target):
+        if ".rollback-secrets-" in str(source):
+            raise _Crash()
+        return real_replace(source, target)
+
+    monkeypatch.setattr(module.os, "replace", replace)
+    with pytest.raises(_Crash):
+        recover_interrupted_restore(database.path)
+    monkeypatch.setattr(module.os, "replace", real_replace)
+
+    assert recover_interrupted_restore(database.path) == "recovered"
+    assert "added-after-backup" in _usernames(database)
+    assert (secrets / ("b" * 32 + ".v1")).exists()
+    assert not (database.path.parent / ".restore-journal.json").exists()
+
+
+def test_a_rerun_removes_the_backups_secrets_when_there_were_none_before(tmp_path):
+    import json as json_module
+
+    from storage.backups import recover_interrupted_restore
+
+    state = tmp_path / "state"
+    Database(state / "nowlert.db").migrate()
+    (state / "secrets").mkdir()
+    (state / "secrets" / ("8" * 32 + ".v1")).write_bytes(b"throwaway-backup-secret")
+    # The first run already moved the database back, then stopped.
+    (state / ".restore-journal.json").write_text(json_module.dumps({
+        "rollback_database": ".rollback-" + "9" * 32 + ".db",
+        "rollback_secrets": ".rollback-secrets-" + "9" * 32,
+        "secrets_existed": False,
+    }))
+
+    assert recover_interrupted_restore(state / "nowlert.db") == "recovered"
+    assert not (state / "secrets").exists()
+
+
+def test_an_unreadable_journal_never_claims_a_recovery(tmp_path):
+    from storage.backups import recover_interrupted_restore, restore_recovery
+
+    # A live database and a previous one beside it: keep both, report failed.
+    state = tmp_path / "both"
+    Database(state / "nowlert.db").migrate()
+    rollback = state / (".rollback-" + "a" * 32 + ".db")
+    rollback.write_bytes(b"previous state")
+    (state / ".restore-journal.json").write_text("{not json")
+    live_before = (state / "nowlert.db").read_bytes()
+    assert recover_interrupted_restore(state / "nowlert.db") == "failed"
+    assert restore_recovery((state / "nowlert.db").absolute())["outcome"] == "failed"
+    assert rollback.exists() and (state / ".restore-journal.json").exists()
+    assert (state / "nowlert.db").read_bytes() == live_before
+
+    # Nothing moved aside: the live state is the previous one.
+    state = tmp_path / "nothing"
+    Database(state / "nowlert.db").migrate()
+    (state / ".restore-journal.json").write_text("{not json")
+    assert recover_interrupted_restore(state / "nowlert.db") is None
+    assert not (state / ".restore-journal.json").exists()
+
+    # The live database is missing: what is on disk decides.
+    state = tmp_path / "missing"
+    Database(state / "nowlert.db").migrate()
+    (state / "nowlert.db").rename(state / (".rollback-" + "b" * 32 + ".db"))
+    (state / ".restore-journal.json").write_text("{not json")
+    assert recover_interrupted_restore(state / "nowlert.db") == "recovered"
+    assert (state / "nowlert.db").stat().st_size > 0
+
+
+def test_a_journal_naming_another_config_file_is_refused_before_anything_moves(tmp_path):
+    import json as json_module
+
+    from storage.backups import recover_interrupted_restore
+
+    state = tmp_path / "state"
+    Database(state / "nowlert.db").migrate()
+    (state / "nowlert.db").rename(state / (".rollback-" + "c" * 32 + ".db"))
+    other = tmp_path / "elsewhere" / "config.yaml"
+    other.parent.mkdir()
+    other.write_text("someone else's\n")
+    (state / ".restore-journal.json").write_text(json_module.dumps({
+        "rollback_database": ".rollback-" + "c" * 32 + ".db",
+        "config": {"path": str(other), "rollback": None, "existed": False},
+    }))
+
+    configured = tmp_path / "config" / "config.yaml"
+    assert recover_interrupted_restore(state / "nowlert.db", config_path=configured) == "failed"
+    assert other.read_text() == "someone else's\n"
+    assert (state / (".rollback-" + "c" * 32 + ".db")).exists(), "nothing moved"

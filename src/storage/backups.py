@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import errno
 import hashlib
 import hmac
 import json
@@ -61,7 +62,7 @@ _JOURNAL_INVALID = "restore journal %s is invalid"
 # previous state. They can hold the previous secret files and configuration,
 # so they are swept at startup and before each restore (Test Engineer O-5).
 _STATE_LEFTOVER = re.compile(
-    r"^\.(?:restore-[0-9a-f]{32}|restore-journal-[0-9a-f]{32}\.tmp"
+    r"^\.(?:restore-[0-9a-f]{32}|restore-journal-[0-9a-f]{32}\.tmp|restore-journal\.done"
     r"|rollback-[0-9a-f]{32}\.db|rollback-secrets-[0-9a-f]{32})$"
 )
 _ROLLBACK_DATABASE = re.compile(r"^\.rollback-[0-9a-f]{32}\.db$")
@@ -71,6 +72,9 @@ _ROLLBACK_CONFIG = re.compile(r"^\.rollback-config-[0-9a-f]{32}\.yaml$")
 # file, removed when the swap has finished or was rolled back. Found at
 # startup, it means the process stopped mid-swap (PR #734 review L1).
 _RESTORE_JOURNAL = ".restore-journal.json"
+# The commit point of a restore: the journal renamed (atomic). A committed
+# journal is never undone, even if removing it fails (PR #734 re-review 5 L2).
+_RESTORE_JOURNAL_DONE = ".restore-journal.done"
 # Database path -> what the startup recovery did; shown by Health.
 _RESTORE_RECOVERY: dict[str, dict] = {}
 _CONFIG_LEFTOVER = re.compile(r"^\.(?:rollback-config|restore-config)-[0-9a-f]{32}\.yaml$")
@@ -103,69 +107,131 @@ def _live_database_missing(database_path: Path) -> bool:
         return True
 
 
+def _sync_directory(path: Path, *, strict: bool = False) -> None:
+    """Make renames in a folder durable (PR #734 re-review 5 L1): without
+    this, after a power loss a live file's move can reach the disk while
+    the journal's rename does not. strict raises when it fails; file
+    systems that cannot sync a folder (EINVAL) are accepted either way."""
+
+    try:
+        descriptor = os.open(path, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
+        try:
+            os.fsync(descriptor)
+        finally:
+            os.close(descriptor)
+    except OSError as error:
+        if error.errno in (errno.EINVAL, errno.ENOTSUP, errno.EBADF):
+            return
+        if strict:
+            raise
+        log.warning("Folder %s could not be synced to disk: %s", path.name, error)
+
+
+def _newest(state: Path, pattern, *, directory: bool) -> str | None:
+    try:
+        candidates = sorted(
+            (
+                path for path in state.iterdir()
+                if pattern.fullmatch(path.name) and not path.is_symlink()
+                and (path.is_dir() if directory else path.is_file())
+            ),
+            key=lambda path: path.stat().st_mtime,
+        )
+    except OSError:
+        return None
+    return candidates[-1].name if candidates else None
+
+
 def recover_interrupted_restore(
     database_path: str | Path,
     *,
     secret_directory: str | Path | None = None,
+    config_path: str | Path | None = None,
 ) -> str | None:
     """Put the previous state back after a restore stopped mid-swap.
 
     Call at startup BEFORE the database is opened or created: a crash after
     the live database was moved aside leaves no nowlert.db, and creating a
     fresh one would start first-run setup while the real state sits in
-    .rollback-* (PR #734 review L1). Returns "recovered", "failed" or None
-    when there was nothing to do.
+    .rollback-* (PR #734 review L1). config_path is the configured
+    config.yaml; a journal naming another file is refused. Returns
+    "recovered", "failed" or None when there was nothing to do.
     """
 
     database_path = Path(database_path).expanduser().absolute()
     state = database_path.parent
     secrets = Path(secret_directory or state / "secrets").absolute()
     journal_path = state / _RESTORE_JOURNAL
-    journal = None
-    if journal_path.is_file() and not journal_path.is_symlink():
+    done_path = state / _RESTORE_JOURNAL_DONE
+    if done_path.exists():
+        # A committed restore: only its clean-up was left. Never undone.
         try:
+            done_path.unlink()
+        except OSError as error:
+            log.warning("The finished restore journal could not be removed: %s", error)
+
+    def failed(backup_id, safety_id, reason):
+        log.critical(
+            "A restore of backup %s was interrupted and the previous state could not be "
+            "put back (%s). Restore the latest safety snapshot%s.",
+            backup_id, reason, f" {safety_id}" if safety_id else "",
+        )
+        _RESTORE_RECOVERY[str(database_path)] = {"outcome": "failed", "safety_id": safety_id}
+        return "failed"
+
+    journal = None
+    unreadable = False
+    if journal_path.exists() or journal_path.is_symlink():
+        try:
+            if journal_path.is_symlink() or not journal_path.is_file():
+                raise ValueError(_JOURNAL_INVALID % "file")
             journal = json.loads(journal_path.read_text(encoding="utf-8"))
             if not isinstance(journal, dict):
                 raise ValueError(_JOURNAL_INVALID % "content")
         except (OSError, ValueError) as error:
             log.critical("The restore journal could not be read: %s", error)
-            journal = {}
+            journal = None
+            unreadable = True
     if journal is None:
+        # No journal (an older version) or one that cannot be read: what is
+        # on disk decides (PR #734 re-review 5 note 1).
+        rollback_database = _newest(state, _ROLLBACK_DATABASE, directory=False)
+        rollback_secrets = _newest(state, _ROLLBACK_SECRETS, directory=True)
         if not _live_database_missing(database_path):
+            if not unreadable:
+                return None
+            if rollback_database or rollback_secrets:
+                # A live database and a previous state beside it, and no way
+                # to tell which is whole: keep both (the sweep keeps
+                # .rollback-* while the journal exists).
+                return failed("unknown", None, "the restore journal could not be read")
+            # Nothing was moved aside: the live state is the previous one.
+            try:
+                journal_path.unlink()
+            except OSError as error:
+                log.error("The restore journal could not be removed: %s", error)
             return None
-        try:
-            candidates = sorted(
-                (
-                    path for path in state.glob(".rollback-*.db")
-                    if _ROLLBACK_DATABASE.fullmatch(path.name)
-                    and path.is_file() and not path.is_symlink()
-                ),
-                key=lambda path: path.stat().st_mtime,
-            )
-        except OSError:
-            candidates = []
-        if not candidates:
+        if rollback_database is None:
+            if unreadable:
+                return failed("unknown", None, _NOT_PUT_BACK % "database")
             return None
-        # No journal (written by an older version): the database is the
-        # first thing a restore moves, so only it can be missing.
-        journal = {"rollback_database": candidates[-1].name}
+        # The database is moved first and the secrets next: put back the
+        # newest of each (a power loss may have kept one move and not the
+        # other's journal entry, PR #734 re-review 5 L1).
+        journal = {"rollback_database": rollback_database, "rollback_secrets": rollback_secrets}
     safety_id = journal.get("safety_id")
     safety_id = safety_id if isinstance(safety_id, str) and _BACKUP_ID.fullmatch(safety_id) else None
     backup_id = journal.get("backup_id")
     backup_id = backup_id if isinstance(backup_id, str) and _BACKUP_ID.fullmatch(backup_id) else "unknown"
     try:
-        _put_previous_state_back(state, database_path, secrets, journal)
+        _put_previous_state_back(state, database_path, secrets, journal, config_path)
     except Exception as error:
-        log.critical(
-            "A restore of backup %s was interrupted and the previous state could not be "
-            "put back (%s). Restore the latest safety snapshot%s.",
-            backup_id, error, f" {safety_id}" if safety_id else "",
-        )
-        _RESTORE_RECOVERY[str(database_path)] = {"outcome": "failed", "safety_id": safety_id}
-        return "failed"
+        return failed(backup_id, safety_id, error)
     try:
         journal_path.unlink(missing_ok=True)
+        _sync_directory(state)
     except OSError as error:
+        # The previous state is back; a rerun at the next start does nothing more.
         log.error("The restore journal could not be removed: %s", error)
     log.critical(
         "A restore of backup %s was interrupted; the previous state was put back "
@@ -176,7 +242,13 @@ def recover_interrupted_restore(
     return "recovered"
 
 
-def _put_previous_state_back(state: Path, database_path: Path, secrets: Path, journal: dict) -> None:
+def _put_previous_state_back(
+    state: Path,
+    database_path: Path,
+    secrets: Path,
+    journal: dict,
+    configured_config: str | Path | None,
+) -> None:
     def named(key, pattern):
         value = journal.get(key)
         if value is None:
@@ -185,33 +257,46 @@ def _put_previous_state_back(state: Path, database_path: Path, secrets: Path, jo
             raise ValueError(_JOURNAL_INVALID % key)
         return value
 
+    # Check the whole journal before anything moves.
     rollback_database = named("rollback_database", _ROLLBACK_DATABASE)
     rollback_secrets = named("rollback_secrets", _ROLLBACK_SECRETS)
-    database_moved = rollback_database is not None and (state / rollback_database).exists()
-    if database_moved:
-        os.replace(state / rollback_database, database_path)
-    if rollback_secrets is not None and (state / rollback_secrets).exists():
-        if secrets.exists():
-            shutil.rmtree(secrets)
-        os.replace(state / rollback_secrets, secrets)
-    elif journal.get("secrets_existed") is False and database_moved and secrets.exists():
-        # There were no secrets before: the ones there came from the backup.
-        shutil.rmtree(secrets)
     config = journal.get("config")
-    if isinstance(config, dict):
-        config_path = Path(str(config.get("path") or ""))
-        if not config_path.is_absolute() or config_path.name != "config.yaml" or config_path.is_symlink():
+    config_path = None
+    rollback_config = None
+    if config is not None:
+        if not isinstance(config, dict) or configured_config is None:
+            raise ValueError(_JOURNAL_INVALID % "config")
+        config_path = Path(configured_config).absolute()
+        # Only the configured config.yaml, never a path the journal names
+        # (PR #734 re-review 5 note 2).
+        if Path(str(config.get("path") or "")).absolute() != config_path or config_path.is_symlink():
             raise ValueError(_JOURNAL_INVALID % "config")
         rollback_config = config.get("rollback")
         if rollback_config is not None and not (
             isinstance(rollback_config, str) and _ROLLBACK_CONFIG.fullmatch(rollback_config)
         ):
             raise ValueError(_JOURNAL_INVALID % "config")
+
+    if rollback_database is not None and (state / rollback_database).exists():
+        os.replace(state / rollback_database, database_path)
+    if rollback_secrets is not None and (state / rollback_secrets).exists():
+        if secrets.exists():
+            shutil.rmtree(secrets)
+        os.replace(state / rollback_secrets, secrets)
+    elif journal.get("secrets_existed") is False and secrets.exists():
+        # There were no secrets before: the ones there came from the backup.
+        # Not tied to the database move, so a rerun finishes it (note 3).
+        shutil.rmtree(secrets)
+    if config_path is not None:
         if rollback_config is not None and (config_path.parent / rollback_config).exists():
             StateBackupStore._install_config(config_path.parent / rollback_config, config_path)
             (config_path.parent / rollback_config).unlink()
         elif config.get("existed") is False:
             config_path.unlink(missing_ok=True)
+        _sync_directory(config_path.parent)
+    _sync_directory(state)
+    if secrets.parent != state:
+        _sync_directory(secrets.parent)
     if _live_database_missing(database_path):
         raise RuntimeError(_NOT_PUT_BACK % "database")
 
@@ -731,9 +816,32 @@ class StateBackupStore:
                 handle.flush()
                 os.fsync(handle.fileno())
             os.replace(temporary, path)
+            # Durable before the first live file moves (re-review 5 L1).
+            _sync_directory(path.parent, strict=True)
         except Exception:
             temporary.unlink(missing_ok=True)
             raise
+
+    @staticmethod
+    def _commit_journal(path: Path) -> None:
+        """The commit point: rename the journal (atomic, synced), so a later
+        start never undoes this restore even if removing it fails
+        (PR #734 re-review 5 L2). Raises if the commit cannot be recorded:
+        the caller then rolls back, which matches the journal."""
+
+        done = path.with_name(_RESTORE_JOURNAL_DONE)
+        try:
+            os.replace(path, done)
+        except OSError:
+            # Removing the journal records the commit as well.
+            path.unlink()
+            _sync_directory(path.parent, strict=True)
+            return
+        _sync_directory(path.parent, strict=True)
+        try:
+            done.unlink()
+        except OSError as error:
+            log.warning("The finished restore journal could not be removed: %s", error)
 
     @staticmethod
     def _remove_journal(path: Path) -> None:
@@ -836,13 +944,19 @@ class StateBackupStore:
                         shutil.copy2(self.config_path, rollback_config)
                     self._install_config(staged_config, self.config_path)
                     installed_config = True
+                    _sync_directory(self.config_path.parent)
+                _sync_directory(self.database.path.parent)
+                if self.secret_directory.parent != self.database.path.parent:
+                    _sync_directory(self.secret_directory.parent)
 
                 self._validate_database(self.database.path)
                 with self.database.transaction() as connection:
                     connection.execute("DELETE FROM sessions")
                 # The health check's integrity result described the old file.
                 forget_integrity_result(self.database.path)
-                self._remove_journal(journal_path)
+                # Last: if the commit cannot be recorded, the rollback below
+                # runs, so the files always match the journal.
+                self._commit_journal(journal_path)
             except Exception as failure:
                 try:
                     if installed_database and self.database.path.exists():
@@ -864,6 +978,9 @@ class StateBackupStore:
                         raise RuntimeError(_NOT_PUT_BACK % "database")
                     if moved_secrets and not self.secret_directory.exists():
                         raise RuntimeError(_NOT_PUT_BACK % "secrets")
+                    _sync_directory(self.database.path.parent)
+                    if self.config_path is not None:
+                        _sync_directory(self.config_path.parent)
                 except Exception as rollback_failure:
                     # The live database or secrets were moved and could not
                     # all be put back: the administrator must restore the
@@ -874,7 +991,11 @@ class StateBackupStore:
                         "the safety snapshot %s.",
                         backup_id, failure, rollback_failure, safety.id,
                     )
-                    # The journal stays: the next start tries again.
+                    # The journal stays: the next start tries again. Until
+                    # then Health shows it (re-review 5 L2).
+                    _RESTORE_RECOVERY[str(self.database.path)] = {
+                        "outcome": "failed", "safety_id": safety.id,
+                    }
                     raise RestoreRollbackFailed(
                         f"The restore failed and Nowlert could not fully return to the previous state, so the live data may be incomplete. Restore the safety snapshot {safety.id}."
                     ) from None

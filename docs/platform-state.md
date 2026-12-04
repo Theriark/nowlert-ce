@@ -216,12 +216,19 @@ A restore:
 A restore keeps the previous database, secrets and `config.yaml` beside the
 live ones (`.rollback-*`) until it has finished, and stages in `.restore-*`.
 Before it moves the first live file, a restore writes `.restore-journal.json`
-beside the database and removes it once the swap has finished or was rolled
-back. If Nowlert stops in between (a crash or a kill), the next start finds the
+beside the database and syncs the folder to disk. When the swap has finished,
+it records that by renaming the journal to `.restore-journal.done` (also
+synced); a finished restore is never undone, even if that file cannot be
+removed. If not even the rename is possible, the restore is rolled back and
+answers 500. A rolled-back restore removes its journal. If Nowlert stops in between (a crash or a kill), the next start finds the
 journal **before it opens or creates the database** and puts the previous
 database, secrets and `config.yaml` back. It logs this as critical and Health
 shows **Interrupted restore**: the previous state was put back, or, if that was
-not possible, which safety snapshot to restore.
+not possible, which safety snapshot to restore. Recovery checks the whole
+journal before it moves anything and only touches the configured
+`config.yaml`. Without a readable journal, what is on disk decides: a missing
+live database is replaced by the newest previous database and secrets; a live
+database with a previous state beside it is left alone and reported.
 
 If a restore cannot clear the previous state away after success, these
 leftovers can hold the previous secret files. Nowlert removes them when it

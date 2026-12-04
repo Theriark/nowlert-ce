@@ -45,6 +45,9 @@
   empty one and starting first-run setup. Health shows "Interrupted restore".
   The previous state kept aside is never removed while the live database is
   missing or a journal exists.
+  The journal and every swap are synced to disk, a finished restore is
+  recorded so a later start never undoes it, and recovery checks the
+  journal (including the configured config.yaml) before it moves anything.
   The error no longer shows the container path; it says the backup could not
   be deleted completely and to delete it again, or to check the folder's
   permissions. The system's text is logged for the operator.
