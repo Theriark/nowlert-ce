@@ -64,6 +64,8 @@
       item.last_test_response_status || 0,
       item.last_test_error_code || "",
       item.last_test_safe_error || "",
+      // A generic webhook's custom transport state (PR #729).
+      item.webhook_transport_state || "",
     ]));
   }
 
@@ -116,6 +118,19 @@
           text: destinationTestDetail(testResult),
         })
         : null;
+      // The state only, never the settings or URL: the owner reviews it.
+      const transportBadge = item.webhook_transport_state === "pending_review"
+        ? badge(t("Review needed"), "warning")
+        : null;
+      const transportExplanation = t("The owner has custom transport settings from an earlier release to review and save; until then they are not used.");
+      if (transportBadge) {
+        transportBadge.title = transportExplanation;
+        transportBadge.dataset.webhookTransport = "pending_review";
+      }
+      // Visible text too, not only the tooltip (screen readers, touch).
+      const transportNote = transportBadge
+        ? element("small", { className: "destination-transport-note", text: transportExplanation })
+        : null;
       const card = element("article", { className: "resource-card acceptance-private-destination" }, [
         element("div", { className: "resource-heading" }, [
           element("div", { className: "resource-identity" }, [
@@ -131,8 +146,10 @@
           badge(item.owner_username, "destination-owner-badge"),
           badge(t("View only"), "destination-view-only-badge"),
           testBadge,
+          transportBadge,
         ].filter(Boolean)),
         testFailure,
+        transportNote,
         element("p", {
           className: "field-help",
           text: t("Configuration, credentials, integrations and filtering remain private to the owner."),

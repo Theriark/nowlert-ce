@@ -29,7 +29,7 @@ import globals from "globals";
 // Declaring file -> top-level names other WebUI scripts use.
 export const SHARED_GLOBALS = {
   "app.js": `
-    actionButton API APIError applyLanguage auditActionLabel auditActorLabel auditDetailShown
+    actionButton API APIError applyLanguage applyWebhookTransportToPayload auditActionLabel auditActorLabel auditDetailShown
     auditDetailsText auditResourceLabel auditResourceTitle badge byId capitalize cardSampleEvent enumValueLabels formatNumber formatPercent
     clearError closeProfileMenu collectFields combinedFlowState confirmAction deliveryErrorText
     destinationFlowLabels destinationFlowState destinationTestDetail destinationTestResult element empty ensureFormFieldIdentity expireSession
@@ -42,10 +42,10 @@ export const SHARED_GLOBALS = {
     renderHealthChecks renderIntegrationSettings renderPreferences renderTokens
     renderUpdates renderUsers request requireReauthentication resourceAction resourceErrorMessage
     routeFilterValuesForSource routeFlowState routeSourceDescriptor runPreview sampleEvent
-    saveDestination serverText setSidebarCollapsed setUiText showApp
+    saveDestination sendDestinationSave serverText setSidebarCollapsed setUiText showApp
     showError showValidationError SOURCE_CATEGORIES sourceCategory sourceIcon sourceInputType
     sourceIsActive sourceName state t tHtml toast toastDestinationSave translatable uiDetailParts uiErrorMessage
-    updateMobileDestinationSaveAvailability userDataText VIEW_TITLES
+    updateMobileDestinationSaveAvailability userDataText VIEW_TITLES webhookPreviewNotes
   `,
   "dashboard.js": `
     routeAssignmentEnsureDestinationPicker routeAssignmentRenderOptions routeAssignmentSelection

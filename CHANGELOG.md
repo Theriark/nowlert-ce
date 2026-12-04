@@ -10,6 +10,13 @@
   check it or restore the latest safety snapshot. That start changes
   nothing: secrets and config.yaml created since are kept, and the journal
   is kept aside for inspection.
+- Webhook custom transport WebUI (#731 reviews): the Custom transport
+  section is a boxed card, its subtitle wraps, the editor heading no longer
+  overflows, X-Nowlert-Signature never breaks, and the timeout is required
+  only when "Turn on these settings when saving" is ticked. A pending
+  webhook's Preview shows the fail-closed line even when it is disabled,
+  and Preview says "nothing would be sent". The list served right after the
+  YAML migration carries the owner's full transport view.
 - Backup deletion (Test Engineer, P-5): a delete that failed partway left a
   half-deleted backup the API could not remove any more: a retry answered
   "backup manifest is invalid". Deleting it again now removes what is left;
@@ -118,7 +125,9 @@
   check runs at a time, and a running check stops as soon as a backup,
   restore or credential change waits. It then reports a result from the last
   10 minutes, or "deferred while a backup or restore runs" as a warning. A
-  restore clears the cached result.
+  restore clears the cached result. When another request is running the
+  check at that moment, it says "database check deferred; showing again
+  shortly" instead.
 - Filtering overview (Test Engineer, P-2): a destination deleted while the
   overview was read made it answer 404. The destination is now left out, as
   in the destinations list, and this is logged.
@@ -142,7 +151,17 @@ in docs/platform-outputs.md.
   exactly as before, as a plain `POST`, with one exception (below). The API reports the state
   (`webhook_transport`, and `webhook_transport_state` on an administrator's
   metadata-only entry for another account's private destination, without the
-  URL); the WebUI shows it in a later release. Imports start pending review,
+  URL). The WebUI shows it too:
+  - a **Review needed** or **Custom transport** badge on the owner's card;
+  - **Review needed** on an administrator's metadata-only card;
+  - a **Custom transport** section in the owner's editor: its **Turn on these
+    settings when saving** checkbox turns all pending values on, and a
+    rename alone does not;
+  - the signing-key hint and the Discord warning, with a way to remove unused
+    values;
+  - in Preview, Discord URLs show the native Discord message.
+
+  Imports start pending review,
   and exports never mark a destination as active.
 - **How to activate.** The owner reviews the settings and saves them with
   `PATCH /api/v2/destinations/{id}`, naming a transport key or sending

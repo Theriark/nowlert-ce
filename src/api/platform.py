@@ -1839,6 +1839,12 @@ class PlatformAPI:
             )
         return self._method_not_allowed("GET, POST")
 
+    def _destination_listed(self, item, actor) -> dict:
+        """One destination of a list for actor (subclasses add the owner's
+        view)."""
+
+        return self._destination(item)
+
     def _destinations_endpoint(self, method, payload, actor) -> APIResponse:
         if self.yaml_resource_authority:
             if method == "GET":
@@ -1846,7 +1852,7 @@ class PlatformAPI:
                     200,
                     {
                         "destinations": [
-                            {**self._destination(item), "management": "yaml"}
+                            {**self._destination_listed(item, actor), "management": "yaml"}
                             for item in self.configuration_sync.list_destinations(actor)
                         ]
                     },

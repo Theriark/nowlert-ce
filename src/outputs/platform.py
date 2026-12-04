@@ -907,6 +907,19 @@ class WebhookPlatformAdapter(_HTTPAdapter):
             require_complete=True,
         )
         state = webhook_transport_state(settings)
+        if credential_known and self._discord_secret(secret_value):
+            # Delivery sends a Discord URL as a native Discord message
+            # (deliver checks it first), so Preview shows that message.
+            native = self.discord_preview.preview(
+                self._discord_destination(destination, settings["message_style"]),
+                notification,
+            )
+            return OutputPreview(
+                "discord",
+                native.content_type,
+                native.payload,
+                {**native.metadata, "delivered_as": "discord", "transport": state},
+            )
         if state != WEBHOOK_TRANSPORT_CUSTOM:
             payload = self._standard_payload(
                 destination, notification, settings["message_style"]
@@ -918,13 +931,9 @@ class WebhookPlatformAdapter(_HTTPAdapter):
                 "transport": state,
                 "timeout_seconds": 15,
             }
-            if (
-                credential_known
-                and not self._discord_secret(secret_value)
-                and self._pending_without_key(settings, secret_value)
-            ):
+            if credential_known and self._pending_without_key(settings, secret_value):
                 metadata["error_code"] = _HMAC_SECRET_MISSING.error_code
-                metadata["error"] = _HMAC_SECRET_MISSING.safe_error
+                metadata["error"] = _PREVIEW_ERRORS[_HMAC_SECRET_MISSING.error_code]
             return OutputPreview("webhook", "application/json", payload, metadata)
         template = settings.get("body_template")
         if template not in (None, "", {}):
@@ -949,10 +958,6 @@ class WebhookPlatformAdapter(_HTTPAdapter):
             failure = _WEBHOOK_SETTINGS_INVALID
         if failure is None and len(self._body(payload)) > WEBHOOK_BODY_LIMIT:
             failure = _WEBHOOK_BODY_TOO_LARGE
-        if credential_known and self._discord_secret(secret_value):
-            # Delivery sends a Discord URL natively (deliver checks it first),
-            # so the custom transport's checks do not apply.
-            credential_known = False
         if credential_known:
             try:
                 credentials = decode_secret(secret_value)
@@ -964,7 +969,7 @@ class WebhookPlatformAdapter(_HTTPAdapter):
                 failure = _HMAC_SECRET_MISSING
         if failure is not None:
             metadata["error_code"] = failure.error_code
-            metadata["error"] = failure.safe_error
+            metadata["error"] = _PREVIEW_ERRORS[failure.error_code]
         return OutputPreview("webhook", "application/json", payload, metadata)
 
     @staticmethod
@@ -1104,7 +1109,7 @@ _HMAC_SECRET_MISSING = DeliveryResult(
     False,
     retryable=False,
     error_code="hmac_secret_missing",
-    safe_error="Signing is on, but the webhook credential has no signing key; nothing was sent. Add a signing key or switch signing off, then save.",
+    safe_error="Signing is on, but no signing key is stored; nothing was sent. Add a signing key or switch signing off, then save.",
 )
 _WEBHOOK_SETTINGS_INVALID = DeliveryResult(
     False,
@@ -1124,6 +1129,16 @@ _WEBHOOK_BODY_TOO_LARGE = DeliveryResult(
     error_code="webhook_body_too_large",
     safe_error="The webhook body is larger than 64 KiB; nothing was sent.",
 )
+
+
+# The same refusals as Preview says them: nothing is sent by a Preview, so
+# "nothing would be sent" (Test Engineer I-2; catalogued in src/webui/i18n).
+_PREVIEW_ERRORS = {
+    _HMAC_SECRET_MISSING.error_code: "Signing is on, but no signing key is stored; nothing would be sent. Add a signing key or switch signing off, then save.",
+    _WEBHOOK_SETTINGS_INVALID.error_code: "The webhook's method, headers or template are not allowed; nothing would be sent. Review and save the destination.",
+    _WEBHOOK_CREDENTIAL_INVALID.error_code: "The webhook credential's headers are not allowed; nothing would be sent.",
+    _WEBHOOK_BODY_TOO_LARGE.error_code: "The webhook body is larger than 64 KiB; nothing would be sent.",
+}
 
 
 class EmailPlatformAdapter(PlatformOutputAdapter):

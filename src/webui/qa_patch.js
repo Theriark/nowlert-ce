@@ -556,7 +556,7 @@ renderDestinationFields = function renderDestinationFieldsWithCredentialState(se
   if (!destination || !destination.secret_configured) return;
   const urlInput = byId("destination-secrets").querySelector('[data-field="url"]');
   if (!urlInput) return;
-  urlInput.placeholder = t("Configured (hidden) - enter a new URL to replace it");
+  urlInput.placeholder = t("Saved and hidden");
   urlInput.setAttribute("aria-label", t("Configured URL is hidden; enter a new URL to replace it"));
   const help = element("small", { className: "qa-credential-state", text: t("A URL is already configured. It is hidden for security; leave this field empty to keep it, or enter a new URL to replace it.") });
   urlInput.parentElement.append(help);

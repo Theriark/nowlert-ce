@@ -90,7 +90,7 @@ def test_a_custom_transport_list_still_reports_its_warning(platform_api):  # noq
 
     listed = call(platform_api, "GET", "/api/v2/destinations", headers=headers).payload["destinations"]
     item = next(entry for entry in listed if entry["id"] == destination_id)
-    assert item["webhook_transport"] == {"state": "custom", "warnings": ["hmac_secret_missing"]}
+    assert item["webhook_transport"] == {"state": "custom", "warnings": ["hmac_secret_missing"], "signing_key_stored": False}
 
 
 def test_maintenance_never_waits_inside_a_shared_read(tmp_path):

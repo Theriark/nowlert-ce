@@ -73,9 +73,14 @@ class PlatformOutputService:
             adapter = self.registry.get(destination.output_type)
             if getattr(adapter, "previews_credential", False):
                 # A custom transport's Preview shows what the credential
-                # decides (signed, or failing closed without a signing key),
-                # never the credential itself.
-                known, secret_value = self._webhook_secret(actor, destination_id)
+                # decides (signed, failing closed, or a Discord URL delivered
+                # natively), never the credential itself; and only to the
+                # owner, since even "a Discord URL" says something about it.
+                known, secret_value = (
+                    self._webhook_secret(actor, destination_id)
+                    if actor.user_id == destination.owner_user_id
+                    else (False, None)
+                )
                 preview = adapter.preview(
                     destination,
                     notification,
@@ -100,11 +105,13 @@ class PlatformOutputService:
         return preview
 
     def _webhook_secret(self, actor, destination_id):
-        """(known, credential bytes) of a webhook the actor may deliver to;
-        (False, None) when it cannot be read."""
+        """(known, credential bytes) of the owner's webhook; (False, None)
+        when it cannot be read. A disabled row counts too: its Preview shows
+        the same fail-closed line as its card and editor (Test Engineer I-1),
+        so the read checks apply but not "enabled"."""
 
         try:
-            target = self.destinations.for_delivery(actor, destination_id)
+            target = self.destinations.for_delivery_metadata(actor, destination_id)
             if target.secret_id is None:
                 return True, None
             return True, self.secrets.resolve(

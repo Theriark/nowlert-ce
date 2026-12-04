@@ -261,12 +261,53 @@ point to `hooks.slack.com` or `hooks.slack-gov.com`, the only hosts Slack
 delivery posts to; another host is refused when the destination is saved.
 
 Custom HTTP headers and a body template for a generic webhook are API-only
-settings: the editor does not show them, but saving the destination in the
-editor keeps them (with the stored method, timeout, signing choice and an
-administrator's private-network permission). Set, restore or clear the
-headers and body template with `PATCH /api/v2/destinations/{id}` (see
+settings to set up: a new destination gets them with
+`PATCH /api/v2/destinations/{id}` (see
 [Data portability](data-portability.md#restoring-custom-webhook-headers-and-body-templates)),
 for example after importing a safe JSON export, which never contains them.
+Saving the destination in the editor keeps them, with the stored method,
+timeout, signing choice and an administrator's private-network permission.
+
+**Custom transport on the card and in the editor.** Once a generic webhook
+has a custom method, headers, body template, timeout or signing, the API
+reports its state and the WebUI shows it (see
+[platform-outputs.md](platform-outputs.md#custom-transport-method-headers-template-timeout-and-signature)):
+
+- **Review needed.** The settings were kept from an earlier release and are
+  not used yet; the destination is still sent as a plain `POST`. The owner's
+  card shows a **Review needed** badge. An administrator's metadata-only card
+  for another account's private destination shows the same badge, never the
+  URL or the settings.
+- **The editor's Custom transport section.** For the owner, the editor shows
+  a **Custom transport** card with the method, timeout, headers and body
+  template (JSON objects), the signing choice and a signing key field. The
+  stored key is never shown. The field says whether a key is stored (leave it
+  empty to keep it) or not (enter 16 to 4096 bytes). The badges and the
+  section are only for the owner; other users of a shared destination see
+  neither.
+  - **For a destination that needs review,** the section has a **Turn on
+    these settings when saving** checkbox, unticked at first. Ticking it (or
+    changing one of the settings, which ticks it) turns **all** of them on
+    when the destination is saved: method, headers, body template, timeout
+    and signing. The save then sends `"custom_transport": true`. Left
+    unticked, the save stores other changes, such as a new name or a new
+    signing key, and the settings stay pending.
+  - **For one already in use,** it says that saving keeps them on.
+- **Custom transport.** The owner's card shows this badge while the settings
+  are in use.
+- **Signing without a key.** The card and the editor say: "Signing is on, but
+  no signing key is stored, so nothing is sent. Add a signing key or switch
+  signing off, then save." The editor has both: the signing key field and the
+  signing checkbox.
+- **Discord URL.** A generic webhook whose URL is a Discord webhook is
+  delivered as a native Discord message, so its custom transport settings are
+  not used. The card and the editor say so, and the editor offers
+  **Remove these unused settings when saving**. Preview shows the Discord
+  message, with a note that the generic envelope, method, timeout and custom
+  settings are not used.
+- **Hidden URL.** Under the Webhook URL, the editor notes that the saved URL
+  is hidden for security: nothing is missing and no action is needed. Leave
+  the field empty to keep it; its placeholder reads "Saved and hidden".
 
 Saving a generic webhook or an email destination in the editor also keeps an
 administrator's private-network approval, as long as the delivery target

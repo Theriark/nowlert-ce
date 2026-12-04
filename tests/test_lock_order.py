@@ -226,10 +226,14 @@ def test_a_stale_result_is_not_shown_as_current_while_maintenance_waits(tmp_path
     check = service._database()
     assert check["status"] == "warning"
     assert "deferred while a backup or restore runs" in json.dumps(check)
-    # Another request checking at the same moment gives the same answer.
+    # Another request checking at the same moment: deferred too, with a
+    # neutral text (no backup is running).
     waiting[0] = False
     with health_module._INTEGRITY_LOCK:
-        assert service._database()["status"] == "warning"
+        busy = service._database()
+    assert busy["status"] == "warning"
+    assert "database check deferred; showing again shortly" in json.dumps(busy)
+    assert "backup" not in json.dumps(busy)
     # Once nothing waits, a new check runs and is current again.
     assert service._database()["status"] == "healthy"
 

@@ -50,19 +50,21 @@
   padding: 18px 20px 16px;
 }
 
+/* Keep the close control visually anchored to the modal corner instead of
+ * letting the generic 18px editor padding leave it too low and inset. The
+ * heading itself reaches 8px into the form's padding (negative margins), so
+ * the button sits in the corner without overflowing the heading, which a
+ * relative offset on the button did by 8px at every width (#731 re-shoot). */
 .destination-editor-heading {
-  margin: 0;
+  margin: -8px -8px 0 0;
   padding: 0 0 2px;
 }
 
-/* Keep the close control visually anchored to the modal corner instead of
- * letting the generic 18px editor padding leave it too low and inset. Use
- * layout offsets rather than transform so the global icon-button hover lift
- * cannot replace the persistent corner placement. */
+/* A fixed 38px close button, also when a long title wraps. */
 .destination-editor-heading > .icon-button {
-  position: relative;
-  right: -8px;
-  top: -8px;
+  flex: 0 0 38px;
+  min-width: 38px;
+  width: 38px;
 }
 
 .destination-editor-heading > .icon-button:hover:not(:disabled) {
@@ -249,7 +251,8 @@ button.destination-provider-status {
 }
 
 .destination-routing-summary,
-.destination-credentials-card {
+.destination-credentials-card,
+.destination-transport-card {
   background: rgba(255, 255, 255, 0.015);
   border: 1px solid var(--destination-border);
   border-radius: 9px;
@@ -311,6 +314,59 @@ button.destination-provider-status {
 
 .destination-credentials-card > .field-help {
   display: none;
+}
+
+/* A generic webhook's Custom transport section (app.js), a card like
+   Routing and Credentials. */
+.destination-transport-card {
+  margin: 0;
+  padding: 10px 12px 12px;
+}
+
+.destination-transport-card > legend {
+  display: none;
+}
+
+.destination-transport-card .form-grid {
+  display: grid;
+  gap: 9px 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.destination-transport-card .form-grid > .wide {
+  grid-column: 1 / -1;
+}
+
+.destination-transport-card .switch-field span {
+  white-space: normal;
+}
+
+/* The section subtitle wraps instead of being cut with an ellipsis. */
+.destination-transport-card .destination-section-copy small {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+/* A header name in help text never breaks at its hyphens. */
+.destination-transport-card .header-name {
+  font: inherit;
+  white-space: nowrap;
+}
+
+/* A webhook's saved URL is hidden by design (app.js): say so, visibly. */
+.destination-credentials-card > .destination-url-hidden-note {
+  color: var(--destination-muted);
+  display: block;
+  font-size: 0.72rem;
+  line-height: 1.35;
+  margin-top: 6px;
+}
+
+/* The owner card's transport warnings sit apart from the button row. */
+.resource-card > .destination-transport-note {
+  display: block;
+  margin: 4px 0 10px;
 }
 
 .destination-section-heading {
@@ -601,13 +657,25 @@ button.destination-provider-status {
   }
 
   .destination-connection-card #destination-settings,
-  .destination-credentials-card #destination-secrets {
+  .destination-credentials-card #destination-secrets,
+  .destination-transport-card .form-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 
   .destination-connection-card #destination-settings > *,
-  .destination-credentials-card #destination-secrets > * {
+  .destination-credentials-card #destination-secrets > *,
+  .destination-transport-card .form-grid > * {
     grid-column: 1;
+  }
+
+  /* Narrow: the signing switch's help goes under its label. Only that
+     row: "Turn on these settings" keeps its label beside the box. */
+  .destination-transport-card .transport-signing {
+    flex-wrap: wrap;
+  }
+
+  .destination-transport-card .transport-signing > small {
+    flex-basis: 100%;
   }
 
   .destination-routing-summary {

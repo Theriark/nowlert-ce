@@ -215,7 +215,7 @@ def test_signing_without_a_key_fails_closed_and_sends_nothing():
     assert client.calls == []
     assert (result.success, result.retryable, result.error_code) == (False, False, "hmac_secret_missing")
     assert result.safe_error == (
-        "Signing is on, but the webhook credential has no signing key; nothing was sent. "
+        "Signing is on, but no signing key is stored; nothing was sent. "
         "Add a signing key or switch signing off, then save."
     )
 
@@ -307,17 +307,34 @@ def test_a_cross_origin_redirect_is_refused_for_a_custom_transport():
     assert (result.success, result.error_code) == (False, "redirect_refused")
 
 
-def test_a_redirect_to_a_private_address_is_refused_for_a_custom_transport():
+def test_a_cross_origin_redirect_to_a_private_host_is_refused_for_a_custom_transport():
+    # The origin rule refuses this before any address check (Code Reviewer
+    # note on #729): the private host is another origin.
     def resolver(host, port, **_kwargs):
         address = "10.0.0.5" if host == "internal.example.test" else "93.184.216.34"
         return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (address, port))]
 
     client = Redirecting("https://internal.example.test/hook")
     webhook = WebhookPlatformAdapter(http_client=client, resolver=resolver)
-    # Same origin would be required anyway; a private target fails the URL
-    # check first even on the standard rules.
     result = webhook.deliver(destination(_signed_settings()), secret(hmac_secret=SIGNING_KEY), notification())
     assert len(client.calls) == 1 and result.error_code == "redirect_refused"
+
+
+def test_a_same_origin_redirect_whose_host_now_resolves_private_is_refused():
+    # Same origin, so the origin rule allows the hop; the private-address
+    # rule refuses it: the host resolves public for the first request and
+    # private when the redirect is checked.
+    answers = iter(["93.184.216.34"])
+
+    def resolver(host, port, **_kwargs):
+        address = next(answers, "10.0.0.5")
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (address, port))]
+
+    client = Redirecting("https://hooks.example.test/moved")
+    webhook = WebhookPlatformAdapter(http_client=client, resolver=resolver)
+    result = webhook.deliver(destination(_signed_settings()), secret(hmac_secret=SIGNING_KEY), notification())
+    assert len(client.calls) == 1
+    assert (result.success, result.error_code) == (False, "redirect_refused")
 
 
 def test_a_standard_row_still_follows_a_public_cross_origin_redirect():
@@ -542,8 +559,14 @@ def _patch(platform, destination_id, data, actor=None):
 
 
 def _view(platform, destination_id, actor=None):
+    """The listed destination; webhook_transport keeps state and warnings
+    (signing_key_stored is checked on its own)."""
+
     response = platform["api"]._destinations_endpoint("GET", None, actor or platform["owner"].actor)
-    return next(item for item in response.payload["destinations"] if item["id"] == destination_id)
+    item = next(item for item in response.payload["destinations"] if item["id"] == destination_id)
+    if "webhook_transport" in item:
+        item["signing_key_stored"] = item["webhook_transport"].pop("signing_key_stored", None)
+    return item
 
 
 def _credential(platform, destination_id):
@@ -1040,6 +1063,11 @@ def test_preview_of_a_discord_url_follows_delivery_and_reports_no_signing_error(
     for settings in (LEGACY, active(LEGACY)):
         preview = webhook.preview(destination(settings), notification(), discord_secret, credential_known=True)
         assert "error_code" not in preview.metadata, settings
+        # And it shows the native Discord message delivery sends (WebUI
+        # follow-up): not the generic envelope, POST and 15 s.
+        assert preview.output_type == "discord"
+        assert preview.metadata["delivered_as"] == "discord"
+        assert "schema" not in preview.payload
     # A non-Discord URL still reports it.
     preview = webhook.preview(destination(LEGACY), notification(), secret(), credential_known=True)
     assert preview.metadata["error_code"] == "hmac_secret_missing"
@@ -1060,3 +1088,122 @@ def test_a_destination_permission_grant_says_it_does_not_apply(platform):
     assert listed["grants_apply"] is False
     with pytest.raises(PermissionError):
         _patch(platform, destination_id, {"name": "Edited by grant"}, editor.actor)
+
+
+def test_the_editor_can_remove_unused_values_from_a_discord_row(platform):
+    # WebUI follow-up: the Discord warning's "Remove these unused settings"
+    # sends defaults and clear values only, which the API accepts and which
+    # leave a standard destination (no 400 for the Discord URL).
+    settings = {"message_style": "modern", "method": "PUT", "headers": {"X-Team": "ops"}, "timeout_seconds": 9}
+    destination_id = _create(platform, settings, {"url": DISCORD_URL}, legacy=True)
+    cleared = {"method": "POST", "headers": {}, "body_template": "", "timeout_seconds": 15, "sign_hmac": False}
+
+    response = _patch(platform, destination_id, {"settings": {"message_style": "modern", **cleared}})
+
+    assert response.status == 200
+    assert _view(platform, destination_id)["webhook_transport"] == {"state": "standard", "warnings": []}
+
+
+def test_only_the_owners_preview_reveals_a_discord_url(platform):
+    # CR note on #731: delivered_as says the private URL is a Discord one, so
+    # another viewer's Preview (an administrator on a shared destination)
+    # gets the generic preview without it.
+    destination_id = _create(platform, LEGACY, {"url": DISCORD_URL}, shared=True, legacy=True)
+    event = Notification(source="nowlert", title="t", body="b", metadata={})
+
+    owner_view = platform["api"].outputs.preview(platform["owner"].actor, destination_id, event)
+    other_view = platform["api"].outputs.preview(platform["admin"].actor, destination_id, event)
+
+    assert owner_view.metadata["delivered_as"] == "discord"
+    assert other_view.output_type == "webhook"
+    assert "delivered_as" not in other_view.metadata and "error_code" not in other_view.metadata
+
+
+def test_a_pending_signing_row_without_a_key_can_be_renamed(platform):
+    # CR L1 on #731: a rename is not a review, and must succeed even for an
+    # item-221 row (signing on, no key).
+    destination_id = _create(platform, LEGACY, {"url": URL}, legacy=True)
+    response = _patch(platform, destination_id, {"name": "Renamed pending", "settings": {"message_style": "classic"}})
+    assert response.status == 200
+    view = _view(platform, destination_id)
+    assert view["name"] == "Renamed pending"
+    assert view["webhook_transport"] == {"state": "pending_review", "warnings": ["hmac_secret_missing"]}
+
+
+
+def test_the_owner_sees_whether_a_signing_key_is_stored(platform):
+    # #731 Frontend defect 3: the editor's key help depends on it. A flag
+    # only, for the owner; never the key.
+    with_key = _create(platform, LEGACY, {"url": URL, "hmac_secret": SIGNING_KEY}, legacy=True)
+    without_key = _create(platform, {"message_style": "modern", "method": "PUT"}, {"url": URL})
+    assert _view(platform, with_key)["signing_key_stored"] is True
+    assert _view(platform, without_key)["signing_key_stored"] is False
+    response = platform["api"]._destinations_endpoint("GET", None, platform["owner"].actor)
+    assert SIGNING_KEY not in json.dumps(response.payload)
+
+
+def test_the_list_served_while_yaml_is_authoritative_has_the_owners_full_view(platform, monkeypatch):
+    # #731 Frontend re-shoot: the first GET after the YAML migration was
+    # served by the YAML branch with only {state, warnings: []}; the next GET
+    # had the warnings and signing_key_stored. Both lists now agree.
+    api = platform["api"]
+    actor = platform["owner"].actor
+    pending = _create(platform, LEGACY, {"url": URL}, legacy=True)
+    owner = platform["owner"]
+    stored = api.secrets.create(
+        owner.actor, owner.id, "legacy-discord-credential", "webhook-credentials",
+        json.dumps({"url": "https://discord.com/api/webhooks/1/throwaway"}),
+    )
+    discord = api.destinations.create(
+        owner.actor, owner.id, "Legacy Discord webhook", "webhook", secret_id=stored.id, settings=LEGACY,
+    ).id
+    from_database = {
+        item["id"]: item["webhook_transport"]
+        for item in api._destinations_endpoint("GET", None, actor).payload["destinations"]
+    }
+
+    class YamlSync:
+        database_authoritative = False
+
+        @staticmethod
+        def list_destinations(_actor):
+            return api.destinations.list_visible_safe(_actor)[0]
+
+    monkeypatch.setattr(api, "configuration_sync", YamlSync())
+    listed = api._destinations_endpoint("GET", None, actor).payload["destinations"]
+    from_yaml = {item["id"]: item["webhook_transport"] for item in listed}
+
+    assert all(item["management"] == "yaml" for item in listed)
+    assert from_yaml == from_database
+    assert from_yaml[pending] == {"state": "pending_review", "warnings": ["hmac_secret_missing"], "signing_key_stored": False}
+    assert from_yaml[discord]["warnings"] == ["discord_url"]
+
+
+# --- Test Engineer info items on d633d0b (I-1, I-2) -------------------------
+
+def test_a_disabled_pending_row_previews_the_fail_closed_line_too(platform):
+    # I-1: the credential was read only for deliverable rows, so a disabled
+    # pending row without a key (e.g. right after an import) previewed a
+    # plain POST, while its card and editor warned.
+    owner = platform["owner"]
+    destination_id = _create(platform, LEGACY, {"url": URL}, legacy=True)
+    platform["api"].destinations.update(owner.actor, destination_id, enabled=False)
+    assert platform["api"].destinations.get(owner.actor, destination_id).enabled is False
+
+    preview = platform["api"].outputs.preview(
+        owner.actor, destination_id, Notification(source="nowlert", title="t", body="b", metadata={}),
+    )
+
+    assert preview.metadata["error_code"] == "hmac_secret_missing"
+
+
+def test_preview_says_nothing_would_be_sent_and_delivery_says_nothing_was_sent():
+    # I-2: a Preview sends nothing, so its line is conditional.
+    webhook = adapter()
+    preview = webhook.preview(destination(active(LEGACY)), notification(), secret(), credential_known=True)
+    assert preview.metadata["error"] == (
+        "Signing is on, but no signing key is stored; nothing would be sent. "
+        "Add a signing key or switch signing off, then save."
+    )
+    delivery = adapter(RecordingClient()).deliver(destination(active(LEGACY)), secret(), notification())
+    assert "nothing was sent" in delivery.safe_error

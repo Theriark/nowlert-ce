@@ -311,7 +311,10 @@ delivery would fail closed.
 delivered as a native Discord message. Custom transport settings for a
 Discord URL are refused with a 400, also when an edit moves a destination
 with custom settings to a Discord URL. An existing destination that already
-carries them keeps working, does not use them, and shows a warning.
+carries them keeps working, does not use them, and shows a warning. Its
+Preview shows the native Discord message that delivery sends
+(`output_type: "discord"`, `metadata.delivered_as: "discord"`), not the
+generic envelope.
 
 **Editing the credential.** The shape of the `secret` decides what happens:
 - **URL only:** a `secret` with only the `url` (as the WebUI editor sends it)

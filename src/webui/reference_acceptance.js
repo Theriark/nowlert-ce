@@ -289,7 +289,11 @@
             message_style: messageStyle || "native",
             outputs,
           };
-      resultNode.textContent = JSON.stringify(payload, null, 2);
+      // A generic webhook's notes (app.js): a Discord URL delivered
+      // natively, or a delivery that would fail closed.
+      const notes = webhookPreviewNotes(outputs.map((item) => item.preview));
+      const json = JSON.stringify(payload, null, 2);
+      resultNode.textContent = notes.length ? `${notes.join("\n")}\n\n${json}` : json;
     };
 
     if (!selected.length || !severity || !applicable.length) {
