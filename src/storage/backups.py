@@ -48,6 +48,8 @@ BACKUP_RESTORE_FAILED = (
 # Shown when a backup's files fail the integrity check before a restore
 # (Test Engineer P-7): nothing was changed.
 BACKUP_DAMAGED = "This snapshot is damaged and cannot be restored."
+# Acknowledging when there is no uncertain restore to acknowledge (404).
+UNCERTAIN_RESTORE_NOT_FOUND = "There is no interrupted restore to acknowledge."
 BACKUP_DELETE_FAILED = (
     "The backup could not be deleted completely. Delete it again; if that "
     "fails too, check the permissions of the backup folder."
@@ -101,9 +103,36 @@ def unswept_restore_leftovers(database_path) -> int:
 
 def restore_recovery(database_path) -> dict | None:
     """What the startup recovery of an interrupted restore did, if anything:
-    {"outcome": "recovered" | "uncertain" | "failed", "safety_id": str | None}."""
+    {"outcome": "recovered" | "uncertain" | "failed", "safety_id": str | None}.
+    An uncertain recovery stays reported for as long as its journal is kept
+    aside (.restore-journal-uncertain.json), also after a restart, until an
+    administrator acknowledges it (item 413)."""
 
-    return _RESTORE_RECOVERY.get(str(database_path))
+    recovery = _RESTORE_RECOVERY.get(str(database_path))
+    if recovery is not None:
+        return recovery
+    evidence = _uncertain_journal(Path(database_path))
+    if evidence is None:
+        return None
+    return {"outcome": "uncertain", "safety_id": evidence.get("safety_id")}
+
+
+def _uncertain_journal(database_path: Path) -> dict | None:
+    """The kept-aside journal of an uncertain recovery: {"safety_id": ...},
+    or None when there is none."""
+
+    path = database_path.parent / _RESTORE_JOURNAL_UNCERTAIN
+    if not path.is_file() or path.is_symlink():
+        return None
+    safety_id = None
+    try:
+        journal = json.loads(path.read_text(encoding="utf-8"))
+        value = journal.get("safety_id") if isinstance(journal, dict) else None
+        if isinstance(value, str) and _BACKUP_ID.fullmatch(value):
+            safety_id = value
+    except (OSError, ValueError):
+        pass
+    return {"safety_id": safety_id}
 
 
 def _live_database_missing(database_path: Path) -> bool:
@@ -816,6 +845,37 @@ class StateBackupStore:
             raise ValueError(BACKUP_RESTORE_FAILED) from None
         finally:
             shutil.rmtree(stage_root, ignore_errors=True)
+
+    def acknowledge_uncertain_restore(self, actor: Actor) -> dict:
+        """An administrator has checked the state after an uncertain
+        recovery: archive its journal (kept for inspection, no longer
+        reported) and clear the Health warning (item 413)."""
+
+        self._require_admin(actor)
+        state = self.database.path.parent
+        with self._lock:
+            evidence = _uncertain_journal(self.database.path)
+            recovery = _RESTORE_RECOVERY.get(str(self.database.path))
+            if evidence is None and not (recovery and recovery.get("outcome") == "uncertain"):
+                raise KeyError(UNCERTAIN_RESTORE_NOT_FOUND)
+            archived = None
+            if evidence is not None:
+                archived = state / (
+                    f".restore-journal-acknowledged-{int(self.clock())}-{uuid.uuid4().hex[:8]}.json"
+                )
+                os.replace(state / _RESTORE_JOURNAL_UNCERTAIN, archived)
+                _sync_directory(state)
+            if recovery and recovery.get("outcome") == "uncertain":
+                _RESTORE_RECOVERY.pop(str(self.database.path), None)
+        safety_id = (evidence or recovery or {}).get("safety_id")
+        self._audit(
+            actor,
+            "state.backup.restore_acknowledged",
+            "success",
+            {"safety_backup_id": safety_id, "archived": archived is not None},
+        )
+        log.warning("An administrator acknowledged the uncertain restore (safety snapshot %s).", safety_id or "unknown")
+        return {"acknowledged": True, "safety_backup_id": safety_id}
 
     def sweep_restore_leftovers(self, *, at_startup: bool = False) -> int:
         """Remove what an earlier restore left behind; returns how many

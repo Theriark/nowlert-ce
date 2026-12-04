@@ -576,6 +576,9 @@
         ? normalizedDetailKey(check.status)
         : "error",
       detail: String(check?.detail || t("No detail reported")),
+      // What an administrator can do from the card (item 413); only a known
+      // action is kept.
+      ...(check?.action === "acknowledge_uncertain_restore" ? { action: check.action } : {}),
       // The parts of the detail as the server sent them (a message and the
       // names in it), so a name holding "; " stays whole.
       ...(Array.isArray(check?.detail_parts) ? {
@@ -698,6 +701,9 @@
         );
         copy.querySelector("small").append(...healthDetailParts(check));
         card.append(icon, copy);
+        // Acknowledge an interrupted restore here, administrators only (item 413).
+        const settle = healthCheckActionButton(check);
+        if (settle) card.append(settle);
         cards.append(card);
       }
     } else {

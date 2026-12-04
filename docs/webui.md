@@ -488,7 +488,10 @@ note giving its time. **Run checks**, in the page header and next to the health
 cards, runs them again at any time. The SQLite integrity result is reused for
 up to 10 minutes. During a backup, restore or credential change, the database
 check shows that recent result, or "deferred while a backup or restore runs"
-when there is none. The health checks cover the database,
+when there is none. After a restore that was interrupted and whose end was not
+recorded, an **Interrupted restore** card says the state may have changed; it
+stays until an administrator checks the state and presses **Acknowledge** on
+the card, which asks first and is recorded in the Audit log. The health checks cover the database,
 configuration, destination credentials, route assignments, the backup target
 (the selected target and schedule, or local-only backups), delivery failures in
 the last hour and mailbox synchronization: mailboxes that cannot synchronize,

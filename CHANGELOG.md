@@ -4,6 +4,10 @@
 
 ### Fixed
 
+- Restore recovery (item 413): the "state may have changed" Health warning
+  stays, also after restarts, while the interrupted restore's journal is
+  kept aside. An administrator acknowledges it from the Health card once the
+  state is checked; the journal is archived and the action is audited.
 - Restore recovery (Test Engineer, O-7): when a restore was rolled back but
   that could not be recorded, the next start no longer says the previous
   state was put back. Health says the state may have changed since and to

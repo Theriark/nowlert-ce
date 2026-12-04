@@ -78,7 +78,8 @@ class HealthCheckService:
                 parts.append(self._part("safety snapshot {0}", safety_id))
             return self._check("interrupted_restore", False, "Interrupted restore", parts, warning=True)
         if recovery.get("outcome") == "uncertain":
-            # Its end was not recorded: never claim a put-back (O-7).
+            # Its end was not recorded: never claim a put-back (O-7). Shown
+            # until an administrator acknowledges it (item 413).
             parts = [
                 self._part("a restore was interrupted"),
                 self._part("the state may have changed since"),
@@ -86,7 +87,9 @@ class HealthCheckService:
                 if safety_id
                 else self._part("check it, or restore the latest safety snapshot"),
             ]
-            return self._check("interrupted_restore", False, "Interrupted restore", parts, warning=True)
+            check = self._check("interrupted_restore", False, "Interrupted restore", parts, warning=True)
+            check["action"] = "acknowledge_uncertain_restore"
+            return check
         parts = [
             self._part("a restore was interrupted"),
             self._part("the previous state could not be put back"),

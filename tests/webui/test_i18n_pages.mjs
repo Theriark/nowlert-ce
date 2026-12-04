@@ -2045,3 +2045,90 @@ test("the custom transport card's layout holds at every width in en-GB and de-DE
     assert.equal(result.background, result.credentialsBackground, `${where}: card background differs from Credentials`);
   }
 });
+
+// Item 413: an interrupted restore whose end was not recorded stays in
+// Health until an administrator acknowledges it from its card (Audit page).
+// Acknowledge asks first, then archives the journal (POST) and the card
+// goes on the next run. A non-administrator gets no button.
+test("an administrator acknowledges an interrupted restore from its Health card", {timeout: 240000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const interrupted = {
+    key: "interrupted_restore", name: "Interrupted restore", status: "warning",
+    detail: "a restore was interrupted; the state may have changed since; check it, or restore the latest safety snapshot state-20261204T000001Z-bbbbbbbb",
+    detail_parts: [
+      {message: "a restore was interrupted", values: []},
+      {message: "the state may have changed since", values: []},
+      {message: "check it, or restore the latest safety snapshot {0}", values: ["state-20261204T000001Z-bbbbbbbb"]},
+    ],
+    action: "acknowledge_uncertain_restore",
+  };
+  const run = async (role) => {
+    let acknowledged = false;
+    const posts = [];
+    const handle = (request, url, response) => {
+      if (url.pathname === "/api/v2/backups/uncertain-restore/acknowledge" && request.method === "POST") {
+        acknowledged = true;
+        posts.push(url.pathname);
+        response.writeHead(200, {"Content-Type": "application/json"});
+        response.end(JSON.stringify({acknowledgement: {acknowledged: true, safety_backup_id: "state-20261204T000001Z-bbbbbbbb"}}));
+        return true;
+      }
+      if (request.method !== "GET" || url.pathname !== "/api/v2/health-checks") return false;
+      const body = structuredClone(STUB["/api/v2/health-checks"].body);
+      if (!acknowledged) body.checks.push(interrupted);
+      response.writeHead(200, {"Content-Type": "application/json"});
+      response.end(JSON.stringify(body));
+      return true;
+    };
+    const transform = (pathname, body) => {
+      if (pathname === "/api/v2/session" && body?.user) body.user.role = role;
+      return body;
+    };
+    const page = await webuiLows(binary, "en-GB", {handle, transform});
+    try {
+      await page.open("audit", "document.querySelector('.audit-health-card.is-warning')");
+      const before = await page.evaluate(`(() => {
+        const card = [...document.querySelectorAll(".audit-health-card")].find((node) => /Interrupted restore/.test(node.textContent));
+        const button = card && card.querySelector('[data-action="acknowledge-uncertain-restore"]');
+        return {card: Boolean(card), button: button ? button.textContent.trim() : null, text: card ? card.textContent : ""};
+      })()`);
+      if (!before.button) return {before, posts, errors: page.errors};
+      const after = await page.evaluate(`(async () => {
+        document.querySelector('.audit-health-card [data-action="acknowledge-uncertain-restore"]').click();
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        const dialog = document.getElementById("confirm-dialog");
+        const asked = dialog.open ? document.getElementById("confirm-title").textContent : "";
+        document.getElementById("confirm-accept").click();
+        for (let tries = 0; tries < 50; tries += 1) {
+          await new Promise((resolve) => setTimeout(resolve, 100));
+          const still = [...document.querySelectorAll(".audit-health-card")].some((node) => /Interrupted restore/.test(node.textContent));
+          if (!still) break;
+        }
+        return {
+          asked,
+          cardGone: ![...document.querySelectorAll(".audit-health-card")].some((node) => /Interrupted restore/.test(node.textContent)),
+          toasts: [...document.querySelectorAll("#toast-region .toast")].map((node) => node.textContent.trim()),
+        };
+      })()`);
+      return {before, after, posts, errors: page.errors};
+    } finally {
+      await page.close();
+    }
+  };
+
+  const admin = await run("admin");
+  assert.equal(admin.before.card, true, "the warning card is shown");
+  assert.match(admin.before.text, /the state may have changed since/);
+  assert.equal(admin.before.button, "Acknowledge");
+  assert.equal(admin.after.asked, "Acknowledge the interrupted restore?");
+  assert.deepEqual(admin.posts, ["/api/v2/backups/uncertain-restore/acknowledge"]);
+  assert.equal(admin.after.cardGone, true, "the card goes after acknowledging");
+  assert.ok(admin.after.toasts.includes("Interrupted restore acknowledged."), JSON.stringify(admin.after.toasts));
+  assert.deepEqual(admin.errors, []);
+
+  const user = await run("user");
+  assert.equal(user.before.card, true, "everyone still sees the warning");
+  assert.equal(user.before.button, null, "no Acknowledge for a non-administrator");
+  assert.deepEqual(user.posts, []);
+});

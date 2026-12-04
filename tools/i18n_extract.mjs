@@ -203,6 +203,9 @@ const SERVER_STRINGS = [
   // A backup whose files fail the integrity check (storage/backups.py
   // BACKUP_DAMAGED).
   "This snapshot is damaged and cannot be restored.",
+  // Acknowledging when there is no interrupted restore (storage/backups.py
+  // UNCERTAIN_RESTORE_NOT_FOUND, item 413).
+  "There is no interrupted restore to acknowledge.",
   // A backup run left open by a crash or restart (storage/backup_scheduler.py
   // INTERRUPTED_OUTCOME), shown with capitalize() in the backup run list.
   "Interrupted",

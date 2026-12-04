@@ -521,6 +521,15 @@ class PlatformAPI:
                 return self._configuration_authority(method, payload, actor)
             if path == "/api/v2/backups":
                 return self._backups_endpoint(method, actor)
+            if path == "/api/v2/backups/uncertain-restore/acknowledge":
+                # An administrator has checked the state after a restore whose
+                # end was not recorded (item 413).
+                self._require_admin(actor)
+                if method != "POST":
+                    return self._method_not_allowed("POST")
+                return APIResponse(
+                    200, {"acknowledgement": self.backups.acknowledge_uncertain_restore(actor)}
+                )
             response = self._resource_endpoint(method, path, payload, actor)
             if response is not None:
                 return response

@@ -1503,3 +1503,65 @@ def test_a_replay_after_an_unrecorded_rollback_says_the_state_may_have_changed(t
     assert messages[:2] == ["a restore was interrupted", "the state may have changed since"]
     assert check["detail_parts"][2]["message"] == "check it, or restore the latest safety snapshot {0}"
     assert check["detail_parts"][2]["values"][0].startswith("state-")
+
+
+# --- Item 413: the uncertain warning lasts until an administrator acknowledges it ---
+
+def _leave_uncertain_journal(database, safety_id="state-20261204T000001Z-bbbbbbbb"):
+    import json as json_module
+
+    from storage import backups as module
+
+    path = database.path.parent / ".restore-journal-uncertain.json"
+    path.write_text(json_module.dumps({"backup_id": "state-20261204T000000Z-aaaaaaaa", "safety_id": safety_id}))
+    # A restart: nothing in memory from the recovery run.
+    module._RESTORE_RECOVERY.pop(str(database.path), None)
+    return path
+
+
+def _interrupted_check(platform_api, headers):  # noqa: F811
+    checks = call(platform_api, "GET", "/api/v2/health-checks", headers=headers).payload["checks"]
+    return next((check for check in checks if check["key"] == "interrupted_restore"), None)
+
+
+def test_the_uncertain_warning_stays_after_a_restart_until_acknowledged(platform_api):  # noqa: F811
+    headers = login(platform_api)
+    api = platform_api["service"].platform
+    journal = _leave_uncertain_journal(api.backups.database)
+
+    check = _interrupted_check(platform_api, headers)
+    assert check is not None and check["status"] == "warning"
+    assert check["action"] == "acknowledge_uncertain_restore"
+    assert [part["message"] for part in check["detail_parts"]][:2] == ["a restore was interrupted", "the state may have changed since"]
+    assert check["detail_parts"][2]["values"] == ["state-20261204T000001Z-bbbbbbbb"]
+    # Still there on the next run: it is not a one-start message any more.
+    assert _interrupted_check(platform_api, headers) is not None
+
+    response = call(platform_api, "POST", "/api/v2/backups/uncertain-restore/acknowledge", {}, headers)
+    assert response.status == 200, response.payload
+    assert response.payload["acknowledgement"] == {"acknowledged": True, "safety_backup_id": "state-20261204T000001Z-bbbbbbbb"}
+
+    assert _interrupted_check(platform_api, headers) is None
+    assert not journal.exists()
+    archived = list(journal.parent.glob(".restore-journal-acknowledged-*.json"))
+    assert len(archived) == 1, "kept for inspection"
+    with api.backups.database.connect() as connection:
+        actions = [row["action"] for row in connection.execute("SELECT action FROM audit_events").fetchall()]
+    assert "state.backup.restore_acknowledged" in actions
+    # Nothing left to acknowledge.
+    again = call(platform_api, "POST", "/api/v2/backups/uncertain-restore/acknowledge", {}, headers)
+    assert again.status == 404 and again.payload["error"] == "There is no interrupted restore to acknowledge."
+
+
+def test_only_an_administrator_may_acknowledge(platform_api):  # noqa: F811
+    from test_platform_api import PASSWORD  # noqa: F401
+
+    api = platform_api["service"].platform
+    journal = _leave_uncertain_journal(api.backups.database)
+    owner_headers = login(platform_api, "owner-user", "owner secure password")
+
+    response = call(platform_api, "POST", "/api/v2/backups/uncertain-restore/acknowledge", {}, owner_headers)
+
+    assert response.status == 403, response.payload
+    assert journal.exists()
+    assert call(platform_api, "GET", "/api/v2/backups/uncertain-restore/acknowledge", headers=login(platform_api)).status == 405

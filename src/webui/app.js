@@ -3720,6 +3720,13 @@ function renderConfiguration() {
   error.hidden = !(sync.errors || []).length;
 }
 
+// A health check the administrator can settle from the card: an
+// interrupted restore whose end was not recorded (item 413). Null otherwise.
+function healthCheckActionButton(check) {
+  if (check?.action !== "acknowledge_uncertain_restore" || !isAdmin()) return null;
+  return actionButton(t("Acknowledge"), "acknowledge-uncertain-restore", "");
+}
+
 function renderHealthChecks() {
   const container = byId("health-check-list");
   container.replaceChildren();
@@ -3728,6 +3735,7 @@ function renderHealthChecks() {
       element("span", { className: `health-indicator ${item.status}`, text: item.status === "healthy" ? "✓" : "!" }),
       element("div", {}, [element("strong", { text: t(item.name) }), element("small", {}, healthDetailParts(item))]),
       badge(capitalize(item.status), item.status === "healthy" ? "success" : item.status === "warning" ? "warning" : "danger"),
+      healthCheckActionButton(item),
     ]));
   }
 }
@@ -5498,6 +5506,17 @@ async function resourceAction(action, id) {
       renderHealthChecks();
       renderAudit();
       toast(t("Health checks completed."));
+      return;
+    } else if (action === "acknowledge-uncertain-restore") {
+      const accepted = await confirmAction(
+        t("Acknowledge the interrupted restore?"),
+        t("Do this after you have checked the destinations, secrets and configuration, or restored the latest safety snapshot. The warning is removed and the restore journal is archived for inspection."),
+        t("Acknowledge"),
+      );
+      if (!accepted) return;
+      await request("/backups/uncertain-restore/acknowledge", { method: "POST", body: {} });
+      toast(t("Interrupted restore acknowledged."));
+      await resourceAction("run-health-checks", "");
       return;
     } else if (action === "remove-avatar") {
       const response = await request("/account/avatar", { method: "DELETE" });

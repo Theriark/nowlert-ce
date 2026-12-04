@@ -33,7 +33,7 @@ export const SHARED_GLOBALS = {
     auditDetailsText auditResourceLabel auditResourceTitle badge byId capitalize cardSampleEvent enumValueLabels formatNumber formatPercent
     clearError closeProfileMenu collectFields combinedFlowState confirmAction deliveryErrorText
     destinationFlowLabels destinationFlowState destinationTestDetail destinationTestResult element empty ensureFormFieldIdentity expireSession
-    flowSignal formatBytes formatTime friendlyName healthDetailParts healthDetailTexts I18N_CATALOGUE
+    flowSignal formatBytes formatTime friendlyName healthCheckActionButton healthDetailParts healthDetailTexts I18N_CATALOGUE
     inputFlowState inputLabel integrationBySource integrationSettingSummary isAdmin loadWorkspace
     mobileDestinationValidationMessage navigate openDestination openPreview openToken
     OUTPUT_ICONS OUTPUT_NAMES outputIcon ownResource pageLanguageMatches prepareMobileDestinationPayload
