@@ -108,6 +108,7 @@ class UnifiedConfigurationService:
         self.settings = SettingsStore(database, audit=self.audit)
         self.integration_categories = IntegrationCategoryStore(database)
         self._fingerprint = ""
+        self._last_status = None
 
     @property
     def database_authoritative(self) -> bool:
@@ -123,115 +124,135 @@ class UnifiedConfigurationService:
     def synchronize(self, *, force: bool = False) -> ConfigurationSyncStatus:
         """Migrate legacy YAML once, then only refresh the runtime overlay."""
 
+        if self.database.in_shared_read():
+            # Never wait for the sync lock while holding a read connection:
+            # the lock holder may be waiting for a connection behind a
+            # maintenance() waiter, which waits for this connection (PR #732
+            # review F2). Another request is synchronizing right now, so use
+            # the latest result.
+            if not _SYNC_LOCK.acquire(blocking=False):
+                return self._last_status or ConfigurationSyncStatus(True, False, self._fingerprint or "", None)
+            try:
+                return self._synchronize(force=force)
+            finally:
+                _SYNC_LOCK.release()
         with _SYNC_LOCK:
-            _reloaded, refresh_errors = self.config_service.refresh()
-            try:
-                source = self.config_service.source_text()
-                data = self._decode(source)
-            except (OSError, ValueError) as error:
-                return ConfigurationSyncStatus(
-                    False,
-                    False,
-                    "",
-                    None,
-                    (str(error),),
-                )
-            errors = tuple(validate_config(data))
-            if refresh_errors:
-                errors = tuple(dict.fromkeys([*refresh_errors, *errors]))
-            if errors:
-                return ConfigurationSyncStatus(False, False, "", None, errors)
+            return self._synchronize(force=force)
 
-            owner_id = self._configuration_owner()
+    def _synchronize(self, *, force: bool) -> ConfigurationSyncStatus:
+        status = self._synchronize_locked(force=force)
+        self._last_status = status
+        return status
+
+    def _synchronize_locked(self, *, force: bool) -> ConfigurationSyncStatus:
+        _reloaded, refresh_errors = self.config_service.refresh()
+        try:
+            source = self.config_service.source_text()
+            data = self._decode(source)
+        except (OSError, ValueError) as error:
+            return ConfigurationSyncStatus(
+                False,
+                False,
+                "",
+                None,
+                (str(error),),
+            )
+        errors = tuple(validate_config(data))
+        if refresh_errors:
+            errors = tuple(dict.fromkeys([*refresh_errors, *errors]))
+        if errors:
+            return ConfigurationSyncStatus(False, False, "", None, errors)
+
+        owner_id = self._configuration_owner()
+        fingerprint = hashlib.sha256(source.encode("utf-8")).hexdigest()
+        platform = data.get("platform") if isinstance(data.get("platform"), dict) else {}
+        model = str(platform.get("configuration_model") or "").strip().casefold()
+
+        if model == CONFIGURATION_MODEL:
+            migrated_xo_routes = self._migrate_v251_xo_route_filters()
+            overlay_errors = self._apply_runtime_overlay()
+            changed = (
+                migrated_xo_routes > 0
+                or force
+                or fingerprint != self._fingerprint
+            )
+            self._fingerprint = fingerprint
+            return ConfigurationSyncStatus(
+                True,
+                changed,
+                fingerprint,
+                owner_id,
+                tuple(
+                    f"{item['namespace']}.{item['resource']}: {item['message']}"
+                    for item in overlay_errors
+                ),
+            )
+
+        if model not in {"", LEGACY_CONFIGURATION_MODEL}:
+            return ConfigurationSyncStatus(
+                False,
+                False,
+                fingerprint,
+                owner_id,
+                (f"unsupported configuration model: {model}",),
+            )
+
+        if owner_id is None:
+            return ConfigurationSyncStatus(
+                False,
+                False,
+                fingerprint,
+                None,
+                ("create the first administrator before resource migration",),
+            )
+
+        actor = Actor(owner_id, "admin")
+        try:
+            candidate = deepcopy(data)
+            self._migrate_integration_model(candidate)
+            changed = self._synchronize_data(actor, candidate, remove_stale=True)
+            imported_tokens = self._import_legacy_tokens(actor, candidate)
+            imported_settings = self._import_legacy_settings(candidate)
+            migrated_xo_routes = self._migrate_v251_xo_route_filters()
+            normalized = self._database_core_configuration(candidate)
+            with self.database.transaction() as connection:
+                connection.execute(
+                    "UPDATE destinations SET configuration_key = NULL "
+                    "WHERE configuration_key IS NOT NULL"
+                )
+                connection.execute(
+                    "UPDATE routes SET configuration_key = NULL "
+                    "WHERE configuration_key IS NOT NULL"
+                )
+            self.config_service.replace(normalized)
+            self._apply_runtime_overlay()
+            source = self.config_service.source_text()
             fingerprint = hashlib.sha256(source.encode("utf-8")).hexdigest()
-            platform = data.get("platform") if isinstance(data.get("platform"), dict) else {}
-            model = str(platform.get("configuration_model") or "").strip().casefold()
-
-            if model == CONFIGURATION_MODEL:
-                migrated_xo_routes = self._migrate_v251_xo_route_filters()
-                overlay_errors = self._apply_runtime_overlay()
-                changed = (
-                    migrated_xo_routes > 0
-                    or force
-                    or fingerprint != self._fingerprint
-                )
-                self._fingerprint = fingerprint
-                return ConfigurationSyncStatus(
-                    True,
-                    changed,
-                    fingerprint,
-                    owner_id,
-                    tuple(
-                        f"{item['namespace']}.{item['resource']}: {item['message']}"
-                        for item in overlay_errors
-                    ),
-                )
-
-            if model not in {"", LEGACY_CONFIGURATION_MODEL}:
-                return ConfigurationSyncStatus(
-                    False,
-                    False,
-                    fingerprint,
-                    owner_id,
-                    (f"unsupported configuration model: {model}",),
-                )
-
-            if owner_id is None:
-                return ConfigurationSyncStatus(
-                    False,
-                    False,
-                    fingerprint,
-                    None,
-                    ("create the first administrator before resource migration",),
-                )
-
-            actor = Actor(owner_id, "admin")
-            try:
-                candidate = deepcopy(data)
-                self._migrate_integration_model(candidate)
-                changed = self._synchronize_data(actor, candidate, remove_stale=True)
-                imported_tokens = self._import_legacy_tokens(actor, candidate)
-                imported_settings = self._import_legacy_settings(candidate)
-                migrated_xo_routes = self._migrate_v251_xo_route_filters()
-                normalized = self._database_core_configuration(candidate)
-                with self.database.transaction() as connection:
-                    connection.execute(
-                        "UPDATE destinations SET configuration_key = NULL "
-                        "WHERE configuration_key IS NOT NULL"
-                    )
-                    connection.execute(
-                        "UPDATE routes SET configuration_key = NULL "
-                        "WHERE configuration_key IS NOT NULL"
-                    )
-                self.config_service.replace(normalized)
-                self._apply_runtime_overlay()
-                source = self.config_service.source_text()
-                fingerprint = hashlib.sha256(source.encode("utf-8")).hexdigest()
-                self._fingerprint = fingerprint
-                self._audit(
-                    actor,
-                    "configuration.database_migrate",
-                    "success",
-                    {
-                        "tokens_imported": imported_tokens,
-                        "settings_imported": imported_settings,
-                        "xo_routes_migrated": migrated_xo_routes,
-                    },
-                )
-                return ConfigurationSyncStatus(
-                    True,
-                    True,
-                    fingerprint,
-                    owner_id,
-                )
-            except Exception as error:
-                return ConfigurationSyncStatus(
-                    False,
-                    False,
-                    fingerprint,
-                    owner_id,
-                    (f"resource migration failed: {error}",),
-                )
+            self._fingerprint = fingerprint
+            self._audit(
+                actor,
+                "configuration.database_migrate",
+                "success",
+                {
+                    "tokens_imported": imported_tokens,
+                    "settings_imported": imported_settings,
+                    "xo_routes_migrated": migrated_xo_routes,
+                },
+            )
+            return ConfigurationSyncStatus(
+                True,
+                True,
+                fingerprint,
+                owner_id,
+            )
+        except Exception as error:
+            return ConfigurationSyncStatus(
+                False,
+                False,
+                fingerprint,
+                owner_id,
+                (f"resource migration failed: {error}",),
+            )
 
     def list_destinations(self, actor: Actor) -> list:
         self.synchronize()

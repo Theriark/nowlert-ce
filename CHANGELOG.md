@@ -2,6 +2,34 @@
 
 ## Unreleased
 
+### Fixed
+
+- Destinations list hang (Frontend and Test Engineer, HIGH): the API stopped
+  answering, sign-in included, until a restart. It took two concurrent
+  requests from the owner of a generic webhook with custom transport values,
+  and the Destinations page sends two lists at once. Each request kept its
+  shared read connection, and reading the webhook credential for the card
+  warnings waited for every other connection to close. Reading a secret no
+  longer blocks other reads: it still waits while a backup, restore or
+  credential change runs, and they wait for it. Database maintenance inside
+  a read request now fails at once instead of waiting forever, and runs as
+  before when nothing else holds the database. Read requests that can write
+  state run without the shared read connection, so their changes are always
+  stored:
+  - a mailbox's folders and an email preview, which refresh an expired OAuth
+    token and can rotate the refresh token;
+  - the configuration inventory, the health checks, preferences, integration
+    and backup settings and the metrics, which synchronize the configuration;
+  - every read while the YAML file is authoritative for destinations and
+    routes.
+
+  A read request also never waits for the configuration sync lock: when
+  another request is synchronizing, it uses the latest result. Waiting there
+  closed a cycle (sync lock, read connection, a waiting backup or credential
+  change) that could hang the API the same way. A destination deleted while
+  the list is read is left out instead of failing the list with 404; this is
+  logged.
+
 ### Migration note: generic webhook custom transport
 
 Ruben's decisions of 3 December 2026. Generic webhook settings `method`,

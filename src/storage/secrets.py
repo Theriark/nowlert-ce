@@ -150,9 +150,17 @@ class SecretStore:
         return [self._metadata(row) for row in rows]
 
     def resolve(self, actor: Actor, secret_id: str) -> bytes:
-        """Resolve a value for an authorized internal delivery operation."""
+        """Resolve a value for an authorized internal delivery operation.
 
-        with self.database.maintenance():
+        A read: it holds the database like a connection (Database.holding),
+        so a rotation, deletion, backup or restore (maintenance) cannot swap
+        the file mid-read, while other reads, and a read request's shared
+        connection, are not blocked. maintenance() here deadlocked two
+        concurrent destination lists (each held its reading() connection and
+        waited for the other's to close).
+        """
+
+        with self.database.holding():
             return self._resolve(actor, secret_id)
 
     def _resolve(self, actor: Actor, secret_id: str) -> bytes:
