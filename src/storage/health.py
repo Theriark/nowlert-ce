@@ -51,7 +51,34 @@ class HealthCheckService:
         checks.append(self._backup_target())
         checks.append(self._deliveries(actor))
         checks.append(self._mailbox_sync())
+        leftovers = self._restore_leftovers()
+        if leftovers is not None:
+            checks.append(leftovers)
         return checks
+
+    def _restore_leftovers(self):
+        """Only while a sweep could not remove an earlier restore's
+        leftovers, which can hold old secret files (Test Engineer O-5)."""
+
+        # storage.backups imports this module: import it here.
+        from storage.backups import unswept_restore_leftovers
+
+        count = unswept_restore_leftovers(self.database.path)
+        if not count:
+            return None
+        return self._check(
+            "restore_leftovers",
+            False,
+            "Restore leftovers",
+            [
+                self._part(
+                    "{0} leftover item(s) of an earlier restore could not be removed and may hold old secret files",
+                    count,
+                ),
+                self._part("check the permissions of the state folder"),
+            ],
+            warning=True,
+        )
 
     def _database(self):
         try:

@@ -161,6 +161,12 @@ class PlatformAPI:
                 default=20,
             ),
         )
+        try:
+            # Leftovers of an earlier restore can hold old secret files
+            # (Test Engineer O-5); a failure is logged and shown by Health.
+            self.backups.sweep_restore_leftovers(at_startup=True)
+        except Exception as error:
+            log.error("Restore leftovers could not be swept at startup: %s", error)
         self.destinations = DestinationStore(database, audit=self.audit)
         self.routes = RouteStore(database, audit=self.audit)
         self.history = DeliveryHistoryStore(database)

@@ -34,6 +34,10 @@
   a snapshot whose files fail the integrity check answers 400 "This snapshot
   is damaged and cannot be restored." instead of a 500; nothing is changed
   and the reason is logged.
+  Leftovers of an earlier restore (the previous database, secret files and
+  configuration kept aside, and staging folders) are removed when Nowlert
+  starts and before each restore, and the removal is logged. If one cannot be
+  removed, Health shows a "Restore leftovers" warning.
   The error no longer shows the container path; it says the backup could not
   be deleted completely and to delete it again, or to check the folder's
   permissions. The system's text is logged for the operator.

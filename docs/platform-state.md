@@ -213,6 +213,15 @@ A restore:
 8. revokes browser sessions; and
 9. restarts the live service so restored bootstrap configuration is active.
 
+A restore keeps the previous database, secrets and `config.yaml` beside the
+live ones (`.rollback-*`) until it has finished, and stages in `.restore-*`.
+If it is cut short, or cannot clear them away, these leftovers can hold the
+previous secret files. Nowlert removes them when it starts and before each
+restore (staging of external restores, `.external-restore-*` in the backup
+folder, only at start) and logs what it removed. If a leftover cannot be
+removed, Health shows a **Restore leftovers** warning until a later sweep
+succeeds; check the permissions of the state folder.
+
 Only one backup runs at a time. A manual backup answers "another backup is
 already running" while a scheduled or manual backup is in progress. A backup
 cut short by a crash or restart is closed as **interrupted** when Nowlert

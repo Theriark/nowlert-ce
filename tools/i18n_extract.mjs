@@ -176,6 +176,11 @@ const SERVER_STRINGS = [
   "mailbox status could not be read", "no mailboxes connected",
   "{0} of {1} mailbox(es) cannot synchronize", "reconnect them under Email Alerts",
   "{0} failed synchronization(s) in the last 24 hours", "{0} mailbox(es) synchronizing",
+  // Leftovers of an earlier restore that a sweep could not remove
+  // (Test Engineer O-5 on #734).
+  "Restore leftovers",
+  "{0} leftover item(s) of an earlier restore could not be removed and may hold old secret files",
+  "check the permissions of the state folder",
   "{0} failed attempt(s) in the last 24 hours", "{0} failed attempt(s) in the last hour: {1}",
   "{0} failed attempt(s) to other accounts' private destinations, which your Delivery history does not show",
   "owners: {0}", "none in the last hour", "{0} more destination(s) with failed attempts",

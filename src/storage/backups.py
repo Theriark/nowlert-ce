@@ -56,6 +56,27 @@ BACKUP_DELETE_FAILED = (
 # Server log only (inside the critical rollback log line), never shown.
 _NOT_PUT_BACK = "the previous %s was not put back"
 
+# Leftovers of a restore that was cut short or could not clear away the
+# previous state. They can hold the previous secret files and configuration,
+# so they are swept at startup and before each restore (Test Engineer O-5).
+_STATE_LEFTOVER = re.compile(
+    r"^\.(?:restore-[0-9a-f]{32}|rollback-[0-9a-f]{32}\.db|rollback-secrets-[0-9a-f]{32})$"
+)
+_CONFIG_LEFTOVER = re.compile(r"^\.(?:rollback-config|restore-config)-[0-9a-f]{32}\.yaml$")
+# An external restore stages its copy before it takes maintenance(), so this
+# one is swept only at startup, when no request runs.
+_STAGE_LEFTOVER = re.compile(r"^\.external-restore-[0-9a-f]{32}$")
+# Database path -> how many leftovers the last sweep could not remove; shown
+# by Health.
+_UNSWEPT_LEFTOVERS: dict[str, int] = {}
+
+
+def unswept_restore_leftovers(database_path) -> int:
+    """How many restore leftovers the last sweep could not remove."""
+
+    return _UNSWEPT_LEFTOVERS.get(str(database_path), 0)
+
+
 BACKUP_SCHEMA = "nowlert.state-backup.v2"
 _LEGACY_BACKUP_SCHEMA = "nowlert.state-backup.v1"
 _BACKUP_ID = re.compile(r"^state-[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}$")
@@ -448,12 +469,60 @@ class StateBackupStore:
         finally:
             shutil.rmtree(stage_root, ignore_errors=True)
 
+    def sweep_restore_leftovers(self, *, at_startup: bool = False) -> int:
+        """Remove what an earlier restore left behind; returns how many
+        leftovers could not be removed. Takes maintenance(), so no restore
+        runs meanwhile (one process per state directory)."""
+
+        with self.database.maintenance(), self._lock:
+            return self._sweep_restore_leftovers(at_startup=at_startup)
+
+    def _sweep_restore_leftovers(self, *, at_startup: bool = False) -> int:
+        places = [(self.database.path.parent, _STATE_LEFTOVER)]
+        if self.config_path is not None:
+            places.append((self.config_path.parent, _CONFIG_LEFTOVER))
+        if at_startup:
+            places.append((self.backup_directory, _STAGE_LEFTOVER))
+        removed = 0
+        failed = 0
+        for directory, pattern in places:
+            try:
+                entries = [path for path in directory.iterdir() if pattern.fullmatch(path.name)]
+            except FileNotFoundError:
+                continue
+            except OSError as error:
+                failed += 1
+                log.warning("Restore leftovers could not be looked for: %s", error)
+                continue
+            for path in entries:
+                try:
+                    if path.is_dir() and not path.is_symlink():
+                        shutil.rmtree(path)
+                    else:
+                        path.unlink()
+                    removed += 1
+                except FileNotFoundError:
+                    continue
+                except OSError as error:
+                    failed += 1
+                    log.warning("Restore leftover %s could not be removed: %s", path.name, error)
+        if removed:
+            log.warning("Removed %d leftover(s) of an earlier restore", removed)
+        if failed:
+            _UNSWEPT_LEFTOVERS[str(self.database.path)] = failed
+        else:
+            _UNSWEPT_LEFTOVERS.pop(str(self.database.path), None)
+        return failed
+
     def _restore_from_directory(
         self,
         actor: Actor,
         source: Path,
         backup_id: str,
     ) -> dict:
+        # Before anything is staged: an earlier restore's leftovers may hold
+        # old secrets (Test Engineer O-5). A failure only logs.
+        self._sweep_restore_leftovers()
         try:
             return self._restore_checked(actor, source, backup_id)
         except (RestoreInterrupted, RestoreRollbackFailed):

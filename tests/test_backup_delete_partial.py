@@ -464,3 +464,132 @@ def test_restoring_a_snapshot_with_a_wrong_digest_is_damaged(store):
     with pytest.raises(ValueError) as refused:
         backups.restore(admin.actor, backup.id, backup.id)
     assert str(refused.value) == BACKUP_DAMAGED
+
+
+# --- Test Engineer O-5: leftovers of an earlier restore hold old secrets ---
+
+def _plant_leftovers(state_dir, config_dir, backup_dir):
+    hexid = "0123456789abcdef0123456789abcdef"
+    (state_dir / f".restore-{hexid}" / "secrets").mkdir(parents=True)
+    (state_dir / f".rollback-{hexid}.db").write_bytes(b"old database")
+    secrets = state_dir / f".rollback-secrets-{hexid}"
+    secrets.mkdir()
+    (secrets / f"{hexid}.v1").write_bytes(b"throwaway-old-secret")
+    config_dir.mkdir(parents=True, exist_ok=True)
+    (config_dir / f".rollback-config-{hexid}.yaml").write_text("old: config\n")
+    (config_dir / f".restore-config-{hexid}.yaml").write_text("half: written\n")
+    (backup_dir / f".external-restore-{hexid}").mkdir()
+    # Look-alikes that are not Nowlert's leftovers stay.
+    keep = [
+        state_dir / ".rollback-notes.db",
+        state_dir / ".restore-mine",
+        config_dir / "rollback-config-0123.yaml",
+    ]
+    for path in keep:
+        path.write_text("keep")
+    return keep
+
+
+def _leftovers(*directories):
+    from storage import backups as module
+
+    found = []
+    for directory in directories:
+        for path in directory.iterdir():
+            if any(pattern.fullmatch(path.name) for pattern in (
+                module._STATE_LEFTOVER, module._CONFIG_LEFTOVER, module._STAGE_LEFTOVER,
+            )):
+                found.append(path.name)
+    return found
+
+
+def test_the_startup_sweep_removes_restore_leftovers_and_nothing_else(tmp_path, caplog):
+    import logging
+
+    database = Database(tmp_path / "state" / "nowlert.db")
+    database.migrate()
+    config_path = tmp_path / "config" / "config.yaml"
+    backups = StateBackupStore(database, backup_directory=tmp_path / "backups", config_path=config_path)
+    state_dir = database.path.parent
+    keep = _plant_leftovers(state_dir, config_path.parent, backups.backup_directory)
+
+    with caplog.at_level(logging.WARNING, logger="nowlert"):
+        assert backups.sweep_restore_leftovers(at_startup=True) == 0
+
+    assert _leftovers(state_dir, config_path.parent, backups.backup_directory) == []
+    assert all(path.exists() for path in keep)
+    assert database.path.exists()
+    assert any("Removed 6 leftover(s) of an earlier restore" in record.getMessage() for record in caplog.records)
+
+
+def test_a_restore_sweeps_old_leftovers_first_but_not_external_staging(store):
+    backups, admin = store
+    state_dir = backups.database.path.parent
+    _plant_leftovers(state_dir, state_dir / "config", backups.backup_directory)
+    backup = backups.create(admin.actor)
+
+    backups.restore(admin.actor, backup.id, backup.id)
+
+    assert _leftovers(state_dir) == []
+    # An external restore stages before it takes maintenance(): only the
+    # startup sweep removes those.
+    assert _leftovers(backups.backup_directory) == [".external-restore-0123456789abcdef0123456789abcdef"]
+
+
+def test_the_platform_sweeps_at_startup(platform_api, tmp_path):  # noqa: F811
+    import test_platform_api as harness
+
+    state_dir = platform_api["service"].platform.backups.database.path.parent
+    leftover = state_dir / ".rollback-secrets-0123456789abcdef0123456789abcdef"
+    leftover.mkdir()
+    (leftover / "0123456789abcdef0123456789abcdef.v1").write_bytes(b"throwaway-old-secret")
+
+    # A restart: a new service on the same state runs PlatformAPI.__init__.
+    harness.APIService(
+        harness.Dispatcher(),
+        harness.Router(),
+        harness.Configuration({
+            "api": {"enabled": True},
+            "platform": {"enabled": True, "state_dir": str(state_dir), "secure_cookies": False},
+        }),
+        platform_database=platform_api["database"],
+        platform_registry=harness.PlatformOutputRegistry([harness.FakeWebhookAdapter()]),
+    )
+    assert not leftover.exists()
+
+
+def test_a_failed_sweep_is_logged_and_shown_in_health(platform_api, monkeypatch, caplog):  # noqa: F811
+    import logging
+
+    from storage import backups as module
+
+    headers = login(platform_api)
+    api = platform_api["service"].platform
+    leftover = api.backups.database.path.parent / ".rollback-secrets-0123456789abcdef0123456789abcdef"
+    leftover.mkdir()
+    real_rmtree = module.shutil.rmtree
+
+    def rmtree(path, *args, **kwargs):
+        if ".rollback-secrets-" in str(path):
+            raise PermissionError(13, "Permission denied", str(path))
+        return real_rmtree(path, *args, **kwargs)
+
+    monkeypatch.setattr(module.shutil, "rmtree", rmtree)
+    with caplog.at_level(logging.WARNING, logger="nowlert"):
+        assert api.backups.sweep_restore_leftovers() == 1
+    assert any("could not be removed" in record.getMessage() for record in caplog.records)
+
+    checks = call(platform_api, "GET", "/api/v2/health-checks", headers=headers).payload["checks"]
+    hint = next(check for check in checks if check["key"] == "restore_leftovers")
+    assert hint["status"] == "warning"
+    assert hint["detail_parts"][0] == {
+        "message": "{0} leftover item(s) of an earlier restore could not be removed and may hold old secret files",
+        "values": ["1"],
+    }
+    assert str(leftover) not in json.dumps(hint)
+
+    # Once a sweep succeeds the hint goes away.
+    monkeypatch.setattr(module.shutil, "rmtree", real_rmtree)
+    assert api.backups.sweep_restore_leftovers() == 0
+    checks = call(platform_api, "GET", "/api/v2/health-checks", headers=headers).payload["checks"]
+    assert all(check["key"] != "restore_leftovers" for check in checks)
