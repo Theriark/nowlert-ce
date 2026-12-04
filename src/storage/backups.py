@@ -79,6 +79,9 @@ _RESTORE_JOURNAL = ".restore-journal.json"
 # The commit point of a restore: the journal renamed (atomic). A committed
 # journal is never undone, even if removing it fails (PR #734 re-review 5 L2).
 _RESTORE_JOURNAL_DONE = ".restore-journal.done"
+# A journal recovery could not vouch for (its end was not recorded): kept
+# aside as evidence, never replayed (PR #735 review F1).
+_RESTORE_JOURNAL_UNCERTAIN = ".restore-journal-uncertain.json"
 # Database path -> what the startup recovery did; shown by Health.
 _RESTORE_RECOVERY: dict[str, dict] = {}
 _CONFIG_LEFTOVER = re.compile(r"^\.(?:rollback-config|restore-config)-[0-9a-f]{32}\.yaml$")
@@ -98,7 +101,7 @@ def unswept_restore_leftovers(database_path) -> int:
 
 def restore_recovery(database_path) -> dict | None:
     """What the startup recovery of an interrupted restore did, if anything:
-    {"outcome": "recovered" | "failed", "safety_id": str | None}."""
+    {"outcome": "recovered" | "uncertain" | "failed", "safety_id": str | None}."""
 
     return _RESTORE_RECOVERY.get(str(database_path))
 
@@ -276,6 +279,47 @@ def recover_interrupted_restore(
     safety_id = safety_id if isinstance(safety_id, str) and _BACKUP_ID.fullmatch(safety_id) else None
     backup_id = journal.get("backup_id")
     backup_id = backup_id if isinstance(backup_id, str) and _BACKUP_ID.fullmatch(backup_id) else "unknown"
+    # The backup's files went in, yet the previous database is no longer
+    # aside, and no earlier recovery run marked the journal: the running
+    # process had already put it back and could not mark the journal rolled
+    # back. Then this run cannot vouch for the state: say it may have
+    # changed (Test Engineer O-7).
+    rollback_name = journal.get("rollback_database")
+    config = journal.get("config") if isinstance(journal.get("config"), dict) else {}
+    uncertain = (
+        not journal.get("fallback")
+        and isinstance(rollback_name, str)
+        and _ROLLBACK_DATABASE.fullmatch(rollback_name) is not None
+        and not (state / rollback_name).exists()
+        and (journal.get("secrets_installed") is True or config.get("installed") is True)
+        and journal.get("recovering") is not True
+    )
+    if uncertain:
+        # Hands off (PR #735 review F1): the running process already put the
+        # previous state back, so secrets or a config.yaml there now may have
+        # been created since. Remove and move nothing; keep the journal aside
+        # as evidence, so later starts neither repeat this nor keep the
+        # leftovers swept around it.
+        try:
+            os.replace(journal_path, state / _RESTORE_JOURNAL_UNCERTAIN)
+            _sync_directory(state)
+        except OSError as error:
+            log.error("The restore journal could not be set aside: %s", error)
+        log.critical(
+            "A restore of backup %s was interrupted and its end was not recorded; the "
+            "state may have changed since, and nothing was changed now. Check it, or "
+            "restore the latest safety snapshot %s.",
+            backup_id, safety_id or "",
+        )
+        _RESTORE_RECOVERY[str(database_path)] = {"outcome": "uncertain", "safety_id": safety_id}
+        return "uncertain"
+    if not journal.get("fallback") and journal.get("recovering") is not True:
+        # So that a rerun after this run is cut short knows it was this
+        # recovery, not the running process, that moved things back.
+        try:
+            StateBackupStore._write_journal(journal_path, {**journal, "recovering": True})
+        except OSError as error:
+            log.warning("The restore journal could not be marked as recovering: %s", error)
     try:
         _put_previous_state_back(state, database_path, secrets, journal, config_path)
     except Exception as error:
@@ -330,6 +374,13 @@ def _put_previous_state_back(
         ):
             raise ValueError(_JOURNAL_INVALID % "config")
 
+    # Removing the backup's secrets or config.yaml is safe only while this
+    # restore's state is still in place: the previous database is still
+    # aside, or this recovery marked the journal before it moved it back
+    # (PR #735 review F1). Otherwise they may have been created since.
+    may_remove = journal.get("recovering") is True or (
+        rollback_database is not None and (state / rollback_database).exists()
+    )
     if rollback_database is not None:
         previous = state / rollback_database
         if previous.exists():
@@ -349,7 +400,8 @@ def _put_previous_state_back(
             shutil.rmtree(secrets)
         os.replace(state / rollback_secrets, secrets)
     elif (
-        journal.get("secrets_existed") is False
+        may_remove
+        and journal.get("secrets_existed") is False
         and journal.get("secrets_installed") is True
         and secrets.exists()
     ):
@@ -362,7 +414,7 @@ def _put_previous_state_back(
         if rollback_config is not None and (config_path.parent / rollback_config).exists():
             StateBackupStore._install_config(config_path.parent / rollback_config, config_path)
             (config_path.parent / rollback_config).unlink()
-        elif config.get("existed") is False and config.get("installed") is True:
+        elif may_remove and config.get("existed") is False and config.get("installed") is True:
             # Only on evidence that the backup's config.yaml was installed.
             config_path.unlink(missing_ok=True)
         _sync_directory(config_path.parent)

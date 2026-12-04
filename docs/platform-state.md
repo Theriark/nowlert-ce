@@ -225,7 +225,12 @@ answers 500. A rolled-back restore first rewrites its journal as rolled back
 removed once re-installed), then closes it the same way. A later start only
 removes a rolled-back journal and reports nothing. If not even "rolled back"
 can be recorded, the restore reports that the previous state may be
-incomplete and Health names the safety snapshot. Just before it installs the backup's secrets or `config.yaml`, the
+incomplete and Health names the safety snapshot; the next start then
+cannot tell what happened since, so Health says the state **may have
+changed** (check it, or restore the latest safety snapshot) rather than that
+the previous state was put back. It then changes nothing: no secrets or
+`config.yaml` are removed, and the journal is kept aside as
+`.restore-journal-uncertain.json` for inspection. Just before it installs the backup's secrets or `config.yaml`, the
 restore records that in the journal; recovery removes them only on that
 evidence, so it never deletes secrets or configuration created later.
 
