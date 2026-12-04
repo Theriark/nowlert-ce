@@ -32,6 +32,14 @@ log = logging.getLogger("nowlert")
 # Shown when a backup folder could not be read, restored or removed
 # (catalogued in src/webui/i18n): never the container path or the operating
 # system's text.
+class RestoreInterrupted(ValueError):
+    """A restore failed after the live state was touched; it was put back."""
+
+
+class RestoreRollbackFailed(ValueError):
+    """A restore failed and the previous state could not be fully put back."""
+
+
 BACKUP_RESTORE_FAILED = (
     "The backup could not be read or restored. Check the permissions of the "
     "backup folder."
@@ -442,7 +450,11 @@ class StateBackupStore:
     ) -> dict:
         try:
             return self._restore_checked(actor, source, backup_id)
+        except (RestoreInterrupted, RestoreRollbackFailed):
+            raise
         except OSError as error:
+            # Before the live state was touched (reading or staging the
+            # backup): a read or permission problem.
             # The operating system's text names the container path: log it
             # for the operator, show a fixed message (Test Engineer P-6).
             log.warning("Backup %s could not be read or restored: %s", backup_id, error)
@@ -513,37 +525,74 @@ class StateBackupStore:
                     connection.execute("DELETE FROM sessions")
                 # The health check's integrity result described the old file.
                 forget_integrity_result(self.database.path)
-            except Exception:
-                if installed_database and self.database.path.exists():
-                    self.database.path.unlink()
-                if moved_database and rollback_database.exists():
-                    os.replace(rollback_database, self.database.path)
-                if installed_secrets and self.secret_directory.exists():
-                    shutil.rmtree(self.secret_directory)
-                if moved_secrets and rollback_secrets.exists():
-                    os.replace(rollback_secrets, self.secret_directory)
-                if installed_config and self.config_path is not None:
-                    if rollback_config is not None and rollback_config.exists():
-                        self._install_config(rollback_config, self.config_path)
-                    elif not original_config_existed:
-                        self.config_path.unlink(missing_ok=True)
+            except Exception as failure:
+                try:
+                    if installed_database and self.database.path.exists():
+                        self.database.path.unlink()
+                    if moved_database and rollback_database.exists():
+                        os.replace(rollback_database, self.database.path)
+                    if installed_secrets and self.secret_directory.exists():
+                        shutil.rmtree(self.secret_directory)
+                    if moved_secrets and rollback_secrets.exists():
+                        os.replace(rollback_secrets, self.secret_directory)
+                    if installed_config and self.config_path is not None:
+                        if rollback_config is not None and rollback_config.exists():
+                            self._install_config(rollback_config, self.config_path)
+                        elif not original_config_existed:
+                            self.config_path.unlink(missing_ok=True)
+                except Exception as rollback_failure:
+                    # The live database or secrets were moved and could not
+                    # all be put back: the administrator must restore the
+                    # safety snapshot (PR #734 review F1).
+                    log.critical(
+                        "Restore of backup %s failed (%s) and returning to the previous "
+                        "state failed too (%s); the live state may be incomplete. Restore "
+                        "the safety snapshot %s.",
+                        backup_id, failure, rollback_failure, safety.id,
+                    )
+                    raise RestoreRollbackFailed(
+                        f"The restore failed and Nowlert could not fully return to the previous state, so the live data may be incomplete. Restore the safety snapshot {safety.id}."
+                    ) from None
+                if moved_database:
+                    # The live state was touched and is back as it was.
+                    log.error(
+                        "Restore of backup %s was interrupted and the previous state was "
+                        "put back; safety snapshot %s.",
+                        backup_id, safety.id, exc_info=failure,
+                    )
+                    raise RestoreInterrupted(
+                        f"The restore was interrupted and Nowlert returned to the previous state. A safety snapshot was taken first: {safety.id}."
+                    ) from None
                 raise
+        except Exception:
+            try:
+                self._audit(
+                    actor,
+                    "state.backup.restore",
+                    "failed",
+                    {"backup_id": backup_id, "safety_backup_id": safety.id},
+                )
+            except Exception as audit_error:
+                # After a failed rollback the live database may be missing:
+                # the audit must not hide the restore's own error.
+                log.error("Restore of backup %s: the failure could not be audited: %s", backup_id, audit_error)
+            raise
+        finally:
+            shutil.rmtree(stage, ignore_errors=True)
 
+        # The restore succeeded: clearing away the previous state only logs
+        # when it fails, and the result stays a success (PR #734 review F1).
+        try:
             rollback_database.unlink(missing_ok=True)
             if rollback_secrets.exists():
                 shutil.rmtree(rollback_secrets)
             if rollback_config is not None:
                 rollback_config.unlink(missing_ok=True)
-        except Exception:
-            self._audit(
-                actor,
-                "state.backup.restore",
-                "failed",
-                {"backup_id": backup_id, "safety_backup_id": safety.id},
+        except Exception as error:
+            log.warning(
+                "Backup %s was restored, but the previous state could not be removed: %s",
+                backup_id, error,
             )
-            raise
-        finally:
-            shutil.rmtree(stage, ignore_errors=True)
 
         result = {
             "restored": backup.public(),

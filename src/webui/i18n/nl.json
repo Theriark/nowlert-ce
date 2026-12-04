@@ -2710,6 +2710,8 @@
  "The password must contain at least {0} characters. Choose a longer password.": "Het wachtwoord moet ten minste {0} tekens bevatten. Kies een langer wachtwoord.",
  "The passwords do not match.": "De wachtwoorden komen niet overeen.",
  "The request could not be completed.": "Het verzoek kon niet worden voltooid.",
+ "The restore failed and Nowlert could not fully return to the previous state, so the live data may be incomplete. Restore the safety snapshot {0}.": "Het herstel is mislukt en Nowlert kon niet volledig terugkeren naar de vorige staat, dus de huidige gegevens kunnen onvolledig zijn. Herstel de veiligheidssnapshot {0}.",
+ "The restore was interrupted and Nowlert returned to the previous state. A safety snapshot was taken first: {0}.": "Het herstel is onderbroken en Nowlert is teruggekeerd naar de vorige staat. Vooraf is een veiligheidssnapshot gemaakt: {0}.",
  "The rule could not be saved.": "De regel kon niet worden opgeslagen.",
  "The saved {0} filter rules will be deleted.": "De opgeslagen filterregels voor {0} worden verwijderd.",
  "the selected backup target no longer exists": "het geselecteerde back-updoel bestaat niet meer",

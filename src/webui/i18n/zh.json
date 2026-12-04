@@ -2710,6 +2710,8 @@
  "The password must contain at least {0} characters. Choose a longer password.": "密码必须至少包含 {0} 个字符。请选择更长的密码。",
  "The passwords do not match.": "两次输入的密码不一致。",
  "The request could not be completed.": "无法完成请求。",
+ "The restore failed and Nowlert could not fully return to the previous state, so the live data may be incomplete. Restore the safety snapshot {0}.": "恢复失败，Nowlert 无法完全回到之前的状态，因此当前数据可能不完整。请恢复安全快照 {0}。",
+ "The restore was interrupted and Nowlert returned to the previous state. A safety snapshot was taken first: {0}.": "恢复被中断，Nowlert 已回到之前的状态。之前已创建安全快照：{0}。",
  "The rule could not be saved.": "无法保存规则。",
  "The saved {0} filter rules will be deleted.": "将删除已保存的 {0} 筛选规则。",
  "the selected backup target no longer exists": "所选备份目标已不存在",

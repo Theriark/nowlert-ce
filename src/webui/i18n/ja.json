@@ -2710,6 +2710,8 @@
  "The password must contain at least {0} characters. Choose a longer password.": "パスワードは {0} 文字以上である必要があります。より長いパスワードを選択してください。",
  "The passwords do not match.": "パスワードが一致しません。",
  "The request could not be completed.": "リクエストを完了できませんでした。",
+ "The restore failed and Nowlert could not fully return to the previous state, so the live data may be incomplete. Restore the safety snapshot {0}.": "復元に失敗し、Nowlert は以前の状態に完全には戻せませんでした。現在のデータが不完全な可能性があります。安全用スナップショット {0} を復元してください。",
+ "The restore was interrupted and Nowlert returned to the previous state. A safety snapshot was taken first: {0}.": "復元が中断されたため、Nowlert は以前の状態に戻しました。事前に安全用スナップショットを作成しました: {0}。",
  "The rule could not be saved.": "ルールを保存できませんでした。",
  "The saved {0} filter rules will be deleted.": "保存済みの {0} のフィルタールールは削除されます。",
  "the selected backup target no longer exists": "選択したバックアップ先はもう存在しません",

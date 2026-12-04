@@ -2710,6 +2710,8 @@
  "The password must contain at least {0} characters. Choose a longer password.": "Parola trebuie să conțină cel puțin {0} caractere. Alege o parolă mai lungă.",
  "The passwords do not match.": "Parolele nu se potrivesc.",
  "The request could not be completed.": "Cererea nu a putut fi finalizată.",
+ "The restore failed and Nowlert could not fully return to the previous state, so the live data may be incomplete. Restore the safety snapshot {0}.": "Restaurarea a eșuat și Nowlert nu a putut reveni complet la starea anterioară, așa că datele actuale pot fi incomplete. Restaurați instantaneul de siguranță {0}.",
+ "The restore was interrupted and Nowlert returned to the previous state. A safety snapshot was taken first: {0}.": "Restaurarea a fost întreruptă și Nowlert a revenit la starea anterioară. Înainte a fost creat un instantaneu de siguranță: {0}.",
  "The rule could not be saved.": "Regula nu a putut fi salvată.",
  "The saved {0} filter rules will be deleted.": "Regulile de filtrare {0} salvate vor fi șterse.",
  "the selected backup target no longer exists": "ținta selectată pentru copii de siguranță nu mai există",

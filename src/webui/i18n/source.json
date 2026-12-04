@@ -2710,6 +2710,8 @@
  "The password must contain at least {0} characters. Choose a longer password.",
  "The passwords do not match.",
  "The request could not be completed.",
+ "The restore failed and Nowlert could not fully return to the previous state, so the live data may be incomplete. Restore the safety snapshot {0}.",
+ "The restore was interrupted and Nowlert returned to the previous state. A safety snapshot was taken first: {0}.",
  "The rule could not be saved.",
  "The saved {0} filter rules will be deleted.",
  "the selected backup target no longer exists",

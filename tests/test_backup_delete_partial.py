@@ -256,3 +256,97 @@ def test_the_restore_api_answers_404_and_a_safe_message(platform_api, monkeypatc
     assert response.status == 400, response.payload
     assert str(api.backups.backup_directory) not in json.dumps(response.payload)
     assert "Check the permissions of the backup folder" in response.payload["error"]
+
+
+# --- PR #734 review F1: restore failures after the live state was touched ---
+
+def _swap_failures(monkeypatch, *, fail_install, fail_rollback):
+    """os.replace that fails installing the staged secrets and/or putting the
+    previous database back."""
+
+    import os as os_module
+
+    from storage import backups as module
+
+    real_replace = os_module.replace
+
+    def replace(source, target):
+        source, target = str(source), str(target)
+        if fail_install and "/.restore-" in source and source.endswith("/secrets"):
+            raise OSError(28, "No space left on device", source)
+        if fail_rollback and "/.rollback-" in source and source.endswith(".db"):
+            raise OSError(5, "Input/output error", source)
+        return real_replace(source, target)
+
+    monkeypatch.setattr(module.os, "replace", replace)
+
+
+def test_an_interrupted_restore_that_was_put_back_says_so(store, monkeypatch, caplog):
+    import logging
+
+    from storage.backups import BACKUP_RESTORE_FAILED, RestoreInterrupted
+
+    backups, admin = store
+    backup = backups.create(admin.actor)
+    _swap_failures(monkeypatch, fail_install=True, fail_rollback=False)
+
+    with caplog.at_level(logging.ERROR, logger="nowlert"), pytest.raises(RestoreInterrupted) as stopped:
+        backups.restore(admin.actor, backup.id, backup.id)
+
+    message = str(stopped.value)
+    assert message != BACKUP_RESTORE_FAILED
+    assert "returned to the previous state" in message
+    safety_id = message.rsplit(" ", 1)[-1].rstrip(".")
+    assert safety_id.startswith("state-") and safety_id != backup.id
+    assert any(safety_id in record.getMessage() for record in caplog.records)
+    assert backups.database.path.exists(), "the live database is back"
+
+
+def test_a_failed_rollback_names_the_safety_snapshot(store, monkeypatch, caplog):
+    import logging
+
+    from storage.backups import BACKUP_RESTORE_FAILED, RestoreRollbackFailed
+
+    backups, admin = store
+    backup = backups.create(admin.actor)
+    _swap_failures(monkeypatch, fail_install=True, fail_rollback=True)
+
+    with caplog.at_level(logging.CRITICAL, logger="nowlert"), pytest.raises(RestoreRollbackFailed) as failed:
+        backups.restore(admin.actor, backup.id, backup.id)
+
+    message = str(failed.value)
+    assert message != BACKUP_RESTORE_FAILED
+    assert "may be incomplete" in message and "Restore the safety snapshot state-" in message
+    safety_id = message.rsplit(" ", 1)[-1].rstrip(".")
+    critical = [record for record in caplog.records if record.levelno == logging.CRITICAL]
+    assert critical and safety_id in critical[0].getMessage()
+    assert "No space left" in critical[0].getMessage() and "Input/output" in critical[0].getMessage()
+
+
+def test_a_failed_clean_up_after_a_successful_restore_keeps_it_a_success(store, monkeypatch, caplog):
+    import logging
+
+    from storage import backups as module
+
+    backups, admin = store
+    # A live secrets folder, so the restore moves it aside and must clear it.
+    backups.secret_directory.mkdir(mode=0o700, exist_ok=True)
+    backup = backups.create(admin.actor)
+    real_rmtree = module.shutil.rmtree
+
+    def rmtree(path, *args, **kwargs):
+        if ".rollback-secrets-" in str(path):
+            raise PermissionError(13, "Permission denied", str(path))
+        return real_rmtree(path, *args, **kwargs)
+
+    monkeypatch.setattr(module.shutil, "rmtree", rmtree)
+    with caplog.at_level(logging.WARNING, logger="nowlert"):
+        result = backups.restore(admin.actor, backup.id, backup.id)
+
+    assert result["restored"]["id"] == backup.id
+    assert any("was restored, but the previous state could not be removed" in record.getMessage() for record in caplog.records)
+    with backups.database.connect() as connection:
+        outcomes = [row["outcome"] for row in connection.execute(
+            "SELECT outcome FROM audit_events WHERE action = 'state.backup.restore'"
+        ).fetchall()]
+    assert outcomes[-1] == "success"

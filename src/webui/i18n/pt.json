@@ -2710,6 +2710,8 @@
  "The password must contain at least {0} characters. Choose a longer password.": "A palavra-passe tem de conter pelo menos {0} caracteres. Escolha uma palavra-passe mais longa.",
  "The passwords do not match.": "As palavras-passe não coincidem.",
  "The request could not be completed.": "Não foi possível concluir o pedido.",
+ "The restore failed and Nowlert could not fully return to the previous state, so the live data may be incomplete. Restore the safety snapshot {0}.": "O restauro falhou e o Nowlert não conseguiu voltar totalmente ao estado anterior, pelo que os dados atuais podem estar incompletos. Restaure o instantâneo de segurança {0}.",
+ "The restore was interrupted and Nowlert returned to the previous state. A safety snapshot was taken first: {0}.": "O restauro foi interrompido e o Nowlert voltou ao estado anterior. Antes foi criado um instantâneo de segurança: {0}.",
  "The rule could not be saved.": "Não foi possível guardar a regra.",
  "The saved {0} filter rules will be deleted.": "As regras de filtro de {0} guardadas serão eliminadas.",
  "the selected backup target no longer exists": "o destino de cópias de segurança selecionado já não existe",

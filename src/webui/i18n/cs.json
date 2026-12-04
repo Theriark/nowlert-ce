@@ -2710,6 +2710,8 @@
  "The password must contain at least {0} characters. Choose a longer password.": "Heslo musí obsahovat alespoň {0} znaků. Zvolte delší heslo.",
  "The passwords do not match.": "Hesla se neshodují.",
  "The request could not be completed.": "Požadavek se nepodařilo dokončit.",
+ "The restore failed and Nowlert could not fully return to the previous state, so the live data may be incomplete. Restore the safety snapshot {0}.": "Obnovení se nezdařilo a Nowlert se nemohl úplně vrátit do předchozího stavu, takže aktuální data mohou být neúplná. Obnovte bezpečnostní snímek {0}.",
+ "The restore was interrupted and Nowlert returned to the previous state. A safety snapshot was taken first: {0}.": "Obnovení bylo přerušeno a Nowlert se vrátil do předchozího stavu. Předtím byl pořízen bezpečnostní snímek: {0}.",
  "The rule could not be saved.": "Pravidlo se nepodařilo uložit.",
  "The saved {0} filter rules will be deleted.": "Uložená pravidla filtru {0} budou smazána.",
  "the selected backup target no longer exists": "vybraný cíl zálohování již neexistuje",

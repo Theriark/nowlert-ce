@@ -2710,6 +2710,8 @@
  "The password must contain at least {0} characters. Choose a longer password.": "Ο κωδικός πρόσβασης πρέπει να περιέχει τουλάχιστον {0} χαρακτήρες. Επιλέξτε μεγαλύτερο κωδικό πρόσβασης.",
  "The passwords do not match.": "Οι κωδικοί πρόσβασης δεν ταιριάζουν.",
  "The request could not be completed.": "Δεν ήταν δυνατή η ολοκλήρωση του αιτήματος.",
+ "The restore failed and Nowlert could not fully return to the previous state, so the live data may be incomplete. Restore the safety snapshot {0}.": "Η επαναφορά απέτυχε και το Nowlert δεν μπόρεσε να επιστρέψει πλήρως στην προηγούμενη κατάσταση, οπότε τα τρέχοντα δεδομένα ίσως είναι ημιτελή. Επαναφέρετε το στιγμιότυπο ασφαλείας {0}.",
+ "The restore was interrupted and Nowlert returned to the previous state. A safety snapshot was taken first: {0}.": "Η επαναφορά διακόπηκε και το Nowlert επέστρεψε στην προηγούμενη κατάσταση. Πρώτα δημιουργήθηκε στιγμιότυπο ασφαλείας: {0}.",
  "The rule could not be saved.": "Δεν ήταν δυνατή η αποθήκευση του κανόνα.",
  "The saved {0} filter rules will be deleted.": "Οι αποθηκευμένοι κανόνες φίλτρου {0} θα διαγραφούν.",
  "the selected backup target no longer exists": "ο επιλεγμένος στόχος αντιγράφων ασφαλείας δεν υπάρχει πλέον",

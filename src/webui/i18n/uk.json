@@ -2710,6 +2710,8 @@
  "The password must contain at least {0} characters. Choose a longer password.": "Пароль має містити щонайменше {0} символів. Виберіть довший пароль.",
  "The passwords do not match.": "Паролі не збігаються.",
  "The request could not be completed.": "Не вдалося виконати запит.",
+ "The restore failed and Nowlert could not fully return to the previous state, so the live data may be incomplete. Restore the safety snapshot {0}.": "Відновлення не вдалося, і Nowlert не зміг повністю повернутися до попереднього стану, тому поточні дані можуть бути неповними. Відновіть страхувальний знімок {0}.",
+ "The restore was interrupted and Nowlert returned to the previous state. A safety snapshot was taken first: {0}.": "Відновлення було перервано, і Nowlert повернувся до попереднього стану. Перед цим було створено страхувальний знімок: {0}.",
  "The rule could not be saved.": "Не вдалося зберегти правило.",
  "The saved {0} filter rules will be deleted.": "Збережені правила фільтра {0} буде видалено.",
  "the selected backup target no longer exists": "вибрана ціль резервних копій більше не існує",

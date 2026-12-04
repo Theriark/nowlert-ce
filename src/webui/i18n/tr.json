@@ -2710,6 +2710,8 @@
  "The password must contain at least {0} characters. Choose a longer password.": "Parola en az {0} karakter içermelidir. Daha uzun bir parola seçin.",
  "The passwords do not match.": "Parolalar eşleşmiyor.",
  "The request could not be completed.": "İstek tamamlanamadı.",
+ "The restore failed and Nowlert could not fully return to the previous state, so the live data may be incomplete. Restore the safety snapshot {0}.": "Geri yükleme başarısız oldu ve Nowlert önceki duruma tam olarak dönemedi; geçerli veriler eksik olabilir. {0} güvenlik anlık görüntüsünü geri yükleyin.",
+ "The restore was interrupted and Nowlert returned to the previous state. A safety snapshot was taken first: {0}.": "Geri yükleme kesintiye uğradı ve Nowlert önceki duruma döndü. Önce bir güvenlik anlık görüntüsü alındı: {0}.",
  "The rule could not be saved.": "Kural kaydedilemedi.",
  "The saved {0} filter rules will be deleted.": "Kayıtlı {0} filtre kuralları silinecek.",
  "the selected backup target no longer exists": "seçilen yedekleme hedefi artık mevcut değil",

@@ -2710,6 +2710,8 @@
  "The password must contain at least {0} characters. Choose a longer password.": "Пароль должен содержать не менее {0} символов. Выберите более длинный пароль.",
  "The passwords do not match.": "Пароли не совпадают.",
  "The request could not be completed.": "Не удалось выполнить запрос.",
+ "The restore failed and Nowlert could not fully return to the previous state, so the live data may be incomplete. Restore the safety snapshot {0}.": "Восстановление не удалось, и Nowlert не смог полностью вернуться к прежнему состоянию, поэтому текущие данные могут быть неполными. Восстановите страховочный снимок {0}.",
+ "The restore was interrupted and Nowlert returned to the previous state. A safety snapshot was taken first: {0}.": "Восстановление было прервано, и Nowlert вернулся к прежнему состоянию. Перед этим был создан страховочный снимок: {0}.",
  "The rule could not be saved.": "Не удалось сохранить правило.",
  "The saved {0} filter rules will be deleted.": "Сохранённые правила фильтра {0} будут удалены.",
  "the selected backup target no longer exists": "выбранная цель резервного копирования больше не существует",

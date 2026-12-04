@@ -22,7 +22,12 @@
   answers 404 "backup not found", as deleting does. When a backup cannot be
   read or restored, for example because of folder permissions, the restore
   answers a fixed message instead of one that shows the container path. The
-  system's text is logged for the operator.
+  system's text is logged for the operator. A restore that fails after the
+  live data was moved says it was interrupted and returned to the previous
+  state, naming the safety snapshot. If even that return fails, it says the
+  live data may be incomplete, names the safety snapshot to restore, and logs
+  the problem as critical. A failure to clear away the previous state after a
+  successful restore is only logged; the restore stays successful.
   The error no longer shows the container path; it says the backup could not
   be deleted completely and to delete it again, or to check the folder's
   permissions. The system's text is logged for the operator.

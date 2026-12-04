@@ -2710,6 +2710,8 @@
  "The password must contain at least {0} characters. Choose a longer password.": "Passordet må inneholde minst {0} tegn. Velg et lengre passord.",
  "The passwords do not match.": "Passordene samsvarer ikke.",
  "The request could not be completed.": "Forespørselen kunne ikke fullføres.",
+ "The restore failed and Nowlert could not fully return to the previous state, so the live data may be incomplete. Restore the safety snapshot {0}.": "Gjenopprettingen mislyktes, og Nowlert kunne ikke gå helt tilbake til den forrige tilstanden, så gjeldende data kan være ufullstendige. Gjenopprett sikkerhetsøyeblikksbildet {0}.",
+ "The restore was interrupted and Nowlert returned to the previous state. A safety snapshot was taken first: {0}.": "Gjenopprettingen ble avbrutt, og Nowlert gikk tilbake til den forrige tilstanden. Et sikkerhetsøyeblikksbilde ble tatt først: {0}.",
  "The rule could not be saved.": "Regelen kunne ikke lagres.",
  "The saved {0} filter rules will be deleted.": "De lagrede {0}-filterreglene blir slettet.",
  "the selected backup target no longer exists": "det valgte målet for sikkerhetskopier finnes ikke lenger",

@@ -2710,6 +2710,8 @@
  "The password must contain at least {0} characters. Choose a longer password.": "Hasło musi zawierać co najmniej {0} znaków. Wybierz dłuższe hasło.",
  "The passwords do not match.": "Hasła nie są zgodne.",
  "The request could not be completed.": "Nie można ukończyć żądania.",
+ "The restore failed and Nowlert could not fully return to the previous state, so the live data may be incomplete. Restore the safety snapshot {0}.": "Przywracanie nie powiodło się, a Nowlert nie mógł w pełni wrócić do poprzedniego stanu, więc bieżące dane mogą być niekompletne. Przywróć migawkę bezpieczeństwa {0}.",
+ "The restore was interrupted and Nowlert returned to the previous state. A safety snapshot was taken first: {0}.": "Przywracanie zostało przerwane, a Nowlert wrócił do poprzedniego stanu. Wcześniej utworzono migawkę bezpieczeństwa: {0}.",
  "The rule could not be saved.": "Nie można zapisać reguły.",
  "The saved {0} filter rules will be deleted.": "Zapisane reguły filtra {0} zostaną usunięte.",
  "the selected backup target no longer exists": "wybrany cel kopii zapasowych już nie istnieje",
