@@ -593,3 +593,179 @@ def test_a_failed_sweep_is_logged_and_shown_in_health(platform_api, monkeypatch,
     assert api.backups.sweep_restore_leftovers() == 0
     checks = call(platform_api, "GET", "/api/v2/health-checks", headers=headers).payload["checks"]
     assert all(check["key"] != "restore_leftovers" for check in checks)
+
+
+# --- PR #734 review L1 (re-review 4): a crash mid-swap is undone at startup ---
+
+class _Crash(BaseException):
+    """A process killed mid-swap: not an Exception, so the in-process
+    rollback does not run and the files stay as a crash leaves them."""
+
+
+def _crash_restore(monkeypatch, backups, admin, backup_id, crash_when):
+    from storage import backups as module
+
+    real_replace = module.os.replace
+
+    def replace(source, target):
+        if crash_when(str(source), str(target)):
+            raise _Crash()
+        return real_replace(source, target)
+
+    monkeypatch.setattr(module.os, "replace", replace)
+    with pytest.raises(_Crash):
+        backups.restore(admin.actor, backup_id, backup_id)
+    monkeypatch.setattr(module.os, "replace", real_replace)
+
+
+def _start(state_dir):
+    from storage.runtime import initialize_state
+    from test_state_database import Configuration
+
+    return initialize_state(
+        Configuration({"platform": {"enabled": True, "state_dir": str(state_dir)}})
+    )
+
+
+def _usernames(database):
+    with database.connect() as connection:
+        return sorted(row["username"] for row in connection.execute("SELECT username FROM users"))
+
+
+def test_a_crash_after_the_database_moved_aside_is_undone_at_startup(store, monkeypatch, caplog):
+    import logging
+
+    from storage import runtime
+    from storage.health import HealthCheckService
+
+    backups, admin = store
+    database_path = backups.database.path
+    backup = backups.create(admin.actor)
+    # Changed after the backup: only the previous (live) state has it.
+    UserStore(backups.database).create("added-after-backup", "another secure password")
+    # Crash while installing the staged database: nowlert.db is gone and the
+    # live state is only in .rollback-<hex>.db.
+    _crash_restore(
+        monkeypatch, backups, admin, backup.id,
+        lambda source, target: "/.restore-" in source and target == str(database_path),
+    )
+    assert not database_path.exists()
+    assert len(list(database_path.parent.glob(".rollback-*.db"))) == 1
+
+    # The start order: recovery runs before the database is opened or created.
+    real_database = runtime.Database
+
+    def database_after_recovery(path, *args, **kwargs):
+        assert path.exists() and path.stat().st_size > 0, "an empty database was created first"
+        return real_database(path, *args, **kwargs)
+
+    monkeypatch.setattr(runtime, "Database", database_after_recovery)
+    with caplog.at_level(logging.CRITICAL, logger="nowlert"):
+        started = _start(database_path.parent)
+
+    assert "added-after-backup" in _usernames(started)
+    assert not list(database_path.parent.glob(".rollback-*.db"))
+    assert not (database_path.parent / ".restore-journal.json").exists()
+    assert any("the previous state was put back" in record.getMessage() for record in caplog.records)
+    check = HealthCheckService(started, None)._interrupted_restore()
+    assert check["key"] == "interrupted_restore" and check["status"] == "warning"
+    messages = [part["message"] for part in check["detail_parts"]]
+    assert messages[:2] == ["a restore was interrupted", "the previous state was put back"]
+    assert check["detail_parts"][2]["message"] == "safety snapshot {0}"
+    assert check["detail_parts"][2]["values"][0].startswith("state-")
+
+
+def test_a_crash_after_the_new_database_and_secrets_were_installed_is_undone(tmp_path, monkeypatch):
+    database = Database(tmp_path / "state" / "nowlert.db")
+    database.migrate()
+    admin = UserStore(database).bootstrap_admin("administrator", "correct horse battery staple")
+    config_path = tmp_path / "config" / "config.yaml"
+    config_path.parent.mkdir()
+    config_path.write_text("version: backup\n")
+    secrets = tmp_path / "state" / "secrets"
+    secrets.mkdir(mode=0o700)
+    (secrets / ("a" * 32 + ".v1")).write_bytes(b"throwaway-backup-secret")
+    (secrets / ("a" * 32 + ".v1")).chmod(0o600)
+    backups = StateBackupStore(
+        database, secret_directory=secrets, backup_directory=tmp_path / "backups", config_path=config_path,
+    )
+    backup = backups.create(admin.actor)
+    # The live state moves on after the backup.
+    (secrets / ("b" * 32 + ".v1")).write_bytes(b"throwaway-live-secret")
+    (secrets / ("b" * 32 + ".v1")).chmod(0o600)
+    config_path.write_text("version: live\n")
+    UserStore(database).create("added-after-backup", "another secure password")
+
+    # Crash while installing the backup's config: the backup's database and
+    # secrets are already live, the previous ones are in .rollback-*.
+    _crash_restore(
+        monkeypatch, backups, admin, backup.id,
+        lambda source, target: target == str(config_path),
+    )
+    assert "added-after-backup" not in _usernames(database)
+
+    started = _start(tmp_path / "state")
+
+    assert "added-after-backup" in _usernames(started)
+    assert sorted(path.name for path in secrets.iterdir()) == ["a" * 32 + ".v1", "b" * 32 + ".v1"]
+    assert config_path.read_text() == "version: live\n"
+    assert not list((tmp_path / "state").glob(".rollback-*"))
+
+
+def test_a_failed_recovery_names_the_safety_snapshot_in_health(tmp_path):
+    import json as json_module
+
+    from storage.backups import recover_interrupted_restore
+    from storage.health import HealthCheckService
+
+    state = tmp_path / "state"
+    state.mkdir()
+    (state / ".restore-journal.json").write_text(json_module.dumps({
+        "backup_id": "state-20261204T000000Z-aaaaaaaa",
+        "safety_id": "state-20261204T000001Z-bbbbbbbb",
+        # Moved aside, then lost: nothing to put back.
+        "rollback_database": ".rollback-" + "c" * 32 + ".db",
+    }))
+
+    assert recover_interrupted_restore(state / "nowlert.db") == "failed"
+    started = _start(state)
+    check = HealthCheckService(started, None)._interrupted_restore()
+    assert check["status"] == "error"
+    assert check["detail_parts"][-1] == {
+        "message": "restore the latest safety snapshot {0}",
+        "values": ["state-20261204T000001Z-bbbbbbbb"],
+    }
+
+
+def test_the_sweep_keeps_the_previous_state_while_the_live_database_is_missing(store):
+    backups, _admin = store
+    state = backups.database.path.parent
+    rollback = state / (".rollback-" + "d" * 32 + ".db")
+    rollback.write_bytes(b"the only previous state")
+    staging = state / (".restore-" + "e" * 32)
+    staging.mkdir()
+    backups.database.path.unlink()
+
+    backups._sweep_restore_leftovers(at_startup=True)
+    assert rollback.exists(), "never sweep .rollback-* while nowlert.db is missing"
+    assert not staging.exists(), "staging is still swept"
+
+    # The same while a restore journal exists.
+    backups.database.migrate()
+    (state / ".restore-journal.json").write_text("{}")
+    backups._sweep_restore_leftovers(at_startup=True)
+    assert rollback.exists()
+
+
+def test_a_previous_database_beside_the_live_one_is_swept_with_a_warning(store, caplog):
+    import logging
+
+    backups, _admin = store
+    rollback = backups.database.path.parent / (".rollback-" + "f" * 32 + ".db")
+    rollback.write_bytes(b"previous state of a finished restore")
+
+    with caplog.at_level(logging.WARNING, logger="nowlert"):
+        backups._sweep_restore_leftovers(at_startup=True)
+
+    assert not rollback.exists()
+    assert any("found beside the live database" in record.getMessage() for record in caplog.records)

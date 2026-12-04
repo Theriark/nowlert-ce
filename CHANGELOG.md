@@ -38,6 +38,12 @@
   configuration kept aside, and staging folders) are removed when Nowlert
   starts and before each restore, and the removal is logged. If one cannot be
   removed, Health shows a "Restore leftovers" warning.
+  A restore now keeps a journal while it swaps the live files. If Nowlert
+  stops in the middle, the next start puts the previous database, secrets and
+  configuration back before it opens the database, instead of creating an
+  empty one and starting first-run setup. Health shows "Interrupted restore".
+  The previous state kept aside is never removed while the live database is
+  missing or a journal exists.
   The error no longer shows the container path; it says the backup could not
   be deleted completely and to delete it again, or to check the folder's
   permissions. The system's text is logged for the operator.

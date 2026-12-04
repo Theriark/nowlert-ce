@@ -215,10 +215,21 @@ A restore:
 
 A restore keeps the previous database, secrets and `config.yaml` beside the
 live ones (`.rollback-*`) until it has finished, and stages in `.restore-*`.
-If it is cut short, or cannot clear them away, these leftovers can hold the
-previous secret files. Nowlert removes them when it starts and before each
-restore (staging of external restores, `.external-restore-*` in the backup
-folder, only at start) and logs what it removed. If a leftover cannot be
+Before it moves the first live file, a restore writes `.restore-journal.json`
+beside the database and removes it once the swap has finished or was rolled
+back. If Nowlert stops in between (a crash or a kill), the next start finds the
+journal **before it opens or creates the database** and puts the previous
+database, secrets and `config.yaml` back. It logs this as critical and Health
+shows **Interrupted restore**: the previous state was put back, or, if that was
+not possible, which safety snapshot to restore.
+
+If a restore cannot clear the previous state away after success, these
+leftovers can hold the previous secret files. Nowlert removes them when it
+starts and before each restore (staging of external restores,
+`.external-restore-*` in the backup folder, only at start) and logs what it
+removed. It never removes `.rollback-*` while the live database is missing or
+a restore journal exists; staging (`.restore-*`) is still removed. A previous
+database found beside a live one is removed with a warning in the log. If a leftover cannot be
 removed, Health shows a **Restore leftovers** warning until a later sweep
 succeeds; check the permissions of the state folder.
 

@@ -181,6 +181,10 @@ const SERVER_STRINGS = [
   "Restore leftovers",
   "{0} leftover item(s) of an earlier restore could not be removed and may hold old secret files",
   "check the permissions of the state folder",
+  // A restore cut short mid-swap, found at startup (PR #734 review L1).
+  "Interrupted restore", "a restore was interrupted", "the previous state was put back",
+  "safety snapshot {0}", "the previous state could not be put back",
+  "restore the latest safety snapshot {0}", "restore the latest safety snapshot",
   "{0} failed attempt(s) in the last 24 hours", "{0} failed attempt(s) in the last hour: {1}",
   "{0} failed attempt(s) to other accounts' private destinations, which your Delivery history does not show",
   "owners: {0}", "none in the last hour", "{0} more destination(s) with failed attempts",
