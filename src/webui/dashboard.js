@@ -503,11 +503,10 @@ saveDestination = async function saveDestinationWithRoutes(event) {
     };
     if (isAdmin()) payload.shared = byId("destination-shared").checked;
     prepareMobileDestinationPayload(payload, id);
+    // A generic webhook's Custom transport section (app.js).
+    const hmacSecret = applyWebhookTransportToPayload(payload);
     if (Object.keys(secret).length) payload.secret = secret;
-    const response = await request(id ? `/destinations/${id}` : "/destinations", {
-      method: id ? "PATCH" : "POST",
-      body: payload,
-    });
+    const response = await sendDestinationSave(id, payload, hmacSecret);
     const savedDestination = response.destination;
     const destinationIndex = state.destinations.findIndex((item) => item.id === id);
     if (savedDestination) {

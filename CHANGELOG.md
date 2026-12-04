@@ -145,8 +145,9 @@ in docs/platform-outputs.md.
   URL). The WebUI shows it too:
   - a **Review needed** or **Custom transport** badge on the owner's card;
   - **Review needed** on an administrator's metadata-only card;
-  - a **Custom transport** section in the owner's editor, where saving turns
-    all pending values on;
+  - a **Custom transport** section in the owner's editor: its **Turn on these
+    settings when saving** checkbox turns all pending values on, and a
+    rename alone does not;
   - the signing-key hint and the Discord warning, with a way to remove unused
     values;
   - in Preview, Discord URLs show the native Discord message.

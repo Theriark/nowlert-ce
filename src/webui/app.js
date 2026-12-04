@@ -4891,7 +4891,8 @@ function webhookTransportWarningText(code) {
 }
 
 function webhookTransportCardParts(item) {
-  const transport = item?.output_type === "webhook" ? item.webhook_transport : null;
+  // The owner reviews it: view-only users of a shared destination see none.
+  const transport = item?.output_type === "webhook" && ownResource(item) ? item.webhook_transport : null;
   if (!transport) return { badges: [], notes: [] };
   const badges = [];
   if (transport.state === "pending_review") {
@@ -4932,19 +4933,31 @@ function renderWebhookTransportSection(item) {
   const type = byId("destination-type").value;
   if (!item || item.output_type !== "webhook" || type !== "webhook") return;
   const secrets = byId("destination-secrets");
-  if (secrets?.parentElement) {
-    // The stored URL is never sent back to the browser.
-    secrets.after(element("p", {
-      className: "field-help",
+  if (item.secret_configured && secrets?.parentElement) {
+    // The stored URL is never sent back to the browser: a security feature,
+    // not a problem (Celeron). Its own element, so the compact editor's
+    // rules that hide secondary copy do not hide it.
+    secrets.after(element("small", {
+      className: "destination-url-hidden-note",
       attributes: { id: "destination-url-hidden-note" },
-      text: t("The saved Webhook URL is hidden for security. Nothing is missing and no action is needed; enter a URL only to change it."),
+      text: t("The saved URL is hidden for security. Nothing is missing and no action is needed: leave this field empty to keep it, or enter a new URL to replace it."),
     }));
   }
   const transport = item.webhook_transport;
   if (!ownResource(item) || !transport || !["pending_review", "custom"].includes(transport.state)) return;
   const settings = item.settings || {};
   const warnings = Array.isArray(transport.warnings) ? transport.warnings : [];
-  const children = [element("legend", { text: t("Custom transport") })];
+  // A card like Routing and Credentials (destination_routes.js).
+  const children = [
+    element("legend", { text: t("Custom transport") }),
+    element("div", { className: "destination-section-heading" }, [
+      element("span", { className: "destination-section-icon", text: "⇄", attributes: { "aria-hidden": "true" } }),
+      element("div", { className: "destination-section-copy" }, [
+        element("strong", { text: t("Custom transport") }),
+        element("small", { text: t("Method, headers, body template, timeout and signing for this webhook.") }),
+      ]),
+    ]),
+  ];
   if (warnings.includes("discord_url")) {
     const clear = element("input", { type: "checkbox", dataset: { transportField: "clear" } });
     children.push(
@@ -4952,10 +4965,11 @@ function renderWebhookTransportSection(item) {
       element("label", { className: "switch-field" }, [clear, element("span", { text: t("Remove these unused settings when saving") })]),
     );
   } else {
+    const pending = transport.state === "pending_review";
     children.push(element("p", {
       className: "field-help",
-      text: transport.state === "pending_review"
-        ? t("Review needed: these settings were kept from an earlier release and are not used yet. Saving this destination turns all of them on: method, headers, body template, timeout and signing.")
+      text: pending
+        ? t("Review needed: these settings were kept from an earlier release and are not used yet. Tick “Turn on these settings when saving” to use all of them: method, headers, body template, timeout and signing. Other changes, such as a new name, are saved without turning them on.")
         : t("These settings are in use. Saving keeps all of them on."),
     }));
     if (warnings.includes("hmac_secret_missing")) {
@@ -4968,7 +4982,7 @@ function renderWebhookTransportSection(item) {
       : "POST";
     const timeout = element("input", {
       type: "number",
-      attributes: { min: 1, max: 30, step: 1 },
+      attributes: { min: 1, max: 30, step: 1, required: "required" },
       dataset: { transportField: "timeout_seconds" },
     });
     timeout.value = String(settings.timeout_seconds ?? 15);
@@ -4984,15 +4998,41 @@ function renderWebhookTransportSection(item) {
       element("label", {}, [element("span", { text: t("Timeout (seconds)") }), timeout]),
       webhookTransportTextarea("headers", t("Headers (JSON object)"), settings.headers, t("Header names and values, for example {\"X-Team\": \"ops\"}. Credentials such as Authorization belong in the API credential, not here.")),
       webhookTransportTextarea("body_template", t("Body template (JSON object)"), settings.body_template, t("Placeholders such as ${title}, ${body} and ${severity} are filled in; leave empty to send the event envelope.")),
-      element("label", { className: "switch-field" }, [sign, element("span", { text: t("Sign each request (X-Nowlert-Signature)") })]),
+      element("label", { className: "switch-field wide" }, [
+        sign,
+        element("span", { text: t("Sign requests") }),
+        element("small", { text: t("Adds the X-Nowlert-Signature header.") }),
+      ]),
       element("label", { className: "wide" }, [
         element("span", { text: t("Signing key") }),
         key,
-        element("small", { className: "field-help", text: t("16 to 4096 bytes. The stored key is hidden; leave empty to keep it.") }),
+        element("small", {
+          className: "field-help",
+          text: transport.signing_key_stored
+            ? t("A signing key is stored (hidden). Leave this empty to keep it, or enter a new one to replace it.")
+            : t("No signing key is stored. Enter one of 16 to 4096 bytes."),
+        }),
       ]),
     ]));
   }
-  const fieldset = element("fieldset", { attributes: { id: "destination-transport" } }, children);
+  if (!warnings.includes("discord_url") && transport.state === "pending_review") {
+    // Unticked by default: a rename or another edit of a pending destination
+    // must not turn its custom settings on (#729 F3). Changing one of these
+    // settings ticks it; the owner can still untick it.
+    const activate = element("input", { type: "checkbox", dataset: { transportField: "activate" } });
+    const fields = children.flatMap((node) => node.querySelectorAll ? [...node.querySelectorAll("[data-transport-field]")] : []);
+    for (const field of fields) {
+      if (field.dataset.transportField === "hmac_secret") continue;
+      for (const eventName of ["input", "change"]) {
+        field.addEventListener(eventName, () => { activate.checked = true; });
+      }
+    }
+    children.push(element("label", { className: "switch-field" }, [
+      activate,
+      element("span", { text: t("Turn on these settings when saving") }),
+    ]));
+  }
+  const fieldset = element("fieldset", { className: "destination-transport-card", attributes: { id: "destination-transport" } }, children);
   const anchor = byId("destination-settings")?.closest("fieldset");
   if (anchor) anchor.after(fieldset);
 }
@@ -5008,6 +5048,11 @@ function webhookTransportSaveParts() {
     if (!field("clear").checked) return { settings: {}, hmacSecret: "" };
     // Defaults and clear values, so nothing custom is requested for Discord.
     return { settings: { method: "POST", headers: {}, body_template: "", timeout_seconds: 15, sign_hmac: false }, hmacSecret: "" };
+  }
+  // A pending destination's values are sent only when the owner ticked
+  // "Turn on these settings when saving"; a new signing key is still saved.
+  if (field("activate") && !field("activate").checked) {
+    return { settings: {}, hmacSecret: field("hmac_secret")?.value || "" };
   }
   const json = (key, label) => {
     const text = field(key).value.trim();
@@ -5105,22 +5150,12 @@ async function saveDestination(event) {
       payload.shared = byId("destination-shared").checked;
     }
     prepareMobileDestinationPayload(payload, id);
-    const transport = webhookTransportSaveParts();
-    if (transport) Object.assign(payload.settings, transport.settings);
-    if (transport?.hmacSecret) {
-      if (Object.keys(secret).length) {
-        // A url with another key would replace the whole credential and drop
-        // stored credential headers; store the key on its own first.
-        await request(`/destinations/${id}`, { method: "PATCH", body: { secret: { hmac_secret: transport.hmacSecret } } });
-      } else {
-        secret.hmac_secret = transport.hmacSecret;
-      }
-    }
+    const hmacSecret = applyWebhookTransportToPayload(payload);
     if (Object.keys(secret).length) payload.secret = secret;
     if (typeof window.nowlertDestinationRouteIds === "function") {
       payload.route_ids = window.nowlertDestinationRouteIds();
     }
-    const response = await request(id ? `/destinations/${id}` : "/destinations", { method: id ? "PATCH" : "POST", body: payload });
+    const response = await sendDestinationSave(id, payload, hmacSecret);
     byId("destination-dialog").close();
     await loadWorkspace();
     toastDestinationSave(response, id ? t("Destination updated.") : t("Destination added."));
@@ -5129,6 +5164,47 @@ async function saveDestination(event) {
   } finally {
     updateMobileDestinationSaveAvailability();
   }
+}
+
+// Adds the editor's Custom transport section to a save payload and returns
+// a new signing key to store ("" when none). Used by every save path
+// (saveDestination here and saveDestinationWithRoutes in dashboard.js).
+function applyWebhookTransportToPayload(payload) {
+  const transport = webhookTransportSaveParts();
+  if (!transport) return "";
+  payload.settings = { ...(payload.settings || {}), ...transport.settings };
+  return transport.hmacSecret || "";
+}
+
+// Lines shown above a Preview's JSON: a Discord URL delivered natively, and
+// a delivery that would fail closed. Used by every Preview path (runPreview
+// here and runReferencePreview in reference_acceptance.js).
+function webhookPreviewNotes(previews) {
+  const notes = [];
+  for (const preview of previews || []) {
+    const metadata = preview?.metadata || {};
+    if (metadata.delivered_as === "discord") {
+      notes.push(t("Delivered as a native Discord message: the generic webhook envelope, method, timeout and custom transport settings are not used for a Discord URL."));
+    }
+    if (metadata.error) notes.push(serverText(metadata.error, t("Nothing would be sent.")));
+  }
+  return [...new Set(notes)];
+}
+
+// The save request(s). A new webhook signing key goes with the credential;
+// when the request also carries a URL, a url with another key would replace
+// the whole credential and drop stored credential headers, so the key is
+// stored first on its own (a partial update) and the save follows only if
+// that succeeded.
+async function sendDestinationSave(id, payload, hmacSecret) {
+  if (hmacSecret) {
+    if (payload.secret && Object.keys(payload.secret).length) {
+      await request(`/destinations/${id}`, { method: "PATCH", body: { secret: { hmac_secret: hmacSecret } } });
+    } else {
+      payload.secret = { hmac_secret: hmacSecret };
+    }
+  }
+  return request(id ? `/destinations/${id}` : "/destinations", { method: id ? "PATCH" : "POST", body: payload });
 }
 
 function splitList(value) {
@@ -5298,12 +5374,7 @@ async function runPreview(event) {
     const result = byId("preview-result");
     const selectedDestination = state.destinations.find((candidate) => candidate.id === destinationId);
     const outputType = response.preview ? response.preview.output_type : selectedDestination && selectedDestination.output_type;
-    const previewNotes = [];
-    const previewMetadata = response.preview?.metadata || {};
-    if (previewMetadata.delivered_as === "discord") {
-      previewNotes.push(t("Delivered as a native Discord message: the generic webhook envelope, method, timeout and custom transport settings are not used for a Discord URL."));
-    }
-    if (previewMetadata.error) previewNotes.push(serverText(previewMetadata.error, t("Nothing would be sent.")));
+    const previewNotes = webhookPreviewNotes([response.preview]);
     const previewHeading = [t("{0} preview", OUTPUT_NAMES[outputType] || friendlyName(outputType)), ...previewNotes].join("\n");
     result.textContent = `${previewHeading}\n\n${JSON.stringify(response, null, 2)}`;
     result.hidden = false;

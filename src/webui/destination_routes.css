@@ -313,6 +313,46 @@ button.destination-provider-status {
   display: none;
 }
 
+/* A generic webhook's Custom transport section (app.js), a card like
+   Routing and Credentials. */
+.destination-transport-card {
+  margin: 0;
+  padding: 10px 12px 12px;
+}
+
+.destination-transport-card > legend {
+  display: none;
+}
+
+.destination-transport-card .form-grid {
+  display: grid;
+  gap: 9px 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.destination-transport-card .form-grid > .wide {
+  grid-column: 1 / -1;
+}
+
+.destination-transport-card .switch-field span {
+  white-space: normal;
+}
+
+/* A webhook's saved URL is hidden by design (app.js): say so, visibly. */
+.destination-credentials-card > .destination-url-hidden-note {
+  color: var(--destination-muted);
+  display: block;
+  font-size: 0.72rem;
+  line-height: 1.35;
+  margin-top: 6px;
+}
+
+/* The owner card's transport warnings sit apart from the button row. */
+.resource-card > .destination-transport-note {
+  display: block;
+  margin: 4px 0 10px;
+}
+
 .destination-section-heading {
   align-items: center;
   display: grid;
@@ -601,12 +641,14 @@ button.destination-provider-status {
   }
 
   .destination-connection-card #destination-settings,
-  .destination-credentials-card #destination-secrets {
+  .destination-credentials-card #destination-secrets,
+  .destination-transport-card .form-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 
   .destination-connection-card #destination-settings > *,
-  .destination-credentials-card #destination-secrets > * {
+  .destination-credentials-card #destination-secrets > *,
+  .destination-transport-card .form-grid > * {
     grid-column: 1;
   }
 

@@ -122,10 +122,15 @@
       const transportBadge = item.webhook_transport_state === "pending_review"
         ? badge(t("Review needed"), "warning")
         : null;
+      const transportExplanation = t("The owner has custom transport settings from an earlier release to review and save; until then they are not used.");
       if (transportBadge) {
-        transportBadge.title = t("The owner has custom transport settings from an earlier release to review and save; until then they are not used.");
+        transportBadge.title = transportExplanation;
         transportBadge.dataset.webhookTransport = "pending_review";
       }
+      // Visible text too, not only the tooltip (screen readers, touch).
+      const transportNote = transportBadge
+        ? element("small", { className: "destination-transport-note", text: transportExplanation })
+        : null;
       const card = element("article", { className: "resource-card acceptance-private-destination" }, [
         element("div", { className: "resource-heading" }, [
           element("div", { className: "resource-identity" }, [
@@ -144,6 +149,7 @@
           transportBadge,
         ].filter(Boolean)),
         testFailure,
+        transportNote,
         element("p", {
           className: "field-help",
           text: t("Configuration, credentials, integrations and filtering remain private to the owner."),

@@ -279,14 +279,20 @@ reports its state and the WebUI shows it (see
   for another account's private destination shows the same badge, never the
   URL or the settings.
 - **The editor's Custom transport section.** For the owner, the editor shows
-  the method, timeout, headers and body template (JSON objects), the signing
-  choice and a signing key field (16 to 4096 bytes; the stored key is never
-  shown, and leaving it empty keeps it).
-  - **For a destination that needs review,** the section says that saving the
-    destination turns **all** of these settings on: method, headers, body
-    template, timeout and signing.
+  a **Custom transport** card with the method, timeout, headers and body
+  template (JSON objects), the signing choice and a signing key field. The
+  stored key is never shown. The field says whether a key is stored (leave it
+  empty to keep it) or not (enter 16 to 4096 bytes). The badges and the
+  section are only for the owner; other users of a shared destination see
+  neither.
+  - **For a destination that needs review,** the section has a **Turn on
+    these settings when saving** checkbox, unticked at first. Ticking it (or
+    changing one of the settings, which ticks it) turns **all** of them on
+    when the destination is saved: method, headers, body template, timeout
+    and signing. The save then sends `"custom_transport": true`. Left
+    unticked, the save stores other changes, such as a new name or a new
+    signing key, and the settings stay pending.
   - **For one already in use,** it says that saving keeps them on.
-  - Saving sends `"custom_transport": true`.
 - **Custom transport.** The owner's card shows this badge while the settings
   are in use.
 - **Signing without a key.** The card and the editor say: "Signing is on, but
@@ -299,9 +305,9 @@ reports its state and the WebUI shows it (see
   **Remove these unused settings when saving**. Preview shows the Discord
   message, with a note that the generic envelope, method, timeout and custom
   settings are not used.
-- **Hidden URL.** The editor notes that the saved Webhook URL is hidden for
-  security: nothing is missing and no action is needed, and a URL is entered
-  only to change it.
+- **Hidden URL.** Under the Webhook URL, the editor notes that the saved URL
+  is hidden for security: nothing is missing and no action is needed. Leave
+  the field empty to keep it; its placeholder reads "Saved and hidden".
 
 Saving a generic webhook or an email destination in the editor also keeps an
 administrator's private-network approval, as long as the delivery target

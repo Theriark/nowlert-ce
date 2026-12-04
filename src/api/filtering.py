@@ -914,24 +914,29 @@ class PlatformAPI(BasePlatformAPI):
         row = self._access_store().destination_row(item.id)
         data.update(self._access_store().public_permissions(actor, row))
         if "webhook_transport" in data and actor.user_id == item.owner_user_id:
-            data["webhook_transport"]["warnings"] = self._webhook_transport_warnings(item)
+            warnings, key_stored = self._webhook_transport_owner_view(item)
+            data["webhook_transport"]["warnings"] = warnings
+            # Whether a signing key is stored (never the key), so the editor
+            # can say so.
+            data["webhook_transport"]["signing_key_stored"] = key_stored
         return data
 
-    def _webhook_transport_warnings(self, item) -> list[str]:
-        """Codes the owner's card shows for a generic webhook's custom
-        transport: discord_url (the values are not used for a Discord URL)
-        and hmac_secret_missing (signing without a key: a custom transport
-        fails closed, a pending one cannot be activated)."""
+    def _webhook_transport_owner_view(self, item) -> tuple[list[str], bool]:
+        """The owner's view of a generic webhook's custom transport:
+        warning codes (discord_url: the values are not used for a Discord
+        URL; hmac_secret_missing: signing without a key, which fails closed)
+        and whether a signing key is stored."""
 
         if not custom_transport_values(item.settings):
-            return []
+            return [], False
         credential = self._stored_webhook_credential(item)
+        key_stored = bool(hmac_secret_bytes(credential))
         url = credential.get("url") or credential.get("value")
         if is_discord_webhook_url(url):
-            return ["discord_url"]
-        if item.settings.get("sign_hmac") is True and not hmac_secret_bytes(credential):
-            return ["hmac_secret_missing"]
-        return []
+            return ["discord_url"], key_stored
+        if item.settings.get("sign_hmac") is True and not key_stored:
+            return ["hmac_secret_missing"], key_stored
+        return [], key_stored
 
     def _destination(self, item):
         data = BasePlatformAPI._destination(item)

@@ -559,8 +559,14 @@ def _patch(platform, destination_id, data, actor=None):
 
 
 def _view(platform, destination_id, actor=None):
+    """The listed destination; webhook_transport keeps state and warnings
+    (signing_key_stored is checked on its own)."""
+
     response = platform["api"]._destinations_endpoint("GET", None, actor or platform["owner"].actor)
-    return next(item for item in response.payload["destinations"] if item["id"] == destination_id)
+    item = next(item for item in response.payload["destinations"] if item["id"] == destination_id)
+    if "webhook_transport" in item:
+        item["signing_key_stored"] = item["webhook_transport"].pop("signing_key_stored", None)
+    return item
 
 
 def _credential(platform, destination_id):
@@ -1096,3 +1102,41 @@ def test_the_editor_can_remove_unused_values_from_a_discord_row(platform):
 
     assert response.status == 200
     assert _view(platform, destination_id)["webhook_transport"] == {"state": "standard", "warnings": []}
+
+
+def test_only_the_owners_preview_reveals_a_discord_url(platform):
+    # CR note on #731: delivered_as says the private URL is a Discord one, so
+    # another viewer's Preview (an administrator on a shared destination)
+    # gets the generic preview without it.
+    destination_id = _create(platform, LEGACY, {"url": DISCORD_URL}, shared=True, legacy=True)
+    event = Notification(source="nowlert", title="t", body="b", metadata={})
+
+    owner_view = platform["api"].outputs.preview(platform["owner"].actor, destination_id, event)
+    other_view = platform["api"].outputs.preview(platform["admin"].actor, destination_id, event)
+
+    assert owner_view.metadata["delivered_as"] == "discord"
+    assert other_view.output_type == "webhook"
+    assert "delivered_as" not in other_view.metadata and "error_code" not in other_view.metadata
+
+
+def test_a_pending_signing_row_without_a_key_can_be_renamed(platform):
+    # CR L1 on #731: a rename is not a review, and must succeed even for an
+    # item-221 row (signing on, no key).
+    destination_id = _create(platform, LEGACY, {"url": URL}, legacy=True)
+    response = _patch(platform, destination_id, {"name": "Renamed pending", "settings": {"message_style": "classic"}})
+    assert response.status == 200
+    view = _view(platform, destination_id)
+    assert view["name"] == "Renamed pending"
+    assert view["webhook_transport"] == {"state": "pending_review", "warnings": ["hmac_secret_missing"]}
+
+
+
+def test_the_owner_sees_whether_a_signing_key_is_stored(platform):
+    # #731 Frontend defect 3: the editor's key help depends on it. A flag
+    # only, for the owner; never the key.
+    with_key = _create(platform, LEGACY, {"url": URL, "hmac_secret": SIGNING_KEY}, legacy=True)
+    without_key = _create(platform, {"message_style": "modern", "method": "PUT"}, {"url": URL})
+    assert _view(platform, with_key)["signing_key_stored"] is True
+    assert _view(platform, without_key)["signing_key_stored"] is False
+    response = platform["api"]._destinations_endpoint("GET", None, platform["owner"].actor)
+    assert SIGNING_KEY not in json.dumps(response.payload)
