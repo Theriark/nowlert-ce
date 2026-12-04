@@ -26,8 +26,14 @@
   live data was moved says it was interrupted and returned to the previous
   state, naming the safety snapshot. If even that return fails, it says the
   live data may be incomplete, names the safety snapshot to restore, and logs
-  the problem as critical. A failure to clear away the previous state after a
-  successful restore is only logged; the restore stays successful.
+  the problem as critical. Both answer HTTP 500, with the codes
+  `restore_interrupted` and `restore_rollback_failed`, instead of a 400
+  validation error. A previous state that was not really put back counts as a
+  failed return. A failure to clear away the previous state after a
+  successful restore is only logged; the restore stays successful. Restoring
+  a snapshot whose files fail the integrity check answers 400 "This snapshot
+  is damaged and cannot be restored." instead of a 500; nothing is changed
+  and the reason is logged.
   The error no longer shows the container path; it says the backup could not
   be deleted completely and to delete it again, or to check the folder's
   permissions. The system's text is logged for the operator.

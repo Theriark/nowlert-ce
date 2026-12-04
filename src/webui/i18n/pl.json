@@ -2764,6 +2764,7 @@
  "This resource": "Ten zasób",
  "This setup token expires {0}.": "Ten token konfiguracji wygasa {0}.",
  "This signs out every active session, including this one.": "Spowoduje to wylogowanie wszystkich aktywnych sesji, w tym bieżącej.",
+ "This snapshot is damaged and cannot be restored.": "Ta migawka jest uszkodzona i nie można jej przywrócić.",
  "This updates the matched rule for future email. Reprocess the current Activity item separately if you need to apply the new severity now.": "Spowoduje to zaktualizowanie dopasowanej reguły dla przyszłych wiadomości e-mail. Przetwórz ponownie bieżący element aktywności oddzielnie, jeśli chcesz zastosować nową ważność od razu.",
  "Thursday": "Czwartek",
  "Time": "Czas",

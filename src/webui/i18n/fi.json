@@ -2764,6 +2764,7 @@
  "This resource": "Tämä resurssi",
  "This setup token expires {0}.": "Tämä määritystunnus vanhenee {0}.",
  "This signs out every active session, including this one.": "Tämä kirjaa ulos kaikki aktiiviset istunnot, myös tämän.",
+ "This snapshot is damaged and cannot be restored.": "Tämä tilannevedos on vaurioitunut, eikä sitä voi palauttaa.",
  "This updates the matched rule for future email. Reprocess the current Activity item separately if you need to apply the new severity now.": "Tämä päivittää vastanneen säännön tulevia sähköposteja varten. Käsittele nykyinen toimintakohde erikseen uudelleen, jos haluat käyttää uutta vakavuutta heti.",
  "Thursday": "Torstai",
  "Time": "Aika",

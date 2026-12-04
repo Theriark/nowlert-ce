@@ -2764,6 +2764,7 @@
  "This resource": "此资源",
  "This setup token expires {0}.": "此设置令牌的过期时间：{0}。",
  "This signs out every active session, including this one.": "这将注销所有活动会话，包括当前会话。",
+ "This snapshot is damaged and cannot be restored.": "此快照已损坏，无法恢复。",
  "This updates the matched rule for future email. Reprocess the current Activity item separately if you need to apply the new severity now.": "这会更新匹配的规则，用于之后的邮件。如需立即应用新的严重级别，请单独重新处理当前活动项。",
  "Thursday": "星期四",
  "Time": "时间",

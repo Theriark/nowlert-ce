@@ -419,7 +419,7 @@ def test_state_backup_detects_tampering_and_ignores_unrecognized_directories(
     (backups.backup_directory / "untrusted-name").mkdir()
 
     assert backups.list(state["admin"].actor) == []
-    with pytest.raises(RuntimeError, match="integrity"):
+    with pytest.raises(ValueError, match="snapshot is damaged"):  # Test Engineer P-7
         backups.restore(state["admin"].actor, backup.id, backup.id)
 
 
@@ -708,7 +708,7 @@ def test_external_backup_corruption_is_rejected_before_live_state_changes(platfo
     assert [item.id for item in backups.list_external(
         state["admin"].actor, external_root,
     )] == [backup.id]
-    with pytest.raises(RuntimeError, match="integrity"):
+    with pytest.raises(ValueError, match="snapshot is damaged"):  # Test Engineer P-7
         backups.restore_external(state["admin"].actor, backup.id, backup.id, external_root)
 
     assert state["secrets"].resolve(state["admin"].actor, secret.id) == live_secret.encode()

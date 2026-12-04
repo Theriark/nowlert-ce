@@ -37,7 +37,7 @@ from outputs.settings import (
 )
 from storage.api_tokens import APITokenStore
 from storage.audit_events import AuditEventStore
-from storage.backups import StateBackupStore
+from storage.backups import RestoreInterrupted, RestoreRollbackFailed, StateBackupStore
 from storage.bootstrap import BootstrapStore
 from storage.configuration_bridge import ConfigurationBridgeService
 from storage.configuration_sync import UnifiedConfigurationService
@@ -545,6 +545,23 @@ class PlatformAPI:
                 {
                     "error": sanitize_text(error) or "operation is not permitted",
                     "code": "operation_not_permitted",
+                    "path": path,
+                },
+            )
+        except (RestoreInterrupted, RestoreRollbackFailed) as error:
+            # Server-side failures after the live state was touched, not a
+            # request mistake: 500 so clients and monitoring treat them as
+            # errors (PR #734 review L1). They subclass ValueError, so they
+            # are caught first.
+            return APIResponse(
+                500,
+                {
+                    "error": sanitize_text(error),
+                    "code": (
+                        "restore_rollback_failed"
+                        if isinstance(error, RestoreRollbackFailed)
+                        else "restore_interrupted"
+                    ),
                     "path": path,
                 },
             )

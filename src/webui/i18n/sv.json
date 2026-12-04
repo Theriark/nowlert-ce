@@ -2764,6 +2764,7 @@
  "This resource": "Den här resursen",
  "This setup token expires {0}.": "Den här konfigurationstoken går ut {0}.",
  "This signs out every active session, including this one.": "Detta loggar ut alla aktiva sessioner, inklusive den här.",
+ "This snapshot is damaged and cannot be restored.": "Den här ögonblicksbilden är skadad och kan inte återställas.",
  "This updates the matched rule for future email. Reprocess the current Activity item separately if you need to apply the new severity now.": "Detta uppdaterar den matchade regeln för framtida e-post. Bearbeta den aktuella aktivitetsposten igen separat om du behöver tillämpa den nya allvarlighetsgraden nu.",
  "Thursday": "Torsdag",
  "Time": "Tid",

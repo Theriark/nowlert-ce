@@ -2764,6 +2764,7 @@
  "This resource": "Αυτός ο πόρος",
  "This setup token expires {0}.": "Αυτό το διακριτικό ρύθμισης λήγει {0}.",
  "This signs out every active session, including this one.": "Αυτό αποσυνδέει κάθε ενεργή περίοδο σύνδεσης, συμπεριλαμβανομένης αυτής.",
+ "This snapshot is damaged and cannot be restored.": "Αυτό το στιγμιότυπο είναι κατεστραμμένο και δεν μπορεί να επαναφερθεί.",
  "This updates the matched rule for future email. Reprocess the current Activity item separately if you need to apply the new severity now.": "Αυτό ενημερώνει τον κανόνα που ταίριαξε για μελλοντικά email. Επανεπεξεργαστείτε χωριστά το τρέχον στοιχείο δραστηριότητας αν χρειάζεται να εφαρμόσετε τη νέα σοβαρότητα τώρα.",
  "Thursday": "Πέμπτη",
  "Time": "Ώρα",

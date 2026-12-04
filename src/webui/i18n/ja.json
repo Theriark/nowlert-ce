@@ -2764,6 +2764,7 @@
  "This resource": "このリソース",
  "This setup token expires {0}.": "このセットアップトークンの有効期限: {0}。",
  "This signs out every active session, including this one.": "このセッションを含む、すべてのアクティブなセッションからサインアウトします。",
+ "This snapshot is damaged and cannot be restored.": "このスナップショットは破損しているため、復元できません。",
  "This updates the matched rule for future email. Reprocess the current Activity item separately if you need to apply the new severity now.": "一致したルールを今後のメール向けに更新します。新しい重大度を今すぐ適用する必要がある場合は、現在のアクティビティ項目を別途再処理してください。",
  "Thursday": "木曜日",
  "Time": "時刻",

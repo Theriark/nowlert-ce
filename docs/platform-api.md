@@ -445,6 +445,15 @@ values, response bodies, or raw adapter exception text.
 | DELETE | `/api/v2/backups/{id}` | administrator + CSRF | permanently delete one local snapshot |
 | POST | `/api/v2/backups/{id}/restore` | administrator + CSRF | restore exact snapshot and restart |
 
+Restore errors: a snapshot whose files fail the integrity check answers 400
+"This snapshot is damaged and cannot be restored." and changes nothing; a
+backup that cannot be read answers 400 with a fixed message about the backup
+folder's permissions. A failure after the live data was moved answers 500:
+`restore_interrupted` when Nowlert returned to the previous state, and
+`restore_rollback_failed` when it could not, so the live data may be
+incomplete. Both messages name the safety snapshot taken first, which is the
+one to restore in the second case.
+
 Recovery snapshot deletion remains separate from restore. New snapshots contain the
 complete SQLite state, Nowlert-managed secret files and mounted `config.yaml` when
 available. External restores are copied to local staging and fully validated before

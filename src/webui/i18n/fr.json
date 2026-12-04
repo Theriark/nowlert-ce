@@ -2764,6 +2764,7 @@
  "This resource": "Cette ressource",
  "This setup token expires {0}.": "Ce jeton de configuration expire {0}.",
  "This signs out every active session, including this one.": "Cette action déconnecte toutes les sessions actives, y compris celle-ci.",
+ "This snapshot is damaged and cannot be restored.": "Cet instantané est endommagé et ne peut pas être restauré.",
  "This updates the matched rule for future email. Reprocess the current Activity item separately if you need to apply the new severity now.": "Cette action met à jour la règle correspondante pour les futurs e-mails. Retraitez séparément l’élément d’activité actuel si vous devez appliquer la nouvelle gravité dès maintenant.",
  "Thursday": "Jeudi",
  "Time": "Heure",

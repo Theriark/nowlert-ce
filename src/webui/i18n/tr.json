@@ -2764,6 +2764,7 @@
  "This resource": "Bu kaynak",
  "This setup token expires {0}.": "Bu kurulum belirtecinin süresi {0} dolar.",
  "This signs out every active session, including this one.": "Bu işlem, bu oturum dahil tüm etkin oturumları kapatır.",
+ "This snapshot is damaged and cannot be restored.": "Bu anlık görüntü hasarlı ve geri yüklenemiyor.",
  "This updates the matched rule for future email. Reprocess the current Activity item separately if you need to apply the new severity now.": "Bu işlem eşleşen kuralı gelecekteki e-postalar için günceller. Yeni önem derecesini şimdi uygulamanız gerekiyorsa geçerli Etkinlik öğesini ayrıca yeniden işleyin.",
  "Thursday": "Perşembe",
  "Time": "Saat",

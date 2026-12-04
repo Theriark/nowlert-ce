@@ -2764,6 +2764,7 @@
  "This resource": "Deze resource",
  "This setup token expires {0}.": "Dit installatietoken verloopt {0}.",
  "This signs out every active session, including this one.": "Hiermee worden alle actieve sessies afgemeld, ook deze.",
+ "This snapshot is damaged and cannot be restored.": "Deze snapshot is beschadigd en kan niet worden hersteld.",
  "This updates the matched rule for future email. Reprocess the current Activity item separately if you need to apply the new severity now.": "Hiermee wordt de overeenkomende regel bijgewerkt voor toekomstige e-mail. Verwerk het huidige activiteitsitem apart opnieuw als het nieuwe ernstniveau nu moet gelden.",
  "Thursday": "Donderdag",
  "Time": "Tijd",

@@ -2764,6 +2764,7 @@
  "This resource": "Această resursă",
  "This setup token expires {0}.": "Acest token de configurare expiră {0}.",
  "This signs out every active session, including this one.": "Aceasta deconectează toate sesiunile active, inclusiv pe aceasta.",
+ "This snapshot is damaged and cannot be restored.": "Acest instantaneu este deteriorat și nu poate fi restaurat.",
  "This updates the matched rule for future email. Reprocess the current Activity item separately if you need to apply the new severity now.": "Aceasta actualizează regula potrivită pentru e-mailurile viitoare. Reprocesează separat elementul curent din Activitate dacă trebuie să aplici noua severitate acum.",
  "Thursday": "Joi",
  "Time": "Ora",

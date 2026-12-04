@@ -136,7 +136,7 @@ def test_state_backup_full_checks_still_run_and_drop_a_trusted_snapshot_that_fai
     assert [item.id for item in restarted.list(state["admin"].actor)] == [backup.id]
     with pytest.raises(RuntimeError, match="integrity"):
         restarted.mirror(state["admin"].actor, backup.id, external_root)
-    with pytest.raises(RuntimeError, match="integrity"):
+    with pytest.raises(ValueError, match="snapshot is damaged"):  # Test Engineer P-7
         restarted.restore(state["admin"].actor, backup.id, backup.id)
     # A damaged snapshot can be deleted (Test Engineer P-5: a backup that no
     # longer validates is removed rather than refused).

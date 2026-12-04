@@ -350,3 +350,117 @@ def test_a_failed_clean_up_after_a_successful_restore_keeps_it_a_success(store, 
             "SELECT outcome FROM audit_events WHERE action = 'state.backup.restore'"
         ).fetchall()]
     assert outcomes[-1] == "success"
+
+
+# --- PR #734 review L1: a failed restore is a server error, not a validation error ---
+
+def test_the_restore_api_answers_500_when_the_rollback_fails(platform_api, monkeypatch):  # noqa: F811
+    headers = login(platform_api)
+    backup_id = call(platform_api, "POST", "/api/v2/backups", {}, headers).payload["backup"]["id"]
+    _swap_failures(monkeypatch, fail_install=True, fail_rollback=True)
+
+    response = call(platform_api, "POST", f"/api/v2/backups/{backup_id}/restore", {"confirmation": backup_id}, headers)
+
+    assert response.status == 500, response.payload
+    assert response.payload["code"] == "restore_rollback_failed"
+    assert response.payload["error"].startswith(
+        "The restore failed and Nowlert could not fully return to the previous state"
+    )
+    assert "Restore the safety snapshot state-" in response.payload["error"]
+
+
+def test_the_restore_api_answers_500_when_the_restore_was_interrupted(platform_api, monkeypatch):  # noqa: F811
+    headers = login(platform_api)
+    backup_id = call(platform_api, "POST", "/api/v2/backups", {}, headers).payload["backup"]["id"]
+    _swap_failures(monkeypatch, fail_install=True, fail_rollback=False)
+
+    response = call(platform_api, "POST", f"/api/v2/backups/{backup_id}/restore", {"confirmation": backup_id}, headers)
+
+    assert response.status == 500, response.payload
+    assert response.payload["code"] == "restore_interrupted"
+    assert response.payload["error"].startswith(
+        "The restore was interrupted and Nowlert returned to the previous state."
+    )
+
+
+def test_a_rollback_copy_removed_from_outside_is_a_failed_rollback(store, monkeypatch, caplog):
+    import logging
+    import os as os_module
+
+    from storage import backups as module
+    from storage.backups import RestoreRollbackFailed
+
+    backups, admin = store
+    backup = backups.create(admin.actor)
+    real_replace = os_module.replace
+
+    def replace(source, target):
+        source = str(source)
+        if "/.restore-" in source and source.endswith("/secrets"):
+            # Something outside Nowlert removes the previous database's
+            # rollback copy, then installing the secrets fails.
+            for copy in backups.database.path.parent.glob(".rollback-*.db"):
+                copy.unlink()
+            raise OSError(28, "No space left on device", source)
+        return real_replace(source, target)
+
+    monkeypatch.setattr(module.os, "replace", replace)
+    with caplog.at_level(logging.CRITICAL, logger="nowlert"), pytest.raises(RestoreRollbackFailed) as failed:
+        backups.restore(admin.actor, backup.id, backup.id)
+
+    assert "may be incomplete" in str(failed.value)
+    critical = [record for record in caplog.records if record.levelno == logging.CRITICAL]
+    assert critical and "the previous database was not put back" in critical[0].getMessage()
+
+
+# --- Test Engineer P-7: a damaged snapshot is a clean 400, nothing changes ---
+
+def _restore_count(api):
+    with api.backups.database.connect() as connection:
+        return connection.execute(
+            "SELECT COUNT(*) FROM audit_events WHERE action = 'state.backup.restore'"
+        ).fetchone()[0]
+
+
+def test_restoring_a_damaged_snapshot_answers_400_and_changes_nothing(platform_api, caplog):  # noqa: F811
+    import logging
+
+    from storage.backups import BACKUP_DAMAGED
+
+    headers = login(platform_api)
+    api = platform_api["service"].platform
+    backup_id = call(platform_api, "POST", "/api/v2/backups", {}, headers).payload["backup"]["id"]
+    _replace_database_with_junk(api.backups, backup_id)
+    api.backups._verified.clear()
+    snapshots_before = sorted(path.name for path in api.backups.backup_directory.iterdir())
+    restores_before = _restore_count(api)
+
+    with caplog.at_level(logging.WARNING, logger="nowlert"):
+        response = call(platform_api, "POST", f"/api/v2/backups/{backup_id}/restore", {"confirmation": backup_id}, headers)
+
+    assert response.status == 400, response.payload
+    assert response.payload == {
+        "error": BACKUP_DAMAGED,
+        "code": "validation_error",
+        "path": f"/api/v2/backups/{backup_id}/restore",
+    }
+    assert any(f"Backup {backup_id} is damaged" in record.getMessage() for record in caplog.records)
+    # No safety snapshot, no restore attempt, and the live database was not
+    # replaced: a restore clears every session, this one still works.
+    assert sorted(path.name for path in api.backups.backup_directory.iterdir()) == snapshots_before
+    assert _restore_count(api) == restores_before
+    assert call(platform_api, "GET", "/api/v2/backups", headers=headers).status == 200
+
+
+def test_restoring_a_snapshot_with_a_wrong_digest_is_damaged(store):
+    from storage.backups import BACKUP_DAMAGED
+
+    backups, admin = store
+    backup = backups.create(admin.actor)
+    with (backups.backup_directory / backup.id / "nowlert.db").open("ab") as database:
+        database.write(b"tampered")
+    backups._verified.clear()
+
+    with pytest.raises(ValueError) as refused:
+        backups.restore(admin.actor, backup.id, backup.id)
+    assert str(refused.value) == BACKUP_DAMAGED

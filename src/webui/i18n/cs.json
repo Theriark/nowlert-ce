@@ -2764,6 +2764,7 @@
  "This resource": "Tento prostředek",
  "This setup token expires {0}.": "Tento instalační token vyprší {0}.",
  "This signs out every active session, including this one.": "Tímto se odhlásí všechny aktivní relace včetně této.",
+ "This snapshot is damaged and cannot be restored.": "Tento snímek je poškozený a nelze jej obnovit.",
  "This updates the matched rule for future email. Reprocess the current Activity item separately if you need to apply the new severity now.": "Tímto se aktualizuje odpovídající pravidlo pro budoucí e-maily. Pokud potřebujete novou závažnost použít hned, zpracujte aktuální položku aktivity znovu samostatně.",
  "Thursday": "Čtvrtek",
  "Time": "Čas",

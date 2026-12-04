@@ -2764,6 +2764,7 @@
  "This resource": "Denne ressursen",
  "This setup token expires {0}.": "Dette oppsettokenet utløper {0}.",
  "This signs out every active session, including this one.": "Dette logger ut alle aktive økter, inkludert denne.",
+ "This snapshot is damaged and cannot be restored.": "Dette øyeblikksbildet er skadet og kan ikke gjenopprettes.",
  "This updates the matched rule for future email. Reprocess the current Activity item separately if you need to apply the new severity now.": "Dette oppdaterer den samsvarende regelen for fremtidig e-post. Behandle det gjeldende aktivitetselementet på nytt separat hvis du må ta i bruk den nye alvorlighetsgraden nå.",
  "Thursday": "Torsdag",
  "Time": "Tid",

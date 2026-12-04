@@ -2764,6 +2764,7 @@
  "This resource",
  "This setup token expires {0}.",
  "This signs out every active session, including this one.",
+ "This snapshot is damaged and cannot be restored.",
  "This updates the matched rule for future email. Reprocess the current Activity item separately if you need to apply the new severity now.",
  "Thursday",
  "Time",

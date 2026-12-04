@@ -2764,6 +2764,7 @@
  "This resource": "Этот ресурс",
  "This setup token expires {0}.": "Этот токен настройки истекает {0}.",
  "This signs out every active session, including this one.": "Будут завершены все активные сеансы, включая текущий.",
+ "This snapshot is damaged and cannot be restored.": "Этот снимок повреждён, и его нельзя восстановить.",
  "This updates the matched rule for future email. Reprocess the current Activity item separately if you need to apply the new severity now.": "Совпавшее правило будет обновлено для будущих писем. Чтобы применить новую важность сейчас, повторно обработайте текущий элемент активности отдельно.",
  "Thursday": "Четверг",
  "Time": "Время",

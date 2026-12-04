@@ -188,6 +188,9 @@ const SERVER_STRINGS = [
   // BACKUP_DELETE_FAILED).
   "The backup could not be read or restored. Check the permissions of the backup folder.",
   "The backup could not be deleted completely. Delete it again; if that fails too, check the permissions of the backup folder.",
+  // A backup whose files fail the integrity check (storage/backups.py
+  // BACKUP_DAMAGED).
+  "This snapshot is damaged and cannot be restored.",
   // A backup run left open by a crash or restart (storage/backup_scheduler.py
   // INTERRUPTED_OUTCOME), shown with capitalize() in the backup run list.
   "Interrupted",

@@ -44,11 +44,17 @@ BACKUP_RESTORE_FAILED = (
     "The backup could not be read or restored. Check the permissions of the "
     "backup folder."
 )
+# Shown when a backup's files fail the integrity check before a restore
+# (Test Engineer P-7): nothing was changed.
+BACKUP_DAMAGED = "This snapshot is damaged and cannot be restored."
 BACKUP_DELETE_FAILED = (
     "The backup could not be deleted completely. Delete it again; if that "
     "fails too, check the permissions of the backup folder."
 )
 
+
+# Server log only (inside the critical rollback log line), never shown.
+_NOT_PUT_BACK = "the previous %s was not put back"
 
 BACKUP_SCHEMA = "nowlert.state-backup.v2"
 _LEGACY_BACKUP_SCHEMA = "nowlert.state-backup.v1"
@@ -431,7 +437,7 @@ class StateBackupStore:
             for path in staged.rglob("*"):
                 if path.is_symlink():
                     raise ValueError("backup copy contains a symbolic link")
-            self._validate(staged)
+            self._validate_source(staged, backup_id, local=False)
             with self.database.maintenance(), self._lock:
                 return self._restore_from_directory(actor, staged, backup_id)
         except OSError as error:
@@ -460,8 +466,24 @@ class StateBackupStore:
             log.warning("Backup %s could not be read or restored: %s", backup_id, error)
             raise ValueError(BACKUP_RESTORE_FAILED) from None
 
+    def _validate_source(self, source: Path, backup_id: str, *, local: bool = True) -> StateBackup:
+        """Validate a backup before a restore touches anything.
+
+        Failed digests or a damaged database file are a damaged snapshot
+        (Test Engineer P-7); a file SQLite cannot open is a read problem.
+        """
+
+        try:
+            return self._validate_local(source) if local else self._validate(source)
+        except sqlite3.OperationalError as error:
+            log.warning("Backup %s could not be read or restored: %s", backup_id, error)
+            raise ValueError(BACKUP_RESTORE_FAILED) from None
+        except (RuntimeError, sqlite3.DatabaseError) as error:
+            log.warning("Backup %s is damaged and was not restored: %s", backup_id, error)
+            raise ValueError(BACKUP_DAMAGED) from None
+
     def _restore_checked(self, actor: Actor, source: Path, backup_id: str) -> dict:
-        backup = self._validate_local(source)
+        backup = self._validate_source(source, backup_id)
         protected = (
             {str(backup_id)}
             if (self.backup_directory / str(backup_id)).exists()
@@ -540,6 +562,12 @@ class StateBackupStore:
                             self._install_config(rollback_config, self.config_path)
                         elif not original_config_existed:
                             self.config_path.unlink(missing_ok=True)
+                    # A rollback copy removed from outside is skipped above:
+                    # never claim the previous state is back without it.
+                    if moved_database and not self.database.path.exists():
+                        raise RuntimeError(_NOT_PUT_BACK % "database")
+                    if moved_secrets and not self.secret_directory.exists():
+                        raise RuntimeError(_NOT_PUT_BACK % "secrets")
                 except Exception as rollback_failure:
                     # The live database or secrets were moved and could not
                     # all be put back: the administrator must restore the
