@@ -1472,6 +1472,7 @@
  "integration settings not found": "настройки интеграции не найдены",
  "Integrations": "Интеграции",
  "integrity check: {0}": "проверка целостности: {0}",
+ "Interrupted": "Прервано",
  "Invalid": "Недопустимо",
  "invalid {0} email": "недопустимое письмо {0}",
  "invalid {0} notification": "недопустимое уведомление {0}",

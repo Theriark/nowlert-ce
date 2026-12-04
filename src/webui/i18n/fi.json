@@ -1472,6 +1472,7 @@
  "integration settings not found": "Integraation asetuksia ei löytynyt",
  "Integrations": "Integraatiot",
  "integrity check: {0}": "eheystarkistus: {0}",
+ "Interrupted": "Keskeytynyt",
  "Invalid": "Virheellinen",
  "invalid {0} email": "Virheellinen sähköposti: {0}",
  "invalid {0} notification": "Virheellinen ilmoitus: {0}",

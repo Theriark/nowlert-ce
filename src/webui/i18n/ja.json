@@ -1472,6 +1472,7 @@
  "integration settings not found": "連携設定が見つかりません",
  "Integrations": "連携",
  "integrity check: {0}": "整合性チェック: {0}",
+ "Interrupted": "中断",
  "Invalid": "不正",
  "invalid {0} email": "無効な {0} メール",
  "invalid {0} notification": "無効な {0} 通知",

@@ -1472,6 +1472,7 @@
  "integration settings not found": "未找到集成设置",
  "Integrations": "集成",
  "integrity check: {0}": "完整性检查：{0}",
+ "Interrupted": "已中断",
  "Invalid": "无效",
  "invalid {0} email": "无效的 {0} 电子邮件",
  "invalid {0} notification": "无效的 {0} 通知",

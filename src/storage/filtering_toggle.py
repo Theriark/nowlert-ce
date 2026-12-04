@@ -3,9 +3,14 @@
 from __future__ import annotations
 
 import json
+import logging
 
 from integrations.catalog import canonical_source
+from storage.destinations import destination_exists
 from storage.filtering import DestinationFilterStore as BaseDestinationFilterStore
+
+# The application's logger (logger.py), without importing its configuration.
+log = logging.getLogger("nowlert")
 
 
 _STATE_NAMESPACE = "destination_filter_enabled"
@@ -93,7 +98,18 @@ class DestinationFilterStore(BaseDestinationFilterStore):
     def list_visible(self, actor) -> list[dict]:
         result = []
         for policy in super().list_visible(actor):
-            view = self.destination_view(actor, policy["destination_id"])
+            try:
+                view = self.destination_view(actor, policy["destination_id"])
+            except KeyError:
+                # Deleted while the list was read: leave it out (a row that
+                # still exists is a real error and is not hidden).
+                if destination_exists(self.database, policy["destination_id"]):
+                    raise
+                log.info(
+                    "Destination %s was deleted while filters were listed; left out.",
+                    policy["destination_id"],
+                )
+                continue
             active = [
                 item["source"]
                 for item in view["integrations"]

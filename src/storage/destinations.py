@@ -49,6 +49,20 @@ class DeliveryDestination:
     secret_id: str | None
 
 
+def destination_exists(database, destination_id) -> bool:
+    """True while the destination row exists.
+
+    A list that reads one destination at a time can meet one that was just
+    deleted: callers leave it out when this is false, and treat a missing
+    lookup as a real error when it is still true.
+    """
+
+    with database.connect() as connection:
+        return connection.execute(
+            "SELECT 1 FROM destinations WHERE id = ?", (str(destination_id),)
+        ).fetchone() is not None
+
+
 def private_network_escalation(stored, settings) -> bool:
     """True when ``settings`` turns on allow_private_network.
 

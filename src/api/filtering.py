@@ -651,11 +651,21 @@ class PlatformAPI(BasePlatformAPI):
                 return self._method_not_allowed("GET")
             choices = []
             for destination in self.destinations.list_visible(actor):
-                row = access.destination_row(destination.id)
-                can_manage = access.can_manage_filters(actor, row)
-                if not actor.is_admin and not can_manage:
+                try:
+                    row = access.destination_row(destination.id)
+                    can_manage = access.can_manage_filters(actor, row)
+                    if not actor.is_admin and not can_manage:
+                        continue
+                    available = self.filters.available_sources(actor, destination.id)
+                except KeyError:
+                    # Deleted while the list was read (P-2): leave it out.
+                    if self._destination_exists(destination.id):
+                        raise
+                    log.info(
+                        "Destination %s was deleted while filters were listed; left out.",
+                        destination.id,
+                    )
                     continue
-                available = self.filters.available_sources(actor, destination.id)
                 choices.append(
                     {
                         "id": destination.id,
@@ -668,9 +678,19 @@ class PlatformAPI(BasePlatformAPI):
                         "available_integration_count": len(available),
                     }
                 )
-            filters = self.filters.list_visible(actor)
-            for policy in filters:
-                view = self.filters.destination_view(actor, policy["destination_id"])
+            filters = []
+            for policy in self.filters.list_visible(actor):
+                try:
+                    view = self.filters.destination_view(actor, policy["destination_id"])
+                except KeyError:
+                    if self._destination_exists(policy["destination_id"]):
+                        raise
+                    log.info(
+                        "Destination %s was deleted while filters were listed; left out.",
+                        policy["destination_id"],
+                    )
+                    continue
+                filters.append(policy)
                 integrations = list(view["integrations"])
                 configured = [
                     integration

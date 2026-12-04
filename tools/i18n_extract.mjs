@@ -183,6 +183,9 @@ const SERVER_STRINGS = [
   // The notice a destination update returns when it withdrew the
   // private-network approval (storage/destinations.py).
   "Private-network delivery was turned off because the delivery target changed; an administrator must approve it again.",
+  // A backup run left open by a crash or restart (storage/backup_scheduler.py
+  // INTERRUPTED_OUTCOME), shown with capitalize() in the backup run list.
+  "Interrupted",
   // Generic webhook custom transport refusals (outputs/settings.py
   // HMAC_SECRET_REQUIRED_ERROR, DISCORD_CUSTOM_TRANSPORT_ERROR).
   "Signing is on, but the webhook credential has no signing key (hmac_secret). Add a signing key of 16 to 4096 bytes or turn signing off.",
