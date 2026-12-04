@@ -17,6 +17,13 @@ _INTEGRITY_CACHE: dict[str, tuple[float, str]] = {}
 _INTEGRITY_LOCK = threading.Lock()
 
 
+def forget_integrity_result(database_path) -> None:
+    """Drop the cached integrity result, for example after a restore
+    replaced the database."""
+
+    _INTEGRITY_CACHE.pop(str(database_path), None)
+
+
 class HealthCheckService:
     # PR #733 Test Engineer P-4: the integrity check holds a database
     # connection for as long as it reads the whole file (tens of seconds on
@@ -53,7 +60,7 @@ class HealthCheckService:
             return self._check("database", False, "SQLite integrity", "check failed")
         if result is None:
             # Gave way to a backup, restore or credential change, and no
-            # earlier result is known yet.
+            # result from the last 10 minutes is known.
             return self._check(
                 "database",
                 False,
@@ -70,20 +77,24 @@ class HealthCheckService:
         )
 
     def _integrity_result(self) -> str | None:
-        """The SQLite integrity result: a recent one from the cache, or a new
-        check. None when the check gave way to maintenance and nothing is
-        cached yet."""
+        """The SQLite integrity result: one from the last 10 minutes, or a
+        new check. None (deferred) when no recent result exists and the check
+        cannot run now (it gave way to maintenance, or another request is
+        checking)."""
 
         key = str(self.database.path)
         cached = _INTEGRITY_CACHE.get(key)
         now = self.clock()
         if cached is not None and now - cached[0] < self.INTEGRITY_CACHE_SECONDS:
             return cached[1]
+        # From here the cached result (if any) is older than the reuse window:
+        # it is never presented as current, so a check that cannot run now
+        # reports "deferred" (PR #733 review note 1).
         if self.database.maintenance_waiting():
-            return cached[1] if cached is not None else None
+            return None
         if not _INTEGRITY_LOCK.acquire(blocking=False):
             # Another request is checking right now.
-            return cached[1] if cached is not None else None
+            return None
         try:
             with self.database.connect() as connection:
                 connection.set_progress_handler(
@@ -95,7 +106,7 @@ class HealthCheckService:
                 except sqlite3.OperationalError as error:
                     if "interrupt" not in str(error).casefold():
                         raise
-                    return cached[1] if cached is not None else None
+                    return None
                 finally:
                     connection.set_progress_handler(None, 0)
             result = str(row[0])

@@ -203,3 +203,56 @@ def test_the_integrity_result_is_reused_for_a_while(tmp_path, monkeypatch):
     now[0] += HealthCheckService.INTEGRITY_CACHE_SECONDS + 1
     assert service._database()["status"] == "healthy"
     assert len(calls) == 2
+
+
+def test_a_stale_result_is_not_shown_as_current_while_maintenance_waits(tmp_path, monkeypatch):
+    # Review note 1: past the reuse window, a check that cannot run reports
+    # "deferred" instead of the old result.
+    from storage import health as health_module
+    from storage.health import HealthCheckService
+
+    database = _database(tmp_path)
+    monkeypatch.setattr(health_module, "_INTEGRITY_CACHE", {})
+    now = [1_800_000_000.0]
+    service = HealthCheckService(database, None, clock=lambda: now[0])
+    assert service._database()["status"] == "healthy"
+
+    waiting = [True]
+    monkeypatch.setattr(database, "maintenance_waiting", lambda: waiting[0])
+    # Within the window the recent result is used, even while maintenance waits.
+    assert service._database()["status"] == "healthy"
+    # Past it, the old result is not presented as current.
+    now[0] += HealthCheckService.INTEGRITY_CACHE_SECONDS + 1
+    check = service._database()
+    assert check["status"] == "warning"
+    assert "deferred while a backup or restore runs" in json.dumps(check)
+    # Another request checking at the same moment gives the same answer.
+    waiting[0] = False
+    with health_module._INTEGRITY_LOCK:
+        assert service._database()["status"] == "warning"
+    # Once nothing waits, a new check runs and is current again.
+    assert service._database()["status"] == "healthy"
+
+
+def test_a_restore_forgets_the_integrity_result(tmp_path, monkeypatch):
+    # Review note 2: the cached result described the database file a restore
+    # replaced.
+    from storage import health as health_module
+    from storage.health import HealthCheckService
+
+    database = _database(tmp_path)
+    monkeypatch.setattr(health_module, "_INTEGRITY_CACHE", {})
+    admin = UserStore(database).bootstrap_admin("administrator", "correct horse battery staple")
+    backups = StateBackupStore(
+        database,
+        audit=AuditEventStore(database),
+        secret_directory=tmp_path / "state" / "secrets",
+        backup_directory=tmp_path / "backups",
+    )
+    backup = backups.create(admin.actor)
+    HealthCheckService(database, None)._database()
+    assert str(database.path) in health_module._INTEGRITY_CACHE
+
+    backups.restore(admin.actor, backup.id, backup.id)
+
+    assert str(database.path) not in health_module._INTEGRITY_CACHE

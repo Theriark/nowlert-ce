@@ -51,8 +51,9 @@
   backup waited for it while blocking every other request (tens of seconds
   on a large database). The result is now reused for 10 minutes, only one
   check runs at a time, and a running check stops as soon as a backup,
-  restore or credential change waits. It then reports the last result, or
-  "deferred while a backup or restore runs" as a warning.
+  restore or credential change waits. It then reports a result from the last
+  10 minutes, or "deferred while a backup or restore runs" as a warning. A
+  restore clears the cached result.
 - Filtering overview (Test Engineer, P-2): a destination deleted while the
   overview was read made it answer 404. The destination is now left out, as
   in the destinations list, and this is logged.

@@ -20,6 +20,7 @@ from pathlib import Path
 
 from storage.audit_events import AuditEventStore
 from storage.database import Database
+from storage.health import forget_integrity_result
 from storage.migrations import LATEST_SCHEMA_VERSION
 from storage.ownership import Actor
 from version import VERSION
@@ -452,6 +453,8 @@ class StateBackupStore:
                 self._validate_database(self.database.path)
                 with self.database.transaction() as connection:
                     connection.execute("DELETE FROM sessions")
+                # The health check's integrity result described the old file.
+                forget_integrity_result(self.database.path)
             except Exception:
                 if installed_database and self.database.path.exists():
                     self.database.path.unlink()
