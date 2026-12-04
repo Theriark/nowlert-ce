@@ -79,6 +79,14 @@ from version import VERSION
 
 _RESOURCE_ID = re.compile(r"^[0-9a-f]{32}$")
 _SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
+
+
+def _key_error_message(error: KeyError) -> str:
+    """A KeyError's message without the quotes str() adds."""
+
+    if error.args and isinstance(error.args[0], str):
+        return error.args[0]
+    return str(error)
 # GET requests that can write state files and so may need maintenance():
 # a mailbox's folders and a message preview refresh an expired OAuth token
 # (secrets.rotate), and the configuration inventory and the health checks run
@@ -524,7 +532,9 @@ class PlatformAPI:
             return APIResponse(
                 404,
                 {
-                    "error": sanitize_text(error) or "resource not found",
+                    # str(KeyError) adds quotes ("'backup not found'"); the
+                    # message itself is the catalogued text.
+                    "error": sanitize_text(_key_error_message(error)) or "resource not found",
                     "code": "resource_not_found",
                     "path": path,
                 },

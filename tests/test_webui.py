@@ -704,8 +704,9 @@ def test_admin_delete_controls():
         'actionButton(t("Delete"), "delete-user", item.id, "danger")'
         in script
     )
+    # Each row's Delete names its snapshot for screen readers (#734).
     assert (
-        'backupIconAction("delete-backup", item.id, t("Delete"), "trash", "danger")'
+        'backupRowAction("delete-backup", item, t("Delete"), "trash", "danger"'
         in script
     )
 

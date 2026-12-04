@@ -549,6 +549,13 @@ function backupIconAction(action, id, label, icon, style = "secondary", iconOnly
   ]);
 }
 
+// A row's action button whose accessible name says which snapshot it acts on.
+function backupRowAction(action, item, label, icon, style, accessibleName) {
+  const button = backupIconAction(action, item.id, label, icon, style);
+  button.setAttribute("aria-label", accessibleName);
+  return button;
+}
+
 function backupTargetLastTest(item) {
   // Editing a destination clears its outcome; an old time without an outcome
   // describes the previous configuration, not this one.
@@ -3365,6 +3372,15 @@ function backupNextRunLabel(settings) {
 }
 
 function backupSystemHealth() {
+  const incomplete = Array.isArray(state.incompleteBackups) ? state.incompleteBackups.length : 0;
+  if (incomplete) {
+    // An incomplete or damaged local snapshot needs the administrator.
+    return {
+      label: t("Attention"),
+      note: incomplete === 1 ? t("1 incomplete or damaged snapshot") : t("{0} incomplete or damaged snapshots", formatNumber(incomplete)),
+      healthy: false,
+    };
+  }
   const enabled = state.backupTargets.filter((item) => item.enabled);
   if (!enabled.length) {
     return { label: t("Ready"), note: t("No external destinations enabled"), healthy: true };
@@ -3430,16 +3446,25 @@ function renderBackupRecoveryTable() {
       element("td", {}, [element("strong", { text: item.config_included ? t("Full snapshot") : t("Legacy state-only") }), element("small", {}, backupSnapshotDetail(item))]),
       element("td", { text: formatBytes(item.size_bytes) }),
       element("td", {}, element("div", { className: "row-actions backup-row-actions" }, [
-        backupIconAction("restore-backup", item.id, t("Restore"), "restore"),
-        backupIconAction("delete-backup", item.id, t("Delete"), "trash", "danger"),
+        backupRowAction("restore-backup", item, t("Restore"), "restore", "secondary", t("Restore snapshot {0}", formatTime(item.created_at))),
+        backupRowAction("delete-backup", item, t("Delete"), "trash", "danger", t("Delete snapshot {0}", formatTime(item.created_at))),
       ])),
     ]));
   }
   // Backup folders that no longer validate (half removed by a failed delete,
   // or damaged): always listed, with Delete only (Test Engineer P-5).
   for (const item of incomplete) {
+    const time = item.created_at ? formatTime(item.created_at) : item.id;
+    // An invisible copy of the Restore button keeps Delete in the same place
+    // as on verified rows, in every language.
+    const placeholder = backupIconAction("restore-backup", item.id, t("Restore"), "restore");
+    placeholder.classList.add("backup-action-placeholder");
+    delete placeholder.dataset.action;
+    placeholder.disabled = true;
+    placeholder.setAttribute("aria-hidden", "true");
+    placeholder.setAttribute("tabindex", "-1");
     body.append(element("tr", { dataset: { incompleteBackup: item.id } }, [
-      element("td", {}, [element("span", { className: "backup-row-dot", text: "●" }), item.created_at ? formatTime(item.created_at) : "—"]),
+      element("td", {}, [element("span", { className: "backup-row-dot warning", text: "●" }), item.created_at ? formatTime(item.created_at) : "—"]),
       element("td", {}, badge(t("Incomplete"), "warning")),
       element("td", {}, [
         element("strong", { text: t("Incomplete or damaged snapshot") }),
@@ -3447,7 +3472,8 @@ function renderBackupRecoveryTable() {
       ]),
       element("td", { text: "—" }),
       element("td", {}, element("div", { className: "row-actions backup-row-actions" }, [
-        backupIconAction("delete-backup", item.id, t("Delete"), "trash", "danger"),
+        placeholder,
+        backupRowAction("delete-backup", item, t("Delete"), "trash", "danger", t("Delete incomplete snapshot {0}", time)),
       ])),
     ]));
   }
@@ -3460,8 +3486,10 @@ function renderBackupRecoveryTable() {
   const status = byId("backup-view-all-status");
   if (status) {
     const visible = rows.length;
+    // Incomplete rows are always shown, after the verified ones.
+    const incompleteNote = incomplete.length ? `${t("+{0} incomplete", formatNumber(incomplete.length))} ` : "";
     status.replaceChildren(
-      document.createTextNode(t("{0} of {1} snapshots shown ", formatNumber(visible), formatNumber(state.backups.length))),
+      document.createTextNode(t("{0} of {1} snapshots shown ", formatNumber(visible), formatNumber(state.backups.length)) + incompleteNote),
       element("span", { text: "›", attributes: { "aria-hidden": "true" } }),
     );
   }
@@ -5276,11 +5304,18 @@ async function resourceAction(action, id) {
       await restoreExternalBackup(id.slice(0, separator), id.slice(separator + 1));
       return;
     } else if (action === "delete-backup") {
-      const accepted = await confirmAction(
-        t("Delete recovery snapshot {0}?", id),
-        t("This permanently deletes this local recovery snapshot. It cannot be restored after deletion."),
-        t("Delete snapshot"),
-      );
+      const incompleteSnapshot = (state.incompleteBackups || []).some((item) => item.id === id);
+      const accepted = incompleteSnapshot
+        ? await confirmAction(
+          t("Delete incomplete snapshot {0}?", id),
+          t("This removes what is left of this incomplete or damaged snapshot."),
+          t("Delete snapshot"),
+        )
+        : await confirmAction(
+          t("Delete recovery snapshot {0}?", id),
+          t("This permanently deletes this local recovery snapshot. It cannot be restored after deletion."),
+          t("Delete snapshot"),
+        );
       if (!accepted) return;
       await request(`/backups/${id}`, { method: "DELETE" });
       state.backups = state.backups.filter((item) => item.id !== id);

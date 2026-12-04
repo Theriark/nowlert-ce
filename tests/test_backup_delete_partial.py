@@ -122,3 +122,40 @@ def test_the_backups_api_lists_incomplete_backups_and_deletes_them(platform_api)
     assert call(platform_api, "DELETE", f"/api/v2/backups/{backup_id}", headers=headers).status == 204
     after = call(platform_api, "GET", "/api/v2/backups", headers=headers).payload
     assert after["incomplete_backups"] == []
+
+
+def test_a_read_error_does_not_list_a_backup_as_incomplete(store, monkeypatch, caplog):
+    # Code Reviewer note on #734: a passing read error (NFS or SMB) must not
+    # show a possibly healthy backup with only a Delete action.
+    import logging
+
+    backups, admin = store
+    healthy = backups.create(admin.actor)
+    broken = backups.create(admin.actor)
+    (backups.backup_directory / broken.id / "manifest.json").unlink()
+    real_validate = backups._validate
+
+    def flaky_validate(path, **kwargs):
+        if path.name == healthy.id:
+            raise OSError(5, "Input/output error")
+        return real_validate(path, **kwargs)
+
+    monkeypatch.setattr(backups, "_validate", flaky_validate)
+    backups._verified.clear()
+    with caplog.at_level(logging.WARNING, logger="nowlert"):
+        listed, incomplete = backups.list_with_incomplete(admin.actor)
+
+    assert [item["id"] for item in incomplete] == [broken.id]
+    assert healthy.id not in {item.id for item in listed}
+    assert any(healthy.id in record.getMessage() for record in caplog.records)
+    # Once it can be read again, it is listed as a normal backup.
+    monkeypatch.setattr(backups, "_validate", real_validate)
+    assert healthy.id in {item.id for item in backups.list(admin.actor)}
+
+
+def test_a_missing_backup_answers_a_clean_not_found_message(platform_api):  # noqa: F811
+    # Test Engineer (#734): str(KeyError) put quotes around the message.
+    headers = login(platform_api)
+    response = call(platform_api, "DELETE", "/api/v2/backups/state-20261204T000000Z-aaaaaaaa", headers=headers)
+    assert response.status == 404
+    assert response.payload["error"] == "backup not found"

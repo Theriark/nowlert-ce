@@ -138,7 +138,16 @@ class StateBackupStore:
                             )
                         verified[path.name] = (signature, backup)
                         backups.append(backup)
-                    except (OSError, RuntimeError, TypeError, ValueError):
+                    except OSError as error:
+                        # A read error (for example a passing NFS or SMB
+                        # hiccup) says nothing about the backup itself: never
+                        # offer only Delete for a backup that may be healthy.
+                        # Leave it out of this load and log it (Code Reviewer
+                        # note on #734).
+                        log.warning("Backup %s could not be read for the list: %s", path.name, error)
+                        continue
+                    except (RuntimeError, TypeError, ValueError):
+                        # A real validation failure: half deleted or damaged.
                         if not path.is_symlink():
                             partial = self._partial_backup(path)
                             incomplete.append({"id": partial.id, "created_at": partial.created_at})

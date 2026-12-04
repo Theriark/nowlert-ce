@@ -27,6 +27,10 @@ class FakeNode {
     this.hidden = false;
   }
   setAttribute(name, value) { this.attributes[name] = String(value); }
+  getAttribute(name) { return this.attributes[name] ?? null; }
+  get classList() {
+    return {add: (...names) => { this.className = [this.className, ...names].filter(Boolean).join(' '); }};
+  }
   append(...nodes) { for (const node of nodes) if (node) this.children.push(node); }
   replaceChildren(...nodes) { this.children = nodes.filter(Boolean); }
   querySelector() { return null; }
@@ -49,10 +53,12 @@ function element(tag, options = {}, children = []) {
 
 function render(state) {
   const body = new FakeNode('tbody');
+  const status = new FakeNode('p');
+  const nodes = {'backup-recovery-table': body, 'backup-view-all-status': status};
   const context = vm.createContext({
     state,
     element,
-    byId: (id) => (id === 'backup-recovery-table' ? body : null),
+    byId: (id) => nodes[id] || null,
     badge: (text, className = '') => element('span', {className: `badge ${className}`.trim(), text}),
     t: (text, ...values) => values.reduce((out, value, index) => out.replace(`{${index}}`, value), text),
     formatTime: (value) => `time:${value}`,
@@ -61,10 +67,11 @@ function render(state) {
     backupSvgIcon: () => element('svg'),
     document: {createTextNode: (text) => Object.assign(new FakeNode('#text'), {textContent: text})},
   });
-  for (const name of ['backupIconAction', 'backupSnapshotDetail', 'renderBackupRecoveryTable']) {
+  for (const name of ['backupIconAction', 'backupRowAction', 'backupSnapshotDetail', 'renderBackupRecoveryTable']) {
     vm.runInContext(sourceOf(name), context);
   }
   context.renderBackupRecoveryTable();
+  body.status = status;
   return body;
 }
 
@@ -94,4 +101,69 @@ test('the delete action also drops the row from the incomplete list', () => {
   const start = appSource.indexOf('} else if (action === "delete-backup") {');
   const block = appSource.slice(start, appSource.indexOf('} else if', start + 10));
   assert.match(block, /state\.incompleteBackups = \(state\.incompleteBackups \|\| \[\]\)\.filter/);
+});
+
+
+// --- Frontend's #734 screenshot findings ------------------------------------
+
+const VERIFIED = (index) => ({id: `state-20261204T00000${index}Z-aaaaaaa${index}`, created_at: 10 + index, size_bytes: 10, config_included: true, secret_files: 1, schema_version: 19});
+const INCOMPLETE = {id: 'state-20261204T010000Z-bbbbbbbb', created_at: 2};
+
+test('the incomplete row uses the warning dot', () => {
+  const [incomplete] = render({showAllBackups: false, backups: [], incompleteBackups: [INCOMPLETE]}).children;
+  const [dot] = incomplete.descendants().filter((node) => String(node.className).includes('backup-row-dot'));
+  assert.equal(dot.className, 'backup-row-dot warning');
+});
+
+test('Delete sits in the same slot as on verified rows (an invisible Restore keeps the place)', () => {
+  const [good, incomplete] = render({showAllBackups: false, backups: [VERIFIED(1)], incompleteBackups: [INCOMPLETE]}).children;
+  const buttons = (row) => row.descendants().filter((node) => node.tagName === 'BUTTON');
+  const [placeholder, remove] = buttons(incomplete);
+  assert.equal(buttons(good).length, 2);
+  assert.equal(buttons(incomplete).length, 2, 'two buttons, the first invisible');
+  assert.match(placeholder.className, /backup-action-placeholder/);
+  assert.equal(placeholder.dataset.action, undefined, 'the placeholder does nothing');
+  assert.equal(placeholder.getAttribute('aria-hidden'), 'true');
+  assert.equal(placeholder.getAttribute('tabindex'), '-1');
+  assert.equal(remove.dataset.action, 'delete-backup');
+  assert.equal(buttons(good)[1].dataset.action, 'delete-backup');
+});
+
+test('each Delete and Restore button names its snapshot for screen readers', () => {
+  const [good, incomplete] = render({showAllBackups: false, backups: [VERIFIED(1)], incompleteBackups: [INCOMPLETE]}).children;
+  const labels = (row) => row.descendants().filter((node) => node.dataset.action).map((node) => node.getAttribute('aria-label'));
+  assert.deepEqual(labels(good), ['Restore snapshot time:11', 'Delete snapshot time:11']);
+  assert.deepEqual(labels(incomplete), ['Delete incomplete snapshot time:2']);
+});
+
+test('the counter mentions incomplete rows, also under View all', () => {
+  const backups = [1, 2, 3, 4, 5, 6].map(VERIFIED);
+  const latest = render({showAllBackups: false, backups, incompleteBackups: [INCOMPLETE]});
+  assert.equal(latest.children.length, 5, '4 verified + the incomplete one');
+  assert.match(latest.status.text(), /4 of 6 snapshots shown \+1 incomplete/);
+  const all = render({showAllBackups: true, backups, incompleteBackups: [INCOMPLETE]});
+  assert.equal(all.children.length, 7);
+  assert.match(all.status.text(), /6 of 6 snapshots shown \+1 incomplete/);
+  const none = render({showAllBackups: false, backups, incompleteBackups: []});
+  assert.doesNotMatch(none.status.text(), /incomplete/);
+});
+
+test('Health warns while an incomplete or damaged snapshot exists', () => {
+  const context = vm.createContext({
+    t: (text, ...values) => values.reduce((out, value, index) => out.replace(`{${index}}`, value), text),
+    formatNumber: (value) => String(value),
+    state: {incompleteBackups: [INCOMPLETE], backupTargets: [], externalBackupErrors: []},
+  });
+  vm.runInContext(sourceOf('backupSystemHealth'), context);
+  assert.deepEqual(JSON.parse(JSON.stringify(context.backupSystemHealth())), {label: 'Attention', note: '1 incomplete or damaged snapshot', healthy: false});
+  context.state.incompleteBackups = [];
+  assert.equal(context.backupSystemHealth().healthy, true);
+});
+
+test('the Delete dialog has its own line for an incomplete snapshot', () => {
+  const start = appSource.indexOf('} else if (action === "delete-backup") {');
+  const block = appSource.slice(start, appSource.indexOf('} else if', start + 10));
+  assert.match(block, /incompleteSnapshot/);
+  assert.match(block, /This removes what is left of this incomplete or damaged snapshot\./);
+  assert.match(block, /It cannot be restored after deletion\./, 'verified snapshots keep the general line');
 });

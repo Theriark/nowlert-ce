@@ -2769,6 +2769,17 @@ textarea:focus {
   margin-right: 6px;
 }
 
+/* An incomplete or damaged snapshot (app.js renderBackupRecoveryTable). */
+.backup-row-dot.warning {
+  color: var(--warning);
+}
+
+/* Keeps an incomplete row's Delete where verified rows have it. */
+.backup-action-placeholder {
+  pointer-events: none;
+  visibility: hidden;
+}
+
 .backup-test-result {
   align-items: center;
   display: inline-flex;
