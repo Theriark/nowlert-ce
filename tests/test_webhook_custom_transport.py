@@ -1224,7 +1224,7 @@ def test_no_user_facing_message_names_the_hmac_secret_field():
         texts = data if isinstance(data, list) else [*data.keys(), *data.values()]
         offending = [
             text for text in texts
-            if any(name in text for name in ("hmac_secret", "sign_hmac", "body_template", "show_ids"))
+            if any(name in text for name in ("hmac_secret", "sign_hmac", "body_template", "show_ids", "allow_private_network"))
         ]
         assert offending == [], (path.name, offending)
     for message in (HMAC_SECRET_REQUIRED_ERROR, DISCORD_CUSTOM_TRANSPORT_ERROR):

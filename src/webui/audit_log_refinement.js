@@ -703,7 +703,11 @@
         card.append(icon, copy);
         // Acknowledge an interrupted restore here, administrators only (item 413).
         const settle = healthCheckActionButton(check);
-        if (settle) card.append(settle);
+        if (settle) {
+          // Under the status line, at its own width (#736 TE M-1).
+          settle.classList.add("audit-health-card-action");
+          card.append(settle);
+        }
         cards.append(card);
       }
     } else {

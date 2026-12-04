@@ -95,6 +95,11 @@ PRIVATE_NETWORK_WITHDRAWN_NOTICE = (
 _EMAIL_TARGET_SETTINGS = ("server", "port", "security")
 
 
+# A private-network approval that is not a yes or no (catalogued): plain
+# words, no field name (#736 Test Engineer L-2).
+PRIVATE_NETWORK_CHOICE = "Private-network delivery can only be approved or withdrawn (true or false)."
+
+
 def withdraw_private_network_approval(
     actor,
     output_type,
@@ -639,7 +644,7 @@ class DestinationStore:
         if not actor.is_admin:
             raise PermissionError("administrator access is required")
         if not isinstance(allowed, bool):
-            raise ValueError("allow_private_network must be true or false")
+            raise ValueError(PRIVATE_NETWORK_CHOICE)
         row = self._record(destination_id)
         output_type = str(row["output_type"])
         if output_type not in self.PRIVATE_NETWORK_OUTPUT_TYPES:

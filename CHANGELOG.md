@@ -11,6 +11,10 @@
   problem IDs are always hidden; their switches are shown off and disabled
   with the reason instead of failing on save, and the API refusal no longer
   names a field.
+- Audit Health card (#736 Test Engineer M-1): the Acknowledge button has its
+  own row under the status line and is as wide as its label, in every
+  language and width. A private-network approval that is not a yes or no
+  is refused in plain words (L-2).
 - Restore recovery (#736 review note 2): each uncertain recovery keeps its
   own journal, so a second one before an acknowledgement does not overwrite
   the first; Acknowledge archives them all.

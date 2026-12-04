@@ -209,6 +209,9 @@ const SERVER_STRINGS = [
   // Showing Xen Orchestra or Zabbix IDs, refused (api/platform.py
   // SHOWN_IDS_REFUSED, #736 review L2).
   "Job, run and problem IDs are always hidden from notifications.",
+  // A private-network approval that is not a yes or no (storage/
+  // destinations.py PRIVATE_NETWORK_CHOICE, #736 Test Engineer L-2).
+  "Private-network delivery can only be approved or withdrawn (true or false).",
   // A backup run left open by a crash or restart (storage/backup_scheduler.py
   // INTERRUPTED_OUTCOME), shown with capitalize() in the backup run list.
   "Interrupted",

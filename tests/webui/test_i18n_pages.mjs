@@ -2184,3 +2184,70 @@ test("the Xen Orchestra and Zabbix ID switches are off, disabled and explained",
   assert.deepEqual(puts, [{source: "xo", body: {show_ids: false}}, {source: "zabbix", body: {show_ids: false}}]);
   assert.deepEqual(page.errors, []);
 });
+
+// #736 Test Engineer M-1: the Acknowledge button on the Audit Health card
+// fits its label and stays inside the card, in English and German at 1440,
+// 768 and 390 (I18N_PAGES_SHOTS saves the card at each width).
+test("the Acknowledge button fits its label on the Health card at every width in en-GB and de-DE", {timeout: 300000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const interrupted = {
+    key: "interrupted_restore", name: "Interrupted restore", status: "warning",
+    detail: "a restore was interrupted",
+    detail_parts: [
+      {message: "a restore was interrupted", values: []},
+      {message: "the state may have changed since", values: []},
+      {message: "check it, or restore the latest safety snapshot {0}", values: ["state-20261204T000001Z-bbbbbbbb"]},
+    ],
+    action: "acknowledge_uncertain_restore",
+  };
+  const handle = (request, url, response) => {
+    if (request.method !== "GET" || url.pathname !== "/api/v2/health-checks") return false;
+    const body = structuredClone(STUB["/api/v2/health-checks"].body);
+    body.checks.push(interrupted);
+    response.writeHead(200, {"Content-Type": "application/json"});
+    response.end(JSON.stringify(body));
+    return true;
+  };
+  const results = [];
+  for (const language of ["en-GB", "de-DE"]) {
+    const page = await webuiLows(binary, language, {handle});
+    try {
+      await page.open("audit", "document.querySelector('.audit-health-card [data-action=\"acknowledge-uncertain-restore\"]')");
+      for (const width of [1440, 768, 390]) {
+        await page.browser.send("Emulation.setDeviceMetricsOverride", {width, height: 1000, deviceScaleFactor: 1, mobile: width < 500}, page.sessionId);
+        await sleep(400);
+        const measured = await page.evaluate(`(() => {
+          const button = document.querySelector('.audit-health-card [data-action="acknowledge-uncertain-restore"]');
+          const card = button.closest(".audit-health-card");
+          card.scrollIntoView({block: "center"});
+          const b = button.getBoundingClientRect();
+          const c = card.getBoundingClientRect();
+          return {
+            label: button.textContent.trim(),
+            overflow: button.scrollWidth - button.clientWidth,
+            buttonWidth: Math.round(b.width),
+            inside: b.left >= c.left - 0.5 && b.right <= c.right + 0.5 && b.bottom <= c.bottom + 0.5,
+          };
+        })()`);
+        results.push({language, width, ...measured});
+        if (process.env.I18N_PAGES_SHOTS) {
+          await sleep(200);
+          const again = await page.evaluate(`(() => { const c = document.querySelector('.audit-health-card [data-action="acknowledge-uncertain-restore"]').closest(".audit-health-card").getBoundingClientRect(); return {x: Math.max(0, c.left + window.scrollX - 8), y: Math.max(0, c.top + window.scrollY - 8), width: c.width + 16, height: c.height + 16, scale: 1}; })()`);
+          const shot = await page.browser.send("Page.captureScreenshot", {format: "png", clip: again}, page.sessionId);
+          writeFileSync(join(process.env.I18N_PAGES_SHOTS, `${language}-acknowledge-card-${width}.png`), Buffer.from(shot.data, "base64"));
+        }
+      }
+      assert.deepEqual(page.errors, [], `no script errors in ${language}`);
+    } finally {
+      await page.close();
+    }
+  }
+  for (const result of results) {
+    const where = `${result.language} ${result.width}`;
+    assert.equal(result.label, result.language === "de-DE" ? "Bestätigen" : "Acknowledge", where);
+    assert.ok(result.overflow <= 0, `${where}: the label overflows the button by ${result.overflow}px`);
+    assert.ok(result.buttonWidth > 60, `${where}: the button is only ${result.buttonWidth}px wide`);
+    assert.equal(result.inside, true, `${where}: the button spills out of the card`);
+  }
+});
