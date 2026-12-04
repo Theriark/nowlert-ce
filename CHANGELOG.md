@@ -57,7 +57,9 @@
   A rolled-back restore is recorded as finished, and recovery removes the
   backup's secrets or configuration only when the journal shows they were
   installed, so a later start never deletes secrets or a config.yaml
-  created after a failed restore.
+  created after a failed restore. A rolled-back restore marks its journal as
+  rolled back before closing it, so even a journal left behind is only
+  removed at the next start and never puts an old config.yaml back.
   The error no longer shows the container path; it says the backup could not
   be deleted completely and to delete it again, or to check the folder's
   permissions. The system's text is logged for the operator.

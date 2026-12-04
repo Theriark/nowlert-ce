@@ -228,6 +228,16 @@ def recover_interrupted_restore(
             log.critical("The restore journal could not be read: %s", error)
             journal = None
             unreadable = True
+    if journal is not None and journal.get("rolled_back") is True:
+        # The running process already put the previous state back and only
+        # could not close the journal: nothing to do, nothing to report
+        # (Test Engineer P-10).
+        try:
+            journal_path.unlink()
+            _sync_directory(state)
+        except OSError as error:
+            log.warning("The rolled-back restore journal could not be removed: %s", error)
+        return None
     if journal is None:
         # No journal (an older version) or one that cannot be read: what is
         # on disk decides (PR #734 re-review 5 note 1).
@@ -1056,6 +1066,10 @@ class StateBackupStore:
                             self._install_config(rollback_config, self.config_path)
                         elif not original_config_existed:
                             self.config_path.unlink(missing_ok=True)
+                    if rollback_config is not None:
+                        # Re-installed (or never needed): a copy left behind
+                        # could be installed over a newer config later (P-10).
+                        rollback_config.unlink(missing_ok=True)
                     # A rollback copy removed from outside is skipped above:
                     # never claim the previous state is back without it.
                     if moved_database and not self.database.path.exists():
@@ -1083,25 +1097,30 @@ class StateBackupStore:
                     raise RestoreRollbackFailed(
                         f"The restore failed and Nowlert could not fully return to the previous state, so the live data may be incomplete. Restore the safety snapshot {safety.id}."
                     ) from None
-                # The rollback is finished: record it like a commit, or a
-                # later start would replay this journal over state created
-                # since (re-review 6 F1).
+                # The rollback is finished. First say so in the journal
+                # (atomic, synced): rolled back, nothing installed, no config
+                # copy to put back, so a replay can never change state
+                # created since (re-review 6 F1, Test Engineer P-10). Then
+                # close it like a commit.
                 try:
-                    self._finish_journal(journal_path)
-                except Exception as finish_failure:
+                    journal.update(rolled_back=True, secrets_installed=False)
+                    if journal.get("config"):
+                        journal["config"].update(installed=False, rollback=None)
+                    self._write_journal(journal_path, journal)
+                except Exception as mark_failure:
                     if not moved_database:
                         # Nothing was moved or installed: replaying the
                         # journal changes nothing.
                         log.critical(
                             "The restore journal of backup %s could not be closed: %s",
-                            backup_id, finish_failure,
+                            backup_id, mark_failure,
                         )
                     else:
                         log.critical(
                             "Restore of backup %s failed (%s); the previous state was put "
                             "back, but that could not be recorded (%s), so the next start "
                             "may change it again. Restore the safety snapshot %s.",
-                            backup_id, failure, finish_failure, safety.id,
+                            backup_id, failure, mark_failure, safety.id,
                         )
                         _RESTORE_RECOVERY[str(self.database.path)] = {
                             "outcome": "failed", "safety_id": safety.id,
@@ -1109,6 +1128,16 @@ class StateBackupStore:
                         raise RestoreRollbackFailed(
                             f"The restore failed and Nowlert could not fully return to the previous state, so the live data may be incomplete. Restore the safety snapshot {safety.id}."
                         ) from None
+                else:
+                    try:
+                        self._finish_journal(journal_path)
+                    except Exception as finish_failure:
+                        # Marked rolled back: the next start only removes it.
+                        log.warning(
+                            "The rolled-back restore journal of backup %s could not be "
+                            "closed (%s); it is removed at the next start.",
+                            backup_id, finish_failure,
+                        )
                 if moved_database:
                     # The live state was touched and is back as it was.
                     log.error(

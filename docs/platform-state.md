@@ -220,10 +220,12 @@ beside the database and syncs the folder to disk. When the swap has finished,
 it records that by renaming the journal to `.restore-journal.done` (also
 synced); a finished restore is never undone, even if that file cannot be
 removed. If not even the rename is possible, the restore is rolled back and
-answers 500. A rolled-back restore closes its journal the same way, so a later
-start never replays it; if even that cannot be recorded, the restore reports
-that the previous state may be incomplete and Health names the safety
-snapshot. Just before it installs the backup's secrets or `config.yaml`, the
+answers 500. A rolled-back restore first rewrites its journal as rolled back
+(nothing installed, no configuration copy to put back; the copy itself is
+removed once re-installed), then closes it the same way. A later start only
+removes a rolled-back journal and reports nothing. If not even "rolled back"
+can be recorded, the restore reports that the previous state may be
+incomplete and Health names the safety snapshot. Just before it installs the backup's secrets or `config.yaml`, the
 restore records that in the journal; recovery removes them only on that
 evidence, so it never deletes secrets or configuration created later.
 

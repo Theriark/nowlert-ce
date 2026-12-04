@@ -962,11 +962,11 @@ def test_a_finished_restore_is_kept_when_its_journal_cannot_be_removed(store, mo
     assert not (state / ".restore-journal.done").exists()
 
 
-def test_a_restore_whose_commit_cannot_be_recorded_is_rolled_back_and_reported(store, monkeypatch):
+def test_a_restore_whose_commit_cannot_be_recorded_is_rolled_back(store, monkeypatch):
     import pathlib
 
     from storage import backups as module
-    from storage.backups import RestoreRollbackFailed, recover_interrupted_restore
+    from storage.backups import RestoreInterrupted, recover_interrupted_restore, restore_recovery
 
     backups, admin = store
     backup = backups.create(admin.actor)
@@ -986,17 +986,18 @@ def test_a_restore_whose_commit_cannot_be_recorded_is_rolled_back_and_reported(s
 
     monkeypatch.setattr(module.os, "replace", replace)
     monkeypatch.setattr(pathlib.Path, "unlink", unlink)
-    # Neither the commit nor the end of the rollback can be recorded: the
-    # previous state is back, but reported as failed (re-review 6 F1).
-    with pytest.raises(RestoreRollbackFailed):
+    # Neither the commit nor the journal's close can be recorded, but the
+    # journal says "rolled back" (Test Engineer P-10): an ordinary
+    # interrupted restore, and a restart leaves the state alone.
+    with pytest.raises(RestoreInterrupted):
         backups.restore(admin.actor, backup.id, backup.id)
     monkeypatch.setattr(module.os, "replace", real_replace)
     monkeypatch.setattr(pathlib.Path, "unlink", real_unlink)
 
-    # The files are the previous state, which a restart keeps.
     assert "added-after-backup" in _usernames(backups.database)
-    recover_interrupted_restore(backups.database.path)
+    assert recover_interrupted_restore(backups.database.path) is None
     assert "added-after-backup" in _usernames(backups.database)
+    assert restore_recovery(backups.database.path) is None
 
 
 def test_a_crash_during_recovery_is_finished_by_the_next_start(tmp_path, monkeypatch):
@@ -1331,10 +1332,19 @@ def test_a_rollback_whose_end_cannot_be_recorded_is_reported_as_failed(tmp_path,
 
     backups, admin, backup, _secrets, _config_path = _restore_into_empty_install(tmp_path)
 
+    real_write = module.StateBackupStore._write_journal
+
     def cannot_close(path):
         raise OSError(30, "Read-only file system", str(path))
 
+    def cannot_mark_rolled_back(path, journal):
+        if journal.get("rolled_back"):
+            raise OSError(30, "Read-only file system", str(path))
+        return real_write(path, journal)
+
+    # Not even "rolled back" can be written into the journal.
     monkeypatch.setattr(module.StateBackupStore, "_finish_journal", staticmethod(cannot_close))
+    monkeypatch.setattr(module.StateBackupStore, "_write_journal", staticmethod(cannot_mark_rolled_back))
     with pytest.raises(RestoreRollbackFailed) as failed:
         backups.restore(admin.actor, backup.id, backup.id)
 
@@ -1365,3 +1375,82 @@ def test_without_install_evidence_a_replay_removes_nothing(tmp_path):
 
     assert (state / "secrets" / ("c" * 32 + ".v1")).exists()
     assert config_path.read_text() == "version: live\n"
+
+
+# --- Test Engineer P-10: a journal left after a successful rollback ---
+
+def _leave_journal_after_a_successful_rollback(monkeypatch, backups, admin, backup):
+    """The swap fails at the commit, the rollback succeeds, and the
+    journal can be neither renamed to .done nor removed."""
+
+    import pathlib
+
+    from storage import backups as module
+    from storage.backups import RestoreInterrupted, RestoreRollbackFailed
+
+    real_replace = module.os.replace
+    real_unlink = pathlib.Path.unlink
+
+    def replace(source, target):
+        if str(target).endswith(".restore-journal.done"):
+            raise OSError(5, "Input/output error", str(target))
+        return real_replace(source, target)
+
+    def unlink(path, *args, **kwargs):
+        if path.name == ".restore-journal.json":
+            raise OSError(5, "Input/output error", str(path))
+        return real_unlink(path, *args, **kwargs)
+
+    monkeypatch.setattr(module.os, "replace", replace)
+    monkeypatch.setattr(pathlib.Path, "unlink", unlink)
+    with pytest.raises((RestoreInterrupted, RestoreRollbackFailed)) as raised:
+        backups.restore(admin.actor, backup.id, backup.id)
+    monkeypatch.undo()
+    journal = backups.database.path.parent / ".restore-journal.json"
+    assert journal.exists(), "the journal was left behind"
+    return raised.type
+
+
+def test_a_left_journal_never_puts_an_old_config_back_over_a_newer_one(tmp_path, monkeypatch):
+    from storage.backups import recover_interrupted_restore, restore_recovery
+
+    database = Database(tmp_path / "state" / "nowlert.db")
+    database.migrate()
+    admin = UserStore(database).bootstrap_admin("administrator", "correct horse battery staple")
+    config_path = tmp_path / "config" / "config.yaml"
+    config_path.parent.mkdir()
+    config_path.write_text("version: backup\n")
+    backups = StateBackupStore(database, backup_directory=tmp_path / "backups", config_path=config_path)
+    backup = backups.create(admin.actor)
+    config_path.write_text("version: live\n")
+
+    raised = _leave_journal_after_a_successful_rollback(monkeypatch, backups, admin, backup)
+    assert config_path.read_text() == "version: live\n"
+    # Later, the administrator changes the config; then Nowlert restarts.
+    config_path.write_text("version: newer\n")
+
+    assert recover_interrupted_restore(database.path, config_path=config_path) is None
+    assert config_path.read_text() == "version: newer\n"
+    assert restore_recovery(database.path) is None, "Health claims no put-back"
+    assert not (database.path.parent / ".restore-journal.json").exists()
+    assert not list(config_path.parent.glob(".rollback-config-*")), "the copy is gone once re-installed"
+    # The rollback itself succeeded: an ordinary interrupted restore.
+    assert raised.__name__ == "RestoreInterrupted"
+
+
+def test_a_left_journal_never_deletes_secrets_or_config_created_since(tmp_path, monkeypatch):
+    from storage.backups import recover_interrupted_restore, restore_recovery
+
+    backups, admin, backup, secrets, config_path = _restore_into_empty_install(tmp_path)
+
+    raised = _leave_journal_after_a_successful_rollback(monkeypatch, backups, admin, backup)
+    assert not secrets.exists() and not config_path.exists()
+    secrets.mkdir(mode=0o700)
+    (secrets / ("e" * 32 + ".v1")).write_bytes(b"throwaway-new-secret")
+    config_path.write_text("version: created later\n")
+
+    assert recover_interrupted_restore(backups.database.path, config_path=config_path) is None
+    assert (secrets / ("e" * 32 + ".v1")).exists()
+    assert config_path.read_text() == "version: created later\n"
+    assert restore_recovery(backups.database.path) is None
+    assert raised.__name__ == "RestoreInterrupted"
