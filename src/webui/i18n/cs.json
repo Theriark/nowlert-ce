@@ -769,6 +769,7 @@
  "Data tools": "Datové nástroje",
  "Data updated {0}": "Data aktualizována {0}",
  "Database": "Databáze",
+ "database check deferred; showing again shortly": "kontrola databáze odložena; brzy se znovu zobrazí",
  "database directory must not be a symbolic link": "Adresář databáze nesmí být symbolický odkaz",
  "database file must not be a symbolic link": "Soubor databáze nesmí být symbolický odkaz",
  "database maintenance owner mismatch": "Neshoda vlastníka údržby databáze",

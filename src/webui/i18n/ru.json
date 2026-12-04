@@ -769,6 +769,7 @@
  "Data tools": "Инструменты данных",
  "Data updated {0}": "Данные обновлены {0}",
  "Database": "База данных",
+ "database check deferred; showing again shortly": "проверка базы данных отложена; скоро будет показана снова",
  "database directory must not be a symbolic link": "каталог базы данных не может быть символической ссылкой",
  "database file must not be a symbolic link": "файл базы данных не может быть символической ссылкой",
  "database maintenance owner mismatch": "несоответствие владельца обслуживания базы данных",

@@ -769,6 +769,7 @@
  "Data tools": "Datenwerkzeuge",
  "Data updated {0}": "Daten aktualisiert {0}",
  "Database": "Datenbank",
+ "database check deferred; showing again shortly": "Datenbankprüfung zurückgestellt; wird gleich wieder angezeigt",
  "database directory must not be a symbolic link": "Das Datenbankverzeichnis darf kein symbolischer Link sein",
  "database file must not be a symbolic link": "Die Datenbankdatei darf kein symbolischer Link sein",
  "database maintenance owner mismatch": "Der Eigentümer der Datenbankwartung stimmt nicht überein",

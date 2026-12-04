@@ -769,6 +769,7 @@
  "Data tools",
  "Data updated {0}",
  "Database",
+ "database check deferred; showing again shortly",
  "database directory must not be a symbolic link",
  "database file must not be a symbolic link",
  "database maintenance owner mismatch",

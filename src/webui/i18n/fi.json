@@ -769,6 +769,7 @@
  "Data tools": "Datatyökalut",
  "Data updated {0}": "Tiedot päivitetty {0}",
  "Database": "Tietokanta",
+ "database check deferred; showing again shortly": "tietokannan tarkistus lykätty; näytetään pian uudelleen",
  "database directory must not be a symbolic link": "Tietokantahakemisto ei saa olla symbolinen linkki",
  "database file must not be a symbolic link": "Tietokantatiedosto ei saa olla symbolinen linkki",
  "database maintenance owner mismatch": "Tietokannan ylläpidon omistaja ei täsmää",

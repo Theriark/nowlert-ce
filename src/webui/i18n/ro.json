@@ -769,6 +769,7 @@
  "Data tools": "Instrumente de date",
  "Data updated {0}": "Date actualizate {0}",
  "Database": "Bază de date",
+ "database check deferred; showing again shortly": "verificarea bazei de date a fost amânată; va fi afișată din nou în curând",
  "database directory must not be a symbolic link": "Directorul bazei de date nu trebuie să fie o legătură simbolică",
  "database file must not be a symbolic link": "Fișierul bazei de date nu trebuie să fie o legătură simbolică",
  "database maintenance owner mismatch": "Proprietarul întreținerii bazei de date nu corespunde",

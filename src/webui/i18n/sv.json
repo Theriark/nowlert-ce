@@ -769,6 +769,7 @@
  "Data tools": "Dataverktyg",
  "Data updated {0}": "Data uppdaterade {0}",
  "Database": "Databas",
+ "database check deferred; showing again shortly": "databaskontroll uppskjuten; visas igen strax",
  "database directory must not be a symbolic link": "Databaskatalogen får inte vara en symbolisk länk",
  "database file must not be a symbolic link": "Databasfilen får inte vara en symbolisk länk",
  "database maintenance owner mismatch": "Ägaren för databasunderhållet stämmer inte",

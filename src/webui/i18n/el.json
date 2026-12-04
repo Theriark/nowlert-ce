@@ -769,6 +769,7 @@
  "Data tools": "Εργαλεία δεδομένων",
  "Data updated {0}": "Τα δεδομένα ενημερώθηκαν {0}",
  "Database": "Βάση δεδομένων",
+ "database check deferred; showing again shortly": "ο έλεγχος της βάσης δεδομένων αναβλήθηκε· θα εμφανιστεί ξανά σύντομα",
  "database directory must not be a symbolic link": "Ο κατάλογος της βάσης δεδομένων δεν πρέπει να είναι συμβολικός σύνδεσμος",
  "database file must not be a symbolic link": "Το αρχείο της βάσης δεδομένων δεν πρέπει να είναι συμβολικός σύνδεσμος",
  "database maintenance owner mismatch": "Αναντιστοιχία κατόχου συντήρησης βάσης δεδομένων",

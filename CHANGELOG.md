@@ -118,7 +118,9 @@
   check runs at a time, and a running check stops as soon as a backup,
   restore or credential change waits. It then reports a result from the last
   10 minutes, or "deferred while a backup or restore runs" as a warning. A
-  restore clears the cached result.
+  restore clears the cached result. When another request is running the
+  check at that moment, it says "database check deferred; showing again
+  shortly" instead.
 - Filtering overview (Test Engineer, P-2): a destination deleted while the
   overview was read made it answer 404. The destination is now left out, as
   in the destinations list, and this is logged.

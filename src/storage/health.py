@@ -15,6 +15,8 @@ from storage.backup_targets import _remote_mounted
 # shared by every HealthCheckService of this process.
 _INTEGRITY_CACHE: dict[str, tuple[float, str]] = {}
 _INTEGRITY_LOCK = threading.Lock()
+# _integrity_result() while another request runs the check.
+_CHECK_IN_PROGRESS = object()
 
 
 def forget_integrity_result(database_path) -> None:
@@ -123,6 +125,14 @@ class HealthCheckService:
             result = self._integrity_result()
         except Exception:
             return self._check("database", False, "SQLite integrity", "check failed")
+        if result is _CHECK_IN_PROGRESS:
+            return self._check(
+                "database",
+                False,
+                "SQLite integrity",
+                "database check deferred; showing again shortly",
+                warning=True,
+            )
         if result is None:
             # Gave way to a backup, restore or credential change, and no
             # result from the last 10 minutes is known.
@@ -141,11 +151,11 @@ class HealthCheckService:
             "ok" if result == "ok" else self._part("integrity check: {0}", result),
         )
 
-    def _integrity_result(self) -> str | None:
+    def _integrity_result(self):
         """The SQLite integrity result: one from the last 10 minutes, or a
         new check. None (deferred) when no recent result exists and the check
-        cannot run now (it gave way to maintenance, or another request is
-        checking)."""
+        gave way to maintenance; _CHECK_IN_PROGRESS when another request is
+        checking."""
 
         key = str(self.database.path)
         cached = _INTEGRITY_CACHE.get(key)
@@ -158,8 +168,9 @@ class HealthCheckService:
         if self.database.maintenance_waiting():
             return None
         if not _INTEGRITY_LOCK.acquire(blocking=False):
-            # Another request is checking right now.
-            return None
+            # Another request is checking right now: not a backup, so say so
+            # neutrally (Code Reviewer note on #733).
+            return _CHECK_IN_PROGRESS
         try:
             with self.database.connect() as connection:
                 connection.set_progress_handler(

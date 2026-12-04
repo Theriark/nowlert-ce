@@ -769,6 +769,7 @@
  "Data tools": "データツール",
  "Data updated {0}": "データ更新: {0}",
  "Database": "データベース",
+ "database check deferred; showing again shortly": "データベースの確認は延期されました。まもなく再表示されます",
  "database directory must not be a symbolic link": "データベースディレクトリにシンボリックリンクは使用できません",
  "database file must not be a symbolic link": "データベースファイルにシンボリックリンクは使用できません",
  "database maintenance owner mismatch": "データベースメンテナンスの所有者が一致しません",

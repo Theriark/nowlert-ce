@@ -769,6 +769,7 @@
  "Data tools": "Veri araçları",
  "Data updated {0}": "Veriler güncellendi: {0}",
  "Database": "Veritabanı",
+ "database check deferred; showing again shortly": "veritabanı denetimi ertelendi; kısa süre içinde yeniden gösterilecek",
  "database directory must not be a symbolic link": "veritabanı dizini sembolik bir bağlantı olmamalıdır",
  "database file must not be a symbolic link": "veritabanı dosyası sembolik bir bağlantı olmamalıdır",
  "database maintenance owner mismatch": "veritabanı bakım sahibi uyuşmazlığı",

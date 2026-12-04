@@ -769,6 +769,7 @@
  "Data tools": "Ferramentas de dados",
  "Data updated {0}": "Dados atualizados {0}",
  "Database": "Base de dados",
+ "database check deferred; showing again shortly": "verificação da base de dados adiada; volta a ser mostrada em breve",
  "database directory must not be a symbolic link": "o diretório da base de dados não pode ser uma ligação simbólica",
  "database file must not be a symbolic link": "o ficheiro da base de dados não pode ser uma ligação simbólica",
  "database maintenance owner mismatch": "o proprietário da manutenção da base de dados não coincide",

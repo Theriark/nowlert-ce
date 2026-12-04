@@ -769,6 +769,7 @@
  "Data tools": "Gegevenshulpmiddelen",
  "Data updated {0}": "Gegevens bijgewerkt {0}",
  "Database": "Database",
+ "database check deferred; showing again shortly": "databasecontrole uitgesteld; wordt zo weer getoond",
  "database directory must not be a symbolic link": "databasemap mag geen symbolische koppeling zijn",
  "database file must not be a symbolic link": "databasebestand mag geen symbolische koppeling zijn",
  "database maintenance owner mismatch": "eigenaar van het databaseonderhoud komt niet overeen",

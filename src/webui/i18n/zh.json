@@ -769,6 +769,7 @@
  "Data tools": "数据工具",
  "Data updated {0}": "数据更新于 {0}",
  "Database": "数据库",
+ "database check deferred; showing again shortly": "数据库检查已推迟；稍后将再次显示",
  "database directory must not be a symbolic link": "数据库目录不能是符号链接",
  "database file must not be a symbolic link": "数据库文件不能是符号链接",
  "database maintenance owner mismatch": "数据库维护所有者不匹配",
