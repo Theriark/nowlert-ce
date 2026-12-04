@@ -213,6 +213,55 @@ A restore:
 8. revokes browser sessions; and
 9. restarts the live service so restored bootstrap configuration is active.
 
+A restore keeps the previous database, secrets and `config.yaml` beside the
+live ones (`.rollback-*`) until it has finished, and stages in `.restore-*`.
+Before it moves the first live file, a restore writes `.restore-journal.json`
+beside the database and syncs the folder to disk. When the swap has finished,
+it records that by renaming the journal to `.restore-journal.done` (also
+synced); a finished restore is never undone, even if that file cannot be
+removed. If not even the rename is possible, the restore is rolled back and
+answers 500. A rolled-back restore first rewrites its journal as rolled back
+(nothing installed, no configuration copy to put back; the copy itself is
+removed once re-installed), then closes it the same way. A later start only
+removes a rolled-back journal and reports nothing. If not even "rolled back"
+can be recorded, the restore reports that the previous state may be
+incomplete and Health names the safety snapshot. Just before it installs the backup's secrets or `config.yaml`, the
+restore records that in the journal; recovery removes them only on that
+evidence, so it never deletes secrets or configuration created later.
+
+The staged database, each secret file, the staged and the previous
+`config.yaml` copies, and their folders are synced to disk before the journal
+is written; `config.yaml` itself is replaced through a synced temporary file.
+Every write a restore makes (revoking sessions, the integrity check) happens
+on the staged copy before the swap, so nothing writes to `nowlert.db` between
+the swap and the commit. SQLite's side files (`nowlert.db-journal`, `-wal`,
+`-shm`) are part of their database: they are moved aside before it, come back
+with it, and a discarded database's side files are deleted before the previous
+database is put back, so a leftover hot journal is never rolled into the wrong
+database. If Nowlert stops in between (a crash or a kill), the next start finds the
+journal **before it opens or creates the database** and puts the previous
+database, secrets and `config.yaml` back. It logs this as critical and Health
+shows **Interrupted restore**: the previous state was put back, or, if that was
+not possible, which safety snapshot to restore. Recovery checks the whole
+journal before it moves anything and only touches the configured
+`config.yaml`. Without a readable journal, what is on disk decides: a missing
+live database is replaced by the newest previous database and secrets; a live
+database with a previous state beside it is left alone and reported.
+
+If a restore cannot clear the previous state away after success, these
+leftovers can hold the previous secret files. Nowlert removes them when it
+starts and before each restore (staging of external restores,
+`.external-restore-*` in the backup folder, only at start) and logs what it
+removed. It never removes `.rollback-*` while the live database is missing or
+a restore journal exists; staging (`.restore-*`) is still removed. A previous
+database found beside a live one is removed with a warning in the log. Run
+checks on the Health page looks for leftovers again and removes them under the
+same rules, so the **Restore leftovers** warning clears once the folder's
+permissions are fixed, without a restart. While a backup or restore runs, it
+skips this and keeps the last result. If a leftover cannot be
+removed, Health shows a **Restore leftovers** warning until a later sweep
+succeeds; check the permissions of the state folder.
+
 Only one backup runs at a time. A manual backup answers "another backup is
 already running" while a scheduled or manual backup is in progress. A backup
 cut short by a crash or restart is closed as **interrupted** when Nowlert

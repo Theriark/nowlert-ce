@@ -176,6 +176,15 @@ const SERVER_STRINGS = [
   "mailbox status could not be read", "no mailboxes connected",
   "{0} of {1} mailbox(es) cannot synchronize", "reconnect them under Email Alerts",
   "{0} failed synchronization(s) in the last 24 hours", "{0} mailbox(es) synchronizing",
+  // Leftovers of an earlier restore that a sweep could not remove
+  // (Test Engineer O-5 on #734).
+  "Restore leftovers",
+  "{0} leftover item(s) of an earlier restore could not be removed and may hold old secret files",
+  "check the permissions of the state folder",
+  // A restore cut short mid-swap, found at startup (PR #734 review L1).
+  "Interrupted restore", "a restore was interrupted", "the previous state was put back",
+  "safety snapshot {0}", "the previous state could not be put back",
+  "restore the latest safety snapshot {0}", "restore the latest safety snapshot",
   "{0} failed attempt(s) in the last 24 hours", "{0} failed attempt(s) in the last hour: {1}",
   "{0} failed attempt(s) to other accounts' private destinations, which your Delivery history does not show",
   "owners: {0}", "none in the last hour", "{0} more destination(s) with failed attempts",
@@ -183,6 +192,14 @@ const SERVER_STRINGS = [
   // The notice a destination update returns when it withdrew the
   // private-network approval (storage/destinations.py).
   "Private-network delivery was turned off because the delivery target changed; an administrator must approve it again.",
+  // A backup that could not be read or restored, and a backup folder that
+  // could not be removed (storage/backups.py BACKUP_RESTORE_FAILED,
+  // BACKUP_DELETE_FAILED).
+  "The backup could not be read or restored. Check the permissions of the backup folder.",
+  "The backup could not be deleted completely. Delete it again; if that fails too, check the permissions of the backup folder.",
+  // A backup whose files fail the integrity check (storage/backups.py
+  // BACKUP_DAMAGED).
+  "This snapshot is damaged and cannot be restored.",
   // A backup run left open by a crash or restart (storage/backup_scheduler.py
   // INTERRUPTED_OUTCOME), shown with capitalize() in the backup run list.
   "Interrupted",

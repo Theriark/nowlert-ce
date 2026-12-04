@@ -213,7 +213,7 @@ def test_a_failed_delete_audits_outside_the_backup_lock(scheduler, monkeypatch):
     def delete():
         try:
             store.delete(admin.actor, existing.id)
-        except OSError as error:
+        except ValueError as error:
             results["delete"] = error
         except Exception as error:  # surfaced below
             errors.append(("delete", error))
@@ -225,7 +225,7 @@ def test_a_failed_delete_audits_outside_the_backup_lock(scheduler, monkeypatch):
     backup_thread.join(timeout=20)
     assert not delete_thread.is_alive() and not backup_thread.is_alive(), "delete and backup hung"
     assert errors == []
-    assert isinstance(results["delete"], OSError) and "backup" in results
+    assert isinstance(results["delete"], ValueError) and "backup" in results
     with database.connect() as connection:
         outcomes = [row["outcome"] for row in connection.execute(
             "SELECT outcome FROM audit_events WHERE action = 'state.backup.delete'"

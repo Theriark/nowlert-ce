@@ -51,7 +51,62 @@ class HealthCheckService:
         checks.append(self._backup_target())
         checks.append(self._deliveries(actor))
         checks.append(self._mailbox_sync())
+        for extra in (self._interrupted_restore(), self._restore_leftovers()):
+            if extra is not None:
+                checks.append(extra)
         return checks
+
+    def _interrupted_restore(self):
+        """Only after a start that found a restore stopped mid-swap
+        (PR #734 review L1)."""
+
+        # storage.backups imports this module: import it here.
+        from storage.backups import restore_recovery
+
+        recovery = restore_recovery(self.database.path)
+        if recovery is None:
+            return None
+        safety_id = recovery.get("safety_id")
+        if recovery.get("outcome") == "recovered":
+            parts = [
+                self._part("a restore was interrupted"),
+                self._part("the previous state was put back"),
+            ]
+            if safety_id:
+                parts.append(self._part("safety snapshot {0}", safety_id))
+            return self._check("interrupted_restore", False, "Interrupted restore", parts, warning=True)
+        parts = [
+            self._part("a restore was interrupted"),
+            self._part("the previous state could not be put back"),
+            self._part("restore the latest safety snapshot {0}", safety_id)
+            if safety_id
+            else self._part("restore the latest safety snapshot"),
+        ]
+        return self._check("interrupted_restore", False, "Interrupted restore", parts)
+
+    def _restore_leftovers(self):
+        """Only while a sweep could not remove an earlier restore's
+        leftovers, which can hold old secret files (Test Engineer O-5)."""
+
+        # storage.backups imports this module: import it here.
+        from storage.backups import unswept_restore_leftovers
+
+        count = unswept_restore_leftovers(self.database.path)
+        if not count:
+            return None
+        return self._check(
+            "restore_leftovers",
+            False,
+            "Restore leftovers",
+            [
+                self._part(
+                    "{0} leftover item(s) of an earlier restore could not be removed and may hold old secret files",
+                    count,
+                ),
+                self._part("check the permissions of the state folder"),
+            ],
+            warning=True,
+        )
 
     def _database(self):
         try:

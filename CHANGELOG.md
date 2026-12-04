@@ -4,6 +4,65 @@
 
 ### Fixed
 
+- Backup deletion (Test Engineer, P-5): a delete that failed partway left a
+  half-deleted backup the API could not remove any more: a retry answered
+  "backup manifest is invalid". Deleting it again now removes what is left;
+  a backup that fails its checks (for example a damaged one) can be deleted
+  too, instead of being refused. Such backups are now listed as
+  **Incomplete** (`incomplete_backups` in `GET /api/v2/backups`: id and time
+  only), so they can be found and deleted after a reload. They have a Delete
+  action only, with no restore, mirror or download. Only a real validation
+  failure marks a backup incomplete; a damaged database file inside the
+  backup counts as one. A read error, for example a passing
+  NFS or SMB problem, leaves it out of that list load and is logged, so a
+  healthy backup is never offered for deletion only.
+- "Not found" answers (404) no longer put quotes around their message, for
+  example `'backup not found'`.
+- Backup restore (Test Engineer, P-6 and O-3): restoring a missing backup
+  answers 404 "backup not found", as deleting does. When a backup cannot be
+  read or restored, for example because of folder permissions, the restore
+  answers a fixed message instead of one that shows the container path. The
+  system's text is logged for the operator. A restore that fails after the
+  live data was moved says it was interrupted and returned to the previous
+  state, naming the safety snapshot. If even that return fails, it says the
+  live data may be incomplete, names the safety snapshot to restore, and logs
+  the problem as critical. Both answer HTTP 500, with the codes
+  `restore_interrupted` and `restore_rollback_failed`, instead of a 400
+  validation error. A previous state that was not really put back counts as a
+  failed return. A failure to clear away the previous state after a
+  successful restore is only logged; the restore stays successful. Restoring
+  a snapshot whose files fail the integrity check answers 400 "This snapshot
+  is damaged and cannot be restored." instead of a 500; nothing is changed
+  and the reason is logged.
+  Leftovers of an earlier restore (the previous database, secret files and
+  configuration kept aside, and staging folders) are removed when Nowlert
+  starts and before each restore, and the removal is logged. If one cannot be
+  removed, Health shows a "Restore leftovers" warning; Run checks looks
+  again, so it clears once the permissions are fixed.
+  A restore now keeps a journal while it swaps the live files. If Nowlert
+  stops in the middle, the next start puts the previous database, secrets and
+  configuration back before it opens the database, instead of creating an
+  empty one and starting first-run setup. Health shows "Interrupted restore".
+  The previous state kept aside is never removed while the live database is
+  missing or a journal exists.
+  The journal and every swap are synced to disk, a finished restore is
+  recorded so a later start never undoes it, and recovery checks the
+  journal (including the configured config.yaml) before it moves anything.
+  A restore makes all its writes on the staged copy before the swap, and
+  SQLite's -journal/-wal/-shm files always move with their own database, so
+  a crash can no longer leave a hot journal that corrupts the recovered
+  database on the next start.
+  The staged database, secret files and configuration copies are synced to
+  disk before anything live is replaced.
+  A rolled-back restore is recorded as finished, and recovery removes the
+  backup's secrets or configuration only when the journal shows they were
+  installed, so a later start never deletes secrets or a config.yaml
+  created after a failed restore. A rolled-back restore marks its journal as
+  rolled back before closing it, so even a journal left behind is only
+  removed at the next start and never puts an old config.yaml back.
+  The error no longer shows the container path; it says the backup could not
+  be deleted completely and to delete it again, or to check the folder's
+  permissions. The system's text is logged for the operator.
 - Destinations list hang (Frontend and Test Engineer, HIGH): the API stopped
   answering, sign-in included, until a restart. It took two concurrent
   requests from the owner of a generic webhook with custom transport values,

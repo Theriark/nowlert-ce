@@ -459,12 +459,20 @@ def test_retry_sleep_on_one_destination_does_not_block_another(
     )
     retry_waiting = threading.Event()
     release_retry = threading.Event()
+    retry_returned = threading.Event()
     fast_done = threading.Event()
     attempts = {"A retry destination": 0}
+    # The retry sleep holds until the test releases it; 60 s is only a
+    # safety bound. If B waited for A's sleep it could not finish within the
+    # 30 s waits below, so a real block fails deterministically, while a
+    # slow host (the earlier 1 s / 0.25 s bounds) does not.
+    held_for = 60
+    waited_for = 30
 
     def sleeper(_delay):
         retry_waiting.set()
-        release_retry.wait(2)
+        release_retry.wait(held_for)
+        retry_returned.set()
 
     def adapter(target, _secret, _notification):
         if target.name.startswith("A retry"):
@@ -495,12 +503,14 @@ def test_retry_sleep_on_one_destination_does_not_block_another(
         )
     )
     worker.start()
-    assert retry_waiting.wait(1)
     try:
-        assert fast_done.wait(0.25)
+        assert retry_waiting.wait(waited_for)
+        assert fast_done.wait(waited_for)
+        # B finished while A's retry sleep was still held.
+        assert not retry_returned.is_set()
     finally:
         release_retry.set()
-        worker.join(timeout=3)
+        worker.join(timeout=waited_for)
 
     assert not worker.is_alive()
 

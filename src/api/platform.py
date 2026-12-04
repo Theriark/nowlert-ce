@@ -37,7 +37,7 @@ from outputs.settings import (
 )
 from storage.api_tokens import APITokenStore
 from storage.audit_events import AuditEventStore
-from storage.backups import StateBackupStore
+from storage.backups import RestoreInterrupted, RestoreRollbackFailed, StateBackupStore
 from storage.bootstrap import BootstrapStore
 from storage.configuration_bridge import ConfigurationBridgeService
 from storage.configuration_sync import UnifiedConfigurationService
@@ -79,6 +79,14 @@ from version import VERSION
 
 _RESOURCE_ID = re.compile(r"^[0-9a-f]{32}$")
 _SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
+
+
+def _key_error_message(error: KeyError) -> str:
+    """A KeyError's message without the quotes str() adds."""
+
+    if error.args and isinstance(error.args[0], str):
+        return error.args[0]
+    return str(error)
 # GET requests that can write state files and so may need maintenance():
 # a mailbox's folders and a message preview refresh an expired OAuth token
 # (secrets.rotate), and the configuration inventory and the health checks run
@@ -153,6 +161,12 @@ class PlatformAPI:
                 default=20,
             ),
         )
+        try:
+            # Leftovers of an earlier restore can hold old secret files
+            # (Test Engineer O-5); a failure is logged and shown by Health.
+            self.backups.sweep_restore_leftovers(at_startup=True)
+        except Exception as error:
+            log.error("Restore leftovers could not be swept at startup: %s", error)
         self.destinations = DestinationStore(database, audit=self.audit)
         self.routes = RouteStore(database, audit=self.audit)
         self.history = DeliveryHistoryStore(database)
@@ -524,7 +538,9 @@ class PlatformAPI:
             return APIResponse(
                 404,
                 {
-                    "error": sanitize_text(error) or "resource not found",
+                    # str(KeyError) adds quotes ("'backup not found'"); the
+                    # message itself is the catalogued text.
+                    "error": sanitize_text(_key_error_message(error)) or "resource not found",
                     "code": "resource_not_found",
                     "path": path,
                 },
@@ -535,6 +551,23 @@ class PlatformAPI:
                 {
                     "error": sanitize_text(error) or "operation is not permitted",
                     "code": "operation_not_permitted",
+                    "path": path,
+                },
+            )
+        except (RestoreInterrupted, RestoreRollbackFailed) as error:
+            # Server-side failures after the live state was touched, not a
+            # request mistake: 500 so clients and monitoring treat them as
+            # errors (PR #734 review L1). They subclass ValueError, so they
+            # are caught first.
+            return APIResponse(
+                500,
+                {
+                    "error": sanitize_text(error),
+                    "code": (
+                        "restore_rollback_failed"
+                        if isinstance(error, RestoreRollbackFailed)
+                        else "restore_interrupted"
+                    ),
                     "path": path,
                 },
             )
@@ -2146,6 +2179,12 @@ class PlatformAPI:
     def _health_endpoint(self, method, actor) -> APIResponse:
         if method != "GET":
             return self._method_not_allowed("GET")
+        # Run checks looks for restore leftovers again, so a fixed
+        # permission clears the warning without a restart (Test Engineer P-8).
+        try:
+            self.backups.refresh_restore_leftovers()
+        except Exception as error:
+            log.warning("Restore leftovers could not be checked: %s", error)
         checks = self.health.run(actor)
         self.audit.write(
             actor,
@@ -2611,9 +2650,15 @@ class PlatformAPI:
     def _backups_endpoint(self, method, actor) -> APIResponse:
         self._require_admin(actor)
         if method == "GET":
+            backups, incomplete = self.backups.list_with_incomplete(actor)
             return APIResponse(
                 200,
-                {"backups": [self._backup_public(item) for item in self.backups.list(actor)]},
+                {
+                    "backups": [self._backup_public(item) for item in backups],
+                    # Backup folders that no longer validate (half deleted or
+                    # damaged): id and time only; they can only be deleted.
+                    "incomplete_backups": incomplete,
+                },
             )
         if method == "POST":
             backup = self.backups.create(actor)
