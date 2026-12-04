@@ -1465,7 +1465,7 @@ def test_a_replay_after_an_unrecorded_rollback_says_the_state_may_have_changed(t
     from storage.backups import RestoreRollbackFailed, recover_interrupted_restore
     from storage.health import HealthCheckService
 
-    backups, admin, backup, _secrets, config_path = _restore_into_empty_install(tmp_path)
+    backups, admin, backup, secrets, config_path = _restore_into_empty_install(tmp_path)
     real_write = module.StateBackupStore._write_journal
 
     def fail_commit(path):
@@ -1483,8 +1483,19 @@ def test_a_replay_after_an_unrecorded_rollback_says_the_state_may_have_changed(t
     with pytest.raises(RestoreRollbackFailed):
         backups.restore(admin.actor, backup.id, backup.id)
     monkeypatch.undo()
+    # Afterwards, real secrets and a config.yaml are created (PR #735 F1).
+    secrets.mkdir(mode=0o700)
+    (secrets / ("f" * 32 + ".v1")).write_bytes(b"throwaway-new-secret")
+    config_path.write_text("version: created later\n")
+    state = backups.database.path.parent
 
     assert recover_interrupted_restore(backups.database.path, config_path=config_path) == "uncertain"
+    # Nothing was removed, and the journal is kept aside, not replayed again.
+    assert (secrets / ("f" * 32 + ".v1")).exists()
+    assert config_path.read_text() == "version: created later\n"
+    assert not (state / ".restore-journal.json").exists()
+    assert (state / ".restore-journal-uncertain.json").exists()
+    assert recover_interrupted_restore(backups.database.path, config_path=config_path) is None
     check = HealthCheckService(backups.database, None)._interrupted_restore()
     messages = [part["message"] for part in check["detail_parts"]]
     assert check["status"] == "warning"

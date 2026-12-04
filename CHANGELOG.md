@@ -7,7 +7,9 @@
 - Restore recovery (Test Engineer, O-7): when a restore was rolled back but
   that could not be recorded, the next start no longer says the previous
   state was put back. Health says the state may have changed since and to
-  check it or restore the latest safety snapshot.
+  check it or restore the latest safety snapshot. That start changes
+  nothing: secrets and config.yaml created since are kept, and the journal
+  is kept aside for inspection.
 - Backup deletion (Test Engineer, P-5): a delete that failed partway left a
   half-deleted backup the API could not remove any more: a retry answered
   "backup manifest is invalid". Deleting it again now removes what is left;
