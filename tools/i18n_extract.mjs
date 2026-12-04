@@ -206,6 +206,9 @@ const SERVER_STRINGS = [
   // Acknowledging when there is no interrupted restore (storage/backups.py
   // UNCERTAIN_RESTORE_NOT_FOUND, item 413).
   "There is no interrupted restore to acknowledge.",
+  // Showing Xen Orchestra or Zabbix IDs, refused (api/platform.py
+  // SHOWN_IDS_REFUSED, #736 review L2).
+  "Job, run and problem IDs are always hidden from notifications.",
   // A backup run left open by a crash or restart (storage/backup_scheduler.py
   // INTERRUPTED_OUTCOME), shown with capitalize() in the backup run list.
   "Interrupted",

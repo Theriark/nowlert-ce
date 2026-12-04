@@ -2407,8 +2407,8 @@ const INTEGRATION_SETTING_LABELS = {
 };
 
 const INTEGRATION_SETTING_HELP = {
-  xo: t("Control whether Xen Orchestra job and run identifiers are shown. Delivery selection belongs to Routes."),
-  zabbix: t("Control whether Zabbix problem identifiers are included in notifications."),
+  xo: t("Xen Orchestra job and run identifiers are always left out of notifications. Delivery selection belongs to Routes."),
+  zabbix: t("Zabbix problem identifiers are always left out of notifications."),
   dell_idrac: t("Suppress successful IPMI session login/logout audits from trusted management clients. Failed authentication is never suppressed."),
   unifi_protect: t("Map camera or console MAC addresses to readable names. Use one ‘MAC = Alias’ entry per line."),
   home_assistant: t("Map Home Assistant endpoints and components to readable device names."),
@@ -2449,6 +2449,16 @@ function integrationSettingSummary(source, settings) {
     return t("{0} endpoint and {1} component alias(es)", formatNumber(Object.keys(aliases.endpoints || {}).length), formatNumber(Object.keys(aliases.components || {}).length));
   }
   return t("{0} second deduplication window", formatNumber(Number(settings.deduplication_window_seconds || 0)));
+}
+
+// Xen Orchestra job/run IDs and Zabbix problem IDs are always left out of
+// notifications, and the server refuses to show them: the switch is shown
+// off and disabled with the reason, so the refusal cannot be reached from
+// here (#736 review L2).
+function alwaysHiddenIdsSetting(id, label) {
+  const field = settingCheckbox(id, label, false);
+  field.querySelector("input").disabled = true;
+  return [field, element("p", { className: "field-help", text: t("These IDs are always hidden from notifications.") })];
 }
 
 function settingCheckbox(id, label, checked) {
@@ -2513,11 +2523,9 @@ function openIntegrationSettings(source) {
   const fields = byId("integration-settings-fields");
   fields.replaceChildren();
   if (source === "xo") {
-    fields.append(
-      settingCheckbox("integration-xo-show-ids", t("Show job and run IDs"), settings.show_ids),
-    );
+    fields.append(...alwaysHiddenIdsSetting("integration-xo-show-ids", t("Show job and run IDs")));
   } else if (source === "zabbix") {
-    fields.append(settingCheckbox("integration-zabbix-show-ids", t("Show Zabbix problem IDs"), settings.show_ids));
+    fields.append(...alwaysHiddenIdsSetting("integration-zabbix-show-ids", t("Show Zabbix problem IDs")));
   } else if (source === "dell_idrac") {
     fields.append(settingTextarea(
       "integration-dell-trusted-ips",
@@ -2585,12 +2593,9 @@ async function saveIntegrationSettings(event) {
   const source = byId("integration-settings-source").value;
   let body;
   try {
-    if (source === "xo") {
-      body = {
-        show_ids: byId("integration-xo-show-ids").checked,
-      };
-    } else if (source === "zabbix") {
-      body = { show_ids: byId("integration-zabbix-show-ids").checked };
+    if (source === "xo" || source === "zabbix") {
+      // Always hidden (alwaysHiddenIdsSetting).
+      body = { show_ids: false };
     } else if (source === "dell_idrac") {
       body = {
         suppress_ipmi_session_audit_from: byId("integration-dell-trusted-ips").value.split(/\r?\n/).map((item) => item.trim()).filter(Boolean),

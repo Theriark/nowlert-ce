@@ -307,7 +307,7 @@ def test_xo_and_zabbix_ids_cannot_be_turned_on(source):
     )
     admin = Actor("admin-id", "admin")
 
-    with pytest.raises(ValueError, match="show_ids can only be false"):
+    with pytest.raises(ValueError, match="Job, run and problem IDs are always hidden from notifications."):
         PlatformAPI._integration_settings_resource(
             api, "PUT", {"show_ids": True}, admin, source
         )

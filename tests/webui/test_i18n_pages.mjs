@@ -2132,3 +2132,55 @@ test("an administrator acknowledges an interrupted restore from its Health card"
   assert.equal(user.before.button, null, "no Acknowledge for a non-administrator");
   assert.deepEqual(user.posts, []);
 });
+
+// #736 review L2: Xen Orchestra job/run IDs and Zabbix problem IDs are always
+// hidden; the settings dialog shows the switch off and disabled with the
+// reason, and a save sends show_ids: false, so the server's refusal cannot be
+// reached from the WebUI.
+test("the Xen Orchestra and Zabbix ID switches are off, disabled and explained", {timeout: 180000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const puts = [];
+  const handle = (request, url, response) => {
+    const match = url.pathname.match(/^\/api\/v2\/integration-settings\/(xo|zabbix)$/);
+    if (!match || request.method !== "PUT") return false;
+    let raw = "";
+    request.on("data", (chunk) => { raw += chunk; });
+    request.on("end", () => {
+      puts.push({source: match[1], body: JSON.parse(raw || "{}")});
+      response.writeHead(200, {"Content-Type": "application/json"});
+      response.end(JSON.stringify({source: match[1], settings: {show_ids: false}}));
+    });
+    return true;
+  };
+  const page = await webuiLows(binary, "en-GB", {handle});
+  const seen = {};
+  try {
+    await page.open("integrations", "Boolean(state.integrationSettings && state.integrationSettings.xo)");
+    for (const [source, id] of [["xo", "integration-xo-show-ids"], ["zabbix", "integration-zabbix-show-ids"]]) {
+      seen[source] = await page.evaluate(`(async () => {
+        state.integrationSettings["${source}"] = {...(state.integrationSettings["${source}"] || {}), show_ids: true};
+        openIntegrationSettings("${source}");
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        const input = document.getElementById("${id}");
+        const note = input.closest("label").nextElementSibling;
+        const result = {disabled: input.disabled, checked: input.checked, note: note ? note.textContent : "", help: document.getElementById("integration-settings-help").textContent};
+        document.getElementById("integration-settings-form").requestSubmit();
+        await new Promise((resolve) => setTimeout(resolve, 600));
+        result.open = document.getElementById("integration-settings-dialog").open;
+        return result;
+      })()`);
+    }
+  } finally {
+    await page.close();
+  }
+  for (const source of ["xo", "zabbix"]) {
+    assert.equal(seen[source].disabled, true, `${source}: disabled`);
+    assert.equal(seen[source].checked, false, `${source}: off, even if a stored value said otherwise`);
+    assert.equal(seen[source].note, "These IDs are always hidden from notifications.");
+    assert.match(seen[source].help, /always left out of notifications/);
+    assert.equal(seen[source].open, false, `${source}: the save went through`);
+  }
+  assert.deepEqual(puts, [{source: "xo", body: {show_ids: false}}, {source: "zabbix", body: {show_ids: false}}]);
+  assert.deepEqual(page.errors, []);
+});

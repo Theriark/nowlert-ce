@@ -109,6 +109,10 @@ _STATE_WRITING_GETS = (
 )
 
 
+# Refusal for an API caller who asks to show them (catalogued): no field names.
+SHOWN_IDS_REFUSED = "Job, run and problem IDs are always hidden from notifications."
+
+
 class PlatformAPI:
     """Expose platform state without mixing session and application authority."""
 
@@ -2519,9 +2523,7 @@ class PlatformAPI:
             # (storage/system_filtering.py), so refuse a value that would
             # only hold until the next restart.
             if key in {"xo", "zabbix"} and data.get("show_ids", False) is not False:
-                raise ValueError(
-                    "Xen Orchestra and Zabbix IDs are always hidden; show_ids can only be false."
-                )
+                raise ValueError(SHOWN_IDS_REFUSED)
             settings = self.configuration_sync.update_integration_settings(
                 actor,
                 key,

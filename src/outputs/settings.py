@@ -684,7 +684,7 @@ def _webhook(settings, _complete):
     template = settings.get("body_template")
     if template is not None:
         if not isinstance(template, dict):
-            raise ValueError("webhook body_template must be an object")
+            raise ValueError("The body template must be a JSON object.")
         _bounded_template(template)
 
     result.update(
@@ -841,21 +841,21 @@ def _integer(settings, key, default, minimum, maximum):
 
 def _bounded_template(value, depth=0):
     if depth > 6:
-        raise ValueError("webhook body_template must not exceed six levels")
+        raise ValueError("The body template must not be nested more than six levels deep.")
     if isinstance(value, dict):
         if len(value) > 64:
-            raise ValueError("webhook body_template contains too many keys")
+            raise ValueError("An object in the body template has more than 64 keys.")
         for key, item in value.items():
             if not str(key) or len(str(key)) > 128:
-                raise ValueError("webhook body_template contains an invalid key")
+                raise ValueError("A key in the body template is empty or longer than 128 characters.")
             _bounded_template(item, depth + 1)
     elif isinstance(value, list):
         if len(value) > 128:
-            raise ValueError("webhook body_template contains too many items")
+            raise ValueError("A list in the body template has more than 128 items.")
         for item in value:
             _bounded_template(item, depth + 1)
     elif isinstance(value, str):
         if len(value) > 4096:
-            raise ValueError("webhook body_template text is too long")
+            raise ValueError("A text in the body template is longer than 4096 characters.")
     elif value is not None and not isinstance(value, (bool, int, float)):
-        raise ValueError("webhook body_template must contain JSON values")
+        raise ValueError("The body template must contain only JSON values.")

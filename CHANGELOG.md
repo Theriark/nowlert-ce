@@ -4,6 +4,16 @@
 
 ### Fixed
 
+- Webhook body template messages (#736 review L1) use plain words and give
+  the limit, for example "The body template must be a JSON object." or "An
+  object in the body template has more than 64 keys."
+- Integrations (#736 review L2): Xen Orchestra job/run IDs and Zabbix
+  problem IDs are always hidden; their switches are shown off and disabled
+  with the reason instead of failing on save, and the API refusal no longer
+  names a field.
+- Restore recovery (#736 review note 2): each uncertain recovery keeps its
+  own journal, so a second one before an acknowledgement does not overwrite
+  the first; Acknowledge archives them all.
 - Webhook custom transport messages (Test Engineer L-1): turning the
   settings on with signing on and no key stored now says "Signing is on but
   no signing key is stored. Add a signing key of 16 to 4096 bytes, or turn

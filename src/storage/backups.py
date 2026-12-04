@@ -84,6 +84,12 @@ _RESTORE_JOURNAL_DONE = ".restore-journal.done"
 # A journal recovery could not vouch for (its end was not recorded): kept
 # aside as evidence, never replayed (PR #735 review F1).
 _RESTORE_JOURNAL_UNCERTAIN = ".restore-journal-uncertain.json"
+# Each uncertain recovery keeps its own journal, so a second one before an
+# acknowledgement never overwrites the first (#736 review note 2). The fixed
+# name above is still read (kept by #735 before this change).
+_UNCERTAIN_JOURNAL = re.compile(
+    r"^\.restore-journal-uncertain(?:-[0-9]+-[0-9a-f]{8})?\.json$"
+)
 # Database path -> what the startup recovery did; shown by Health.
 _RESTORE_RECOVERY: dict[str, dict] = {}
 _CONFIG_LEFTOVER = re.compile(r"^\.(?:rollback-config|restore-config)-[0-9a-f]{32}\.yaml$")
@@ -114,25 +120,39 @@ def restore_recovery(database_path) -> dict | None:
     evidence = _uncertain_journal(Path(database_path))
     if evidence is None:
         return None
-    return {"outcome": "uncertain", "safety_id": evidence.get("safety_id")}
+    return {"outcome": "uncertain", "safety_id": evidence.get("safety_id"), "count": evidence["count"]}
+
+
+def _uncertain_journals(database_path: Path) -> list[Path]:
+    """The kept-aside journals of uncertain recoveries, oldest first."""
+
+    try:
+        found = [
+            path for path in database_path.parent.iterdir()
+            if _UNCERTAIN_JOURNAL.fullmatch(path.name) and path.is_file() and not path.is_symlink()
+        ]
+    except OSError:
+        return []
+    return sorted(found, key=lambda path: (path.stat().st_mtime, path.name))
 
 
 def _uncertain_journal(database_path: Path) -> dict | None:
-    """The kept-aside journal of an uncertain recovery: {"safety_id": ...},
-    or None when there is none."""
+    """What the kept-aside journals of uncertain recoveries say:
+    {"safety_id": the newest one's safety snapshot, "count": how many}, or
+    None when there are none."""
 
-    path = database_path.parent / _RESTORE_JOURNAL_UNCERTAIN
-    if not path.is_file() or path.is_symlink():
+    journals = _uncertain_journals(database_path)
+    if not journals:
         return None
     safety_id = None
     try:
-        journal = json.loads(path.read_text(encoding="utf-8"))
+        journal = json.loads(journals[-1].read_text(encoding="utf-8"))
         value = journal.get("safety_id") if isinstance(journal, dict) else None
         if isinstance(value, str) and _BACKUP_ID.fullmatch(value):
             safety_id = value
     except (OSError, ValueError):
         pass
-    return {"safety_id": safety_id}
+    return {"safety_id": safety_id, "count": len(journals)}
 
 
 def _live_database_missing(database_path: Path) -> bool:
@@ -330,7 +350,10 @@ def recover_interrupted_restore(
         # as evidence, so later starts neither repeat this nor keep the
         # leftovers swept around it.
         try:
-            os.replace(journal_path, state / _RESTORE_JOURNAL_UNCERTAIN)
+            os.replace(
+                journal_path,
+                state / f".restore-journal-uncertain-{int(time.time())}-{uuid.uuid4().hex[:8]}.json",
+            )
             _sync_directory(state)
         except OSError as error:
             log.error("The restore journal could not be set aside: %s", error)
@@ -858,12 +881,14 @@ class StateBackupStore:
             recovery = _RESTORE_RECOVERY.get(str(self.database.path))
             if evidence is None and not (recovery and recovery.get("outcome") == "uncertain"):
                 raise KeyError(UNCERTAIN_RESTORE_NOT_FOUND)
-            archived = None
-            if evidence is not None:
-                archived = state / (
+            # Every kept-aside journal: one acknowledgement covers them all.
+            archived = 0
+            for journal in _uncertain_journals(self.database.path):
+                os.replace(journal, state / (
                     f".restore-journal-acknowledged-{int(self.clock())}-{uuid.uuid4().hex[:8]}.json"
-                )
-                os.replace(state / _RESTORE_JOURNAL_UNCERTAIN, archived)
+                ))
+                archived += 1
+            if archived:
                 _sync_directory(state)
             if recovery and recovery.get("outcome") == "uncertain":
                 _RESTORE_RECOVERY.pop(str(self.database.path), None)
@@ -872,7 +897,7 @@ class StateBackupStore:
             actor,
             "state.backup.restore_acknowledged",
             "success",
-            {"safety_backup_id": safety_id, "archived": archived is not None},
+            {"safety_backup_id": safety_id, "archived": archived},
         )
         log.warning("An administrator acknowledged the uncertain restore (safety snapshot %s).", safety_id or "unknown")
         return {"acknowledged": True, "safety_backup_id": safety_id}
