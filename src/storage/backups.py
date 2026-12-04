@@ -98,7 +98,7 @@ def unswept_restore_leftovers(database_path) -> int:
 
 def restore_recovery(database_path) -> dict | None:
     """What the startup recovery of an interrupted restore did, if anything:
-    {"outcome": "recovered" | "failed", "safety_id": str | None}."""
+    {"outcome": "recovered" | "uncertain" | "failed", "safety_id": str | None}."""
 
     return _RESTORE_RECOVERY.get(str(database_path))
 
@@ -276,6 +276,28 @@ def recover_interrupted_restore(
     safety_id = safety_id if isinstance(safety_id, str) and _BACKUP_ID.fullmatch(safety_id) else None
     backup_id = journal.get("backup_id")
     backup_id = backup_id if isinstance(backup_id, str) and _BACKUP_ID.fullmatch(backup_id) else "unknown"
+    # The backup's files went in, yet the previous database is no longer
+    # aside, and no earlier recovery run marked the journal: the running
+    # process had already put it back and could not mark the journal rolled
+    # back. Then this run cannot vouch for the state: say it may have
+    # changed (Test Engineer O-7).
+    rollback_name = journal.get("rollback_database")
+    config = journal.get("config") if isinstance(journal.get("config"), dict) else {}
+    uncertain = (
+        not journal.get("fallback")
+        and isinstance(rollback_name, str)
+        and _ROLLBACK_DATABASE.fullmatch(rollback_name) is not None
+        and not (state / rollback_name).exists()
+        and (journal.get("secrets_installed") is True or config.get("installed") is True)
+        and journal.get("recovering") is not True
+    )
+    if not journal.get("fallback") and not uncertain and journal.get("recovering") is not True:
+        # So that a rerun after this run is cut short knows it was this
+        # recovery, not the running process, that moved things back.
+        try:
+            StateBackupStore._write_journal(journal_path, {**journal, "recovering": True})
+        except OSError as error:
+            log.warning("The restore journal could not be marked as recovering: %s", error)
     try:
         _put_previous_state_back(state, database_path, secrets, journal, config_path)
     except Exception as error:
@@ -286,6 +308,15 @@ def recover_interrupted_restore(
     except OSError as error:
         # The previous state is back; a rerun at the next start does nothing more.
         log.error("The restore journal could not be removed: %s", error)
+    if uncertain:
+        log.critical(
+            "A restore of backup %s was interrupted and its end was not recorded; the "
+            "state may have changed since. Check it, or restore the latest safety "
+            "snapshot %s.",
+            backup_id, safety_id or "",
+        )
+        _RESTORE_RECOVERY[str(database_path)] = {"outcome": "uncertain", "safety_id": safety_id}
+        return "uncertain"
     log.critical(
         "A restore of backup %s was interrupted; the previous state was put back "
         "(safety snapshot %s).",

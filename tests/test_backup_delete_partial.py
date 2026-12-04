@@ -1054,6 +1054,8 @@ def test_a_rerun_removes_the_backups_secrets_when_there_were_none_before(tmp_pat
         "rollback_secrets": ".rollback-secrets-" + "9" * 32,
         "secrets_existed": False,
         "secrets_installed": True,
+        # Written by the first recovery run before it moved anything.
+        "recovering": True,
     }))
 
     assert recover_interrupted_restore(state / "nowlert.db") == "recovered"
@@ -1454,3 +1456,39 @@ def test_a_left_journal_never_deletes_secrets_or_config_created_since(tmp_path, 
     assert config_path.read_text() == "version: created later\n"
     assert restore_recovery(backups.database.path) is None
     assert raised.__name__ == "RestoreInterrupted"
+
+
+# --- Test Engineer O-7: an unrecorded rollback is never called a put-back ---
+
+def test_a_replay_after_an_unrecorded_rollback_says_the_state_may_have_changed(tmp_path, monkeypatch):
+    from storage import backups as module
+    from storage.backups import RestoreRollbackFailed, recover_interrupted_restore
+    from storage.health import HealthCheckService
+
+    backups, admin, backup, _secrets, config_path = _restore_into_empty_install(tmp_path)
+    real_write = module.StateBackupStore._write_journal
+
+    def fail_commit(path):
+        raise OSError(5, "Input/output error", str(path))
+
+    def cannot_mark_rolled_back(path, journal):
+        if journal.get("rolled_back"):
+            raise OSError(30, "Read-only file system", str(path))
+        return real_write(path, journal)
+
+    # The swap fails at the commit, the rollback succeeds, and not even
+    # "rolled back" can be written into the journal.
+    monkeypatch.setattr(module.StateBackupStore, "_finish_journal", staticmethod(fail_commit))
+    monkeypatch.setattr(module.StateBackupStore, "_write_journal", staticmethod(cannot_mark_rolled_back))
+    with pytest.raises(RestoreRollbackFailed):
+        backups.restore(admin.actor, backup.id, backup.id)
+    monkeypatch.undo()
+
+    assert recover_interrupted_restore(backups.database.path, config_path=config_path) == "uncertain"
+    check = HealthCheckService(backups.database, None)._interrupted_restore()
+    messages = [part["message"] for part in check["detail_parts"]]
+    assert check["status"] == "warning"
+    assert "the previous state was put back" not in messages
+    assert messages[:2] == ["a restore was interrupted", "the state may have changed since"]
+    assert check["detail_parts"][2]["message"] == "check it, or restore the latest safety snapshot {0}"
+    assert check["detail_parts"][2]["values"][0].startswith("state-")
