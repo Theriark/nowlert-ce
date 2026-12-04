@@ -4,6 +4,10 @@
 
 ### Fixed
 
+- Acknowledging an interrupted restore (#736 review r2): if archiving stops
+  partway, what was archived and what remains is recorded in the Audit log
+  as "partial", the warning stays and a retry finishes; a journal archived
+  by a concurrent acknowledgement no longer breaks a Health read.
 - Webhook body template messages (#736 review L1) use plain words and give
   the limit, for example "The body template must be a JSON object." or "An
   object in the body template has more than 64 keys."

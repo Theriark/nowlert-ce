@@ -37,7 +37,7 @@ from outputs.settings import (
 )
 from storage.api_tokens import APITokenStore
 from storage.audit_events import AuditEventStore
-from storage.backups import RestoreInterrupted, RestoreRollbackFailed, StateBackupStore
+from storage.backups import AcknowledgeIncomplete, RestoreInterrupted, RestoreRollbackFailed, StateBackupStore
 from storage.bootstrap import BootstrapStore
 from storage.configuration_bridge import ConfigurationBridgeService
 from storage.configuration_sync import UnifiedConfigurationService
@@ -566,6 +566,12 @@ class PlatformAPI:
                     "code": "operation_not_permitted",
                     "path": path,
                 },
+            )
+        except AcknowledgeIncomplete as error:
+            # A server-side failure partway; the warning stays (500).
+            return APIResponse(
+                500,
+                {"error": sanitize_text(error), "code": "acknowledge_incomplete", "path": path},
             )
         except (RestoreInterrupted, RestoreRollbackFailed) as error:
             # Server-side failures after the live state was touched, not a

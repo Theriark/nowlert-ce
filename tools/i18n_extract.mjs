@@ -206,6 +206,8 @@ const SERVER_STRINGS = [
   // Acknowledging when there is no interrupted restore (storage/backups.py
   // UNCERTAIN_RESTORE_NOT_FOUND, item 413).
   "There is no interrupted restore to acknowledge.",
+  // storage/backups.py ACKNOWLEDGE_INCOMPLETE (#736 review r2).
+  "Not every interrupted restore could be acknowledged. Try again.",
   // Showing Xen Orchestra or Zabbix IDs, refused (api/platform.py
   // SHOWN_IDS_REFUSED, #736 review L2).
   "Job, run and problem IDs are always hidden from notifications.",
@@ -215,6 +217,9 @@ const SERVER_STRINGS = [
   // A backup run left open by a crash or restart (storage/backup_scheduler.py
   // INTERRUPTED_OUTCOME), shown with capitalize() in the backup run list.
   "Interrupted",
+  // An acknowledgement that stopped partway (storage/backups.py, audit
+  // outcome "partial"), shown with capitalize() in the Audit log.
+  "Partial",
   // Generic webhook custom transport refusals (outputs/settings.py
   // HMAC_SECRET_REQUIRED_ERROR, DISCORD_CUSTOM_TRANSPORT_ERROR).
   "Signing is on but no signing key is stored. Add a signing key of 16 to 4096 bytes, or turn signing off.",
