@@ -29,8 +29,13 @@ from version import VERSION
 # The application's logger (logger.py), without importing its configuration.
 log = logging.getLogger("nowlert")
 
-# Shown when a backup folder could not be removed (catalogued in
-# src/webui/i18n): never the container path or the operating system's text.
+# Shown when a backup folder could not be read, restored or removed
+# (catalogued in src/webui/i18n): never the container path or the operating
+# system's text.
+BACKUP_RESTORE_FAILED = (
+    "The backup could not be read or restored. Check the permissions of the "
+    "backup folder."
+)
 BACKUP_DELETE_FAILED = (
     "The backup could not be deleted completely. Delete it again; if that "
     "fails too, check the permissions of the backup folder."
@@ -369,8 +374,12 @@ class StateBackupStore:
     ) -> dict:
         self._require_admin(actor)
         self._validate_backup_identity(backup_id, confirmation)
+        source = self.backup_directory / str(backup_id)
+        if not source.exists() and not source.is_symlink():
+            # Like delete: a missing backup is not found, not a bad path
+            # (Test Engineer O-3).
+            raise KeyError("backup not found")
         with self.database.maintenance(), self._lock:
-            source = self.backup_directory / str(backup_id)
             return self._restore_from_directory(actor, source, backup_id)
 
     def list_external(
@@ -417,6 +426,11 @@ class StateBackupStore:
             self._validate(staged)
             with self.database.maintenance(), self._lock:
                 return self._restore_from_directory(actor, staged, backup_id)
+        except OSError as error:
+            # Copying or reading the mounted backup failed: never show the
+            # container path (Test Engineer P-6).
+            log.warning("Backup %s could not be read or restored: %s", backup_id, error)
+            raise ValueError(BACKUP_RESTORE_FAILED) from None
         finally:
             shutil.rmtree(stage_root, ignore_errors=True)
 
@@ -426,6 +440,15 @@ class StateBackupStore:
         source: Path,
         backup_id: str,
     ) -> dict:
+        try:
+            return self._restore_checked(actor, source, backup_id)
+        except OSError as error:
+            # The operating system's text names the container path: log it
+            # for the operator, show a fixed message (Test Engineer P-6).
+            log.warning("Backup %s could not be read or restored: %s", backup_id, error)
+            raise ValueError(BACKUP_RESTORE_FAILED) from None
+
+    def _restore_checked(self, actor: Actor, source: Path, backup_id: str) -> dict:
         backup = self._validate_local(source)
         protected = (
             {str(backup_id)}

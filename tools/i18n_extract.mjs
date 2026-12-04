@@ -183,8 +183,10 @@ const SERVER_STRINGS = [
   // The notice a destination update returns when it withdrew the
   // private-network approval (storage/destinations.py).
   "Private-network delivery was turned off because the delivery target changed; an administrator must approve it again.",
-  // A backup folder that could not be removed (storage/backups.py
+  // A backup that could not be read or restored, and a backup folder that
+  // could not be removed (storage/backups.py BACKUP_RESTORE_FAILED,
   // BACKUP_DELETE_FAILED).
+  "The backup could not be read or restored. Check the permissions of the backup folder.",
   "The backup could not be deleted completely. Delete it again; if that fails too, check the permissions of the backup folder.",
   // A backup run left open by a crash or restart (storage/backup_scheduler.py
   // INTERRUPTED_OUTCOME), shown with capitalize() in the backup run list.

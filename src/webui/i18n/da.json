@@ -2657,6 +2657,7 @@
  "The authenticator or recovery code is invalid.": "Godkendelses- eller gendannelseskoden er ugyldig.",
  "The available sections remain usable. Refresh after the listed component is repaired.": "De tilgængelige sektioner kan fortsat bruges. Opdater, når den angivne komponent er repareret.",
  "The backup could not be deleted completely. Delete it again; if that fails too, check the permissions of the backup folder.": "Sikkerhedskopien kunne ikke slettes helt. Slet den igen; mislykkes det også, skal du kontrollere tilladelserne for mappen med sikkerhedskopier.",
+ "The backup could not be read or restored. Check the permissions of the backup folder.": "Sikkerhedskopien kunne ikke læses eller gendannes. Kontrollér tilladelserne for mappen med sikkerhedskopier.",
  "The built-in integration catalogue could not be loaded.": "Kataloget over indbyggede integrationer kunne ikke indlæses.",
  "the current account must change its password from Account security": "den aktuelle konto skal ændre sin adgangskode under Kontosikkerhed",
  "the current administrator cannot delete its own account": "den aktuelle administrator kan ikke slette sin egen konto",

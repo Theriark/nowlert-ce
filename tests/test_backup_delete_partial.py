@@ -7,6 +7,7 @@ stayed, hidden from the list), and the 403 error showed the container path.
 
 from __future__ import annotations
 
+import json
 import shutil
 
 import pytest
@@ -209,3 +210,49 @@ def test_a_database_file_sqlite_cannot_open_now_is_left_out_not_incomplete(store
     listed, incomplete = backups.list_with_incomplete(admin.actor)
 
     assert incomplete == [] and backup.id not in {item.id for item in listed}
+
+
+# --- Test Engineer P-6 and O-3: the restore twins of P-5 ---------------------
+
+def test_restoring_a_missing_backup_is_not_found(store):
+    backups, admin = store
+    missing = "state-20261204T000000Z-aaaaaaaa"
+    with pytest.raises(KeyError, match="backup not found"):
+        backups.restore(admin.actor, missing, missing)
+
+
+def test_restoring_an_unreadable_backup_shows_a_safe_message(store, monkeypatch):
+    from storage.backups import BACKUP_RESTORE_FAILED
+
+    backups, admin = store
+    backup = backups.create(admin.actor)
+    folder = backups.backup_directory / backup.id
+
+    def unreadable(path, **_kwargs):
+        raise PermissionError(13, "Permission denied", str(folder / "manifest.json"))
+
+    monkeypatch.setattr(backups, "_validate", unreadable)
+    with pytest.raises(ValueError) as refused:
+        backups.restore(admin.actor, backup.id, backup.id)
+    assert str(refused.value) == BACKUP_RESTORE_FAILED
+    assert str(backups.backup_directory) not in str(refused.value)
+
+
+def test_the_restore_api_answers_404_and_a_safe_message(platform_api, monkeypatch):  # noqa: F811
+    headers = login(platform_api)
+    api = platform_api["service"].platform
+    missing = "state-20261204T000000Z-aaaaaaaa"
+    response = call(platform_api, "POST", f"/api/v2/backups/{missing}/restore", {"confirmation": missing}, headers)
+    assert response.status == 404 and response.payload["error"] == "backup not found"
+
+    backup_id = call(platform_api, "POST", "/api/v2/backups", {}, headers).payload["backup"]["id"]
+    folder = api.backups.backup_directory / backup_id
+
+    def unreadable(path, **_kwargs):
+        raise PermissionError(13, "Permission denied", str(folder / "manifest.json"))
+
+    monkeypatch.setattr(api.backups, "_validate", unreadable)
+    response = call(platform_api, "POST", f"/api/v2/backups/{backup_id}/restore", {"confirmation": backup_id}, headers)
+    assert response.status == 400, response.payload
+    assert str(api.backups.backup_directory) not in json.dumps(response.payload)
+    assert "Check the permissions of the backup folder" in response.payload["error"]

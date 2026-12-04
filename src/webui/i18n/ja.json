@@ -2657,6 +2657,7 @@
  "The authenticator or recovery code is invalid.": "認証コードまたはリカバリーコードが無効です。",
  "The available sections remain usable. Refresh after the listed component is repaired.": "利用可能なセクションは引き続き使用できます。記載のコンポーネントが修復されたら更新してください。",
  "The backup could not be deleted completely. Delete it again; if that fails too, check the permissions of the backup folder.": "バックアップを完全に削除できませんでした。もう一度削除してください。それでも失敗する場合は、バックアップフォルダーのアクセス権を確認してください。",
+ "The backup could not be read or restored. Check the permissions of the backup folder.": "バックアップを読み取りまたは復元できませんでした。バックアップフォルダーのアクセス権を確認してください。",
  "The built-in integration catalogue could not be loaded.": "組み込み連携のカタログを読み込めませんでした。",
  "the current account must change its password from Account security": "現在のアカウントのパスワードは「アカウントセキュリティ」から変更してください",
  "the current administrator cannot delete its own account": "現在の管理者は自分のアカウントを削除できません",

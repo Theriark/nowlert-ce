@@ -2657,6 +2657,7 @@
  "The authenticator or recovery code is invalid.": "Неверный код аутентификатора или код восстановления.",
  "The available sections remain usable. Refresh after the listed component is repaired.": "Доступные разделы продолжают работать. Обновите страницу после исправления указанного компонента.",
  "The backup could not be deleted completely. Delete it again; if that fails too, check the permissions of the backup folder.": "Не удалось полностью удалить резервную копию. Удалите её ещё раз; если не получится и теперь, проверьте права доступа к папке резервных копий.",
+ "The backup could not be read or restored. Check the permissions of the backup folder.": "Не удалось прочитать или восстановить резервную копию. Проверьте права доступа к папке резервных копий.",
  "The built-in integration catalogue could not be loaded.": "Не удалось загрузить каталог встроенных интеграций.",
  "the current account must change its password from Account security": "текущий аккаунт должен менять пароль в разделе «Безопасность аккаунта»",
  "the current administrator cannot delete its own account": "текущий администратор не может удалить собственный аккаунт",

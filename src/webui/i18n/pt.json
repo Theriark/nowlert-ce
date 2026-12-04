@@ -2657,6 +2657,7 @@
  "The authenticator or recovery code is invalid.": "O código do autenticador ou de recuperação é inválido.",
  "The available sections remain usable. Refresh after the listed component is repaired.": "As secções disponíveis continuam utilizáveis. Atualize depois de o componente indicado ser reparado.",
  "The backup could not be deleted completely. Delete it again; if that fails too, check the permissions of the backup folder.": "Não foi possível eliminar completamente a cópia de segurança. Elimine-a novamente; se também falhar, verifique as permissões da pasta de cópias de segurança.",
+ "The backup could not be read or restored. Check the permissions of the backup folder.": "Não foi possível ler nem restaurar a cópia de segurança. Verifique as permissões da pasta de cópias de segurança.",
  "The built-in integration catalogue could not be loaded.": "Não foi possível carregar o catálogo de integrações incorporadas.",
  "the current account must change its password from Account security": "a conta atual tem de alterar a palavra-passe em Segurança da conta",
  "the current administrator cannot delete its own account": "o administrador atual não pode eliminar a própria conta",

@@ -2657,6 +2657,7 @@
  "The authenticator or recovery code is invalid.": "Ο κωδικός της εφαρμογής ελέγχου ταυτότητας ή ο κωδικός ανάκτησης δεν είναι έγκυρος.",
  "The available sections remain usable. Refresh after the listed component is repaired.": "Οι διαθέσιμες ενότητες παραμένουν λειτουργικές. Ανανεώστε μετά την επιδιόρθωση του στοιχείου που αναφέρεται.",
  "The backup could not be deleted completely. Delete it again; if that fails too, check the permissions of the backup folder.": "Δεν ήταν δυνατή η πλήρης διαγραφή του αντιγράφου ασφαλείας. Διαγράψτε το ξανά· αν αποτύχει και αυτό, ελέγξτε τα δικαιώματα του φακέλου αντιγράφων ασφαλείας.",
+ "The backup could not be read or restored. Check the permissions of the backup folder.": "Δεν ήταν δυνατή η ανάγνωση ή η επαναφορά του αντιγράφου ασφαλείας. Ελέγξτε τα δικαιώματα του φακέλου αντιγράφων ασφαλείας.",
  "The built-in integration catalogue could not be loaded.": "Δεν ήταν δυνατή η φόρτωση του καταλόγου ενσωματωμένων ενσωματώσεων.",
  "the current account must change its password from Account security": "Ο τρέχων λογαριασμός πρέπει να αλλάξει τον κωδικό πρόσβασής του από την Ασφάλεια λογαριασμού",
  "the current administrator cannot delete its own account": "Ο τρέχων διαχειριστής δεν μπορεί να διαγράψει τον δικό του λογαριασμό",

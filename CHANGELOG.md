@@ -18,6 +18,11 @@
   healthy backup is never offered for deletion only.
 - "Not found" answers (404) no longer put quotes around their message, for
   example `'backup not found'`.
+- Backup restore (Test Engineer, P-6 and O-3): restoring a missing backup
+  answers 404 "backup not found", as deleting does. When a backup cannot be
+  read or restored, for example because of folder permissions, the restore
+  answers a fixed message instead of one that shows the container path. The
+  system's text is logged for the operator.
   The error no longer shows the container path; it says the backup could not
   be deleted completely and to delete it again, or to check the folder's
   permissions. The system's text is logged for the operator.

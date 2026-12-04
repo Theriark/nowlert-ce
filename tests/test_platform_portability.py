@@ -446,7 +446,8 @@ def test_state_restore_swap_failure_rolls_back_live_database_and_secrets(
         return replace(source, target)
 
     monkeypatch.setattr("storage.backups.os.replace", fail_staged_secret_install)
-    with pytest.raises(OSError, match="synthetic"):
+    # The caller gets the fixed message (P-6); the system's text is logged.
+    with pytest.raises(ValueError, match="could not be read or restored"):
         backups.restore(state["admin"].actor, backup.id, backup.id)
 
     live_destination = DestinationStore(state["database"]).get(
