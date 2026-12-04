@@ -183,16 +183,15 @@ class PlatformAPI(BasePlatformAPI):
         route_ids = None
         if method == "GET" and not self.yaml_resource_authority:
             destinations, errors = self.destinations.list_visible_safe(actor)
-            return APIResponse(
-                200,
-                {
-                    "destinations": [
-                        self._destination_for_actor(item, actor)
-                        for item in destinations
-                    ],
-                    "errors": errors,
-                },
-            )
+            listed = []
+            for item in destinations:
+                try:
+                    listed.append(self._destination_for_actor(item, actor))
+                except KeyError:
+                    # Deleted while the list was read: leave it out rather
+                    # than fail the whole list with 404.
+                    continue
+            return APIResponse(200, {"destinations": listed, "errors": errors})
 
         if method == "POST" and isinstance(payload, dict):
             if "route_ids" in payload:

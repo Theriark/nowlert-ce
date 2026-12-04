@@ -131,6 +131,13 @@ def test_maintenance_never_waits_inside_a_shared_read(tmp_path):
         pass
 
 
+def _wait_until(condition, timeout=10.0):
+    deadline = time.monotonic() + timeout
+    while not condition():
+        assert time.monotonic() < deadline, "condition not reached"
+        time.sleep(0.01)
+
+
 def test_holding_waits_for_maintenance_and_maintenance_waits_for_holding(tmp_path):
     database = Database(tmp_path / "state" / "nowlert.db")
     database.migrate()
@@ -152,10 +159,134 @@ def test_holding_waits_for_maintenance_and_maintenance_waits_for_holding(tmp_pat
     threads = [threading.Thread(target=holder), threading.Thread(target=maintainer)]
     for thread in threads:
         thread.start()
-    held.wait(timeout=10)
-    threading.Event().wait(0.2)
+    # Deterministic: the maintainer is registered as waiting for the hold.
+    _wait_until(lambda: database._maintenance_waiters == 1)
     assert order == [], "maintenance must wait while a secret is being read"
     release.set()
     for thread in threads:
         thread.join(timeout=10)
     assert order == ["hold released", "maintenance"]
+
+    # And a hold waits while maintenance runs.
+    inside, finish, events = threading.Event(), threading.Event(), []
+
+    def maintenance_owner():
+        with database.maintenance():
+            inside.set()
+            finish.wait(timeout=10)
+            events.append("maintenance done")
+
+    def late_reader():
+        inside.wait(timeout=10)
+        with database.holding():
+            events.append("read")
+
+    threads = [threading.Thread(target=maintenance_owner), threading.Thread(target=late_reader)]
+    for thread in threads:
+        thread.start()
+    inside.wait(timeout=10)
+    _wait_until(lambda: threads[1].is_alive())
+    assert events == []
+    finish.set()
+    for thread in threads:
+        thread.join(timeout=10)
+    assert events == ["maintenance done", "read"]
+
+
+# --- PR #732 review F1/L1: GETs that write state skip the shared read -------
+
+STATE_WRITING_GETS = [
+    "/api/v2/email-mailboxes/" + "a" * 32 + "/folders",
+    "/api/v2/email-messages/" + "b" * 32 + "/preview",
+    "/api/v2/configuration/inventory",
+    "/api/v2/health-checks",
+]
+
+
+def test_only_read_only_gets_share_the_read_connection(platform_api):  # noqa: F811
+    api = platform_api["service"].platform
+    for path in STATE_WRITING_GETS:
+        assert api._shares_read_connection("GET", path) is False, path
+        assert api._shares_read_connection("GET", path + "?x=1") is False, path
+    for path in ("/api/v2/destinations", "/api/v2/filters", "/api/v2/routes", "/api/v2/email-mailboxes"):
+        assert api._shares_read_connection("GET", path) is True, path
+    assert api._shares_read_connection("POST", "/api/v2/destinations") is False
+
+
+@pytest.mark.parametrize("path, handler", [
+    (STATE_WRITING_GETS[0], "_email_mailbox_resource"),
+    (STATE_WRITING_GETS[1], "_email_message_action"),
+    (STATE_WRITING_GETS[2], "_configuration_inventory"),
+    (STATE_WRITING_GETS[3], "_health_endpoint"),
+])
+def test_a_state_writing_get_stores_its_rotation_next_to_a_shared_read(platform_api, monkeypatch, path, handler):  # noqa: F811
+    # The real rotation (secrets.rotate, maintenance) runs on the GET while
+    # another request holds its shared read connection: 200, and the new
+    # value (for example a rotated OAuth refresh token) is stored.
+    from api.response import APIResponse
+
+    headers = login(platform_api)
+    api = platform_api["service"].platform
+    admin = platform_api["admin"].actor
+    secret = api.secrets.create(admin, platform_api["admin"].id, "token-under-test", "oauth", "old-token")
+
+    def rotating_handler(*_args, **_kwargs):
+        api.secrets.rotate(admin, secret.id, "rotated-token")
+        return APIResponse(200, {"ok": True})
+
+    monkeypatch.setattr(api, handler, rotating_handler)
+    other_holds, release = threading.Event(), threading.Event()
+
+    def other_request():
+        with api.database.reading():
+            other_holds.set()
+            release.wait(timeout=20)
+
+    holder = threading.Thread(target=other_request, daemon=True)
+    holder.start()
+    other_holds.wait(timeout=10)
+    response = {}
+
+    def get():
+        response["value"] = call(platform_api, "GET", path, headers=headers)
+
+    getter = threading.Thread(target=get, daemon=True)
+    getter.start()
+    # The rotation waits for the other request's connection, as maintenance
+    # does outside a shared read; it neither fails nor deadlocks.
+    _wait_until(lambda: api.database._maintenance_waiters == 1)
+    release.set()
+    getter.join(timeout=20)
+    holder.join(timeout=20)
+    assert not getter.is_alive()
+    assert response["value"].status == 200, response["value"].payload
+    assert api.secrets.resolve(admin, secret.id) == b"rotated-token"
+
+
+def test_a_destination_deleted_while_the_list_is_read_is_left_out(platform_api, monkeypatch):  # noqa: F811
+    # Test Engineer (#732, older): a delete during GET /destinations answered
+    # 404 "destination not found" for the whole list once.
+    headers = _owner_custom_webhook(platform_api)
+    second = call(platform_api, "POST", "/api/v2/destinations", {
+        "name": "Deleted mid-read",
+        "output_type": "webhook",
+        "settings": {"message_style": "modern"},
+        "secret": {"url": "https://hooks.example.test/other"},
+    }, headers).payload["destination"]["id"]
+    api = platform_api["service"].platform
+    access = api._access_store()
+    real_row = access.destination_row
+
+    def vanishing_row(destination_id):
+        if destination_id == second:
+            raise KeyError("destination not found")
+        return real_row(destination_id)
+
+    monkeypatch.setattr(access, "destination_row", vanishing_row)
+    monkeypatch.setattr(api, "_access_store", lambda: access)
+
+    response = call(platform_api, "GET", "/api/v2/destinations", headers=headers)
+
+    assert response.status == 200
+    names = [item["name"] for item in response.payload["destinations"]]
+    assert "Custom transport webhook" in names and "Deleted mid-read" not in names

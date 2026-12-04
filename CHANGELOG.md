@@ -13,7 +13,15 @@
   longer blocks other reads: it still waits while a backup, restore or
   credential change runs, and they wait for it. Database maintenance inside
   a read request now fails at once instead of waiting forever, and runs as
-  before when nothing else holds the database.
+  before when nothing else holds the database. Read requests that can write
+  state run without the shared read connection, so their changes are always
+  stored:
+  - a mailbox's folders and an email preview, which refresh an expired OAuth
+    token and can rotate the refresh token;
+  - the configuration inventory and the health checks, which synchronize the
+    configuration;
+  - every read while the YAML file is authoritative for destinations and
+    routes.
 
 ### Migration note: generic webhook custom transport
 

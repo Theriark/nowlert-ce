@@ -79,6 +79,18 @@ from version import VERSION
 
 _RESOURCE_ID = re.compile(r"^[0-9a-f]{32}$")
 _SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
+# GET requests that can write state files and so may need maintenance():
+# a mailbox's folders and a message preview refresh an expired OAuth token
+# (secrets.rotate), and the configuration inventory and the health checks run
+# configuration_sync.synchronize(). They run without the shared read
+# connection (Database.reading), so maintenance() can wait for other requests
+# as usual instead of failing (PR #732 review F1, L1).
+_STATE_WRITING_GETS = (
+    re.compile(r"/api/v2/email-mailboxes/[0-9a-f]{32}/folders"),
+    re.compile(r"/api/v2/email-messages/[0-9a-f]{32}/preview"),
+    re.compile(r"/api/v2/configuration/inventory"),
+    re.compile(r"/api/v2/health-checks"),
+)
 
 
 class PlatformAPI:
@@ -213,11 +225,27 @@ class PlatformAPI:
         )
 
     def handle(self, method, path, payload, headers, client) -> APIResponse:
-        if str(method or "").upper() in _SAFE_METHODS:
+        if self._shares_read_connection(method, path):
             # Read requests share one database connection instead of one per query.
             with self.database.reading():
                 return self._handle(method, path, payload, headers, client)
         return self._handle(method, path, payload, headers, client)
+
+    def _shares_read_connection(self, method, path) -> bool:
+        """True for a read request that writes no state files.
+
+        Not for the GETs in _STATE_WRITING_GETS, and not while the YAML file
+        is authoritative for resources: then listing destinations or routes
+        re-synchronizes it (configuration_sync.synchronize), which can create
+        or rotate secrets.
+        """
+
+        if str(method or "").upper() not in _SAFE_METHODS:
+            return False
+        if self.yaml_resource_authority:
+            return False
+        route = urlsplit(str(path or "")).path
+        return not any(pattern.fullmatch(route) for pattern in _STATE_WRITING_GETS)
 
     def _handle(self, method, path, payload, headers, client) -> APIResponse:
         method = str(method or "").upper()
