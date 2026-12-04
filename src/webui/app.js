@@ -240,6 +240,7 @@ const state = {
   audit: [],
   users: [],
   backups: [],
+  incompleteBackups: [],
   backupTargets: [],
   externalBackups: [],
   externalBackupErrors: [],
@@ -1690,7 +1691,10 @@ async function loadWorkspace() {
   };
   if (isAdmin()) {
     tasks.users = [t("Users"), request("/users"), (value) => { state.users = value.users; }];
-    tasks.backups = [t("Backups"), request("/backups"), (value) => { state.backups = value.backups; }];
+    tasks.backups = [t("Backups"), request("/backups"), (value) => {
+      state.backups = value.backups;
+      state.incompleteBackups = Array.isArray(value.incomplete_backups) ? value.incomplete_backups : [];
+    }];
     tasks.backupTargets = [t("Backup destinations"), request("/backup-targets"), (value) => {
       state.backupTargets = value.targets;
       state.managedMounts = value.managed_mounts;
@@ -1730,6 +1734,7 @@ async function loadWorkspace() {
   if (!isAdmin()) {
     state.users = [];
     state.backups = [];
+    state.incompleteBackups = [];
     state.backupTargets = [];
     state.managedMounts = false;
     state.configuration = null;
@@ -3409,7 +3414,8 @@ function renderBackupRecoveryTable() {
   if (!body) return;
   body.replaceChildren();
   const rows = state.showAllBackups ? state.backups : state.backups.slice(0, 4);
-  if (!rows.length) {
+  const incomplete = Array.isArray(state.incompleteBackups) ? state.incompleteBackups : [];
+  if (!rows.length && !incomplete.length) {
     body.append(element("tr", {}, element("td", {
       text: t("No local recovery snapshots yet."),
       attributes: { colspan: "5" },
@@ -3425,6 +3431,22 @@ function renderBackupRecoveryTable() {
       element("td", { text: formatBytes(item.size_bytes) }),
       element("td", {}, element("div", { className: "row-actions backup-row-actions" }, [
         backupIconAction("restore-backup", item.id, t("Restore"), "restore"),
+        backupIconAction("delete-backup", item.id, t("Delete"), "trash", "danger"),
+      ])),
+    ]));
+  }
+  // Backup folders that no longer validate (half removed by a failed delete,
+  // or damaged): always listed, with Delete only (Test Engineer P-5).
+  for (const item of incomplete) {
+    body.append(element("tr", { dataset: { incompleteBackup: item.id } }, [
+      element("td", {}, [element("span", { className: "backup-row-dot", text: "●" }), item.created_at ? formatTime(item.created_at) : "—"]),
+      element("td", {}, badge(t("Incomplete"), "warning")),
+      element("td", {}, [
+        element("strong", { text: t("Incomplete or damaged snapshot") }),
+        element("small", { text: t("It cannot be restored. Delete it to remove what is left.") }),
+      ]),
+      element("td", { text: "—" }),
+      element("td", {}, element("div", { className: "row-actions backup-row-actions" }, [
         backupIconAction("delete-backup", item.id, t("Delete"), "trash", "danger"),
       ])),
     ]));
@@ -5262,6 +5284,7 @@ async function resourceAction(action, id) {
       if (!accepted) return;
       await request(`/backups/${id}`, { method: "DELETE" });
       state.backups = state.backups.filter((item) => item.id !== id);
+      state.incompleteBackups = (state.incompleteBackups || []).filter((item) => item.id !== id);
       renderBackups();
       toast(t("Recovery snapshot deleted."));
     } else if (action === "toggle-destination") {

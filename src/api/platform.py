@@ -2611,9 +2611,15 @@ class PlatformAPI:
     def _backups_endpoint(self, method, actor) -> APIResponse:
         self._require_admin(actor)
         if method == "GET":
+            backups, incomplete = self.backups.list_with_incomplete(actor)
             return APIResponse(
                 200,
-                {"backups": [self._backup_public(item) for item in self.backups.list(actor)]},
+                {
+                    "backups": [self._backup_public(item) for item in backups],
+                    # Backup folders that no longer validate (half deleted or
+                    # damaged): id and time only; they can only be deleted.
+                    "incomplete_backups": incomplete,
+                },
             )
         if method == "POST":
             backup = self.backups.create(actor)

@@ -106,8 +106,17 @@ class StateBackupStore:
         self._prepare_directory(self.backup_directory)
 
     def list(self, actor: Actor) -> list[StateBackup]:
+        return self.list_with_incomplete(actor)[0]
+
+    def list_with_incomplete(self, actor: Actor) -> tuple[list[StateBackup], list[dict]]:
+        """The verified backups, and the incomplete ones: backup folders
+        (real directories with a backup ID, never a symlink) that no longer
+        validate, for example half removed by a failed delete or damaged.
+        Incomplete ones can only be deleted (Test Engineer P-5)."""
+
         self._require_admin(actor)
         backups = []
+        incomplete = []
         with self._lock:
             verified = {}
             recorded = None
@@ -130,6 +139,9 @@ class StateBackupStore:
                         verified[path.name] = (signature, backup)
                         backups.append(backup)
                     except (OSError, RuntimeError, TypeError, ValueError):
+                        if not path.is_symlink():
+                            partial = self._partial_backup(path)
+                            incomplete.append({"id": partial.id, "created_at": partial.created_at})
                         continue
             self._verified = verified
             if recorded is not None:
@@ -137,7 +149,7 @@ class StateBackupStore:
             self._write_verification_record(
                 {name: signature for name, (signature, _backup) in verified.items()}
             )
-        return backups
+        return backups, incomplete
 
     @staticmethod
     def _file_signature(directory: Path) -> tuple:

@@ -8,7 +8,10 @@
   half-deleted backup the API could not remove any more: a retry answered
   "backup manifest is invalid". Deleting it again now removes what is left;
   a backup that fails its checks (for example a damaged one) can be deleted
-  too, instead of being refused.
+  too, instead of being refused. Such backups are now listed as
+  **Incomplete** (`incomplete_backups` in `GET /api/v2/backups`: id and time
+  only), so they can be found and deleted after a reload. They have a Delete
+  action only, with no restore, mirror or download.
   The error no longer shows the container path; it says the backup could not
   be deleted completely and to delete it again, or to check the folder's
   permissions. The system's text is logged for the operator.

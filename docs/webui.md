@@ -577,7 +577,10 @@ The administration UI provides:
 
 - complete recovery snapshots containing SQLite state/history, managed secrets,
   and mounted bootstrap configuration when available;
-- individual local snapshot deletion after confirmation;
+- individual local snapshot deletion after confirmation. A snapshot that no
+  longer validates (for example half removed by a failed delete, or damaged)
+  is listed as **Incomplete** with a Delete action only: it cannot be
+  restored, mirrored or downloaded;
 - Local/NFS/SMB backup destinations and discovery of snapshots stored there
   without scanning archive contents;
 - scheduled daily, weekly, or monthly backup execution;

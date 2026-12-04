@@ -440,7 +440,7 @@ values, response bodies, or raw adapter exception text.
 | GET | `/api/v2/backup-targets/{id}/backups` | administrator | list verified snapshots stored on target |
 | POST | `/api/v2/backup-targets/{id}/backups/{backup}/restore` | administrator + CSRF | stage/verify/restore external snapshot and restart |
 | POST | `/api/v2/backups/run` | administrator + CSRF | run scheduled-style target backup |
-| GET | `/api/v2/backups` | administrator | list verified local recovery snapshots |
+| GET | `/api/v2/backups` | administrator | list verified local recovery snapshots (`backups`) and incomplete ones (`incomplete_backups`: id and time of folders that no longer validate; they can only be deleted) |
 | POST | `/api/v2/backups` | administrator + CSRF | create complete local recovery snapshot |
 | DELETE | `/api/v2/backups/{id}` | administrator + CSRF | permanently delete one local snapshot |
 | POST | `/api/v2/backups/{id}/restore` | administrator + CSRF | restore exact snapshot and restart |

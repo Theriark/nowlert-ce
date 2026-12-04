@@ -16,6 +16,7 @@ from storage.audit_events import AuditEventStore
 from storage.backups import BACKUP_DELETE_FAILED, StateBackupStore
 from storage.database import Database
 from storage.users import UserStore
+from test_platform_api import call, login, platform_api  # noqa: F401
 
 
 @pytest.fixture
@@ -82,3 +83,42 @@ def test_a_missing_backup_is_still_not_found_and_a_symlink_is_refused(store, tmp
     with pytest.raises(ValueError, match="backup path must be a directory"):
         backups.delete(admin.actor, link_name)
     assert outside.exists()
+
+
+def test_an_incomplete_backup_is_listed_with_id_and_time_only(store, tmp_path):
+    # Without this a WebUI user could not retry after a reload: the folder
+    # was hidden from the list.
+    backups, admin = store
+    good = backups.create(admin.actor)
+    broken = backups.create(admin.actor)
+    (backups.backup_directory / broken.id / "manifest.json").unlink()
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    link_id = "state-20261204T010203Z-0123abcd"
+    (backups.backup_directory / link_id).symlink_to(outside, target_is_directory=True)
+
+    listed, incomplete = backups.list_with_incomplete(admin.actor)
+
+    assert [item.id for item in listed] == [good.id]
+    assert [item["id"] for item in incomplete] == [broken.id]
+    assert set(incomplete[0]) == {"id", "created_at"} and incomplete[0]["created_at"] > 0
+    assert backups.list(admin.actor) == listed
+
+
+def test_the_backups_api_lists_incomplete_backups_and_deletes_them(platform_api):  # noqa: F811
+    headers = login(platform_api)
+    api = platform_api["service"].platform
+    created = call(platform_api, "POST", "/api/v2/backups", {}, headers)
+    assert created.status == 201, created.payload
+    backup_id = created.payload["backup"]["id"]
+    (api.backups.backup_directory / backup_id / "manifest.json").unlink()
+
+    listed = call(platform_api, "GET", "/api/v2/backups", headers=headers)
+    assert listed.status == 200
+    assert backup_id not in {item["id"] for item in listed.payload["backups"]}
+    assert [item["id"] for item in listed.payload["incomplete_backups"]] == [backup_id]
+    assert str(api.backups.backup_directory) not in str(listed.payload)
+
+    assert call(platform_api, "DELETE", f"/api/v2/backups/{backup_id}", headers=headers).status == 204
+    after = call(platform_api, "GET", "/api/v2/backups", headers=headers).payload
+    assert after["incomplete_backups"] == []
