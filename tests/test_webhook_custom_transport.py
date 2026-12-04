@@ -215,7 +215,7 @@ def test_signing_without_a_key_fails_closed_and_sends_nothing():
     assert client.calls == []
     assert (result.success, result.retryable, result.error_code) == (False, False, "hmac_secret_missing")
     assert result.safe_error == (
-        "Signing is on, but the webhook credential has no signing key; nothing was sent. "
+        "Signing is on, but no signing key is stored; nothing was sent. "
         "Add a signing key or switch signing off, then save."
     )
 
@@ -1202,7 +1202,7 @@ def test_preview_says_nothing_would_be_sent_and_delivery_says_nothing_was_sent()
     webhook = adapter()
     preview = webhook.preview(destination(active(LEGACY)), notification(), secret(), credential_known=True)
     assert preview.metadata["error"] == (
-        "Signing is on, but the webhook credential has no signing key; nothing would be sent. "
+        "Signing is on, but no signing key is stored; nothing would be sent. "
         "Add a signing key or switch signing off, then save."
     )
     delivery = adapter(RecordingClient()).deliver(destination(active(LEGACY)), secret(), notification())

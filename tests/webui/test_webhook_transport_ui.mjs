@@ -460,7 +460,7 @@ test('the page save (saveDestinationWithRoutes) sends the ticked transport value
 
 test('the page Preview (runReferencePreview) shows the Discord and fail-closed notes', async () => {
   const result = {hidden: true, textContent: ''};
-  const preview = {output_type: 'discord', payload: {content: 'x'}, metadata: {delivered_as: 'discord', error: 'Signing is on, but the webhook credential has no signing key; nothing was sent.'}};
+  const preview = {output_type: 'discord', payload: {content: 'x'}, metadata: {delivered_as: 'discord', error: 'Signing is on, but no signing key is stored; nothing was sent.'}};
   const context = vm.createContext({
     JSON, Set, Array, String, Promise,
     t: (text) => text,
@@ -487,7 +487,7 @@ test('the page Preview (runReferencePreview) shows the Discord and fail-closed n
 
   assert.equal(result.hidden, false);
   assert.match(result.textContent, /^Delivered as a native Discord message/);
-  assert.match(result.textContent, /Signing is on, but the webhook credential has no signing key/);
+  assert.match(result.textContent, /Signing is on, but no signing key is stored/);
   assert.match(result.textContent, /"delivered_as": "discord"/);
 });
 

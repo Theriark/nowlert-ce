@@ -1109,7 +1109,7 @@ _HMAC_SECRET_MISSING = DeliveryResult(
     False,
     retryable=False,
     error_code="hmac_secret_missing",
-    safe_error="Signing is on, but the webhook credential has no signing key; nothing was sent. Add a signing key or switch signing off, then save.",
+    safe_error="Signing is on, but no signing key is stored; nothing was sent. Add a signing key or switch signing off, then save.",
 )
 _WEBHOOK_SETTINGS_INVALID = DeliveryResult(
     False,
@@ -1134,7 +1134,7 @@ _WEBHOOK_BODY_TOO_LARGE = DeliveryResult(
 # The same refusals as Preview says them: nothing is sent by a Preview, so
 # "nothing would be sent" (Test Engineer I-2; catalogued in src/webui/i18n).
 _PREVIEW_ERRORS = {
-    _HMAC_SECRET_MISSING.error_code: "Signing is on, but the webhook credential has no signing key; nothing would be sent. Add a signing key or switch signing off, then save.",
+    _HMAC_SECRET_MISSING.error_code: "Signing is on, but no signing key is stored; nothing would be sent. Add a signing key or switch signing off, then save.",
     _WEBHOOK_SETTINGS_INVALID.error_code: "The webhook's method, headers or template are not allowed; nothing would be sent. Review and save the destination.",
     _WEBHOOK_CREDENTIAL_INVALID.error_code: "The webhook credential's headers are not allowed; nothing would be sent.",
     _WEBHOOK_BODY_TOO_LARGE.error_code: "The webhook body is larger than 64 KiB; nothing would be sent.",

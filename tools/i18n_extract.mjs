@@ -212,7 +212,7 @@ const SERVER_STRINGS = [
   "A Discord webhook URL is always delivered as a native Discord message. Remove method, headers, body_template, timeout_seconds and sign_hmac, or use a non-Discord URL.",
   // The same refusals as a Preview says them (outputs/platform.py
   // _PREVIEW_ERRORS, Test Engineer I-2).
-  "Signing is on, but the webhook credential has no signing key; nothing would be sent. Add a signing key or switch signing off, then save.",
+  "Signing is on, but no signing key is stored; nothing would be sent. Add a signing key or switch signing off, then save.",
   "The webhook's method, headers or template are not allowed; nothing would be sent. Review and save the destination.",
   "The webhook credential's headers are not allowed; nothing would be sent.",
   "The webhook body is larger than 64 KiB; nothing would be sent.",

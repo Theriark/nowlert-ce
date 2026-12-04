@@ -1968,7 +1968,9 @@ test("the custom transport card's layout holds at every width in en-GB and de-DE
   const session = STUB["/api/v2/session"].body.user;
   const base = structuredClone(STUB["/api/v2/destinations"].body.destinations.find((item) => item.output_type === "webhook"));
   const legacy = {message_style: "modern", method: "PUT", headers: {"X-Team": "ops"}, body_template: {text: "${title}"}, timeout_seconds: 7, sign_hmac: true};
-  const pending = {...base, owner_user_id: session.id, owner_username: session.username, owned: true, can_edit_destination: true, enabled: true, shared: false, secret_configured: true, settings: legacy, id: "e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5", name: "Pending webhook",
+  const pending = {...base, owner_user_id: session.id, owner_username: session.username, owned: true, can_edit_destination: true, enabled: true, shared: false, secret_configured: true, settings: legacy, id: "e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5",
+    // Long enough that "Edit …" wraps at 390 (the close button must keep 38px).
+    name: "Pending webhook for the on-call rota in the north data centre",
     webhook_transport: {state: "pending_review", warnings: ["hmac_secret_missing"], signing_key_stored: false}};
   const handle = (request, url, response) => {
     if (url.pathname !== "/api/v2/destinations" || request.method !== "GET") return false;
@@ -1999,7 +2001,19 @@ test("the custom transport card's layout holds at every width in en-GB and de-DE
           const sign = card.querySelector('[data-transport-field="sign_hmac"]').closest("label");
           const help = sign.querySelector("small");
           const name = help.querySelector("code.header-name");
+          const activate = card.querySelector('[data-transport-field="activate"]');
+          const activateText = activate.closest("label").querySelector("span");
+          const close = heading.querySelector(".icon-button");
+          const title = document.getElementById("destination-dialog-title");
+          // line-height is "normal": count lines against the font size.
+          const titleLines = Math.round(title.getBoundingClientRect().height / (parseFloat(getComputedStyle(title).fontSize) * 1.2));
+          const credentials = document.querySelector("#destination-dialog fieldset.destination-credentials-card");
           return {
+            activateBeside: activateText.getBoundingClientRect().top < activate.getBoundingClientRect().bottom,
+            closeWidth: Math.round(close.getBoundingClientRect().width),
+            titleLines,
+            background: style.backgroundColor,
+            credentialsBackground: credentials ? getComputedStyle(credentials).backgroundColor : "",
             headingOverflow: heading.scrollWidth - heading.clientWidth,
             border: style.borderTopWidth + " " + style.borderTopStyle,
             radius: style.borderTopLeftRadius,
@@ -2024,5 +2038,10 @@ test("the custom transport card's layout holds at every width in en-GB and de-DE
     assert.equal(result.nameText, "X-Nowlert-Signature", where);
     assert.equal(result.nameLines, 1, `${where}: X-Nowlert-Signature breaks`);
     if (result.width === 390) assert.equal(result.helpBelowLabel, true, `${where}: the help is not stacked under its label`);
+    assert.equal(result.activateBeside, true, `${where}: "Turn on these settings" drops below its checkbox`);
+    if (result.width === 390) assert.ok(result.titleLines >= 2, `${where}: the long title did not wrap`);
+    assert.equal(result.closeWidth, 38, `${where}: close button width (title on ${result.titleLines} line(s))`);
+    assert.notEqual(result.background, "rgba(0, 0, 0, 0)", `${where}: the card is transparent`);
+    assert.equal(result.background, result.credentialsBackground, `${where}: card background differs from Credentials`);
   }
 });

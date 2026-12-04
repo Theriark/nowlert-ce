@@ -4998,7 +4998,7 @@ function renderWebhookTransportSection(item) {
       element("label", {}, [element("span", { text: t("Timeout (seconds)") }), timeout]),
       webhookTransportTextarea("headers", t("Headers (JSON object)"), settings.headers, t("Header names and values, for example {\"X-Team\": \"ops\"}. Credentials such as Authorization belong in the API credential, not here.")),
       webhookTransportTextarea("body_template", t("Body template (JSON object)"), settings.body_template, t("Placeholders such as ${title}, ${body} and ${severity} are filled in; leave empty to send the event envelope.")),
-      element("label", { className: "switch-field wide" }, [
+      element("label", { className: "switch-field wide transport-signing" }, [
         sign,
         element("span", { text: t("Sign requests") }),
         element("small", {}, textWithHeaderName(t("Adds the X-Nowlert-Signature header."), "X-Nowlert-Signature")),

@@ -60,6 +60,13 @@
   padding: 0 0 2px;
 }
 
+/* A fixed 38px close button, also when a long title wraps. */
+.destination-editor-heading > .icon-button {
+  flex: 0 0 38px;
+  min-width: 38px;
+  width: 38px;
+}
+
 .destination-editor-heading > .icon-button:hover:not(:disabled) {
   transform: none;
 }
@@ -244,7 +251,8 @@ button.destination-provider-status {
 }
 
 .destination-routing-summary,
-.destination-credentials-card {
+.destination-credentials-card,
+.destination-transport-card {
   background: rgba(255, 255, 255, 0.015);
   border: 1px solid var(--destination-border);
   border-radius: 9px;
@@ -660,12 +668,13 @@ button.destination-provider-status {
     grid-column: 1;
   }
 
-  /* Narrow: the signing switch's help goes under its label. */
-  .destination-transport-card .switch-field {
+  /* Narrow: the signing switch's help goes under its label. Only that
+     row: "Turn on these settings" keeps its label beside the box. */
+  .destination-transport-card .transport-signing {
     flex-wrap: wrap;
   }
 
-  .destination-transport-card .switch-field > small {
+  .destination-transport-card .transport-signing > small {
     flex-basis: 100%;
   }
 
