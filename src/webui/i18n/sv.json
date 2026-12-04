@@ -2645,6 +2645,7 @@
  "The action failed.": "Åtgärden misslyckades.",
  "The authenticator or recovery code is invalid.": "Autentiserings- eller återställningskoden är ogiltig.",
  "The available sections remain usable. Refresh after the listed component is repaired.": "De tillgängliga avsnitten kan fortfarande användas. Uppdatera när den angivna komponenten har reparerats.",
+ "The backup could not be deleted completely. Delete it again; if that fails too, check the permissions of the backup folder.": "Säkerhetskopian kunde inte tas bort helt. Ta bort den igen; om det också misslyckas, kontrollera behörigheterna för mappen med säkerhetskopior.",
  "The built-in integration catalogue could not be loaded.": "Katalogen över inbyggda integrationer kunde inte läsas in.",
  "the current account must change its password from Account security": "Det aktuella kontot måste byta lösenord under Kontosäkerhet",
  "the current administrator cannot delete its own account": "Den aktuella administratören kan inte ta bort sitt eget konto",

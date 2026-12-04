@@ -2645,6 +2645,7 @@
  "The action failed.": "Toiminto epäonnistui.",
  "The authenticator or recovery code is invalid.": "Todennus- tai palautuskoodi on virheellinen.",
  "The available sections remain usable. Refresh after the listed component is repaired.": "Käytettävissä olevat osiot pysyvät käytössä. Päivitä, kun luettelossa mainittu komponentti on korjattu.",
+ "The backup could not be deleted completely. Delete it again; if that fails too, check the permissions of the backup folder.": "Varmuuskopiota ei voitu poistaa kokonaan. Poista se uudelleen; jos sekin epäonnistuu, tarkista varmuuskopiokansion käyttöoikeudet.",
  "The built-in integration catalogue could not be loaded.": "Sisäänrakennettujen integraatioiden luetteloa ei voitu ladata.",
  "the current account must change its password from Account security": "Nykyisen tilin on vaihdettava salasanansa kohdassa Tilin suojaus",
  "the current administrator cannot delete its own account": "Nykyinen järjestelmänvalvoja ei voi poistaa omaa tiliään",

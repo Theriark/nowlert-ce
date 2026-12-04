@@ -4,6 +4,14 @@
 
 ### Fixed
 
+- Backup deletion (Test Engineer, P-5): a delete that failed partway left a
+  half-deleted backup the API could not remove any more: a retry answered
+  "backup manifest is invalid". Deleting it again now removes what is left;
+  a backup that fails its checks (for example a damaged one) can be deleted
+  too, instead of being refused.
+  The error no longer shows the container path; it says the backup could not
+  be deleted completely and to delete it again, or to check the folder's
+  permissions. The system's text is logged for the operator.
 - Destinations list hang (Frontend and Test Engineer, HIGH): the API stopped
   answering, sign-in included, until a restart. It took two concurrent
   requests from the owner of a generic webhook with custom transport values,

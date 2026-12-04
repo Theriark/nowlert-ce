@@ -2645,6 +2645,7 @@
  "The action failed.": "操作失败。",
  "The authenticator or recovery code is invalid.": "验证器代码或恢复代码无效。",
  "The available sections remain usable. Refresh after the listed component is repaired.": "可用的部分仍可正常使用。请在所列组件修复后刷新。",
+ "The backup could not be deleted completely. Delete it again; if that fails too, check the permissions of the backup folder.": "无法完全删除备份。请再次删除；如果仍然失败，请检查备份文件夹的权限。",
  "The built-in integration catalogue could not be loaded.": "无法加载内置集成目录。",
  "the current account must change its password from Account security": "当前账户必须在“账户安全”中更改密码",
  "the current administrator cannot delete its own account": "当前管理员无法删除自己的账户",

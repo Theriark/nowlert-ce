@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import logging
 import os
 import re
 import shutil
@@ -24,6 +25,16 @@ from storage.health import forget_integrity_result
 from storage.migrations import LATEST_SCHEMA_VERSION
 from storage.ownership import Actor
 from version import VERSION
+
+# The application's logger (logger.py), without importing its configuration.
+log = logging.getLogger("nowlert")
+
+# Shown when a backup folder could not be removed (catalogued in
+# src/webui/i18n): never the container path or the operating system's text.
+BACKUP_DELETE_FAILED = (
+    "The backup could not be deleted completely. Delete it again; if that "
+    "fails too, check the permissions of the backup folder."
+)
 
 
 BACKUP_SCHEMA = "nowlert.state-backup.v2"
@@ -516,10 +527,18 @@ class StateBackupStore:
         with self._lock:
             path = self.backup_directory / str(backup_id)
 
-            if not path.exists():
+            if not path.exists() and not path.is_symlink():
                 raise KeyError("backup not found")
+            if path.is_symlink() or not path.is_dir():
+                raise ValueError("backup path must be a directory")
 
-            backup = self._validate_local(path)
+            try:
+                backup = self._validate_local(path)
+            except Exception:
+                # A backup a failed delete left half removed no longer
+                # validates; it is being deleted anyway, so remove what is
+                # left instead of refusing (Test Engineer P-5).
+                backup = self._partial_backup(path)
 
             try:
                 shutil.rmtree(path)
@@ -535,7 +554,10 @@ class StateBackupStore:
                 "failed",
                 {"backup_id": backup_id},
             )
-            raise failure
+            # The operating system's text names the container path: log it
+            # for the operator, show a fixed message (P-5).
+            log.warning("Backup %s could not be deleted completely: %s", backup_id, failure)
+            raise ValueError(BACKUP_DELETE_FAILED) from None
 
         self._audit(
             actor,
@@ -544,6 +566,16 @@ class StateBackupStore:
             {"backup_id": backup.id},
         )
         return backup
+
+    @staticmethod
+    def _partial_backup(path: Path) -> StateBackup:
+        """What is known of a backup folder that no longer validates."""
+
+        try:
+            created_at = int(path.stat().st_mtime)
+        except OSError:
+            created_at = 0
+        return StateBackup(path.name, created_at, 0, 0, 0)
 
     def mirror(self, actor: Actor, backup_id: str, external_root: str | Path) -> Path:
         """Copy one verified state backup to a host-mounted NFS/SMB directory."""

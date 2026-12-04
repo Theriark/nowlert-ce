@@ -1,0 +1,84 @@
+"""Test Engineer P-5 (#733, older): a failed backup delete.
+
+rmtree failing partway left a half-deleted backup the API could not remove
+any more (a retry answered "backup manifest is invalid" and the folder
+stayed, hidden from the list), and the 403 error showed the container path.
+"""
+
+from __future__ import annotations
+
+import shutil
+
+import pytest
+
+from storage import backups as backups_module
+from storage.audit_events import AuditEventStore
+from storage.backups import BACKUP_DELETE_FAILED, StateBackupStore
+from storage.database import Database
+from storage.users import UserStore
+
+
+@pytest.fixture
+def store(tmp_path):
+    database = Database(tmp_path / "state" / "nowlert.db")
+    database.migrate()
+    admin = UserStore(database).bootstrap_admin("administrator", "correct horse battery staple")
+    backups = StateBackupStore(
+        database,
+        audit=AuditEventStore(database),
+        secret_directory=tmp_path / "state" / "secrets",
+        backup_directory=tmp_path / "backups",
+    )
+    return backups, admin
+
+
+def test_a_half_deleted_backup_can_be_deleted_again(store):
+    backups, admin = store
+    backup = backups.create(admin.actor)
+    folder = backups.backup_directory / backup.id
+    # What a delete that failed partway leaves: the manifest is gone.
+    (folder / "manifest.json").unlink()
+    assert backup.id not in {item.id for item in backups.list(admin.actor)}
+
+    deleted = backups.delete(admin.actor, backup.id)
+
+    assert deleted.id == backup.id
+    assert not folder.exists()
+
+
+def test_a_failed_delete_shows_a_safe_message_and_the_retry_removes_the_rest(store, monkeypatch):
+    backups, admin = store
+    backup = backups.create(admin.actor)
+    folder = backups.backup_directory / backup.id
+    real_rmtree = shutil.rmtree
+
+    def partial_rmtree(path, *args, **kwargs):
+        # Removes some files, then the operating system refuses.
+        (folder / "manifest.json").unlink()
+        raise PermissionError(13, "Permission denied", str(folder / "nowlert.db"))
+
+    monkeypatch.setattr(backups_module.shutil, "rmtree", partial_rmtree)
+    with pytest.raises(ValueError) as refused:
+        backups.delete(admin.actor, backup.id)
+    assert str(refused.value) == BACKUP_DELETE_FAILED
+    assert str(backups.backup_directory) not in str(refused.value)
+    assert folder.exists()
+
+    monkeypatch.setattr(backups_module.shutil, "rmtree", real_rmtree)
+    backups.delete(admin.actor, backup.id)
+    assert not folder.exists()
+
+
+def test_a_missing_backup_is_still_not_found_and_a_symlink_is_refused(store, tmp_path):
+    backups, admin = store
+    with pytest.raises(KeyError):
+        backups.delete(admin.actor, "state-20261204T000000Z-" + "a" * 8)
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    link_name = backups.create(admin.actor).id
+    real = backups.backup_directory / link_name
+    shutil.rmtree(real)
+    real.symlink_to(outside, target_is_directory=True)
+    with pytest.raises(ValueError, match="backup path must be a directory"):
+        backups.delete(admin.actor, link_name)
+    assert outside.exists()

@@ -2645,6 +2645,7 @@
  "The action failed.",
  "The authenticator or recovery code is invalid.",
  "The available sections remain usable. Refresh after the listed component is repaired.",
+ "The backup could not be deleted completely. Delete it again; if that fails too, check the permissions of the backup folder.",
  "The built-in integration catalogue could not be loaded.",
  "the current account must change its password from Account security",
  "the current administrator cannot delete its own account",

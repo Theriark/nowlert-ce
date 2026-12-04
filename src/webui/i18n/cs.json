@@ -2645,6 +2645,7 @@
  "The action failed.": "Akce selhala.",
  "The authenticator or recovery code is invalid.": "Ověřovací kód nebo kód pro obnovení je neplatný.",
  "The available sections remain usable. Refresh after the listed component is repaired.": "Dostupné sekce zůstávají použitelné. Po opravě uvedené komponenty stránku obnovte.",
+ "The backup could not be deleted completely. Delete it again; if that fails too, check the permissions of the backup folder.": "Zálohu se nepodařilo úplně odstranit. Odstraňte ji znovu; pokud ani to nepomůže, zkontrolujte oprávnění složky se zálohami.",
  "The built-in integration catalogue could not be loaded.": "Katalog vestavěných integrací se nepodařilo načíst.",
  "the current account must change its password from Account security": "Aktuální účet si musí změnit heslo v části Zabezpečení účtu",
  "the current administrator cannot delete its own account": "Aktuální správce nemůže smazat vlastní účet",

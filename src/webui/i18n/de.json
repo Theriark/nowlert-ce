@@ -2645,6 +2645,7 @@
  "The action failed.": "Die Aktion ist fehlgeschlagen.",
  "The authenticator or recovery code is invalid.": "Der Authentifizierungs- oder Wiederherstellungscode ist ungültig.",
  "The available sections remain usable. Refresh after the listed component is repaired.": "Die verfügbaren Bereiche bleiben nutzbar. Aktualisieren Sie, nachdem die aufgeführte Komponente repariert wurde.",
+ "The backup could not be deleted completely. Delete it again; if that fails too, check the permissions of the backup folder.": "Die Sicherung konnte nicht vollständig gelöscht werden. Löschen Sie sie erneut; schlägt auch das fehl, prüfen Sie die Berechtigungen des Sicherungsordners.",
  "The built-in integration catalogue could not be loaded.": "Der Katalog der eingebauten Integrationen konnte nicht geladen werden.",
  "the current account must change its password from Account security": "Das aktuelle Konto muss sein Passwort unter „Kontosicherheit“ ändern",
  "the current administrator cannot delete its own account": "Der aktuelle Administrator kann sein eigenes Konto nicht löschen",

@@ -2645,6 +2645,7 @@
  "The action failed.": "Дія не вдалася.",
  "The authenticator or recovery code is invalid.": "Код автентифікатора або код відновлення недійсний.",
  "The available sections remain usable. Refresh after the listed component is repaired.": "Доступні розділи залишаються робочими. Оновіть сторінку після виправлення зазначеного компонента.",
+ "The backup could not be deleted completely. Delete it again; if that fails too, check the permissions of the backup folder.": "Не вдалося повністю видалити резервну копію. Видаліть її ще раз; якщо й це не вдасться, перевірте права доступу до папки резервних копій.",
  "The built-in integration catalogue could not be loaded.": "Не вдалося завантажити каталог вбудованих інтеграцій.",
  "the current account must change its password from Account security": "поточний обліковий запис має змінити пароль у розділі «Безпека облікового запису»",
  "the current administrator cannot delete its own account": "поточний адміністратор не може видалити власний обліковий запис",

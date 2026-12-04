@@ -2645,6 +2645,7 @@
  "The action failed.": "Acțiunea a eșuat.",
  "The authenticator or recovery code is invalid.": "Codul de autentificare sau de recuperare este nevalid.",
  "The available sections remain usable. Refresh after the listed component is repaired.": "Secțiunile disponibile rămân utilizabile. Reîmprospătează după repararea componentei listate.",
+ "The backup could not be deleted completely. Delete it again; if that fails too, check the permissions of the backup folder.": "Copia de rezervă nu a putut fi ștearsă complet. Ștergeți-o din nou; dacă și asta eșuează, verificați permisiunile folderului de copii de rezervă.",
  "The built-in integration catalogue could not be loaded.": "Catalogul integrărilor încorporate nu a putut fi încărcat.",
  "the current account must change its password from Account security": "Contul curent trebuie să își schimbe parola din Securitatea contului",
  "the current administrator cannot delete its own account": "Administratorul curent nu își poate șterge propriul cont",

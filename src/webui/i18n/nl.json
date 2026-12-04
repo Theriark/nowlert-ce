@@ -2645,6 +2645,7 @@
  "The action failed.": "De actie is mislukt.",
  "The authenticator or recovery code is invalid.": "De authenticatie- of herstelcode is ongeldig.",
  "The available sections remain usable. Refresh after the listed component is repaired.": "De beschikbare onderdelen blijven bruikbaar. Vernieuw nadat het genoemde onderdeel is hersteld.",
+ "The backup could not be deleted completely. Delete it again; if that fails too, check the permissions of the backup folder.": "De back-up kon niet volledig worden verwijderd. Verwijder hem opnieuw; mislukt dat ook, controleer dan de rechten van de back-upmap.",
  "The built-in integration catalogue could not be loaded.": "De catalogus met ingebouwde integraties kon niet worden geladen.",
  "the current account must change its password from Account security": "het huidige account moet het wachtwoord wijzigen via Accountbeveiliging",
  "the current administrator cannot delete its own account": "de huidige beheerder kan het eigen account niet verwijderen",
