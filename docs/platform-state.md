@@ -229,7 +229,11 @@ starts and before each restore (staging of external restores,
 `.external-restore-*` in the backup folder, only at start) and logs what it
 removed. It never removes `.rollback-*` while the live database is missing or
 a restore journal exists; staging (`.restore-*`) is still removed. A previous
-database found beside a live one is removed with a warning in the log. If a leftover cannot be
+database found beside a live one is removed with a warning in the log. Run
+checks on the Health page looks for leftovers again and removes them under the
+same rules, so the **Restore leftovers** warning clears once the folder's
+permissions are fixed, without a restart. While a backup or restore runs, it
+skips this and keeps the last result. If a leftover cannot be
 removed, Health shows a **Restore leftovers** warning until a later sweep
 succeeds; check the permissions of the state folder.
 

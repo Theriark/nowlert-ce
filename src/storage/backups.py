@@ -20,7 +20,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from storage.audit_events import AuditEventStore
-from storage.database import Database
+from storage.database import Database, DatabaseBusy
 from storage.health import forget_integrity_result
 from storage.migrations import LATEST_SCHEMA_VERSION
 from storage.ownership import Actor
@@ -616,55 +616,82 @@ class StateBackupStore:
         with self.database.maintenance(), self._lock:
             return self._sweep_restore_leftovers(at_startup=at_startup)
 
-    def _sweep_restore_leftovers(self, *, at_startup: bool = False) -> int:
+    def refresh_restore_leftovers(self) -> int | None:
+        """For Run checks: look for leftovers again and sweep them, so a
+        fixed permission clears the Health warning without a restart (Test
+        Engineer P-8). Same rules as the other sweeps. Takes maintenance()
+        only when there is something to remove, and only if it is free now:
+        while a backup or restore holds it, returns None and keeps the last
+        count rather than holding up the health check."""
+
+        entries, failed = self._restore_leftover_paths()
+        if not entries and not failed:
+            _UNSWEPT_LEFTOVERS.pop(str(self.database.path), None)
+            return 0
+        try:
+            with self.database.maintenance(blocking=False), self._lock:
+                return self._sweep_restore_leftovers()
+        except DatabaseBusy:
+            return None
+
+    def _restore_leftover_paths(self, *, at_startup: bool = False) -> tuple[list[Path], int]:
+        """The leftovers a sweep may remove, and how many folders could not
+        be looked in."""
+
         state = self.database.path.parent
         # While a restore journal exists or the live database is missing,
         # the .rollback-* copies may be the only previous state: never remove
         # them then (PR #734 review L1). Staging is still swept.
         keep_rollback = (state / _RESTORE_JOURNAL).exists() or _live_database_missing(self.database.path)
-        if keep_rollback:
-            log.warning(
-                "Restore leftovers: the previous state kept by an earlier restore is not "
-                "removed while the live database is missing or a restore journal exists"
-            )
         places = [(state, _STATE_LEFTOVER)]
         if self.config_path is not None:
             places.append((self.config_path.parent, _CONFIG_LEFTOVER))
         if at_startup:
             places.append((self.backup_directory, _STAGE_LEFTOVER))
-        removed = 0
+        entries = []
         failed = 0
         for directory, pattern in places:
             try:
-                entries = [
-                    path for path in directory.iterdir()
-                    if pattern.fullmatch(path.name)
-                    and not (keep_rollback and path.name.startswith(".rollback-"))
-                ]
+                for path in directory.iterdir():
+                    if not pattern.fullmatch(path.name):
+                        continue
+                    if keep_rollback and path.name.startswith(".rollback-"):
+                        log.warning(
+                            "Restore leftovers: %s is kept, since the live database is "
+                            "missing or a restore journal exists",
+                            path.name,
+                        )
+                        continue
+                    entries.append(path)
             except FileNotFoundError:
                 continue
             except OSError as error:
                 failed += 1
                 log.warning("Restore leftovers could not be looked for: %s", error)
+        return entries, failed
+
+    def _sweep_restore_leftovers(self, *, at_startup: bool = False) -> int:
+        state = self.database.path.parent
+        entries, failed = self._restore_leftover_paths(at_startup=at_startup)
+        removed = 0
+        for path in entries:
+            if _ROLLBACK_DATABASE.fullmatch(path.name) and path.parent == state:
+                log.warning(
+                    "Restore leftovers: a previous database (%s) kept by an earlier "
+                    "restore was found beside the live database and is removed",
+                    path.name,
+                )
+            try:
+                if path.is_dir() and not path.is_symlink():
+                    shutil.rmtree(path)
+                else:
+                    path.unlink()
+                removed += 1
+            except FileNotFoundError:
                 continue
-            for path in entries:
-                if _ROLLBACK_DATABASE.fullmatch(path.name) and directory == state:
-                    log.warning(
-                        "Restore leftovers: a previous database (%s) kept by an earlier "
-                        "restore was found beside the live database and is removed",
-                        path.name,
-                    )
-                try:
-                    if path.is_dir() and not path.is_symlink():
-                        shutil.rmtree(path)
-                    else:
-                        path.unlink()
-                    removed += 1
-                except FileNotFoundError:
-                    continue
-                except OSError as error:
-                    failed += 1
-                    log.warning("Restore leftover %s could not be removed: %s", path.name, error)
+            except OSError as error:
+                failed += 1
+                log.warning("Restore leftover %s could not be removed: %s", path.name, error)
         if removed:
             log.warning("Removed %d leftover(s) of an earlier restore", removed)
         if failed:

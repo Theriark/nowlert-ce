@@ -21,6 +21,11 @@ MAINTENANCE_INSIDE_READING = (
     "database maintenance cannot wait inside a shared read request"
 )
 
+
+class DatabaseBusy(Exception):
+    """maintenance(blocking=False) could not start at once."""
+
+
 class Database:
     """Open short-lived SQLite connections with consistent safety settings."""
 
@@ -191,15 +196,22 @@ class Database:
             self._leave_connection(thread_id)
 
     @contextmanager
-    def maintenance(self):
-        """Block peer connections while state files are snapshotted or swapped."""
+    def maintenance(self, *, blocking: bool = True):
+        """Block peer connections while state files are snapshotted or swapped.
+
+        With blocking=False it starts only if it can start at once and raises
+        DatabaseBusy otherwise (an optional job that must not wait).
+        """
 
         # A shared read (reading()) keeps its connection for the whole
         # request: waiting here for every other connection to close could
         # deadlock against another request doing the same, so inside one it
         # starts only if it can start at once, and fails otherwise.
         reading = getattr(self._shared, "connection", None) is not None
-        thread_id = self._enter_maintenance(wait=not reading)
+        if not blocking and not reading:
+            thread_id = self._enter_maintenance(wait=False, busy=DatabaseBusy)
+        else:
+            thread_id = self._enter_maintenance(wait=not reading)
         try:
             yield
         finally:
@@ -236,7 +248,7 @@ class Database:
             self._active_connections = max(0, self._active_connections - 1)
             self._gate.notify_all()
 
-    def _enter_maintenance(self, *, wait: bool = True) -> int:
+    def _enter_maintenance(self, *, wait: bool = True, busy: type[Exception] | None = None) -> int:
         thread_id = threading.get_ident()
         with self._gate:
             if self._maintenance_owner == thread_id:
@@ -253,6 +265,8 @@ class Database:
                     ):
                         break
                     if not wait:
+                        if busy is not None:
+                            raise busy()
                         raise RuntimeError(MAINTENANCE_INSIDE_READING)
                     self._gate.wait()
                 self._maintenance_owner = thread_id

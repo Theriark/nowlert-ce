@@ -769,3 +769,70 @@ def test_a_previous_database_beside_the_live_one_is_swept_with_a_warning(store, 
 
     assert not rollback.exists()
     assert any("found beside the live database" in record.getMessage() for record in caplog.records)
+
+
+# --- Test Engineer P-8: Run checks looks for leftovers again ---
+
+def test_run_checks_clears_the_leftover_warning_once_permissions_are_fixed(platform_api, monkeypatch):  # noqa: F811
+    from storage import backups as module
+
+    headers = login(platform_api)
+    api = platform_api["service"].platform
+    leftover = api.backups.database.path.parent / (".rollback-secrets-" + "1" * 32)
+    leftover.mkdir()
+    real_rmtree = module.shutil.rmtree
+
+    def rmtree(path, *args, **kwargs):
+        if ".rollback-secrets-" in str(path):
+            raise PermissionError(13, "Permission denied", str(path))
+        return real_rmtree(path, *args, **kwargs)
+
+    monkeypatch.setattr(module.shutil, "rmtree", rmtree)
+    checks = call(platform_api, "GET", "/api/v2/health-checks", headers=headers).payload["checks"]
+    assert any(check["key"] == "restore_leftovers" for check in checks)
+
+    # The administrator fixes the permissions and presses Run checks.
+    monkeypatch.setattr(module.shutil, "rmtree", real_rmtree)
+    checks = call(platform_api, "GET", "/api/v2/health-checks", headers=headers).payload["checks"]
+
+    assert all(check["key"] != "restore_leftovers" for check in checks)
+    assert not leftover.exists()
+
+
+def test_run_checks_does_not_wait_for_a_running_backup(store):
+    import threading
+
+    from storage.backups import unswept_restore_leftovers
+
+    backups, _admin = store
+    leftover = backups.database.path.parent / (".restore-" + "2" * 32)
+    leftover.mkdir()
+    holding = threading.Event()
+    release = threading.Event()
+
+    def backup_running():
+        with backups.database.maintenance():
+            holding.set()
+            release.wait(10)
+
+    worker = threading.Thread(target=backup_running)
+    worker.start()
+    try:
+        assert holding.wait(5)
+        assert backups.refresh_restore_leftovers() is None
+        assert leftover.exists()
+    finally:
+        release.set()
+        worker.join(5)
+    assert backups.refresh_restore_leftovers() == 0
+    assert not leftover.exists() and unswept_restore_leftovers(backups.database.path) == 0
+
+
+def test_run_checks_keeps_the_previous_state_while_the_live_database_is_missing(store):
+    backups, _admin = store
+    rollback = backups.database.path.parent / (".rollback-" + "3" * 32 + ".db")
+    rollback.write_bytes(b"the only previous state")
+    backups.database.path.unlink()
+
+    assert backups.refresh_restore_leftovers() == 0
+    assert rollback.exists()

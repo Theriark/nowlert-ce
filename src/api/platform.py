@@ -2179,6 +2179,12 @@ class PlatformAPI:
     def _health_endpoint(self, method, actor) -> APIResponse:
         if method != "GET":
             return self._method_not_allowed("GET")
+        # Run checks looks for restore leftovers again, so a fixed
+        # permission clears the warning without a restart (Test Engineer P-8).
+        try:
+            self.backups.refresh_restore_leftovers()
+        except Exception as error:
+            log.warning("Restore leftovers could not be checked: %s", error)
         checks = self.health.run(actor)
         self.audit.write(
             actor,

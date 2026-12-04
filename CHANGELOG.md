@@ -37,7 +37,8 @@
   Leftovers of an earlier restore (the previous database, secret files and
   configuration kept aside, and staging folders) are removed when Nowlert
   starts and before each restore, and the removal is logged. If one cannot be
-  removed, Health shows a "Restore leftovers" warning.
+  removed, Health shows a "Restore leftovers" warning; Run checks looks
+  again, so it clears once the permissions are fixed.
   A restore now keeps a journal while it swaps the live files. If Nowlert
   stops in the middle, the next start puts the previous database, secrets and
   configuration back before it opens the database, instead of creating an
