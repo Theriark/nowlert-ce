@@ -105,11 +105,13 @@ class PlatformOutputService:
         return preview
 
     def _webhook_secret(self, actor, destination_id):
-        """(known, credential bytes) of a webhook the actor may deliver to;
-        (False, None) when it cannot be read."""
+        """(known, credential bytes) of the owner's webhook; (False, None)
+        when it cannot be read. A disabled row counts too: its Preview shows
+        the same fail-closed line as its card and editor (Test Engineer I-1),
+        so the read checks apply but not "enabled"."""
 
         try:
-            target = self.destinations.for_delivery(actor, destination_id)
+            target = self.destinations.for_delivery_metadata(actor, destination_id)
             if target.secret_id is None:
                 return True, None
             return True, self.secrets.resolve(

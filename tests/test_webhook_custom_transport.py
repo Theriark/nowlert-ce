@@ -1140,3 +1140,70 @@ def test_the_owner_sees_whether_a_signing_key_is_stored(platform):
     assert _view(platform, without_key)["signing_key_stored"] is False
     response = platform["api"]._destinations_endpoint("GET", None, platform["owner"].actor)
     assert SIGNING_KEY not in json.dumps(response.payload)
+
+
+def test_the_list_served_while_yaml_is_authoritative_has_the_owners_full_view(platform, monkeypatch):
+    # #731 Frontend re-shoot: the first GET after the YAML migration was
+    # served by the YAML branch with only {state, warnings: []}; the next GET
+    # had the warnings and signing_key_stored. Both lists now agree.
+    api = platform["api"]
+    actor = platform["owner"].actor
+    pending = _create(platform, LEGACY, {"url": URL}, legacy=True)
+    owner = platform["owner"]
+    stored = api.secrets.create(
+        owner.actor, owner.id, "legacy-discord-credential", "webhook-credentials",
+        json.dumps({"url": "https://discord.com/api/webhooks/1/throwaway"}),
+    )
+    discord = api.destinations.create(
+        owner.actor, owner.id, "Legacy Discord webhook", "webhook", secret_id=stored.id, settings=LEGACY,
+    ).id
+    from_database = {
+        item["id"]: item["webhook_transport"]
+        for item in api._destinations_endpoint("GET", None, actor).payload["destinations"]
+    }
+
+    class YamlSync:
+        database_authoritative = False
+
+        @staticmethod
+        def list_destinations(_actor):
+            return api.destinations.list_visible_safe(_actor)[0]
+
+    monkeypatch.setattr(api, "configuration_sync", YamlSync())
+    listed = api._destinations_endpoint("GET", None, actor).payload["destinations"]
+    from_yaml = {item["id"]: item["webhook_transport"] for item in listed}
+
+    assert all(item["management"] == "yaml" for item in listed)
+    assert from_yaml == from_database
+    assert from_yaml[pending] == {"state": "pending_review", "warnings": ["hmac_secret_missing"], "signing_key_stored": False}
+    assert from_yaml[discord]["warnings"] == ["discord_url"]
+
+
+# --- Test Engineer info items on d633d0b (I-1, I-2) -------------------------
+
+def test_a_disabled_pending_row_previews_the_fail_closed_line_too(platform):
+    # I-1: the credential was read only for deliverable rows, so a disabled
+    # pending row without a key (e.g. right after an import) previewed a
+    # plain POST, while its card and editor warned.
+    owner = platform["owner"]
+    destination_id = _create(platform, LEGACY, {"url": URL}, legacy=True)
+    platform["api"].destinations.update(owner.actor, destination_id, enabled=False)
+    assert platform["api"].destinations.get(owner.actor, destination_id).enabled is False
+
+    preview = platform["api"].outputs.preview(
+        owner.actor, destination_id, Notification(source="nowlert", title="t", body="b", metadata={}),
+    )
+
+    assert preview.metadata["error_code"] == "hmac_secret_missing"
+
+
+def test_preview_says_nothing_would_be_sent_and_delivery_says_nothing_was_sent():
+    # I-2: a Preview sends nothing, so its line is conditional.
+    webhook = adapter()
+    preview = webhook.preview(destination(active(LEGACY)), notification(), secret(), credential_known=True)
+    assert preview.metadata["error"] == (
+        "Signing is on, but the webhook credential has no signing key; nothing would be sent. "
+        "Add a signing key or switch signing off, then save."
+    )
+    delivery = adapter(RecordingClient()).deliver(destination(active(LEGACY)), secret(), notification())
+    assert "nothing was sent" in delivery.safe_error

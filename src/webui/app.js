@@ -5001,7 +5001,7 @@ function renderWebhookTransportSection(item) {
       element("label", { className: "switch-field wide" }, [
         sign,
         element("span", { text: t("Sign requests") }),
-        element("small", { text: t("Adds the X-Nowlert-Signature header.") }),
+        element("small", {}, textWithHeaderName(t("Adds the X-Nowlert-Signature header."), "X-Nowlert-Signature")),
       ]),
       element("label", { className: "wide" }, [
         element("span", { text: t("Signing key") }),
@@ -5012,6 +5012,11 @@ function renderWebhookTransportSection(item) {
             ? t("A signing key is stored (hidden). Leave this empty to keep it, or enter a new one to replace it.")
             : t("No signing key is stored. Enter one of 16 to 4096 bytes."),
         }),
+        // Pending: a key alone is saved as the credential and turns
+        // nothing on (#731 re-shoot), so the box is not ticked by it.
+        transport.state === "pending_review"
+          ? element("small", { className: "field-help", text: t("Entering a key only saves it; it does not turn these settings on.") })
+          : null,
       ]),
     ]));
   }
@@ -5021,12 +5026,23 @@ function renderWebhookTransportSection(item) {
     // settings ticks it; the owner can still untick it.
     const activate = element("input", { type: "checkbox", dataset: { transportField: "activate" } });
     const fields = children.flatMap((node) => node.querySelectorAll ? [...node.querySelectorAll("[data-transport-field]")] : []);
+    // The timeout is required only when these settings are turned on, so a
+    // rename of a pending destination is never blocked by it (#731 review).
+    const timeoutField = fields.find((field) => field.dataset.transportField === "timeout_seconds");
+    const followActivate = () => {
+      if (timeoutField) timeoutField.required = activate.checked;
+    };
+    activate.addEventListener("change", followActivate);
     for (const field of fields) {
       if (field.dataset.transportField === "hmac_secret") continue;
       for (const eventName of ["input", "change"]) {
-        field.addEventListener(eventName, () => { activate.checked = true; });
+        field.addEventListener(eventName, () => {
+          activate.checked = true;
+          followActivate();
+        });
       }
     }
+    followActivate();
     children.push(element("label", { className: "switch-field" }, [
       activate,
       element("span", { text: t("Turn on these settings when saving") }),
@@ -5035,6 +5051,18 @@ function renderWebhookTransportSection(item) {
   const fieldset = element("fieldset", { className: "destination-transport-card", attributes: { id: "destination-transport" } }, children);
   const anchor = byId("destination-settings")?.closest("fieldset");
   if (anchor) anchor.after(fieldset);
+}
+
+// A translated help text with a header name that must not break at its
+// hyphens (X-Nowlert-|Signature at narrow widths): the name becomes a code
+// element (nowrap in destination_routes.css), the text stays one message.
+function textWithHeaderName(text, name) {
+  const nodes = [];
+  String(text).split(name).forEach((part, index) => {
+    if (index) nodes.push(element("code", { className: "header-name", text: name }));
+    if (part) nodes.push(part);
+  });
+  return nodes;
 }
 
 // The review section's values for the save request: settings with

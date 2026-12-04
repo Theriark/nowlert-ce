@@ -242,7 +242,8 @@
   padding: 0;
 }
 
-.destination-editor-dialog fieldset.destination-credentials-card {
+.destination-editor-dialog fieldset.destination-credentials-card,
+.destination-editor-dialog fieldset.destination-transport-card {
   border: 1px solid var(--destination-border);
   border-radius: 9px;
   display: block;
@@ -316,13 +317,15 @@
  * the route-selection indicator. */
 .destination-provider-card,
 .destination-routing-summary,
-.destination-editor-dialog fieldset.destination-credentials-card {
+.destination-editor-dialog fieldset.destination-credentials-card,
+.destination-editor-dialog fieldset.destination-transport-card {
   transition: border-color 140ms ease, box-shadow 140ms ease;
 }
 
 .destination-editor-dialog .destination-provider-card:hover,
 .destination-editor-dialog .destination-routing-summary:hover,
-.destination-editor-dialog fieldset.destination-credentials-card:hover {
+.destination-editor-dialog fieldset.destination-credentials-card:hover,
+.destination-editor-dialog fieldset.destination-transport-card:hover {
   border-color: rgba(244, 197, 66, 0.58);
   box-shadow: 0 0 0 3px rgba(244, 197, 66, 0.08);
 }
@@ -349,7 +352,8 @@
 
 .destination-editor-dialog .destination-provider-card:focus-within,
 .destination-editor-dialog .destination-routing-summary:focus-within,
-.destination-editor-dialog fieldset.destination-credentials-card:focus-within {
+.destination-editor-dialog fieldset.destination-credentials-card:focus-within,
+.destination-editor-dialog fieldset.destination-transport-card:focus-within {
   border-color: rgba(244, 197, 66, 0.58);
   box-shadow: 0 0 0 3px rgba(244, 197, 66, 0.08);
 }

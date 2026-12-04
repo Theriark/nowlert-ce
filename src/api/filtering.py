@@ -913,13 +913,25 @@ class PlatformAPI(BasePlatformAPI):
         data = self._destination(item)
         row = self._access_store().destination_row(item.id)
         data.update(self._access_store().public_permissions(actor, row))
-        if "webhook_transport" in data and actor.user_id == item.owner_user_id:
-            warnings, key_stored = self._webhook_transport_owner_view(item)
-            data["webhook_transport"]["warnings"] = warnings
-            # Whether a signing key is stored (never the key), so the editor
-            # can say so.
-            data["webhook_transport"]["signing_key_stored"] = key_stored
+        self._add_webhook_owner_view(data, item, actor)
         return data
+
+    def _destination_listed(self, item, actor):
+        # The list served while the YAML file is still authoritative (the
+        # first GET after the migration): the owner gets the same complete
+        # transport view as from the database list (#731 Frontend re-shoot).
+        data = super()._destination_listed(item, actor)
+        self._add_webhook_owner_view(data, item, actor)
+        return data
+
+    def _add_webhook_owner_view(self, data, item, actor) -> None:
+        if "webhook_transport" not in data or actor.user_id != item.owner_user_id:
+            return
+        warnings, key_stored = self._webhook_transport_owner_view(item)
+        data["webhook_transport"]["warnings"] = warnings
+        # Whether a signing key is stored (never the key), so the editor
+        # can say so.
+        data["webhook_transport"]["signing_key_stored"] = key_stored
 
     def _webhook_transport_owner_view(self, item) -> tuple[list[str], bool]:
         """The owner's view of a generic webhook's custom transport:

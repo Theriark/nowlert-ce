@@ -10,6 +10,13 @@
   check it or restore the latest safety snapshot. That start changes
   nothing: secrets and config.yaml created since are kept, and the journal
   is kept aside for inspection.
+- Webhook custom transport WebUI (#731 reviews): the Custom transport
+  section is a boxed card, its subtitle wraps, the editor heading no longer
+  overflows, X-Nowlert-Signature never breaks, and the timeout is required
+  only when "Turn on these settings when saving" is ticked. A pending
+  webhook's Preview shows the fail-closed line even when it is disabled,
+  and Preview says "nothing would be sent". The list served right after the
+  YAML migration carries the owner's full transport view.
 - Backup deletion (Test Engineer, P-5): a delete that failed partway left a
   half-deleted backup the API could not remove any more: a retry answered
   "backup manifest is invalid". Deleting it again now removes what is left;

@@ -933,7 +933,7 @@ class WebhookPlatformAdapter(_HTTPAdapter):
             }
             if credential_known and self._pending_without_key(settings, secret_value):
                 metadata["error_code"] = _HMAC_SECRET_MISSING.error_code
-                metadata["error"] = _HMAC_SECRET_MISSING.safe_error
+                metadata["error"] = _PREVIEW_ERRORS[_HMAC_SECRET_MISSING.error_code]
             return OutputPreview("webhook", "application/json", payload, metadata)
         template = settings.get("body_template")
         if template not in (None, "", {}):
@@ -969,7 +969,7 @@ class WebhookPlatformAdapter(_HTTPAdapter):
                 failure = _HMAC_SECRET_MISSING
         if failure is not None:
             metadata["error_code"] = failure.error_code
-            metadata["error"] = failure.safe_error
+            metadata["error"] = _PREVIEW_ERRORS[failure.error_code]
         return OutputPreview("webhook", "application/json", payload, metadata)
 
     @staticmethod
@@ -1129,6 +1129,16 @@ _WEBHOOK_BODY_TOO_LARGE = DeliveryResult(
     error_code="webhook_body_too_large",
     safe_error="The webhook body is larger than 64 KiB; nothing was sent.",
 )
+
+
+# The same refusals as Preview says them: nothing is sent by a Preview, so
+# "nothing would be sent" (Test Engineer I-2; catalogued in src/webui/i18n).
+_PREVIEW_ERRORS = {
+    _HMAC_SECRET_MISSING.error_code: "Signing is on, but the webhook credential has no signing key; nothing would be sent. Add a signing key or switch signing off, then save.",
+    _WEBHOOK_SETTINGS_INVALID.error_code: "The webhook's method, headers or template are not allowed; nothing would be sent. Review and save the destination.",
+    _WEBHOOK_CREDENTIAL_INVALID.error_code: "The webhook credential's headers are not allowed; nothing would be sent.",
+    _WEBHOOK_BODY_TOO_LARGE.error_code: "The webhook body is larger than 64 KiB; nothing would be sent.",
+}
 
 
 class EmailPlatformAdapter(PlatformOutputAdapter):

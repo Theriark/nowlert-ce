@@ -50,19 +50,14 @@
   padding: 18px 20px 16px;
 }
 
-.destination-editor-heading {
-  margin: 0;
-  padding: 0 0 2px;
-}
-
 /* Keep the close control visually anchored to the modal corner instead of
- * letting the generic 18px editor padding leave it too low and inset. Use
- * layout offsets rather than transform so the global icon-button hover lift
- * cannot replace the persistent corner placement. */
-.destination-editor-heading > .icon-button {
-  position: relative;
-  right: -8px;
-  top: -8px;
+ * letting the generic 18px editor padding leave it too low and inset. The
+ * heading itself reaches 8px into the form's padding (negative margins), so
+ * the button sits in the corner without overflowing the heading, which a
+ * relative offset on the button did by 8px at every width (#731 re-shoot). */
+.destination-editor-heading {
+  margin: -8px -8px 0 0;
+  padding: 0 0 2px;
 }
 
 .destination-editor-heading > .icon-button:hover:not(:disabled) {
@@ -336,6 +331,19 @@ button.destination-provider-status {
 
 .destination-transport-card .switch-field span {
   white-space: normal;
+}
+
+/* The section subtitle wraps instead of being cut with an ellipsis. */
+.destination-transport-card .destination-section-copy small {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+/* A header name in help text never breaks at its hyphens. */
+.destination-transport-card .header-name {
+  font: inherit;
+  white-space: nowrap;
 }
 
 /* A webhook's saved URL is hidden by design (app.js): say so, visibly. */
@@ -650,6 +658,15 @@ button.destination-provider-status {
   .destination-credentials-card #destination-secrets > *,
   .destination-transport-card .form-grid > * {
     grid-column: 1;
+  }
+
+  /* Narrow: the signing switch's help goes under its label. */
+  .destination-transport-card .switch-field {
+    flex-wrap: wrap;
+  }
+
+  .destination-transport-card .switch-field > small {
+    flex-basis: 100%;
   }
 
   .destination-routing-summary {

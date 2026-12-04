@@ -1814,3 +1814,215 @@ for (const language of LANGUAGES) {
     assert.deepEqual([...new Set([...neutral.errors, ...keyed.errors])], [], "no script errors");
   });
 }
+
+// #731 review T1: the composed page (every script, the real Edit, submit and
+// Preview paths) for a webhook whose custom transport is pending review.
+// Unticked "Turn on these settings when saving": a rename sends no
+// transport keys, even with the timeout emptied (its "required" follows the
+// checkbox). Ticked: the save sends custom_transport: true with the
+// settings and the new signing key. The hidden-URL note is visible and a
+// Discord URL's Preview shows the native-Discord note.
+test("a pending webhook's custom transport is turned on only by the checkbox on the real page", {timeout: 240000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const session = STUB["/api/v2/session"].body.user;
+  const base = structuredClone(STUB["/api/v2/destinations"].body.destinations.find((item) => item.output_type === "webhook"));
+  const legacy = {message_style: "modern", method: "PUT", headers: {"X-Team": "ops"}, body_template: {text: "${title}"}, timeout_seconds: 7, sign_hmac: true};
+  const owned = {...base, owner_user_id: session.id, owner_username: session.username, owned: true, can_edit_destination: true, enabled: true, shared: false, secret_configured: true, settings: legacy};
+  const pending = {...owned, id: "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3", name: "Pending webhook",
+    webhook_transport: {state: "pending_review", warnings: ["hmac_secret_missing"], signing_key_stored: false}};
+  const discord = {...owned, id: "d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4", name: "Discord webhook",
+    webhook_transport: {state: "pending_review", warnings: ["discord_url"], signing_key_stored: false}};
+  const destinations = [pending, discord];
+  const writes = [];
+  const handle = (request, url, response) => {
+    if (url.pathname === "/api/v2/destinations" && request.method === "GET") {
+      response.writeHead(200, {"Content-Type": "application/json"});
+      response.end(JSON.stringify({...STUB["/api/v2/destinations"].body, destinations}));
+      return true;
+    }
+    if (!url.pathname.startsWith("/api/v2/destinations/") || request.method === "GET") return false;
+    let raw = "";
+    request.on("data", (chunk) => { raw += chunk; });
+    request.on("end", () => {
+      const body = JSON.parse(raw || "{}");
+      writes.push({method: request.method, path: url.pathname, body});
+      const answer = url.pathname.endsWith("/preview")
+        ? {preview: {output_type: "discord", content_type: "application/json", payload: {content: "Grafana alert"}, metadata: {delivered_as: "discord", transport: "pending_review"}}}
+        : {destination: destinations.find((item) => url.pathname.endsWith(item.id)) || pending};
+      response.writeHead(200, {"Content-Type": "application/json"});
+      response.end(JSON.stringify(answer));
+    });
+    return true;
+  };
+  const page = await webuiLows(binary, "en-GB", {handle});
+  const edit = (id) => `(async () => {
+    document.querySelector('.resource-card[data-destination-id="${id}"] [data-action="edit-destination"]').click();
+    for (let tries = 0; tries < 40 && !document.getElementById("destination-transport"); tries += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+  })()`;
+  const submit = `(async () => {
+    document.getElementById("destination-submit").click();
+    for (let tries = 0; tries < 40 && document.getElementById("destination-dialog").open; tries += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    return !document.getElementById("destination-dialog").open;
+  })()`;
+  const seen = {};
+  try {
+    await page.open("destinations", `state.destinations.some((item) => item.id === "${discord.id}")`);
+    // Not ticked: a rename with the timeout emptied saves, without transport keys.
+    await page.evaluate(edit(pending.id));
+    seen.editor = await page.evaluate(`(() => {
+      const note = document.getElementById("destination-url-hidden-note");
+      const section = document.getElementById("destination-transport");
+      const box = (node) => node && node.getBoundingClientRect();
+      return {
+        noteVisible: Boolean(note && !note.hidden && box(note).height > 0 && getComputedStyle(note).visibility !== "hidden"),
+        noteText: note ? note.textContent : "",
+        sectionVisible: Boolean(section && box(section).height > 0),
+        ticked: section.querySelector('[data-transport-field="activate"]').checked,
+        timeoutRequired: section.querySelector('[data-transport-field="timeout_seconds"]').required,
+      };
+    })()`);
+    await page.evaluate(`(() => {
+      document.getElementById("destination-name").value = "Pending webhook renamed";
+      const timeout = document.querySelector('#destination-transport [data-transport-field="timeout_seconds"]');
+      timeout.value = "";
+      // Clearing the field ticks the box (a change of a setting); the owner unticks it again.
+      timeout.dispatchEvent(new Event("input", {bubbles: true}));
+      const activate = document.querySelector('#destination-transport [data-transport-field="activate"]');
+      activate.checked = false;
+      activate.dispatchEvent(new Event("change", {bubbles: true}));
+    })()`);
+    seen.renameClosed = await page.evaluate(submit);
+    seen.renameWrites = writes.splice(0);
+    // Ticked, with a new signing key: custom_transport: true.
+    await page.evaluate(edit(pending.id));
+    await page.evaluate(`(() => {
+      const section = document.getElementById("destination-transport");
+      section.querySelector('[data-transport-field="activate"]').click();
+      section.querySelector('[data-transport-field="hmac_secret"]').value = "throwaway-test-signing-key";
+    })()`);
+    seen.tickedRequired = await page.evaluate(`document.querySelector('#destination-transport [data-transport-field="timeout_seconds"]').required`);
+    seen.turnOnClosed = await page.evaluate(submit);
+    seen.turnOnWrites = writes.splice(0);
+    // The real Preview path for a Discord URL.
+    await page.evaluate(`document.querySelector('.resource-card[data-destination-id="${discord.id}"] [data-action="preview-destination"]').click()`);
+    await sleep(600);
+    seen.preview = await page.evaluate(`(async () => {
+      const severity = document.getElementById("preview-severity");
+      const option = severity && [...severity.options].find((item) => item.value);
+      if (option) severity.value = option.value;
+      document.querySelector('#preview-form button[value="preview"]').click();
+      for (let tries = 0; tries < 50; tries += 1) {
+        const text = document.getElementById("preview-result")?.textContent || "";
+        if (text) return text;
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      return "";
+    })()`);
+  } finally {
+    await page.close();
+  }
+
+  assert.equal(seen.editor.sectionVisible, true, "the custom transport section is shown");
+  assert.equal(seen.editor.noteVisible, true, "the hidden-URL note is visible");
+  assert.match(seen.editor.noteText, /hidden for security\. Nothing is missing and no action is needed/);
+  assert.equal(seen.editor.ticked, false, "Turn on is unticked by default");
+  assert.equal(seen.editor.timeoutRequired, false, "the timeout is required only when ticked");
+
+  assert.equal(seen.renameClosed, true, "the rename with an empty timeout was not blocked");
+  const rename = seen.renameWrites.filter((item) => item.method === "PATCH");
+  assert.equal(rename.length, 1, JSON.stringify(seen.renameWrites));
+  assert.equal(rename[0].body.name, "Pending webhook renamed");
+  for (const key of ["custom_transport", "method", "headers", "body_template", "timeout_seconds", "sign_hmac"]) {
+    assert.equal(key in (rename[0].body.settings || {}), false, `no ${key} without the tick`);
+  }
+  assert.equal(rename[0].body.secret, undefined, "no credential change");
+
+  assert.equal(seen.tickedRequired, true, "ticked: the timeout is required");
+  assert.equal(seen.turnOnClosed, true);
+  const turnOn = seen.turnOnWrites.filter((item) => item.method === "PATCH" && item.body.settings?.custom_transport === true);
+  assert.equal(turnOn.length, 1, JSON.stringify(seen.turnOnWrites));
+  assert.equal(turnOn[0].body.settings.method, "PUT");
+  assert.equal(turnOn[0].body.settings.timeout_seconds, 7);
+  assert.equal(turnOn[0].body.settings.sign_hmac, true);
+  assert.ok(
+    seen.turnOnWrites.some((item) => item.method === "PATCH" && item.body.secret?.hmac_secret === "throwaway-test-signing-key"),
+    "the new signing key is saved",
+  );
+
+  assert.match(seen.preview, /Delivered as a native Discord message/);
+  assert.deepEqual(page.errors, [], "no script errors");
+});
+
+// #731 Frontend re-shoot: the custom transport card is boxed like
+// Credentials, its subtitle wraps, the editor heading does not overflow, and
+// the signing help keeps X-Nowlert-Signature unbroken (stacked under its
+// label at narrow widths), in English and German at 1440, 768 and 390.
+test("the custom transport card's layout holds at every width in en-GB and de-DE", {timeout: 300000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const session = STUB["/api/v2/session"].body.user;
+  const base = structuredClone(STUB["/api/v2/destinations"].body.destinations.find((item) => item.output_type === "webhook"));
+  const legacy = {message_style: "modern", method: "PUT", headers: {"X-Team": "ops"}, body_template: {text: "${title}"}, timeout_seconds: 7, sign_hmac: true};
+  const pending = {...base, owner_user_id: session.id, owner_username: session.username, owned: true, can_edit_destination: true, enabled: true, shared: false, secret_configured: true, settings: legacy, id: "e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5", name: "Pending webhook",
+    webhook_transport: {state: "pending_review", warnings: ["hmac_secret_missing"], signing_key_stored: false}};
+  const handle = (request, url, response) => {
+    if (url.pathname !== "/api/v2/destinations" || request.method !== "GET") return false;
+    response.writeHead(200, {"Content-Type": "application/json"});
+    response.end(JSON.stringify({...STUB["/api/v2/destinations"].body, destinations: [pending]}));
+    return true;
+  };
+  const results = [];
+  for (const language of ["en-GB", "de-DE"]) {
+    const page = await webuiLows(binary, language, {handle});
+    try {
+      await page.open("destinations", `state.destinations.some((item) => item.id === "${pending.id}")`);
+      for (const width of [1440, 768, 390]) {
+        await page.browser.send("Emulation.setDeviceMetricsOverride", {width, height: 900, deviceScaleFactor: 1, mobile: width < 500}, page.sessionId);
+        await sleep(300);
+        results.push({language, width, ...await page.evaluate(`(async () => {
+          if (!document.getElementById("destination-dialog").open) {
+            document.querySelector('.resource-card[data-destination-id="${pending.id}"] [data-action="edit-destination"]').click();
+            for (let tries = 0; tries < 40 && !document.getElementById("destination-transport"); tries += 1) {
+              await new Promise((resolve) => setTimeout(resolve, 100));
+            }
+          }
+          await new Promise((resolve) => requestAnimationFrame(resolve));
+          const heading = document.querySelector("#destination-dialog .modal-heading");
+          const card = document.getElementById("destination-transport");
+          const style = getComputedStyle(card);
+          const subtitle = card.querySelector(".destination-section-copy small");
+          const sign = card.querySelector('[data-transport-field="sign_hmac"]').closest("label");
+          const help = sign.querySelector("small");
+          const name = help.querySelector("code.header-name");
+          return {
+            headingOverflow: heading.scrollWidth - heading.clientWidth,
+            border: style.borderTopWidth + " " + style.borderTopStyle,
+            radius: style.borderTopLeftRadius,
+            subtitleCut: subtitle.scrollWidth - subtitle.clientWidth,
+            nameText: name ? name.textContent : "",
+            nameLines: name ? name.getClientRects().length : 0,
+            helpBelowLabel: help.getBoundingClientRect().top >= sign.querySelector("span").getBoundingClientRect().bottom - 1,
+          };
+        })()`)});
+      }
+      assert.deepEqual(page.errors, [], `no script errors in ${language}`);
+    } finally {
+      await page.close();
+    }
+  }
+  for (const result of results) {
+    const where = `${result.language} ${result.width}`;
+    assert.ok(result.headingOverflow <= 0, `${where}: the editor heading overflows by ${result.headingOverflow}px`);
+    assert.equal(result.border, "1px solid", where);
+    assert.equal(result.radius, "9px", where);
+    assert.ok(result.subtitleCut <= 0, `${where}: the subtitle is cut`);
+    assert.equal(result.nameText, "X-Nowlert-Signature", where);
+    assert.equal(result.nameLines, 1, `${where}: X-Nowlert-Signature breaks`);
+    if (result.width === 390) assert.equal(result.helpBelowLabel, true, `${where}: the help is not stacked under its label`);
+  }
+});

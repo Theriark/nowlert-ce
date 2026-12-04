@@ -125,7 +125,7 @@ function harness({type = 'webhook', owner = true} = {}) {
   vm.runInContext(constantOf(appSource, 'WEBHOOK_TRANSPORT_METHODS'), context);
   for (const name of [
     'webhookTransportWarningText', 'webhookTransportCardParts', 'webhookTransportTextarea',
-    'renderWebhookTransportSection', 'webhookTransportSaveParts',
+    'renderWebhookTransportSection', 'webhookTransportSaveParts', 'textWithHeaderName',
   ]) vm.runInContext(sourceOf(appSource, name), context);
   return {context, form, byId};
 }

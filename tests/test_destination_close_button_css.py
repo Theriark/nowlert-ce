@@ -8,14 +8,17 @@ STYLE = ROOT / "src" / "webui" / "destination_routes.css"
 def test_destination_close_button_stays_anchored_on_hover():
     stylesheet = STYLE.read_text(encoding="utf-8")
 
-    base_start = stylesheet.index(".destination-editor-heading > .icon-button {")
+    # The heading reaches 8px into the form's padding, so the close button
+    # sits in the corner without a relative offset, which overflowed the
+    # heading by 8px at every width (#731 Frontend re-shoot).
+    base_start = stylesheet.index(".destination-editor-heading {")
     base_end = stylesheet.index("}", base_start) + 1
     base_block = stylesheet[base_start:base_end]
 
-    assert "position: relative;" in base_block
-    assert "right: -8px;" in base_block
-    assert "top: -8px;" in base_block
-    assert "transform: translate(8px, -8px);" not in base_block
+    assert "margin: -8px -8px 0 0;" in base_block
+    assert ".destination-editor-heading > .icon-button {" not in stylesheet
+    assert "right: -8px;" not in stylesheet
+    assert "transform: translate(8px, -8px);" not in stylesheet
 
     hover_selector = ".destination-editor-heading > .icon-button:hover:not(:disabled) {"
     hover_start = stylesheet.index(hover_selector)
