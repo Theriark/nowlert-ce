@@ -14,6 +14,13 @@ from pathlib import Path
 from storage.migrations import LATEST_SCHEMA_VERSION, MIGRATIONS
 
 
+
+# Internal (logged, never shown): maintenance() inside reading() while
+# another thread holds a connection (it would deadlock).
+MAINTENANCE_INSIDE_READING = (
+    "database maintenance cannot wait inside a shared read request"
+)
+
 class Database:
     """Open short-lived SQLite connections with consistent safety settings."""
 
@@ -156,10 +163,31 @@ class Database:
             self._leave_connection(thread_id)
 
     @contextmanager
+    def holding(self):
+        """Hold the database like a connection, without opening one.
+
+        For a short read of a state file next to the database (a secret's
+        value file): maintenance() waits until it is released, and it waits
+        while maintenance() runs, but other connections and holds are not
+        blocked. Unlike maintenance(), it is safe inside reading().
+        """
+
+        thread_id = self._enter_connection()
+        try:
+            yield
+        finally:
+            self._leave_connection(thread_id)
+
+    @contextmanager
     def maintenance(self):
         """Block peer connections while state files are snapshotted or swapped."""
 
-        thread_id = self._enter_maintenance()
+        # A shared read (reading()) keeps its connection for the whole
+        # request: waiting here for every other connection to close could
+        # deadlock against another request doing the same, so inside one it
+        # starts only if it can start at once, and fails otherwise.
+        reading = getattr(self._shared, "connection", None) is not None
+        thread_id = self._enter_maintenance(wait=not reading)
         try:
             yield
         finally:
@@ -196,7 +224,7 @@ class Database:
             self._active_connections = max(0, self._active_connections - 1)
             self._gate.notify_all()
 
-    def _enter_maintenance(self) -> int:
+    def _enter_maintenance(self, *, wait: bool = True) -> int:
         thread_id = threading.get_ident()
         with self._gate:
             if self._maintenance_owner == thread_id:
@@ -212,6 +240,8 @@ class Database:
                         and self._active_connections <= own_connections
                     ):
                         break
+                    if not wait:
+                        raise RuntimeError(MAINTENANCE_INSIDE_READING)
                     self._gate.wait()
                 self._maintenance_owner = thread_id
                 self._maintenance_depth = 1
