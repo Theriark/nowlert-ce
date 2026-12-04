@@ -275,13 +275,23 @@ class DestinationAccessStore:
 class AccessControlledAuditEventStore(AuditEventStore):
     """Read audit history using the owner/shared Destination visibility contract."""
 
-    @staticmethod
-    def _visibility(actor: Actor) -> tuple[str, tuple]:
+    # Private-network approval and withdrawal are administrator decisions:
+    # administrators see them on every destination, also other users' private
+    # ones (AUD-PN-1, Ruben's decision on item 216). The API shows the
+    # destination's name and owner, never its URL, target or a secret.
+    PRIVATE_NETWORK_ACTIONS = (
+        "destination.approve_private_network",
+        "destination.withdraw_private_network",
+    )
+
+    @classmethod
+    def _visibility(cls, actor: Actor) -> tuple[str, tuple]:
         if not actor.is_admin:
             return "0", ()
         # SQL equivalent of DestinationAccessStore.audit_event_visible, before LIMIT/count.
         return """(
             resource_type NOT IN ('destination', 'destination_filter')
+            OR (resource_type = 'destination' AND action IN (?, ?))
             OR EXISTS (
                 SELECT 1 FROM destinations AS d WHERE d.id = audit_events.resource_id
                 AND (d.owner_user_id = ? OR d.shared = 1)
@@ -292,7 +302,7 @@ class AccessControlledAuditEventStore(AuditEventStore):
                     SELECT 1 FROM users AS u WHERE u.id = audit_events.actor_user_id AND u.role = 'user'
                 )
             )
-        )""", (actor.user_id,)
+        )""", (*cls.PRIVATE_NETWORK_ACTIONS, actor.user_id)
 
 
 class AccessControlledDestinationStore(DestinationStore):

@@ -478,7 +478,10 @@ prefix masked (see the [screenshot privacy review](guides/screenshot-privacy.md)
 
 Audit log records protected mutations using bounded, secret-free detail. Users
 see activity allowed by the ownership model; administrators can inspect all
-retained audit events. Filters, date range and sort are applied on the server
+retained audit events. Approvals and withdrawals of private-network delivery
+are shown to administrators on every destination, also other users' private
+ones, with who, when, the destination name and its owner; never its URL or a
+secret. Filters, date range and sort are applied on the server
 before paging, and it uses the same pagination contract as Delivery history.
 
 The page shows the health checks, the filterable event list and the details of

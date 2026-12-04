@@ -426,8 +426,14 @@ account's private destination are not returned. The audit endpoints answer 200
 to every signed-in account, but only administrators receive events: for a
 regular user the list is empty and the summary counts are zero. Administrators
 see every audit event except those about other users' private destinations and
-their filters. Safe history does not persist destination credentials, token
-values, response bodies, or raw adapter exception text.
+their filters. The exception is private-network delivery: administrators also
+see `destination.approve_private_network` and
+`destination.withdraw_private_network` on other users' private destinations.
+Those events carry who, when, approved or withdrawn, `destination_name`,
+`owner_user_id` and `owner_username`, never the URL, the delivery target or a
+secret; the stored target (host:port) is left out unless the destination is the
+administrator's own or shared. Safe history does not persist destination
+credentials, token values, response bodies, or raw adapter exception text.
 
 ### Backup targets and recovery snapshots
 

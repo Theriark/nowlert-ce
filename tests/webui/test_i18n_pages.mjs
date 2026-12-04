@@ -2427,3 +2427,27 @@ test("a busy database is retried once for a read and otherwise explained", {time
   assert.ok(seen.twiceToasts.includes("Nowlert is busy right now. Try again in a moment."), JSON.stringify(seen.twiceToasts));
   assert.deepEqual(page.errors, []);
 });
+
+// AUD-PN-1: the private-network events' detail labels read in the user's
+// language (German here); their values are what the API sends, never a URL.
+test("private-network audit details are labelled in de-DE", {timeout: 120000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const page = await webuiLows(binary, "de-DE", {});
+  let text;
+  try {
+    await page.open("dashboard", "true");
+    text = await page.evaluate(`auditDetailsText({
+      owner_user_id: "4f2c", owner_username: "owner-user", destination_name: "Ops webhook",
+      changed: true, reason: "target_changed",
+    })`);
+  } finally {
+    await page.close();
+  }
+  const catalogue = JSON.parse(readFileSync(join(WEBUI, "i18n", "de.json"), "utf8"));
+  for (const label of ["Owner User Id", "Owner Username", "Destination Name", "Changed", "Reason"]) {
+    assert.ok(text.includes(catalogue[label]), `${label} -> ${catalogue[label]} in ${text}`);
+  }
+  assert.ok(text.includes("Ops webhook") && text.includes("owner-user"));
+  assert.ok(!text.includes("http://") && !text.includes("https://"), "no URL");
+});

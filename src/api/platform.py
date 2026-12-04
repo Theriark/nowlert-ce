@@ -2158,7 +2158,7 @@ class PlatformAPI:
         if method != "GET":
             return self._method_not_allowed("GET")
         events = self._audit_read_store().list_visible(actor, limit=500)
-        return APIResponse(200, {"audit_events": self._audit_items(events)})
+        return APIResponse(200, {"audit_events": self._audit_items(events, actor)})
 
     _AUDIT_PAGE_SIZES = (25, 50, 100, 150, 250, 500)
 
@@ -2194,7 +2194,7 @@ class PlatformAPI:
         return APIResponse(
             200,
             {
-                "audit_events": self._audit_items(events),
+                "audit_events": self._audit_items(events, actor),
                 "pagination": {
                     "page": current,
                     "page_size": page_size,
@@ -3799,9 +3799,54 @@ class PlatformAPI:
             "safe_error": sanitize_text(item.safe_error)[:500],
         }
 
-    def _audit_items(self, events):
+    def _audit_items(self, events, actor=None):
         usernames = {user.id: user.username for user in self.users.list()}
-        return [self._audit(item, usernames) for item in events]
+        items = [self._audit(item, usernames) for item in events]
+        self._name_private_network_events(items, usernames, actor)
+        return items
+
+    _PRIVATE_NETWORK_ACTIONS = (
+        "destination.approve_private_network",
+        "destination.withdraw_private_network",
+    )
+
+    def _name_private_network_events(self, items, usernames, actor) -> None:
+        """Private-network approvals and withdrawals name their destination
+        and its owner (AUD-PN-1). On a destination private to another user
+        the stored target (host:port) is left out: only who, when, approved
+        or withdrawn, the destination name and the owner are shown."""
+
+        events = [item for item in items if item["action"] in self._PRIVATE_NETWORK_ACTIONS]
+        if not events:
+            return
+        ids = sorted({str(item["resource_id"]) for item in events if item["resource_id"]})
+        rows = {}
+        if ids:
+            with self.database.connect() as connection:
+                rows = {
+                    str(row["id"]): row
+                    for row in connection.execute(
+                        f"SELECT id, name, owner_user_id, shared FROM destinations WHERE id IN ({', '.join('?' for _ in ids)})",
+                        ids,
+                    )
+                }
+        for item in events:
+            details = dict(item["details"] or {})
+            row = rows.get(str(item["resource_id"]))
+            owner_id = str(row["owner_user_id"]) if row is not None else str(details.get("owner_user_id") or "")
+            private_to_another = (
+                actor is None
+                or row is None
+                or (owner_id != actor.user_id and not bool(row["shared"]))
+            )
+            if private_to_another:
+                details.pop("target", None)
+            if row is not None:
+                details["destination_name"] = str(row["name"])
+            if owner_id:
+                details["owner_user_id"] = owner_id
+                details["owner_username"] = usernames.get(owner_id)
+            item["details"] = details
 
     @staticmethod
     def _audit(item, usernames=None):

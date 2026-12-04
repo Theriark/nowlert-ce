@@ -4,6 +4,11 @@
 
 ### Fixed
 
+- Audit log (AUD-PN-1): administrators see private-network approvals and
+  withdrawals on other users' private destinations, with who, when, the
+  destination name and its owner, never the URL, the delivery target or a
+  secret; regular users see what they saw before. The detail labels are
+  translated.
 - Acknowledging an interrupted restore (#736 review r2): if archiving stops
   partway, what was archived and what remains is recorded in the Audit log
   as "partial", the warning stays and a retry finishes; a journal archived
