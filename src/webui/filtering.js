@@ -790,8 +790,8 @@
 
   function fieldPlaceholder(field) {
     if (field.placeholder) return t(field.placeholder);
-    const example = FIELD_EXAMPLES[field.key];
-    return example ? t("e.g. {0}", example) : "";
+    const value = FIELD_EXAMPLES[field.key];
+    return value ? t("e.g. {0}", value) : "";
   }
 
   function operatorSelect(field) {

@@ -146,16 +146,17 @@
 
   async function changePrivateNetwork(item, approve, button) {
     const name = item.name || t("Private destination");
-    const owner = String(item.owner_username || "").trim() || t("another user");
+    // The owner's username (text, not a number).
+    const username = String(item.owner_username || "").trim() || t("another user");
     const accepted = approve
       ? await confirmAction(
         t("Approve private-network delivery?"),
-        t("“{0}” (owner: {1}) may then deliver to its current target on a private network. If the owner changes the target, the approval is withdrawn.", name, owner),
+        t("“{0}” (owner: {1}) may then deliver to its current target on a private network. If the owner changes the target, the approval is withdrawn.", name, username),
         t("Approve"),
       )
       : await confirmAction(
         t("Withdraw private-network approval?"),
-        t("“{0}” (owner: {1}) will no longer deliver to a private network until an administrator approves it again.", name, owner),
+        t("“{0}” (owner: {1}) will no longer deliver to a private network until an administrator approves it again.", name, username),
         t("Withdraw"),
       );
     if (!accepted) return;
