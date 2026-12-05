@@ -11,11 +11,13 @@
   Data tools card titles stay inside their cards, and the Audit page's Health
   checks heading no longer runs under Run checks. A recovery snapshot's
   detail line wraps in the Details column, and from 701 px to 1180 px the
-  Recovery snapshots table fits its panel (Delete shows only its icon there),
-  so the pinned Actions column no longer covers Size. An incomplete snapshot
-  listed on its own has no empty space left of Delete. The integration
-  settings code for Xen Orchestra and Zabbix, which the WebUI no longer
-  offered, is removed; the API still refuses `show_ids: true`.
+  Recovery snapshots and Stored copies tables fit their panels (Delete and
+  Restore show only their icons there), so the pinned Actions column no
+  longer covers Size. An incomplete snapshot listed on its own has no empty
+  space left of Delete. The integration settings dialog code for Xen
+  Orchestra, Zabbix and Dell iDRAC, which the WebUI no longer offered, is
+  removed: the API still refuses `show_ids: true`, and Dell iDRAC trusted
+  clients stay per destination in Filtering.
 - Search in your language (SRCH-I18N-1): Delivery history, the Audit log
   and Email activity also find what the rows show in the language you use:
   outcomes, severities and statuses, action names, the reason sentence of a

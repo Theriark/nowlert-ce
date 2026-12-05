@@ -1626,13 +1626,24 @@ body {
   }
 }
 
-/* Recovery snapshots on tablets (701-1180 px): the table fits its panel, so
-   the pinned Actions column (laptop_layout.css) never covers Size or
-   Details. Delete is icon-only here, as from 1600 px; its title and
+/* Recovery snapshots and Stored copies on tablets (701-1180 px): the tables
+   fit their panels, so the pinned Actions column (laptop_layout.css) never
+   covers Size, Type or Details. Delete (Recovery snapshots, as from 1600 px)
+   and Restore (Stored copies) are icon-only here; their title and
    aria-label keep the name. Phones keep the contained horizontal scroll. */
 @media (min-width: 701px) and (max-width: 1180px) {
-  #view-backups .backup-recovery-table {
+  #view-backups :is(.backup-recovery-table, .backup-stored-table) {
     min-width: 0 !important;
+  }
+
+  #view-backups .backup-stored-table .backup-table-action {
+    min-width: 34px;
+    padding: 5px !important;
+    width: 34px;
+  }
+
+  #view-backups .backup-stored-table .backup-table-action > span {
+    display: none;
   }
 
   #view-backups .backup-recovery-table .backup-table-action[data-action="delete-backup"] {

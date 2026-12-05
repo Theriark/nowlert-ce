@@ -2537,15 +2537,15 @@ function discoveredSources() {
 
 // Xen Orchestra job/run IDs and Zabbix problem IDs are always left out of
 // notifications and have no setting here; the server refuses to show them.
+// Dell iDRAC trusted management clients are set per destination in the
+// Filtering editor (policy_simplification.js), not here.
 const INTEGRATION_SETTING_LABELS = {
-  dell_idrac: t("Dell iDRAC"),
   unifi_protect: t("UniFi Protect"),
   home_assistant: t("Home Assistant"),
   redfish: t("Redfish transport"),
 };
 
 const INTEGRATION_SETTING_HELP = {
-  dell_idrac: t("Suppress successful IPMI session login/logout audits from trusted management clients. Failed authentication is never suppressed."),
   unifi_protect: t("Map camera or console MAC addresses to readable names. Use one ‘MAC = Alias’ entry per line."),
   home_assistant: t("Map Home Assistant endpoints and components to readable device names."),
   redfish: t("Set the shared duplicate-event window for Dell iDRAC, HPE iLO, Supermicro, and generic Redfish."),
@@ -2576,7 +2576,6 @@ function renderIntegrationSettings() {
 }
 
 function integrationSettingSummary(source, settings) {
-  if (source === "dell_idrac") return t("{0} trusted client(s)", formatNumber((settings.suppress_ipmi_session_audit_from || []).length));
   if (source === "unifi_protect") return t("{0} device alias(es)", formatNumber(Object.keys(settings.device_aliases || {}).length));
   if (source === "home_assistant") {
     const aliases = settings.aliases || {};
@@ -2639,14 +2638,7 @@ function openIntegrationSettings(source) {
   clearError("integration-settings-error");
   const fields = byId("integration-settings-fields");
   fields.replaceChildren();
-  if (source === "dell_idrac") {
-    fields.append(settingTextarea(
-      "integration-dell-trusted-ips",
-      t("Trusted client IP addresses"),
-      (settings.suppress_ipmi_session_audit_from || []).join("\n"),
-      "192.0.2.164\n192.0.2.251",
-    ));
-  } else if (source === "unifi_protect") {
+  if (source === "unifi_protect") {
     const lines = Object.entries(settings.device_aliases || {}).map(([key, value]) => `${formatMac(key)} = ${value}`);
     fields.append(settingTextarea(
       "integration-unifi-aliases",
@@ -2706,11 +2698,7 @@ async function saveIntegrationSettings(event) {
   const source = byId("integration-settings-source").value;
   let body;
   try {
-    if (source === "dell_idrac") {
-      body = {
-        suppress_ipmi_session_audit_from: byId("integration-dell-trusted-ips").value.split(/\r?\n/).map((item) => item.trim()).filter(Boolean),
-      };
-    } else if (source === "unifi_protect") {
+    if (source === "unifi_protect") {
       body = { device_aliases: parseMappingLines(byId("integration-unifi-aliases").value, t("Device alias")) };
     } else if (source === "home_assistant") {
       const endpoints = parseMappingLines(byId("integration-ha-endpoints").value, t("Endpoint alias"));

@@ -2122,11 +2122,12 @@ test("an administrator acknowledges an interrupted restore from its Health card"
 
 // #736 review L2, then the older layout findings (item 7): Xen Orchestra
 // job/run IDs and Zabbix problem IDs are always hidden and the server refuses
-// to show them. The WebUI has no setting for them: Settings lists UniFi
-// Protect, Home Assistant and Redfish only, and even a direct
-// openIntegrationSettings("xo") or ("zabbix") opens no dialog and sends
-// nothing, while the listed ones still open.
-test("Xen Orchestra and Zabbix have no integration settings dialog", {timeout: 180000}, async (t) => {
+// to show them. Dell iDRAC trusted clients are set per destination in the
+// Filtering editor. The WebUI has no setting for these three: Settings lists
+// UniFi Protect, Home Assistant and Redfish only, and even a direct
+// openIntegrationSettings("xo"), ("zabbix") or ("dell_idrac") opens no
+// dialog and sends nothing, while the listed ones still open.
+test("Xen Orchestra, Zabbix and Dell iDRAC have no integration settings dialog", {timeout: 180000}, async (t) => {
   const binary = needChrome(t);
   if (!binary) return;
   const puts = [];
@@ -2142,7 +2143,7 @@ test("Xen Orchestra and Zabbix have no integration settings dialog", {timeout: 1
   try {
     await page.open("settings", "Boolean(state.integrationSettings && state.integrationSettings.xo) && document.querySelector('#integration-settings-list .settings-resource-card')");
     seen.cards = await page.evaluate(`[...document.querySelectorAll("#integration-settings-list .settings-resource-card strong")].map((node) => node.textContent.trim())`);
-    for (const source of ["xo", "zabbix", "redfish"]) {
+    for (const source of ["xo", "zabbix", "dell_idrac", "redfish"]) {
       seen[source] = await page.evaluate(`(async () => {
         document.querySelectorAll(".toast").forEach((node) => node.remove());
         openIntegrationSettings("${source}");
@@ -2151,7 +2152,7 @@ test("Xen Orchestra and Zabbix have no integration settings dialog", {timeout: 1
         const result = {
           open: dialog.open,
           title: document.getElementById("integration-settings-title").textContent,
-          fields: [...document.querySelectorAll("#integration-settings-fields input")].map((input) => input.id),
+          fields: [...document.querySelectorAll("#integration-settings-fields :is(input, textarea)")].map((input) => input.id),
           toasts: [...document.querySelectorAll(".toast")].map((node) => node.textContent),
         };
         if (dialog.open) dialog.close();
@@ -2162,10 +2163,10 @@ test("Xen Orchestra and Zabbix have no integration settings dialog", {timeout: 1
     await page.close();
   }
   assert.deepEqual(seen.cards, ["UniFi Protect", "Home Assistant", "Redfish transport"]);
-  for (const source of ["xo", "zabbix"]) {
+  for (const source of ["xo", "zabbix", "dell_idrac"]) {
     assert.equal(seen[source].open, false, `${source}: no dialog`);
     assert.deepEqual(seen[source].toasts, ["Integration settings are unavailable."], source);
-    assert.ok(!seen[source].fields.some((id) => /show-ids/.test(id)), `${source}: no ID switch`);
+    assert.ok(!seen[source].fields.some((id) => /show-ids|dell-trusted/.test(id)), `${source}: no field of its own`);
   }
   assert.equal(seen.redfish.open, true, "a listed integration still opens");
   assert.equal(seen.redfish.title, "Redfish transport");
@@ -2823,6 +2824,8 @@ for (const language of SEARCH_LANGUAGES) {
 // 5. The pinned Actions column of Recovery snapshots covers no other column.
 // 6. The Audit page's "Zustandsprüfungen" heading and Run checks do not
 //    overlap.
+// 7. The pinned Actions column of Stored copies covers no other column, and
+//    its icon-only Restore keeps its name.
 // I18N_PAGES_SHOTS=<folder> saves <language>-older-layout-<item>-<width>.png.
 const OLDER_LAYOUT_ROUTES = {checkmk: "Grafana Homelab", email: "Grafana Homelab storage and memory pressure alerts"};
 function olderLayoutData(pathname, body) {
@@ -2856,6 +2859,22 @@ const LAYOUT_HELPERS = `
     const x = Math.min(a.right, b.right) - Math.max(a.left, b.left);
     const y = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
     if (x > 1 && y > 1) problems.push(what + " overlap by " + Math.round(x) + "x" + Math.round(y) + "px");
+  };
+  // The table is no wider than its own minimum width or its panel, whichever
+  // is larger, and its pinned last column covers no other column.
+  window.layoutPinnedTable = (table, problems) => {
+    const scroller = table.closest(".table-scroll");
+    const allowed = Math.max(parseFloat(getComputedStyle(table).minWidth) || 0, scroller.clientWidth);
+    if (table.offsetWidth > allowed + 1) problems.push("the table is " + table.offsetWidth + "px wide, more than " + Math.round(allowed) + "px");
+    for (const row of table.querySelectorAll("tr")) {
+      const cells = [...row.children];
+      const last = cells.at(-1);
+      if (cells.length < 2 || getComputedStyle(last).position !== "sticky") continue;
+      for (const cell of cells.slice(0, -1)) {
+        const covered = layoutBox(cell).right - layoutBox(last).left;
+        if (covered > 1) problems.push("the Actions column covers " + Math.round(covered) + "px of " + (layoutName(cell) || "a cell"));
+      }
+    }
   };
   // Scrolls a panel into view below the sticky page header.
   window.layoutReveal = (node) => {
@@ -2916,24 +2935,26 @@ const OLDER_LAYOUT_CHECKS = {
     layoutReveal(panel);
     const problems = [];
     const table = panel.querySelector("table.backup-recovery-table");
-    const scroller = table.closest(".table-scroll");
-    // 3. The detail lines wrap: the table is no wider than its own minimum
-    // width or its panel, whichever is larger.
-    const allowed = Math.max(parseFloat(getComputedStyle(table).minWidth) || 0, scroller.clientWidth);
-    if (table.offsetWidth > allowed + 1) problems.push("the table is " + table.offsetWidth + "px wide, more than " + Math.round(allowed) + "px");
+    // 3. The detail lines wrap (the table keeps its width) and 5. the pinned
+    // Actions column covers no other column.
+    layoutPinnedTable(table, problems);
     for (const small of table.querySelectorAll("tbody td:nth-child(3) small")) {
       layoutCut(small, problems, "a detail line");
       layoutInside(small, small.closest("td"), problems, "a detail line");
     }
-    // 5. The pinned Actions column covers no other column.
-    for (const row of table.querySelectorAll("tr")) {
-      const cells = [...row.children];
-      const last = cells.at(-1);
-      if (cells.length < 2 || getComputedStyle(last).position !== "sticky") continue;
-      for (const cell of cells.slice(0, -1)) {
-        const covered = layoutBox(cell).right - layoutBox(last).left;
-        if (covered > 1) problems.push("the Actions column covers " + Math.round(covered) + "px of " + (layoutName(cell) || "a cell"));
-      }
+    return problems;
+  })()`,
+  // 7. Stored copies.
+  stored: `(() => {
+    const table = document.querySelector("table.backup-stored-table");
+    layoutReveal(table.closest(".panel"));
+    const problems = [];
+    const buttons = [...table.querySelectorAll("tbody td:last-child button")];
+    if (!buttons.length) problems.push("no stored copy is listed");
+    layoutPinnedTable(table, problems);
+    for (const button of buttons) {
+      layoutCut(button, problems, "a Restore button");
+      if (!button.title || !button.getAttribute("aria-label")) problems.push("a Restore button lost its name");
     }
     return problems;
   })()`,
@@ -2970,7 +2991,7 @@ const OLDER_LAYOUT_CHECKS = {
 };
 const OLDER_LAYOUT_VIEWS = [
   ["destinations", "state.destinations.length > 0", ["preview", "routing"]],
-  ["backups", "document.querySelector('#backup-recovery-table tr') && document.querySelector('#backup-data-tools-panel')", ["recovery", "data"]],
+  ["backups", "document.querySelector('#backup-recovery-table tr') && document.querySelector('#backup-data-tools-panel') && document.querySelector('#backup-stored-table td:last-child button')", ["recovery", "data", "stored"]],
   ["audit", "document.querySelector('.audit-health-card')", ["audit"]],
 ];
 
