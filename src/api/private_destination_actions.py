@@ -15,12 +15,15 @@ from __future__ import annotations
 
 import json
 import re
+import socket
+import threading
+import time
 from urllib.parse import urlsplit
 
 from api.access_acceptance import PlatformAPI as AcceptancePlatformAPI
 from api.response import APIResponse
 from storage.destinations import PRIVATE_NETWORK_CHOICE
-from outputs.platform_common import secret_url
+from outputs.platform_common import public_address, secret_url
 from storage.ownership import Actor
 from storage.validation import ConflictError
 from logger import log
@@ -36,6 +39,67 @@ class PlatformAPI(AcceptancePlatformAPI):
         # Every path that approves or withdraws private-network delivery
         # records the target as this endpoint does (Gate 2 walk M-1).
         self.destinations.private_network_target = self._private_network_target
+
+    # How long a judged target is reused, so listing destinations does not
+    # resolve every host on every load.
+    _PRIVATE_TARGET_TTL = 60.0
+
+    def _destinations_endpoint(self, method, payload, actor):
+        """The destination list, with each destination's private-network
+        state where the caller may see it (Ruben's admin Approve button):
+        allow_private_network and private_network_target (whether the saved
+        target resolves to a non-public address, judged as
+        validate_outbound_url judges it). Never the URL, host or port. An
+        administrator gets them for every destination listed, also other
+        users' private ones; another user only for their own."""
+
+        response = super()._destinations_endpoint(method, payload, actor)
+        if method != "GET" or response.status >= 300 or not isinstance(response.payload, dict):
+            return response
+        for key in ("destinations", "private_resources"):
+            for item in response.payload.get(key) or ():
+                if not isinstance(item, dict) or not item.get("id"):
+                    continue
+                if not actor.is_admin and str(item.get("owner_user_id") or "") != actor.user_id:
+                    continue
+                try:
+                    row = self.destination_access.destination_row(str(item["id"]))
+                except KeyError:
+                    continue
+                item["allow_private_network"] = self._stored_private_network(row)
+                item["private_network_target"] = self._private_target_is_private(row)
+        return response
+
+    def _private_target_is_private(self, row) -> bool:
+        """Whether the saved delivery target resolves to an address delivery
+        may reach only with private-network approval (public_address, as
+        validate_outbound_url uses it). False when it cannot be read or
+        resolved."""
+
+        target = self._private_network_target(row)
+        if not target:
+            return False
+        host, _separator, port = target.rpartition(":")
+        if not host or not port.isdigit():
+            host, port = target, "443"
+        host = host.strip("[]")
+        now = time.monotonic()
+        cache = self.__dict__.setdefault("_private_target_cache", {})
+        lock = self.__dict__.setdefault("_private_target_lock", threading.Lock())
+        with lock:
+            cached = cache.get((host, port))
+            if cached and now - cached[0] < self._PRIVATE_TARGET_TTL:
+                return cached[1]
+        try:
+            addresses = {item[4][0] for item in socket.getaddrinfo(host, int(port), type=socket.SOCK_STREAM)}
+            private = bool(addresses) and any(not public_address(address) for address in addresses)
+        except (OSError, ValueError):
+            private = False
+        with lock:
+            if len(cache) > 1024:
+                cache.clear()
+            cache[(host, port)] = (now, private)
+        return private
 
     def _resource_endpoint(self, method, path, payload, actor):
         match = self._PRIVATE_NETWORK.fullmatch(path)

@@ -202,7 +202,7 @@ once-per-day boundary survive container restarts and image updates.
 
 | Method | Path | Access | Purpose |
 |---|---|---|---|
-| GET | `/api/v2/destinations` | session | list visible destinations + row errors |
+| GET | `/api/v2/destinations` | session | list visible destinations + row errors; with `allow_private_network` and `private_network_target` where the caller may see them (below) |
 | POST | `/api/v2/destinations` | session + CSRF | create an own destination with a write-only secret (an administrator may set `owner_user_id`; see below for `allow_private_network`) |
 | GET | `/api/v2/destinations/{id}` | visible session | read secret-free metadata |
 | PATCH | `/api/v2/destinations/{id}` | owner + CSRF | update metadata/type/secret |
@@ -216,6 +216,15 @@ once-per-day boundary survive container restarts and image updates.
 | PATCH | `/api/v2/routes/{id}` | owner/admin + CSRF | update route atomically |
 | DELETE | `/api/v2/routes/{id}` | owner/admin + CSRF | delete route |
 | POST | `/api/v2/events` | scoped token or session + CSRF | route normalized application event |
+
+The destination list carries two booleans for private-network delivery:
+`allow_private_network` (an administrator approved it) and
+`private_network_target` (the saved delivery target resolves to a non-public
+address, judged as delivery judges it; `false` when the target cannot be read
+or resolved). An administrator gets them for every destination listed,
+including the metadata rows of other users' private destinations
+(`private_resources`), so the WebUI can offer Approve; any other account gets
+them for its own destinations only. The URL, host and port are never included.
 
 A generic webhook's custom transport (`method`, `headers`, `body_template`,
 `timeout_seconds`, `sign_hmac`) is honoured only once its owner has saved it.
