@@ -100,7 +100,7 @@ class MobileConnections:
     def save(self, actor, connection_id, data, destination_id, save):
         style = str(data.get("message_style", "classic") or "").strip().casefold()
         if style not in {"modern", "classic"}:
-            raise ValueError("Mobile message_style must be modern or classic")
+            raise ValueError("The Mobile message style must be modern or classic.")
         # Lock across workers. The private retry record retains a redeemed grant if normal save fails.
         with open(self.secrets.directory / ".mobile-connect.lock", "a") as lock:
             os.chmod(lock.name, 0o600)

@@ -446,6 +446,10 @@ values, response bodies, or raw adapter exception text.
 | POST | `/api/v2/backups/{id}/restore` | administrator + CSRF | restore exact snapshot and restart |
 | POST | `/api/v2/backups/uncertain-restore/acknowledge` | administrator + CSRF | archive the journal of an interrupted restore whose end was not recorded and clear its Health warning; 404 when there is none; audited as `state.backup.restore_acknowledged` |
 
+Any request: if the database stays locked by another connection for longer
+than 30 seconds (very heavy disk I/O), the answer is 503 with `Retry-After: 5`
+and code `database_busy`; retry it.
+
 Restore errors: a snapshot whose files fail the integrity check answers 400
 "This snapshot is damaged and cannot be restored." and changes nothing; a
 backup that cannot be read answers 400 with a fixed message about the backup

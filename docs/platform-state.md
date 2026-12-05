@@ -28,6 +28,13 @@ Directories containing private state are mode `0700`; database, manifest, and
 managed secret files are mode `0600`. Secret filenames are generated rather
 than based on user input.
 
+SQLite runs in its default rollback-journal mode. A request that finds the
+database locked by another connection (a commit, a backup) waits up to 30
+seconds for it; under very heavy disk I/O a commit can take that long. Only if
+the lock outlasts that does the request answer **503** with
+`Retry-After: 5`, code `database_busy` and "Nowlert is busy right now. Try
+again in a moment.", which a page can retry, instead of a 500.
+
 `backups/.verified.json` (mode `0600`) records which snapshots passed a full
 SHA-256 and SQLite integrity check, with each file's size, modification time
 and change time. The Backups list trusts an entry only while those still match,

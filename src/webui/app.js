@@ -740,6 +740,18 @@ async function sendRequest(path, options = {}) {
       payload && payload.code,
       payload && payload.reference,
     );
+    if (response.status === 503 && error.code === "database_busy") {
+      // The database stayed locked past the server's wait (heavy disk I/O,
+      // O-8). A read is tried once more after Retry-After; otherwise, and if
+      // it is still busy, say so: APIError carries no text of a 5xx answer
+      // (#738 review L1).
+      if (method === "GET" && options._busyRetry !== true) {
+        const seconds = Math.min(5, Math.max(1, Number(response.headers.get("Retry-After")) || 5));
+        await new Promise((resolve) => setTimeout(resolve, seconds * 1000));
+        return sendRequest(path, { ...options, _busyRetry: true });
+      }
+      error.publicMessage = "Nowlert is busy right now. Try again in a moment.";
+    }
     if (
       response.status === 401
       && state.user
