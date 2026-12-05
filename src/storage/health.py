@@ -80,8 +80,11 @@ class HealthCheckService:
         if recovery.get("outcome") == "uncertain":
             # Its end was not recorded: never claim a put-back (O-7). Shown
             # until an administrator acknowledges it (item 413).
+            count = int(recovery.get("count") or 1)
             parts = [
-                self._part("a restore was interrupted"),
+                # More than one kept-aside journal: say how many (#736 follow-up).
+                self._part("{0} interrupted restores", count) if count > 1
+                else self._part("a restore was interrupted"),
                 self._part("the state may have changed since"),
                 self._part("check it, or restore the latest safety snapshot {0}", safety_id)
                 if safety_id

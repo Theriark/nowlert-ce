@@ -156,7 +156,7 @@ def _nowlert_mobile(settings, _complete):
     _unknown(settings, {"base_url", "topic_id", "topic_name", "message_style"})
     style = str(settings.get("message_style", "classic") or "").strip().casefold()
     if style not in {"modern", "classic"}:
-        raise ValueError("Mobile message_style must be modern or classic")
+        raise ValueError("The Mobile message style must be modern or classic.")
     base_url = validate_public_https_url(settings.get("base_url"), "Mobile base URL")
     parsed = urlsplit(base_url)
     if parsed.query or parsed.path not in {"", "/"}:
@@ -615,7 +615,7 @@ def _teams(settings, _complete):
     ).strip().casefold()
     if style not in {"modern", "classic"}:
         raise ValueError(
-            "teams message_style must be modern or classic"
+            "The Teams message style must be modern or classic."
         )
     return {"message_style": style}
 
@@ -627,7 +627,7 @@ def _slack(settings, _complete):
     ).strip().casefold()
     if style not in {"modern", "classic"}:
         raise ValueError(
-            "slack message_style must be modern or classic"
+            "The Slack message style must be modern or classic."
         )
     return {
         "message_style": style,
@@ -655,7 +655,7 @@ def _webhook(settings, _complete):
 
     style = str(settings.get("message_style", "modern") or "").strip().casefold()
     if style not in {"modern", "classic"}:
-        raise ValueError("webhook message_style must be modern or classic")
+        raise ValueError("The webhook message style must be modern or classic.")
     result = {"message_style": style}
     # Server-managed (review_webhook_transport): only an owner's save turns it
     # on, so any value a caller sends is replaced there.
@@ -721,14 +721,14 @@ def _email(settings, _complete):
         raise ValueError("email security must be starttls or tls")
     port = _integer(settings, "port", 465 if security == "tls" else 587, 1, 65535)
     username = _smtp_username(settings.get("username"))
-    from_address = _email_address(settings.get("from_address"), "email from_address")
-    to_addresses = _email_addresses(settings.get("to"), "email to", required=True)
-    cc_addresses = _email_addresses(settings.get("cc", []), "email cc", required=False)
+    from_address = _email_address(settings.get("from_address"), "from_address")
+    to_addresses = _email_addresses(settings.get("to"), "to", required=True)
+    cc_addresses = _email_addresses(settings.get("cc", []), "cc", required=False)
     if len(to_addresses) + len(cc_addresses) > 100:
         raise ValueError("email destination must not exceed 100 recipients")
     reply_to = ""
     if str(settings.get("reply_to") or "").strip():
-        reply_to = _email_address(settings.get("reply_to"), "email reply_to")
+        reply_to = _email_address(settings.get("reply_to"), "reply_to")
     return {
         "server": server, "port": port, "security": security,
         "username": username, "from_address": from_address,
@@ -765,6 +765,25 @@ def _smtp_username(value) -> str:
     return text
 
 
+# Each email address field says what is wrong in plain words (catalogued in
+# src/webui/i18n), never its field name (#737 Test Engineer L-5).
+_EMAIL_MESSAGES = {
+    "from_address": {"invalid": "The sender address must be a valid email address."},
+    "reply_to": {"invalid": "The reply-to address must be a valid email address."},
+    "to": {
+        "invalid": "Each To address must be a valid email address.",
+        "list": "The To addresses must be a list or separated by commas.",
+        "required": "Enter at least one To address.",
+        "too_many": "There can be at most 100 To addresses.",
+    },
+    "cc": {
+        "invalid": "Each Cc address must be a valid email address.",
+        "list": "The Cc addresses must be a list or separated by commas.",
+        "too_many": "There can be at most 100 Cc addresses.",
+    },
+}
+
+
 def _email_addresses(value, field: str, *, required: bool) -> list[str]:
     if value in (None, ""):
         raw = []
@@ -773,7 +792,7 @@ def _email_addresses(value, field: str, *, required: bool) -> list[str]:
     elif isinstance(value, list):
         raw = [str(item or "").strip() for item in value]
     else:
-        raise ValueError(f"{field} must be a list or comma-separated string")
+        raise ValueError(_EMAIL_MESSAGES[field]["list"])
     normalized, seen = [], set()
     for item in raw:
         if not item:
@@ -784,55 +803,113 @@ def _email_addresses(value, field: str, *, required: bool) -> list[str]:
             normalized.append(address)
             seen.add(key)
     if required and not normalized:
-        raise ValueError(f"{field} must contain at least one address")
+        raise ValueError(_EMAIL_MESSAGES[field]["required"])
     if len(normalized) > 100:
-        raise ValueError(f"{field} must not exceed 100 addresses")
+        raise ValueError(_EMAIL_MESSAGES[field]["too_many"])
     return normalized
 
 
 def _email_address(value, field: str) -> str:
+    invalid = _EMAIL_MESSAGES[field]["invalid"]
     text = str(value or "").strip()
     if not text or len(text) > 320 or "\r" in text or "\n" in text or text.count("@") != 1:
-        raise ValueError(f"{field} must be a valid email address")
+        raise ValueError(invalid)
     local, domain = text.rsplit("@", 1)
     if not _EMAIL_LOCAL.fullmatch(local):
-        raise ValueError(f"{field} must be a valid email address")
+        raise ValueError(invalid)
     try:
         ascii_domain = domain.rstrip(".").encode("idna").decode("ascii")
     except UnicodeError as error:
-        raise ValueError(f"{field} must be a valid email address") from error
+        raise ValueError(invalid) from error
     labels = ascii_domain.split(".")
     if not ascii_domain or len(ascii_domain) > 253 or any(not _DOMAIN_LABEL.fullmatch(label) for label in labels):
-        raise ValueError(f"{field} must be a valid email address")
+        raise ValueError(invalid)
     return f"{local}@{ascii_domain.casefold()}"
+
+
+# What people see for a setting that is not a yes or no, or not a whole number
+# in range: plain words for each setting a user can reach, never its field name
+# (#736 Test Engineer L-3; catalogued in src/webui/i18n). Other keys keep the
+# generic message, which names the key for API callers.
+_BOOLEAN_MESSAGES = {
+    "components_v2": "Use Components v2 must be on or off (true or false).",
+    "include_metadata": "Include event metadata must be on or off (true or false).",
+    CUSTOM_TRANSPORT_KEY: "The custom transport setting must be on or off (true or false).",
+    "sign_hmac": "Signing must be on or off (true or false).",
+    "allow_private_network": "Private-network delivery can only be approved or withdrawn (true or false).",
+}
+_WHOLE_NUMBER_MESSAGES = {
+    "timeout_seconds": "The timeout must be a whole number of seconds.",
+    "port": "The port must be a whole number.",
+}
+_RANGE_MESSAGES = {
+    "timeout_seconds": "The timeout must be between {minimum} and {maximum} seconds.",
+    "port": "The port must be between {minimum} and {maximum}.",
+}
+# Credential values sent among the settings by mistake.
+_MISPLACED_MESSAGES = {
+    "hmac_secret": "The signing key belongs in the credential, not in the settings.",
+}
+
+
+# A setting this destination type does not have (switching types, an import):
+# named by its label for every setting a WebUI form or an import can carry
+# (#737 Test Engineer L-5). Other keys keep the generic message, which names
+# the key for API callers.
+_NOT_APPLICABLE_MESSAGES = {
+    "components_v2": "“Use Components v2” applies only to Discord destinations.",
+    "include_metadata": "“Include event metadata” applies only to Slack destinations.",
+    "message_style": "The message style does not apply to this destination type.",
+    "method": "The method applies only to generic webhook destinations.",
+    "headers": "Headers apply only to generic webhook destinations.",
+    "body_template": "The body template applies only to generic webhook destinations.",
+    "timeout_seconds": "The timeout applies only to generic webhook destinations.",
+    "sign_hmac": "Signing applies only to generic webhook destinations.",
+    CUSTOM_TRANSPORT_KEY: "Custom transport applies only to generic webhook destinations.",
+    "allow_private_network": "Private-network delivery applies only to generic webhook and email destinations.",
+}
 
 
 def _unknown(settings, allowed):
     unknown = sorted(str(key) for key in set(settings) - allowed)
     if unknown:
+        if unknown[0] in _MISPLACED_MESSAGES:
+            raise ValueError(_MISPLACED_MESSAGES[unknown[0]])
+        if unknown[0] in _NOT_APPLICABLE_MESSAGES:
+            raise ValueError(_NOT_APPLICABLE_MESSAGES[unknown[0]])
         raise ValueError(f"unsupported destination setting: {unknown[0]}")
 
 
 def _boolean(settings, key, default):
     value = settings.get(key, default)
     if not isinstance(value, bool):
+        if key in _BOOLEAN_MESSAGES:
+            raise ValueError(_BOOLEAN_MESSAGES[key])
         raise ValueError(f"destination setting {key} must be true or false")
     return value
 
 
 def _integer(settings, key, default, minimum, maximum):
     value = settings.get(key, default)
+
+    def not_whole():
+        if key in _WHOLE_NUMBER_MESSAGES:
+            return ValueError(_WHOLE_NUMBER_MESSAGES[key])
+        return ValueError(f"destination setting {key} must be an integer")
+
     # Whole numbers only: 7.5 is refused rather than stored as 7. A string of
     # digits ("7") stays accepted, as before, for older clients and YAML.
     if isinstance(value, bool) or (isinstance(value, float) and not value.is_integer()):
-        raise ValueError(f"destination setting {key} must be an integer")
+        raise not_whole()
     if isinstance(value, str) and not value.strip().lstrip("+-").isdigit():
-        raise ValueError(f"destination setting {key} must be an integer")
+        raise not_whole()
     try:
         number = int(value)
     except (TypeError, ValueError, OverflowError) as error:
-        raise ValueError(f"destination setting {key} must be an integer") from error
+        raise not_whole() from error
     if not minimum <= number <= maximum:
+        if key in _RANGE_MESSAGES:
+            raise ValueError(_RANGE_MESSAGES[key].format(minimum=minimum, maximum=maximum))
         raise ValueError(
             f"destination setting {key} must be between {minimum} and {maximum}"
         )

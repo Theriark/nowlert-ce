@@ -187,6 +187,8 @@ const SERVER_STRINGS = [
   "restore the latest safety snapshot {0}", "restore the latest safety snapshot",
   // Its end was not recorded, so the state may have changed (Test Engineer O-7).
   "the state may have changed since", "check it, or restore the latest safety snapshot {0}",
+  // More than one interrupted restore kept aside (#736 follow-up).
+  "{0} interrupted restores",
   "check it, or restore the latest safety snapshot",
   "{0} failed attempt(s) in the last 24 hours", "{0} failed attempt(s) in the last hour: {1}",
   "{0} failed attempt(s) to other accounts' private destinations, which your Delivery history does not show",
@@ -206,15 +208,56 @@ const SERVER_STRINGS = [
   // Acknowledging when there is no interrupted restore (storage/backups.py
   // UNCERTAIN_RESTORE_NOT_FOUND, item 413).
   "There is no interrupted restore to acknowledge.",
+  // storage/backups.py ACKNOWLEDGE_INCOMPLETE (#736 review r2).
+  "Not every interrupted restore could be acknowledged. Try again.",
   // Showing Xen Orchestra or Zabbix IDs, refused (api/platform.py
   // SHOWN_IDS_REFUSED, #736 review L2).
   "Job, run and problem IDs are always hidden from notifications.",
   // A private-network approval that is not a yes or no (storage/
   // destinations.py PRIVATE_NETWORK_CHOICE, #736 Test Engineer L-2).
   "Private-network delivery can only be approved or withdrawn (true or false).",
+  // Destination settings that are not a yes or no, or not a whole number in
+  // range (outputs/settings.py _BOOLEAN_MESSAGES, _WHOLE_NUMBER_MESSAGES,
+  // _RANGE_MESSAGES, _MISPLACED_MESSAGES; #736 Test Engineer L-3).
+  "Use Components v2 must be on or off (true or false).",
+  "Include event metadata must be on or off (true or false).",
+  "The custom transport setting must be on or off (true or false).",
+  "Signing must be on or off (true or false).",
+  "The timeout must be a whole number of seconds.",
+  "The port must be a whole number.",
+  "The timeout must be between {0} and {1} seconds.",
+  "The port must be between {0} and {1}.",
+  "The signing key belongs in the credential, not in the settings.",
+  // Email address fields and settings a destination type does not have
+  // (outputs/settings.py _EMAIL_MESSAGES, _NOT_APPLICABLE_MESSAGES; #737
+  // Test Engineer L-5).
+  "The sender address must be a valid email address.",
+  "The reply-to address must be a valid email address.",
+  "Each To address must be a valid email address.",
+  "The To addresses must be a list or separated by commas.",
+  "Enter at least one To address.",
+  "There can be at most 100 To addresses.",
+  "Each Cc address must be a valid email address.",
+  "The Cc addresses must be a list or separated by commas.",
+  "There can be at most 100 Cc addresses.",
+  "“Use Components v2” applies only to Discord destinations.",
+  "“Include event metadata” applies only to Slack destinations.",
+  "The message style does not apply to this destination type.",
+  "The method applies only to generic webhook destinations.",
+  "Headers apply only to generic webhook destinations.",
+  "The body template applies only to generic webhook destinations.",
+  "The timeout applies only to generic webhook destinations.",
+  "Signing applies only to generic webhook destinations.",
+  "Custom transport applies only to generic webhook destinations.",
+  "Private-network delivery applies only to generic webhook and email destinations.",
+  // The generic message for any other whole-number setting (API callers).
+  "destination setting {0} must be an integer",
   // A backup run left open by a crash or restart (storage/backup_scheduler.py
   // INTERRUPTED_OUTCOME), shown with capitalize() in the backup run list.
   "Interrupted",
+  // An acknowledgement that stopped partway (storage/backups.py, audit
+  // outcome "partial"), shown with capitalize() in the Audit log.
+  "Partial",
   // Generic webhook custom transport refusals (outputs/settings.py
   // HMAC_SECRET_REQUIRED_ERROR, DISCORD_CUSTOM_TRANSPORT_ERROR).
   "Signing is on but no signing key is stored. Add a signing key of 16 to 4096 bytes, or turn signing off.",

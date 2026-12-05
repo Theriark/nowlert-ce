@@ -114,7 +114,7 @@ def test_webhook_settings_expose_only_message_style_for_new_destinations():
     assert normalize_output_settings("webhook", {"message_style": "classic"}) == {
         "message_style": "classic"
     }
-    with pytest.raises(ValueError, match="message_style"):
+    with pytest.raises(ValueError, match="message style must be modern or classic"):
         normalize_output_settings("webhook", {"message_style": "unsupported"})
 
 

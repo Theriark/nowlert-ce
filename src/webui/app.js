@@ -5523,10 +5523,19 @@ async function resourceAction(action, id) {
         await request("/backups/uncertain-restore/acknowledge", { method: "POST", body: {} });
         toast(t("Interrupted restore acknowledged."));
       } catch (error) {
-        // Already acknowledged (another tab or administrator): say so and
-        // refresh, so the stale button goes (#736 review note 1).
-        if (!(error instanceof APIError) || error.status !== 404) throw error;
-        toast(uiErrorMessage(error), "warning");
+        if (!(error instanceof APIError)) throw error;
+        if (error.status === 404) {
+          // Already acknowledged (another tab or administrator): say so and
+          // refresh, so the stale button goes (#736 review note 1).
+          toast(uiErrorMessage(error), "warning");
+        } else if (error.code === "acknowledge_incomplete") {
+          // Stopped partway (a server error, so APIError does not carry its
+          // text): say what happened and refresh; a retry finishes it
+          // (#737 Test Engineer L-4).
+          toast(t("Not every interrupted restore could be acknowledged. Try again."), "error");
+        } else {
+          throw error;
+        }
       }
       await resourceAction("run-health-checks", "");
       return;

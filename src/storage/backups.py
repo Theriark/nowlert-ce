@@ -48,6 +48,14 @@ BACKUP_RESTORE_FAILED = (
 # Shown when a backup's files fail the integrity check before a restore
 # (Test Engineer P-7): nothing was changed.
 BACKUP_DAMAGED = "This snapshot is damaged and cannot be restored."
+# Acknowledging stopped partway (500); the warning stays, a retry finishes.
+ACKNOWLEDGE_INCOMPLETE = "Not every interrupted restore could be acknowledged. Try again."
+
+
+class AcknowledgeIncomplete(RuntimeError):
+    """Some kept-aside journals could not be archived (#736 review r2)."""
+
+
 # Acknowledging when there is no uncertain restore to acknowledge (404).
 UNCERTAIN_RESTORE_NOT_FOUND = "There is no interrupted restore to acknowledge."
 BACKUP_DELETE_FAILED = (
@@ -116,6 +124,11 @@ def restore_recovery(database_path) -> dict | None:
 
     recovery = _RESTORE_RECOVERY.get(str(database_path))
     if recovery is not None:
+        if recovery.get("outcome") == "uncertain":
+            # How many journals are kept aside, this start's included.
+            evidence = _uncertain_journal(Path(database_path))
+            if evidence is not None:
+                return {**recovery, "count": evidence["count"]}
         return recovery
     evidence = _uncertain_journal(Path(database_path))
     if evidence is None:
@@ -127,13 +140,22 @@ def _uncertain_journals(database_path: Path) -> list[Path]:
     """The kept-aside journals of uncertain recoveries, oldest first."""
 
     try:
-        found = [
+        candidates = [
             path for path in database_path.parent.iterdir()
             if _UNCERTAIN_JOURNAL.fullmatch(path.name) and path.is_file() and not path.is_symlink()
         ]
     except OSError:
         return []
-    return sorted(found, key=lambda path: (path.stat().st_mtime, path.name))
+    found = []
+    for path in candidates:
+        # A concurrent acknowledgement may archive a journal between the
+        # listing and here: skip it rather than fail a Health read
+        # (#736 review r2 note 2).
+        try:
+            found.append((path.stat().st_mtime, path.name, path))
+        except FileNotFoundError:
+            continue
+    return [path for _mtime, _name, path in sorted(found)]
 
 
 def _uncertain_journal(database_path: Path) -> dict | None:
@@ -882,17 +904,41 @@ class StateBackupStore:
             if evidence is None and not (recovery and recovery.get("outcome") == "uncertain"):
                 raise KeyError(UNCERTAIN_RESTORE_NOT_FOUND)
             # Every kept-aside journal: one acknowledgement covers them all.
+            journals = _uncertain_journals(self.database.path)
             archived = 0
-            for journal in _uncertain_journals(self.database.path):
-                os.replace(journal, state / (
-                    f".restore-journal-acknowledged-{int(self.clock())}-{uuid.uuid4().hex[:8]}.json"
-                ))
+            failure = None
+            for journal in journals:
+                try:
+                    os.replace(journal, state / (
+                        f".restore-journal-acknowledged-{int(self.clock())}-{uuid.uuid4().hex[:8]}.json"
+                    ))
+                except FileNotFoundError:
+                    # Archived meanwhile by another acknowledgement.
+                    continue
+                except OSError as error:
+                    failure = error
+                    break
                 archived += 1
             if archived:
                 _sync_directory(state)
-            if recovery and recovery.get("outcome") == "uncertain":
+            if failure is None and recovery and recovery.get("outcome") == "uncertain":
                 _RESTORE_RECOVERY.pop(str(self.database.path), None)
         safety_id = (evidence or recovery or {}).get("safety_id")
+        if failure is not None:
+            # Stopped partway (#736 review r2 note 1): audit what was done
+            # and what is left; the warning stays and a retry finishes it.
+            remaining = len(_uncertain_journals(self.database.path))
+            self._audit(
+                actor,
+                "state.backup.restore_acknowledged",
+                "partial" if archived else "failed",
+                {"safety_backup_id": safety_id, "archived": archived, "remaining": remaining},
+            )
+            log.error(
+                "Acknowledging the uncertain restore stopped after %d journal(s); %d remain: %s",
+                archived, remaining, failure,
+            )
+            raise AcknowledgeIncomplete(ACKNOWLEDGE_INCOMPLETE) from None
         self._audit(
             actor,
             "state.backup.restore_acknowledged",

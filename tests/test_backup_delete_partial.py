@@ -1596,6 +1596,7 @@ def test_two_uncertain_recoveries_keep_both_journals_and_one_acknowledge_archive
 
     module._RESTORE_RECOVERY.pop(str(database.path), None)
     check = _interrupted_check(platform_api, headers)
+    assert check["detail_parts"][0] == {"message": "{0} interrupted restores", "values": ["2"]}, "says how many"
     assert check["detail_parts"][2]["values"] == ["state-20261204T000002Z-bbbbbbbb"], "the latest one"
 
     response = call(platform_api, "POST", "/api/v2/backups/uncertain-restore/acknowledge", {}, headers)
@@ -1604,3 +1605,89 @@ def test_two_uncertain_recoveries_keep_both_journals_and_one_acknowledge_archive
     assert not list(state.glob(".restore-journal-uncertain*.json"))
     assert len(list(state.glob(".restore-journal-acknowledged-*.json"))) == 2
     assert _interrupted_check(platform_api, headers) is None
+
+
+# --- #736 review r2: a partial acknowledgement, and a journal that vanishes ---
+
+def _two_uncertain_journals(database):
+    import json as json_module
+
+    state = database.path.parent
+    for index, safety in enumerate(("state-20261204T000001Z-aaaaaaaa", "state-20261204T000002Z-bbbbbbbb")):
+        path = state / f".restore-journal-uncertain-{1000 + index}-{index:08x}.json"
+        path.write_text(json_module.dumps({"safety_id": safety}))
+    from storage import backups as module
+
+    module._RESTORE_RECOVERY.pop(str(database.path), None)
+    return state
+
+
+def test_an_acknowledgement_that_stops_partway_is_audited_and_a_retry_finishes(platform_api, monkeypatch):  # noqa: F811
+    from storage import backups as module
+
+    headers = login(platform_api)
+    api = platform_api["service"].platform
+    state = _two_uncertain_journals(api.backups.database)
+    real_replace = module.os.replace
+    calls = []
+
+    def replace(source, target):
+        if ".restore-journal-acknowledged-" in str(target):
+            calls.append(source)
+            if len(calls) == 2:
+                raise OSError(5, "Input/output error", str(source))
+        return real_replace(source, target)
+
+    monkeypatch.setattr(module.os, "replace", replace)
+    response = call(platform_api, "POST", "/api/v2/backups/uncertain-restore/acknowledge", {}, headers)
+    monkeypatch.setattr(module.os, "replace", real_replace)
+
+    assert response.status == 500, response.payload
+    assert response.payload["code"] == "acknowledge_incomplete"
+    assert response.payload["error"] == "Not every interrupted restore could be acknowledged. Try again."
+    with api.backups.database.connect() as connection:
+        rows = connection.execute(
+            "SELECT outcome, details_json FROM audit_events WHERE action = 'state.backup.restore_acknowledged' ORDER BY id"
+        ).fetchall()
+    assert [row["outcome"] for row in rows] == ["partial"]
+    details = json.loads(rows[0]["details_json"])
+    assert (details["archived"], details["remaining"]) == (1, 1)
+    # The warning stays until the rest is archived.
+    assert _interrupted_check(platform_api, headers) is not None
+    assert len(list(state.glob(".restore-journal-uncertain-*.json"))) == 1
+
+    retry = call(platform_api, "POST", "/api/v2/backups/uncertain-restore/acknowledge", {}, headers)
+
+    assert retry.status == 200, retry.payload
+    assert not list(state.glob(".restore-journal-uncertain*.json"))
+    assert _interrupted_check(platform_api, headers) is None
+
+
+def test_a_journal_archived_meanwhile_never_breaks_a_health_read(platform_api, monkeypatch):  # noqa: F811
+    import pathlib
+
+    from storage.backups import restore_recovery
+
+    headers = login(platform_api)
+    api = platform_api["service"].platform
+    state = _two_uncertain_journals(api.backups.database)
+    vanishing = next(iter(sorted(state.glob(".restore-journal-uncertain-*.json"))))
+    real_stat = pathlib.Path.stat
+    seen = []
+
+    def stat(path, *args, **kwargs):
+        # The first look (the listing) finds it; by the next one a concurrent
+        # acknowledgement has archived it.
+        if path == vanishing:
+            seen.append(path)
+            if len(seen) > 1:
+                raise FileNotFoundError(2, "No such file or directory", str(path))
+        return real_stat(path, *args, **kwargs)
+
+    monkeypatch.setattr(pathlib.Path, "stat", stat)
+    recovery = restore_recovery(api.backups.database.path)
+    monkeypatch.setattr(pathlib.Path, "stat", real_stat)
+
+    assert recovery == {"outcome": "uncertain", "safety_id": "state-20261204T000002Z-bbbbbbbb", "count": 1}
+    assert len(seen) >= 2, "the race was exercised"
+    assert _interrupted_check(platform_api, headers) is not None

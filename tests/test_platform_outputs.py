@@ -498,7 +498,7 @@ def _enable_teams_modern_image(monkeypatch, adapter):
 
 
 def test_teams_message_style_rejects_unknown_values():
-    with pytest.raises(ValueError, match="teams message_style"):
+    with pytest.raises(ValueError, match="The Teams message style must be modern or classic"):
         normalize_output_settings(
             "teams",
             {"message_style": "legacy"},

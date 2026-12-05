@@ -2316,3 +2316,57 @@ test("a stale Acknowledge is never offered from a saved run and a 404 refreshes 
   assert.ok(seen.pressed.toasts.includes("There is no interrupted restore to acknowledge."), JSON.stringify(seen.pressed.toasts));
   assert.deepEqual(page.errors, []);
 });
+
+// #737 Test Engineer L-4: an acknowledgement that stopped partway answers
+// 500 acknowledge_incomplete; APIError does not carry a 5xx text, so the
+// page shows the catalogued message itself and reruns the checks (the
+// warning stays until a retry finishes).
+test("an acknowledgement that stopped partway says so and reruns the checks", {timeout: 180000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const interrupted = {
+    key: "interrupted_restore", name: "Interrupted restore", status: "warning", detail: "2 interrupted restores",
+    detail_parts: [{message: "{0} interrupted restores", values: ["2"]}, {message: "the state may have changed since", values: []}],
+    action: "acknowledge_uncertain_restore",
+  };
+  let healthRuns = 0;
+  const handle = (request, url, response) => {
+    if (url.pathname === "/api/v2/backups/uncertain-restore/acknowledge" && request.method === "POST") {
+      response.writeHead(500, {"Content-Type": "application/json"});
+      response.end(JSON.stringify({error: "Not every interrupted restore could be acknowledged. Try again.", code: "acknowledge_incomplete"}));
+      return true;
+    }
+    if (request.method !== "GET" || url.pathname !== "/api/v2/health-checks") return false;
+    healthRuns += 1;
+    const body = structuredClone(STUB["/api/v2/health-checks"].body);
+    body.checks.push(interrupted);
+    response.writeHead(200, {"Content-Type": "application/json"});
+    response.end(JSON.stringify(body));
+    return true;
+  };
+  const page = await webuiLows(binary, "en-GB", {handle});
+  let seen;
+  let before;
+  try {
+    await page.open("audit", `document.querySelector('.audit-health-card [data-action="acknowledge-uncertain-restore"]')`);
+    before = healthRuns;
+    seen = await page.evaluate(`(async () => {
+      document.querySelectorAll("#toast-region .toast").forEach((node) => node.remove());
+      document.querySelector('.audit-health-card [data-action="acknowledge-uncertain-restore"]').click();
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      document.getElementById("confirm-accept").click();
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      return {
+        toasts: [...document.querySelectorAll("#toast-region .toast")].map((node) => node.textContent.trim()),
+        cardStays: Boolean(document.querySelector('.audit-health-card [data-action="acknowledge-uncertain-restore"]')),
+      };
+    })()`);
+  } finally {
+    await page.close();
+  }
+  assert.ok(seen.toasts.includes("Not every interrupted restore could be acknowledged. Try again."), JSON.stringify(seen.toasts));
+  assert.ok(!seen.toasts.includes("The action failed."), "not the generic failure");
+  assert.ok(healthRuns > before, "the checks were run again");
+  assert.equal(seen.cardStays, true, "the warning stays until a retry finishes");
+  assert.deepEqual(page.errors, []);
+});
