@@ -1935,6 +1935,8 @@ class PlatformAPI:
                 settings=settings,
                 shared=self._boolean(data, "shared", False),
                 enabled=self._boolean(data, "enabled", True),
+                # Recorded below, once the credential (the target) is stored.
+                private_network_audit=False,
             )
             if secret_value is not None:
                 destination_actor = (
@@ -1958,6 +1960,7 @@ class PlatformAPI:
                 except Exception:
                     self.destinations.delete(destination_actor, destination.id)
                     raise
+            self.destinations._audit_private_network_change(actor, destination.id, False)
             return APIResponse(201, {"destination": self._destination(destination)})
         return self._method_not_allowed("GET, POST")
 
@@ -3269,6 +3272,9 @@ class PlatformAPI:
                     settings=next_settings,
                     enabled=enabled,
                     shared=shared,
+                    # An automatic withdrawal is recorded below, with its
+                    # reason; any other approval change by update itself.
+                    private_network_audit=not approval_withdrawn,
                 )
 
             if approval_withdrawn:

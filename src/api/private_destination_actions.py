@@ -31,6 +31,12 @@ class PlatformAPI(AcceptancePlatformAPI):
 
     _PRIVATE_NETWORK = re.compile(r"/api/v2/destinations/([0-9a-f]{32})/private-network")
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Every path that approves or withdraws private-network delivery
+        # records the target as this endpoint does (Gate 2 walk M-1).
+        self.destinations.private_network_target = self._private_network_target
+
     def _resource_endpoint(self, method, path, payload, actor):
         match = self._PRIVATE_NETWORK.fullmatch(path)
         if match:

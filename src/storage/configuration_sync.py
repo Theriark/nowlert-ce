@@ -1183,6 +1183,24 @@ class UnifiedConfigurationService:
                     ),
                 )
         self._sync_secret(actor, destination_id, display, spec["output_type"], spec["secret_value"])
+        # A configuration that approves or withdraws private-network delivery
+        # is recorded like the dedicated endpoint (Gate 2 walk M-1).
+        before = DestinationStore.private_network_allowed(row) if row is not None else False
+        after = DestinationStore.private_network_allowed(spec["settings"])
+        if before is not after:
+            self.audit.write(
+                actor,
+                "destination.approve_private_network" if after
+                else "destination.withdraw_private_network",
+                "destination",
+                destination_id,
+                "success",
+                {
+                    "owner_user_id": actor.user_id,
+                    "destination_name": display[:200],
+                    "changed": True,
+                },
+            )
         return self._destination_by_key(key)
 
     def _sync_secret(self, actor, destination_id, name, output_type, value):

@@ -498,6 +498,8 @@ class PlatformAPI(BasePlatformAPI):
                 next_settings=next_settings,
                 enabled=enabled,
                 shared=shared,
+                # An automatic withdrawal is recorded below, with its reason.
+                private_network_audit=not approval_withdrawn,
             )
 
         if approval_withdrawn:
@@ -552,6 +554,7 @@ class PlatformAPI(BasePlatformAPI):
         next_settings,
         enabled,
         shared,
+        private_network_audit=True,
     ):
         """Update an authorized Destination without applying retired Route ownership rules."""
 
@@ -599,6 +602,14 @@ class PlatformAPI(BasePlatformAPI):
             "success",
             {"output_type": updated.output_type, "shared": updated.shared},
         )
+        # Approving or withdrawing in the editor is recorded as the dedicated
+        # endpoint records it (Gate 2 walk M-1).
+        if private_network_audit:
+            self.destinations._audit_private_network_change(
+                actor,
+                destination.id,
+                self.destinations.private_network_allowed(destination.settings),
+            )
         return updated
 
     def _resource_endpoint(self, method, path, payload, actor):
