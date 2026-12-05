@@ -111,3 +111,42 @@ def test_searching_never_reveals_another_owners_private_target(platform_api):  #
         assert found(term) == [], term
     # The event itself is still found by what it shows.
     assert len(found("approve_private_network")) == 1
+
+
+def test_an_automatic_withdrawal_keeps_its_owner_and_name_after_the_destination_is_deleted(platform_api):  # noqa: F811
+    # Test Engineer after #739: the withdrawal recorded when the owner moves
+    # the target stored no owner, so once the destination was deleted the
+    # administrator's details named neither it nor its owner. It stores both
+    # now, as an approval does.
+    destination_id = _owner_destination(platform_api)
+    assert _approve(platform_api, destination_id).status == 200
+    owner = _owner(platform_api)
+    moved = call(
+        platform_api, "PATCH", f"/api/v2/destinations/{destination_id}",
+        {"settings": _settings(platform_api, destination_id), "secret": {"url": "https://moved.example.invalid/hook"}},
+        owner,
+    )
+    assert moved.status == 200 and moved.payload["private_network_approval_withdrawn"] is True
+    with platform_api["database"].connect() as connection:
+        rows = connection.execute(
+            "SELECT action, details_json FROM audit_events WHERE resource_id = ? AND action IN (?, ?) ORDER BY id",
+            (destination_id, *ACTIONS),
+        ).fetchall()
+    stored = {row["action"]: json.loads(row["details_json"]) for row in rows}
+    withdrawal = stored["destination.withdraw_private_network"]
+    owner_id = stored["destination.approve_private_network"]["owner_user_id"]
+    assert withdrawal["reason"] == "target_changed"
+    assert withdrawal["owner_user_id"] == owner_id
+    assert withdrawal["destination_name"] == "Owner webhook"
+    assert stored["destination.approve_private_network"]["destination_name"] == "Owner webhook"
+
+    assert call(platform_api, "DELETE", f"/api/v2/destinations/{destination_id}", headers=owner).status in (200, 204)
+    response, events = _events(platform_api, login(platform_api))
+
+    assert len(events) == 2
+    for item in events:
+        assert item["details"]["destination"] == "Owner webhook"
+        assert item["details"]["owner"] == "owner-user"
+        assert "owner_user_id" not in item["details"] and "destination_name" not in item["details"]
+        assert "target" not in item["details"]
+    assert "example.invalid" not in json.dumps(response.payload)

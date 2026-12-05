@@ -570,11 +570,21 @@ function qaApplyDeliveryPage(response) {
   return response;
 }
 
+// A list query as URL parameters; a list value (the label values of a
+// search, SRCH-I18N-1) repeats its key once per value.
+function qaQueryString(query) {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    for (const item of Array.isArray(value) ? value : [value]) params.append(key, item);
+  }
+  return params.toString();
+}
+
 async function qaFetchDeliveryPage(page) {
   const requestId = ++qaDeliveryRequestId;
   const requestedUser = state.user?.id;
   const requestedSession = state.sessionGeneration;
-  const query = new URLSearchParams(window.nowlertDeliveryQuery?.() || {}).toString();
+  const query = qaQueryString(window.nowlertDeliveryQuery?.() || {});
   const response = await request(
     `/deliveries/page/${Math.max(1, Number(page || 1))}/size/${qaDeliveryPageSize}${query ? `?${query}` : ""}`,
   );
@@ -595,7 +605,7 @@ async function qaFetchAuditPage(page) {
   const requestId = ++qaAuditRequestId;
   const requestedUser = state.user?.id;
   const requestedSession = state.sessionGeneration;
-  const query = new URLSearchParams(window.nowlertAuditQuery?.() || {}).toString();
+  const query = qaQueryString(window.nowlertAuditQuery?.() || {});
   const response = await request(
     `/audit-events/page/${Math.max(1, Number(page || 1))}/size/${qaAuditPageSize}${query ? `?${query}` : ""}`,
   );

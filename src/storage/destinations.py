@@ -683,6 +683,9 @@ class DestinationStore:
             "success",
             {
                 "owner_user_id": str(row["owner_user_id"]),
+                # Kept, so the event still names the destination once it is
+                # deleted.
+                "destination_name": str(row["name"])[:200],
                 "changed": changed,
                 # host:port only, as the administrator saw it.
                 "target": str(target or "")[:300],
@@ -691,14 +694,24 @@ class DestinationStore:
         return self._destination(self._record(destination_id)), changed
 
     def record_private_network_withdrawal(self, actor, destination_id) -> None:
-        """Audit an approval withdrawn because the owner moved the target."""
+        """Audit an approval withdrawn because the owner moved the target.
 
+        Like an approval, it keeps the owner and the destination's name, so
+        the event still names them once the destination is deleted.
+        """
+
+        row = self._record(destination_id)
         self._audit(
             actor,
             "destination.withdraw_private_network",
             destination_id,
             "success",
-            {"reason": "target_changed", "changed": True},
+            {
+                "reason": "target_changed",
+                "changed": True,
+                "owner_user_id": str(row["owner_user_id"]),
+                "destination_name": str(row["name"])[:200],
+            },
         )
 
     def _withdraw_private_network_for_new_secret(self, actor, destination_id) -> bool:

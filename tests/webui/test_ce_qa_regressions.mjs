@@ -73,7 +73,7 @@ test('history forwards search and sort to the server and ignores an older respon
     request: path => new Promise(resolve => requests.push({path, resolve})),
     qaApplyDeliveryPage: response => {applied.push(response); return response;},
   };
-  vm.runInNewContext(functionSource('qa_patch.js', 'qaFetchDeliveryPage'), context);
+  vm.runInNewContext(`${functionSource('qa_patch.js', 'qaQueryString')}\n${functionSource('qa_patch.js', 'qaFetchDeliveryPage')}`, context);
   const first = context.qaFetchDeliveryPage(1), second = context.qaFetchDeliveryPage(2);
   const url = new URL(requests[1].path, 'https://example.invalid');
   assert.equal(url.pathname, '/deliveries/page/2/size/25');
@@ -92,7 +92,7 @@ test('history discards a response belonging to the previous account', async () =
     window: {}, request: () => new Promise(done => {resolve = done;}),
     qaApplyDeliveryPage: () => {applied = true;},
   };
-  vm.runInNewContext(functionSource('qa_patch.js', 'qaFetchDeliveryPage'), context);
+  vm.runInNewContext(`${functionSource('qa_patch.js', 'qaQueryString')}\n${functionSource('qa_patch.js', 'qaFetchDeliveryPage')}`, context);
   const pending = context.qaFetchDeliveryPage(1);
   context.state.user = {id: 'qa-b'};
   resolve({deliveries: [{title: 'Private A'}]});
@@ -150,7 +150,7 @@ test('same-account keepalive does not discard pending history', async () => {
     request: () => new Promise(done => {resolve = done;}),
     qaApplyDeliveryPage: response => {applied = true; return response;},
   };
-  vm.runInNewContext(`${functionSource('app.js', 'applySessionMetadata')}\n${functionSource('qa_patch.js', 'qaFetchDeliveryPage')}`, context);
+  vm.runInNewContext(`${functionSource('app.js', 'applySessionMetadata')}\n${`${functionSource('qa_patch.js', 'qaQueryString')}\n${functionSource('qa_patch.js', 'qaFetchDeliveryPage')}`}`, context);
   const pending = context.qaFetchDeliveryPage(1);
   context.applySessionMetadata({user: {id: 'qa-a', username: 'refreshed'}});
   resolve({deliveries: []}); await pending;

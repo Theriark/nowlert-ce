@@ -15,9 +15,10 @@ function auditFetchContext(request, query) {
   const source = read('qa_patch.js');
   const start = source.indexOf('function qaApplyAuditPage(');
   const end = source.indexOf('window.nowlertInitialDeliveryRequest');
+  const helper = source.slice(source.indexOf('function qaQueryString('), source.indexOf('async function qaFetchDeliveryPage('));
   vm.runInNewContext(
     'let qaAuditRequestId = 0; let qaAuditPagination = {page: 1}; let qaAuditPage = 1; const qaAuditPageSize = 50;\n'
-      + source.slice(start, end),
+      + helper + source.slice(start, end),
     context,
   );
   return context;
@@ -62,8 +63,21 @@ test('audit workbench refetches from the server instead of filtering the loaded 
   const source = read('page_headers.js');
   const start = source.indexOf('/* Selected Audit Log workbench acceptance. */');
   const audit = source.slice(start);
-  assert.match(audit, /window\.nowlertAuditQuery = \(\) => \(\{/);
+  assert.match(audit, /window\.nowlertAuditQuery = \(\) => \{/);
   assert.match(audit, /function filteredAuditItems\(\) \{\s*return state\.audit \|\| \[\];/);
   assert.doesNotMatch(audit, /rangeMs/);
   assert.ok((audit.match(/refreshAuditPage\(\)/g) || []).length >= 4);
+});
+
+test('a search sends each label value as its own parameter (SRCH-I18N-1)', async () => {
+  const requests = [];
+  const context = auditFetchContext(async path => {
+    requests.push(path);
+    return {audit_events: [], pagination: {page: 1, page_size: 50, total: 0, total_pages: 1}};
+  }, {search: 'Erfolg', label_outcome: ['success'], label_action: ['backup.run', 'backup.restore']});
+  await context.qaFetchAuditPage(1);
+  const url = new URL(requests[0], 'https://example.invalid');
+  assert.equal(url.searchParams.get('search'), 'Erfolg');
+  assert.deepEqual(url.searchParams.getAll('label_outcome'), ['success']);
+  assert.deepEqual(url.searchParams.getAll('label_action'), ['backup.run', 'backup.restore']);
 });

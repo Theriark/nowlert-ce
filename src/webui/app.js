@@ -2266,6 +2266,85 @@ function deliveryErrorText(item, fallback = "") {
   return fallback;
 }
 
+// The ways a search can lie across a translated message template when it
+// covers an inserted value ("HTTP 418 zurückgegeben" in "Das Ziel hat HTTP
+// {0} zurückgegeben"): each is a list of [slot, text, mode], the part of
+// each value the search holds and whether that is all of it ("whole"), its
+// start or its end. Only spans that also cover some of the template's own
+// words; a search inside one value is matched as stored.
+function templateValueSpans(target, needle) {
+  const tokens = String(target).split(/(\{\d+\})/).filter((part) => part !== "").map((part) => {
+    const slot = part.match(/^\{(\d+)\}$/);
+    return slot ? { slot: Number(slot[1]) } : { text: part.toLocaleLowerCase() };
+  });
+  const spans = [];
+  const finish = (values, words) => { if (words && values.length) spans.push(values); };
+  // From token index on, every token so far covered; the search goes on at pos.
+  const walk = (index, pos, values, words) => {
+    if (spans.length >= 100 || index >= tokens.length) return;
+    const rest = needle.slice(pos);
+    const token = tokens[index];
+    if (token.text !== undefined) {
+      if (token.text.startsWith(rest)) finish(values, true);
+      else if (rest.startsWith(token.text)) walk(index + 1, pos + token.text.length, values, true);
+      return;
+    }
+    if (values.some(([slot]) => slot === token.slot)) return;
+    finish([...values, [token.slot, rest, "start"]], words);
+    for (let length = 1; length < rest.length; length += 1) {
+      walk(index + 1, pos + length, [...values, [token.slot, rest.slice(0, length), "whole"]], words);
+    }
+  };
+  tokens.forEach((token, index) => {
+    for (let length = 1; length < needle.length; length += 1) {
+      const head = needle.slice(0, length);
+      if (token.text !== undefined) {
+        if (token.text.endsWith(head)) walk(index + 1, length, [], true);
+      } else {
+        walk(index + 1, length, [[token.slot, head, "end"]], false);
+      }
+    }
+  });
+  return spans;
+}
+
+// The label parameters of a delivery search for the error each row shows
+// (#740 Test Engineer L-1, L-2, L-3). templates are the delivery error
+// messages the server can store, as catalogue keys
+// (filter_options.error_templates). A template whose translation has the
+// search in its own words is sent as it is ("zurückgegeben" -> "destination
+// returned HTTP {0}"), and the server matches it with any value; a search
+// that covers a value too is sent with that value ("HTTP 418 zurückgegeben"
+// -> the template with {0} = 418). Either way every row is found, however
+// old. A message without a translation reads as stored, which the plain
+// search matches.
+function deliveryErrorSearchQuery(search, templates) {
+  const needle = String(search || "").trim().toLocaleLowerCase();
+  const whole = new Set();
+  const valued = new Set();
+  if (needle && I18N_CATALOGUE) {
+    for (const template of templates || []) {
+      const target = I18N_CATALOGUE.exact.get(String(template));
+      if (target === undefined) continue;
+      if (target.split(/\{\d+\}/).some((part) => part.toLocaleLowerCase().includes(needle))) {
+        whole.add(String(template));
+        continue;
+      }
+      for (const values of templateValueSpans(target, needle)) {
+        const value = JSON.stringify([String(template), values]);
+        // The server takes values of up to 500 characters.
+        if (value.length <= 500) valued.add(value);
+      }
+    }
+  }
+  const query = {};
+  // The server takes at most 100 values per label.
+  if (whole.size) query.label_error_template = [...whole].slice(0, 100);
+  // At most 50 template values, which can be long, keep the address short.
+  if (valued.size) query.label_error_template_value = [...valued].slice(0, 50);
+  return query;
+}
+
 function destinationFlowState(destination) {
   if (!destination) return { state: "error", detail: t("Destination is missing") };
   if (!destination.enabled) return { state: "disabled", detail: t("Destination is disabled") };
@@ -3147,6 +3226,33 @@ function renderDeliveries() {
   }
 }
 
+// The stored values whose label, as this page shows it in the user's
+// language, contains the search text: a search for "Fehlgeschlagen" finds
+// outcome "failed". Paged lists send them with the search, so the server
+// matches labels on pages the browser has not loaded (SRCH-I18N-1).
+function labelSearchValues(search, values, label) {
+  const needle = String(search || "").trim().toLocaleLowerCase();
+  if (!needle) return [];
+  const matches = new Set();
+  for (const value of values || []) {
+    const raw = String(value ?? "");
+    if (raw && String(label(raw) ?? "").toLocaleLowerCase().includes(needle)) matches.add(raw);
+  }
+  // The server takes at most 100 values per label.
+  return [...matches].slice(0, 100);
+}
+
+// The label parameters of a paged list's search: { key: [values] }, only
+// the keys with a match.
+function labelSearchQuery(search, sources) {
+  const query = {};
+  for (const [key, values, label] of sources) {
+    const matches = labelSearchValues(search, values, label);
+    if (matches.length) query[key] = matches;
+  }
+  return query;
+}
+
 function auditActionLabel(value) {
   const parts = String(value || "")
     .split(".")
@@ -3225,6 +3331,11 @@ function auditDetailShown(key, value) {
   // network approval was withdrawn (#739 review L1); other text as it is.
   if (key === "reason" && typeof value === "string" && translatable(value)) {
     return t(value);
+  }
+  // A destination type by its name, as Delivery history shows it, so a
+  // search for the name finds it (SRCH-I18N-1).
+  if (key === "output_type" && typeof value === "string" && Object.hasOwn(OUTPUT_NAMES, value)) {
+    return friendlyName(value);
   }
   return value;
 }

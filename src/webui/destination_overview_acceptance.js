@@ -195,10 +195,26 @@
     range: "7d",
     sort: "newest",
   };
-  window.nowlertDeliveryQuery = () => ({
-    ...filters,
-    search: String(byId("delivery-search")?.value || "").trim(),
-  });
+  window.nowlertDeliveryQuery = () => {
+    const search = String(byId("delivery-search")?.value || "").trim();
+    const options = state.deliveryFilterOptions || {};
+    // The labels each row and its details show (SRCH-I18N-1).
+    return {
+      ...filters,
+      search,
+      ...labelSearchQuery(search, [
+        ["label_source", options.sources, sourceName],
+        ["label_severity", options.severity_values, capitalize],
+        ["label_outcome", options.outcomes, capitalize],
+        ["label_status", options.statuses, capitalize],
+        ["label_output_type", Object.keys(OUTPUT_NAMES), friendlyName],
+        // The message of an error code (Test Engineer L-1 on #740).
+        ["label_error_code", Object.keys(ERROR_CODE_MESSAGES), (code) => ERROR_CODE_MESSAGES[code]],
+      ]),
+      // The stored error message each row shows, translated (#740 L-1 to L-3).
+      ...deliveryErrorSearchQuery(search, options.error_templates),
+    };
+  };
   let searchTimer;
 
   function refreshHistory() {

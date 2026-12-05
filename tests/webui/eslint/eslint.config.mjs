@@ -30,11 +30,11 @@ import globals from "globals";
 export const SHARED_GLOBALS = {
   "app.js": `
     actionButton API APIError applyLanguage applyWebhookTransportToPayload auditActionLabel auditActorLabel auditDetailShown
-    auditDetailsText auditResourceLabel auditResourceTitle badge byId capitalize cardSampleEvent enumValueLabels formatNumber formatPercent
-    clearError closeProfileMenu collectFields combinedFlowState confirmAction deliveryErrorText
-    destinationFlowLabels destinationFlowState destinationTestDetail destinationTestResult element empty ensureFormFieldIdentity expireSession
+    AUDIT_SETTINGS_RESOURCE_LABELS auditDetailsText auditResourceLabel auditResourceTitle badge byId capitalize cardSampleEvent enumValueLabels formatNumber formatPercent
+    clearError closeProfileMenu collectFields combinedFlowState confirmAction deliveryErrorSearchQuery deliveryErrorText
+    destinationFlowLabels destinationFlowState ERROR_CODE_MESSAGES destinationTestDetail destinationTestResult element empty ensureFormFieldIdentity expireSession
     flowSignal formatBytes formatTime friendlyName healthCheckActionButton healthDetailParts healthDetailTexts I18N_CATALOGUE
-    inputFlowState inputLabel integrationBySource integrationSettingSummary isAdmin loadWorkspace
+    inputFlowState inputLabel integrationBySource integrationSettingSummary isAdmin labelSearchQuery loadWorkspace
     mobileDestinationValidationMessage navigate openDestination openPreview openToken
     OUTPUT_ICONS OUTPUT_NAMES outputIcon ownResource pageLanguageMatches prepareMobileDestinationPayload
     refreshDestinationState relativeTime reloadInLanguage renderAll renderAudit renderBackupOverview

@@ -2609,3 +2609,215 @@ test("an audit row shows the destination name it carries", {timeout: 120000}, as
   assert.ok(row.includes("Ops webhook"), row);
   assert.ok(!row.includes("dddddddd"), "not the ID: " + row);
 });
+
+// SRCH-I18N-1: search in Delivery history, the Audit log and Email activity
+// also finds the labels the rows show in the user's language. The two paged
+// lists send the stored values whose label matches (label_* parameters) and
+// the stub answers like the server: a row matches the raw search or one of
+// those values. Raw values keep matching.
+const SEARCH_LANGUAGES = ["en-GB", "de-DE"];
+const REASON = "The owner changed the delivery target, so the approval was withdrawn.";
+
+function searchCatalogue(language) {
+  const code = language.split("-")[0];
+  if (code === "en") return {};
+  return JSON.parse(readFileSync(join(WEBUI, "i18n", `${code}.json`), "utf8"));
+}
+
+function pagedSearchHandle(requests) {
+  const now = Math.floor(Date.now() / 1000);
+  const deliveries = [
+    {id: "d1", delivery_id: "d1", source: "home_assistant", title: "Disk A", event_name: "Disk A", severity: "warning", event_status: "warning", outcome: "failed", created_at: now, attempt_number: 1, error_code: "http_error", safe_error: "destination returned HTTP 500"},
+    {id: "d3", delivery_id: "d3", source: "home_assistant", title: "Link C", event_name: "Link C", severity: "information", event_status: "information", outcome: "retry_scheduled", created_at: now - 30, attempt_number: 1, error_code: "transport_error", retryable: true},
+    {id: "d2", delivery_id: "d2", source: "home_assistant", title: "Backup B", event_name: "Backup B", severity: "information", event_status: "information", outcome: "delivered", created_at: now - 60, attempt_number: 1},
+    // Test Engineer's case on #740 (L-2): 24 more messages of one template.
+    ...Array.from({length: 24}, (_, index) => ({
+      id: `e${index}`, delivery_id: `e${index}`, source: "home_assistant", title: `Err ${index}`, event_name: `Err ${index}`,
+      severity: "information", event_status: "information", outcome: "retry_scheduled", created_at: now - 100 - index,
+      attempt_number: 1, error_code: "http_error", safe_error: `destination returned HTTP ${400 + index}`,
+    })),
+  ];
+  // The server's LIKE on a template: {n} matches any value, or the part of
+  // a value the search covers (all of it, its start or its end).
+  const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const template = (key, values = []) => new RegExp(`^${key.split(/(\{\d+\})/).map((part) => {
+    const slot = part.match(/^\{(\d+)\}$/);
+    if (!slot) return escapeRegex(part);
+    const [, text, mode] = values.find(([number]) => number === Number(slot[1])) || [];
+    if (mode === "whole") return escapeRegex(text);
+    if (mode === "start") return `${escapeRegex(text)}[\\s\\S]*`;
+    if (mode === "end") return `[\\s\\S]*${escapeRegex(text)}`;
+    return "[\\s\\S]*";
+  }).join("")}$`, "i");
+  const audit = [
+    {id: 11, actor_username: "owner-user", action: "destination.withdraw_private_network", resource_type: "destination", resource_id: "e".repeat(32), outcome: "success", created_at: now, details: {destination: "Ops webhook", owner: "owner-user", reason: REASON}, stored_reason: "target_changed"},
+    {id: 12, actor_username: "administrator", action: "backup.run", resource_type: "backup", resource_id: "f".repeat(32), outcome: "success", created_at: now - 60, details: {}},
+  ];
+  const raw = (item, search) => !search || JSON.stringify({...item, details: undefined}).toLowerCase().includes(search.toLowerCase());
+  const has = (url, key, value) => url.searchParams.getAll(key).includes(String(value).toLowerCase()) || url.searchParams.getAll(key).includes(String(value));
+  const answer = (response, body) => {
+    response.writeHead(200, {"Content-Type": "application/json"});
+    response.end(JSON.stringify(body));
+    return true;
+  };
+  return (request, url, response) => {
+    if (request.method !== "GET") return false;
+    if (url.pathname.startsWith("/api/v2/deliveries/page")) {
+      requests.push(url);
+      const search = url.searchParams.get("search") || "";
+      const rows = deliveries.filter((item) => raw(item, search) || (search && (
+        has(url, "label_outcome", item.outcome) || has(url, "label_severity", item.severity)
+        || has(url, "label_status", item.event_status) || has(url, "label_source", item.source)
+        || (item.safe_error && url.searchParams.getAll("label_error_template").some((key) => template(key).test(item.safe_error)))
+        || (item.safe_error && url.searchParams.getAll("label_error_template_value").some((value) => template(...JSON.parse(value)).test(item.safe_error)))
+        || (item.error_code && has(url, "label_error_code", item.error_code)))));
+      return answer(response, {
+        deliveries: rows,
+        pagination: {page: 1, page_size: 25, total: rows.length, total_pages: 1},
+        filter_options: {sources: ["home_assistant"], severities: ["information", "warning"], outcomes: ["delivered", "failed", "retry_scheduled"], severity_values: ["information", "warning"], statuses: ["information", "warning"], error_templates: ["destination returned HTTP {0}", "SMTP authentication failed."]},
+      });
+    }
+    if (url.pathname.startsWith("/api/v2/audit-events/page")) {
+      requests.push(url);
+      const search = url.searchParams.get("search") || "";
+      const rows = audit.filter((item) => raw(item, search) || (search && (
+        has(url, "label_action", item.action) || has(url, "label_outcome", item.outcome)
+        || has(url, "label_resource_type", item.resource_type)
+        || (item.stored_reason && has(url, "label_reason", item.stored_reason)))));
+      return answer(response, {
+        audit_events: rows.map(({stored_reason, ...item}) => item),
+        pagination: {page: 1, page_size: 25, total: rows.length, total_pages: 1},
+        filter_options: {actions: audit.map((item) => item.action), outcomes: ["success"], resource_types: ["backup", "destination"], reason_texts: {target_changed: REASON}},
+      });
+    }
+    return false;
+  };
+}
+
+// Types into a search box and waits until the list shows the given number
+// of rows (or the time runs out), then returns the rows' text.
+function searchAndRead(input, rows, count) {
+  return `(async () => {
+    const box = document.querySelector(${JSON.stringify(input)});
+    box.value = ${JSON.stringify("__TERM__")};
+    box.dispatchEvent(new Event("input", {bubbles: true}));
+    for (let tries = 0; tries < 40; tries += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      if (document.querySelectorAll(${JSON.stringify(rows)}).length === ${count}) break;
+    }
+    return [...document.querySelectorAll(${JSON.stringify(rows)})].map((row) => row.textContent);
+  })()`;
+}
+
+for (const language of SEARCH_LANGUAGES) {
+  test(`Delivery history and the Audit log find translated labels on the server in ${language}`, {timeout: 180000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const catalogue = searchCatalogue(language);
+    const label = (text) => catalogue[text] || text;
+    const requests = [];
+    const page = await webuiLows(binary, language, {handle: pagedSearchHandle(requests)});
+    let failed, raw, warning, withdrawal, httpError, unreachable, templated, http418;
+    try {
+      await page.open("deliveries", `document.querySelectorAll(".delivery-history-row").length === 27`);
+      const deliverySearch = (term, count) => page.evaluate(searchAndRead("#delivery-search", "#view-deliveries .delivery-history-row", count).replace(JSON.stringify("__TERM__"), JSON.stringify(term)));
+      failed = await deliverySearch(label("Failed"), 1);
+      const failedRequest = requests.at(-1);
+      assert.deepEqual(failedRequest.searchParams.getAll("label_outcome"), ["failed"], failedRequest.search);
+      warning = await deliverySearch(label("Warning"), 1);
+      assert.ok(requests.at(-1).searchParams.getAll("label_severity").includes("warning"), requests.at(-1).search);
+      raw = await deliverySearch("Backup B", 1);
+      assert.equal(requests.at(-1).searchParams.get("search"), "Backup B");
+      // The error text each row shows (Test Engineer L-1 on #740): the
+      // stored message translated with its value, and a code's message.
+      // The template's own words find all 25 messages made from it (L-2):
+      // de sends the template, en matches the stored English text.
+      const words = label("destination returned HTTP {0}").split("{0}").map((part) => part.trim()).sort((a, b) => b.length - a.length)[0];
+      templated = await deliverySearch(words, 25);
+      const templateRequest = requests.at(-1);
+      assert.deepEqual(templateRequest.searchParams.getAll("label_error_template"), language.startsWith("en") ? [] : ["destination returned HTTP {0}"], templateRequest.search);
+      assert.deepEqual(templateRequest.searchParams.getAll("label_error_template_value"), [], templateRequest.search);
+      // A search that covers the value sends the template with it (L-3), so
+      // de finds what en finds raw, without any list of stored messages.
+      const valued = (value) => requests.at(-1).searchParams.getAll("label_error_template_value").map((item) => JSON.parse(item))
+        .some(([key, values]) => key === "destination returned HTTP {0}" && JSON.stringify(values) === JSON.stringify([[0, value, "whole"]]));
+      const httpText = label("destination returned HTTP {0}").replace("{0}", "500");
+      httpError = await deliverySearch(httpText, 1);
+      assert.equal(valued("500"), !language.startsWith("en"), requests.at(-1).search);
+      // Test Engineer's case: HTTP 418 among many other messages.
+      const words418 = label("destination returned HTTP {0}").replace("{0}", "418").split(" ").slice(-3).join(" ");
+      http418 = await deliverySearch(words418, 1);
+      assert.equal(valued("418"), !language.startsWith("en"), `${words418}: ${requests.at(-1).search}`);
+      const reached = label("The destination could not be reached.");
+      unreachable = await deliverySearch(reached.slice(0, -1), 1);
+      assert.ok(requests.at(-1).searchParams.getAll("label_error_code").includes("transport_error"), requests.at(-1).search);
+
+      await page.open("audit", `document.querySelectorAll(".audit-log-row").length === 2`);
+      // Part of the translated reason sentence the withdrawal shows.
+      const sentence = label(REASON);
+      const term = sentence.slice(Math.floor(sentence.length / 3), Math.floor(sentence.length / 3) + 18);
+      withdrawal = await page.evaluate(searchAndRead("#audit-search", "#view-audit .audit-log-row", 1).replace(JSON.stringify("__TERM__"), JSON.stringify(term)));
+      assert.deepEqual(requests.at(-1).searchParams.getAll("label_reason"), ["target_changed"], `${term}: ${requests.at(-1).search}`);
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.equal(failed.length, 1, failed.join(" | "));
+    assert.ok(failed[0].includes("Disk A") && failed[0].includes(label("Failed")), failed[0]);
+    assert.equal(warning.length, 1, warning.join(" | "));
+    assert.ok(warning[0].includes("Disk A"), warning[0]);
+    assert.equal(raw.length, 1, raw.join(" | "));
+    assert.ok(raw[0].includes("Backup B"), raw[0]);
+    assert.equal(templated.length, 25, templated.join(" | "));
+    assert.equal(httpError.length, 1, httpError.join(" | "));
+    assert.equal(http418.length, 1, http418.join(" | "));
+    assert.ok(http418[0].includes("Err 18"), http418[0]);
+    assert.ok(httpError[0].includes("Disk A"), httpError[0]);
+    assert.equal(unreachable.length, 1, unreachable.join(" | "));
+    assert.ok(unreachable[0].includes("Link C"), unreachable[0]);
+    assert.equal(withdrawal.length, 1, withdrawal.join(" | "));
+    assert.ok(withdrawal[0].includes("Ops webhook"), withdrawal[0]);
+  });
+
+  test(`Email activity finds translated labels in ${language}`, {timeout: 180000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const catalogue = searchCatalogue(language);
+    const label = (text) => catalogue[text] || text;
+    const now = Math.floor(Date.now() / 1000);
+    const message = (id, subject, processing) => ({
+      id, mailbox_id: "", sender: `${id}@example.test`, subject, received_at: now,
+      processing: {id: `p-${id}`, message_id: id, group_id: null, rule_id: null, action: "processed", created_at: now, ...processing},
+    });
+    const transform = (pathname, body) => pathname === "/api/v2/email-activity" ? {
+      ...body,
+      messages: [
+        message("m1", "Disk A", {classification: "urgent", details: {resulting_severity: "critical"}}),
+        message("m2", "Backup B", {classification: "", action: "ignored", details: {reason: "no_matching_rule"}}),
+      ],
+    } : body;
+    const page = await webuiLows(binary, language, {transform});
+    const results = {};
+    try {
+      await page.open("email-alerts", "true");
+      await page.evaluate(`(async () => {
+        document.querySelector('[data-email-tab="activity"]').click();
+        for (let tries = 0; tries < 40 && document.querySelectorAll(".email-activity-card").length !== 2; tries += 1) {
+          await new Promise((resolve) => setTimeout(resolve, 150));
+        }
+      })()`);
+      for (const [name, term] of [["urgent", label("Urgent")], ["reason", label("No matching rule")], ["raw", "Backup B"]]) {
+        results[name] = await page.evaluate(searchAndRead("[data-activity-search]", ".email-activity-card", 1).replace(JSON.stringify("__TERM__"), JSON.stringify(term)));
+      }
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.equal(results.urgent.length, 1, results.urgent.join(" | "));
+    assert.ok(results.urgent[0].includes("Disk A"), results.urgent[0]);
+    assert.equal(results.reason.length, 1, results.reason.join(" | "));
+    assert.ok(results.reason[0].includes("Backup B"), results.reason[0]);
+    assert.equal(results.raw.length, 1, results.raw.join(" | "));
+    assert.ok(results.raw[0].includes("Backup B"), results.raw[0]);
+  });
+}

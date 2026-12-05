@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import threading
 import time
 import uuid
@@ -42,6 +43,66 @@ SEVERITY_FILTER_GROUPS = {
 _SEVERITY_FILTER_GROUP = {
     word: group for group, words in SEVERITY_FILTER_GROUPS.items() for word in words
 }
+
+
+# The stored values a search can match by their shown label (SRCH-I18N-1):
+# the query key the WebUI sends and the SQL that matches its values.
+DELIVERY_LABEL_FIELDS = {
+    "label_source": "lower(source) IN ({})",
+    "label_severity": "lower(severity) IN ({})",
+    "label_outcome": "lower(outcome) IN ({})",
+    "label_status": "lower(event_status) IN ({})",
+    # The message of a row's error code (Test Engineer L-1 on #740). A
+    # stored message is matched by its template (label_error_template and
+    # label_error_template_value, delivery_error_template_pattern).
+    "label_error_code": "lower(error_code) IN ({})",
+    "label_output_type": (
+        "destination_id IN (SELECT id FROM destinations"
+        " WHERE lower(output_type) IN ({}))"
+    ),
+}
+
+
+# Every label key a delivery search takes.
+DELIVERY_LABEL_KEYS = (
+    *DELIVERY_LABEL_FIELDS, "label_error_template", "label_error_template_value",
+)
+
+# How a search covers an inserted value: all of it, its start or its end.
+TEMPLATE_VALUE_MODES = ("whole", "start", "end")
+
+
+def _like_text(text: str) -> str:
+    return re.sub(r"([\\%_])", r"\\\1", str(text))
+
+
+def delivery_error_template_pattern(template: str, values=None) -> str:
+    """The LIKE pattern (ESCAPE '\\') of a catalogued message template:
+    each {n} matches any value, the rest only itself ("destination returned
+    HTTP {0}" -> "destination returned HTTP %"). #740 Test Engineer L-2: one
+    template finds every stored message made from it, however many values
+    there are.
+
+    values ({slot: (text, mode)}) narrows a placeholder to a value the search
+    covers (L-3): all of it ("418" -> "418"), its start ("41%") or its end
+    ("%18"). The text is matched literally, % and _ included."""
+
+    pattern = []
+    for part in re.split(r"(\{\d+\})", str(template)):
+        slot = re.fullmatch(r"\{(\d+)\}", part)
+        if not slot:
+            pattern.append(_like_text(part))
+            continue
+        text, mode = (values or {}).get(int(slot.group(1)), ("", None))
+        if mode == "whole":
+            pattern.append(_like_text(text))
+        elif mode == "start":
+            pattern.append(_like_text(text) + "%")
+        elif mode == "end":
+            pattern.append("%" + _like_text(text))
+        else:
+            pattern.append("%")
+    return "".join(pattern)
 
 
 def severity_filter_group(value) -> str:
@@ -409,8 +470,30 @@ class DeliveryHistoryStore:
             parameters.append(int(filters["since"]))
         if filters.get("search"):
             fields = ("source", "device_name", "event_name", "title", "event_description", "severity", "event_status", "outcome", "safe_error", "error_code")
-            clauses.append("(" + " OR ".join(f"instr(lower(COALESCE({field}, '')), lower(?)) > 0" for field in fields) + ")")
+            matches = [f"instr(lower(COALESCE({field}, '')), lower(?)) > 0" for field in fields]
             parameters.extend([filters["search"]] * len(fields))
+            # Stored values whose translated label, as the WebUI shows it,
+            # contains the search ("Fehlgeschlagen" -> outcome "failed"). The
+            # WebUI sends them, so the search also matches labels on pages
+            # it has not loaded (SRCH-I18N-1).
+            for key, field in DELIVERY_LABEL_FIELDS.items():
+                values = [str(value).lower() for value in filters.get(key) or ()]
+                if values:
+                    matches.append(field.format(", ".join("?" for _ in values)))
+                    parameters.extend(values)
+            # A stored message shown through a catalogued template, also
+            # with a Slack error token after it ("... (Slack: invalid_auth)").
+            templates = [
+                (template, None) for template in filters.get("label_error_template") or ()
+            ] + list(filters.get("label_error_template_value") or ())
+            for template, values in templates:
+                pattern = delivery_error_template_pattern(template, values)
+                matches.append(
+                    "(COALESCE(safe_error, '') LIKE ? ESCAPE '\\'"
+                    " OR COALESCE(safe_error, '') LIKE ? ESCAPE '\\')"
+                )
+                parameters.extend([pattern, pattern + " (Slack: %)"])
+            clauses.append("(" + " OR ".join(matches) + ")")
         return " AND ".join(clauses), parameters
 
     def filter_options(self, actor: Actor) -> dict:
@@ -420,7 +503,14 @@ class DeliveryHistoryStore:
                 key: [row[0] for row in connection.execute(
                     f"SELECT DISTINCT {field} FROM delivery_attempts WHERE {where} AND {field} != '' ORDER BY {field}", parameters
                 )]
-                for key, field in (("sources", "source"), ("severities", "lower(severity)"), ("outcomes", "outcome"))
+                for key, field in (
+                    ("sources", "source"), ("severities", "lower(severity)"),
+                    ("outcomes", "outcome"),
+                    # Every stored severity and status, so the WebUI can find
+                    # the ones whose label matches a search (SRCH-I18N-1).
+                    ("severity_values", "lower(severity)"),
+                    ("statuses", "lower(event_status)"),
+                )
             }
         options["severities"] = sorted(
             {severity_filter_group(value) for value in options["severities"]}

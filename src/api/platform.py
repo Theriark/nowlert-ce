@@ -19,6 +19,7 @@ from integrations.catalog import integrations, route_options
 from integrations.mobile_connection import MobileConnections
 from logger import log
 from api.security import Principal, RateLimiter
+from outputs.delivery_errors import DELIVERY_ERROR_TEMPLATES
 from outputs.platform import PlatformOutputRegistry
 from outputs.service import PlatformOutputService
 from outputs.platform_common import decode_secret
@@ -36,12 +37,12 @@ from outputs.settings import (
     validate_webhook_credential,
 )
 from storage.api_tokens import APITokenStore
-from storage.audit_events import AuditEventStore
+from storage.audit_events import AUDIT_LABEL_FIELDS, AuditEventStore
 from storage.backups import AcknowledgeIncomplete, RestoreInterrupted, RestoreRollbackFailed, StateBackupStore
 from storage.bootstrap import BootstrapStore
 from storage.configuration_bridge import ConfigurationBridgeService
 from storage.configuration_sync import UnifiedConfigurationService
-from storage.delivery import DeliveryHistoryStore, PlatformDeliveryService
+from storage.delivery import DELIVERY_LABEL_KEYS, TEMPLATE_VALUE_MODES, DeliveryHistoryStore, PlatformDeliveryService
 from storage.destinations import (
     PRIVATE_NETWORK_WITHDRAWN_NOTICE,
     DestinationStore,
@@ -2042,7 +2043,83 @@ class PlatformAPI:
             },
         )
 
+    # How many stored values one label key may name, and how long each may
+    # be: the WebUI sends the values whose label matches a search.
+    _LABEL_VALUES_MAX = 100
+    # A delivery error template with the value a search covers
+    # (label_error_template_value) can be a few hundred characters long.
+    _LABEL_VALUE_LENGTH_MAX = 500
+    # Each template value binds two parameters, so at most 50 of them, as
+    # the WebUI sends, keep a query under SQLite's 999 (#740 review r4).
+    _TEMPLATE_VALUES_MAX = 50
+
+    @classmethod
+    def _paged_query(cls, query, keys, label_keys, name) -> dict:
+        """The filters of a paged list's query: each of keys at most once,
+        each of label_keys (SRCH-I18N-1) repeated, as a list."""
+        limit = len(keys) + len(label_keys) * cls._LABEL_VALUES_MAX
+        try:
+            values = parse_qs(query, keep_blank_values=True, max_num_fields=limit)
+        except ValueError as error:
+            cls._paged_query_error(name, too_long=True, cause=error)
+        if set(values) - keys - set(label_keys) or any(
+            len(items) != 1 for key, items in values.items() if key in keys
+        ):
+            cls._paged_query_error(name)
+        filters = {key: items[0].strip() for key, items in values.items() if key in keys}
+        if any(len(value) > 1000 for value in filters.values()):
+            cls._paged_query_error(name, too_long=True)
+        for key in label_keys:
+            items = [item.strip() for item in values.get(key, ()) if item.strip()]
+            if len(items) > cls._LABEL_VALUES_MAX or any(
+                len(item) > cls._LABEL_VALUE_LENGTH_MAX for item in items
+            ):
+                cls._paged_query_error(name, too_long=True)
+            if items:
+                filters[key] = items
+        return filters
+
+    @staticmethod
+    def _paged_query_error(name, too_long=False, cause=None):
+        # Whole sentences, so the WebUI finds them in the catalogue.
+        if name == "delivery":
+            if too_long:
+                raise ValueError("delivery query is too long") from cause
+            raise ValueError("delivery query is invalid") from cause
+        if too_long:
+            raise ValueError("audit query is too long") from cause
+        raise ValueError("audit query is invalid") from cause
+
     _DELIVERY_PAGE_SIZES = (25, 50, 100, 150, 250, 500)
+    _DELIVERY_ERROR_TEMPLATES = frozenset(DELIVERY_ERROR_TEMPLATES)
+
+    @classmethod
+    def _template_value(cls, item):
+        """A delivery error template with the values a search covers (#740
+        Test Engineer L-3): JSON [template, [[slot, text, mode], ...]], the
+        template a known one, each slot one of its placeholders, the text the
+        part of the value the search holds and the mode whether that is all
+        of the value, its start or its end. Returns (template, {slot: (text,
+        mode)})."""
+
+        try:
+            template, values = json.loads(item)
+            if not isinstance(template, str):
+                raise ValueError
+            narrowed = {}
+            for slot, text, mode in values:
+                if (
+                    type(slot) is not int or not isinstance(text, str) or not text
+                    or mode not in TEMPLATE_VALUE_MODES or slot in narrowed
+                    or f"{{{slot}}}" not in template
+                ):
+                    raise ValueError
+                narrowed[slot] = (text, mode)
+        except (TypeError, ValueError):
+            raise ValueError("delivery query is invalid") from None
+        if template not in cls._DELIVERY_ERROR_TEMPLATES or not narrowed:
+            raise ValueError("delivery query is invalid")
+        return template, narrowed
 
     def _deliveries_page_endpoint(self, method, actor, page, size=None, query="") -> APIResponse:
         if method != "GET":
@@ -2050,12 +2127,20 @@ class PlatformAPI:
         page_size = 25
         if size is not None and int(size) in self._DELIVERY_PAGE_SIZES:
             page_size = int(size)
-        values = parse_qs(query, keep_blank_values=True, max_num_fields=7)
-        if set(values) - {"search", "source", "severity", "outcome", "range", "sort"} or any(len(items) != 1 for items in values.values()):
+        filters = self._paged_query(
+            query, {"search", "source", "severity", "outcome", "range", "sort"},
+            DELIVERY_LABEL_KEYS, "delivery",
+        )
+        # Only a known delivery error template: one made only of a
+        # placeholder ("{0}") would match every row (#740 review r3 note 1).
+        if not set(filters.get("label_error_template", ())) <= self._DELIVERY_ERROR_TEMPLATES:
             raise ValueError("delivery query is invalid")
-        filters = {key: items[0].strip() for key, items in values.items()}
-        if any(len(value) > 1000 for value in filters.values()):
-            raise ValueError("delivery query is too long")
+        if "label_error_template_value" in filters:
+            if len(filters["label_error_template_value"]) > self._TEMPLATE_VALUES_MAX:
+                raise ValueError("delivery query is too long")
+            filters["label_error_template_value"] = [
+                self._template_value(item) for item in filters["label_error_template_value"]
+            ]
         history_range = filters.pop("range", "all")
         if history_range not in {"all", "1d", "7d", "30d"} or filters.get("sort", "newest") not in {"newest", "oldest"}:
             raise ValueError("delivery range or sort is invalid")
@@ -2084,7 +2169,13 @@ class PlatformAPI:
                     "total": total,
                     "total_pages": total_pages,
                 },
-                "filter_options": self.history.filter_options(actor),
+                "filter_options": {
+                    **self.history.filter_options(actor),
+                    # Every delivery error message the server can store, as
+                    # catalogue keys, so the WebUI searches them by their
+                    # translation (#740 review r3 L1).
+                    "error_templates": list(DELIVERY_ERROR_TEMPLATES),
+                },
             },
         )
 
@@ -2168,12 +2259,10 @@ class PlatformAPI:
         page_size = 25
         if size is not None and int(size) in self._AUDIT_PAGE_SIZES:
             page_size = int(size)
-        values = parse_qs(query, keep_blank_values=True, max_num_fields=6)
-        if set(values) - {"search", "action", "outcome", "range", "sort", "category"} or any(len(items) != 1 for items in values.values()):
-            raise ValueError("audit query is invalid")
-        filters = {key: items[0].strip() for key, items in values.items()}
-        if any(len(value) > 1000 for value in filters.values()):
-            raise ValueError("audit query is too long")
+        filters = self._paged_query(
+            query, {"search", "action", "outcome", "range", "sort", "category"},
+            AUDIT_LABEL_FIELDS, "audit",
+        )
         history_range = filters.pop("range", "all")
         if history_range not in {"all", "1d", "7d", "30d"} or filters.get("sort", "newest") not in {"newest", "oldest"}:
             raise ValueError("audit range or sort is invalid")
@@ -2201,7 +2290,12 @@ class PlatformAPI:
                     "total": total,
                     "total_pages": total_pages,
                 },
-                "filter_options": audit.filter_options(actor),
+                "filter_options": {
+                    **audit.filter_options(actor),
+                    # Stored reasons and the sentences shown for them, so a
+                    # search in the user's language finds them (SRCH-I18N-1).
+                    "reason_texts": dict(self._PRIVATE_NETWORK_REASONS),
+                },
             },
         )
 
@@ -3848,8 +3942,12 @@ class PlatformAPI:
             # Plain labels (#739 review L1): "Destination" and "Owner", no
             # owner ID; a reason code becomes a catalogued sentence.
             details.pop("owner_user_id", None)
+            # The name stored with the event names a deleted destination.
+            stored_name = details.pop("destination_name", None)
             if row is not None:
                 details["destination"] = str(row["name"])
+            elif isinstance(stored_name, str) and stored_name:
+                details["destination"] = stored_name
             if owner_id and usernames.get(owner_id):
                 details["owner"] = usernames[owner_id]
             if details.get("reason") in self._PRIVATE_NETWORK_REASONS:

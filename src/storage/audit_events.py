@@ -22,6 +22,27 @@ _SENSITIVE_KEY = re.compile(
 )
 
 
+# The stored values a search can match by their shown label (SRCH-I18N-1):
+# the query key the WebUI sends and the SQL that matches its values. A
+# reason and a destination type are read from their own detail key, so a
+# label never matches the stored target of a private-network event (#739).
+# CASE, because SQLite may evaluate json_extract before json_valid.
+AUDIT_LABEL_FIELDS = {
+    "label_action": "lower(action) IN ({})",
+    "label_outcome": "lower(outcome) IN ({})",
+    "label_resource_type": "lower(resource_type) IN ({})",
+    "label_resource_id": "lower(resource_id) IN ({})",
+    "label_reason": (
+        "(CASE WHEN json_valid(details_json)"
+        " THEN lower(json_extract(details_json, '$.reason')) END) IN ({})"
+    ),
+    "label_output_type": (
+        "(CASE WHEN json_valid(details_json)"
+        " THEN lower(json_extract(details_json, '$.output_type')) END) IN ({})"
+    ),
+}
+
+
 @dataclass(frozen=True)
 class AuditEvent:
     id: int
@@ -153,7 +174,12 @@ class AuditEventStore:
                     f"SELECT DISTINCT {field} FROM audit_events WHERE {where} AND {field} != '' ORDER BY {field}",
                     parameters,
                 )]
-                for key, field in (("actions", "action"), ("outcomes", "outcome"))
+                for key, field in (
+                    ("actions", "action"), ("outcomes", "outcome"),
+                    # So the WebUI can find the resource types whose label
+                    # matches a search (SRCH-I18N-1).
+                    ("resource_types", "resource_type"),
+                )
             }
 
     @classmethod
@@ -191,10 +217,19 @@ class AuditEventStore:
                 "actor_user_id",
                 "(SELECT username FROM users WHERE users.id = audit_events.actor_user_id)",
             )
-            clauses.append("(" + " OR ".join(
+            matches = [
                 f"instr(lower(COALESCE({field}, '')), lower(?)) > 0" for field in fields
-            ) + ")")
+            ]
             parameters.extend([filters["search"]] * len(fields))
+            # Stored values whose translated label, as the WebUI shows it,
+            # contains the search (SRCH-I18N-1). Each is compared with one
+            # field only, never with a private-network target.
+            for key, field in AUDIT_LABEL_FIELDS.items():
+                values = [str(value).lower() for value in filters.get(key) or ()]
+                if values:
+                    matches.append(field.format(", ".join("?" for _ in values)))
+                    parameters.extend(values)
+            clauses.append("(" + " OR ".join(matches) + ")")
         return " AND ".join(clauses), parameters
 
     @staticmethod
