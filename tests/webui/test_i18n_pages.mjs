@@ -2535,3 +2535,77 @@ for (const language of ["en-GB", "de-DE"]) {
     assert.deepEqual(page.errors, []);
   });
 }
+
+// Test Engineer L-2: the start-up screen tells "could not reach Nowlert" (a
+// network error) apart from "Nowlert answered with an error" (with the
+// server's reference when it has one).
+test("the start-up screen tells an unreachable server from a server error", {timeout: 180000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const run = async (mode) => {
+    const handle = (request, url, response) => {
+      if (request.method !== "GET" || url.pathname !== "/api/v2/session") return false;
+      if (mode === "unreachable") {
+        request.socket.destroy();
+        return true;
+      }
+      response.writeHead(500, {"Content-Type": "application/json"});
+      response.end(JSON.stringify({error: "Nowlert could not complete this request.", code: "internal_error", reference: "a1b2c3d4e5f6"}));
+      return true;
+    };
+    const page = await webuiLows(binary, "en-GB", {handle});
+    try {
+      await page.open("dashboard", `Boolean(document.getElementById("boot-error-view") && !document.getElementById("boot-error-view").hidden)`);
+      return await page.evaluate(`(() => {
+        const screen = document.getElementById("boot-error-view");
+        const help = screen.querySelector(".boot-error-help");
+        return {
+          message: screen.querySelector(".boot-error-message").textContent,
+          help: help.hidden ? "" : help.textContent,
+        };
+      })()`);
+    } finally {
+      await page.close();
+    }
+  };
+  const unreachable = await run("unreachable");
+  assert.equal(unreachable.message, "Nowlert is not reachable.");
+  assert.equal(unreachable.help, "Check that Nowlert is running, then reload the page.");
+  const failed = await run("error");
+  assert.equal(failed.message, "Nowlert answered with an error while starting. Try again, or check the server log (reference a1b2c3d4e5f6).");
+  assert.equal(failed.help, "", "no 'check that Nowlert is running' when it answered");
+});
+
+// Test Engineer O-13: the Audit list row of a private-network event shows the
+// destination's name, as its details do, not its ID.
+test("an audit row shows the destination name it carries", {timeout: 120000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const event = {
+    id: 901, actor_user_id: "a".repeat(32), actor_username: "administrator",
+    action: "destination.approve_private_network", resource_type: "destination", resource_id: "d".repeat(32),
+    outcome: "success", created_at: Math.floor(Date.now() / 1000),
+    details: {changed: true, destination: "Ops webhook", owner: "owner-user"},
+  };
+  const handle = (request, url, response) => {
+    if (request.method !== "GET" || !url.pathname.startsWith("/api/v2/audit-events")) return false;
+    if (url.pathname.endsWith("/summary")) return false;
+    response.writeHead(200, {"Content-Type": "application/json"});
+    response.end(JSON.stringify({
+      audit_events: [event],
+      pagination: {page: 1, page_size: 25, total: 1, total_pages: 1},
+      filter_options: {actions: [event.action], outcomes: ["success"]},
+    }));
+    return true;
+  };
+  const page = await webuiLows(binary, "en-GB", {handle});
+  let row;
+  try {
+    await page.open("audit", `Boolean(document.querySelector(".audit-log-row"))`);
+    row = await page.evaluate(`document.querySelector(".audit-log-row .audit-log-resource-cell")?.textContent || ""`);
+  } finally {
+    await page.close();
+  }
+  assert.ok(row.includes("Ops webhook"), row);
+  assert.ok(!row.includes("dddddddd"), "not the ID: " + row);
+});

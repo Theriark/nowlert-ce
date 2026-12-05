@@ -1963,6 +1963,8 @@
  "NOWLERT": "NOWLERT",
  "Nowlert {0} is available.": "Το Nowlert {0} είναι διαθέσιμο.",
  "Nowlert {0} is up to date.": "Το Nowlert {0} είναι ενημερωμένο.",
+ "Nowlert answered with an error while starting. Try again, or check the server log (reference {0}).": "Το Nowlert απάντησε με σφάλμα κατά την εκκίνηση. Δοκιμάστε ξανά ή ελέγξτε το αρχείο καταγραφής του διακομιστή (αναφορά {0}).",
+ "Nowlert answered with an error while starting. Try again, or check the server log.": "Το Nowlert απάντησε με σφάλμα κατά την εκκίνηση. Δοκιμάστε ξανά ή ελέγξτε το αρχείο καταγραφής του διακομιστή.",
  "Nowlert CE": "Nowlert CE",
  "Nowlert connects directly to the IMAP/IMAPS server with the username and password or app password below. Folder selection is available after the mailbox is connected.": "Το Nowlert συνδέεται απευθείας στον διακομιστή IMAP/IMAPS με το όνομα χρήστη και τον κωδικό πρόσβασης ή τον κωδικό εφαρμογής παρακάτω. Η επιλογή φακέλου είναι διαθέσιμη μετά τη σύνδεση του γραμματοκιβωτίου.",
  "Nowlert could not complete this request.": "Το Nowlert δεν μπόρεσε να ολοκληρώσει αυτό το αίτημα.",

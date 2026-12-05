@@ -1963,6 +1963,8 @@
  "NOWLERT": "NOWLERT",
  "Nowlert {0} is available.": "Je k dispozici Nowlert {0}.",
  "Nowlert {0} is up to date.": "Nowlert {0} je aktuální.",
+ "Nowlert answered with an error while starting. Try again, or check the server log (reference {0}).": "Nowlert při spouštění odpověděl chybou. Zkuste to znovu, nebo zkontrolujte protokol serveru (reference {0}).",
+ "Nowlert answered with an error while starting. Try again, or check the server log.": "Nowlert při spouštění odpověděl chybou. Zkuste to znovu, nebo zkontrolujte protokol serveru.",
  "Nowlert CE": "Nowlert CE",
  "Nowlert connects directly to the IMAP/IMAPS server with the username and password or app password below. Folder selection is available after the mailbox is connected.": "Nowlert se připojí přímo k serveru IMAP/IMAPS pomocí níže uvedeného uživatelského jména a hesla nebo hesla aplikace. Výběr složky bude dostupný po připojení schránky.",
  "Nowlert could not complete this request.": "Nowlert nemohl tento požadavek dokončit.",

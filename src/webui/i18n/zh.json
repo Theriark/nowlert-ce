@@ -1963,6 +1963,8 @@
  "NOWLERT": "NOWLERT",
  "Nowlert {0} is available.": "Nowlert {0} 现已可用。",
  "Nowlert {0} is up to date.": "Nowlert {0} 已是最新版本。",
+ "Nowlert answered with an error while starting. Try again, or check the server log (reference {0}).": "Nowlert 启动时返回了错误。请重试，或查看服务器日志（引用 {0}）。",
+ "Nowlert answered with an error while starting. Try again, or check the server log.": "Nowlert 启动时返回了错误。请重试，或查看服务器日志。",
  "Nowlert CE": "Nowlert CE",
  "Nowlert connects directly to the IMAP/IMAPS server with the username and password or app password below. Folder selection is available after the mailbox is connected.": "Nowlert 使用下方的用户名和密码（或应用专用密码）直接连接到 IMAP/IMAPS 服务器。连接邮箱后即可选择文件夹。",
  "Nowlert could not complete this request.": "Nowlert 无法完成此请求。",

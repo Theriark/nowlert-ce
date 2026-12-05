@@ -1963,6 +1963,8 @@
  "NOWLERT": "NOWLERT",
  "Nowlert {0} is available.": "Nowlert {0} が利用可能です。",
  "Nowlert {0} is up to date.": "Nowlert {0} は最新です。",
+ "Nowlert answered with an error while starting. Try again, or check the server log (reference {0}).": "Nowlert の起動中にエラーが返されました。もう一度試すか、サーバーログを確認してください (参照 {0})。",
+ "Nowlert answered with an error while starting. Try again, or check the server log.": "Nowlert の起動中にエラーが返されました。もう一度試すか、サーバーログを確認してください。",
  "Nowlert CE": "Nowlert CE",
  "Nowlert connects directly to the IMAP/IMAPS server with the username and password or app password below. Folder selection is available after the mailbox is connected.": "Nowlert は以下のユーザー名とパスワード（またはアプリパスワード）で IMAP/IMAPS サーバーに直接接続します。フォルダーはメールボックスの接続後に選択できます。",
  "Nowlert could not complete this request.": "Nowlert はこのリクエストを完了できませんでした。",

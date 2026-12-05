@@ -1281,13 +1281,30 @@ function showBootError(error) {
       element("div", { className: "login-card boot-error-card" }, [
         element("h1", { text: t("Nowlert could not start"), attributes: { id: "boot-error-title" } }),
         element("p", { className: "boot-error-message", attributes: { role: "alert" } }),
-        element("p", { className: "field-help", text: t("Check that Nowlert is running, then reload the page.") }),
+        element("p", { className: "field-help boot-error-help" }),
         reload,
       ]),
     ]);
     document.body.append(screen);
   }
-  screen.querySelector(".boot-error-message").textContent = uiErrorMessage(error, t("Nowlert is not reachable."));
+  // Couldn't reach Nowlert, or Nowlert answered with an error: different
+  // causes, different words (Test Engineer L-2).
+  const unreachable = !(error instanceof APIError) || error.status === 0;
+  let message;
+  if (unreachable) {
+    message = t("Nowlert is not reachable.");
+  } else if (error.code === "database_busy") {
+    message = uiErrorMessage(error);
+  } else if (error.reference) {
+    message = t("Nowlert answered with an error while starting. Try again, or check the server log (reference {0}).", error.reference);
+  } else {
+    message = t("Nowlert answered with an error while starting. Try again, or check the server log.");
+  }
+  screen.querySelector(".boot-error-message").textContent = message;
+  screen.querySelector(".boot-error-help").textContent = unreachable
+    ? t("Check that Nowlert is running, then reload the page.")
+    : "";
+  screen.querySelector(".boot-error-help").hidden = !unreachable;
   screen.hidden = false;
 }
 
@@ -3266,7 +3283,10 @@ function renderAudit() {
   for (const item of items) {
     const actor = auditActorLabel(item);
     const resource = auditResourceTitle(item);
-    const resourceId = String(item.resource_id || "");
+    // A destination's name when the event carries it (O-13), otherwise its ID.
+    const resourceId = typeof item.details?.destination === "string" && item.details.destination
+      ? item.details.destination
+      : String(item.resource_id || "");
 
     body.append(element("tr", {}, [
       element("td", { text: formatTime(item.created_at) }),

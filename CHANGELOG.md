@@ -9,10 +9,13 @@
   destination name and its owner, never the URL, the delivery target or a
   secret; regular users see what they saw before. The search never matches
   the target of these events, and the details read Destination, Owner,
-  Changed and Reason (as a sentence), translated.
-- Start-up (Test Engineer O-10): if the start-up requests cannot be
+  Changed and Reason (as a sentence), translated; the list row shows the
+  destination's name.
+- Start-up (Test Engineer O-10, L-2): if the start-up requests cannot be
   answered, the WebUI shows "Nowlert could not start" with the reason and a
-  Reload button instead of a blank page.
+  Reload button instead of a blank page. It tells a server that could not be
+  reached from one that answered with an error (with the server's reference
+  when it has one).
 - Acknowledging an interrupted restore (#736 review r2): if archiving stops
   partway, what was archived and what remains is recorded in the Audit log
   as "partial", the warning stays and a retry finishes; a journal archived

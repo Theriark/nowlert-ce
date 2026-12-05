@@ -680,8 +680,14 @@
         ]),
         element("span", { className: "audit-log-resource-cell" }, [
           element("strong", { text: typeof auditResourceTitle === "function" ? auditResourceTitle(item) : auditResourceLabel(item.resource_type) }),
-          // A settings ID ("platform:housekeeping") is shown whole under its label.
-          element("small", { text: item.resource_id ? shortAuditId(item.resource_id, String(item.resource_id).startsWith("platform:") ? 32 : 16) : t("Platform-level action") }),
+          // A destination's name when the event carries it (private-network
+          // approvals, AUD-PN-1 / Test Engineer O-13); otherwise the ID. A
+          // settings ID ("platform:housekeeping") is shown whole under its label.
+          element("small", {
+            text: typeof item.details?.destination === "string" && item.details.destination
+              ? item.details.destination
+              : item.resource_id ? shortAuditId(item.resource_id, String(item.resource_id).startsWith("platform:") ? 32 : 16) : t("Platform-level action"),
+          }),
         ]),
         badge(capitalize(item.outcome || "unknown"), auditTone(item.outcome)),
       );

@@ -1963,6 +1963,8 @@
  "NOWLERT",
  "Nowlert {0} is available.",
  "Nowlert {0} is up to date.",
+ "Nowlert answered with an error while starting. Try again, or check the server log (reference {0}).",
+ "Nowlert answered with an error while starting. Try again, or check the server log.",
  "Nowlert CE",
  "Nowlert connects directly to the IMAP/IMAPS server with the username and password or app password below. Folder selection is available after the mailbox is connected.",
  "Nowlert could not complete this request.",
