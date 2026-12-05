@@ -1344,6 +1344,8 @@
  "Generate new one-time codes to keep somewhere safe in case you lose your authenticator. This replaces any previous recovery codes.": "Luo uudet kertakäyttöiset koodit ja säilytä ne turvallisessa paikassa siltä varalta, että menetät todennussovelluksesi. Tämä korvaa aiemmat palautuskoodit.",
  "Generate preview": "Luo esikatselu",
  "Generic": "Yleinen",
+ "Generic HTTP": "Yleinen HTTP",
+ "Generic SMTP": "Yleinen SMTP",
  "Generic webhook": "Yleinen webhook",
  "Getting started": "Aloitus",
  "GitHub Actions": "GitHub Actions",

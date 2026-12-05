@@ -1344,6 +1344,8 @@
  "Generate new one-time codes to keep somewhere safe in case you lose your authenticator. This replaces any previous recovery codes.": "生成新的一次性代码并妥善保存，以防丢失验证器。这将替换之前的所有恢复代码。",
  "Generate preview": "生成预览",
  "Generic": "通用",
+ "Generic HTTP": "通用 HTTP",
+ "Generic SMTP": "通用 SMTP",
  "Generic webhook": "通用 Webhook",
  "Getting started": "入门",
  "GitHub Actions": "GitHub Actions",

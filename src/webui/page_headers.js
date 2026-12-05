@@ -338,7 +338,7 @@
         ["label_resource_type", options.resource_types, auditResourceLabel],
         ["label_resource_id", Object.keys(AUDIT_SETTINGS_RESOURCE_LABELS), (id) => AUDIT_SETTINGS_RESOURCE_LABELS[id]],
         ["label_reason", Object.keys(reasons), (code) => t(reasons[code])],
-        ["label_output_type", Object.keys(OUTPUT_NAMES), friendlyName],
+        ["label_output_type", Object.keys(OUTPUT_NAMES), outputTypeName],
       ]),
     };
   };

@@ -1344,6 +1344,8 @@
  "Generate new one-time codes to keep somewhere safe in case you lose your authenticator. This replaces any previous recovery codes.": "認証アプリを紛失した場合に備えて、新しいワンタイムコードを生成し安全な場所に保管してください。以前のリカバリーコードはすべて置き換えられます。",
  "Generate preview": "プレビューを生成",
  "Generic": "汎用",
+ "Generic HTTP": "汎用 HTTP",
+ "Generic SMTP": "汎用 SMTP",
  "Generic webhook": "汎用 Webhook",
  "Getting started": "はじめに",
  "GitHub Actions": "GitHub Actions",

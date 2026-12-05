@@ -1344,6 +1344,8 @@
  "Generate new one-time codes to keep somewhere safe in case you lose your authenticator. This replaces any previous recovery codes.": "Kimlik doğrulayıcınızı kaybetmeniz durumuna karşı güvenli bir yerde saklamak için yeni tek kullanımlık kodlar oluşturun. Bu, önceki tüm kurtarma kodlarının yerini alır.",
  "Generate preview": "Önizleme oluştur",
  "Generic": "Genel",
+ "Generic HTTP": "Genel HTTP",
+ "Generic SMTP": "Genel SMTP",
  "Generic webhook": "Genel webhook",
  "Getting started": "Başlarken",
  "GitHub Actions": "GitHub Actions",

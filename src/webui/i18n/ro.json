@@ -1344,6 +1344,8 @@
  "Generate new one-time codes to keep somewhere safe in case you lose your authenticator. This replaces any previous recovery codes.": "Generează coduri noi de unică folosință pe care să le păstrezi într-un loc sigur în cazul în care pierzi aplicația de autentificare. Acestea înlocuiesc orice coduri de recuperare anterioare.",
  "Generate preview": "Generează previzualizarea",
  "Generic": "Generic",
+ "Generic HTTP": "HTTP generic",
+ "Generic SMTP": "SMTP generic",
  "Generic webhook": "Webhook generic",
  "Getting started": "Primii pași",
  "GitHub Actions": "GitHub Actions",

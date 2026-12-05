@@ -1344,6 +1344,8 @@
  "Generate new one-time codes to keep somewhere safe in case you lose your authenticator. This replaces any previous recovery codes.": "Δημιουργήστε νέους κωδικούς μίας χρήσης και φυλάξτε τους σε ασφαλές μέρος σε περίπτωση που χάσετε την εφαρμογή ελέγχου ταυτότητας. Αυτό αντικαθιστά τυχόν προηγούμενους κωδικούς ανάκτησης.",
  "Generate preview": "Δημιουργία προεπισκόπησης",
  "Generic": "Γενικό",
+ "Generic HTTP": "Γενικό HTTP",
+ "Generic SMTP": "Γενικό SMTP",
  "Generic webhook": "Γενικό webhook",
  "Getting started": "Πρώτα βήματα",
  "GitHub Actions": "GitHub Actions",

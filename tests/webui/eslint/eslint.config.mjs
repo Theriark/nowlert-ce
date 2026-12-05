@@ -36,7 +36,7 @@ export const SHARED_GLOBALS = {
     flowSignal formatBytes formatTime friendlyName healthCheckActionButton healthDetailParts healthDetailTexts I18N_CATALOGUE
     inputFlowState inputLabel integrationBySource integrationSettingSummary isAdmin labelSearchQuery loadWorkspace
     mobileDestinationValidationMessage navigate openDestination openPreview openToken
-    OUTPUT_ICONS OUTPUT_NAMES outputIcon ownResource pageLanguageMatches prepareMobileDestinationPayload
+    OUTPUT_ICONS OUTPUT_NAMES outputIcon outputTypeName ownResource pageLanguageMatches prepareMobileDestinationPayload
     refreshDestinationState relativeTime reloadInLanguage renderAll renderAudit renderBackupOverview
     renderDashboard renderDeliveries renderDestinationFields renderDestinations renderFlow
     renderHealthChecks renderIntegrationSettings renderPreferences renderTokens

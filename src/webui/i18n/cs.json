@@ -1344,6 +1344,8 @@
  "Generate new one-time codes to keep somewhere safe in case you lose your authenticator. This replaces any previous recovery codes.": "Vygenerujte nové jednorázové kódy a uložte je na bezpečné místo pro případ ztráty ověřovací aplikace. Tím se nahradí všechny předchozí kódy pro obnovení.",
  "Generate preview": "Vygenerovat náhled",
  "Generic": "Obecný",
+ "Generic HTTP": "Obecné HTTP",
+ "Generic SMTP": "Obecné SMTP",
  "Generic webhook": "Obecný webhook",
  "Getting started": "Začínáme",
  "GitHub Actions": "GitHub Actions",

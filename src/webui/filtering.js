@@ -356,7 +356,7 @@
       icon,
       element("div", {}, [
         element("strong", { text: policy.destination_name || t("Destination") }),
-        element("small", { text: friendlyName(policy.output_type) }),
+        element("small", { text: outputTypeName(policy.output_type) }),
       ]),
     ]);
   }

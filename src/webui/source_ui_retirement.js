@@ -502,7 +502,7 @@
         const strong = document.createElement("strong");
         strong.textContent = item.name;
         const small = document.createElement("small");
-        small.textContent = friendlyName(item.output_type);
+        small.textContent = outputTypeName(item.output_type);
         name.append(strong, small);
         const editCell = document.createElement("td");
         const filterCell = document.createElement("td");

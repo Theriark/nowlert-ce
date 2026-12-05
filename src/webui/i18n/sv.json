@@ -1344,6 +1344,8 @@
  "Generate new one-time codes to keep somewhere safe in case you lose your authenticator. This replaces any previous recovery codes.": "Generera nya engångskoder att förvara säkert ifall du förlorar din autentiseringsapp. Detta ersätter alla tidigare återställningskoder.",
  "Generate preview": "Generera förhandsgranskning",
  "Generic": "Generisk",
+ "Generic HTTP": "Generisk HTTP",
+ "Generic SMTP": "Generisk SMTP",
  "Generic webhook": "Generisk webhook",
  "Getting started": "Kom igång",
  "GitHub Actions": "GitHub Actions",

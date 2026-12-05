@@ -170,7 +170,7 @@ if (typeof module !== "undefined" && module.exports) {
   function destinationEditorMeta() {
     const type = byId("destination-type")?.value || "discord";
     return DESTINATION_EDITOR_META[type] || {
-      label: friendlyName(type),
+      label: outputTypeName(type),
       description: t("Deliver routed alerts to this destination"),
       presentation: t("Channel / destination"),
     };

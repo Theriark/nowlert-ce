@@ -243,7 +243,7 @@
     const sources = new Map();
     const destinations = new Map();
     const destinationNames = new Map(
-      (state.destinations || []).map((item) => [item.id, item.name || friendlyName(item.output_type)]),
+      (state.destinations || []).map((item) => [item.id, item.name || outputTypeName(item.output_type)]),
     );
     for (const item of attempts) {
       const source = sourceName(item.source);

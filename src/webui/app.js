@@ -2091,7 +2091,7 @@ function routeSourceDescriptor(source, inputType = "") {
 }
 
 // The names of the integrations and sources Nowlert knows.
-const KNOWN_SOURCE_NAMES = { semaphore: t("Semaphore"), sonarr: t("Sonarr"), radarr: t("Radarr"), metabase: t("Metabase"), github_actions: t("GitHub Actions"), home_assistant: t("Home Assistant"), hpe_ilo: t("HPE iLO"), dell_idrac: t("Dell iDRAC"), xen_orchestra: t("Xen Orchestra"), xo: t("Xen Orchestra"), xenorchestra: t("Xen Orchestra"), redfish: t("Redfish"), restful: t("RESTful API"), rest_api: t("REST API"), unifi_network: t("UniFi Network"), unifi_protect: t("UniFi Protect"), unifi_drive: t("UniFi Drive"), email: t("Email Alerts"), "*": t("Fallback") };
+const KNOWN_SOURCE_NAMES = { semaphore: t("Semaphore"), sonarr: t("Sonarr"), radarr: t("Radarr"), metabase: t("Metabase"), github_actions: t("GitHub Actions"), home_assistant: t("Home Assistant"), hpe_ilo: t("HPE iLO"), dell_idrac: t("Dell iDRAC"), xen_orchestra: t("Xen Orchestra"), xo: t("Xen Orchestra"), xenorchestra: t("Xen Orchestra"), redfish: t("Redfish"), restful: t("RESTful API"), rest_api: t("REST API"), unifi_network: t("UniFi Network"), unifi_protect: t("UniFi Protect"), unifi_drive: t("UniFi Drive"), email: t("Email Alerts"), generic: t("Generic SMTP"), generic_http: t("Generic HTTP"), "*": t("Fallback") };
 
 // The readable label of a code Nowlert itself defines (an output type, a
 // detail key): "retry_scheduled" -> "Retry scheduled" style, translated.
@@ -2101,6 +2101,13 @@ function friendlyName(value) {
   if (item) return t(item.name);
   const key = String(value || "").toLowerCase();
   return KNOWN_SOURCE_NAMES[key] || t(String(value || "Unknown").replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase()));
+}
+
+// The name of a destination type, the same everywhere: the name the
+// Destinations page gives it ("Generic webhook"), otherwise a readable label
+// (Gate 2 walk L-3).
+function outputTypeName(type) {
+  return (Object.hasOwn(OUTPUT_NAMES, String(type || "")) && OUTPUT_NAMES[type]) || friendlyName(type);
 }
 
 // The name of an event source: a known integration's name, otherwise the
@@ -3298,7 +3305,7 @@ function auditDetailShown(key, value) {
   // A destination type by its name, as Delivery history shows it, so a
   // search for the name finds it (SRCH-I18N-1).
   if (key === "output_type" && typeof value === "string" && Object.hasOwn(OUTPUT_NAMES, value)) {
-    return friendlyName(value);
+    return outputTypeName(value);
   }
   return value;
 }

@@ -331,6 +331,7 @@ test('the administrator card shows Review needed without the URL or settings', (
     t: text => text,
     outputIcon: () => element('img'),
     friendlyName: value => String(value),
+    outputTypeName: value => String(value),
     destinationTestResult: () => null,
     destinationTestDetail: () => '',
   });

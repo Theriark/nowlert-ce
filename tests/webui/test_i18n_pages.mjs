@@ -3033,3 +3033,39 @@ for (const language of ["en-GB", "de-DE"]) {
     assert.deepEqual(problems, []);
   });
 }
+
+// Gate 2 walk L-3 and UI walk UI-EN-12: a destination type has the name the
+// Destinations page gives it everywhere (Delivery history details, Filtering,
+// Audit details, search), and the generic fallback sources read as plain
+// labels, in every language.
+for (const language of SEARCH_LANGUAGES) {
+  test(`destination types and generic sources have one name in ${language}`, {timeout: 120000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const catalogue = searchCatalogue(language);
+    const label = (text) => catalogue[text] || text;
+    const page = await webuiLows(binary, language, {});
+    let result;
+    try {
+      await page.open("dashboard", "true");
+      result = await page.evaluate(`(() => {
+        byId("delivery-search").value = ${JSON.stringify(label("Generic webhook"))};
+        const query = window.nowlertDeliveryQuery();
+        return {
+          type: outputTypeName("webhook"),
+          audit: auditDetailShown("output_type", "webhook"),
+          smtp: sourceName("generic"),
+          http: sourceName("generic_http"),
+          labels: query.label_output_type || [],
+        };
+      })()`);
+    } finally {
+      await page.close();
+    }
+    assert.equal(result.type, label("Generic webhook"));
+    assert.equal(result.audit, label("Generic webhook"));
+    assert.equal(result.smtp, label("Generic SMTP"));
+    assert.equal(result.http, label("Generic HTTP"));
+    assert.ok(result.labels.includes("webhook"), JSON.stringify(result.labels));
+  });
+}
