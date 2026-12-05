@@ -66,13 +66,14 @@ function destinationRouteSourcesForItem(item, routes, canonicalizeSource = (sour
 
 // Each account owns its own copy of the built-in routes, and later copies get
 // numbered names ("Checkmk HTTP (2)"). Name the owner so a user can tell their
-// own copy from another account's.
-function routeOwnerSuffix(route, user) {
+// own copy from another account's; the picker shows it on its own line, so a
+// long name is never cut off (Gate 2 UI-EN-07, UI-DE-12).
+function routeOwnerLabel(route, user) {
   const ownerId = String(route?.owner_user_id || "");
   if (!ownerId) return "";
-  if (user && ownerId === String(user.id || "")) return t(" · Owner: you");
+  if (user && ownerId === String(user.id || "")) return t("Owner: you");
   const name = String(route?.owner_username || "").trim();
-  return name ? t(" · Owner: {0}", name) : "";
+  return name ? t("Owner: {0}", name) : "";
 }
 
 function destinationRouteSummaryModel(routes, selectedIds, limit = DESTINATION_ROUTE_SUMMARY_PILL_LIMIT) {
@@ -97,7 +98,7 @@ if (typeof module !== "undefined" && module.exports) {
     destinationRouteSelectionForItem,
     destinationRouteSourcesForItem,
     destinationRouteSummaryModel,
-    routeOwnerSuffix,
+    routeOwnerLabel,
   };
 }
 
@@ -149,6 +150,8 @@ if (typeof module !== "undefined" && module.exports) {
 
   const REQUIRED_CREDENTIAL_TYPES = new Set(["discord", "teams", "slack", "webhook", "nowlert_mobile"]);
   let routeAssignmentMoreMenuOpen = false;
+  // The routes ticked when the drawer opened, put back by Cancel.
+  let routeAssignmentDrawerSnapshot = null;
   let routeAssignmentMoreMenuDismissalBound = false;
   window.nowlertDestinationRouteIds = () => [...routeAssignmentSelection];
 
@@ -431,6 +434,25 @@ if (typeof module !== "undefined" && module.exports) {
     if (drawer) drawer.hidden = true;
     if (form) form.classList.remove("routes-open");
     if (toggle) toggle.setAttribute("aria-expanded", "false");
+    routeAssignmentDrawerSnapshot = null;
+  }
+
+  function routeAssignmentDrawerOpen() {
+    const drawer = byId("destination-routes-fieldset");
+    return Boolean(drawer && !drawer.hidden);
+  }
+
+  // Done keeps the drawer's changes for the editor's Save; Cancel, × and
+  // Escape put back the routes ticked when the drawer opened (Test Engineer
+  // L-7, Gate 2 UI-EN-08). Either way focus returns to Manage routes.
+  function routeAssignmentFinishDrawer(keep) {
+    if (!keep && routeAssignmentDrawerSnapshot) {
+      routeAssignmentSelection = new Set(routeAssignmentDrawerSnapshot);
+      routeAssignmentRenderOptions();
+    }
+    routeAssignmentCloseDrawer();
+    routeAssignmentRefreshSummary();
+    byId("destination-routes-toggle")?.focus();
   }
 
   function routeAssignmentOpenDrawer() {
@@ -444,6 +466,7 @@ if (typeof module !== "undefined" && module.exports) {
     if (popover) popover.hidden = false;
     form.classList.add("routes-open");
     if (toggle) toggle.setAttribute("aria-expanded", "true");
+    routeAssignmentDrawerSnapshot = new Set(routeAssignmentSelection);
     routeAssignmentRenderOptions();
     window.requestAnimationFrame(() => byId("destination-route-search")?.focus());
   }
@@ -608,7 +631,7 @@ if (typeof module !== "undefined" && module.exports) {
         type: "button",
         attributes: { id: "destination-routes-close", "aria-label": t("Close assigned routes") },
       });
-      close.addEventListener("click", routeAssignmentCloseDrawer);
+      close.addEventListener("click", () => routeAssignmentFinishDrawer(false));
       drawerHeading.append(drawerCopy, close);
       const count = element("strong", { className: "route-assignment-count", text: t("0 of 0 selected") });
       count.id = "destination-routes-count";
@@ -641,19 +664,26 @@ if (typeof module !== "undefined" && module.exports) {
       const options = element("div", { className: "route-assignment-options" });
       options.id = "destination-route-options";
       const footer = element("div", { className: "route-assignment-footer" });
+      const cancel = element("button", {
+        className: "button secondary",
+        text: t("Cancel"),
+        type: "button",
+        attributes: { id: "destination-routes-cancel" },
+      });
+      cancel.addEventListener("click", () => routeAssignmentFinishDrawer(false));
       const done = element("button", {
-        className: "button primary full",
+        className: "button primary",
         text: t("Done"),
         type: "button",
         attributes: { id: "destination-routes-done" },
       });
-      done.addEventListener("click", routeAssignmentCloseDrawer);
+      done.addEventListener("click", () => routeAssignmentFinishDrawer(true));
 
       actions.append(selectAll, clear);
       toolbar.append(search);
       popover.append(toolbar, actions, options);
       picker.append(popover);
-      footer.append(done);
+      footer.append(cancel, done);
       fieldset.append(legend, drawerHeading, count, picker, footer);
       form.append(fieldset);
     }
@@ -713,11 +743,17 @@ if (typeof module !== "undefined" && module.exports) {
       );
       else status.textContent = t("Disabled");
       const leading = element("span", { className: "route-assignment-option-leading" }, [checkbox, icon]);
-      const row = element("label", { className: "route-assignment-option" }, [
+      const meta = `${descriptor.integration} · ${descriptor.input} · ${capitalize(route.priority_name || "normal")}`;
+      const owner = routeOwnerLabel(route, state.user);
+      const row = element("label", {
+        className: "route-assignment-option",
+        title: [route.name, meta, owner].filter(Boolean).join("\n"),
+      }, [
         leading,
         element("span", { className: "route-assignment-option-copy" }, [
           userDataText("strong", route.name),
-          element("small", {}, [descriptor.integration, " · ", descriptor.input, " · ", capitalize(route.priority_name || "normal"), routeOwnerSuffix(route, state.user)]),
+          element("small", { text: meta }),
+          owner ? element("small", { className: "route-assignment-option-owner", text: owner }) : null,
         ]),
         status,
       ]);
@@ -749,7 +785,36 @@ if (typeof module !== "undefined" && module.exports) {
     routeAssignmentCloseDrawer();
     destinationEditorRefreshDynamicFields();
     routeAssignmentRefreshSummary();
+    // Focus starts on the editor's first field, not on a scroll container
+    // (Gate 2 UI-EN-41).
+    const firstField = [...(byId("destination-form")?.querySelectorAll("input:not([type='hidden']), select, textarea") || [])]
+      .find((field) => !field.disabled && field.getClientRects().length);
+    firstField?.focus();
   };
+
+  // Escape in the editor closes an open Manage routes drawer first (and puts
+  // back its routes), instead of the whole editor (Gate 2 UI-EN-08). The key
+  // is handled before the dialog's close request, which a browser may not
+  // let a page cancel; the cancel event is the fallback.
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !routeAssignmentDrawerOpen()) return;
+    if (!byId("destination-dialog")?.contains(event.target)) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    // A route search with text is cleared first, as a search field does.
+    if (event.target?.id === "destination-route-search" && event.target.value) {
+      event.target.value = "";
+      routeAssignmentRenderOptions();
+      return;
+    }
+    routeAssignmentFinishDrawer(false);
+  }, true);
+  document.addEventListener("cancel", (event) => {
+    if (event.target?.id !== "destination-dialog" || !routeAssignmentDrawerOpen()) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    routeAssignmentFinishDrawer(false);
+  }, true);
 
   document.addEventListener("DOMContentLoaded", () => {
     destinationEditorEnsureLayout();

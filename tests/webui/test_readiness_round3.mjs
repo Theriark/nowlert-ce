@@ -38,12 +38,12 @@ test('short server validation phrases become sentences that say what to do', () 
 test('the route picker says whose copy a route is', () => {
   const require = createRequire(import.meta.url);
   globalThis.t ??= ENGLISH_I18N.t;
-  const {routeOwnerSuffix} = require('../../src/webui/destination_routes.js');
+  const {routeOwnerLabel} = require('../../src/webui/destination_routes.js');
   const user = {id: 'u1'};
-  assert.equal(routeOwnerSuffix({owner_user_id: 'u1', owner_username: 'alice'}, user), ' · Owner: you');
-  assert.equal(routeOwnerSuffix({owner_user_id: 'u2', owner_username: 'administrator'}, user), ' · Owner: administrator');
-  assert.equal(routeOwnerSuffix({owner_user_id: 'u2'}, user), '');
-  assert.equal(routeOwnerSuffix({}, user), '');
+  assert.equal(routeOwnerLabel({owner_user_id: 'u1', owner_username: 'alice'}, user), 'Owner: you');
+  assert.equal(routeOwnerLabel({owner_user_id: 'u2', owner_username: 'administrator'}, user), 'Owner: administrator');
+  assert.equal(routeOwnerLabel({owner_user_id: 'u2'}, user), '');
+  assert.equal(routeOwnerLabel({}, user), '');
 });
 
 function navigateContext(url, view) {
