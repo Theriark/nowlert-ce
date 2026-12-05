@@ -2733,6 +2733,15 @@ textarea:focus {
   white-space: nowrap;
 }
 
+/* A recovery snapshot's detail line ("Full snapshot · 32 files · …", or why
+   an incomplete one cannot be restored) wraps inside the Details column
+   instead of widening the table. */
+.backup-recovery-table td small {
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
 .backup-dashboard-panel code {
   color: #c8d9e3;
   display: block;
@@ -4117,14 +4126,20 @@ textarea:focus {
 #backup-data-tools-panel .data-tools-reference-card .backup-tool-heading {
   align-items: center;
   display: flex;
+  flex-wrap: wrap;
   gap: 20px;
 }
 
+/* The title wraps beside the icon; when its longest word does not fit there
+   (German "Benutzerkonfiguration" at 390 px) it moves under the icon. */
 #backup-data-tools-panel .data-tools-reference-card .backup-tool-heading strong {
   color: #f5f7f9;
+  flex: 1 1 0;
   font-size: clamp(18px, 1.45vw, 24px);
   font-weight: 770;
   line-height: 1.18;
+  min-width: min-content;
+  overflow-wrap: break-word;
 }
 
 #backup-data-tools-panel .data-tools-reference-card .backup-tool-icon {

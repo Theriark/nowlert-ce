@@ -57,15 +57,17 @@ def test_webui_exposes_every_migrated_integration_setting():
     assert 'id="integration-settings-dialog"' in markup
     assert 'request("/integration-settings")' in script
     for source in (
-        "xo",
-        "zabbix",
-        "dell_idrac",
         "unifi_protect",
         "home_assistant",
         "redfish",
     ):
         assert source in script
+    # Xen Orchestra and Zabbix IDs are always hidden, and Dell iDRAC trusted
+    # clients are set per destination in Filtering: the settings dialog has
+    # no branch for them (older layout findings, items 7 and B).
+    labels = script.split("const INTEGRATION_SETTING_LABELS = {", 1)[1].split("};", 1)[0]
+    for source in ("xo", "zabbix", "dell_idrac"):
+        assert f"{source}:" not in labels
     assert "Deduplication window" in script
-    assert "Trusted client IP addresses" in script
     assert "Device aliases" in script
     assert "Endpoint aliases" in script

@@ -549,10 +549,13 @@ function backupIconAction(action, id, label, icon, style = "secondary", iconOnly
   ]);
 }
 
-// A row's action button whose accessible name says which snapshot it acts on.
-function backupRowAction(action, item, label, icon, style, accessibleName) {
-  const button = backupIconAction(action, item.id, label, icon, style);
+// A row's action button whose accessible name and tooltip say which snapshot
+// or stored copy it acts on (the label alone is all that shows, or only the
+// icon at tablet widths).
+function backupRowAction(action, id, label, icon, style, accessibleName) {
+  const button = backupIconAction(action, id, label, icon, style);
   button.setAttribute("aria-label", accessibleName);
+  button.title = accessibleName;
   return button;
 }
 
@@ -2535,19 +2538,17 @@ function discoveredSources() {
   return state.integrations.map((item) => item.id);
 }
 
+// Xen Orchestra job/run IDs and Zabbix problem IDs are always left out of
+// notifications and have no setting here; the server refuses to show them.
+// Dell iDRAC trusted management clients are set per destination in the
+// Filtering editor (policy_simplification.js), not here.
 const INTEGRATION_SETTING_LABELS = {
-  xo: t("Xen Orchestra"),
-  zabbix: t("Zabbix"),
-  dell_idrac: t("Dell iDRAC"),
   unifi_protect: t("UniFi Protect"),
   home_assistant: t("Home Assistant"),
   redfish: t("Redfish transport"),
 };
 
 const INTEGRATION_SETTING_HELP = {
-  xo: t("Xen Orchestra job and run identifiers are always left out of notifications. Delivery selection belongs to Routes."),
-  zabbix: t("Zabbix problem identifiers are always left out of notifications."),
-  dell_idrac: t("Suppress successful IPMI session login/logout audits from trusted management clients. Failed authentication is never suppressed."),
   unifi_protect: t("Map camera or console MAC addresses to readable names. Use one ‘MAC = Alias’ entry per line."),
   home_assistant: t("Map Home Assistant endpoints and components to readable device names."),
   redfish: t("Set the shared duplicate-event window for Dell iDRAC, HPE iLO, Supermicro, and generic Redfish."),
@@ -2578,32 +2579,12 @@ function renderIntegrationSettings() {
 }
 
 function integrationSettingSummary(source, settings) {
-  if (source === "xo") return settings.show_ids ? t("Job and run IDs shown") : t("Job and run IDs hidden");
-  if (source === "zabbix") return settings.show_ids ? t("Problem IDs shown") : t("Problem IDs hidden");
-  if (source === "dell_idrac") return t("{0} trusted client(s)", formatNumber((settings.suppress_ipmi_session_audit_from || []).length));
   if (source === "unifi_protect") return t("{0} device alias(es)", formatNumber(Object.keys(settings.device_aliases || {}).length));
   if (source === "home_assistant") {
     const aliases = settings.aliases || {};
     return t("{0} endpoint and {1} component alias(es)", formatNumber(Object.keys(aliases.endpoints || {}).length), formatNumber(Object.keys(aliases.components || {}).length));
   }
   return t("{0} second deduplication window", formatNumber(Number(settings.deduplication_window_seconds || 0)));
-}
-
-// Xen Orchestra job/run IDs and Zabbix problem IDs are always left out of
-// notifications, and the server refuses to show them: the switch is shown
-// off and disabled with the reason, so the refusal cannot be reached from
-// here (#736 review L2).
-function alwaysHiddenIdsSetting(id, label) {
-  const field = settingCheckbox(id, label, false);
-  field.querySelector("input").disabled = true;
-  return [field, element("p", { className: "field-help", text: t("These IDs are always hidden from notifications.") })];
-}
-
-function settingCheckbox(id, label, checked) {
-  const input = element("input", { type: "checkbox" });
-  input.id = id;
-  input.checked = Boolean(checked);
-  return element("label", { className: "switch-field" }, [input, element("span", { text: label })]);
 }
 
 function settingTextarea(id, label, value, placeholder, rows = 7) {
@@ -2650,28 +2631,17 @@ function formatMac(value) {
 
 function openIntegrationSettings(source) {
   const settings = state.integrationSettings[source];
-  if (!settings) {
+  if (!settings || !Object.hasOwn(INTEGRATION_SETTING_LABELS, source)) {
     toast(t("Integration settings are unavailable."), "error");
     return;
   }
   byId("integration-settings-source").value = source;
-  byId("integration-settings-title").textContent = INTEGRATION_SETTING_LABELS[source] || friendlyName(source);
+  byId("integration-settings-title").textContent = INTEGRATION_SETTING_LABELS[source];
   byId("integration-settings-help").textContent = INTEGRATION_SETTING_HELP[source] || "";
   clearError("integration-settings-error");
   const fields = byId("integration-settings-fields");
   fields.replaceChildren();
-  if (source === "xo") {
-    fields.append(...alwaysHiddenIdsSetting("integration-xo-show-ids", t("Show job and run IDs")));
-  } else if (source === "zabbix") {
-    fields.append(...alwaysHiddenIdsSetting("integration-zabbix-show-ids", t("Show Zabbix problem IDs")));
-  } else if (source === "dell_idrac") {
-    fields.append(settingTextarea(
-      "integration-dell-trusted-ips",
-      t("Trusted client IP addresses"),
-      (settings.suppress_ipmi_session_audit_from || []).join("\n"),
-      "192.0.2.164\n192.0.2.251",
-    ));
-  } else if (source === "unifi_protect") {
+  if (source === "unifi_protect") {
     const lines = Object.entries(settings.device_aliases || {}).map(([key, value]) => `${formatMac(key)} = ${value}`);
     fields.append(settingTextarea(
       "integration-unifi-aliases",
@@ -2731,14 +2701,7 @@ async function saveIntegrationSettings(event) {
   const source = byId("integration-settings-source").value;
   let body;
   try {
-    if (source === "xo" || source === "zabbix") {
-      // Always hidden (alwaysHiddenIdsSetting).
-      body = { show_ids: false };
-    } else if (source === "dell_idrac") {
-      body = {
-        suppress_ipmi_session_audit_from: byId("integration-dell-trusted-ips").value.split(/\r?\n/).map((item) => item.trim()).filter(Boolean),
-      };
-    } else if (source === "unifi_protect") {
+    if (source === "unifi_protect") {
       body = { device_aliases: parseMappingLines(byId("integration-unifi-aliases").value, t("Device alias")) };
     } else if (source === "home_assistant") {
       const endpoints = parseMappingLines(byId("integration-ha-endpoints").value, t("Endpoint alias"));
@@ -3639,8 +3602,8 @@ function renderBackupRecoveryTable() {
       element("td", {}, [element("strong", { text: item.config_included ? t("Full snapshot") : t("Legacy state-only") }), element("small", {}, backupSnapshotDetail(item))]),
       element("td", { text: formatBytes(item.size_bytes) }),
       element("td", {}, element("div", { className: "row-actions backup-row-actions" }, [
-        backupRowAction("restore-backup", item, t("Restore"), "restore", "secondary", t("Restore snapshot {0}", formatTime(item.created_at))),
-        backupRowAction("delete-backup", item, t("Delete"), "trash", "danger", t("Delete snapshot {0}", formatTime(item.created_at))),
+        backupRowAction("restore-backup", item.id, t("Restore"), "restore", "secondary", t("Restore snapshot {0}", formatTime(item.created_at))),
+        backupRowAction("delete-backup", item.id, t("Delete"), "trash", "danger", t("Delete snapshot {0}", formatTime(item.created_at))),
       ])),
     ]));
   }
@@ -3648,14 +3611,18 @@ function renderBackupRecoveryTable() {
   // or damaged): always listed, with Delete only (Test Engineer P-5).
   for (const item of incomplete) {
     const time = item.created_at ? formatTime(item.created_at) : item.id;
-    // An invisible copy of the Restore button keeps Delete in the same place
-    // as on verified rows, in every language.
-    const placeholder = backupIconAction("restore-backup", item.id, t("Restore"), "restore");
-    placeholder.classList.add("backup-action-placeholder");
-    delete placeholder.dataset.action;
-    placeholder.disabled = true;
-    placeholder.setAttribute("aria-hidden", "true");
-    placeholder.setAttribute("tabindex", "-1");
+    // With verified rows above, an invisible copy of the Restore button keeps
+    // Delete in the same place as on those rows, in every language. Without
+    // them there is nothing to line up with, and it would only leave a gap.
+    let placeholder = null;
+    if (rows.length) {
+      placeholder = backupIconAction("restore-backup", item.id, t("Restore"), "restore");
+      placeholder.classList.add("backup-action-placeholder");
+      delete placeholder.dataset.action;
+      placeholder.disabled = true;
+      placeholder.setAttribute("aria-hidden", "true");
+      placeholder.setAttribute("tabindex", "-1");
+    }
     body.append(element("tr", { dataset: { incompleteBackup: item.id } }, [
       element("td", {}, [element("span", { className: "backup-row-dot warning", text: "●" }), item.created_at ? formatTime(item.created_at) : "—"]),
       element("td", {}, badge(t("Incomplete"), "warning")),
@@ -3666,7 +3633,7 @@ function renderBackupRecoveryTable() {
       element("td", { text: "—" }),
       element("td", {}, element("div", { className: "row-actions backup-row-actions" }, [
         placeholder,
-        backupRowAction("delete-backup", item, t("Delete"), "trash", "danger", t("Delete incomplete snapshot {0}", time)),
+        backupRowAction("delete-backup", item.id, t("Delete"), "trash", "danger", t("Delete incomplete snapshot {0}", time)),
       ])),
     ]));
   }
@@ -3713,7 +3680,7 @@ function renderStoredBackupTable() {
       element("td", {}, [badge(backupTargetTypeLabel(item.target_type), "info"), element("span", { className: "backup-target-name", text: ` ${item.target_name}` })]),
       element("td", {}, badge(typeLabel, type === "SCHEDULED" ? "info" : "")),
       element("td", { text: formatBytes(item.size_bytes) }),
-      element("td", {}, backupIconAction("restore-external-backup", restoreId, t("Restore"), "restore")),
+      element("td", {}, backupRowAction("restore-external-backup", restoreId, t("Restore"), "restore", "secondary", t("Restore copy {0} from {1}", formatTime(item.created_at), item.target_name))),
     ]));
   }
   const button = byId("backup-stored-view-all");

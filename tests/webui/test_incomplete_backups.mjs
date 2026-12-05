@@ -129,11 +129,25 @@ test('Delete sits in the same slot as on verified rows (an invisible Restore kee
   assert.equal(buttons(good)[1].dataset.action, 'delete-backup');
 });
 
+// Older layout findings, item 5: with no verified row to line up with, the
+// invisible Restore only left a wide gap left of Delete.
+test('only incomplete backups: Delete has no invisible Restore before it', () => {
+  const [incomplete] = render({showAllBackups: false, backups: [], incompleteBackups: [INCOMPLETE]}).children;
+  const buttons = incomplete.descendants().filter((node) => node.tagName === 'BUTTON');
+  assert.equal(buttons.length, 1);
+  assert.equal(buttons[0].dataset.action, 'delete-backup');
+  assert.doesNotMatch(buttons[0].className, /backup-action-placeholder/);
+});
+
 test('each Delete and Restore button names its snapshot for screen readers', () => {
   const [good, incomplete] = render({showAllBackups: false, backups: [VERIFIED(1)], incompleteBackups: [INCOMPLETE]}).children;
   const labels = (row) => row.descendants().filter((node) => node.dataset.action).map((node) => node.getAttribute('aria-label'));
   assert.deepEqual(labels(good), ['Restore snapshot time:11', 'Delete snapshot time:11']);
   assert.deepEqual(labels(incomplete), ['Delete incomplete snapshot time:2']);
+  // The tooltip says the same, also when only the icon shows (701-1180 px).
+  const titles = (row) => row.descendants().filter((node) => node.dataset.action).map((node) => node.title);
+  assert.deepEqual(titles(good), labels(good));
+  assert.deepEqual(titles(incomplete), labels(incomplete));
 });
 
 test('the counter mentions incomplete rows, also under View all', () => {

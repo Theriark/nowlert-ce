@@ -125,15 +125,23 @@
 
 #view-audit .audit-health-panel-heading {
   display: flex;
-  gap: 11px;
+  flex-wrap: wrap;
+  gap: 10px 11px;
   align-items: center;
   margin-bottom: 13px;
 }
 
-/* Run checks next to the health cards. */
+/* Run checks next to the health cards. When the title's longest word and the
+   button do not fit on one row (German "Zustandsprüfungen" at 390 px), the
+   button moves to its own row instead of covering the title. */
 #view-audit .audit-health-run {
   margin-left: auto;
   flex-shrink: 0;
+}
+
+#view-audit .audit-health-panel-heading > .audit-health-heading-copy {
+  flex: 1 1 0;
+  min-width: min-content;
 }
 
 /* The saved run shown while the current checks load (or failed to load). */
