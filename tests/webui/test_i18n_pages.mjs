@@ -2451,3 +2451,36 @@ test("private-network audit details are labelled in de-DE", {timeout: 120000}, a
   assert.ok(text.includes("Ops webhook") && text.includes("owner-user"));
   assert.ok(!text.includes("http://") && !text.includes("https://"), "no URL");
 });
+
+// #738 review note 1: only reads are tried again; a POST answered 503
+// database_busy is sent exactly once and reports the catalogued message.
+test("a write answered database_busy is sent once and never retried", {timeout: 120000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  let posts = 0;
+  const handle = (request, url, response) => {
+    if (request.method !== "POST" || url.pathname !== "/api/v2/tokens") return false;
+    posts += 1;
+    response.writeHead(503, {"Content-Type": "application/json", "Retry-After": "1"});
+    response.end(JSON.stringify({error: "Nowlert is busy right now. Try again in a moment.", code: "database_busy"}));
+    return true;
+  };
+  const page = await webuiLows(binary, "en-GB", {handle});
+  let seen;
+  try {
+    await page.open("dashboard", "true");
+    seen = await page.evaluate(`(async () => {
+      try {
+        await request("/tokens", { method: "POST", body: { name: "busy" } });
+        return { thrown: false };
+      } catch (error) {
+        await new Promise((resolve) => setTimeout(resolve, 2500));
+        return { thrown: true, status: error.status, code: error.code, message: uiErrorMessage(error) };
+      }
+    })()`);
+  } finally {
+    await page.close();
+  }
+  assert.equal(posts, 1, "sent once, never retried");
+  assert.deepEqual(seen, {thrown: true, status: 503, code: "database_busy", message: "Nowlert is busy right now. Try again in a moment."});
+});
