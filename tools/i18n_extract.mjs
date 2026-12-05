@@ -333,6 +333,49 @@ function numberSlots(text) {
   let slot = 0;
   return text.replace(/\u0002/g, () => `{${slot++}}`);
 }
+// Delivery error texts (safe_error=... or "safe_error": ...) of one Python
+// file, shown in Delivery history and destination tests; each run of adjacent
+// literals is one message (a conditional gives two).
+function deliveryErrorTexts(code) {
+  const messages = [];
+  for (const match of code.matchAll(/\bsafe_error"?\s*[:=](?!=)\s*/g)) {
+    let index = match.index + match[0].length;
+    let depth = 0;
+    const start = index;
+    while (index < code.length) {
+      const char = code[index];
+      if (char === '"' || char === "'") {
+        const end = code.indexOf(char, index + 1);
+        index = end < 0 ? code.length : end + 1;
+        continue;
+      }
+      if (char === "(") depth += 1;
+      else if (char === ")") {
+        if (depth === 0) break;
+        depth -= 1;
+      } else if ((char === "," || char === "\n") && depth === 0) break;
+      index += 1;
+    }
+    const expression = code.slice(start, index);
+    for (const run of expression.matchAll(/(?:f?"(?:\\.|[^"\\])*"\s*)+/g)) {
+      const text = numberSlots([...run[0].matchAll(/(f?)"((?:\\.|[^"\\])*)"/g)]
+        .map((literal) => (literal[1] ? pythonMessage(literal[2]) : literal[2].replace(/\\"/g, '"'))).join(""));
+      if (/ /.test(text) && /[A-Za-z]{2}/.test(text)) messages.push(text.trim());
+    }
+  }
+  return messages;
+}
+
+// Every delivery error text the server can store (the WebUI searches them by
+// their translation, DELIVERY_ERROR_TEMPLATES in src/webui/app.js).
+export function deliveryErrorMessages() {
+  const messages = new Set();
+  for (const file of pythonFiles(join(ROOT, "src"))) {
+    for (const text of deliveryErrorTexts(readFileSync(file, "utf8"))) messages.add(text);
+  }
+  return [...messages].filter(isServerMessage).sort();
+}
+
 export function serverMessages() {
   const messages = new Set();
   for (const file of pythonFiles(join(ROOT, "src"))) {
@@ -367,43 +410,20 @@ export function serverMessages() {
       const text = match[1] ? numberSlots(pythonMessage(match[2])) : match[2];
       if (/[A-Za-z]{2}/.test(text)) messages.add(text.trim());
     }
-    // Delivery error texts (safe_error=... or "safe_error": ...), shown in
-    // Delivery history and destination tests; each run of adjacent literals is
-    // one message (a conditional gives two).
-    for (const match of code.matchAll(/\bsafe_error"?\s*[:=](?!=)\s*/g)) {
-      let index = match.index + match[0].length;
-      let depth = 0;
-      const start = index;
-      while (index < code.length) {
-        const char = code[index];
-        if (char === '"' || char === "'") {
-          const end = code.indexOf(char, index + 1);
-          index = end < 0 ? code.length : end + 1;
-          continue;
-        }
-        if (char === "(") depth += 1;
-        else if (char === ")") {
-          if (depth === 0) break;
-          depth -= 1;
-        } else if ((char === "," || char === "\n") && depth === 0) break;
-        index += 1;
-      }
-      const expression = code.slice(start, index);
-      for (const run of expression.matchAll(/(?:f?"(?:\\.|[^"\\])*"\s*)+/g)) {
-        const text = numberSlots([...run[0].matchAll(/(f?)"((?:\\.|[^"\\])*)"/g)]
-          .map((literal) => (literal[1] ? pythonMessage(literal[2]) : literal[2].replace(/\\"/g, '"'))).join(""));
-        if (/ /.test(text) && /[A-Za-z]{2}/.test(text)) messages.add(text.trim());
-      }
-    }
+    for (const text of deliveryErrorTexts(code)) messages.add(text);
   }
   const filtering = readFileSync(join(ROOT, "src", "integrations", "filtering.py"), "utf8");
   // A field is ("key", "Label", (...)), on one line or over several.
   for (const match of filtering.matchAll(/\(\s*"[a-z0-9_]+",\s*"([^"]+)",\s*\(/g)) messages.add(match[1]);
-  // Error codes ("slack_modern_image_unavailable") are identifiers, not text;
-  // the WebUI shows a readable message for them (ERROR_CODE_MESSAGES in app.js).
-  // A fragment of an expression (": str(row[") is not a message.
-  return [...messages].filter((text) => text.length <= 400 && !/^[a-z0-9]+(_[a-z0-9]+)+$/.test(text)
-    && /^[\p{L}{]/u.test(text) && !/\bstr\(/.test(text));
+  return [...messages].filter(isServerMessage);
+}
+
+// Error codes ("slack_modern_image_unavailable") are identifiers, not text;
+// the WebUI shows a readable message for them (ERROR_CODE_MESSAGES in app.js).
+// A fragment of an expression (": str(row[") is not a message.
+function isServerMessage(text) {
+  return text.length <= 400 && !/^[a-z0-9]+(_[a-z0-9]+)+$/.test(text)
+    && /^[\p{L}{]/u.test(text) && !/\bstr\(/.test(text);
 }
 
 // The interface strings of a script: the literals it passes to t() (a

@@ -138,6 +138,23 @@ def test_a_template_finds_every_stored_message_made_from_it(platform_api):  # no
     assert _deliveries(platform_api, headers, search="HTTP 401 zurückgegeben", label_error="destination returned HTTP 401")["pagination"]["total"] == 6
 
 
+def test_an_old_template_outside_the_newest_error_texts_is_still_found(platform_api, monkeypatch):  # noqa: F811
+    # Delivery after #740 r2: the WebUI sends every catalogue template whose
+    # translation matches, not only those in error_texts, so a message older
+    # than the newest listed ones is still found.
+    headers = login(platform_api)
+    route = _seed(platform_api, headers, failed=0, delivered=0)
+    _record_errors(platform_api, route, ["destination returned HTTP 418", *[f"destination timed out after {index} s" for index in range(3)]])
+    with platform_api["database"].transaction() as connection:
+        connection.execute("UPDATE delivery_attempts SET created_at = 1 WHERE delivery_id = 'error-0'")
+    monkeypatch.setattr(DeliveryHistoryStore, "ERROR_TEXT_OPTIONS", 3)
+
+    options = _deliveries(platform_api, headers)["filter_options"]
+    assert "destination returned HTTP 418" not in options["error_texts"]
+    found = _deliveries(platform_api, headers, search="zurückgegeben", label_error_template="destination returned HTTP {0}")
+    assert [item["delivery_id"] for item in found["deliveries"]] == ["error-0"]
+
+
 def test_a_template_matches_its_own_words_literally(platform_api):  # noqa: F811
     # % and _ in a template are text, not LIKE wildcards; only {n} is.
     headers = login(platform_api)

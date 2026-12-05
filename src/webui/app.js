@@ -2287,26 +2287,64 @@ function deliveryErrorLabel(message) {
   return translatable(text) ? t(text) : text;
 }
 
+// Every delivery error message the server can store, as catalogue keys
+// (deliveryErrorMessages in tools/i18n_extract.mjs; a test keeps the two the
+// same). The Slack wrapper "{0} (Slack: {1})" is matched around them.
+const DELIVERY_ERROR_TEMPLATES = [
+  "Accepted by Nowlert Mobile; device delivery, read and acknowledgement are separate.",
+  "Check the Mobile URL, topic ID and publish key.",
+  "Discord accepted the message but did not retain the packaged image attachment.",
+  "Discord accepted the message but did not retain the rendered image attachment.",
+  "Microsoft Teams payload is {0} bytes and exceeds the {1}-byte limit.",
+  "Mobile did not return the expected HTTP 202 acceptance.",
+  "SMTP TLS negotiation or certificate validation failed.",
+  "SMTP accepted only some recipients. Nowlert will not retry automatically to avoid duplicate email.",
+  "SMTP authentication failed.",
+  "SMTP authentication is configured but the password is missing.",
+  "Signing is on, but no signing key is stored; nothing was sent. Add a signing key or switch signing off, then save.",
+  "Slack Modern Card requires the shared rendered image to be published from the public Nowlert media endpoint.",
+  "The Email destination configuration is invalid.",
+  "The Email destination could not complete delivery.",
+  "The SMTP server could not be reached or disconnected.",
+  "The SMTP server does not support the configured TLS mode.",
+  "The SMTP server rejected every recipient.",
+  "The SMTP server rejected the delivery.",
+  "The SMTP server rejected the message.",
+  "The SMTP server returned a temporary failure.",
+  "The SMTP server temporarily rejected every recipient.",
+  "The destination redirected the delivery to an address that is not allowed; the redirect was not followed.",
+  "The destination resolved to an address that is not allowed when Nowlert connected; nothing was sent.",
+  "The packaged Discord notification icon could not be opened.",
+  "The packaged Discord notification icon is unavailable.",
+  "The webhook body is larger than 64 KiB; nothing was sent.",
+  "The webhook credential's headers are not allowed; nothing was sent.",
+  "The webhook's method, headers or template are not allowed; nothing was sent. Review and save the destination.",
+  "destination returned HTTP {0}",
+];
+
 // The label parameters of a delivery search for the error each row shows
-// (#740 Test Engineer L-1, L-2). For a stored message translated through a
-// catalogue template, a search inside the template's own words sends the
-// template ("destination returned HTTP {0}"), which the server matches with
-// any value, so every row of it is found; a search that spans an inserted
-// value ("HTTP 500 zurückgegeben") sends that message as stored. A message
-// without a translation reads as stored, which the plain search matches.
+// (#740 Test Engineer L-1, L-2). Every delivery error template whose
+// translation has the search in its own words is sent ("zurückgegeben" ->
+// "destination returned HTTP {0}"); the server matches it with any value, so
+// every row of it is found, however old. A search that spans an inserted
+// value ("HTTP 500 zurückgegeben") sends the recent stored messages whose
+// translation contains it. A message without a translation reads as stored,
+// which the plain search matches.
 function deliveryErrorSearchQuery(search, messages) {
   const needle = String(search || "").trim().toLocaleLowerCase();
   const templates = new Set();
   const exact = new Set();
   if (needle && I18N_CATALOGUE) {
+    for (const template of DELIVERY_ERROR_TEMPLATES) {
+      const target = I18N_CATALOGUE.exact.get(template);
+      if (target === undefined) continue;
+      if (target.split(/\{\d+\}/).some((part) => part.toLocaleLowerCase().includes(needle))) templates.add(template);
+    }
     for (const message of messages || []) {
       const text = String(message || "");
       const slack = text.match(/^(.*) \(Slack: ([^()]*)\)$/);
-      const source = i18nSourceKey(slack ? slack[1] : text);
-      if (!source) continue;
-      const words = String(I18N_CATALOGUE.exact.get(source) ?? "").split(/\{\d+\}/);
-      if (words.some((part) => part.toLocaleLowerCase().includes(needle))) templates.add(source);
-      else if (deliveryErrorLabel(text).toLocaleLowerCase().includes(needle)) exact.add(text);
+      if (templates.has(i18nSourceKey(slack ? slack[1] : text))) continue;
+      if (deliveryErrorLabel(text).toLocaleLowerCase().includes(needle)) exact.add(text);
     }
   }
   const query = {};

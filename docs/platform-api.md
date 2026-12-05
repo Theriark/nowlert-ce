@@ -462,11 +462,12 @@ The audit page answer's `filter_options` lists `actions`, `outcomes`,
 `resource_types` and `reason_texts` (each stored reason and the sentence shown
 for it); the delivery answer's lists `sources`, `severities`, `outcomes`,
 `severity_values`, `statuses` and `error_texts` (up to 200 distinct stored
-error messages, the most recent first). The WebUI finds the catalogue template
-each message is shown through ("destination returned HTTP {0}"). A search in
-the template's own translated words ("zurückgegeben") sends the template, so
-every message made from it matches, whatever its value; a search that spans a
-value ("HTTP 500 zurückgegeben") sends that message as stored. The WebUI picks label values from these.
+error messages, the most recent first). The WebUI keeps the catalogue
+templates of every delivery error the server can store ("destination returned
+HTTP {0}"). A search in a template's own translated words ("zurückgegeben")
+sends the template, so every message made from it matches, whatever its value
+or age; a search that spans a value ("HTTP 500 zurückgegeben") sends the
+listed messages whose translation contains it. The WebUI picks label values from these.
 Email activity is filtered in the browser over the loaded messages, by the
 same raw values and the labels each card shows.
 

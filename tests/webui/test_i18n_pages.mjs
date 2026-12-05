@@ -2630,7 +2630,8 @@ function pagedSearchHandle(requests) {
     {id: "d1", delivery_id: "d1", source: "home_assistant", title: "Disk A", event_name: "Disk A", severity: "warning", event_status: "warning", outcome: "failed", created_at: now, attempt_number: 1, error_code: "http_error", safe_error: "destination returned HTTP 500"},
     {id: "d3", delivery_id: "d3", source: "home_assistant", title: "Link C", event_name: "Link C", severity: "information", event_status: "information", outcome: "retry_scheduled", created_at: now - 30, attempt_number: 1, error_code: "transport_error", retryable: true},
     {id: "d2", delivery_id: "d2", source: "home_assistant", title: "Backup B", event_name: "Backup B", severity: "information", event_status: "information", outcome: "delivered", created_at: now - 60, attempt_number: 1},
-    // Test Engineer's case on #740 (L-2): 24 more messages of one template.
+    // Test Engineer's case on #740 (L-2): 24 more messages of one template,
+    // none of them among the recent error_texts the answer lists.
     ...Array.from({length: 24}, (_, index) => ({
       id: `e${index}`, delivery_id: `e${index}`, source: "home_assistant", title: `Err ${index}`, event_name: `Err ${index}`,
       severity: "information", event_status: "information", outcome: "retry_scheduled", created_at: now - 100 - index,
@@ -2665,7 +2666,7 @@ function pagedSearchHandle(requests) {
       return answer(response, {
         deliveries: rows,
         pagination: {page: 1, page_size: 25, total: rows.length, total_pages: 1},
-        filter_options: {sources: ["home_assistant"], severities: ["information", "warning"], outcomes: ["delivered", "failed", "retry_scheduled"], severity_values: ["information", "warning"], statuses: ["information", "warning"], error_texts: deliveries.filter((item) => item.safe_error).map((item) => item.safe_error)},
+        filter_options: {sources: ["home_assistant"], severities: ["information", "warning"], outcomes: ["delivered", "failed", "retry_scheduled"], severity_values: ["information", "warning"], statuses: ["information", "warning"], error_texts: ["destination returned HTTP 500"]},
       });
     }
     if (url.pathname.startsWith("/api/v2/audit-events/page")) {
