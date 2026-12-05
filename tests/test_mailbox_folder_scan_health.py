@@ -1,0 +1,62 @@
+"""UI walk UI-EN-13: a mailbox whose folder scan the provider refuses (the
+API answers 502) no longer shows Healthy: the failure is recorded on the
+mailbox like a synchronization failure, with its safe code and message.
+Folders tried with unsaved settings leave the saved mailbox's state alone.
+Only fake providers and neutral test names are used."""
+
+from __future__ import annotations
+
+import pytest
+
+from inputs.email_mailboxes import MailboxConnectionError, MailboxConnectionService
+from storage.database import Database
+from test_email_mailbox_connections import FakeIMAP, user
+
+
+class RefusingIMAP(FakeIMAP):
+    def list(self, reference="", pattern="*"):
+        return "NO", [b"server unavailable"]
+
+
+def _mailbox(tmp_path, factory):
+    database = Database(tmp_path / "state" / "nowlert.db")
+    database.migrate()
+    actor = user(database)
+    service = MailboxConnectionService(database, imap_ssl_factory=factory)
+    mailbox = service.create_mailbox(
+        actor, actor.user_id, "imap", "alerts@example.com", name="Test mailbox",
+        settings={"host": "imap.example.invalid", "port": 993, "security": "ssl"},
+        credential={"username": "alerts@example.com", "password": "private-password"},
+    )
+    service.store.update_mailbox_connection(actor, mailbox.id, connection_state="healthy", clear_error=True)
+    return service, actor, mailbox
+
+
+def test_a_refused_folder_scan_marks_the_mailbox_unhealthy(tmp_path):
+    service, actor, mailbox = _mailbox(tmp_path, RefusingIMAP)
+
+    with pytest.raises(MailboxConnectionError) as error:
+        service.list_mailbox_folders(actor, mailbox.id)
+
+    assert error.value.code == "provider_request_failed"
+    stored = service.store.get_mailbox(actor, mailbox.id)
+    assert stored.connection_state == "degraded"
+    assert stored.last_error_code == "provider_request_failed"
+
+
+def test_folders_tried_with_unsaved_settings_leave_the_saved_state(tmp_path):
+    service, actor, mailbox = _mailbox(tmp_path, RefusingIMAP)
+
+    with pytest.raises(MailboxConnectionError):
+        service.list_mailbox_folders(actor, mailbox.id, settings={"port": 1993})
+
+    assert service.store.get_mailbox(actor, mailbox.id).connection_state == "healthy"
+
+
+def test_a_working_folder_scan_keeps_the_mailbox_healthy(tmp_path):
+    service, actor, mailbox = _mailbox(tmp_path, FakeIMAP)
+
+    folders = service.list_mailbox_folders(actor, mailbox.id)
+
+    assert folders["folders"][0]["id"] == "INBOX"
+    assert service.store.get_mailbox(actor, mailbox.id).connection_state == "healthy"

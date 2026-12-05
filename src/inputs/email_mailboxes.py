@@ -1269,16 +1269,9 @@ class MailboxConnectionService:
         )
         return mailbox
 
-    def list_mailbox_folders(
-        self,
-        actor: Actor,
-        mailbox_id: str,
-        *,
-        settings: dict | None = None,
-        credential: dict | None = None,
-    ) -> dict:
-        mailbox = self.store.get_mailbox(actor, mailbox_id)
-        credentials = self._credentials(actor, mailbox)
+    def _discover_folders(self, actor, mailbox, credentials, settings, credential):
+        """The provider's folders for list_mailbox_folders: (folders, the
+        current folder, the IMAP username)."""
 
         if mailbox.provider == "gmail":
             if settings or credential:
@@ -1337,6 +1330,31 @@ class MailboxConnectionService:
             username = str(normalized_credentials.get("username") or "")
         else:
             raise ValueError("email mailbox provider is not supported")
+        return folders, current, username
+
+    def list_mailbox_folders(
+        self,
+        actor: Actor,
+        mailbox_id: str,
+        *,
+        settings: dict | None = None,
+        credential: dict | None = None,
+    ) -> dict:
+        mailbox = self.store.get_mailbox(actor, mailbox_id)
+        credentials = self._credentials(actor, mailbox)
+
+        try:
+            folders, current, username = self._discover_folders(
+                actor, mailbox, credentials, settings, credential
+            )
+        except MailboxConnectionError as error:
+            # A scan of the saved connection that the provider refuses (502)
+            # is a connection failure: the mailbox card must not keep saying
+            # Healthy (UI walk UI-EN-13). Unsaved settings being tried in
+            # the form leave the saved mailbox's state alone.
+            if not settings and not credential:
+                self._connection_failure(actor, mailbox, error, audit_repeat=False)
+            raise
 
         selected = ""
         for folder in folders:
