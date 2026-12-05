@@ -320,12 +320,42 @@ dialog:not(#destination-dialog) form > .modal-actions {
   text-overflow: ellipsis;
 }
 
-/* Other languages need more room for the status and outcome words than
- * English ("Προειδοποίηση", "Предупреждение", "Deaktiviert"); the English
- * layout is unchanged. */
-html:not([lang^="en"]) #view-audit .audit-log-columns,
-html:not([lang^="en"]) #view-audit .audit-log-row {
-  grid-template-columns: minmax(112px, 0.7fr) minmax(176px, 1.15fr) minmax(112px, 0.7fr) minmax(140px, 0.9fr) minmax(160px, 0.7fr) !important;
+/* Audit log list in every language (Gate 2 UI-DE-01, UI-FR-01, UI-PL-01,
+ * UI-DE-06): no column has a fixed minimum, so the five columns always fit
+ * the list (it hides sideways overflow); only the outcome column keeps the
+ * width of its longest word ("Προειδοποίηση", "Zeitüberschreitung"). Titles,
+ * names and resources wrap between words instead of being cut off. */
+@media (min-width: 821px) {
+  #view-audit#view-audit .audit-log-columns,
+  #view-audit#view-audit .audit-log-row {
+    grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.28fr) minmax(0, 0.78fr) minmax(0, 1fr) minmax(min-content, 0.62fr) !important;
+  }
+}
+#view-audit#view-audit .audit-log-row > * { min-width: 0; }
+#view-audit#view-audit :is(.audit-log-action-copy, .audit-log-user-cell, .audit-log-resource-cell) :is(strong, small),
+#view-audit#view-audit .audit-log-detail-identity :is(strong, small),
+#view-audit#view-audit .audit-health-card-copy strong {
+  overflow: visible;
+  overflow-wrap: break-word;
+  text-overflow: clip;
+  white-space: normal;
+}
+/* Narrow screens: the action takes the row and the time goes under it. */
+@media (max-width: 820px) {
+  #view-audit#view-audit .audit-log-row {
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    row-gap: 2px !important;
+  }
+  #view-audit#view-audit .audit-log-row > .audit-log-action-cell { grid-column: 1; grid-row: 1; }
+  #view-audit#view-audit .audit-log-row > .badge { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+  #view-audit#view-audit .audit-log-row > .audit-log-time {
+    color: #8f9aa6;
+    display: block !important;
+    font-size: 0.7rem;
+    grid-column: 1;
+    grid-row: 2;
+    padding-left: 36px;
+  }
 }
 
 /* Columns sized by their content, so a longer status word widens its column. */
