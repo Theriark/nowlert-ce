@@ -619,6 +619,13 @@
     );
   }
 
+  // "info" and "informational" are one severity, named "Information" as in
+  // Delivery history (Gate 2 UI-EN-21).
+  function severityLabel(value) {
+    const key = String(value || "info").trim().toLowerCase();
+    return capitalize(["info", "informational"].includes(key) ? "information" : key);
+  }
+
   function summaryMetric(kind, label, value) {
     const item = node("div", `ops-summary-metric ${kind}`);
     const labelRow = node("span", "ops-summary-label");
@@ -645,7 +652,7 @@
       const title = item.device_name ? `${item.device_name} · ${item.event_name || item.title || t("Notification")}` : item.event_name || item.title || t("Notification");
       const titleNode = node("strong", "", title);
       copy.append(titleNode, node("small", "", sourceName(item.source)));
-      const severity = node("span", `ops-severity severity-${String(item.severity || "info").toLowerCase()}`, capitalize(item.severity || t("Info")));
+      const severity = node("span", `ops-severity severity-${String(item.severity || "info").toLowerCase()}`, severityLabel(item.severity));
       const attempt = node("span", "ops-attempt", t("Attempt {0}", formatNumber(item.attempt_number || 1)));
       const outcomeClass = classifyAttempt(item);
       const outcome = node("span", `ops-outcome ${outcomeClass}`, capitalize(String(item.outcome || outcomeClass).toLowerCase()));

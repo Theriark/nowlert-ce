@@ -5857,6 +5857,7 @@ test("the Workspace Summary title takes at most two lines (Gate 2 UI-DE-18)", {t
 
 // UI-DE-09: the delivery chart legend names the retry count as a state
 // ("Wiederholung geplant", as in Routing Flow), not the verb "Wiederholen".
+// UI-EN-21 (Dashboard part): recent activity calls "info" Information.
 test("the Dashboard legend names retries as a state (Gate 2 UI-DE-09)", {timeout: 120000}, async (t) => {
   const binary = needChrome(t);
   if (!binary) return;
@@ -5866,6 +5867,8 @@ test("the Dashboard legend names retries as a state (Gate 2 UI-DE-09)", {timeout
     try {
       await page.open("dashboard", "document.querySelector('#view-dashboard .ops-summary-metric.retry')");
       labels[language] = await page.evaluate(`document.querySelector("#view-dashboard .ops-summary-metric.retry .ops-summary-label").textContent.trim()`);
+      // UI-EN-21 (Dashboard part): recent activity names "info" Information.
+      labels[`${language} severities`] = await page.evaluate(`[...document.querySelectorAll("#view-dashboard .ops-activity-row .ops-severity")].map((badge) => badge.textContent.trim())`);
       await page.evaluate(`document.querySelector("#view-dashboard .ops-chart-summary").scrollIntoView({block: "center"})`);
       await gate2Shot(page, `ui-de-09-legend-${language}-1440`);
       assert.deepEqual(page.errors, []);
@@ -5877,6 +5880,12 @@ test("the Dashboard legend names retries as a state (Gate 2 UI-DE-09)", {timeout
   assert.equal(labels["en-GB"], "Retry scheduled");
   assert.equal(labels["de-DE"], german["Retry scheduled"]);
   assert.notEqual(labels["de-DE"], "Wiederholen");
+  for (const language of ["en-GB", "de-DE"]) {
+    const catalogue = GATE2_CATALOGUE(language);
+    const severities = labels[`${language} severities`];
+    assert.ok(severities.includes(catalogue.Information), `${language}: ${JSON.stringify(severities)}`);
+    assert.ok(!severities.includes(catalogue.Info), `${language}: ${JSON.stringify(severities)}`);
+  }
 });
 
 // UI-DE-10 (WebUI part): the Dashboard health list of dashboard.js shows the
