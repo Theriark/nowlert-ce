@@ -1748,3 +1748,16 @@
     width: 100%;
   }
 }
+
+/* Groups on phones (Gate 2 UI-DE-02): one card per row, so a long label
+   ("Ruhefenster") never runs into its value; a label that still does not
+   fit wraps. */
+@media (max-width: 560px) {
+  .email-card-grid.email-groups-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.email-group-detail-label {
+  overflow-wrap: anywhere;
+}
