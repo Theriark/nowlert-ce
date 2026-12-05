@@ -228,6 +228,28 @@ const SERVER_STRINGS = [
   "The timeout must be between {0} and {1} seconds.",
   "The port must be between {0} and {1}.",
   "The signing key belongs in the credential, not in the settings.",
+  // Email address fields and settings a destination type does not have
+  // (outputs/settings.py _EMAIL_MESSAGES, _NOT_APPLICABLE_MESSAGES; #737
+  // Test Engineer L-5).
+  "The sender address must be a valid email address.",
+  "The reply-to address must be a valid email address.",
+  "Each To address must be a valid email address.",
+  "The To addresses must be a list or separated by commas.",
+  "Enter at least one To address.",
+  "There can be at most 100 To addresses.",
+  "Each Cc address must be a valid email address.",
+  "The Cc addresses must be a list or separated by commas.",
+  "There can be at most 100 Cc addresses.",
+  "“Use Components v2” applies only to Discord destinations.",
+  "“Include event metadata” applies only to Slack destinations.",
+  "The message style does not apply to this destination type.",
+  "The method applies only to generic webhook destinations.",
+  "Headers apply only to generic webhook destinations.",
+  "The body template applies only to generic webhook destinations.",
+  "The timeout applies only to generic webhook destinations.",
+  "Signing applies only to generic webhook destinations.",
+  "Custom transport applies only to generic webhook destinations.",
+  "Private-network delivery applies only to generic webhook and email destinations.",
   // The generic message for any other whole-number setting (API callers).
   "destination setting {0} must be an integer",
   // A backup run left open by a crash or restart (storage/backup_scheduler.py

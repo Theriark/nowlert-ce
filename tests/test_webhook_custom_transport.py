@@ -1263,7 +1263,8 @@ def test_formatted_setting_messages_name_no_field_and_are_catalogued():
         re.compile("^" + re.sub(r"\\\{\d+\\\}", ".+", re.escape(text)) + "$") for text in catalogue
     ]
     forbidden = ("allow_private_network", "sign_hmac", "timeout_seconds", "hmac_secret", "components_v2",
-                 "include_metadata", "custom_transport", "destination setting")
+                 "include_metadata", "custom_transport", "destination setting", "message_style",
+                 "from_address", "reply_to", "email to", "email cc", "body_template")
     cases = [
         ("webhook", {"sign_hmac": "yes"}),
         ("webhook", {"allow_private_network": "yes"}),
@@ -1275,6 +1276,23 @@ def test_formatted_setting_messages_name_no_field_and_are_catalogued():
         ("slack", {"include_metadata": "yes"}),
         ("email", {"server": "smtp.example.test", "port": "x", "from_address": "a@example.test", "to": ["b@example.test"]}),
         ("email", {"server": "smtp.example.test", "port": 70000, "from_address": "a@example.test", "to": ["b@example.test"]}),
+        # #737 Test Engineer L-5: every formatted message a form or an import can reach.
+        ("webhook", {"message_style": "loud"}),
+        ("slack", {"message_style": "loud"}),
+        ("teams", {"message_style": "loud"}),
+        ("discord", {"include_metadata": True}),
+        ("slack", {"components_v2": True}),
+        ("discord", {"message_style": "modern"}),
+        ("slack", {"method": "PUT"}),
+        ("teams", {"sign_hmac": True}),
+        ("slack", {"allow_private_network": True}),
+        ("email", {"server": "smtp.example.test", "from_address": "not an address", "to": ["b@example.test"]}),
+        ("email", {"server": "smtp.example.test", "from_address": "a@example.test", "to": ["nope"]}),
+        ("email", {"server": "smtp.example.test", "from_address": "a@example.test", "to": []}),
+        ("email", {"server": "smtp.example.test", "from_address": "a@example.test", "to": 5}),
+        ("email", {"server": "smtp.example.test", "from_address": "a@example.test", "to": ["b@example.test"], "cc": ["nope"]}),
+        ("email", {"server": "smtp.example.test", "from_address": "a@example.test", "to": ["b@example.test"], "reply_to": "nope"}),
+        ("email", {"server": "smtp.example.test", "from_address": "a@example.test", "to": [f"u{i}@example.test" for i in range(101)]}),
     ]
     for output_type, settings in cases:
         with pytest.raises(ValueError) as refused:

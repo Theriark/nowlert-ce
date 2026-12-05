@@ -14,6 +14,13 @@
   seconds", …), never by its field name; a signing key sent among the
   settings is pointed to the credential. When more than one interrupted
   restore is kept aside, the Health warning says how many.
+- More destination messages in plain words (#737 Test Engineer L-5): the
+  email address fields ("The sender address must be a valid email
+  address.", "Enter at least one To address.", …), the message styles, and
+  a setting the destination type does not have ("“Use Components v2”
+  applies only to Discord destinations.", …). An acknowledgement that
+  stopped partway shows its message in the WebUI instead of "The action
+  failed." and reruns the checks (L-4).
 - Webhook body template messages (#736 review L1) use plain words and give
   the limit, for example "The body template must be a JSON object." or "An
   object in the body template has more than 64 keys."
