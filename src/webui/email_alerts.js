@@ -1273,7 +1273,7 @@ function emailRenderActivity() {
 function emailDialogHeading(title, copy, dialogId) {
   return element("div", { className: "modal-heading" }, [
     element("div", {}, [
-      element("h2", { text: title }),
+      element("h2", { text: title, attributes: { id: `${dialogId}-title` } }),
       element("p", { text: copy }),
     ]),
     element("button", {
@@ -1342,10 +1342,10 @@ function emailEnsureDialogs() {
   if (!byId("email-group-dialog")) {
     const dialog = element("dialog", {
       className: "modal email-dialog",
-      attributes: { id: "email-group-dialog" },
+      attributes: { id: "email-group-dialog", "aria-labelledby": "email-group-dialog-title" },
     });
     const form = element("form", { className: "stack", attributes: { id: "email-group-form", autocomplete: "off" } }, [
-      emailDialogHeading(t("Email Alert group"), t("Organise related classification rules and optionally suppress repeats for a quiet window."), "email-group-dialog"),
+      emailDialogHeading(t("Add Email Alert group"), t("Organise related classification rules and optionally suppress repeats for a quiet window."), "email-group-dialog"),
       emailLabel(t("Name"), element("input", { attributes: { id: "email-group-name", autocomplete: "off", "data-bwignore": "true", required: "", maxlength: "160" } })),
       emailLabel(t("Description"), element("textarea", { attributes: { id: "email-group-description", rows: "3", maxlength: "1000", "data-bwignore": "true" } })),
       emailLabel(t("Quiet window (minutes)"), element("input", { type: "number", value: "0", attributes: { id: "email-group-quiet", min: "0", max: "10080", step: "1", "data-bwignore": "true" } })),
@@ -1367,7 +1367,7 @@ function emailEnsureDialogs() {
   if (!byId("email-rule-dialog")) {
     const dialog = element("dialog", {
       className: "modal email-dialog email-rule-dialog",
-      attributes: { id: "email-rule-dialog" },
+      attributes: { id: "email-rule-dialog", "aria-labelledby": "email-rule-dialog-title" },
     });
     const groupSelect = element("select", { attributes: { id: "email-rule-group", required: "", "data-bwignore": "true" } });
     const classification = element("select", { attributes: { id: "email-rule-classification", "data-bwignore": "true" } });
@@ -1377,7 +1377,7 @@ function emailEnsureDialogs() {
       emailOption("any", t("Any condition (OR)")),
     ]);
     const form = element("form", { className: "stack", attributes: { id: "email-rule-form", autocomplete: "off" } }, [
-      emailDialogHeading(t("Email Alert rule"), t("Classify matching email metadata with simple, deterministic conditions."), "email-rule-dialog"),
+      emailDialogHeading(t("Add Email Alert rule"), t("Classify matching email metadata with simple, deterministic conditions."), "email-rule-dialog"),
       element("div", { className: "form-grid email-rule-grid" }, [
         emailLabel(t("Name"), element("input", { attributes: { id: "email-rule-name", "data-bwignore": "true", required: "", maxlength: "160" } })),
         emailLabel(t("Group"), groupSelect),
@@ -1414,7 +1414,7 @@ function emailEnsureDialogs() {
   if (!byId("email-mailbox-dialog")) {
     const dialog = element("dialog", {
       className: "modal email-dialog email-mailbox-dialog",
-      attributes: { id: "email-mailbox-dialog" },
+      attributes: { id: "email-mailbox-dialog", "aria-labelledby": "email-mailbox-dialog-title" },
     });
     const provider = element("select", { attributes: { id: "email-mailbox-provider" } }, [
       emailOption("gmail", t("Gmail")),
@@ -1492,7 +1492,7 @@ function emailEnsurePhase9Dialogs() {
   if (!byId("email-preview-dialog")) {
     const dialog = element("dialog", {
       className: "modal email-dialog email-preview-dialog",
-      attributes: { id: "email-preview-dialog" },
+      attributes: { id: "email-preview-dialog", "aria-labelledby": "email-preview-dialog-title" },
     });
     const frame = element("iframe", {
       className: "email-preview-frame",
@@ -1533,7 +1533,7 @@ function emailEnsurePhase9Dialogs() {
   if (!byId("email-severity-dialog")) {
     const dialog = element("dialog", {
       className: "modal email-dialog email-severity-dialog",
-      attributes: { id: "email-severity-dialog" },
+      attributes: { id: "email-severity-dialog", "aria-labelledby": "email-severity-dialog-title" },
     });
     const select = element("select", {
       attributes: { id: "email-severity-value" },
@@ -1783,6 +1783,8 @@ function emailOpenGroup(group = null) {
   byId("email-group-quiet").value = String(Math.round((group?.quiet_window_seconds || 0) / 60));
   byId("email-group-enabled").value = String(group?.enabled !== false);
   byId("email-group-error").hidden = true;
+  // "Add …" or "Edit <name>", like the destination editor (Gate 2 UI-EN-29).
+  byId("email-group-dialog-title").textContent = group ? t("Edit {0}", group.name) : t("Add Email Alert group");
   emailShowEditor(byId("email-group-dialog"));
   byId("email-group-name").focus();
 }
@@ -1799,13 +1801,14 @@ function emailRefreshRuleGroupOptions(selected = "") {
 function emailAddCondition(condition = null) {
   const container = byId("email-rule-conditions");
   const row = element("div", { className: "email-condition-row" });
-  const field = element("select", { dataset: { emailCondition: "field" }, attributes: { "data-bwignore": "true" } });
+  // Each control of a condition row has a name (Gate 2 UI-EN-29).
+  const field = element("select", { dataset: { emailCondition: "field" }, attributes: { "data-bwignore": "true", "aria-label": t("Condition field") } });
   for (const [key, label] of EMAIL_RULE_FIELDS) field.append(emailOption(key, label));
-  const operator = element("select", { dataset: { emailCondition: "operator" }, attributes: { "data-bwignore": "true" } });
+  const operator = element("select", { dataset: { emailCondition: "operator" }, attributes: { "data-bwignore": "true", "aria-label": t("Condition operator") } });
   for (const [key, label] of EMAIL_RULE_OPERATORS) operator.append(emailOption(key, label));
   const value = element("input", {
     dataset: { emailCondition: "value" },
-    attributes: { required: "", maxlength: "2000", placeholder: t("Value"), "data-bwignore": "true" },
+    attributes: { required: "", maxlength: "2000", placeholder: t("Value"), "data-bwignore": "true", "aria-label": t("Condition value") },
   });
   const remove = element("button", {
     className: "icon-button",
@@ -1840,6 +1843,7 @@ function emailOpenRule(rule = null) {
   const conditions = rule?.conditions?.length ? rule.conditions : [null];
   for (const condition of conditions) emailAddCondition(condition);
   byId("email-rule-error").hidden = true;
+  byId("email-rule-dialog-title").textContent = rule ? t("Edit {0}", rule.name) : t("Add Email Alert rule");
   emailShowEditor(byId("email-rule-dialog"));
   byId("email-rule-name").focus();
 }
@@ -1870,7 +1874,8 @@ function emailOpenMailbox(provider = "") {
   byId("email-mailbox-dialog").querySelector("h2").textContent = t("Connect mailbox");
   emailMailboxProviderFields();
   emailShowEditor(byId("email-mailbox-dialog"));
-  byId("email-mailbox-address")?.focus();
+  // Focus starts on the first field, Provider (Gate 2 UI-EN-28).
+  byId("email-mailbox-provider")?.focus();
 }
 
 function emailPopulateMailboxFolders(result) {
@@ -2407,6 +2412,18 @@ async function emailHandleOAuthReturn() {
     await emailLoad(true);
   }
 }
+
+// Escape closes an open Activity "…" menu and puts focus back on its button
+// (Gate 2 UI-EN-24).
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape") return;
+  const menu = document.activeElement?.closest?.(".email-activity-overflow[open]")
+    || document.querySelector(".email-activity-overflow[open]");
+  if (!menu) return;
+  event.preventDefault();
+  menu.open = false;
+  menu.querySelector("summary")?.focus();
+});
 
 document.addEventListener("click", (event) => {
   document.querySelectorAll(".email-activity-overflow[open]").forEach((menu) => {

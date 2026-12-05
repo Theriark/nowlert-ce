@@ -741,7 +741,7 @@ function ensurePreviewReferenceLayout() {
 
     const controls = ref("div", "reference-users-controls");
     const search = document.createElement("input");
-    search.type = "search"; search.id = "reference-user-search"; search.placeholder = t("Search users by name or ID...");
+    search.type = "search"; search.id = "reference-user-search"; search.placeholder = t("Search users by name or ID..."); search.setAttribute("aria-label", t("Search users"));
     search.addEventListener("input", () => { userQuery = search.value.trim().toLowerCase(); userPage = 1; syncUsersReference(); });
     const tabs = ref("div", "reference-users-filter-tabs");
     for (const [value, label] of [["all", t("All users")], ["admin", t("Admins")], ["user", t("Standard users")]]) {

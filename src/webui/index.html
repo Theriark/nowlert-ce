@@ -130,7 +130,8 @@
   </section>
 
   <div id="app-shell" class="app-shell" hidden>
-    <aside data-i18n-attrs="aria-label" class="sidebar" aria-label="Primary navigation">
+    <aside data-i18n-attrs="aria-label" id="app-sidebar" class="sidebar" aria-label="Primary navigation">
+      <button data-i18n-attrs="aria-label" id="mobile-menu-close" class="icon-button nav-drawer-close" type="button" aria-label="Close navigation" hidden>×</button>
       <div class="brand sidebar-brand">
         <strong class="brand-wordmark sidebar-wordmark"><span data-i18n class="brand-now">NOW</span><span data-i18n class="brand-lert">LERT</span></strong>
         <button data-i18n-attrs="aria-label" id="sidebar-collapse-button" class="sidebar-owl-button" type="button" aria-label="Collapse navigation" aria-expanded="true">
@@ -196,7 +197,7 @@
 
     <div class="workspace">
       <header class="topbar">
-        <button data-i18n-attrs="aria-label" id="mobile-menu" class="icon-button mobile-only" type="button" aria-label="Open navigation" aria-expanded="false">☰</button>
+        <button data-i18n-attrs="aria-label" id="mobile-menu" class="icon-button mobile-only" type="button" aria-label="Open navigation" aria-controls="app-sidebar" aria-expanded="false">☰</button>
         <h1 data-i18n id="page-title">Dashboard</h1>
         <div class="topbar-actions">
         </div>
@@ -632,7 +633,7 @@
     </section>
   </dialog>
 
-  <dialog id="integration-settings-dialog" class="modal">
+  <dialog id="integration-settings-dialog" class="modal" aria-labelledby="integration-settings-title">
     <form id="integration-settings-form" method="dialog">
       <div class="modal-heading"><div><p data-i18n class="eyebrow">Database settings</p><h2 data-i18n id="integration-settings-title">Integration settings</h2></div><button data-i18n-attrs="aria-label" class="icon-button" value="cancel" formnovalidate aria-label="Close">×</button></div>
       <input id="integration-settings-source" type="hidden">
@@ -643,7 +644,7 @@
     </form>
   </dialog>
 
-  <dialog id="destination-dialog" class="modal">
+  <dialog id="destination-dialog" class="modal" aria-labelledby="destination-dialog-title">
     <form id="destination-form" method="dialog">
       <div class="modal-heading"><div><p data-i18n class="eyebrow">Output</p><h2 data-i18n id="destination-dialog-title">Add destination</h2></div><button data-i18n-attrs="aria-label" class="icon-button" value="cancel" formnovalidate aria-label="Close">×</button></div>
       <input id="destination-id" type="hidden">
@@ -661,26 +662,26 @@
     </form>
   </dialog>
 
-  <dialog id="token-dialog" class="modal">
+  <dialog id="token-dialog" class="modal" aria-labelledby="token-dialog-title">
     <form id="token-form" method="dialog">
-      <div class="modal-heading"><div><p data-i18n class="eyebrow">Event API access</p><h2 data-i18n>Issue Event API token</h2></div><button data-i18n-attrs="aria-label" class="icon-button" value="cancel" formnovalidate aria-label="Close">×</button></div>
+      <div class="modal-heading"><div><p data-i18n class="eyebrow">Event API access</p><h2 data-i18n id="token-dialog-title">Issue Event API token</h2></div><button data-i18n-attrs="aria-label" class="icon-button" value="cancel" formnovalidate aria-label="Close">×</button></div>
       <p data-i18n class="field-help">Use this only for an external application that posts normalized events to <code>/api/v2/events</code>. The token value is shown once.</p>
-      <div class="form-grid"><label class="wide"><span data-i18n>Name</span><input data-i18n-attrs="placeholder" id="token-name" required maxlength="120" placeholder="Home Assistant event sender"></label><label class="wide"><span data-i18n>Allowed integrations</span><select id="token-sources" multiple size="10"></select><small data-i18n>Click to add or remove each integration this application may submit; drag across to add several. Administrators can choose All sources.</small></label><label class="wide"><span data-i18n>Custom source identifiers</span><input id="token-custom-sources" placeholder="home_lab, backup_service"><small data-i18n>Optional comma-separated identifiers for custom Event API producers.</small></label><label><span data-i18n>Requests per minute</span><input id="token-rate" type="number" min="1" max="10000" value="60" required></label></div>
+      <div class="form-grid"><label class="wide"><span data-i18n>Name</span><input data-i18n-attrs="placeholder" id="token-name" required maxlength="120" placeholder="Home Assistant event sender"></label><fieldset class="wide token-source-field"><legend data-i18n>Allowed integrations</legend><small data-i18n id="token-sources-help">Tick each integration this application may submit. Administrators can choose All sources.</small><div id="token-source-choices" class="token-source-choices" role="group" data-i18n-attrs="aria-label" aria-label="Allowed integrations" aria-describedby="token-sources-help token-sources-count"></div><small id="token-sources-count" class="token-source-count" aria-live="polite"></small><select id="token-sources" multiple hidden tabindex="-1" aria-hidden="true"></select></fieldset><label class="wide"><span data-i18n>Custom source identifiers</span><input id="token-custom-sources" placeholder="home_lab, backup_service"><small data-i18n>Optional comma-separated identifiers for custom Event API producers.</small></label><label><span data-i18n>Requests per minute</span><input id="token-rate" type="number" min="1" max="10000" value="60" required></label></div>
       <p id="token-error" class="form-error" role="alert" hidden></p>
       <div class="modal-actions"><button data-i18n class="button secondary" value="cancel" formnovalidate>Cancel</button><button data-i18n class="button primary" value="default">Issue token</button></div>
     </form>
   </dialog>
 
-  <dialog id="user-dialog" class="modal small-modal">
+  <dialog id="user-dialog" class="modal small-modal" aria-labelledby="user-dialog-title">
     <form id="user-form" method="dialog">
-      <div class="modal-heading"><div><p data-i18n class="eyebrow">Local account</p><h2 data-i18n>Add user</h2></div><button data-i18n-attrs="aria-label" class="icon-button" value="cancel" formnovalidate aria-label="Close">×</button></div>
+      <div class="modal-heading"><div><p data-i18n class="eyebrow">Local account</p><h2 data-i18n id="user-dialog-title">Add user</h2></div><button data-i18n-attrs="aria-label" class="icon-button" value="cancel" formnovalidate aria-label="Close">×</button></div>
       <div class="stack compact"><label><span data-i18n>Username</span><input id="user-name" autocomplete="off" required maxlength="64"></label><label><span data-i18n>Temporary password</span><input id="user-password" type="password" autocomplete="new-password" minlength="12" required></label><label><span data-i18n>Role</span><select id="user-role"><option data-i18n value="user">User</option><option data-i18n value="admin">Administrator</option></select></label></div>
       <p id="user-error" class="form-error" role="alert" hidden></p>
       <div class="modal-actions"><button data-i18n class="button secondary" value="cancel" formnovalidate>Cancel</button><button data-i18n class="button primary" value="default">Create user</button></div>
     </form>
   </dialog>
 
-  <dialog id="preview-dialog" class="modal preview-modal">
+  <dialog id="preview-dialog" class="modal preview-modal" aria-labelledby="preview-title">
     <form id="preview-form" method="dialog">
       <div class="modal-heading"><div><p data-i18n class="eyebrow">Safe sample</p><h2 data-i18n id="preview-title">Preview destination</h2></div><button data-i18n-attrs="aria-label" class="icon-button" value="cancel" formnovalidate aria-label="Close">×</button></div>
       <input id="preview-destination-id" type="hidden">
@@ -692,7 +693,7 @@
     </form>
   </dialog>
 
-  <dialog id="backup-target-dialog" class="modal">
+  <dialog id="backup-target-dialog" class="modal" aria-labelledby="backup-target-dialog-title">
     <form id="backup-target-form" method="dialog">
       <div class="modal-heading"><div><p data-i18n class="eyebrow">Backup storage</p><h2 data-i18n id="backup-target-dialog-title">Add backup destination</h2></div><button data-i18n-attrs="aria-label" class="icon-button" value="cancel" formnovalidate aria-label="Close">×</button></div>
       <input id="backup-target-id" type="hidden">
@@ -707,12 +708,12 @@
     </form>
   </dialog>
 
-  <dialog id="restart-dialog" class="modal small-modal restart-reference-dialog">
+  <dialog id="restart-dialog" class="modal small-modal restart-reference-dialog" aria-labelledby="restart-dialog-title">
     <form id="restart-form" method="dialog">
       <div class="restart-reference-heading">
         <div class="restart-reference-title">
           <span class="restart-reference-service-icon" aria-hidden="true">⚙</span>
-          <div><p data-i18n class="eyebrow">SERVICE CONTROL</p><h2 data-i18n>Restart Nowlert</h2></div>
+          <div><p data-i18n class="eyebrow">SERVICE CONTROL</p><h2 data-i18n id="restart-dialog-title">Restart Nowlert</h2></div>
         </div>
         <button data-i18n-attrs="aria-label" class="icon-button restart-reference-close" value="cancel" formnovalidate aria-label="Close">×</button>
       </div>
@@ -741,20 +742,20 @@
     </form>
   </dialog>
 
-  <dialog id="secret-dialog" class="modal small-modal">
+  <dialog id="secret-dialog" class="modal small-modal" aria-labelledby="secret-title">
     <div class="modal-heading"><div><p data-i18n class="eyebrow">Shown once</p><h2 data-i18n id="secret-title">Application token</h2></div><button data-i18n-attrs="aria-label" class="icon-button" type="button" data-close-dialog="secret-dialog" aria-label="Close">×</button></div>
     <p data-i18n>Copy this value now. Nowlert stores only its digest and cannot show it again.</p>
     <div class="secret-value"><code id="secret-value"></code><button data-i18n id="copy-secret" class="button secondary" type="button">Copy</button></div>
     <div class="modal-actions"><button data-i18n class="button primary" type="button" data-close-dialog="secret-dialog">I saved it</button></div>
   </dialog>
 
-  <dialog id="confirm-dialog" class="modal small-modal">
+  <dialog id="confirm-dialog" class="modal small-modal" aria-labelledby="confirm-title" aria-describedby="confirm-message">
     <div class="modal-heading"><div><p data-i18n class="eyebrow">Please confirm</p><h2 data-i18n id="confirm-title">Confirm action</h2></div></div>
     <p id="confirm-message"></p>
     <div class="modal-actions"><button data-i18n id="confirm-cancel" class="button secondary" type="button">Cancel</button><button data-i18n id="confirm-accept" class="button danger" type="button">Confirm</button></div>
   </dialog>
 
-  <dialog id="import-dialog" class="modal preview-modal reference-import-preview-dialog">
+  <dialog id="import-dialog" class="modal preview-modal reference-import-preview-dialog" aria-labelledby="import-title">
     <div class="modal-heading reference-import-preview-heading">
       <div><p data-i18n class="eyebrow">PREVIEW REQUIRED</p><h2 data-i18n id="import-title">Import user configuration</h2></div>
       <button data-i18n-attrs="aria-label" class="icon-button" type="button" data-close-dialog="import-dialog" aria-label="Close">×</button>

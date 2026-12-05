@@ -100,7 +100,7 @@
     if (byId("filtering-dialog")) return;
     const dialog = element("dialog", {
       className: "modal filtering-modal",
-      attributes: { id: "filtering-dialog" },
+      attributes: { id: "filtering-dialog", "aria-labelledby": "filtering-dialog-title" },
     });
     dialog.innerHTML = tHtml(`
       <div class="modal-heading filtering-modal-heading">
@@ -131,7 +131,7 @@
         <div id="filter-integration-list" class="filtering-integration-list"></div>
         <div class="modal-actions">
           <button class="button secondary" type="button" data-filter-action="close">Cancel</button>
-          <button class="button primary" type="button" data-filter-action="finish">Close</button>
+          <button class="button primary" type="button" data-filter-action="finish">Save and close</button>
         </div>
       </section>
 
@@ -754,8 +754,53 @@
     }
   }
 
+  // Example values for the text fields' placeholders (Gate 2 UI-EN-04,
+  // UI-DE-03): values as the integrations send them, so they are the same in
+  // every language; only "e.g. {0}" is translated.
+  const FIELD_EXAMPLES = {
+    action: "completed", actor: "octocat", address: "192.0.2.10", alarm_id: "64f1c2a9e1",
+    alarm_name: "Motion detected", alert_id: "42", alert_name: "HighCPUUsage", alert_rule: "CPU above 90%",
+    alert_source: "docker", application: "Hybrid Backup Sync", area: "Garage",
+    authentication_method: "internal", backup_task: "Daily backup", branch: "main", category: "Storage",
+    classification: "urgent", client: "laptop-01", client_ip: "192.0.2.25", client_mac: "aa:bb:cc:dd:ee:ff",
+    commit: "3f2c1ab", component: "sensor", condition_operator: "greater than", condition_source: "Camera 1",
+    controller: "Default", created_by: "admin", creator: "analyst", dashboard: "Infrastructure",
+    datasource: "Prometheus", description: "Disk usage is above 90%", device: "Living room sensor",
+    disk: "Drive 2", download_client: "qBittorrent", endpoint: "/api/states", entity_id: "sensor.garage_door",
+    error_code: "503", event_id: "SEL-0042", event_name: "Client connected", event_state: "triggered",
+    event_title: "Pool degraded", event_type: "Download", fingerprint: "5ad3f0c1e2b4", folder: "Production",
+    group: "Operations", group_key: "{}:{alertname=\"HighCPUUsage\"}", guest: "vm-web-01", health_type: "IndexerStatusCheck",
+    host: "web-01", host_alias: "Web server 01", instance: "web-01:9100", job: "node", job_id: "42",
+    job_name: "Nightly backup", labels: "team=ops", last_device_name: "AP-Office", mailbox: "alerts@example.com",
+    media_title: "The Expanse", message: "Disk usage is above 90%", message_id: "PSU0003", metric: "cpu",
+    mode: "delta", model: "DS920+", namespace: "monitoring", nas_name: "nas-01", native_state: "CRIT",
+    network_name: "Office LAN", network_subnet: "192.0.2.0/24", network_vlan: "20", node: "pve-01",
+    notification_type: "PROBLEM", object_type: "SERVICE", operational_data: "CPU 97%", organization: "Main Org.",
+    origin: "System", package: "Hyper Backup", panel: "CPU usage", pod: "api-7d9f8", previous_state: "OK",
+    problem_id: "12345", problem_name: "High CPU load", provider: "imap", question: "Daily sales",
+    question_id: "17", receiver: "ops-team", recipient: "ops@example.com", registry: "Base.1.12",
+    repository: "acme/web", retry_seconds: "60", rule: "Backup failures", run_id: "12345", sender: "noreply@example.com",
+    sender_domain: "example.com", sensor: "CPU1 Temp", service: "HTTP", site: "main", source_ip: "192.0.2.50",
+    source_label: "docker-host-01", storage: "local-lvm", storage_pool: "Pool 1", subject: "Backup failed",
+    summary: "Disk usage is above 90%", system: "server-01", tags: "critical", task: "Daily backup",
+    template: "Deploy web", title: "Disk failure", trigger_device: "Camera 1", trigger_key: "motion",
+    username: "admin", version: "1.4.2", vm: "vm-web-01", vmid: "101", volume: "volume1",
+    wifi_band: "5 GHz", wifi_channel: "36", wifi_name: "Office", workflow: "CI",
+  };
+
+  function fieldPlaceholder(field) {
+    if (field.placeholder) return t(field.placeholder);
+    const example = FIELD_EXAMPLES[field.key];
+    return example ? t("e.g. {0}", example) : "";
+  }
+
   function operatorSelect(field) {
-    const select = element("select", { className: "filtering-operator", dataset: { filterOperator: field.key } });
+    const select = element("select", {
+      className: "filtering-operator",
+      dataset: { filterOperator: field.key },
+      // Named after the visible field label (Gate 2 UI-EN-03).
+      attributes: { "aria-label": t("How {0} matches", t(field.label)) },
+    });
     const options = [
       ["equals", t("equals")],
       ["wildcard", t("matches wildcard")],
@@ -780,10 +825,11 @@
       const operator = filteringState.operators.get(field.key) || inferOperator(values);
       const input = element("input", {
         value: displayTextValues(values, operator),
-        attributes: { "data-filter-text": field.key, placeholder: field.placeholder ? t(field.placeholder) : t("e.g. {0}", field.key), autocomplete: "off" },
+        attributes: { "data-filter-text": field.key, placeholder: fieldPlaceholder(field), autocomplete: "off", "aria-label": t(field.label) },
       });
       const clear = actionButtonForFilter("×", "remove-field", field.key, "secondary");
       clear.classList.add("filtering-field-remove");
+      clear.setAttribute("aria-label", t("Remove {0}", t(field.label)));
       container.append(element("div", { className: "filtering-text-field" }, [
         element("strong", { text: t(field.label) }),
         operatorSelect(field),
@@ -993,8 +1039,22 @@
       });
     });
     const dialog = byId("filtering-dialog");
+    // Escape in an integration's editor goes back to the integration list
+    // first, like its Cancel (Gate 2 UI-EN-08), and closes the wizard only
+    // from the other steps. The key is handled before the dialog's close
+    // request, which a browser may not let a page cancel.
+    dialog.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || byId("filter-editor-step")?.hidden) return;
+      event.preventDefault();
+      event.stopPropagation();
+      renderIntegrationStep();
+    });
     dialog.addEventListener("cancel", (event) => {
       event.preventDefault();
+      if (!byId("filter-editor-step")?.hidden) {
+        renderIntegrationStep();
+        return;
+      }
       closeDialog();
     });
   }

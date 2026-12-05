@@ -430,6 +430,7 @@
     const dialog = document.createElement("dialog");
     dialog.id = "destination-access-dialog";
     dialog.className = "modal";
+    dialog.setAttribute("aria-labelledby", "destination-access-title");
 
     const heading = document.createElement("div");
     heading.className = "modal-heading";

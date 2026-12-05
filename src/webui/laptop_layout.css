@@ -520,6 +520,17 @@ html:not([lang^="en"]) #view-deliveries .delivery-history-status-row > .badge {
 html:not([lang^="en"]) #view-deliveries .delivery-history-row .badge {
   overflow-wrap: anywhere;
 }
+
+/* The navigation drawer's close button (Gate 2 UI-EN-09): shown only while
+   the drawer is open on a narrow screen, where it covers the ☰ button. */
+.sidebar > .nav-drawer-close {
+  position: absolute !important;
+  right: 12px;
+  top: 12px;
+  z-index: 3;
+}
+.sidebar > .nav-drawer-close[hidden] { display: none !important; }
+
 /* Filtering, Users and Event API tokens at 900px and narrower (Gate 2
    UI-EN-10): one card per row instead of a table wider than the screen, so
    every column and the actions are on screen without sideways scrolling and
@@ -716,3 +727,35 @@ label.file-picker .file-picker-name {
   }
 }
 #view-account#view-account .reference-account-meta-item strong { overflow-wrap: anywhere; }
+
+/* Event API token: Allowed integrations as a checkbox list (Gate 2 UI-EN-49). */
+#token-dialog .token-source-field {
+  border: 0;
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  min-width: 0;
+  padding: 0;
+}
+#token-dialog .token-source-field > legend { font-weight: 700; margin-bottom: 4px; padding: 0; }
+#token-dialog .token-source-choices {
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: 8px;
+  display: grid;
+  gap: 2px 12px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  max-height: 240px;
+  overflow-y: auto;
+  padding: 8px 10px;
+}
+#token-dialog .token-source-choice {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  min-height: 32px;
+  min-width: 0;
+}
+#token-dialog .token-source-choice > span { margin: 0; overflow-wrap: anywhere; }
+#token-dialog .token-source-choice > input { flex: 0 0 auto; margin: 0; width: auto; }
+#token-dialog .token-source-count { color: #9ca6af; }

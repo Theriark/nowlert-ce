@@ -614,8 +614,8 @@ function backupIconAction(action, id, label, icon, style = "secondary", iconOnly
 // A row's action button whose accessible name and tooltip say which snapshot
 // or stored copy it acts on (the label alone is all that shows, or only the
 // icon at tablet widths).
-function backupRowAction(action, id, label, icon, style, accessibleName) {
-  const button = backupIconAction(action, id, label, icon, style);
+function backupRowAction(action, id, label, icon, style, accessibleName, iconOnly = false) {
+  const button = backupIconAction(action, id, label, icon, style, iconOnly);
   button.setAttribute("aria-label", accessibleName);
   button.title = accessibleName;
   return button;
@@ -2044,8 +2044,7 @@ function navigate(view, historyMode = "push") {
   } else if (historyMode === "push" && (window.location.hash !== targetHash || queryChanged)) {
     window.history.pushState({ nowlertView: view }, "", targetUrl);
   }
-  byId("app-shell").classList.remove("nav-open");
-  byId("mobile-menu").setAttribute("aria-expanded", "false");
+  setNavDrawer(false, false);
   byId("main-content").focus({ preventScroll: true });
   document.dispatchEvent(new CustomEvent("nowlert:view-changed", { detail: { view } }));
   if (view === "backups" && isAdmin()) {
@@ -4165,9 +4164,10 @@ function renderBackupTargets() {
     const style = !item.enabled ? "warning" : missingMount ? "danger" : outcome === "success" ? "success" : outcome === "failed" ? "danger" : "warning";
     const location = item.local_path;
     const actions = element("div", { className: "row-actions backup-row-actions" }, [
-      backupIconAction("test-backup-target", item.id, t("Test"), "play"),
-      backupIconAction("edit-backup-target", item.id, t("Edit"), "edit", "secondary", true),
-      backupIconAction("delete-backup-target", item.id, t("Delete"), "trash", "danger", true),
+      // Names that say which destination each button acts on (Gate 2 UI-EN-36).
+      backupRowAction("test-backup-target", item.id, t("Test"), "play", "secondary", t("Test {0}", item.name)),
+      backupRowAction("edit-backup-target", item.id, t("Edit"), "edit", "secondary", t("Edit {0}", item.name), true),
+      backupRowAction("delete-backup-target", item.id, t("Delete"), "trash", "danger", t("Delete {0}", item.name), true),
     ]);
     body.append(element("tr", {}, [
       element("td", {}, badge(backupTargetTypeLabel(item.type), "info")),
@@ -5381,7 +5381,17 @@ function prepareMobileDestinationPayload(payload, id) {
 function renderDestinationFields(settings = {}) {
   resetMobileConnection();
   const type = byId("destination-type").value;
-  if (type === "nowlert_mobile" && !byId("destination-name").value.trim()) byId("destination-name").value = "Nowlert Mobile";
+  // A name the editor filled in for a type is cleared when another type is
+  // chosen (Gate 2 UI-EN-06); a name the user typed stays.
+  const nameInput = byId("destination-name");
+  if (nameInput.dataset.autoName && nameInput.value === nameInput.dataset.autoName && type !== "nowlert_mobile") {
+    nameInput.value = "";
+    delete nameInput.dataset.autoName;
+  }
+  if (type === "nowlert_mobile" && !nameInput.value.trim()) {
+    nameInput.value = "Nowlert Mobile";
+    nameInput.dataset.autoName = nameInput.value;
+  }
   const definition = destinationDefinition(type);
   if (type === "nowlert_mobile" && byId("destination-id").value && !settings.message_style) {
     settings = { ...settings, message_style: "classic" };
@@ -5641,6 +5651,7 @@ function openDestination(id = "") {
   byId("destination-id").value = item ? item.id : "";
   byId("destination-original-type").value = item ? item.output_type : "";
   byId("destination-name").value = item ? item.name : "";
+  delete byId("destination-name").dataset.autoName;
   byId("destination-type").value = item ? item.output_type : "discord";
   byId("destination-name").disabled = false;
   byId("destination-type").disabled = false;
@@ -5780,8 +5791,32 @@ function openToken() {
   for (const integration of state.integrations) {
     select.append(element("option", { value: integration.source || integration.id, text: t(integration.name) }));
   }
+  renderTokenSourceChoices();
   clearError("token-error");
   byId("token-dialog").showModal();
+}
+
+// Allowed integrations as a list of checkboxes with a selected count (Gate 2
+// UI-EN-49): Tab reaches the list, Space ticks an integration. The hidden
+// multiple select keeps the choice for saveToken.
+function renderTokenSourceChoices() {
+  const select = byId("token-sources");
+  const container = byId("token-source-choices");
+  if (!select || !container) return;
+  const count = byId("token-sources-count");
+  const updateCount = () => {
+    if (count) count.textContent = t("{0} selected", formatNumber(select.selectedOptions.length));
+  };
+  container.replaceChildren(...[...select.options].map((option) => {
+    const box = element("input", { type: "checkbox", value: option.value });
+    box.checked = option.selected;
+    box.addEventListener("change", () => {
+      option.selected = box.checked;
+      updateCount();
+    });
+    return element("label", { className: "token-source-choice" }, [box, element("span", { text: option.textContent })]);
+  }));
+  updateCount();
 }
 
 async function saveToken(event) {
@@ -6324,6 +6359,43 @@ function toggleProfileMenu() {
   if (open) menu.querySelector("button").focus();
 }
 
+// The navigation drawer on narrow screens (Gate 2 UI-EN-09) is a modal
+// panel: opening it moves focus into it, the page behind it is inert (so Tab
+// stays in the drawer), and Escape, its × button or a click beside it close
+// it and give focus back to ☰.
+function navDrawerAvailable() {
+  const button = byId("mobile-menu");
+  return Boolean(button && button.getClientRects().length);
+}
+
+function setNavDrawer(open, restoreFocus = true) {
+  const shell = byId("app-shell");
+  const sidebar = shell?.querySelector(".sidebar");
+  const button = byId("mobile-menu");
+  if (!shell || !sidebar || !button) return;
+  const wasOpen = shell.classList.contains("nav-open");
+  const opening = Boolean(open) && navDrawerAvailable();
+  shell.classList.toggle("nav-open", opening);
+  button.setAttribute("aria-expanded", String(opening));
+  const workspace = shell.querySelector(".workspace");
+  if (workspace) workspace.inert = opening;
+  // The skip link sits before the shell; it is out of reach too.
+  for (const link of document.querySelectorAll('a[href="#main-content"]')) link.inert = opening;
+  const close = byId("mobile-menu-close");
+  if (close) close.hidden = !opening;
+  if (opening) {
+    sidebar.setAttribute("role", "dialog");
+    sidebar.setAttribute("aria-modal", "true");
+    const first = sidebar.querySelector("#primary-nav .nav-item[aria-current='page']")
+      || sidebar.querySelector("#primary-nav button:not([hidden])");
+    first?.focus();
+  } else {
+    sidebar.removeAttribute("role");
+    sidebar.removeAttribute("aria-modal");
+    if (wasOpen && restoreFocus) button.focus();
+  }
+}
+
 function closeProfileMenu() {
   const menu = byId("profile-menu-popover");
   if (!menu) return;
@@ -6489,9 +6561,22 @@ function bindEvents() {
     clearError("import-error");
   });
   byId("mobile-menu").addEventListener("click", () => {
-    const shell = byId("app-shell");
-    const open = shell.classList.toggle("nav-open");
-    byId("mobile-menu").setAttribute("aria-expanded", String(open));
+    setNavDrawer(!byId("app-shell").classList.contains("nav-open"));
+  });
+  byId("mobile-menu-close")?.addEventListener("click", () => setNavDrawer(false));
+  // A click beside the open drawer (on the inert page) closes it.
+  byId("app-shell").addEventListener("click", (event) => {
+    if (byId("app-shell").classList.contains("nav-open") && !event.target.closest(".sidebar, #mobile-menu")) setNavDrawer(false);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !byId("app-shell").classList.contains("nav-open")) return;
+    // The profile menu inside the drawer closes first.
+    if (byId("profile-menu-popover") && !byId("profile-menu-popover").hidden) return;
+    event.preventDefault();
+    setNavDrawer(false);
+  });
+  window.addEventListener("resize", () => {
+    if (byId("app-shell").classList.contains("nav-open") && !navDrawerAvailable()) setNavDrawer(false, false);
   });
   byId("sidebar-collapse-button")?.addEventListener("click", () => {
     setSidebarCollapsed(!byId("app-shell").classList.contains("sidebar-collapsed"));
@@ -6522,6 +6607,22 @@ function bindEvents() {
       closeProfileMenu();
       byId("profile-menu-button").focus();
     }
+  });
+  // Up, Down, Home and End move between the profile menu's items (Gate 2
+  // UI-EN-34), as for any role="menu".
+  byId("profile-menu-popover").addEventListener("keydown", (event) => {
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const items = [...byId("profile-menu-popover").querySelectorAll('[role="menuitem"]')]
+      .filter((item) => !item.hidden && item.getClientRects().length);
+    if (!items.length) return;
+    event.preventDefault();
+    const index = items.indexOf(document.activeElement);
+    let next = 0;
+    if (event.key === "End") next = items.length - 1;
+    else if (event.key === "ArrowDown") next = index < 0 ? 0 : (index + 1) % items.length;
+    else if (event.key === "ArrowUp") next = index < 0 ? items.length - 1 : (index - 1 + items.length) % items.length;
+    items[next].focus();
   });
   const navigateFromHistory = () => {
     const view = window.location.hash.slice(1);

@@ -396,9 +396,10 @@
     if (dialog) return dialog;
     dialog = node("dialog", "modal filtering-owner-picker");
     dialog.id = "filter-owner-picker";
+    dialog.setAttribute("aria-labelledby", "filter-owner-picker-title");
     dialog.innerHTML = tHtml(`
       <div class="modal-heading filtering-modal-heading">
-        <div><p class="eyebrow">Destination filtering</p><h2>New filter</h2></div>
+        <div><p class="eyebrow">Destination filtering</p><h2 id="filter-owner-picker-title">New filter</h2></div>
         <button class="icon-button" type="button" data-filter-owner-close aria-label="Close">×</button>
       </div>
       <p class="field-help">Choose one of your destinations to configure private filtering.</p>
