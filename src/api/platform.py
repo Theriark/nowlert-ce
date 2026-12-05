@@ -41,7 +41,7 @@ from storage.backups import AcknowledgeIncomplete, RestoreInterrupted, RestoreRo
 from storage.bootstrap import BootstrapStore
 from storage.configuration_bridge import ConfigurationBridgeService
 from storage.configuration_sync import UnifiedConfigurationService
-from storage.delivery import DELIVERY_LABEL_FIELDS, DeliveryHistoryStore, PlatformDeliveryService
+from storage.delivery import DELIVERY_LABEL_KEYS, DeliveryHistoryStore, PlatformDeliveryService
 from storage.destinations import (
     PRIVATE_NETWORK_WITHDRAWN_NOTICE,
     DestinationStore,
@@ -2095,7 +2095,7 @@ class PlatformAPI:
             page_size = int(size)
         filters = self._paged_query(
             query, {"search", "source", "severity", "outcome", "range", "sort"},
-            DELIVERY_LABEL_FIELDS, "delivery",
+            DELIVERY_LABEL_KEYS, "delivery",
         )
         history_range = filters.pop("range", "all")
         if history_range not in {"all", "1d", "7d", "30d"} or filters.get("sort", "newest") not in {"newest", "oldest"}:

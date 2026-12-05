@@ -449,6 +449,7 @@ search text, and the server matches those too, on every page:
 |---|---|---|
 | deliveries | `label_source`, `label_severity`, `label_outcome`, `label_status` | the attempt's source, severity, outcome or event status |
 | deliveries | `label_output_type` | the type of the attempt's destination |
+| deliveries | `label_error_template` | the stored error message, by the catalogue template it is shown through: `{n}` matches any value, everything else only itself, also with a Slack error token after it |
 | deliveries | `label_error`, `label_error_code` | the stored error message (whole, as stored) or the error code |
 | audit events | `label_action`, `label_outcome`, `label_resource_type`, `label_resource_id` | the event's action, outcome, resource type or resource ID |
 | audit events | `label_reason`, `label_output_type` | the `reason` or `output_type` detail |
@@ -461,9 +462,11 @@ The audit page answer's `filter_options` lists `actions`, `outcomes`,
 `resource_types` and `reason_texts` (each stored reason and the sentence shown
 for it); the delivery answer's lists `sources`, `severities`, `outcomes`,
 `severity_values`, `statuses` and `error_texts` (up to 200 distinct stored
-error messages). A stored message carries its values ("destination returned
-HTTP 500"), so its translation ("Das Ziel hat HTTP 500 zurückgegeben") is
-matched with them. The WebUI picks label values from these.
+error messages, the most recent first). The WebUI finds the catalogue template
+each message is shown through ("destination returned HTTP {0}"). A search in
+the template's own translated words ("zurückgegeben") sends the template, so
+every message made from it matches, whatever its value; a search that spans a
+value ("HTTP 500 zurückgegeben") sends that message as stored. The WebUI picks label values from these.
 Email activity is filtered in the browser over the loaded messages, by the
 same raw values and the labels each card shows.
 

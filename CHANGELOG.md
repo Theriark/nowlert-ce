@@ -9,7 +9,8 @@
   outcomes, severities and statuses, action names, the reason sentence of a
   withdrawal, source names, destination type names and the error a delivery
   shows (in German, "Fehlgeschlagen" finds failed deliveries and
-  "zurückgegeben" finds "Das Ziel hat HTTP 500 zurückgegeben"). Stored values keep matching.
+  "zurückgegeben" finds every "Das Ziel hat HTTP … zurückgegeben", whatever
+  the status). Stored values keep matching.
   Delivery history and the Audit log search every page on the server; the
   target of a private-network event is still never searched. The Audit log
   details show a destination type by its name ("Generic webhook").

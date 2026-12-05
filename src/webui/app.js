@@ -33,7 +33,7 @@ const I18N_CATALOGUE = (() => {
       }
       return part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     }).join("");
-    patterns.push({ regex: new RegExp(`^${expression}$`), slots, target, weight: source.length });
+    patterns.push({ regex: new RegExp(`^${expression}$`), slots, target, source, weight: source.length });
   }
   patterns.sort((left, right) => right.weight - left.weight);
   return { exact, patterns };
@@ -63,6 +63,17 @@ function i18nLookup(key) {
     return i18nFill(pattern.target, values);
   }
   return null;
+}
+
+// The catalogue key a message is translated through ("destination returned
+// HTTP 500" -> "destination returned HTTP {0}"), the one i18nLookup uses, or
+// null.
+function i18nSourceKey(text) {
+  const key = i18nKey(text);
+  if (!I18N_CATALOGUE || !key) return null;
+  if (I18N_CATALOGUE.exact.has(key)) return key;
+  if (key.length > 600) return null;
+  return I18N_CATALOGUE.patterns.find((pattern) => pattern.regex.test(key))?.source ?? null;
 }
 
 // t("Save") -> "Speichern"; t("Rule “{0}” updated.", name). Spaces around the
@@ -2276,6 +2287,36 @@ function deliveryErrorLabel(message) {
   return translatable(text) ? t(text) : text;
 }
 
+// The label parameters of a delivery search for the error each row shows
+// (#740 Test Engineer L-1, L-2). For a stored message translated through a
+// catalogue template, a search inside the template's own words sends the
+// template ("destination returned HTTP {0}"), which the server matches with
+// any value, so every row of it is found; a search that spans an inserted
+// value ("HTTP 500 zurückgegeben") sends that message as stored. A message
+// without a translation reads as stored, which the plain search matches.
+function deliveryErrorSearchQuery(search, messages) {
+  const needle = String(search || "").trim().toLocaleLowerCase();
+  const templates = new Set();
+  const exact = new Set();
+  if (needle && I18N_CATALOGUE) {
+    for (const message of messages || []) {
+      const text = String(message || "");
+      const slack = text.match(/^(.*) \(Slack: ([^()]*)\)$/);
+      const source = i18nSourceKey(slack ? slack[1] : text);
+      if (!source) continue;
+      const words = String(I18N_CATALOGUE.exact.get(source) ?? "").split(/\{\d+\}/);
+      if (words.some((part) => part.toLocaleLowerCase().includes(needle))) templates.add(source);
+      else if (deliveryErrorLabel(text).toLocaleLowerCase().includes(needle)) exact.add(text);
+    }
+  }
+  const query = {};
+  // The server takes at most 100 values per label; stored messages can be
+  // long, so at most 20 of those.
+  if (templates.size) query.label_error_template = [...templates].slice(0, 100);
+  if (exact.size) query.label_error = [...exact].slice(0, 20);
+  return query;
+}
+
 function destinationFlowState(destination) {
   if (!destination) return { state: "error", detail: t("Destination is missing") };
   if (!destination.enabled) return { state: "disabled", detail: t("Destination is disabled") };
@@ -3161,7 +3202,7 @@ function renderDeliveries() {
 // language, contains the search text: a search for "Fehlgeschlagen" finds
 // outcome "failed". Paged lists send them with the search, so the server
 // matches labels on pages the browser has not loaded (SRCH-I18N-1).
-function labelSearchValues(search, values, label, limit = 100) {
+function labelSearchValues(search, values, label) {
   const needle = String(search || "").trim().toLocaleLowerCase();
   if (!needle) return [];
   const matches = new Set();
@@ -3170,15 +3211,15 @@ function labelSearchValues(search, values, label, limit = 100) {
     if (raw && String(label(raw) ?? "").toLocaleLowerCase().includes(needle)) matches.add(raw);
   }
   // The server takes at most 100 values per label.
-  return [...matches].slice(0, Math.min(limit, 100));
+  return [...matches].slice(0, 100);
 }
 
 // The label parameters of a paged list's search: { key: [values] }, only
 // the keys with a match.
 function labelSearchQuery(search, sources) {
   const query = {};
-  for (const [key, values, label, limit] of sources) {
-    const matches = labelSearchValues(search, values, label, limit);
+  for (const [key, values, label] of sources) {
+    const matches = labelSearchValues(search, values, label);
     if (matches.length) query[key] = matches;
   }
   return query;
