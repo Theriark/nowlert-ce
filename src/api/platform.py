@@ -3891,8 +3891,12 @@ class PlatformAPI:
             # Plain labels (#739 review L1): "Destination" and "Owner", no
             # owner ID; a reason code becomes a catalogued sentence.
             details.pop("owner_user_id", None)
+            # The name stored with the event names a deleted destination.
+            stored_name = details.pop("destination_name", None)
             if row is not None:
                 details["destination"] = str(row["name"])
+            elif isinstance(stored_name, str) and stored_name:
+                details["destination"] = stored_name
             if owner_id and usernames.get(owner_id):
                 details["owner"] = usernames[owner_id]
             if details.get("reason") in self._PRIVATE_NETWORK_REASONS:

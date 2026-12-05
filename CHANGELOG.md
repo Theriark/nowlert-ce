@@ -12,6 +12,10 @@
   Delivery history and the Audit log search every page on the server; the
   target of a private-network event is still never searched. The Audit log
   details show a destination type by its name ("Generic webhook").
+- Audit log (Test Engineer after #739): a private-network approval withdrawn
+  because the owner changed the delivery target now stores the owner and the
+  destination's name, as approvals do, so once the destination is deleted
+  the details still name both. Older events are not changed.
 - Audit log (AUD-PN-1): administrators see private-network approvals and
   withdrawals on other users' private destinations, with who, when, the
   destination name and its owner, never the URL, the delivery target or a
