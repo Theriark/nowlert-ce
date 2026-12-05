@@ -4841,3 +4841,385 @@ test("closing Restart Nowlert gives focus to a visible control (#743 TE r2 L-1)"
     }
   }
 });
+
+// ---------------------------------------------------------------------------
+// Gate 2 UI walk (5 Dec 2026), remaining lows (PR B). I18N_PAGES_SHOTS=<folder>
+// saves screenshots. Uses the PR A helpers above (gate2Shot, gate2Width,
+// gate2Key, GATE2_NAME).
+// ---------------------------------------------------------------------------
+
+const GATE2B_SIGNED_OUT = (request, url, response) => {
+  if (url.pathname !== "/api/v2/session" || request.method !== "GET") return false;
+  response.writeHead(401, {"Content-Type": "application/json"});
+  response.end(JSON.stringify({error: "authentication required"}));
+  return true;
+};
+
+// UI-EN-46, UI-EN-47, UI-EN-48: the sign-in page asks for no authenticated
+// data, does not scroll into its decoration on a phone, and a sign-out
+// leaves no #view in the address.
+test("sign-in sends no Filtering request, fits a phone, and sign-out resets the address (Gate 2 UI-EN-46 to -48)", {timeout: 180000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const seen = {requests: []};
+  const record = (request, url) => { if (url.pathname.startsWith("/api/v2/filters")) seen.requests.push(url.pathname); return false; };
+  const page = await webuiLows(binary, "en-GB", {handle: (request, url, response) => record(request, url) || GATE2B_SIGNED_OUT(request, url, response)});
+  try {
+    await gate2Width(page, 390, 844);
+    await page.open("account", "!document.getElementById('login-view').hidden");
+    seen.login = await page.evaluate(`(() => { const view = document.getElementById("login-view"); return {shown: !view.hidden, extra: view.scrollHeight - view.clientHeight, page: document.documentElement.scrollHeight - innerHeight}; })()`);
+    await gate2Shot(page, "signin-en-GB-390");
+  } finally {
+    await page.close();
+  }
+  const signedIn = await webuiLows(binary, "en-GB");
+  try {
+    await signedIn.open("account", "document.querySelector('[data-action=\"logout\"]')");
+    await signedIn.evaluate(`document.querySelector('[data-action="logout"]').click()`);
+    await sleep(1500);
+    seen.afterSignOut = await signedIn.evaluate(`({hash: location.hash, search: location.search, login: !document.getElementById("login-view").hidden})`);
+  } finally {
+    await signedIn.close();
+  }
+  assert.deepEqual(seen.requests, [], "no /api/v2/filters before sign-in");
+  assert.equal(seen.login.shown, true);
+  assert.ok(seen.login.extra <= 1 && seen.login.page <= 1, JSON.stringify(seen.login));
+  assert.deepEqual(seen.afterSignOut, {hash: "", search: "", login: true});
+});
+
+// UI-EN-20: on a phone the header's second row (primary action, range)
+// starts at the page's left edge, under the menu button.
+for (const language of ["en-GB", "de-DE"]) {
+  test(`the phone header's second row starts at the left edge in ${language} (Gate 2 UI-EN-20)`, {timeout: 120000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const page = await webuiLows(binary, language);
+    const seen = {};
+    try {
+      await gate2Width(page, 390);
+      for (const view of ["destinations", "dashboard"]) {
+        await page.open(view, "document.querySelector('.page-command-actions > :not([hidden])')");
+        seen[view] = await page.evaluate(`(() => {
+          const menu = document.getElementById("mobile-menu").getBoundingClientRect();
+          const action = [...document.querySelectorAll(".page-command-actions *")].find((node) => node.getClientRects().length && node.getBoundingClientRect().width > 20).getBoundingClientRect();
+          return Math.round(action.left - menu.left);
+        })()`);
+        await gate2Shot(page, `ui-en-20-header-${view}-${language}-390`);
+      }
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.ok(Math.abs(seen.destinations) <= 2, `destinations: ${seen.destinations}px from the menu button`);
+    assert.ok(Math.abs(seen.dashboard) <= 2, `dashboard: ${seen.dashboard}px from the menu button`);
+  });
+}
+
+// Test Engineer L-8: Users > Recent activity shows a change made on the page
+// at once (it read the account events once and then at most every 30 s).
+test("Users > Recent activity follows changes made on the page (Test Engineer L-8)", {timeout: 180000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const base = STUB["/api/v2/audit-events/page/1/size/50?category=account"].body;
+  let extra = [];
+  const handle = (request, url, response) => {
+    if (url.pathname !== "/api/v2/audit-events/page/1/size/50" || url.searchParams.get("category") !== "account") return false;
+    response.writeHead(200, {"Content-Type": "application/json"});
+    response.end(JSON.stringify({...base, audit_events: [...extra, ...base.audit_events]}));
+    return true;
+  };
+  const page = await webuiLows(binary, "en-GB", {handle});
+  const seen = {};
+  const recent = `[...document.querySelectorAll("#reference-users-recent-list .reference-users-recent-row")].map((row) => row.textContent)`;
+  try {
+    await page.open("users", "document.querySelector('#reference-users-recent-list .reference-users-recent-row')");
+    seen.before = await page.evaluate(recent);
+    extra = [{id: 99, actor_username: "nowlert-admin", action: "user.disable", resource_type: "user", outcome: "success", created_at: Math.floor(Date.now() / 1000)}];
+    // The page's own change: the user list is loaded again.
+    await page.evaluate(`(() => { state.users = state.users.map((item, index) => index === 1 ? {...item, enabled: false} : item); renderUsers(); })()`);
+    await sleep(1500);
+    seen.afterChange = await page.evaluate(recent);
+    extra = [{id: 100, actor_username: "nowlert-admin", action: "user.delete", resource_type: "user", outcome: "success", created_at: Math.floor(Date.now() / 1000)}, ...extra];
+    await page.evaluate(`navigate("dashboard")`);
+    await sleep(400);
+    await page.evaluate(`navigate("users")`);
+    await sleep(1500);
+    seen.afterReopen = await page.evaluate(recent);
+    assert.deepEqual(page.errors, []);
+  } finally {
+    await page.close();
+  }
+  assert.ok(!seen.before.some((text) => /User · Disable/.test(text)), seen.before.join(" | "));
+  assert.ok(seen.afterChange.some((text) => /User · Disable/.test(text)), seen.afterChange.join(" | "));
+  assert.ok(seen.afterReopen.some((text) => /User · Delete/.test(text)), seen.afterReopen.join(" | "));
+});
+
+// UI-EN-19: a Filtering row counts in the words of the filter's integration
+// list ("Filter on" / "Filter off").
+for (const language of ["en-GB", "de-DE"]) {
+  test(`Filtering rows count like View filter in ${language} (Gate 2 UI-EN-19)`, {timeout: 120000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const catalogue = language === "en-GB" ? {} : JSON.parse(readFileSync(join(WEBUI, "i18n", "de.json"), "utf8"));
+    const tr = (key) => catalogue[key] || key;
+    const page = await webuiLows(binary, language);
+    let seen;
+    try {
+      await page.open("filtering", "document.querySelector('#view-filtering .filtering-overview-header strong')");
+      await sleep(800);
+      seen = await page.evaluate(`[...document.querySelectorAll("#view-filtering .filtering-overview-header strong")].map((node) => node.textContent.trim())`);
+      await gate2Shot(page, `ui-en-19-filtering-${language}-1440`);
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    const patterns = ["{0} integrations · filter on for {1}", "{0} integrations · filtering disabled", "{0} integrations · filters off", "1 integration · filter on", "1 integration · filter off", "1 integration · filtering disabled"]
+      .map((key) => new RegExp(`^${tr(key).replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace(/\{\d\}/g, "[\\d.,\\s ]+")}$`));
+    assert.ok(seen.length > 0);
+    for (const text of seen) assert.ok(patterns.some((pattern) => pattern.test(text)), text);
+  });
+}
+
+// UI-EN-24 (wording), UI-EN-25, UI-EN-27: Activity menus use sentence case,
+// a long Activity list shows 50 cards and "Show 50 more", and an IMAP
+// mailbox's storage note is about IMAP, at the hint's text size.
+test("Email Activity pages and words, and the IMAP storage note (Gate 2 UI-EN-24, -25, -27)", {timeout: 180000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const transform = (pathname, body) => {
+    if (pathname === "/api/v2/email-activity" && Array.isArray(body.messages)) {
+      const seed = body.messages[0];
+      body.messages = Array.from({length: 120}, (_, index) => ({...seed, id: `m${String(index).padStart(4, "0")}`, received_at: seed.received_at - index * 60}));
+    }
+    return body;
+  };
+  const page = await webuiLows(binary, "en-GB", {transform});
+  const seen = {};
+  try {
+    await page.open("email-alerts?activity", "true");
+    await page.evaluate(`document.querySelector('.email-alert-subitem[data-email-tab="activity"]').click()`);
+    await sleep(1500);
+    const count = `document.querySelectorAll(".email-activity-timeline .email-activity-card").length`;
+    seen.first = await page.evaluate(count);
+    seen.more = await page.evaluate(`document.querySelector("[data-activity-more]")?.textContent || ""`);
+    seen.menu = await page.evaluate(`[...document.querySelector(".email-activity-card .email-activity-menu").children].map((node) => node.textContent.trim())`);
+    await page.evaluate(`document.querySelector("[data-activity-more]").scrollIntoView({block: "center"})`);
+    await gate2Shot(page, "ui-en-25-activity-more-en-GB-1440");
+    await page.evaluate(`document.querySelector("[data-activity-more]").click()`);
+    await sleep(400);
+    seen.second = await page.evaluate(count);
+    await page.evaluate(`document.querySelector("[data-activity-more]").click()`);
+    await sleep(400);
+    seen.third = await page.evaluate(count);
+    seen.button = await page.evaluate(`Boolean(document.querySelector("[data-activity-more]"))`);
+    seen.note = await page.evaluate(`(async () => {
+      emailOpenMailbox("imap");
+      await new Promise((r) => setTimeout(r, 300));
+      const note = document.getElementById("email-mailbox-security-note");
+      const hint = document.getElementById("email-mailbox-provider-hint");
+      return {text: note.textContent, size: getComputedStyle(note).fontSize === getComputedStyle(hint).fontSize};
+    })()`);
+    await gate2Shot(page, "ui-en-27-imap-note-en-GB-1440");
+    assert.deepEqual(page.errors, []);
+  } finally {
+    await page.close();
+  }
+  assert.equal(seen.first, 50);
+  assert.equal(seen.more, "Show 50 more");
+  assert.equal(seen.second, 100);
+  assert.equal(seen.third, 120);
+  assert.equal(seen.button, false);
+  for (const label of seen.menu) assert.ok(!/ [A-Z]/.test(label.replace(/Email|Nowlert/g, "")), `sentence case: ${label}`);
+  assert.equal(seen.note.text, "Nowlert stores the IMAP password or app password encrypted and never shows it again.");
+  assert.equal(seen.note.size, true);
+});
+
+// UI-EN-32, UI-EN-33, UI-EN-44, UI-EN-50, UI-EN-54, UI-DE-22: Settings and
+// Security wording and layout.
+for (const language of ["en-GB", "de-DE"]) {
+  test(`Settings and Security say what they mean and fit in ${language} (Gate 2 UI-EN-32, -33, -44, -50, -54, UI-DE-22)`, {timeout: 240000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const catalogue = language === "en-GB" ? {} : JSON.parse(readFileSync(join(WEBUI, "i18n", "de.json"), "utf8"));
+    const tr = (key) => catalogue[key] || key;
+    const transform = (pathname, body) => {
+      if (pathname === "/api/v2/health-checks") body.checks = body.checks.map((check, index) => index === 0 ? {...check, status: "warning"} : check);
+      return body;
+    };
+    const page = await webuiLows(binary, language, {transform});
+    const problems = [];
+    const seen = {};
+    try {
+      await page.open("settings", "document.querySelector('#integration-settings-list .resource-card, .settings-resource-card')");
+      seen.settings = await page.evaluate(`({
+        note: [...(document.querySelector(".housekeeping-footer-note")?.childNodes || [])].filter((node) => node.nodeType === Node.TEXT_NODE).map((node) => node.textContent).join("").trim(),
+        badges: [...document.querySelectorAll(".settings-resource-card .badge, #integration-settings-list .badge")].map((node) => node.textContent.trim()),
+        eyebrow: document.querySelector("#integration-settings-dialog .eyebrow").textContent.trim(),
+      })`);
+      await page.open("account", "document.querySelector('#view-account .reference-security-posture')");
+      // A health check that needs attention.
+      await page.evaluate(`(() => { state.healthChecks = [...(state.healthChecks || []), {key: "routes", name: "Enabled route assignments", status: "warning", detail: ""}]; navigate("dashboard"); navigate("account"); })()`);
+      await sleep(800);
+      seen.account = await page.evaluate(`({
+        status: document.querySelector("#reference-system-status b")?.textContent.trim(),
+        mfaMarker: getComputedStyle(document.getElementById("reference-mfa-posture"), "::before").content,
+        tokenHeadingInPanel: Boolean(document.querySelector("#account-api-tokens > .table-panel > .section-toolbar:first-child h2")),
+      })`);
+      for (const width of [1440, 768, 390]) {
+        await gate2Width(page, width);
+        const found = await page.evaluate(`(() => {
+          const problems = [];
+          for (const value of document.querySelectorAll("#view-account .reference-posture-block strong")) {
+            const divider = value.closest(".reference-posture-block").nextElementSibling;
+            if (divider && divider.classList.contains("reference-posture-divider") && divider.getBoundingClientRect().top - value.getBoundingClientRect().bottom < 6) problems.push("value touches the divider: " + value.textContent);
+          }
+          const badge = document.getElementById("reference-system-status");
+          const card = badge.closest(".reference-access-status");
+          if (badge.getBoundingClientRect().right > card.getBoundingClientRect().right + 1) problems.push("status badge runs out of its card");
+          return problems;
+        })()`);
+        for (const problem of found) problems.push(`${width}px: ${problem}`);
+        await page.evaluate(`document.querySelector("#view-account .reference-security-posture").scrollIntoView({block: "center"})`);
+        await gate2Shot(page, `ui-en-54-security-${language}-${width}`);
+      }
+      await gate2Width(page, 1440);
+      await page.evaluate(`document.querySelector("#account-api-tokens").scrollIntoView({block: "start"})`);
+      await gate2Shot(page, `ui-en-50-tokens-${language}-1440`);
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.equal(seen.settings.note, tr("Saved changes apply from the next scheduled run."));
+    assert.ok(!seen.settings.badges.includes(tr("Database")) && !seen.settings.badges.includes("Database"), seen.settings.badges.join(", "));
+    assert.equal(seen.settings.eyebrow, tr("Integration behavior"));
+    assert.equal(seen.account.status, tr("A health check needs attention"));
+    assert.equal(seen.account.mfaMarker, '"○"');
+    assert.equal(seen.account.tokenHeadingInPanel, true);
+    assert.deepEqual(problems, []);
+  });
+}
+
+// UI-EN-36 (confirmations), UI-EN-37, UI-EN-39, UI-DE-15: backup
+// confirmations name the destination and the snapshot's date (not its ID),
+// the container path is not cut, and September is "Sep" like the other
+// months.
+test("Backups confirmations, path and month names (Gate 2 UI-EN-36, -37, -39, UI-DE-15)", {timeout: 180000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const transform = (pathname, body) => {
+    if (pathname === "/api/v2/backup-targets") body.targets = body.targets.map((target, index) => index === 0 ? {...target, local_path: "/nowlert/state/mounts/fd320c39a1b2c3d4e5f60718293a4b5c/backups"} : target);
+    return body;
+  };
+  const page = await webuiLows(binary, "en-GB", {transform});
+  const seen = {};
+  try {
+    await page.open("backups", "document.querySelector('#backup-destinations-panel tbody tr [data-action=\"delete-backup-target\"]') && document.querySelector('[data-action=\"restore-backup\"]')");
+    seen.path = await page.evaluate(`(() => { const code = document.querySelector("#backup-destinations-panel tbody tr td:nth-child(4) code"); return {cut: code.scrollWidth > code.clientWidth + 1, text: code.textContent}; })()`);
+    seen.delete = await page.evaluate(`(async () => {
+      const button = document.querySelector('#backup-destinations-panel tbody tr [data-action="delete-backup-target"]');
+      const name = button.closest("tr").querySelector("strong").textContent.trim();
+      button.click();
+      await new Promise((r) => setTimeout(r, 300));
+      const result = {title: document.getElementById("confirm-title").textContent, name};
+      document.getElementById("confirm-cancel").click();
+      return result;
+    })()`);
+    seen.restore = await page.evaluate(`(async () => {
+      const button = document.querySelector('[data-action="restore-backup"]');
+      const id = button.dataset.id;
+      button.click();
+      await new Promise((r) => setTimeout(r, 300));
+      const result = {message: document.getElementById("confirm-message").textContent, id, date: formatTime(state.backups.find((item) => item.id === id).created_at)};
+      await new Promise((r) => setTimeout(r, 100));
+      return result;
+    })()`);
+    await gate2Shot(page, "ui-en-36-restore-confirm-en-GB-1440");
+    await page.evaluate(`document.getElementById("confirm-cancel").click()`);
+    seen.september = await page.evaluate(`formatTime(Date.UTC(2026, 8, 28, 9, 0) / 1000)`);
+    assert.deepEqual(page.errors, []);
+  } finally {
+    await page.close();
+  }
+  assert.equal(seen.path.cut, false, seen.path.text);
+  assert.equal(seen.delete.title, `Delete backup destination “${seen.delete.name}”?`);
+  assert.ok(!seen.restore.message.includes(seen.restore.id), seen.restore.message);
+  assert.ok(seen.restore.message.includes(seen.restore.date), seen.restore.message);
+  assert.match(seen.september, /28 Sep 2026/);
+});
+
+// UI-EN-40, UI-EN-41 (hint), UI-EN-42, UI-DE-08, UI-DE-11, UI-DE-16: the
+// destination cards and editor.
+for (const language of ["en-GB", "de-DE"]) {
+  test(`destination cards and editor wording in ${language} (Gate 2 UI-EN-40 to -42, UI-DE-08, -11, -16)`, {timeout: 240000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const catalogue = language === "en-GB" ? {} : JSON.parse(readFileSync(join(WEBUI, "i18n", "de.json"), "utf8"));
+    const tr = (key) => catalogue[key] || key;
+    const ADMIN = "fac6a8c8b707507a724c136584acb7ee";
+    const transform = (pathname, body) => {
+      if (pathname === "/api/v2/destinations") {
+        body.destinations = body.destinations.map((item, index) => ({
+          ...item,
+          owner_user_id: ADMIN,
+          owned: true,
+          secret_configured: true,
+          ...(index === 0 ? {last_test_at: 1795899825, last_test_outcome: "failed", last_test_response_status: 404, last_test_safe_error: "destination returned HTTP 404"} : {}),
+        }));
+      }
+      return body;
+    };
+    const page = await webuiLows(binary, language, {transform});
+    const seen = {};
+    try {
+      await page.open("destinations", "document.querySelector('#destination-list .resource-card [data-action=\"delete-destination\"]')");
+      seen.detail = await page.evaluate(`document.querySelector("#destination-list .destination-test-detail")?.textContent || ""`);
+      seen.actions = await page.evaluate(`[...document.querySelectorAll("#destination-list .resource-card")].filter((card) => card.querySelector('[data-action="delete-destination"]')).map((card) => {
+        const tops = [...card.querySelector(".resource-actions").children].map((node) => Math.round(node.getBoundingClientRect().top));
+        const widths = [...card.querySelector(".resource-actions").children].map((node) => Math.round(node.getBoundingClientRect().width));
+        return {rows: new Set(tops).size, uneven: Math.max(...widths) - Math.min(...widths) > 4};
+      })`);
+      await gate2Shot(page, `ui-de-16-destination-cards-${language}-1440`);
+      seen.editor = await page.evaluate(`(async () => {
+        const wait = () => new Promise((r) => setTimeout(r, 500));
+        const result = {};
+        for (const type of ["discord", "slack", "teams", "webhook", "email"]) {
+          const item = state.destinations.find((entry) => entry.output_type === type);
+          if (!item) continue;
+          openDestination(item.id);
+          await wait();
+          result[type] = Boolean(document.getElementById("destination-url-hidden-note")?.getClientRects().length);
+          document.getElementById("destination-dialog").close();
+        }
+        openDestination();
+        await wait();
+        const select = document.getElementById("destination-type");
+        select.value = "email"; select.dispatchEvent(new Event("change", {bubbles: true}));
+        await wait();
+        result.replyTo = document.querySelector('[data-field="reply_to"]').closest("label").querySelector("span").textContent.trim();
+        select.value = "nowlert_mobile"; select.dispatchEvent(new Event("change", {bubbles: true}));
+        await wait();
+        const status = document.querySelector("#destination-settings .mobile-connection-status");
+        const help = document.querySelector("#destination-help, #destination-dialog .field-help");
+        result.mobileSize = status ? getComputedStyle(status).fontSize : "";
+        result.helpSize = getComputedStyle(document.querySelector("#destination-dialog .field-help")).fontSize;
+        document.getElementById("destination-dialog").close();
+        result.testLabel = capitalize("test");
+        return result;
+      })()`);
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.match(seen.detail, /^[A-ZÄÖÜ]/, seen.detail);
+    for (const card of seen.actions) {
+      assert.equal(card.uneven, false, "the four actions have even widths");
+      assert.ok(card.rows <= 2, JSON.stringify(card));
+    }
+    for (const type of ["discord", "slack", "teams", "webhook"]) if (type in seen.editor) assert.equal(seen.editor[type], true, `${type}: saved URL hint`);
+    assert.equal(seen.editor.replyTo, tr("Reply-To"));
+    if (language === "de-DE") assert.equal(seen.editor.replyTo, "Antwort an");
+    assert.equal(seen.editor.mobileSize, seen.editor.helpSize);
+    assert.equal(seen.editor.testLabel, tr("Test event"));
+    if (language === "de-DE") assert.equal(seen.editor.testLabel, "Testereignis");
+  });
+}
