@@ -9,7 +9,8 @@
   by their input ("Fallback (HTTP)"); the filter card text is at least 11 px
   and its title wraps, with the full name as a tooltip; the phone layout drops
   the zoom controls and shows section headings. UniFi and Dell icons show
-  their brand mark at a readable size. Settings and Dashboard panels no
+  their brand mark at a readable size in every browser (cropped mark files,
+  `assets/icons/*-mark.png`). Settings and Dashboard panels no
   longer clip 4 px, and "Save settings" stays on one line. The Dashboard
   retry legend reads "Retry scheduled", "info" activity reads "Information",
   health check names are translated, and the German Workspace Summary title
@@ -35,7 +36,10 @@
   is translated, and the value "test" reads "Test event". Integration
   settings no longer say "Database". The sign-in page sends no Filtering
   request and fits a phone without empty scrolling, and signing out clears
-  the page from the address. On phones the page header's second row starts
+  the page from the address. The Users status badge is a switch ("Disable
+  user <name>" / "Enable user <name>", on or off, with a focus ring; the
+  confirmation stays), and the Backups destination column reads "Mount
+  host". On phones the page header's second row starts
   at the left edge; the Event API tokens heading sits in its panel; German
   destination cards put their four actions in two rows; and several German
   texts are corrected ("Zustand · Prüfung", "JSON-Import prüfen",

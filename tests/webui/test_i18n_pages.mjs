@@ -5720,30 +5720,31 @@ test("the stacked Routing Flow has section headings and no zoom controls (Gate 2
 
 // UI-EN-43: the UniFi and Dell EMC wordmarks fill their icon box instead of
 // a thin line in the middle of a square (Routing Flow nodes and filter card,
-// Dashboard activity, the Manage routes list), and Dell has no white tile. The glyph
-// height is worked out from the artwork's own outline (assets/icons), the
-// image box and its object-view-box crop.
+// Dashboard activity, the Manage routes list), and Dell has no white tile.
+// The marks are cropped asset files, so no Chromium-only object-view-box is
+// used; the glyph height is read from the loaded image's own pixels.
 const GATE2_GLYPHS = `window.gate2GlyphShare = (img) => {
-  const glyphs = {unifi_network: [115, 141], dell_idrac: [115, 140]};
   const style = getComputedStyle(img);
   const box = img.getBoundingClientRect();
   const width = box.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - parseFloat(style.borderLeftWidth) - parseFloat(style.borderRightWidth);
   const height = box.height - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom) - parseFloat(style.borderTopWidth) - parseFloat(style.borderBottomWidth);
-  let [top, right, bottom, left] = [0, 0, 0, 0];
-  const inset = /inset\\(([^)]*)\\)/.exec(style.objectViewBox || "");
-  if (inset) {
-    const values = inset[1].trim().split(/\\s+/).map((value) => parseFloat(value) / 100);
-    [top, right, bottom, left] = [values[0], values[1] ?? values[0], values[2] ?? values[0], values[3] ?? values[1] ?? values[0]];
+  const canvas = document.createElement("canvas");
+  canvas.width = img.naturalWidth; canvas.height = img.naturalHeight;
+  const context = canvas.getContext("2d");
+  context.drawImage(img, 0, 0);
+  const data = context.getImageData(0, 0, canvas.width, canvas.height).data;
+  let top = canvas.height, bottom = -1;
+  for (let y = 0; y < canvas.height; y += 1) {
+    for (let x = 0; x < canvas.width; x += 1) {
+      if (data[(y * canvas.width + x) * 4 + 3] > 24) { top = Math.min(top, y); bottom = Math.max(bottom, y); break; }
+    }
   }
-  const viewWidth = img.naturalWidth * (1 - left - right);
-  const viewHeight = img.naturalHeight * (1 - top - bottom);
-  const scale = Math.min(width / viewWidth, height / viewHeight);
-  const [glyphTop, glyphBottom] = glyphs[img.dataset.sourceKey];
-  return (glyphBottom - glyphTop) * scale / Math.min(width, height);
+  const scale = Math.min(width / img.naturalWidth, height / img.naturalHeight);
+  return (bottom - top + 1) * scale / Math.min(width, height);
 };
 window.gate2Logos = (root) => [...root.querySelectorAll('img.source-product-icon[data-source-key="unifi_network"], img.source-product-icon[data-source-key="dell_idrac"]')]
   .filter((img) => img.getClientRects().length && img.complete && img.naturalWidth)
-  .map((img) => ({key: img.dataset.sourceKey, where: (img.parentElement.className || img.parentElement.tagName).toString().slice(0, 40), share: Math.round(gate2GlyphShare(img) * 100) / 100, background: getComputedStyle(img).backgroundColor}));`;
+  .map((img) => ({key: img.dataset.sourceKey, where: (img.parentElement.className || img.parentElement.tagName).toString().slice(0, 40), share: Math.round(gate2GlyphShare(img) * 100) / 100, background: getComputedStyle(img).backgroundColor, viewBox: getComputedStyle(img).objectViewBox || "none", src: img.getAttribute("src")}));`;
 test("UniFi and Dell logos fill their icon box (Gate 2 UI-EN-43)", {timeout: 180000}, async (t) => {
   const binary = needChrome(t);
   if (!binary) return;
@@ -5780,6 +5781,8 @@ test("UniFi and Dell logos fill their icon box (Gate 2 UI-EN-43)", {timeout: 180
   }
   for (const item of logos) {
     assert.ok(item.share >= 0.25, `the ${item.key} glyph is only ${item.share} of its box (${item.page}, ${item.where})`);
+    assert.equal(item.viewBox, "none", `no Chromium-only crop (${item.page}, ${item.where})`);
+    assert.match(item.src, /-mark\.png/, `the cropped mark asset (${item.page}, ${item.where})`);
     if (item.key === "dell_idrac") assert.match(item.background, /rgba\(0, 0, 0, 0\)|transparent/, `no tile behind Dell (${item.page}, ${item.where})`);
   }
 });
@@ -5916,3 +5919,63 @@ test("the Dashboard health list translates the check names (Gate 2 UI-DE-10)", {
   assert.ok(rows.some(([name, status]) => name === german["Enabled route assignments"] && status === german.Healthy), JSON.stringify(rows));
   assert.ok(!rows.some(([name]) => name === "Enabled route assignments"), JSON.stringify(rows));
 });
+
+// UI-DE-19: the Users status badge is a switch (role, state, a name that says
+// what pressing it does, a visible focus ring) and keeps its confirmation.
+// UI-EN-37: the Backups destination column says "Mount host".
+for (const language of ["en-GB", "de-DE"]) {
+  test(`the Users status switch and the Backups Mount host column in ${language} (Gate 2 UI-DE-19, UI-EN-37)`, {timeout: 180000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const catalogue = language === "en-GB" ? {} : JSON.parse(readFileSync(join(WEBUI, "i18n", "de.json"), "utf8"));
+    const tr = (key) => catalogue[key] || key;
+    const transform = (pathname, body) => {
+      if (pathname === "/api/v2/users") body.users = body.users.map((item, index) => index === 2 ? {...item, enabled: false} : item);
+      return body;
+    };
+    const page = await webuiLows(binary, language, {transform});
+    const seen = {};
+    try {
+      await page.open("users", "document.querySelector('#view-users [data-action=\"toggle-user\"]:not([disabled])')");
+      await page.evaluate(GATE2_NAME);
+      seen.switches = await page.evaluate(`[...document.querySelectorAll('#view-users [data-action="toggle-user"]')].filter((node) => !node.disabled && node.getClientRects().length).map((node) => {
+        const row = node.closest("tr");
+        const user = state.users.find((item) => item.id === node.dataset.id);
+        return {role: node.getAttribute("role"), checked: node.getAttribute("aria-checked"), enabled: user.enabled !== false, name: gate2Name(node), username: user.username};
+      })`);
+      await page.evaluate(`document.querySelector('#view-users [data-action="toggle-user"]:not([disabled])').focus()`);
+      await gate2Key(page, "Tab");
+      await gate2Key(page, "Tab", 8);
+      seen.focus = await page.evaluate(`(() => { const node = document.activeElement; const style = getComputedStyle(node); return {isSwitch: node.matches('[role="switch"]'), outline: style.outlineStyle, width: parseFloat(style.outlineWidth)}; })()`);
+      await page.evaluate(`document.activeElement.scrollIntoView({block: "center"})`);
+      await gate2Shot(page, `ui-de-19-users-switch-${language}-1440`);
+      await page.evaluate(`document.activeElement.click()`);
+      await sleep(400);
+      seen.confirm = await page.evaluate(`document.getElementById("confirm-dialog").open`);
+      await page.evaluate(`document.getElementById("confirm-cancel").click()`);
+      await page.open("backups", "document.querySelector('#backup-destinations-panel tbody tr')");
+      seen.header = await page.evaluate(`document.querySelector(".backup-destination-table thead th:nth-child(3)").textContent.trim()`);
+      await page.evaluate(`document.querySelector("#backup-destinations-panel").scrollIntoView({block: "start"})`);
+      await gate2Shot(page, `ui-en-37-mount-host-${language}-1440`);
+      await gate2Width(page, 390);
+      seen.cardLabel = await page.evaluate(`getComputedStyle(document.querySelector("#backup-destinations-panel tbody tr td:nth-child(3)"), "::before").content`);
+      await page.evaluate(`document.querySelector("#backup-destinations-panel").scrollIntoView({block: "start"})`);
+      await gate2Shot(page, `ui-en-37-mount-host-${language}-390`);
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.ok(seen.switches.length >= 2 && seen.switches.some((item) => !item.enabled), JSON.stringify(seen.switches));
+    for (const item of seen.switches) {
+      assert.equal(item.role, "switch");
+      assert.equal(item.checked, String(item.enabled));
+      assert.equal(item.name, tr(item.enabled ? "Disable user {0}" : "Enable user {0}").replace("{0}", item.username));
+    }
+    assert.equal(seen.focus.isSwitch, true);
+    assert.equal(seen.focus.outline, "solid");
+    assert.ok(seen.focus.width >= 2, JSON.stringify(seen.focus));
+    assert.equal(seen.confirm, true, "the confirmation stays");
+    assert.equal(seen.header, tr("Mount host"));
+    assert.equal(seen.cardLabel, JSON.stringify(tr("Mount host")));
+  });
+}
