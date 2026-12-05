@@ -759,3 +759,6 @@ label.file-picker .file-picker-name {
 #token-dialog .token-source-choice > span { margin: 0; overflow-wrap: anywhere; }
 #token-dialog .token-source-choice > input { flex: 0 0 auto; margin: 0; width: auto; }
 #token-dialog .token-source-count { color: #9ca6af; }
+
+/* The private-network approval action takes the card's whole width. */
+#view-destinations .resource-actions > [data-private-network-action] { grid-column: 1 / -1; }

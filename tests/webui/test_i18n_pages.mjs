@@ -4233,31 +4233,51 @@ test("keyboard and screen-reader lows of the Gate 2 walk (UI-EN-24, -28, -29, -3
 
 // Product decision after the walk (Test Engineer Q-1): an administrator
 // approves or withdraws another account's private-network target from its
-// card, through PUT /destinations/{id}/private-network (audited). The
-// confirmation names the destination and its owner; the target's host and
-// port never reach the page, its attributes or the console. Normal users,
-// owners included, get no action (the owner sees the approved state).
+// card, through PUT /destinations/{id}/private-network (audited). The admin's
+// destination list carries allow_private_network and private_network_target
+// (booleans, Backend #742): Approve only for a private target that is not
+// approved, Withdraw for an approved one, nothing for a public target or a
+// server without the fields, and no per-card request. The confirmation names
+// the destination and its owner; the target's host and port never reach the
+// page, its attributes or the console. Normal users, owners included, get no
+// action (the owner sees the approved state).
 const GATE2_PN_TARGET = "10.254.254.249:8443";
-function gate2PrivateNetworkServer(state) {
+const GATE2_PN_PENDING = "25b8d5cd086a452fdd0b251dadd7885e"; // private webhook, private target
+const GATE2_PN_PUBLIC = "f4b29d618226e5edcf9fa305da46eb52"; // private webhook, public target
+const GATE2_PN_APPROVED = "4e6d3ae90c703ca8d8eb9c12c89e00df"; // another owner's shared webhook
+function gate2PrivateNetworkServer(server) {
   return (request, url, response) => {
     const match = url.pathname.match(/^\/api\/v2\/destinations\/([0-9a-f]{32})\/private-network$/);
     if (!match) return false;
-    state.requests.push(`${request.method} ${match[1]}`);
+    server.requests.push(`${request.method} ${match[1]}`);
     if (request.method === "GET") {
       response.writeHead(200, {"Content-Type": "application/json"});
-      response.end(JSON.stringify({destination_id: match[1], output_type: "webhook", allow_private_network: Boolean(state.approved[match[1]]), target: GATE2_PN_TARGET}));
+      response.end(JSON.stringify({destination_id: match[1], output_type: "webhook", allow_private_network: Boolean(server.approved[match[1]]), target: GATE2_PN_TARGET}));
       return true;
     }
     let raw = "";
     request.on("data", (chunk) => { raw += chunk; });
     request.on("end", () => {
       const body = JSON.parse(raw || "{}");
-      state.puts.push({id: match[1], body});
-      state.approved[match[1]] = body.allow_private_network === true;
+      server.puts.push({id: match[1], body});
+      server.approved[match[1]] = body.allow_private_network === true;
       response.writeHead(200, {"Content-Type": "application/json"});
       response.end(JSON.stringify({destination_id: match[1], allow_private_network: body.allow_private_network, changed: true, target: GATE2_PN_TARGET}));
     });
     return true;
+  };
+}
+// The list as #742 sends it (fields: false = an older server without them).
+function gate2PrivateNetworkList(server, fields = true) {
+  return (pathname, body) => {
+    if (pathname !== "/api/v2/destinations" || !fields) return body;
+    const privateTarget = {[GATE2_PN_PENDING]: true, [GATE2_PN_PUBLIC]: false, [GATE2_PN_APPROVED]: true};
+    for (const item of [...(body.private_resources || []), ...(body.destinations || [])]) {
+      if (!["webhook", "email"].includes(item.output_type)) continue;
+      item.private_network_target = privateTarget[item.id] ?? false;
+      item.allow_private_network = Boolean(server.approved[item.id]);
+    }
+    return body;
   };
 }
 const GATE2_PN_LEAK = `(() => {
@@ -4265,32 +4285,40 @@ const GATE2_PN_LEAK = `(() => {
   const values = [...document.querySelectorAll("input, textarea, select")].map((node) => node.value).join(" ");
   return ["10.254.254.249", "8443", "10.254"].filter((needle) => html.includes(needle) || values.includes(needle) || document.title.includes(needle));
 })()`;
+const GATE2_PN_CARD = (id) => `document.querySelector('[data-private-destination-id="${id}"], .resource-card[data-destination-id="${id}"]')`;
+const GATE2_PN_STATE = (id) => `(() => { const card = ${GATE2_PN_CARD(id)}; return card ? {action: card.querySelector("[data-private-network-action]")?.dataset.privateNetworkAction || "", badge: Boolean(card.querySelector(".private-network-state"))} : null; })()`;
 for (const language of ["en-GB", "de-DE"]) {
   test(`an administrator approves and withdraws another user's private-network target in ${language}`, {timeout: 300000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
     const catalogue = language === "en-GB" ? {} : JSON.parse(readFileSync(join(WEBUI, "i18n", "de.json"), "utf8"));
     const tr = (key) => catalogue[key] || key;
-    const server = {requests: [], puts: [], approved: {}};
-    const page = await webuiLows(binary, language, {handle: gate2PrivateNetworkServer(server)});
+    const server = {requests: [], puts: [], approved: {[GATE2_PN_APPROVED]: true}};
+    const page = await webuiLows(binary, language, {handle: gate2PrivateNetworkServer(server), transform: gate2PrivateNetworkList(server)});
     const consoleText = [];
     page.browser.on((message) => {
       if (message.sessionId === page.sessionId && message.method === "Runtime.consoleAPICalled") consoleText.push(JSON.stringify(message.params.args));
     });
     const seen = {};
-    const card = (id) => `document.querySelector('.acceptance-private-destination[data-private-destination-id="' + ${JSON.stringify(id)} + '"]')`;
+    const card = GATE2_PN_CARD(GATE2_PN_PENDING);
     try {
-      await page.open("destinations", "document.querySelector('[data-private-network-action]')");
-      seen.initial = await page.evaluate(`[...document.querySelectorAll(".acceptance-private-destination")].map((node) => ({type: node.dataset.privateDestinationOutputType, action: node.querySelector("[data-private-network-action]")?.dataset.privateNetworkAction || ""}))`);
-      const id = await page.evaluate(`document.querySelector('.acceptance-private-destination [data-private-network-action="approve"]').closest(".acceptance-private-destination").dataset.privateDestinationId`);
-      const item = await page.evaluate(`(() => { const item = state.privateDestinations.find((entry) => entry.id === ${JSON.stringify(id)}); return {name: item.name, owner: item.owner_username}; })()`);
-      seen.approveLabel = await page.evaluate(`${card(id)}.querySelector("[data-private-network-action]").getAttribute("aria-label")`);
+      await page.open("destinations", "document.querySelector('[data-private-network-action]') && document.querySelector('[data-private-destination-id]')");
+      await sleep(800);
+      seen.initial = {
+        pending: await page.evaluate(GATE2_PN_STATE(GATE2_PN_PENDING)),
+        public: await page.evaluate(GATE2_PN_STATE(GATE2_PN_PUBLIC)),
+        approved: await page.evaluate(GATE2_PN_STATE(GATE2_PN_APPROVED)),
+        buttons: await page.evaluate(`document.querySelectorAll("[data-private-network-action]").length`),
+      };
+      seen.requestsBeforeClick = [...server.requests];
+      seen.item = await page.evaluate(`(() => { const item = state.privateDestinations.find((entry) => entry.id === ${JSON.stringify(GATE2_PN_PENDING)}); return {name: item.name, owner: item.owner_username}; })()`);
+      seen.approveLabel = await page.evaluate(`${card}.querySelector("[data-private-network-action]").getAttribute("aria-label")`);
       for (const width of [1440, 768, 390]) {
         await gate2Width(page, width);
-        await page.evaluate(`${card(id)}.scrollIntoView({block: "center"})`);
+        await page.evaluate(`${card}.scrollIntoView({block: "center"})`);
         await gate2Shot(page, `pn-approve-card-${language}-${width}`);
       }
-      await page.evaluate(`${card(id)}.querySelector("[data-private-network-action]").click()`);
+      await page.evaluate(`${card}.querySelector("[data-private-network-action]").click()`);
       await sleep(400);
       seen.dialog = await page.evaluate(`({open: document.getElementById("confirm-dialog").open, title: document.getElementById("confirm-title").textContent, message: document.getElementById("confirm-message").textContent, accept: document.getElementById("confirm-accept").textContent})`);
       seen.leakInDialog = await page.evaluate(GATE2_PN_LEAK);
@@ -4299,54 +4327,81 @@ for (const language of ["en-GB", "de-DE"]) {
         await gate2Shot(page, `pn-approve-dialog-${language}-${width}`);
       }
       await page.evaluate(`document.getElementById("confirm-accept").click()`);
-      for (let tries = 0; tries < 30 && !(await page.evaluate(`Boolean(${card(id)}?.querySelector('[data-private-network-action="withdraw"]'))`)); tries += 1) await sleep(200);
-      seen.approved = await page.evaluate(`({action: ${card(id)}.querySelector("[data-private-network-action]")?.dataset.privateNetworkAction, badge: ${card(id)}.querySelector(".private-network-state")?.textContent || "", toasts: [...document.querySelectorAll(".toast")].map((node) => node.textContent)})`);
+      for (let tries = 0; tries < 30 && (await page.evaluate(GATE2_PN_STATE(GATE2_PN_PENDING)))?.action !== "withdraw"; tries += 1) await sleep(200);
+      await sleep(800);
+      seen.afterApprove = await page.evaluate(GATE2_PN_STATE(GATE2_PN_PENDING));
+      seen.toasts = await page.evaluate(`[...document.querySelectorAll(".toast")].map((node) => node.textContent)`);
       for (const width of [1440, 768, 390]) {
         await gate2Width(page, width);
-        await page.evaluate(`${card(id)}.scrollIntoView({block: "center"})`);
+        await page.evaluate(`${card}.scrollIntoView({block: "center"})`);
         await gate2Shot(page, `pn-approved-withdraw-${language}-${width}`);
       }
-      await page.evaluate(`${card(id)}.querySelector("[data-private-network-action]").click()`);
+      await gate2Width(page, 1440);
+      await page.evaluate(`${GATE2_PN_CARD(GATE2_PN_APPROVED)}.querySelector("[data-private-network-action]").click()`);
       await sleep(400);
       seen.withdrawDialog = await page.evaluate(`({title: document.getElementById("confirm-title").textContent, message: document.getElementById("confirm-message").textContent})`);
       await page.evaluate(`document.getElementById("confirm-accept").click()`);
-      for (let tries = 0; tries < 30 && !(await page.evaluate(`Boolean(${card(id)}?.querySelector('[data-private-network-action="approve"]'))`)); tries += 1) await sleep(200);
-      seen.withdrawn = await page.evaluate(`({action: ${card(id)}.querySelector("[data-private-network-action]")?.dataset.privateNetworkAction, badge: Boolean(${card(id)}.querySelector(".private-network-state"))})`);
+      for (let tries = 0; tries < 30 && (await page.evaluate(GATE2_PN_STATE(GATE2_PN_APPROVED)))?.action !== "approve"; tries += 1) await sleep(200);
+      await sleep(800);
+      seen.afterWithdraw = await page.evaluate(GATE2_PN_STATE(GATE2_PN_APPROVED));
       seen.leak = await page.evaluate(GATE2_PN_LEAK);
-      seen.item = item;
       assert.deepEqual(page.errors, []);
     } finally {
       await page.close();
     }
-    for (const entry of seen.initial) assert.equal(entry.action, ["webhook", "email"].includes(entry.type) ? "approve" : "", JSON.stringify(seen.initial));
-    assert.ok(seen.initial.some((entry) => entry.action === "approve"));
+    assert.deepEqual(seen.initial.pending, {action: "approve", badge: false}, "a pending private target gets Approve");
+    assert.deepEqual(seen.initial.public, {action: "", badge: false}, "a public target gets no button");
+    assert.deepEqual(seen.initial.approved, {action: "withdraw", badge: true}, "an approved target gets Withdraw");
+    assert.equal(seen.initial.buttons, 2, "only the pending and the approved target have a button");
+    assert.deepEqual(seen.requestsBeforeClick, [], "no per-card private-network request");
     assert.equal(seen.approveLabel, tr("Approve private-network delivery for {0}").replace("{0}", seen.item.name));
     assert.equal(seen.dialog.open, true);
     assert.equal(seen.dialog.title, tr("Approve private-network delivery?"));
     assert.ok(seen.dialog.message.includes(seen.item.name) && seen.dialog.message.includes(seen.item.owner), seen.dialog.message);
     assert.equal(seen.dialog.accept, tr("Approve"));
     assert.deepEqual(seen.leakInDialog, []);
+    assert.deepEqual(server.requests, [`GET ${GATE2_PN_PENDING}`, `PUT ${GATE2_PN_PENDING}`, `PUT ${GATE2_PN_APPROVED}`], "one GET for the approval's expected target, then the PUTs");
     assert.deepEqual(server.puts, [
-      {id: server.puts[0]?.id, body: {allow_private_network: true, expected_target: GATE2_PN_TARGET}},
-      {id: server.puts[0]?.id, body: {allow_private_network: false}},
+      {id: GATE2_PN_PENDING, body: {allow_private_network: true, expected_target: GATE2_PN_TARGET}},
+      {id: GATE2_PN_APPROVED, body: {allow_private_network: false}},
     ]);
-    assert.equal(seen.approved.action, "withdraw");
-    assert.equal(seen.approved.badge, tr("Private network approved"));
-    assert.ok(seen.approved.toasts.includes(tr("Private-network delivery approved for “{0}”.").replace("{0}", seen.item.name)), seen.approved.toasts.join(" | "));
+    assert.deepEqual(seen.afterApprove, {action: "withdraw", badge: true});
+    assert.ok(seen.toasts.includes(tr("Private-network delivery approved for “{0}”.").replace("{0}", seen.item.name)), seen.toasts.join(" | "));
     assert.equal(seen.withdrawDialog.title, tr("Withdraw private-network approval?"));
-    assert.deepEqual(seen.withdrawn, {action: "approve", badge: false});
+    assert.deepEqual(seen.afterWithdraw, {action: "approve", badge: false}, "withdrawn: the private target is pending again");
     assert.deepEqual(seen.leak, [], "the target never reaches the page");
     assert.deepEqual(consoleText.filter((text) => /10\.254|8443/.test(text)), [], "nor the console");
   });
 }
 
+test("a server without the private-network fields gets no approval button", {timeout: 120000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const server = {requests: [], puts: [], approved: {}};
+  const page = await webuiLows(binary, "en-GB", {handle: gate2PrivateNetworkServer(server), transform: gate2PrivateNetworkList(server, false)});
+  let buttons;
+  try {
+    await page.open("destinations", "document.querySelector('[data-private-destination-id]')");
+    await sleep(1500);
+    buttons = await page.evaluate(`document.querySelectorAll("[data-private-network-action]").length`);
+    assert.deepEqual(page.errors, []);
+  } finally {
+    await page.close();
+  }
+  assert.equal(buttons, 0);
+  assert.deepEqual(server.requests, []);
+});
+
 test("a normal user, the owner included, gets no private-network action", {timeout: 180000}, async (t) => {
   const binary = needChrome(t);
   if (!binary) return;
   const OWNER = "0d16bed75221c5fbe25c8b6ccec2f2b7";
+  const server = {requests: [], puts: [], approved: {[GATE2_PN_APPROVED]: true}};
+  const list = gate2PrivateNetworkList(server);
   const transform = (pathname, body) => {
     if (pathname === "/api/v2/session") body.user = {...body.user, id: OWNER, role: "user"};
     if (pathname === "/api/v2/destinations") {
+      body = list(pathname, body);
       for (const item of body.destinations) {
         item.owned = item.owner_user_id === OWNER;
         if (item.output_type === "webhook" && item.owned) item.settings = {...item.settings, allow_private_network: true};
@@ -4355,7 +4410,6 @@ test("a normal user, the owner included, gets no private-network action", {timeo
     }
     return body;
   };
-  const server = {requests: [], puts: [], approved: {}};
   const page = await webuiLows(binary, "en-GB", {handle: gate2PrivateNetworkServer(server), transform});
   let seen;
   try {
@@ -4367,6 +4421,7 @@ test("a normal user, the owner included, gets no private-network action", {timeo
       ownBadges: [...document.querySelectorAll(".resource-card .private-network-state")].map((node) => node.closest(".resource-card").dataset.destinationId),
       ownWebhook: state.destinations.filter((item) => item.output_type === "webhook" && item.owner_user_id === ${JSON.stringify(OWNER)}).map((item) => item.id),
     })`);
+    seen.leak = await page.evaluate(GATE2_PN_LEAK);
     await gate2Shot(page, "pn-owner-view-en-GB-1440");
     assert.deepEqual(page.errors, []);
   } finally {
@@ -4377,6 +4432,7 @@ test("a normal user, the owner included, gets no private-network action", {timeo
   assert.deepEqual(server.requests, [], "no private-network request");
   assert.ok(seen.ownWebhook.length > 0);
   assert.deepEqual(seen.ownBadges, seen.ownWebhook, "the owner sees the approved state");
+  assert.deepEqual(seen.leak, []);
 });
 
 // Product decision after the walk (Test Engineer Q-2): Preview offers the

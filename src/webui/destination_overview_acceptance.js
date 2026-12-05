@@ -54,12 +54,15 @@
   // approves or withdraws it from the card with the dedicated API action
   // (PUT /destinations/{id}/private-network, audited as
   // destination.approve_private_network / withdraw_private_network). The
-  // delivery target (host:port) that an approval has to send back is read
-  // just before the PUT and kept in this function's scope only: it never
-  // reaches the page, a tooltip, an attribute or the console.
+  // admin's destination list says, per destination and without the target
+  // itself, whether delivery is approved (allow_private_network) and whether
+  // the target is on a private network (private_network_target). Approve is
+  // offered only for a private target that is not approved, Withdraw for an
+  // approved one; a server without these fields gets no button. The target
+  // (host:port) an approval has to send back is read only when Approve is
+  // confirmed, and kept in that function's scope: it never reaches the page,
+  // a tooltip, an attribute or the console.
   const PRIVATE_NETWORK_TYPES = new Set(["webhook", "email"]);
-  const privateNetworkApproved = new Map();
-  const privateNetworkLoading = new Set();
 
   function privateNetworkItem(id) {
     const key = String(id || "");
@@ -72,20 +75,11 @@
     return Boolean(item && isAdmin() && PRIVATE_NETWORK_TYPES.has(item.output_type) && !ownResource(item));
   }
 
-  // true or false once read; null when it could not be read (no action then,
-  // and no retry on every redraw).
-  async function loadPrivateNetworkState(id) {
-    if (privateNetworkLoading.has(id)) return;
-    privateNetworkLoading.add(id);
-    try {
-      const payload = await request(`/destinations/${encodeURIComponent(id)}/private-network`);
-      privateNetworkApproved.set(id, payload?.allow_private_network === true);
-    } catch (_error) {
-      privateNetworkApproved.set(id, null);
-    } finally {
-      privateNetworkLoading.delete(id);
-    }
-    syncAllPrivateNetworkControls();
+  // "withdraw", "approve" or "" (no action) for an administrator.
+  function privateNetworkAction(item) {
+    if (!privateNetworkEligible(item) || typeof item.allow_private_network !== "boolean") return "";
+    if (item.allow_private_network) return "withdraw";
+    return item.private_network_target === true ? "approve" : "";
   }
 
   function syncPrivateNetworkControls(card, item) {
@@ -95,37 +89,33 @@
     const meta = card.querySelector(".resource-meta");
     let button = card.querySelector("[data-private-network-action]");
     let stateBadge = card.querySelector(".private-network-state");
-    let approved = null;
-    if (privateNetworkEligible(item)) {
-      if (!privateNetworkApproved.has(id)) void loadPrivateNetworkState(id);
-      approved = privateNetworkApproved.get(id);
-      if (typeof approved !== "boolean") approved = null;
-    } else if (ownResource(item) && PRIVATE_NETWORK_TYPES.has(item.output_type)) {
-      // The owner sees the state, without an action.
-      approved = item.settings?.allow_private_network === true ? true : null;
-    }
-    const offerAction = approved !== null && privateNetworkEligible(item);
-    if (!offerAction) {
+    const offered = privateNetworkAction(item);
+    // The approved state: from the list for an administrator, from the
+    // owner's own settings for the owner (who gets no action).
+    const approved = privateNetworkEligible(item)
+      ? item.allow_private_network === true
+      : ownResource(item) && PRIVATE_NETWORK_TYPES.has(item.output_type) && item.settings?.allow_private_network === true;
+    if (!offered) {
       button?.remove();
     } else {
       const name = item.name || t("Private destination");
-      const action = approved ? "withdraw-private-network" : "approve-private-network";
+      const action = `${offered}-private-network`;
       if (!button || button.dataset.action !== action) {
         button?.remove();
         button = actionButton(
-          approved ? t("Withdraw private network") : t("Approve private network"),
+          offered === "withdraw" ? t("Withdraw private network") : t("Approve private network"),
           action,
           id,
-          approved ? "danger" : "primary",
+          offered === "withdraw" ? "danger" : "primary",
         );
-        button.dataset.privateNetworkAction = approved ? "withdraw" : "approve";
-        button.setAttribute("aria-label", approved
+        button.dataset.privateNetworkAction = offered;
+        button.setAttribute("aria-label", offered === "withdraw"
           ? t("Withdraw private-network approval for {0}", name)
           : t("Approve private-network delivery for {0}", name));
         actions?.append(button);
       }
     }
-    if (approved === true && meta) {
+    if (approved && meta) {
       if (!stateBadge) {
         stateBadge = badge(t("Private network approved"), "success private-network-state");
         meta.append(stateBadge);
@@ -170,17 +160,18 @@
         body.expected_target = String(current?.target || "");
       }
       const response = await request(`/destinations/${encodeURIComponent(item.id)}/private-network`, { method: "PUT", body });
-      privateNetworkApproved.set(String(item.id), response?.allow_private_network === true);
+      item.allow_private_network = response?.allow_private_network === true;
       toast(approve
         ? t("Private-network delivery approved for “{0}”.", name)
         : t("Private-network approval withdrawn for “{0}”.", name), "success");
     } catch (error) {
       toast(uiErrorMessage(error, t("Private-network delivery could not be changed.")), "error");
-      // Read the state again (another administrator may have changed it).
-      privateNetworkApproved.delete(String(item.id));
     } finally {
       if (button) button.disabled = false;
       syncAllPrivateNetworkControls();
+      // Read the list again: another administrator, or the owner, may have
+      // changed the state or the target meanwhile.
+      void refreshPrivateDestinationCards();
     }
   }
 
@@ -194,7 +185,17 @@
         ? payload.private_resources
         : [];
       state.privateDestinations = resources;
+      // The private-network state of shared destinations, too.
+      for (const fresh of Array.isArray(payload.destinations) ? payload.destinations : []) {
+        const current = (state.destinations || []).find((item) => item.id === fresh.id);
+        if (!current) continue;
+        for (const key of ["allow_private_network", "private_network_target"]) {
+          if (key in fresh) current[key] = fresh[key];
+          else delete current[key];
+        }
+      }
       syncPrivateDestinationCards(resources);
+      syncAllPrivateNetworkControls();
     } catch (_error) {
       // Keep the ordinary Destinations view usable if metadata refresh fails.
     }

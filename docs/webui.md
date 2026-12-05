@@ -323,11 +323,15 @@ In the WebUI, an administrator editing their own email destination sees an
 **Allow private-network target** checkbox; saving with it ticked approves the
 current SMTP server for private-network delivery, and clearing it withdraws the
 approval. For a generic webhook or email destination that another account
-owns, the administrator's card has **Approve private network** (or, once
-approved, **Withdraw private network** and a **Private network approved**
-badge). Each asks for confirmation, naming the destination and its owner, and
+owns, the administrator's card has **Approve private network** when its
+target is on a private network and not approved, and **Withdraw private
+network** with a **Private network approved** badge once approved. The
+destination list says which applies (`allow_private_network` and
+`private_network_target`, without the target itself); a destination with a
+public target gets no button, and neither does a server that does not send
+these fields. Each asks for confirmation, naming the destination and its owner, and
 uses the dedicated API action, so the Audit log records the approval or
-withdrawal: the WebUI reads the current target with
+withdrawal: on Approve, the WebUI reads the current target with
 `GET /api/v2/destinations/{id}/private-network` just before it sends
 `PUT /api/v2/destinations/{id}/private-network` with
 `{"allow_private_network": true, "expected_target": "<target from the GET>"}`

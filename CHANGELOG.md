@@ -402,8 +402,10 @@ in docs/platform-outputs.md.
 ### Added
 
 - Destinations: an administrator approves or withdraws another account's
-  private-network target from its card (**Approve private network** /
-  **Withdraw private network** on generic webhook and email destinations).
+  private-network target from its card: **Approve private network** where the
+  destination list marks a private target that is not approved, **Withdraw
+  private network** where it is approved (`private_network_target`,
+  `allow_private_network`; no button for a public target).
   The confirmation names the destination and its owner; the action uses
   `PUT /api/v2/destinations/{id}/private-network`, so the Audit log records
   `destination.approve_private_network` or `withdraw_private_network`. The
