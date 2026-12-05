@@ -23,7 +23,7 @@ for (const regionalFirst of [true, false]) {
       byId: id => id === "page-title" ? title : id === "preference-language" ? null : element,
       document: { readyState: "loading", documentElement: {}, addEventListener() {}, dispatchEvent() {}, querySelectorAll: () => [] },
       window: { location: { href: "https://example.test/#destinations", hash: "#destinations", reload() { throw new Error("reloaded"); } }, history: { state: {}, replaceState() {}, pushState() {} } },
-      isAdmin: () => true, closeProfileMenu() {}, renderPreferences() {}, queueMicrotask() {},
+      isAdmin: () => true, closeProfileMenu() {}, setNavDrawer() {}, renderPreferences() {}, queueMicrotask() {},
       applyLanguage() {}, sync() {}, PAGE: "routing-flow", pageLanguageMatches: () => true,
     });
     vm.runInContext(`${titles}

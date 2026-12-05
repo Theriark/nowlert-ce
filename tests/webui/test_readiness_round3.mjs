@@ -56,6 +56,7 @@ function navigateContext(url, view) {
     isAdmin: () => true,
     renderCurrentView() {},
     closeProfileMenu() {},
+    setNavDrawer() {},
     byId: () => node,
     queueMicrotask() {},
     CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init?.detail; } },
