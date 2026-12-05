@@ -2137,14 +2137,12 @@ function filterSummaryLabel(configured, active, enabled = true) {
     : t("{0} integrations · filters off", formatNumber(configured));
 }
 
-// A stored value whose English word is also a button's verb gets a noun of
-// its own, so a status chip does not read "Testen" in German (Gate 2
-// UI-DE-08).
-const VALUE_NOUN_LABELS = { test: t("Test event") };
-
 function capitalize(value) {
-  const noun = VALUE_NOUN_LABELS[String(value ?? "").trim().toLowerCase()];
-  return noun || t(capitalizeText(value));
+  // The stored value "test" is also a button's verb in English ("Test"); as
+  // a value it reads "Test event", so a status chip does not say "Testen"
+  // in German (Gate 2 UI-DE-08).
+  if (String(value ?? "").trim().toLowerCase() === "test") return t("Test event");
+  return t(capitalizeText(value));
 }
 
 // The labels of a rule's saved values for an enum field (severity, status),
