@@ -2365,3 +2365,56 @@ img.source-product-icon:is([data-source-key="unifi_network"], [data-source-key="
 img.filtering-source-icon:is([data-source-key="unifi_network"], [data-source-key="dell_idrac"]) {
   transform: none;
 }
+
+/* UI-EN-45 and the same finding in de, fr and pl: a full-width panel heading
+   pulls itself out to the panel edges with negative margins. Where the margin
+   was larger than the panel's padding, the heading stuck 4-5px out of the
+   panel's overflow:hidden box (scrollWidth 589 > 585): the margins now match
+   the padding at every width. */
+#view-settings#view-settings .reference-regional-card > .panel-heading {
+  margin-left: -16px !important;
+  margin-right: -16px !important;
+  margin-top: -16px !important;
+  padding-left: 16px !important;
+  padding-right: 16px !important;
+}
+
+@media (max-width: 680px) {
+  #view-settings#view-settings .housekeeping-workspace > .housekeeping-page-heading {
+    margin: -13px -13px 0 !important;
+    padding: 14px 13px !important;
+  }
+}
+
+@media (max-width: 640px) {
+  #view-dashboard#view-dashboard :is(
+    .ops-delivery-panel > .ops-panel-heading,
+    .ops-activity-panel > .ops-panel-heading,
+    .ops-insight-panel > .ops-panel-heading,
+    .ops-health-panel > .ops-panel-heading
+  ) {
+    margin: -14px -14px 14px;
+    padding: 14px;
+  }
+}
+
+/* UI-EN-45: "Save settings" keeps its label on one line. The note beside it
+   moves under the button when there is no room for it, and on phones the
+   button takes the full width. */
+#view-settings .reference-regional-card #preferences-form > .wide {
+  flex-wrap: wrap;
+}
+#view-settings .reference-regional-card #preferences-form > .wide > button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+#view-settings .reference-regional-card #preferences-form > .wide > .reference-preference-save-note {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+@media (max-width: 640px) {
+  #view-settings .reference-regional-card #preferences-form > .wide > button {
+    flex-basis: 100%;
+    justify-content: center;
+  }
+}
