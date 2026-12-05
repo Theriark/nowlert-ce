@@ -5223,3 +5223,328 @@ for (const language of ["en-GB", "de-DE"]) {
     if (language === "de-DE") assert.equal(seen.editor.testLabel, "Testereignis");
   });
 }
+
+// ---------------------------------------------------------------------------
+// Gate 2 UI walk, Delivery history lows (UI-EN-21, -22, -23, -51, -52), at
+// 1440, 768 and 390px in en-GB and de-DE. I18N_PAGES_SHOTS=<folder> saves
+// screenshots.
+// ---------------------------------------------------------------------------
+
+const GATE2_DELIVERY_READY = "document.querySelector('#view-deliveries .delivery-history-row')";
+async function gate2DeliveryEnter(page) {
+  for (const type of ["keyDown", "keyUp"]) {
+    await page.browser.send("Input.dispatchKeyEvent", {type, key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, ...(type === "keyDown" ? {text: "\r"} : {})}, page.sessionId);
+  }
+  await sleep(900);
+}
+// Selects a row by a click, as a reader does, and waits for the inspector.
+function gate2DeliverySelect(index) {
+  return `(async () => {
+    const row = document.querySelectorAll("#view-deliveries .delivery-history-row")[${index}];
+    row.scrollIntoView({block: "center"});
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    row.focus();
+    row.click();
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    return row.dataset.deliveryHistoryId;
+  })()`;
+}
+
+// UI-EN-21: a severity has one name on the page. The stub sends "info" and
+// "information" (and an event status "information"); the list pills, the
+// inspector's pill, its Status & outcome pill and its Severity and Status
+// tags all read the label of "information".
+for (const language of ["en-GB", "de-DE"]) {
+  test(`one name for the information severity on Delivery history in ${language} (Gate 2 UI-EN-21)`, {timeout: 180000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const page = await webuiLows(binary, language);
+    const problems = [];
+    try {
+      await page.open("deliveries", GATE2_DELIVERY_READY);
+      for (const width of [1440, 768, 390]) {
+        await gate2Width(page, width);
+        const index = await page.evaluate(`state.deliveries.findIndex((item) => item.severity === "info" && item.event_status === "information")`);
+        if (index < 0) { problems.push("the stub has no info row"); break; }
+        await page.evaluate(gate2DeliverySelect(index));
+        const found = await page.evaluate(`(() => {
+          const expected = capitalize("information");
+          const problems = [];
+          const rows = [...document.querySelectorAll("#view-deliveries .delivery-history-row")];
+          state.deliveries.forEach((item, index) => {
+            if (!["info", "information", "informational"].includes(String(item.severity).toLowerCase())) return;
+            const pill = rows[index]?.querySelector(".badge")?.textContent.trim();
+            if (pill !== expected) problems.push("row " + (index + 1) + " (" + item.severity + ") says " + pill);
+          });
+          const detail = document.getElementById("delivery-history-detail");
+          const heading = detail.querySelector(".delivery-history-detail-heading .badge")?.textContent.trim();
+          if (heading !== expected) problems.push("the inspector pill says " + heading);
+          const status = [...detail.querySelectorAll(".delivery-history-status-row .badge")].map((node) => node.textContent.trim());
+          if (!status.includes(expected)) problems.push("Status & outcome says " + status.join(", "));
+          for (const label of ["Severity:", "Status:"]) {
+            const tag = [...detail.querySelectorAll(".delivery-history-tag-copy")].find((node) => node.firstChild.textContent.trim() === t(label));
+            const value = tag?.querySelector("strong")?.textContent.trim();
+            if (value !== expected) problems.push(label + " tag says " + value);
+          }
+          return problems;
+        })()`);
+        for (const problem of found) problems.push(`${width}px: ${problem}`);
+        await page.evaluate(`document.getElementById("delivery-history-detail").scrollIntoView({block: "start"})`);
+        await gate2Shot(page, `deliveries-severity-${language}-${width}`);
+      }
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.deepEqual([...new Set(problems)], []);
+  });
+}
+
+// UI-EN-22: a long title wraps in the inspector heading and the time under
+// it is shown whole, on one line, inside the panel.
+function gate2LongDeliveryTitle(pathname, body) {
+  if (pathname.startsWith("/api/v2/deliveries") && Array.isArray(body.deliveries) && body.deliveries[0]) {
+    Object.assign(body.deliveries[0], {device_name: "synthetic-drive-01", event_name: "Drive 3 temperature back to normal after the cooling fan restarted"});
+  }
+  return body;
+}
+for (const language of ["en-GB", "de-DE"]) {
+  test(`the Delivery history inspector wraps its title and keeps the time whole in ${language} (Gate 2 UI-EN-22)`, {timeout: 180000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const page = await webuiLows(binary, language, {transform: gate2LongDeliveryTitle});
+    const problems = [];
+    try {
+      await page.open("deliveries", GATE2_DELIVERY_READY);
+      for (const width of [1440, 768, 390]) {
+        await gate2Width(page, width);
+        await page.evaluate(gate2DeliverySelect(0));
+        const found = await page.evaluate(`(() => {
+          const problems = [];
+          const item = state.deliveries[0];
+          const identity = document.querySelector("#view-deliveries .delivery-history-detail-identity");
+          const title = identity.querySelector("strong");
+          const small = identity.querySelector("small");
+          if (title.textContent.trim() !== "synthetic-drive-01 | " + item.event_name) problems.push("title text: " + title.textContent);
+          for (const node of [title, small]) {
+            if (node.scrollWidth > node.clientWidth + 1) problems.push(node.tagName + " is cut (" + node.scrollWidth + " > " + node.clientWidth + ")");
+          }
+          const time = formatTime(item.completed_at || item.created_at);
+          const walker = document.createTreeWalker(small, NodeFilter.SHOW_TEXT);
+          let range = null;
+          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            const at = node.data.indexOf(time);
+            if (at >= 0) { range = document.createRange(); range.setStart(node, at); range.setEnd(node, at + time.length); }
+          }
+          if (!range) return problems.concat("the time " + time + " is not in the heading");
+          const rects = [...range.getClientRects()].filter((rect) => rect.width > 0);
+          if (new Set(rects.map((rect) => Math.round(rect.top))).size > 1) problems.push("the time is split over two lines");
+          const panel = document.getElementById("delivery-history-detail").getBoundingClientRect();
+          const box = small.getBoundingClientRect();
+          if (rects.some((rect) => rect.right > Math.min(panel.right, box.right) + 1)) problems.push("the time runs past the heading");
+          return problems;
+        })()`);
+        for (const problem of found) problems.push(`${width}px: ${problem}`);
+        await page.evaluate(`document.getElementById("delivery-history-detail").scrollIntoView({block: "start"})`);
+        await gate2Shot(page, `deliveries-inspector-heading-${language}-${width}`);
+      }
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.deepEqual([...new Set(problems)], []);
+  });
+}
+
+// UI-EN-23: while the inspector is under the list, it starts with a
+// translated Back to list button; Enter on it brings the selected row back
+// into view with keyboard focus. Beside the list (1440px) it is not shown.
+for (const language of ["en-GB", "de-DE"]) {
+  test(`Back to list returns from the stacked Delivery history inspector in ${language} (Gate 2 UI-EN-23)`, {timeout: 180000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const page = await webuiLows(binary, language);
+    const problems = [];
+    try {
+      await page.open("deliveries", GATE2_DELIVERY_READY);
+      await page.evaluate(GATE2_NAME);
+      for (const width of [1440, 768, 390]) {
+        await gate2Width(page, width, width < 500 ? 844 : 900);
+        const id = await page.evaluate(gate2DeliverySelect(3));
+        const back = await page.evaluate(`(() => {
+          const name = t("Back to list");
+          const button = [...document.querySelectorAll("#delivery-history-detail button")].find((node) => gate2Name(node) === name);
+          if (!button) return {found: false, name};
+          button.setAttribute("data-gate2-back", "");
+          const box = button.getBoundingClientRect();
+          return {found: true, name, shown: button.getClientRects().length > 0, inView: box.top >= 0 && box.bottom <= innerHeight};
+        })()`);
+        if (language !== "en-GB" && back.name === "Back to list") problems.push("Back to list is not translated");
+        if (width >= 1400) {
+          if (back.found && back.shown) problems.push(`${width}px: Back to list is shown beside the list`);
+          continue;
+        }
+        if (!back.found || !back.shown) { problems.push(`${width}px: no Back to list button in the inspector`); continue; }
+        if (!back.inView) problems.push(`${width}px: Back to list is not in view after selecting a row`);
+        await page.evaluate(`document.querySelector("[data-gate2-back]").focus()`);
+        await gate2Shot(page, `deliveries-back-${language}-${width}`);
+        await gate2DeliveryEnter(page);
+        const after = await page.evaluate(`(() => {
+          const active = document.activeElement;
+          const box = active.getBoundingClientRect();
+          return {id: active.dataset?.deliveryHistoryId || "", row: active.classList.contains("delivery-history-row"), inView: box.top >= 0 && box.bottom <= innerHeight};
+        })()`);
+        if (!after.row || after.id !== id) problems.push(`${width}px: focus is not on the selected row after Back to list`);
+        if (!after.inView) problems.push(`${width}px: the selected row is not in view after Back to list`);
+        await gate2Shot(page, `deliveries-back-done-${language}-${width}`);
+      }
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.deepEqual([...new Set(problems)], []);
+  });
+}
+
+// UI-EN-51: the default 7-day range finds nothing while older events exist.
+// The list says the date range hides them, offers Show all dates, and shows
+// no pager; Show all dates sets the range to All dates and loads the events.
+function gate2EmptyWeek(request, url, response) {
+  if (!url.pathname.startsWith("/api/v2/deliveries/page/") || url.searchParams.get("range") === "all") return false;
+  response.writeHead(200, {"Content-Type": "application/json"});
+  response.end(JSON.stringify({deliveries: [], pagination: {page: 1, page_size: 25, total: 0, total_pages: 1}, filter_options: {sources: ["checkmk"], severities: ["information"], outcomes: ["delivered"]}}));
+  return true;
+}
+for (const language of ["en-GB", "de-DE"]) {
+  test(`an empty date range on Delivery history offers Show all dates and no pager in ${language} (Gate 2 UI-EN-51)`, {timeout: 240000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const page = await webuiLows(binary, language, {handle: gate2EmptyWeek});
+    const problems = [];
+    const pagerShown = `[...document.querySelectorAll("#view-deliveries .qa-pagination-row, #delivery-pagination")].some((node) => node.getClientRects().length > 0)`;
+    try {
+      await page.open("deliveries", "document.querySelector('#delivery-list .delivery-history-empty')");
+      await page.evaluate(GATE2_NAME);
+      for (const width of [1440, 768, 390]) {
+        await gate2Width(page, width);
+        const before = await page.evaluate(`(() => {
+          const empty = document.querySelector("#delivery-list .delivery-history-empty");
+          const name = t("Show all dates");
+          const button = empty && [...empty.querySelectorAll("button")].find((node) => gate2Name(node) === name);
+          return {
+            range: document.getElementById("delivery-history-range-filter").value,
+            text: empty?.textContent || "",
+            says: (empty?.textContent || "").includes(t("No delivery events in this date range")),
+            button: Boolean(button && button.getClientRects().length),
+            pager: ${pagerShown},
+          };
+        })()`);
+        if (before.range !== "7d") problems.push(`${width}px: the default range is ${before.range}`);
+        if (!before.says) problems.push(`${width}px: the empty list does not name the date range ("${before.text.trim()}")`);
+        if (!before.button) problems.push(`${width}px: no Show all dates button`);
+        if (before.pager) problems.push(`${width}px: a pager is shown under the empty list`);
+        await page.evaluate(`document.querySelector("#view-deliveries .delivery-history-list-panel").scrollIntoView({block: "start"})`);
+        await gate2Shot(page, `deliveries-empty-range-${language}-${width}`);
+      }
+      await gate2Width(page, 1440);
+      const shown = await page.evaluate(`(async () => {
+        const name = t("Show all dates");
+        const button = [...document.querySelectorAll("#delivery-list .delivery-history-empty button")].find((node) => gate2Name(node) === name);
+        if (!button) return null;
+        button.click();
+        for (let tries = 0; tries < 20 && !document.querySelector("#view-deliveries .delivery-history-row"); tries += 1) await new Promise((resolve) => setTimeout(resolve, 250));
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        return {
+          range: document.getElementById("delivery-history-range-filter").value,
+          rows: document.querySelectorAll("#view-deliveries .delivery-history-row").length,
+          pager: ${pagerShown},
+          focus: document.activeElement?.classList.contains("delivery-history-row") || false,
+        };
+      })()`);
+      if (!shown) problems.push("Show all dates could not be pressed");
+      else {
+        if (shown.range !== "all") problems.push(`Show all dates left the range at ${shown.range}`);
+        if (!shown.rows) problems.push("Show all dates loaded no events");
+        if (!shown.pager) problems.push("the pager is not back with the events");
+        if (!shown.focus) problems.push("focus is lost after Show all dates");
+      }
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.deepEqual([...new Set(problems)], []);
+  });
+}
+
+// UI-EN-52: on phones (up to 560px) the four selects and Clear filters fold
+// behind a Filters button beside the search, which says how many filters are
+// active; the list starts in the first screen. Wider, every filter is shown
+// and there is no Filters button.
+for (const language of ["en-GB", "de-DE"]) {
+  test(`Delivery history filters fold behind a Filters button on phones in ${language} (Gate 2 UI-EN-52)`, {timeout: 180000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const page = await webuiLows(binary, language);
+    const problems = [];
+    const look = `(() => {
+      const shown = (node) => Boolean(node && node.getClientRects().length);
+      const toggle = [...document.querySelectorAll("#view-deliveries .delivery-history-filters button")].find((node) => node.hasAttribute("aria-expanded"));
+      const selects = [...document.querySelectorAll("#view-deliveries .delivery-history-filters select")];
+      return {
+        toggle: shown(toggle),
+        expanded: toggle?.getAttribute("aria-expanded") || "",
+        name: toggle ? gate2Name(toggle) : "",
+        count: toggle?.querySelector(".delivery-history-filter-count:not([hidden])")?.textContent.trim() || "",
+        selects: selects.filter(shown).length,
+        search: shown(document.getElementById("delivery-search")),
+        listTop: Math.round(document.querySelector("#view-deliveries .delivery-history-list-panel").getBoundingClientRect().top + scrollY),
+      };
+    })()`;
+    try {
+      await page.open("deliveries", GATE2_DELIVERY_READY);
+      await page.evaluate(GATE2_NAME);
+      for (const width of [1440, 768]) {
+        await gate2Width(page, width);
+        const state = await page.evaluate(look);
+        if (state.toggle) problems.push(`${width}px: a Filters button is shown`);
+        if (state.selects !== 4) problems.push(`${width}px: ${state.selects} of 4 filter selects are shown`);
+      }
+      await gate2Width(page, 390, 844);
+      await page.evaluate("window.scrollTo(0, 0)");
+      let state = await page.evaluate(look);
+      await gate2Shot(page, `deliveries-filters-${language}-390`);
+      if (!state.toggle) problems.push("390px: no Filters button");
+      if (state.expanded !== "false") problems.push(`390px: the filters start with aria-expanded="${state.expanded}"`);
+      if (state.selects) problems.push(`390px: ${state.selects} filter selects are shown while folded`);
+      if (!state.search) problems.push("390px: the search is hidden");
+      if (state.listTop > 844 / 2) problems.push(`390px: the list starts at ${state.listTop}px`);
+      if (state.toggle) {
+        const filtersName = await page.evaluate(`t("Filters")`);
+        if (state.name !== filtersName) problems.push(`390px: the button is named "${state.name}"`);
+        await page.evaluate(`[...document.querySelectorAll("#view-deliveries .delivery-history-filters button")].find((node) => node.hasAttribute("aria-expanded")).focus()`);
+        await gate2DeliveryEnter(page);
+        state = await page.evaluate(look);
+        if (state.expanded !== "true" || state.selects !== 4) problems.push(`390px: Enter on Filters shows ${state.selects} selects (aria-expanded="${state.expanded}")`);
+        await page.evaluate(`(() => {
+          const select = document.getElementById("delivery-history-outcome-filter");
+          select.value = select.options[1].value;
+          select.dispatchEvent(new Event("change"));
+        })()`);
+        await sleep(1200);
+        state = await page.evaluate(look);
+        const activeName = await page.evaluate(`t("Filters, {0} active", formatNumber(1))`);
+        if (state.count !== "1") problems.push(`390px: the button counts "${state.count}" active filters, not 1`);
+        if (state.name !== activeName) problems.push(`390px: the button is named "${state.name}", not "${activeName}"`);
+        await gate2Shot(page, `deliveries-filters-open-${language}-390`);
+        await page.evaluate(`[...document.querySelectorAll("#view-deliveries .delivery-history-filters button")].find((node) => node.hasAttribute("aria-expanded")).focus()`);
+        await gate2DeliveryEnter(page);
+        state = await page.evaluate(look);
+        if (state.expanded !== "false" || state.selects) problems.push("390px: Enter again does not fold the filters");
+      }
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.deepEqual([...new Set(problems)], []);
+  });
+}
