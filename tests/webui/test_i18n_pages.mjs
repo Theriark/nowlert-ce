@@ -5548,3 +5548,362 @@ for (const language of ["en-GB", "de-DE"]) {
     assert.deepEqual([...new Set(problems)], []);
   });
 }
+
+// ---------------------------------------------------------------------------
+// Gate 2 UI walk, lows of the Routing Flow, Dashboard and Settings slice.
+// ---------------------------------------------------------------------------
+
+// Routing Flow as the walk saw it: the filter's five integrations have
+// routes through it, three fallback routes (HTTP, Redfish, SMTP), a Dell
+// iDRAC route, and every destination and link enabled.
+function gate2RoutingFlow(pathname, body) {
+  if (!pathname.startsWith("/api/v2/routing-flow/")) return body;
+  const zero = {received: 0, filtered: 0, delivered: 0, pending: 0, failed: 0};
+  const filter = body.filters[0];
+  const names = {grafana: "Grafana", qnap: "QNAP", truenas: "TrueNAS", unifi_network: "UniFi Network", unifi_drive: "UniFi Drive"};
+  filter.filter_name = "CE - Discord Filter 1";
+  filter.sources.forEach((source, index) => {
+    const id = filter.route_ids[index];
+    body.routes.push({id, name: `Route ${source}`, source, integration_name: names[source], input_type: "http", enabled: true, destination_ids: [filter.destination_id], metrics: {...zero}});
+    body.links.push({route_id: id, destination_id: filter.destination_id, enabled: true, fallback: false, policies: filter.policies.filter((policy) => policy.source === source), filter_ids: [filter.id], direct: false, metrics: {...zero}});
+  });
+  Object.assign(filter, {active_sources: [...filter.sources], active_count: filter.sources.length});
+  for (const destination of body.destinations) destination.enabled = true;
+  for (const route of body.routes) {
+    if (body.links.some((link) => link.route_id === route.id)) continue;
+    body.links.push({route_id: route.id, destination_id: route.destination_ids[0], enabled: true, fallback: route.source === "*", policies: [], filter_ids: [], direct: true, metrics: {...zero}});
+  }
+  return body;
+}
+const GATE2_CATALOGUE = (language) => {
+  const code = language.split("-")[0];
+  const translations = code === "en" ? {} : JSON.parse(readFileSync(join(WEBUI, "i18n", `${code}.json`), "utf8"));
+  return new Proxy(translations, {get: (target, key) => target[key] ?? key});
+};
+// The lines a text takes on screen.
+const GATE2_LINES = `window.gate2Lines = (node) => {
+  const range = document.createRange();
+  range.selectNodeContents(node);
+  return new Set([...range.getClientRects()].filter((rect) => rect.width > 0).map((rect) => Math.round(rect.top))).size;
+};`;
+
+// UI-EN-16: the three fallback route nodes are named after their input
+// ("Fallback (HTTP)"), not all "Fallback".
+for (const language of ["en-GB", "de-DE"]) {
+  test(`Routing Flow names each fallback route by its input in ${language} (Gate 2 UI-EN-16)`, {timeout: 180000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const catalogue = GATE2_CATALOGUE(language);
+    const page = await webuiLows(binary, language, {transform: gate2RoutingFlow});
+    let nodes;
+    try {
+      await page.open("routing-flow", "document.querySelector('.rf-filter-card')");
+      nodes = await page.evaluate(`[...document.querySelectorAll(".rf-node.rf-route")].map((node) => [node.querySelector("strong").textContent.trim(), node.getAttribute("aria-label")])`);
+      for (const width of [1440, 390]) {
+        await gate2Width(page, width, 1400);
+        await gate2Shot(page, `ui-en-16-routing-flow-${language}-${width}`);
+      }
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    const names = nodes.map(([name]) => name);
+    const fallback = ["HTTP", "Redfish", "SMTP"].map((input) => catalogue["Fallback ({0})"].replace("{0}", catalogue[input]));
+    assert.deepEqual(names.filter((name) => fallback.includes(name)).sort(), [...fallback].sort(), JSON.stringify(names));
+    assert.equal(new Set(names).size, names.length, `every route node has its own name: ${JSON.stringify(names)}`);
+    for (const [name, label] of nodes) assert.ok(label.startsWith(`${name}: `), label);
+  });
+}
+
+// UI-EN-17, UI-DE-17: no text of the filter card is smaller than 11px, none
+// is cut off or runs out of the card, and the card title wraps or ends with
+// an ellipsis and has a tooltip with the whole name.
+for (const language of ["en-GB", "de-DE"]) {
+  test(`the Routing Flow filter card is legible and cuts nothing in ${language} (Gate 2 UI-EN-17)`, {timeout: 180000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const page = await webuiLows(binary, language, {transform: gate2RoutingFlow});
+    const problems = [];
+    try {
+      await page.open("routing-flow", "document.querySelector('.rf-filter-card')");
+      await page.evaluate(GATE2_NAME);
+      for (const width of [1440, 768, 390]) {
+        await gate2Width(page, width, 1400);
+        const found = await page.evaluate(`(() => {
+          const problems = [];
+          const card = document.querySelector(".rf-filter-card");
+          const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+          while (walker.nextNode()) {
+            const node = walker.currentNode.parentElement;
+            const text = walker.currentNode.textContent.trim();
+            if (!text || !node.getClientRects().length || node.closest("[hidden], [popover]")) continue;
+            const size = parseFloat(getComputedStyle(node).fontSize);
+            if (size < 11) problems.push(text + " at " + size + "px");
+            if (!gate2Inside(node, card)) problems.push(text + " runs out of the card");
+            if (node.matches(".rf-filter-card-title")) continue;
+            if (gate2Cut(node) && getComputedStyle(node).textOverflow !== "ellipsis") problems.push("cut: " + text);
+          }
+          const title = card.querySelector(".rf-filter-card-title");
+          if (title.title !== title.textContent) problems.push("the title has no tooltip");
+          const cut = title.scrollHeight > title.clientHeight + 1 || gate2Cut(title);
+          if (cut && getComputedStyle(title).textOverflow !== "ellipsis") problems.push("the title is cut without an ellipsis");
+          return problems;
+        })()`);
+        for (const problem of found) problems.push(`${width}px: ${problem}`);
+        await page.evaluate(`document.querySelector(".rf-filter-card").scrollIntoView({block: "center"})`);
+        await gate2Shot(page, `ui-en-17-filter-card-${language}-${width}`);
+      }
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.deepEqual([...new Set(problems)], []);
+  });
+}
+
+// UI-EN-18: the stacked Routing Flow (below 641px) has no zoom, Fit to view
+// or minimap, which do nothing there, and its sections have their headings
+// above them; the connected graph keeps its controls.
+test("the stacked Routing Flow has section headings and no zoom controls (Gate 2 UI-EN-18)", {timeout: 180000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const results = {};
+  for (const language of ["en-GB", "de-DE"]) {
+    const page = await webuiLows(binary, language, {transform: gate2RoutingFlow});
+    try {
+      await page.open("routing-flow", "document.querySelector('.rf-filter-card')");
+      for (const width of [1440, 768, 390]) {
+        await gate2Width(page, width, 1400);
+        results[`${language} ${width}`] = await page.evaluate(`(() => {
+          const shown = (node) => Boolean(node && node.getClientRects().length && getComputedStyle(node).visibility !== "hidden");
+          const graph = document.getElementById("rf-graph");
+          const order = [];
+          for (const kind of ["route", "filter", "destination"]) {
+            const heading = graph.querySelector('.rf-column-heading[data-kind="' + kind + '"]');
+            const nodes = [...graph.querySelectorAll(".rf-node.rf-" + kind)];
+            order.push({kind, heading: shown(heading), top: heading ? heading.getBoundingClientRect().top : null,
+              first: Math.min(...nodes.map((node) => node.getBoundingClientRect().top)), last: Math.max(...nodes.map((node) => node.getBoundingClientRect().bottom))});
+          }
+          return {
+            mode: graph.dataset.layoutMode,
+            controls: ["rf-minus", "rf-plus", "rf-zoom-value", "rf-fit", "rf-minimap"].filter((id) => shown(document.getElementById(id))),
+            order,
+          };
+        })()`);
+        if (width === 390) {
+          await page.evaluate(`document.querySelector('.rf-column-heading[data-kind="filter"]').scrollIntoView({block: "start"})`);
+          await gate2Shot(page, `ui-en-18-stacked-${language}-${width}`);
+          await page.evaluate(`document.getElementById("rf-graph").lastElementChild.scrollIntoView({block: "end"})`);
+          await gate2Shot(page, `ui-en-18-stacked-end-${language}-${width}`);
+        }
+      }
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+  }
+  for (const [key, result] of Object.entries(results)) {
+    if (key.endsWith(" 390")) {
+      assert.equal(result.mode, "stacked", key);
+      assert.deepEqual(result.controls, [], `${key}: no graph controls in the stacked list`);
+      let previous = -Infinity;
+      for (const section of result.order) {
+        assert.ok(section.heading, `${key}: the ${section.kind} heading is shown`);
+        assert.ok(section.top >= previous && section.top < section.first, `${key}: the ${section.kind} heading is above its nodes ${JSON.stringify(result.order)}`);
+        previous = section.last;
+      }
+    } else {
+      assert.deepEqual(result.controls, ["rf-minus", "rf-plus", "rf-zoom-value", "rf-fit", "rf-minimap"], key);
+    }
+  }
+});
+
+// UI-EN-43: the UniFi and Dell EMC wordmarks fill their icon box instead of
+// a thin line in the middle of a square (Routing Flow nodes and filter card,
+// Dashboard activity, the Manage routes list), and Dell has no white tile. The glyph
+// height is worked out from the artwork's own outline (assets/icons), the
+// image box and its object-view-box crop.
+const GATE2_GLYPHS = `window.gate2GlyphShare = (img) => {
+  const glyphs = {unifi_network: [115, 141], dell_idrac: [115, 140]};
+  const style = getComputedStyle(img);
+  const box = img.getBoundingClientRect();
+  const width = box.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - parseFloat(style.borderLeftWidth) - parseFloat(style.borderRightWidth);
+  const height = box.height - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom) - parseFloat(style.borderTopWidth) - parseFloat(style.borderBottomWidth);
+  let [top, right, bottom, left] = [0, 0, 0, 0];
+  const inset = /inset\\(([^)]*)\\)/.exec(style.objectViewBox || "");
+  if (inset) {
+    const values = inset[1].trim().split(/\\s+/).map((value) => parseFloat(value) / 100);
+    [top, right, bottom, left] = [values[0], values[1] ?? values[0], values[2] ?? values[0], values[3] ?? values[1] ?? values[0]];
+  }
+  const viewWidth = img.naturalWidth * (1 - left - right);
+  const viewHeight = img.naturalHeight * (1 - top - bottom);
+  const scale = Math.min(width / viewWidth, height / viewHeight);
+  const [glyphTop, glyphBottom] = glyphs[img.dataset.sourceKey];
+  return (glyphBottom - glyphTop) * scale / Math.min(width, height);
+};
+window.gate2Logos = (root) => [...root.querySelectorAll('img.source-product-icon[data-source-key="unifi_network"], img.source-product-icon[data-source-key="dell_idrac"]')]
+  .filter((img) => img.getClientRects().length && img.complete && img.naturalWidth)
+  .map((img) => ({key: img.dataset.sourceKey, where: (img.parentElement.className || img.parentElement.tagName).toString().slice(0, 40), share: Math.round(gate2GlyphShare(img) * 100) / 100, background: getComputedStyle(img).backgroundColor}));`;
+test("UniFi and Dell logos fill their icon box (Gate 2 UI-EN-43)", {timeout: 180000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const logos = [];
+  const page = await webuiLows(binary, "en-GB", {transform: gate2RoutingFlow});
+  try {
+    await page.open("routing-flow", "document.querySelector('.rf-filter-card')");
+    await page.evaluate(GATE2_GLYPHS);
+    logos.push(...(await page.evaluate(`gate2Logos(document.querySelector(".rf-page"))`)).map((item) => ({...item, page: "routing-flow"})));
+    await gate2Width(page, 1440, 1400);
+    await gate2Shot(page, "ui-en-43-routing-flow-en-GB-1440");
+    await page.open("dashboard", "document.querySelector('#view-dashboard .ops-activity-row img.source-product-icon')");
+    await page.evaluate(GATE2_GLYPHS);
+    logos.push(...(await page.evaluate(`gate2Logos(document.getElementById("view-dashboard"))`)).map((item) => ({...item, page: "dashboard"})));
+    await page.evaluate(`document.querySelector("#view-dashboard .ops-activity-panel").scrollIntoView({block: "center"})`);
+    await gate2Shot(page, "ui-en-43-dashboard-en-GB-1440");
+    // Manage routes draws the integration icon in a 22 x 18px box.
+    await page.open("destinations", "state.destinations && state.destinations.length && (state.actualRoutes || state.routes || []).length");
+    await page.evaluate(GATE2_GLYPHS);
+    await page.evaluate(`(async () => {
+      openDestination(state.destinations[0].id);
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      document.getElementById("destination-routes-toggle").click();
+      await new Promise((resolve) => setTimeout(resolve, 800));
+    })()`);
+    logos.push(...(await page.evaluate(`gate2Logos(document.getElementById("destination-route-options"))`)).map((item) => ({...item, page: "manage-routes"})));
+    await gate2Shot(page, "ui-en-43-manage-routes-en-GB-1440");
+    assert.deepEqual(page.errors, []);
+  } finally {
+    await page.close();
+  }
+  for (const where of ["routing-flow:dell_idrac", "routing-flow:unifi_network", "dashboard:unifi_network", "manage-routes:dell_idrac"]) {
+    assert.ok(logos.some((item) => `${item.page}:${item.key}` === where), `${where} is on the page: ${JSON.stringify(logos)}`);
+  }
+  for (const item of logos) {
+    assert.ok(item.share >= 0.25, `the ${item.key} glyph is only ${item.share} of its box (${item.page}, ${item.where})`);
+    if (item.key === "dell_idrac") assert.match(item.background, /rgba\(0, 0, 0, 0\)|transparent/, `no tile behind Dell (${item.page}, ${item.where})`);
+  }
+});
+
+// UI-EN-45, UI-DE-20, UI-FR-07, UI-PL-05: no Settings or Dashboard panel is
+// wider inside than its overflow:hidden box (a heading 4px wider than the
+// panel), and "Save settings" stays on one line.
+for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL"]) {
+  test(`Settings and Dashboard panels clip nothing in ${language} (Gate 2 UI-EN-45)`, {timeout: 240000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const page = await webuiLows(binary, language);
+    const problems = [];
+    try {
+      for (const [view, ready] of [["settings", "document.querySelector('#view-settings article.settings-card') && document.querySelector('.reference-preference-save-note')"], ["dashboard", "document.querySelector('#view-dashboard .ops-panel-heading')"]]) {
+        await page.open(view, ready);
+        await page.evaluate(GATE2_LINES);
+        for (const width of [1440, 768, 390]) {
+          await gate2Width(page, width);
+          const found = await page.evaluate(`(() => {
+            const problems = [];
+            for (const panel of document.querySelectorAll("#view-${view} :is(article.panel, .housekeeping-retention-panel, .housekeeping-runs-panel)")) {
+              if (!panel.getClientRects().length || getComputedStyle(panel).overflowX === "visible") continue;
+              if (panel.scrollWidth > panel.clientWidth) problems.push(panel.className + " is " + panel.scrollWidth + "px wide inside a " + panel.clientWidth + "px box");
+            }
+            const save = document.querySelector("#view-settings #preferences-form button[type=submit]");
+            if (save && save.getClientRects().length) {
+              if (gate2Lines(save) > 1) problems.push("Save settings takes " + gate2Lines(save) + " lines");
+              const card = save.closest("article").getBoundingClientRect(), box = save.getBoundingClientRect();
+              if (box.left < card.left || box.right > card.right) problems.push("Save settings runs out of its card");
+            }
+            return problems;
+          })()`);
+          for (const problem of found) problems.push(`${view} ${width}px: ${problem}`);
+          if (language === "en-GB" || language === "de-DE") {
+            await page.evaluate(`document.querySelector("#view-${view} article.panel")?.scrollIntoView({block: "start"})`);
+            await gate2Shot(page, `ui-en-45-${view}-${language}-${width}`);
+          }
+        }
+      }
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.deepEqual([...new Set(problems)], []);
+  });
+}
+
+// UI-DE-18: the Workspace Summary title takes at most two lines where it
+// shares its row with the tiles.
+test("the Workspace Summary title takes at most two lines (Gate 2 UI-DE-18)", {timeout: 180000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const lines = {};
+  for (const language of ["en-GB", "de-DE"]) {
+    const page = await webuiLows(binary, language);
+    try {
+      await page.open("dashboard", "document.querySelector('.ops-workspace-summary-copy strong')");
+      await page.evaluate(GATE2_LINES);
+      for (const width of [1920, 1440, 1366, 1280, 1181]) {
+        await gate2Width(page, width);
+        lines[`${language} ${width}`] = await page.evaluate(`gate2Lines(document.querySelector(".ops-workspace-summary-copy strong"))`);
+        if (width === 1440) {
+          await page.evaluate(`document.querySelector(".ops-workspace-summary").scrollIntoView({block: "center"})`);
+          await gate2Shot(page, `ui-de-18-workspace-summary-${language}-${width}`);
+        }
+      }
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+  }
+  for (const [key, count] of Object.entries(lines)) assert.ok(count <= 2, `${key}: ${count} lines`);
+});
+
+// UI-DE-09: the delivery chart legend names the retry count as a state
+// ("Wiederholung geplant", as in Routing Flow), not the verb "Wiederholen".
+test("the Dashboard legend names retries as a state (Gate 2 UI-DE-09)", {timeout: 120000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const labels = {};
+  for (const language of ["en-GB", "de-DE"]) {
+    const page = await webuiLows(binary, language);
+    try {
+      await page.open("dashboard", "document.querySelector('#view-dashboard .ops-summary-metric.retry')");
+      labels[language] = await page.evaluate(`document.querySelector("#view-dashboard .ops-summary-metric.retry .ops-summary-label").textContent.trim()`);
+      await page.evaluate(`document.querySelector("#view-dashboard .ops-chart-summary").scrollIntoView({block: "center"})`);
+      await gate2Shot(page, `ui-de-09-legend-${language}-1440`);
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+  }
+  const german = GATE2_CATALOGUE("de-DE");
+  assert.equal(labels["en-GB"], "Retry scheduled");
+  assert.equal(labels["de-DE"], german["Retry scheduled"]);
+  assert.notEqual(labels["de-DE"], "Wiederholen");
+});
+
+// UI-DE-10 (WebUI part): the Dashboard health list of dashboard.js shows the
+// server's check name and status in the interface language, as the Audit log
+// does ("Aktivierte Routenzuweisungen", "Fehlerfrei").
+test("the Dashboard health list translates the check names (Gate 2 UI-DE-10)", {timeout: 120000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const transform = (pathname, body) => {
+    if (pathname === "/api/v2/health-checks") body.checks.find((check) => check.key === "routes").name = "Enabled route assignments";
+    return body;
+  };
+  const page = await webuiLows(binary, "de-DE", {transform, omitScripts: ["operations_dashboard.js", "operations_acceptance.js"]});
+  let rows;
+  try {
+    await page.open("dashboard", "document.getElementById('dashboard-system-health')");
+    // The checks arrive with the Audit log or a health run; load them here.
+    await page.evaluate(`(async () => {
+      state.healthChecks = (await (await fetch("/api/v2/health-checks", {credentials: "same-origin"})).json()).checks;
+      renderDashboard();
+    })()`);
+    rows = await page.evaluate(`[...document.querySelectorAll(".dashboard-health-check")].map((row) => [...row.children].map((cell) => cell.textContent.trim()))`);
+    assert.deepEqual(page.errors, []);
+  } finally {
+    await page.close();
+  }
+  const german = GATE2_CATALOGUE("de-DE");
+  assert.ok(rows.some(([name, status]) => name === german["Enabled route assignments"] && status === german.Healthy), JSON.stringify(rows));
+  assert.ok(!rows.some(([name]) => name === "Enabled route assignments"), JSON.stringify(rows));
+});
