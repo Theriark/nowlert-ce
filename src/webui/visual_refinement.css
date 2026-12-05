@@ -2418,3 +2418,19 @@ img.filtering-source-icon:is([data-source-key="unifi_network"], [data-source-key
     justify-content: center;
   }
 }
+
+/* UI-DE-18: from 1181px the Workspace Summary title shares its row with the
+   four tiles. A smaller icon and gap give it the room for long titles
+   ("Zusammenfassung des Arbeitsbereichs") on two lines instead of three. */
+@media (min-width: 1181px) {
+  #view-dashboard#view-dashboard .ops-workspace-summary {
+    gap: 13px;
+    grid-template-columns: 48px minmax(0, 1fr);
+    padding-right: 16px;
+  }
+
+  #view-dashboard#view-dashboard .ops-workspace-summary-icon {
+    height: 48px;
+    width: 48px;
+  }
+}

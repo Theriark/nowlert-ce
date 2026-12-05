@@ -611,7 +611,9 @@
     summary.append(
       summaryMetric("delivered", t("Delivered"), stats.delivered),
       summaryMetric("failed", t("Failed"), stats.failed),
-      summaryMetric("retry", t("Retry"), stats.retry),
+      // The state of these attempts, as in Routing Flow (a noun, not the
+      // "Retry" button verb some languages use).
+      summaryMetric("retry", t("Retry scheduled"), stats.retry),
       summaryMetric("success", t("Success rate"), formatPercent(stats.successRate)),
       summaryMetric("attempts", t("Total attempts"), stats.total),
     );
