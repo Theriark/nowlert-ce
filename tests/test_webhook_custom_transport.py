@@ -405,7 +405,7 @@ def test_timeout_bounds(timeout, valid):
     if valid:
         assert normalize_output_settings("webhook", {"timeout_seconds": timeout})["timeout_seconds"] == int(timeout)
     else:
-        with pytest.raises(ValueError, match="timeout_seconds"):
+        with pytest.raises(ValueError, match="^The timeout must be "):
             normalize_output_settings("webhook", {"timeout_seconds": timeout})
 
 
@@ -1248,3 +1248,37 @@ def test_the_body_template_checks_use_plain_words():
                 "webhook", {**LEGACY, "body_template": template, "custom_transport": True}, require_complete=True,
             )
         assert str(refused.value) == message
+
+
+def test_formatted_setting_messages_name_no_field_and_are_catalogued():
+    # #736 Test Engineer L-3: the messages formatted from a setting's key
+    # (not a yes or no, not a whole number in range, a credential value among
+    # the settings) are shown in plain words, and each is catalogued.
+    import pathlib
+    import re
+
+    i18n = pathlib.Path(__file__).resolve().parents[1] / "src" / "webui" / "i18n"
+    catalogue = json.loads((i18n / "source.json").read_text(encoding="utf-8"))
+    patterns = [
+        re.compile("^" + re.sub(r"\\\{\d+\\\}", ".+", re.escape(text)) + "$") for text in catalogue
+    ]
+    forbidden = ("allow_private_network", "sign_hmac", "timeout_seconds", "hmac_secret", "components_v2",
+                 "include_metadata", "custom_transport", "destination setting")
+    cases = [
+        ("webhook", {"sign_hmac": "yes"}),
+        ("webhook", {"allow_private_network": "yes"}),
+        ("webhook", {"custom_transport": "yes"}),
+        ("webhook", {"timeout_seconds": "soon", "custom_transport": True}),
+        ("webhook", {"timeout_seconds": 99, "custom_transport": True}),
+        ("webhook", {"hmac_secret": "throwaway-signing-key"}),
+        ("discord", {"components_v2": "yes"}),
+        ("slack", {"include_metadata": "yes"}),
+        ("email", {"server": "smtp.example.test", "port": "x", "from_address": "a@example.test", "to": ["b@example.test"]}),
+        ("email", {"server": "smtp.example.test", "port": 70000, "from_address": "a@example.test", "to": ["b@example.test"]}),
+    ]
+    for output_type, settings in cases:
+        with pytest.raises(ValueError) as refused:
+            normalize_output_settings(output_type, settings)
+        message = str(refused.value)
+        assert not any(name in message for name in forbidden), (output_type, settings, message)
+        assert any(pattern.fullmatch(message) for pattern in patterns), ("not catalogued", message)

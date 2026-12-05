@@ -807,32 +807,69 @@ def _email_address(value, field: str) -> str:
     return f"{local}@{ascii_domain.casefold()}"
 
 
+# What people see for a setting that is not a yes or no, or not a whole number
+# in range: plain words for each setting a user can reach, never its field name
+# (#736 Test Engineer L-3; catalogued in src/webui/i18n). Other keys keep the
+# generic message, which names the key for API callers.
+_BOOLEAN_MESSAGES = {
+    "components_v2": "Use Components v2 must be on or off (true or false).",
+    "include_metadata": "Include event metadata must be on or off (true or false).",
+    CUSTOM_TRANSPORT_KEY: "The custom transport setting must be on or off (true or false).",
+    "sign_hmac": "Signing must be on or off (true or false).",
+    "allow_private_network": "Private-network delivery can only be approved or withdrawn (true or false).",
+}
+_WHOLE_NUMBER_MESSAGES = {
+    "timeout_seconds": "The timeout must be a whole number of seconds.",
+    "port": "The port must be a whole number.",
+}
+_RANGE_MESSAGES = {
+    "timeout_seconds": "The timeout must be between {minimum} and {maximum} seconds.",
+    "port": "The port must be between {minimum} and {maximum}.",
+}
+# Credential values sent among the settings by mistake.
+_MISPLACED_MESSAGES = {
+    "hmac_secret": "The signing key belongs in the credential, not in the settings.",
+}
+
+
 def _unknown(settings, allowed):
     unknown = sorted(str(key) for key in set(settings) - allowed)
     if unknown:
+        if unknown[0] in _MISPLACED_MESSAGES:
+            raise ValueError(_MISPLACED_MESSAGES[unknown[0]])
         raise ValueError(f"unsupported destination setting: {unknown[0]}")
 
 
 def _boolean(settings, key, default):
     value = settings.get(key, default)
     if not isinstance(value, bool):
+        if key in _BOOLEAN_MESSAGES:
+            raise ValueError(_BOOLEAN_MESSAGES[key])
         raise ValueError(f"destination setting {key} must be true or false")
     return value
 
 
 def _integer(settings, key, default, minimum, maximum):
     value = settings.get(key, default)
+
+    def not_whole():
+        if key in _WHOLE_NUMBER_MESSAGES:
+            return ValueError(_WHOLE_NUMBER_MESSAGES[key])
+        return ValueError(f"destination setting {key} must be an integer")
+
     # Whole numbers only: 7.5 is refused rather than stored as 7. A string of
     # digits ("7") stays accepted, as before, for older clients and YAML.
     if isinstance(value, bool) or (isinstance(value, float) and not value.is_integer()):
-        raise ValueError(f"destination setting {key} must be an integer")
+        raise not_whole()
     if isinstance(value, str) and not value.strip().lstrip("+-").isdigit():
-        raise ValueError(f"destination setting {key} must be an integer")
+        raise not_whole()
     try:
         number = int(value)
     except (TypeError, ValueError, OverflowError) as error:
-        raise ValueError(f"destination setting {key} must be an integer") from error
+        raise not_whole() from error
     if not minimum <= number <= maximum:
+        if key in _RANGE_MESSAGES:
+            raise ValueError(_RANGE_MESSAGES[key].format(minimum=minimum, maximum=maximum))
         raise ValueError(
             f"destination setting {key} must be between {minimum} and {maximum}"
         )

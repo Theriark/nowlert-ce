@@ -187,6 +187,8 @@ const SERVER_STRINGS = [
   "restore the latest safety snapshot {0}", "restore the latest safety snapshot",
   // Its end was not recorded, so the state may have changed (Test Engineer O-7).
   "the state may have changed since", "check it, or restore the latest safety snapshot {0}",
+  // More than one interrupted restore kept aside (#736 follow-up).
+  "{0} interrupted restores",
   "check it, or restore the latest safety snapshot",
   "{0} failed attempt(s) in the last 24 hours", "{0} failed attempt(s) in the last hour: {1}",
   "{0} failed attempt(s) to other accounts' private destinations, which your Delivery history does not show",
@@ -214,6 +216,20 @@ const SERVER_STRINGS = [
   // A private-network approval that is not a yes or no (storage/
   // destinations.py PRIVATE_NETWORK_CHOICE, #736 Test Engineer L-2).
   "Private-network delivery can only be approved or withdrawn (true or false).",
+  // Destination settings that are not a yes or no, or not a whole number in
+  // range (outputs/settings.py _BOOLEAN_MESSAGES, _WHOLE_NUMBER_MESSAGES,
+  // _RANGE_MESSAGES, _MISPLACED_MESSAGES; #736 Test Engineer L-3).
+  "Use Components v2 must be on or off (true or false).",
+  "Include event metadata must be on or off (true or false).",
+  "The custom transport setting must be on or off (true or false).",
+  "Signing must be on or off (true or false).",
+  "The timeout must be a whole number of seconds.",
+  "The port must be a whole number.",
+  "The timeout must be between {0} and {1} seconds.",
+  "The port must be between {0} and {1}.",
+  "The signing key belongs in the credential, not in the settings.",
+  // The generic message for any other whole-number setting (API callers).
+  "destination setting {0} must be an integer",
   // A backup run left open by a crash or restart (storage/backup_scheduler.py
   // INTERRUPTED_OUTCOME), shown with capitalize() in the backup run list.
   "Interrupted",

@@ -124,6 +124,11 @@ def restore_recovery(database_path) -> dict | None:
 
     recovery = _RESTORE_RECOVERY.get(str(database_path))
     if recovery is not None:
+        if recovery.get("outcome") == "uncertain":
+            # How many journals are kept aside, this start's included.
+            evidence = _uncertain_journal(Path(database_path))
+            if evidence is not None:
+                return {**recovery, "count": evidence["count"]}
         return recovery
     evidence = _uncertain_journal(Path(database_path))
     if evidence is None:

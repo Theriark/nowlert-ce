@@ -8,6 +8,12 @@
   partway, what was archived and what remains is recorded in the Audit log
   as "partial", the warning stays and a retry finishes; a journal archived
   by a concurrent acknowledgement no longer breaks a Health read.
+- Destination setting messages (#736 Test Engineer L-3): a setting that is
+  not a yes or no, or not a whole number in range, is named in plain words
+  ("Signing must be on or off", "The timeout must be between 1 and 30
+  seconds", …), never by its field name; a signing key sent among the
+  settings is pointed to the credential. When more than one interrupted
+  restore is kept aside, the Health warning says how many.
 - Webhook body template messages (#736 review L1) use plain words and give
   the limit, for example "The body template must be a JSON object." or "An
   object in the body template has more than 64 keys."

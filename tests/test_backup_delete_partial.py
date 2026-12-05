@@ -1596,6 +1596,7 @@ def test_two_uncertain_recoveries_keep_both_journals_and_one_acknowledge_archive
 
     module._RESTORE_RECOVERY.pop(str(database.path), None)
     check = _interrupted_check(platform_api, headers)
+    assert check["detail_parts"][0] == {"message": "{0} interrupted restores", "values": ["2"]}, "says how many"
     assert check["detail_parts"][2]["values"] == ["state-20261204T000002Z-bbbbbbbb"], "the latest one"
 
     response = call(platform_api, "POST", "/api/v2/backups/uncertain-restore/acknowledge", {}, headers)
