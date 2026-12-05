@@ -4,6 +4,45 @@
 
 ### Fixed
 
+- Gate 2 UI walk, layout: the Audit log list fits its panel in every
+  language (German, French and Polish rows had a fixed minimum width, so the
+  action was cut to a few letters and time, user and resource disappeared);
+  titles, names and health check titles wrap instead of being cut, and below
+  821 px the time shows under each action. Delivery history rows keep their
+  severity, outcome and time at 820 px and narrower. Filtering, Users and
+  Event API tokens are card rows at 900 px and narrower instead of tables
+  wider than the screen with a pinned Actions column over other columns.
+  On phones the Backups header scrolls away with a one-row Last backup /
+  System status box, backup destination cards show the whole status and
+  last-test time, Email Alerts groups are one card per row, and the file
+  picker shows its whole "No file chosen" label in every language. Account
+  security stat values stay inside their cards at tablet widths. Manage
+  routes shows each route's owner on its own line, whole, with a tooltip.
+- Gate 2 UI walk, behaviour: Manage routes has **Cancel** next to **Done**;
+  Cancel, × and Escape put back the routes ticked when the drawer opened
+  (× used to keep them, Test Engineer L-7), and Escape closes only the drawer.
+  Escape in the filter editor goes back to the integration list instead of
+  closing the wizard. The filter wizard's primary button reads **Save and
+  close** (it was **Close** beside **Cancel**). A destination name filled in
+  for Nowlert Mobile is cleared when another type is chosen.
+- Gate 2 UI walk, accessibility: every dialog is named after its heading;
+  the filter editor's match, value and remove controls, the Email Alert rule
+  condition controls and the user search have names; filter placeholders
+  show example values ("e.g. web-01") instead of field keys; the navigation
+  drawer on narrow screens is a modal dialog that takes focus, keeps Tab
+  inside, and closes on Escape, its new × or a click beside it, returning
+  focus to ☰; the profile menu moves with the arrow keys, Home and End; the
+  Email Activity "…" menu closes on Escape; Connect mailbox starts on
+  Provider and the destination editor on its first field; Email Alert rule
+  and group dialogs say "Add …" or "Edit <name>"; backup destination buttons
+  are named "Test/Edit/Delete <destination>"; and a token's Allowed
+  integrations is a checkbox list with a selected count instead of a
+  multiple select.
+- Preview offers the message styles the editor offers: Slack and Microsoft
+  Teams show Modern Card and Classic Card, starting on the saved style,
+  instead of a single disabled "Native"; types without a style choice show
+  no style field.
+
 - Gate 2 walk (backend): approving or withdrawing private-network delivery
   in the destination editor, on creation, by import or by configuration is
   recorded in the Audit log as an approval or withdrawal with its details,
@@ -362,6 +401,14 @@ in docs/platform-outputs.md.
 
 ### Added
 
+- Destinations: an administrator approves or withdraws another account's
+  private-network target from its card (**Approve private network** /
+  **Withdraw private network** on generic webhook and email destinations).
+  The confirmation names the destination and its owner; the action uses
+  `PUT /api/v2/destinations/{id}/private-network`, so the Audit log records
+  `destination.approve_private_network` or `withdraw_private_network`. The
+  delivery target is read just before the approval and never shown. Other
+  users get no action; an owner sees **Private network approved**.
 - Health checks (round-11 finding F3): each check has `detail_parts`, a list
   of `{"message": "<English template>", "values": [...]}`, so a name that
   contains "; " stays whole. `detail` is unchanged for compatibility.
