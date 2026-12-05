@@ -131,6 +131,9 @@ class RouteDestinationStore:
                     )
         added = [item for item in normalized if item not in previous]
         removed = [item for item in previous if item not in normalized]
+        # A save that keeps the same routes records nothing (Gate 2 walk L-1).
+        if not added and not removed:
+            return normalized
         self._audit(
             actor,
             "destination.routes_update",
