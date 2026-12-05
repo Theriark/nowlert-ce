@@ -138,3 +138,107 @@ def test_a_target_changed_elsewhere_reads_unknown_until_judged(platform_api, mon
     monkeypatch.setattr(module.PlatformAPI, "_judge_private_target_later", lambda self, destination_id: None)
 
     assert _target_of(platform_api, login(platform_api), destination_id) is None
+
+
+# #742 review r2: one worker and a bounded number of lookups; imports judge
+# only what they imported; a deleted destination's judgement is removed.
+
+
+def _judging_threads():
+    import threading
+
+    return [thread for thread in threading.enumerate() if thread.name.startswith("nowlert-private-target")]
+
+
+def test_many_unjudged_destinations_keep_the_threads_bounded(platform_api, monkeypatch):  # noqa: F811
+    import socket
+    import threading
+    import time as clock
+
+    import api.private_destination_actions as module
+
+    def failing(*args, **kwargs):
+        raise socket.gaierror("no such host")
+
+    monkeypatch.setattr(socket, "getaddrinfo", failing)
+    import uuid
+
+    first = _owner_webhook(platform_api, "hooks.example.test", "Webhook 0")
+    ids = [first]
+    with platform_api["database"].transaction() as connection:
+        # 49 more with the same target (the API's rate limit allows fewer
+        # creations), none judged yet.
+        columns = [row[1] for row in connection.execute("PRAGMA table_info(destinations)")]
+        for index in range(1, 50):
+            new_id = uuid.uuid4().hex
+            ids.append(new_id)
+            values = {"id": new_id, "name": f"Webhook {index}", "name_normalized": f"webhook {index}"}
+            selected = ", ".join("?" if column in values else column for column in columns)
+            connection.execute(
+                f"INSERT INTO destinations({', '.join(columns)}) SELECT {selected} FROM destinations WHERE id = ?",
+                (*[values[column] for column in columns if column in values], first),
+            )
+        connection.execute("DELETE FROM settings_records WHERE namespace = ?", ("destination_private_network_target",))
+    release = threading.Event()
+
+    def blocking(*args, **kwargs):
+        release.wait(10)
+        raise socket.gaierror("released")
+
+    monkeypatch.setattr(socket, "getaddrinfo", blocking)
+    try:
+        payload = _listed(platform_api, login(platform_api))
+        assert all(item["private_network_target"] is None for item in payload["private_resources"] if item["id"] in ids)
+        peak = 0
+        for _ in range(30):
+            peak = max(peak, len(_judging_threads()))
+            clock.sleep(0.05)
+        assert 1 <= peak <= module.PlatformAPI._PRIVATE_TARGET_LOOKUPS + 1, peak
+    finally:
+        release.set()
+
+
+def test_an_import_judges_only_the_imported_destinations(platform_api, monkeypatch):  # noqa: F811
+    import api.private_destination_actions as module
+
+    existing = _owner_webhook(platform_api, PUBLIC_HOST, "Existing webhook")
+    queued = []
+    monkeypatch.setattr(module.PlatformAPI, "_judge_private_target_later", lambda self, destination_id: queued.append(destination_id))
+    admin = login(platform_api)
+    document = {"schema": "nowlert.platform.v1", "destinations": [{
+        "ref": "destination-1", "owner": "administrator", "name": "Imported mail", "output_type": "email",
+        "shared": False, "enabled": True, "secret_required": False, "route_refs": [],
+        "settings": {"server": "smtp.example.invalid", "port": 587, "security": "starttls",
+                     "from_address": "alerts@example.invalid", "to": ["ops@example.invalid"]},
+    }], "routes": []}
+    preview = call(platform_api, "POST", "/api/v2/portability/preview", {"document": document}, admin)
+    imported = call(platform_api, "POST", "/api/v2/portability/import", {
+        "document": document, "fingerprint": preview.payload["preview"]["fingerprint"], "confirm": True}, admin)
+    assert imported.status == 200, imported.payload
+
+    with platform_api["database"].connect() as connection:
+        new_id = str(connection.execute("SELECT id FROM destinations WHERE name = 'Imported mail'").fetchone()["id"])
+    assert queued == [new_id]
+    assert existing not in queued
+
+
+def _records(platform):
+    with platform["database"].connect() as connection:
+        return {str(row["setting_key"]) for row in connection.execute(
+            "SELECT setting_key FROM settings_records WHERE namespace = ?", ("destination_private_network_target",))}
+
+
+def test_deleting_a_destination_removes_its_judgement_and_orphans(platform_api):  # noqa: F811
+    kept = _owner_webhook(platform_api, PUBLIC_HOST, "Kept webhook")
+    deleted = _owner_webhook(platform_api, PRIVATE_HOST, "Deleted webhook")
+    with platform_api["database"].transaction() as connection:
+        connection.execute(
+            "INSERT INTO settings_records(namespace, setting_key, value_json, updated_at) VALUES (?, ?, ?, 1)",
+            ("destination_private_network_target", "f" * 32, '{"private": true}'),
+        )
+    assert {kept, deleted, "f" * 32} <= _records(platform_api)
+
+    response = call(platform_api, "DELETE", f"/api/v2/destinations/{deleted}", headers=_owner(platform_api))
+
+    assert response.status in (200, 204), response.payload
+    assert _records(platform_api) == {kept}

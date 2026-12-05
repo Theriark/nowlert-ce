@@ -225,8 +225,9 @@ target is judged when the destination is created or saved, after a Send test
 and after an import, with a lookup of at most a few seconds, and the result is
 stored with the destination: the list itself never resolves a host. A target
 that was never judged, was judged for an earlier target, or could not be
-resolved reads `null` and is judged again in the background, so a client
-offers no approval action for `null`. An administrator gets them for every destination listed,
+resolved reads `null` and is judged again in the background (one worker, at
+most two lookups at a time), so a client offers no approval action for `null`.
+A deleted destination's stored judgement is removed with it. An administrator gets them for every destination listed,
 including the metadata rows of other users' private destinations
 (`private_resources`), so the WebUI can offer Approve; any other account gets
 them for its own destinations only. The URL, host and port are never included.
