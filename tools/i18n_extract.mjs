@@ -208,6 +208,11 @@ const SERVER_STRINGS = [
   // Acknowledging when there is no interrupted restore (storage/backups.py
   // UNCERTAIN_RESTORE_NOT_FOUND, item 413).
   "There is no interrupted restore to acknowledge.",
+  // Detail labels of private-network approval and withdrawal events in the
+  // Audit log (friendlyName of their keys; AUD-PN-1).
+  "Destination", "Owner", "Changed", "Target", "Reason",
+  // Why an approval was withdrawn (api/platform.py _PRIVATE_NETWORK_REASONS).
+  "The owner changed the delivery target, so the approval was withdrawn.",
   // storage/backups.py ACKNOWLEDGE_INCOMPLETE (#736 review r2).
   "Not every interrupted restore could be acknowledged. Try again.",
   // The database stayed locked past the busy timeout (api/platform.py

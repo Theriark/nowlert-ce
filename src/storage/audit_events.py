@@ -178,7 +178,17 @@ class AuditEventStore:
         if filters.get("search"):
             fields = (
                 "action", "resource_type", "resource_id", "outcome",
-                "details_json", "actor_user_id",
+                # Private-network approvals and withdrawals never show their
+                # stored target (host:port) for another owner's destination,
+                # so search must not match it either: repeated searches could
+                # otherwise rebuild it (#739 review F1). For these two
+                # actions the target is never searched.
+                "(CASE WHEN action IN ('destination.approve_private_network',"
+                " 'destination.withdraw_private_network')"
+                " THEN CASE WHEN json_valid(details_json)"
+                " THEN json_remove(details_json, '$.target') ELSE '' END"
+                " ELSE details_json END)",
+                "actor_user_id",
                 "(SELECT username FROM users WHERE users.id = audit_events.actor_user_id)",
             )
             clauses.append("(" + " OR ".join(

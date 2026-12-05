@@ -1262,6 +1262,52 @@ function showApp(session) {
   byId("app-shell").hidden = false;
 }
 
+// The start-up requests could not be answered (Nowlert unreachable, or the
+// database locked for longer than the server and a retry wait): a screen
+// with the reason and a Reload button (Test Engineer O-10).
+function showBootError(error) {
+  for (const id of ["app-shell", "bootstrap-view", "login-view"]) {
+    const view = byId(id);
+    if (view) view.hidden = true;
+  }
+  let screen = byId("boot-error-view");
+  if (!screen) {
+    const reload = element("button", { className: "button primary", type: "button", text: t("Reload") });
+    reload.addEventListener("click", () => window.location.reload());
+    screen = element("section", {
+      className: "login-view boot-error-view",
+      attributes: { id: "boot-error-view", "aria-labelledby": "boot-error-title" },
+    }, [
+      element("div", { className: "login-card boot-error-card" }, [
+        element("h1", { text: t("Nowlert could not start"), attributes: { id: "boot-error-title" } }),
+        element("p", { className: "boot-error-message", attributes: { role: "alert" } }),
+        element("p", { className: "field-help boot-error-help" }),
+        reload,
+      ]),
+    ]);
+    document.body.append(screen);
+  }
+  // Couldn't reach Nowlert, or Nowlert answered with an error: different
+  // causes, different words (Test Engineer L-2).
+  const unreachable = !(error instanceof APIError) || error.status === 0;
+  let message;
+  if (unreachable) {
+    message = t("Nowlert is not reachable.");
+  } else if (error.code === "database_busy") {
+    message = uiErrorMessage(error);
+  } else if (error.reference) {
+    message = t("Nowlert answered with an error while starting. Try again, or check the server log (reference {0}).", error.reference);
+  } else {
+    message = t("Nowlert answered with an error while starting. Try again, or check the server log.");
+  }
+  screen.querySelector(".boot-error-message").textContent = message;
+  screen.querySelector(".boot-error-help").textContent = unreachable
+    ? t("Check that Nowlert is running, then reload the page.")
+    : "";
+  screen.querySelector(".boot-error-help").hidden = !unreachable;
+  screen.hidden = false;
+}
+
 async function restoreSession(prefetchedSession = null) {
   let session;
   try {
@@ -1279,8 +1325,9 @@ async function restoreSession(prefetchedSession = null) {
       return;
     }
     if (!(error instanceof APIError) || error.status !== 404) {
-      byId("login-error").textContent = uiErrorMessage(error, t("Nowlert is not reachable."));
-      byId("login-error").hidden = false;
+      // Neither the sign-in screen nor the workspace is shown yet: say so on
+      // a screen of its own, never a blank page (Test Engineer O-10).
+      showBootError(error);
     }
     return;
   }
@@ -3174,6 +3221,11 @@ function auditDetailShown(key, value) {
   if (key === "safe_error" && typeof value === "string" && value) {
     return serverText(value, t("This detail has no translation; it is written to the browser console."));
   }
+  // A reason the server words (catalogued), for example why a private-
+  // network approval was withdrawn (#739 review L1); other text as it is.
+  if (key === "reason" && typeof value === "string" && translatable(value)) {
+    return t(value);
+  }
   return value;
 }
 
@@ -3231,7 +3283,10 @@ function renderAudit() {
   for (const item of items) {
     const actor = auditActorLabel(item);
     const resource = auditResourceTitle(item);
-    const resourceId = String(item.resource_id || "");
+    // A destination's name when the event carries it (O-13), otherwise its ID.
+    const resourceId = typeof item.details?.destination === "string" && item.details.destination
+      ? item.details.destination
+      : String(item.resource_id || "");
 
     body.append(element("tr", {}, [
       element("td", { text: formatTime(item.created_at) }),

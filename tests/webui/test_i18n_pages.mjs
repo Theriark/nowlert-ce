@@ -2427,3 +2427,185 @@ test("a busy database is retried once for a read and otherwise explained", {time
   assert.ok(seen.twiceToasts.includes("Nowlert is busy right now. Try again in a moment."), JSON.stringify(seen.twiceToasts));
   assert.deepEqual(page.errors, []);
 });
+
+// AUD-PN-1: the private-network events' detail labels read in the user's
+// language (German here); their values are what the API sends, never a URL.
+test("private-network audit details are labelled in de-DE", {timeout: 120000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const page = await webuiLows(binary, "de-DE", {});
+  let text;
+  try {
+    await page.open("dashboard", "true");
+    text = await page.evaluate(`auditDetailsText({
+      destination: "Ops webhook", owner: "owner-user", changed: true,
+      reason: "The owner changed the delivery target, so the approval was withdrawn.",
+    })`);
+  } finally {
+    await page.close();
+  }
+  const catalogue = JSON.parse(readFileSync(join(WEBUI, "i18n", "de.json"), "utf8"));
+  for (const label of ["Destination", "Owner", "Changed", "Reason"]) {
+    assert.ok(text.includes(catalogue[label]), `${label} -> ${catalogue[label]} in ${text}`);
+  }
+  // The reason is a catalogued sentence, shown translated (#739 review L1).
+  const reason = catalogue["The owner changed the delivery target, so the approval was withdrawn."];
+  assert.ok(text.includes(reason), `${reason} in ${text}`);
+  assert.ok(text.includes("Ops webhook") && text.includes("owner-user"));
+  assert.ok(!text.includes("http://") && !text.includes("https://"), "no URL");
+});
+
+// #738 review note 1: only reads are tried again; a POST answered 503
+// database_busy is sent exactly once and reports the catalogued message.
+test("a write answered database_busy is sent once and never retried", {timeout: 120000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  let posts = 0;
+  const handle = (request, url, response) => {
+    if (request.method !== "POST" || url.pathname !== "/api/v2/tokens") return false;
+    posts += 1;
+    response.writeHead(503, {"Content-Type": "application/json", "Retry-After": "1"});
+    response.end(JSON.stringify({error: "Nowlert is busy right now. Try again in a moment.", code: "database_busy"}));
+    return true;
+  };
+  const page = await webuiLows(binary, "en-GB", {handle});
+  let seen;
+  try {
+    await page.open("dashboard", "true");
+    seen = await page.evaluate(`(async () => {
+      try {
+        await request("/tokens", { method: "POST", body: { name: "busy" } });
+        return { thrown: false };
+      } catch (error) {
+        await new Promise((resolve) => setTimeout(resolve, 2500));
+        return { thrown: true, status: error.status, code: error.code, message: uiErrorMessage(error) };
+      }
+    })()`);
+  } finally {
+    await page.close();
+  }
+  assert.equal(posts, 1, "sent once, never retried");
+  assert.deepEqual(seen, {thrown: true, status: 503, code: "database_busy", message: "Nowlert is busy right now. Try again in a moment."});
+});
+
+// Test Engineer O-10: when the start-up requests cannot be answered (here the
+// database stays busy past the server's wait and the page's one retry), the
+// page shows a screen with the reason and a Reload button, never a blank page.
+for (const language of ["en-GB", "de-DE"]) {
+  test(`a start-up that cannot reach the server shows a reload screen in ${language}`, {timeout: 180000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const busy = (response) => {
+      response.writeHead(503, {"Content-Type": "application/json", "Retry-After": "1"});
+      response.end(JSON.stringify({error: "Nowlert is busy right now. Try again in a moment.", code: "database_busy"}));
+    };
+    const handle = (request, url, response) => {
+      if (request.method === "GET" && ["/api/v2/session", "/api/v2/bootstrap"].includes(url.pathname)) {
+        busy(response);
+        return true;
+      }
+      return false;
+    };
+    const page = await webuiLows(binary, language, {handle});
+    let seen;
+    try {
+      await page.open("dashboard", `Boolean(document.getElementById("boot-error-view") && !document.getElementById("boot-error-view").hidden)`);
+      seen = await page.evaluate(`(() => {
+        const screen = document.getElementById("boot-error-view");
+        const visible = (id) => { const node = document.getElementById(id); return Boolean(node && !node.hidden); };
+        return {
+          shown: Boolean(screen && !screen.hidden && screen.getBoundingClientRect().height > 0),
+          title: screen ? screen.querySelector("h1").textContent : "",
+          message: screen ? screen.querySelector(".boot-error-message").textContent : "",
+          reload: screen ? screen.querySelector("button").textContent : "",
+          others: ["app-shell", "login-view", "bootstrap-view"].filter(visible),
+        };
+      })()`);
+    } finally {
+      await page.close();
+    }
+    const code = language.split("-")[0];
+    const catalogue = code === "en" ? {} : JSON.parse(readFileSync(join(WEBUI, "i18n", `${code}.json`), "utf8"));
+    const tr = (text) => catalogue[text] ?? text;
+    assert.equal(seen.shown, true, "the reload screen is shown");
+    assert.equal(seen.title, tr("Nowlert could not start"));
+    assert.equal(seen.message, tr("Nowlert is busy right now. Try again in a moment."));
+    assert.equal(seen.reload, tr("Reload"));
+    assert.deepEqual(seen.others, [], "nothing else is shown");
+    assert.deepEqual(page.errors, []);
+  });
+}
+
+// Test Engineer L-2: the start-up screen tells "could not reach Nowlert" (a
+// network error) apart from "Nowlert answered with an error" (with the
+// server's reference when it has one).
+test("the start-up screen tells an unreachable server from a server error", {timeout: 180000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const run = async (mode) => {
+    const handle = (request, url, response) => {
+      if (request.method !== "GET" || url.pathname !== "/api/v2/session") return false;
+      if (mode === "unreachable") {
+        request.socket.destroy();
+        return true;
+      }
+      response.writeHead(500, {"Content-Type": "application/json"});
+      response.end(JSON.stringify({error: "Nowlert could not complete this request.", code: "internal_error", reference: "a1b2c3d4e5f6"}));
+      return true;
+    };
+    const page = await webuiLows(binary, "en-GB", {handle});
+    try {
+      await page.open("dashboard", `Boolean(document.getElementById("boot-error-view") && !document.getElementById("boot-error-view").hidden)`);
+      return await page.evaluate(`(() => {
+        const screen = document.getElementById("boot-error-view");
+        const help = screen.querySelector(".boot-error-help");
+        return {
+          message: screen.querySelector(".boot-error-message").textContent,
+          help: help.hidden ? "" : help.textContent,
+        };
+      })()`);
+    } finally {
+      await page.close();
+    }
+  };
+  const unreachable = await run("unreachable");
+  assert.equal(unreachable.message, "Nowlert is not reachable.");
+  assert.equal(unreachable.help, "Check that Nowlert is running, then reload the page.");
+  const failed = await run("error");
+  assert.equal(failed.message, "Nowlert answered with an error while starting. Try again, or check the server log (reference a1b2c3d4e5f6).");
+  assert.equal(failed.help, "", "no 'check that Nowlert is running' when it answered");
+});
+
+// Test Engineer O-13: the Audit list row of a private-network event shows the
+// destination's name, as its details do, not its ID.
+test("an audit row shows the destination name it carries", {timeout: 120000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const event = {
+    id: 901, actor_user_id: "a".repeat(32), actor_username: "administrator",
+    action: "destination.approve_private_network", resource_type: "destination", resource_id: "d".repeat(32),
+    outcome: "success", created_at: Math.floor(Date.now() / 1000),
+    details: {changed: true, destination: "Ops webhook", owner: "owner-user"},
+  };
+  const handle = (request, url, response) => {
+    if (request.method !== "GET" || !url.pathname.startsWith("/api/v2/audit-events")) return false;
+    if (url.pathname.endsWith("/summary")) return false;
+    response.writeHead(200, {"Content-Type": "application/json"});
+    response.end(JSON.stringify({
+      audit_events: [event],
+      pagination: {page: 1, page_size: 25, total: 1, total_pages: 1},
+      filter_options: {actions: [event.action], outcomes: ["success"]},
+    }));
+    return true;
+  };
+  const page = await webuiLows(binary, "en-GB", {handle});
+  let row;
+  try {
+    await page.open("audit", `Boolean(document.querySelector(".audit-log-row"))`);
+    row = await page.evaluate(`document.querySelector(".audit-log-row .audit-log-resource-cell")?.textContent || ""`);
+  } finally {
+    await page.close();
+  }
+  assert.ok(row.includes("Ops webhook"), row);
+  assert.ok(!row.includes("dddddddd"), "not the ID: " + row);
+});

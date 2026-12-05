@@ -4622,3 +4622,25 @@ dialog > .toast {
   min-height: 0 !important;
   overflow: visible !important;
 }
+
+/* Start-up failed (Test Engineer O-10): the reason and a Reload button on a
+   card like the sign-in one, never a blank page. */
+.boot-error-view .boot-error-card {
+  display: grid;
+  gap: 12px;
+  max-width: 440px;
+  padding: 28px;
+}
+
+.boot-error-view .boot-error-card h1 {
+  font-size: 1.2rem;
+  margin: 0;
+}
+
+.boot-error-view .boot-error-message {
+  margin: 0;
+}
+
+.boot-error-view .boot-error-card .button {
+  justify-self: start;
+}

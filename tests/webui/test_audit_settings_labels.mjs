@@ -49,6 +49,8 @@ test("the Audit log shows the readable label with the raw ID under it", () => {
   assert.equal(context.title({resource_type: "settings", resource_id: "integration:unifi"}), "Settings");
   const row = read("src", "webui", "page_headers.js");
   assert.match(row, /auditResourceTitle\(item\)/);
-  // The settings ID is shown whole ("platform:housekeeping" has 21 characters).
-  assert.match(row, /element\("small", \{ text: item\.resource_id \? shortAuditId\(item\.resource_id, String\(item\.resource_id\)\.startsWith\("platform:"\) \? 32 : 16\)/);
+  // The settings ID is shown whole ("platform:housekeeping" has 21 characters);
+  // a destination's name comes first when the event carries it (O-13).
+  assert.match(row, /item\.resource_id \? shortAuditId\(item\.resource_id, String\(item\.resource_id\)\.startsWith\("platform:"\) \? 32 : 16\)/);
+  assert.match(row, /item\.details\?\.destination/);
 });

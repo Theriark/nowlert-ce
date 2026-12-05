@@ -474,11 +474,19 @@ historical v3.1.0 Delivery History capture is listed under
 [Historical screenshots](README.md#historical-screenshots) with its device-name
 prefix masked (see the [screenshot privacy review](guides/screenshot-privacy.md)).
 
+If Nowlert cannot be reached when the page starts (for example while the
+database stays busy for longer than the server waits and the page retries), a
+**Nowlert could not start** screen gives the reason and a **Reload** button,
+instead of a blank page.
+
 ### Audit log
 
 Audit log records protected mutations using bounded, secret-free detail. Users
 see activity allowed by the ownership model; administrators can inspect all
-retained audit events. Filters, date range and sort are applied on the server
+retained audit events. Approvals and withdrawals of private-network delivery
+are shown to administrators on every destination, also other users' private
+ones, with who, when, the destination name and its owner; never its URL or a
+secret. Filters, date range and sort are applied on the server
 before paging, and it uses the same pagination contract as Delivery history.
 
 The page shows the health checks, the filterable event list and the details of
