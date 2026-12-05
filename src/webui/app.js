@@ -1262,6 +1262,35 @@ function showApp(session) {
   byId("app-shell").hidden = false;
 }
 
+// The start-up requests could not be answered (Nowlert unreachable, or the
+// database locked for longer than the server and a retry wait): a screen
+// with the reason and a Reload button (Test Engineer O-10).
+function showBootError(error) {
+  for (const id of ["app-shell", "bootstrap-view", "login-view"]) {
+    const view = byId(id);
+    if (view) view.hidden = true;
+  }
+  let screen = byId("boot-error-view");
+  if (!screen) {
+    const reload = element("button", { className: "button primary", type: "button", text: t("Reload") });
+    reload.addEventListener("click", () => window.location.reload());
+    screen = element("section", {
+      className: "login-view boot-error-view",
+      attributes: { id: "boot-error-view", "aria-labelledby": "boot-error-title" },
+    }, [
+      element("div", { className: "login-card boot-error-card" }, [
+        element("h1", { text: t("Nowlert could not start"), attributes: { id: "boot-error-title" } }),
+        element("p", { className: "boot-error-message", attributes: { role: "alert" } }),
+        element("p", { className: "field-help", text: t("Check that Nowlert is running, then reload the page.") }),
+        reload,
+      ]),
+    ]);
+    document.body.append(screen);
+  }
+  screen.querySelector(".boot-error-message").textContent = uiErrorMessage(error, t("Nowlert is not reachable."));
+  screen.hidden = false;
+}
+
 async function restoreSession(prefetchedSession = null) {
   let session;
   try {
@@ -1279,8 +1308,9 @@ async function restoreSession(prefetchedSession = null) {
       return;
     }
     if (!(error instanceof APIError) || error.status !== 404) {
-      byId("login-error").textContent = uiErrorMessage(error, t("Nowlert is not reachable."));
-      byId("login-error").hidden = false;
+      // Neither the sign-in screen nor the workspace is shown yet: say so on
+      // a screen of its own, never a blank page (Test Engineer O-10).
+      showBootError(error);
     }
     return;
   }

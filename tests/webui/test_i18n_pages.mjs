@@ -2484,3 +2484,51 @@ test("a write answered database_busy is sent once and never retried", {timeout: 
   assert.equal(posts, 1, "sent once, never retried");
   assert.deepEqual(seen, {thrown: true, status: 503, code: "database_busy", message: "Nowlert is busy right now. Try again in a moment."});
 });
+
+// Test Engineer O-10: when the start-up requests cannot be answered (here the
+// database stays busy past the server's wait and the page's one retry), the
+// page shows a screen with the reason and a Reload button, never a blank page.
+for (const language of ["en-GB", "de-DE"]) {
+  test(`a start-up that cannot reach the server shows a reload screen in ${language}`, {timeout: 180000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const busy = (response) => {
+      response.writeHead(503, {"Content-Type": "application/json", "Retry-After": "1"});
+      response.end(JSON.stringify({error: "Nowlert is busy right now. Try again in a moment.", code: "database_busy"}));
+    };
+    const handle = (request, url, response) => {
+      if (request.method === "GET" && ["/api/v2/session", "/api/v2/bootstrap"].includes(url.pathname)) {
+        busy(response);
+        return true;
+      }
+      return false;
+    };
+    const page = await webuiLows(binary, language, {handle});
+    let seen;
+    try {
+      await page.open("dashboard", `Boolean(document.getElementById("boot-error-view") && !document.getElementById("boot-error-view").hidden)`);
+      seen = await page.evaluate(`(() => {
+        const screen = document.getElementById("boot-error-view");
+        const visible = (id) => { const node = document.getElementById(id); return Boolean(node && !node.hidden); };
+        return {
+          shown: Boolean(screen && !screen.hidden && screen.getBoundingClientRect().height > 0),
+          title: screen ? screen.querySelector("h1").textContent : "",
+          message: screen ? screen.querySelector(".boot-error-message").textContent : "",
+          reload: screen ? screen.querySelector("button").textContent : "",
+          others: ["app-shell", "login-view", "bootstrap-view"].filter(visible),
+        };
+      })()`);
+    } finally {
+      await page.close();
+    }
+    const code = language.split("-")[0];
+    const catalogue = code === "en" ? {} : JSON.parse(readFileSync(join(WEBUI, "i18n", `${code}.json`), "utf8"));
+    const tr = (text) => catalogue[text] ?? text;
+    assert.equal(seen.shown, true, "the reload screen is shown");
+    assert.equal(seen.title, tr("Nowlert could not start"));
+    assert.equal(seen.message, tr("Nowlert is busy right now. Try again in a moment."));
+    assert.equal(seen.reload, tr("Reload"));
+    assert.deepEqual(seen.others, [], "nothing else is shown");
+    assert.deepEqual(page.errors, []);
+  });
+}

@@ -474,6 +474,11 @@ historical v3.1.0 Delivery History capture is listed under
 [Historical screenshots](README.md#historical-screenshots) with its device-name
 prefix masked (see the [screenshot privacy review](guides/screenshot-privacy.md)).
 
+If Nowlert cannot be reached when the page starts (for example while the
+database stays busy for longer than the server waits and the page retries), a
+**Nowlert could not start** screen gives the reason and a **Reload** button,
+instead of a blank page.
+
 ### Audit log
 
 Audit log records protected mutations using bounded, secret-free detail. Users

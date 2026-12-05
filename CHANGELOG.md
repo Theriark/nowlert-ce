@@ -9,6 +9,9 @@
   destination name and its owner, never the URL, the delivery target or a
   secret; regular users see what they saw before. The detail labels are
   translated.
+- Start-up (Test Engineer O-10): if the start-up requests cannot be
+  answered, the WebUI shows "Nowlert could not start" with the reason and a
+  Reload button instead of a blank page.
 - Acknowledging an interrupted restore (#736 review r2): if archiving stops
   partway, what was archived and what remains is recorded in the Audit log
   as "partial", the warning stays and a retry finishes; a journal archived
