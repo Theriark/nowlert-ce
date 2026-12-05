@@ -52,11 +52,9 @@ DELIVERY_LABEL_FIELDS = {
     "label_severity": "lower(severity) IN ({})",
     "label_outcome": "lower(outcome) IN ({})",
     "label_status": "lower(event_status) IN ({})",
-    # The error a row shows: a stored message, translated, whose search
-    # spans an inserted value (sent as stored), or the message of its error
-    # code (Test Engineer L-1 on #740). label_error_template is matched
-    # separately (delivery_error_template_pattern).
-    "label_error": "lower(safe_error) IN ({})",
+    # The message of a row's error code (Test Engineer L-1 on #740). A
+    # stored message is matched by its template (label_error_template and
+    # label_error_template_value, delivery_error_template_pattern).
     "label_error_code": "lower(error_code) IN ({})",
     "label_output_type": (
         "destination_id IN (SELECT id FROM destinations"
@@ -66,19 +64,45 @@ DELIVERY_LABEL_FIELDS = {
 
 
 # Every label key a delivery search takes.
-DELIVERY_LABEL_KEYS = (*DELIVERY_LABEL_FIELDS, "label_error_template")
+DELIVERY_LABEL_KEYS = (
+    *DELIVERY_LABEL_FIELDS, "label_error_template", "label_error_template_value",
+)
+
+# How a search covers an inserted value: all of it, its start or its end.
+TEMPLATE_VALUE_MODES = ("whole", "start", "end")
 
 
-def delivery_error_template_pattern(template: str) -> str:
+def _like_text(text: str) -> str:
+    return re.sub(r"([\\%_])", r"\\\1", str(text))
+
+
+def delivery_error_template_pattern(template: str, values=None) -> str:
     """The LIKE pattern (ESCAPE '\\') of a catalogued message template:
     each {n} matches any value, the rest only itself ("destination returned
     HTTP {0}" -> "destination returned HTTP %"). #740 Test Engineer L-2: one
     template finds every stored message made from it, however many values
-    there are."""
+    there are.
 
-    parts = re.split(r"\{\d+\}", str(template))
-    escaped = [re.sub(r"([\\%_])", r"\\\1", part) for part in parts]
-    return "%".join(escaped)
+    values ({slot: (text, mode)}) narrows a placeholder to a value the search
+    covers (L-3): all of it ("418" -> "418"), its start ("41%") or its end
+    ("%18"). The text is matched literally, % and _ included."""
+
+    pattern = []
+    for part in re.split(r"(\{\d+\})", str(template)):
+        slot = re.fullmatch(r"\{(\d+)\}", part)
+        if not slot:
+            pattern.append(_like_text(part))
+            continue
+        text, mode = (values or {}).get(int(slot.group(1)), ("", None))
+        if mode == "whole":
+            pattern.append(_like_text(text))
+        elif mode == "start":
+            pattern.append(_like_text(text) + "%")
+        elif mode == "end":
+            pattern.append("%" + _like_text(text))
+        else:
+            pattern.append("%")
+    return "".join(pattern)
 
 
 def severity_filter_group(value) -> str:
@@ -275,9 +299,6 @@ def _shared_history_batcher(
 
 
 class DeliveryHistoryStore:
-    # How many distinct stored error messages filter_options lists.
-    ERROR_TEXT_OPTIONS = 200
-
     def __init__(
         self,
         database: Database,
@@ -462,8 +483,11 @@ class DeliveryHistoryStore:
                     parameters.extend(values)
             # A stored message shown through a catalogued template, also
             # with a Slack error token after it ("... (Slack: invalid_auth)").
-            for template in filters.get("label_error_template") or ():
-                pattern = delivery_error_template_pattern(template)
+            templates = [
+                (template, None) for template in filters.get("label_error_template") or ()
+            ] + list(filters.get("label_error_template_value") or ())
+            for template, values in templates:
+                pattern = delivery_error_template_pattern(template, values)
                 matches.append(
                     "(COALESCE(safe_error, '') LIKE ? ESCAPE '\\'"
                     " OR COALESCE(safe_error, '') LIKE ? ESCAPE '\\')"
@@ -491,19 +515,6 @@ class DeliveryHistoryStore:
         options["severities"] = sorted(
             {severity_filter_group(value) for value in options["severities"]}
         )
-        # The stored error messages, so the WebUI can find the catalogued
-        # templates they are shown through (Test Engineer L-1 and L-2 on
-        # #740); the search then matches every message of a template.
-        with self.database.connect() as connection:
-            options["error_texts"] = [
-                row[0] for row in connection.execute(
-                    # The most recent first (#740 review r2 note 2).
-                    f"SELECT safe_error FROM delivery_attempts WHERE {where}"
-                    " AND COALESCE(safe_error, '') != '' GROUP BY safe_error"
-                    " ORDER BY MAX(created_at) DESC, safe_error LIMIT ?",
-                    (*parameters, self.ERROR_TEXT_OPTIONS),
-                )
-            ]
         return options
 
     def count_visible(self, actor: Actor, **filters) -> int:

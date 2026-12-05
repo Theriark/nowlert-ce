@@ -19,6 +19,7 @@ from urllib.parse import urlsplit
 
 from config import config
 from outputs.outbound_http import yaml_webhook_post
+from outputs.delivery_errors import TEAMS_MODERN_IMAGE_UNAVAILABLE
 from outputs.discord import DiscordOutput
 from outputs.teams_modern_image import publish_teams_modern_image
 from formatters.teams import TeamsFormatter
@@ -70,6 +71,9 @@ def valid_teams_webhook(value) -> bool:
 
 class TeamsModernImageUnavailable(RuntimeError):
     """The exact Teams Modern rendered image cannot be published."""
+
+    # Stored as the delivery's safe_error (outputs/delivery_errors.py).
+    MESSAGE = TEAMS_MODERN_IMAGE_UNAVAILABLE
 
 
 class TeamsOutput:
@@ -212,12 +216,7 @@ class TeamsOutput:
 
         image_payload = self.modern_image_payload(notification)
         if image_payload is None:
-            raise TeamsModernImageUnavailable(
-                "Microsoft Teams Modern Card requires the shared rendered "
-                "image to be published from a credential-free HTTPS origin. "
-                "Configure NOWLERT_TEAMS_PUBLIC_BASE_URL or webui.public_url "
-                "and ensure the state directory is writable."
-            )
+            raise TeamsModernImageUnavailable(TeamsModernImageUnavailable.MESSAGE)
         return image_payload, True
 
     def send(

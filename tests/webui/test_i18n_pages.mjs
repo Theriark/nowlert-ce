@@ -2630,17 +2630,25 @@ function pagedSearchHandle(requests) {
     {id: "d1", delivery_id: "d1", source: "home_assistant", title: "Disk A", event_name: "Disk A", severity: "warning", event_status: "warning", outcome: "failed", created_at: now, attempt_number: 1, error_code: "http_error", safe_error: "destination returned HTTP 500"},
     {id: "d3", delivery_id: "d3", source: "home_assistant", title: "Link C", event_name: "Link C", severity: "information", event_status: "information", outcome: "retry_scheduled", created_at: now - 30, attempt_number: 1, error_code: "transport_error", retryable: true},
     {id: "d2", delivery_id: "d2", source: "home_assistant", title: "Backup B", event_name: "Backup B", severity: "information", event_status: "information", outcome: "delivered", created_at: now - 60, attempt_number: 1},
-    // Test Engineer's case on #740 (L-2): 24 more messages of one template,
-    // none of them among the recent error_texts the answer lists.
+    // Test Engineer's case on #740 (L-2): 24 more messages of one template.
     ...Array.from({length: 24}, (_, index) => ({
       id: `e${index}`, delivery_id: `e${index}`, source: "home_assistant", title: `Err ${index}`, event_name: `Err ${index}`,
       severity: "information", event_status: "information", outcome: "retry_scheduled", created_at: now - 100 - index,
       attempt_number: 1, error_code: "http_error", safe_error: `destination returned HTTP ${400 + index}`,
     })),
   ];
-  // The server's LIKE on a template: {n} matches any value.
+  // The server's LIKE on a template: {n} matches any value, or the part of
+  // a value the search covers (all of it, its start or its end).
   const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const template = (key) => new RegExp(`^${key.split(/\{\d+\}/).map(escapeRegex).join("[\\s\\S]*")}$`, "i");
+  const template = (key, values = []) => new RegExp(`^${key.split(/(\{\d+\})/).map((part) => {
+    const slot = part.match(/^\{(\d+)\}$/);
+    if (!slot) return escapeRegex(part);
+    const [, text, mode] = values.find(([number]) => number === Number(slot[1])) || [];
+    if (mode === "whole") return escapeRegex(text);
+    if (mode === "start") return `${escapeRegex(text)}[\\s\\S]*`;
+    if (mode === "end") return `[\\s\\S]*${escapeRegex(text)}`;
+    return "[\\s\\S]*";
+  }).join("")}$`, "i");
   const audit = [
     {id: 11, actor_username: "owner-user", action: "destination.withdraw_private_network", resource_type: "destination", resource_id: "e".repeat(32), outcome: "success", created_at: now, details: {destination: "Ops webhook", owner: "owner-user", reason: REASON}, stored_reason: "target_changed"},
     {id: 12, actor_username: "administrator", action: "backup.run", resource_type: "backup", resource_id: "f".repeat(32), outcome: "success", created_at: now - 60, details: {}},
@@ -2660,13 +2668,13 @@ function pagedSearchHandle(requests) {
       const rows = deliveries.filter((item) => raw(item, search) || (search && (
         has(url, "label_outcome", item.outcome) || has(url, "label_severity", item.severity)
         || has(url, "label_status", item.event_status) || has(url, "label_source", item.source)
-        || (item.safe_error && has(url, "label_error", item.safe_error))
         || (item.safe_error && url.searchParams.getAll("label_error_template").some((key) => template(key).test(item.safe_error)))
+        || (item.safe_error && url.searchParams.getAll("label_error_template_value").some((value) => template(...JSON.parse(value)).test(item.safe_error)))
         || (item.error_code && has(url, "label_error_code", item.error_code)))));
       return answer(response, {
         deliveries: rows,
         pagination: {page: 1, page_size: 25, total: rows.length, total_pages: 1},
-        filter_options: {sources: ["home_assistant"], severities: ["information", "warning"], outcomes: ["delivered", "failed", "retry_scheduled"], severity_values: ["information", "warning"], statuses: ["information", "warning"], error_texts: ["destination returned HTTP 500"]},
+        filter_options: {sources: ["home_assistant"], severities: ["information", "warning"], outcomes: ["delivered", "failed", "retry_scheduled"], severity_values: ["information", "warning"], statuses: ["information", "warning"], error_templates: ["destination returned HTTP {0}", "SMTP authentication failed."]},
       });
     }
     if (url.pathname.startsWith("/api/v2/audit-events/page")) {
@@ -2709,7 +2717,7 @@ for (const language of SEARCH_LANGUAGES) {
     const label = (text) => catalogue[text] || text;
     const requests = [];
     const page = await webuiLows(binary, language, {handle: pagedSearchHandle(requests)});
-    let failed, raw, warning, withdrawal, httpError, unreachable, templated;
+    let failed, raw, warning, withdrawal, httpError, unreachable, templated, http418;
     try {
       await page.open("deliveries", `document.querySelectorAll(".delivery-history-row").length === 27`);
       const deliverySearch = (term, count) => page.evaluate(searchAndRead("#delivery-search", "#view-deliveries .delivery-history-row", count).replace(JSON.stringify("__TERM__"), JSON.stringify(term)));
@@ -2728,11 +2736,18 @@ for (const language of SEARCH_LANGUAGES) {
       templated = await deliverySearch(words, 25);
       const templateRequest = requests.at(-1);
       assert.deepEqual(templateRequest.searchParams.getAll("label_error_template"), language.startsWith("en") ? [] : ["destination returned HTTP {0}"], templateRequest.search);
-      assert.deepEqual(templateRequest.searchParams.getAll("label_error"), [], templateRequest.search);
-      // A search that spans the value sends that one message (de).
+      assert.deepEqual(templateRequest.searchParams.getAll("label_error_template_value"), [], templateRequest.search);
+      // A search that covers the value sends the template with it (L-3), so
+      // de finds what en finds raw, without any list of stored messages.
+      const valued = (value) => requests.at(-1).searchParams.getAll("label_error_template_value").map((item) => JSON.parse(item))
+        .some(([key, values]) => key === "destination returned HTTP {0}" && JSON.stringify(values) === JSON.stringify([[0, value, "whole"]]));
       const httpText = label("destination returned HTTP {0}").replace("{0}", "500");
       httpError = await deliverySearch(httpText, 1);
-      assert.deepEqual(requests.at(-1).searchParams.getAll("label_error"), language.startsWith("en") ? [] : ["destination returned HTTP 500"], requests.at(-1).search);
+      assert.equal(valued("500"), !language.startsWith("en"), requests.at(-1).search);
+      // Test Engineer's case: HTTP 418 among many other messages.
+      const words418 = label("destination returned HTTP {0}").replace("{0}", "418").split(" ").slice(-3).join(" ");
+      http418 = await deliverySearch(words418, 1);
+      assert.equal(valued("418"), !language.startsWith("en"), `${words418}: ${requests.at(-1).search}`);
       const reached = label("The destination could not be reached.");
       unreachable = await deliverySearch(reached.slice(0, -1), 1);
       assert.ok(requests.at(-1).searchParams.getAll("label_error_code").includes("transport_error"), requests.at(-1).search);
@@ -2755,6 +2770,8 @@ for (const language of SEARCH_LANGUAGES) {
     assert.ok(raw[0].includes("Backup B"), raw[0]);
     assert.equal(templated.length, 25, templated.join(" | "));
     assert.equal(httpError.length, 1, httpError.join(" | "));
+    assert.equal(http418.length, 1, http418.join(" | "));
+    assert.ok(http418[0].includes("Err 18"), http418[0]);
     assert.ok(httpError[0].includes("Disk A"), httpError[0]);
     assert.equal(unreachable.length, 1, unreachable.join(" | "));
     assert.ok(unreachable[0].includes("Link C"), unreachable[0]);

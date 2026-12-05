@@ -19,6 +19,7 @@ from integrations.catalog import integrations, route_options
 from integrations.mobile_connection import MobileConnections
 from logger import log
 from api.security import Principal, RateLimiter
+from outputs.delivery_errors import DELIVERY_ERROR_TEMPLATES
 from outputs.platform import PlatformOutputRegistry
 from outputs.service import PlatformOutputService
 from outputs.platform_common import decode_secret
@@ -41,7 +42,7 @@ from storage.backups import AcknowledgeIncomplete, RestoreInterrupted, RestoreRo
 from storage.bootstrap import BootstrapStore
 from storage.configuration_bridge import ConfigurationBridgeService
 from storage.configuration_sync import UnifiedConfigurationService
-from storage.delivery import DELIVERY_LABEL_KEYS, DeliveryHistoryStore, PlatformDeliveryService
+from storage.delivery import DELIVERY_LABEL_KEYS, TEMPLATE_VALUE_MODES, DeliveryHistoryStore, PlatformDeliveryService
 from storage.destinations import (
     PRIVATE_NETWORK_WITHDRAWN_NOTICE,
     DestinationStore,
@@ -2086,6 +2087,35 @@ class PlatformAPI:
         raise ValueError("audit query is invalid") from cause
 
     _DELIVERY_PAGE_SIZES = (25, 50, 100, 150, 250, 500)
+    _DELIVERY_ERROR_TEMPLATES = frozenset(DELIVERY_ERROR_TEMPLATES)
+
+    @classmethod
+    def _template_value(cls, item):
+        """A delivery error template with the values a search covers (#740
+        Test Engineer L-3): JSON [template, [[slot, text, mode], ...]], the
+        template a known one, each slot one of its placeholders, the text the
+        part of the value the search holds and the mode whether that is all
+        of the value, its start or its end. Returns (template, {slot: (text,
+        mode)})."""
+
+        try:
+            template, values = json.loads(item)
+            if not isinstance(template, str):
+                raise ValueError
+            narrowed = {}
+            for slot, text, mode in values:
+                if (
+                    type(slot) is not int or not isinstance(text, str) or not text
+                    or mode not in TEMPLATE_VALUE_MODES or slot in narrowed
+                    or f"{{{slot}}}" not in template
+                ):
+                    raise ValueError
+                narrowed[slot] = (text, mode)
+        except (TypeError, ValueError):
+            raise ValueError("delivery query is invalid") from None
+        if template not in cls._DELIVERY_ERROR_TEMPLATES or not narrowed:
+            raise ValueError("delivery query is invalid")
+        return template, narrowed
 
     def _deliveries_page_endpoint(self, method, actor, page, size=None, query="") -> APIResponse:
         if method != "GET":
@@ -2097,6 +2127,14 @@ class PlatformAPI:
             query, {"search", "source", "severity", "outcome", "range", "sort"},
             DELIVERY_LABEL_KEYS, "delivery",
         )
+        # Only a known delivery error template: one made only of a
+        # placeholder ("{0}") would match every row (#740 review r3 note 1).
+        if not set(filters.get("label_error_template", ())) <= self._DELIVERY_ERROR_TEMPLATES:
+            raise ValueError("delivery query is invalid")
+        if "label_error_template_value" in filters:
+            filters["label_error_template_value"] = [
+                self._template_value(item) for item in filters["label_error_template_value"]
+            ]
         history_range = filters.pop("range", "all")
         if history_range not in {"all", "1d", "7d", "30d"} or filters.get("sort", "newest") not in {"newest", "oldest"}:
             raise ValueError("delivery range or sort is invalid")
@@ -2125,7 +2163,13 @@ class PlatformAPI:
                     "total": total,
                     "total_pages": total_pages,
                 },
-                "filter_options": self.history.filter_options(actor),
+                "filter_options": {
+                    **self.history.filter_options(actor),
+                    # Every delivery error message the server can store, as
+                    # catalogue keys, so the WebUI searches them by their
+                    # translation (#740 review r3 L1).
+                    "error_templates": list(DELIVERY_ERROR_TEMPLATES),
+                },
             },
         )
 

@@ -211,8 +211,8 @@
         // The message of an error code (Test Engineer L-1 on #740).
         ["label_error_code", Object.keys(ERROR_CODE_MESSAGES), (code) => ERROR_CODE_MESSAGES[code]],
       ]),
-      // The stored error message each row shows, translated (#740 L-1, L-2).
-      ...deliveryErrorSearchQuery(search, options.error_texts),
+      // The stored error message each row shows, translated (#740 L-1 to L-3).
+      ...deliveryErrorSearchQuery(search, options.error_templates),
     };
   };
   let searchTimer;

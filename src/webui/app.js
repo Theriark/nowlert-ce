@@ -33,7 +33,7 @@ const I18N_CATALOGUE = (() => {
       }
       return part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     }).join("");
-    patterns.push({ regex: new RegExp(`^${expression}$`), slots, target, source, weight: source.length });
+    patterns.push({ regex: new RegExp(`^${expression}$`), slots, target, weight: source.length });
   }
   patterns.sort((left, right) => right.weight - left.weight);
   return { exact, patterns };
@@ -63,17 +63,6 @@ function i18nLookup(key) {
     return i18nFill(pattern.target, values);
   }
   return null;
-}
-
-// The catalogue key a message is translated through ("destination returned
-// HTTP 500" -> "destination returned HTTP {0}"), the one i18nLookup uses, or
-// null.
-function i18nSourceKey(text) {
-  const key = i18nKey(text);
-  if (!I18N_CATALOGUE || !key) return null;
-  if (I18N_CATALOGUE.exact.has(key)) return key;
-  if (key.length > 600) return null;
-  return I18N_CATALOGUE.patterns.find((pattern) => pattern.regex.test(key))?.source ?? null;
 }
 
 // t("Save") -> "Speichern"; t("Rule “{0}” updated.", name). Spaces around the
@@ -2277,81 +2266,82 @@ function deliveryErrorText(item, fallback = "") {
   return fallback;
 }
 
-// The text a stored delivery error message reads as, for search: its
-// translation like deliveryErrorText, but a message without one stays as it
-// is (and is not reported to the console on every search).
-function deliveryErrorLabel(message) {
-  const text = String(message || "");
-  const slack = text.match(/^(.*) \(Slack: ([^()]*)\)$/);
-  if (slack) return translatable(slack[1]) ? t("{0} (Slack: {1})", t(slack[1]), slack[2]) : text;
-  return translatable(text) ? t(text) : text;
+// The ways a search can lie across a translated message template when it
+// covers an inserted value ("HTTP 418 zurückgegeben" in "Das Ziel hat HTTP
+// {0} zurückgegeben"): each is a list of [slot, text, mode], the part of
+// each value the search holds and whether that is all of it ("whole"), its
+// start or its end. Only spans that also cover some of the template's own
+// words; a search inside one value is matched as stored.
+function templateValueSpans(target, needle) {
+  const tokens = String(target).split(/(\{\d+\})/).filter((part) => part !== "").map((part) => {
+    const slot = part.match(/^\{(\d+)\}$/);
+    return slot ? { slot: Number(slot[1]) } : { text: part.toLocaleLowerCase() };
+  });
+  const spans = [];
+  const finish = (values, words) => { if (words && values.length) spans.push(values); };
+  // From token index on, every token so far covered; the search goes on at pos.
+  const walk = (index, pos, values, words) => {
+    if (spans.length >= 100 || index >= tokens.length) return;
+    const rest = needle.slice(pos);
+    const token = tokens[index];
+    if (token.text !== undefined) {
+      if (token.text.startsWith(rest)) finish(values, true);
+      else if (rest.startsWith(token.text)) walk(index + 1, pos + token.text.length, values, true);
+      return;
+    }
+    if (values.some(([slot]) => slot === token.slot)) return;
+    finish([...values, [token.slot, rest, "start"]], words);
+    for (let length = 1; length < rest.length; length += 1) {
+      walk(index + 1, pos + length, [...values, [token.slot, rest.slice(0, length), "whole"]], words);
+    }
+  };
+  tokens.forEach((token, index) => {
+    for (let length = 1; length < needle.length; length += 1) {
+      const head = needle.slice(0, length);
+      if (token.text !== undefined) {
+        if (token.text.endsWith(head)) walk(index + 1, length, [], true);
+      } else {
+        walk(index + 1, length, [[token.slot, head, "end"]], false);
+      }
+    }
+  });
+  return spans;
 }
 
-// Every delivery error message the server can store, as catalogue keys
-// (deliveryErrorMessages in tools/i18n_extract.mjs; a test keeps the two the
-// same). The Slack wrapper "{0} (Slack: {1})" is matched around them.
-const DELIVERY_ERROR_TEMPLATES = [
-  "Accepted by Nowlert Mobile; device delivery, read and acknowledgement are separate.",
-  "Check the Mobile URL, topic ID and publish key.",
-  "Discord accepted the message but did not retain the packaged image attachment.",
-  "Discord accepted the message but did not retain the rendered image attachment.",
-  "Microsoft Teams payload is {0} bytes and exceeds the {1}-byte limit.",
-  "Mobile did not return the expected HTTP 202 acceptance.",
-  "SMTP TLS negotiation or certificate validation failed.",
-  "SMTP accepted only some recipients. Nowlert will not retry automatically to avoid duplicate email.",
-  "SMTP authentication failed.",
-  "SMTP authentication is configured but the password is missing.",
-  "Signing is on, but no signing key is stored; nothing was sent. Add a signing key or switch signing off, then save.",
-  "Slack Modern Card requires the shared rendered image to be published from the public Nowlert media endpoint.",
-  "The Email destination configuration is invalid.",
-  "The Email destination could not complete delivery.",
-  "The SMTP server could not be reached or disconnected.",
-  "The SMTP server does not support the configured TLS mode.",
-  "The SMTP server rejected every recipient.",
-  "The SMTP server rejected the delivery.",
-  "The SMTP server rejected the message.",
-  "The SMTP server returned a temporary failure.",
-  "The SMTP server temporarily rejected every recipient.",
-  "The destination redirected the delivery to an address that is not allowed; the redirect was not followed.",
-  "The destination resolved to an address that is not allowed when Nowlert connected; nothing was sent.",
-  "The packaged Discord notification icon could not be opened.",
-  "The packaged Discord notification icon is unavailable.",
-  "The webhook body is larger than 64 KiB; nothing was sent.",
-  "The webhook credential's headers are not allowed; nothing was sent.",
-  "The webhook's method, headers or template are not allowed; nothing was sent. Review and save the destination.",
-  "destination returned HTTP {0}",
-];
-
 // The label parameters of a delivery search for the error each row shows
-// (#740 Test Engineer L-1, L-2). Every delivery error template whose
-// translation has the search in its own words is sent ("zurückgegeben" ->
-// "destination returned HTTP {0}"); the server matches it with any value, so
-// every row of it is found, however old. A search that spans an inserted
-// value ("HTTP 500 zurückgegeben") sends the recent stored messages whose
-// translation contains it. A message without a translation reads as stored,
-// which the plain search matches.
-function deliveryErrorSearchQuery(search, messages) {
+// (#740 Test Engineer L-1, L-2, L-3). templates are the delivery error
+// messages the server can store, as catalogue keys
+// (filter_options.error_templates). A template whose translation has the
+// search in its own words is sent as it is ("zurückgegeben" -> "destination
+// returned HTTP {0}"), and the server matches it with any value; a search
+// that covers a value too is sent with that value ("HTTP 418 zurückgegeben"
+// -> the template with {0} = 418). Either way every row is found, however
+// old. A message without a translation reads as stored, which the plain
+// search matches.
+function deliveryErrorSearchQuery(search, templates) {
   const needle = String(search || "").trim().toLocaleLowerCase();
-  const templates = new Set();
-  const exact = new Set();
+  const whole = new Set();
+  const valued = new Set();
   if (needle && I18N_CATALOGUE) {
-    for (const template of DELIVERY_ERROR_TEMPLATES) {
-      const target = I18N_CATALOGUE.exact.get(template);
+    for (const template of templates || []) {
+      const target = I18N_CATALOGUE.exact.get(String(template));
       if (target === undefined) continue;
-      if (target.split(/\{\d+\}/).some((part) => part.toLocaleLowerCase().includes(needle))) templates.add(template);
-    }
-    for (const message of messages || []) {
-      const text = String(message || "");
-      const slack = text.match(/^(.*) \(Slack: ([^()]*)\)$/);
-      if (templates.has(i18nSourceKey(slack ? slack[1] : text))) continue;
-      if (deliveryErrorLabel(text).toLocaleLowerCase().includes(needle)) exact.add(text);
+      if (target.split(/\{\d+\}/).some((part) => part.toLocaleLowerCase().includes(needle))) {
+        whole.add(String(template));
+        continue;
+      }
+      for (const values of templateValueSpans(target, needle)) {
+        const value = JSON.stringify([String(template), values]);
+        // The server takes values of up to 500 characters.
+        if (value.length <= 500) valued.add(value);
+      }
     }
   }
   const query = {};
-  // The server takes at most 100 values per label; stored messages can be
-  // long, so at most 20 of those.
-  if (templates.size) query.label_error_template = [...templates].slice(0, 100);
-  if (exact.size) query.label_error = [...exact].slice(0, 20);
+  // The server takes at most 100 values per label.
+  if (whole.size) query.label_error_template = [...whole].slice(0, 100);
+  // At most 50 template values, which can be long, keep the address short.
+  if (valued.size) query.label_error_template_value = [...valued].slice(0, 50);
   return query;
 }
 

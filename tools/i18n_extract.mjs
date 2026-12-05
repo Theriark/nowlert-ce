@@ -366,8 +366,9 @@ function deliveryErrorTexts(code) {
   return messages;
 }
 
-// Every delivery error text the server can store (the WebUI searches them by
-// their translation, DELIVERY_ERROR_TEMPLATES in src/webui/app.js).
+// Every delivery error text assigned as a literal to safe_error
+// (tests/test_delivery_error_templates.py checks src/outputs/delivery_errors.py
+// against them).
 export function deliveryErrorMessages() {
   const messages = new Set();
   for (const file of pythonFiles(join(ROOT, "src"))) {
@@ -411,6 +412,13 @@ export function serverMessages() {
       if (/[A-Za-z]{2}/.test(text)) messages.add(text.trim());
     }
     for (const text of deliveryErrorTexts(code)) messages.add(text);
+  }
+  // The delivery error templates (src/outputs/delivery_errors.py), which hold
+  // an exception's message stored as safe_error: every literal run is one.
+  const errors = readFileSync(join(ROOT, "src", "outputs", "delivery_errors.py"), "utf8").replace(/^\s*#.*$/gm, "");
+  for (const run of errors.matchAll(/(?:"(?:\\.|[^"\\])*"\s*)+/g)) {
+    const text = [...run[0].matchAll(/"((?:\\.|[^"\\])*)"/g)].map((literal) => literal[1].replace(/\\"/g, '"')).join("");
+    if (/ /.test(text) && /[A-Za-z]{2}/.test(text)) messages.add(text.trim());
   }
   const filtering = readFileSync(join(ROOT, "src", "integrations", "filtering.py"), "utf8");
   // A field is ("key", "Label", (...)), on one line or over several.
