@@ -2336,3 +2336,32 @@ body {
 #view-settings .reference-update-status-card.is-unchecked {
   background: #202327 !important;
 }
+
+/* ---------------------------------------------------------------------------
+   Gate 2 UI walk (5 Dec 2026), lows of the Routing Flow, Dashboard and
+   Settings slice (UI-EN-43, UI-EN-45, UI-DE-18, UI-DE-20, UI-FR-07, UI-PL-05).
+   ------------------------------------------------------------------------- */
+
+/* UI-EN-43: the UniFi and Dell EMC artwork is a wide wordmark on a square
+   canvas, so in a square icon box it shrank to a thin line (UniFi Network
+   about 30px wide, Dell iDRAC a dash in Manage routes). Every source icon
+   shows the brand mark alone ("UniFi", "DELL") cropped to its own box, white
+   like the other monochrome marks; the name is always written beside it.
+   Browsers without object-view-box keep the whole wordmark. The page-specific
+   enlargements made for the uncropped artwork are undone. */
+img.source-product-icon[data-source-key="unifi_network"] { object-view-box: inset(44.1% 59.8% 44.1% 5.5%); }
+img.source-product-icon[data-source-key="unifi_protect"] { object-view-box: inset(43.4% 56.3% 43.8% 5.5%); }
+img.source-product-icon[data-source-key="unifi_drive"] { object-view-box: inset(35.5% 5.5% 35.9% 5.5%); }
+img.source-product-icon[data-source-key="dell_idrac"] {
+  filter: brightness(0) invert(1) drop-shadow(0 2px 5px rgba(0, 0, 0, 0.28));
+  object-view-box: inset(44.1% 48% 44.5% 21.9%);
+}
+img.source-product-icon:is([data-source-key="unifi_network"], [data-source-key="unifi_protect"], [data-source-key="unifi_drive"], [data-source-key="dell_idrac"]) {
+  object-fit: contain;
+}
+.flow-node.source-node img.source-product-icon:is([data-source-key="unifi_network"], [data-source-key="unifi_protect"], [data-source-key="dell_idrac"]) {
+  --overview-source-icon-scale: 1;
+}
+img.filtering-source-icon:is([data-source-key="unifi_network"], [data-source-key="dell_idrac"]) {
+  transform: none;
+}
