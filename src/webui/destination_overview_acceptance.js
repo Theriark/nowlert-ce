@@ -46,6 +46,141 @@
       ]);
       card.append(actions);
     }
+    syncPrivateNetworkControls(card, item);
+  }
+
+  // Private-network approval of another account's destination (product
+  // decision after the Gate 2 walk, Test Engineer Q-1): an administrator
+  // approves or withdraws it from the card with the dedicated API action
+  // (PUT /destinations/{id}/private-network, audited as
+  // destination.approve_private_network / withdraw_private_network). The
+  // delivery target (host:port) that an approval has to send back is read
+  // just before the PUT and kept in this function's scope only: it never
+  // reaches the page, a tooltip, an attribute or the console.
+  const PRIVATE_NETWORK_TYPES = new Set(["webhook", "email"]);
+  const privateNetworkApproved = new Map();
+  const privateNetworkLoading = new Set();
+
+  function privateNetworkItem(id) {
+    const key = String(id || "");
+    return privateItem(key)
+      || (state.destinations || []).find((item) => String(item.id) === key)
+      || null;
+  }
+
+  function privateNetworkEligible(item) {
+    return Boolean(item && isAdmin() && PRIVATE_NETWORK_TYPES.has(item.output_type) && !ownResource(item));
+  }
+
+  // true or false once read; null when it could not be read (no action then,
+  // and no retry on every redraw).
+  async function loadPrivateNetworkState(id) {
+    if (privateNetworkLoading.has(id)) return;
+    privateNetworkLoading.add(id);
+    try {
+      const payload = await request(`/destinations/${encodeURIComponent(id)}/private-network`);
+      privateNetworkApproved.set(id, payload?.allow_private_network === true);
+    } catch (_error) {
+      privateNetworkApproved.set(id, null);
+    } finally {
+      privateNetworkLoading.delete(id);
+    }
+    syncAllPrivateNetworkControls();
+  }
+
+  function syncPrivateNetworkControls(card, item) {
+    if (!card || !item) return;
+    const id = String(item.id);
+    const actions = card.querySelector(".acceptance-private-actions, .resource-actions");
+    const meta = card.querySelector(".resource-meta");
+    let button = card.querySelector("[data-private-network-action]");
+    let stateBadge = card.querySelector(".private-network-state");
+    let approved = null;
+    if (privateNetworkEligible(item)) {
+      if (!privateNetworkApproved.has(id)) void loadPrivateNetworkState(id);
+      approved = privateNetworkApproved.get(id);
+      if (typeof approved !== "boolean") approved = null;
+    } else if (ownResource(item) && PRIVATE_NETWORK_TYPES.has(item.output_type)) {
+      // The owner sees the state, without an action.
+      approved = item.settings?.allow_private_network === true ? true : null;
+    }
+    const offerAction = approved !== null && privateNetworkEligible(item);
+    if (!offerAction) {
+      button?.remove();
+    } else {
+      const name = item.name || t("Private destination");
+      const action = approved ? "withdraw-private-network" : "approve-private-network";
+      if (!button || button.dataset.action !== action) {
+        button?.remove();
+        button = actionButton(
+          approved ? t("Withdraw private network") : t("Approve private network"),
+          action,
+          id,
+          approved ? "danger" : "primary",
+        );
+        button.dataset.privateNetworkAction = approved ? "withdraw" : "approve";
+        button.setAttribute("aria-label", approved
+          ? t("Withdraw private-network approval for {0}", name)
+          : t("Approve private-network delivery for {0}", name));
+        actions?.append(button);
+      }
+    }
+    if (approved === true && meta) {
+      if (!stateBadge) {
+        stateBadge = badge(t("Private network approved"), "success private-network-state");
+        meta.append(stateBadge);
+      }
+    } else {
+      stateBadge?.remove();
+    }
+  }
+
+  function syncAllPrivateNetworkControls() {
+    const list = document.getElementById("destination-list");
+    if (!list) return;
+    for (const card of list.querySelectorAll(".acceptance-private-destination[data-private-destination-id], .resource-card[data-destination-id]")) {
+      const id = card.dataset.privateDestinationId || card.dataset.destinationId;
+      syncPrivateNetworkControls(card, privateNetworkItem(id));
+    }
+  }
+
+  async function changePrivateNetwork(item, approve, button) {
+    const name = item.name || t("Private destination");
+    const owner = String(item.owner_username || "").trim() || t("another user");
+    const accepted = approve
+      ? await confirmAction(
+        t("Approve private-network delivery?"),
+        t("“{0}” (owner: {1}) may then deliver to its current target on a private network. If the owner changes the target, the approval is withdrawn.", name, owner),
+        t("Approve"),
+      )
+      : await confirmAction(
+        t("Withdraw private-network approval?"),
+        t("“{0}” (owner: {1}) will no longer deliver to a private network until an administrator approves it again.", name, owner),
+        t("Withdraw"),
+      );
+    if (!accepted) return;
+    if (button) button.disabled = true;
+    try {
+      const body = { allow_private_network: approve };
+      if (approve) {
+        // The approval names the target it approves (read again here, so a
+        // change since the page loaded is not approved by mistake).
+        const current = await request(`/destinations/${encodeURIComponent(item.id)}/private-network`);
+        body.expected_target = String(current?.target || "");
+      }
+      const response = await request(`/destinations/${encodeURIComponent(item.id)}/private-network`, { method: "PUT", body });
+      privateNetworkApproved.set(String(item.id), response?.allow_private_network === true);
+      toast(approve
+        ? t("Private-network delivery approved for “{0}”.", name)
+        : t("Private-network approval withdrawn for “{0}”.", name), "success");
+    } catch (error) {
+      toast(uiErrorMessage(error, t("Private-network delivery could not be changed.")), "error");
+      // Read the state again (another administrator may have changed it).
+      privateNetworkApproved.delete(String(item.id));
+    } finally {
+      if (button) button.disabled = false;
+      syncAllPrivateNetworkControls();
+    }
   }
 
   async function refreshPrivateDestinationCards() {
@@ -148,6 +283,13 @@
     const target = event.target.closest("[data-action]");
     if (!target) return;
     const action = target.dataset.action;
+    if (action === "approve-private-network" || action === "withdraw-private-network") {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      const candidate = privateNetworkItem(target.dataset.id);
+      if (privateNetworkEligible(candidate)) void changePrivateNetwork(candidate, action === "approve-private-network", target);
+      return;
+    }
     const item = privateItem(target.dataset.id);
     if (!item) return;
 
@@ -177,7 +319,9 @@
           ))
         ));
         if (privateCardChanged) schedulePrivateDestinationRefresh();
-      }).observe(list, { childList: true, subtree: false });
+        // Cards are redrawn in place; put the approval controls back.
+        if (mutations.some((mutation) => mutation.addedNodes.length)) syncAllPrivateNetworkControls();
+      }).observe(list, { childList: true, subtree: true });
     }
 
     schedulePrivateDestinationRefresh();
