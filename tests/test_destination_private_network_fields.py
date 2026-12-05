@@ -68,3 +68,73 @@ def test_a_user_never_sees_another_users_destination_or_its_fields(platform_api)
     # This user owns no destination, so no listed one carries the fields.
     for item in payload["destinations"]:
         assert "private_network_target" not in item and "allow_private_network" not in item, item
+
+
+# #742 review F1: the list never resolves a host. The target is judged when
+# it is saved (or tested or imported) and stored; null while it is unknown.
+
+
+def _target_of(platform, headers, destination_id):
+    payload = _listed(platform, headers)
+    rows = {item["id"]: item for item in [*payload["destinations"], *(payload.get("private_resources") or [])]}
+    return rows[destination_id]["private_network_target"]
+
+
+def test_a_slow_name_server_does_not_slow_the_list(platform_api, monkeypatch):  # noqa: F811
+    import socket
+    import time as clock
+
+    destination_id = _owner_webhook(platform_api, "hooks.example.test", "Named webhook")
+    calls = []
+
+    def sleeping(*args, **kwargs):
+        calls.append(args)
+        clock.sleep(5)
+        raise socket.gaierror("slow")
+
+    monkeypatch.setattr(socket, "getaddrinfo", sleeping)
+    admin = login(platform_api)
+    started = clock.monotonic()
+    value = _target_of(platform_api, admin, destination_id)
+    elapsed = clock.monotonic() - started
+
+    assert elapsed < 2, elapsed
+    assert value is None
+
+
+def test_a_failed_lookup_is_unknown_not_public(platform_api, monkeypatch):  # noqa: F811
+    import socket
+
+    def failing(*args, **kwargs):
+        raise socket.gaierror("no such host")
+
+    monkeypatch.setattr(socket, "getaddrinfo", failing)
+    destination_id = _owner_webhook(platform_api, "missing.example.test", "Missing webhook")
+
+    assert _target_of(platform_api, login(platform_api), destination_id) is None
+
+
+def test_saving_a_new_target_updates_the_stored_value(platform_api):  # noqa: F811
+    destination_id = _owner_webhook(platform_api, PUBLIC_HOST, "Moving webhook")
+    admin = login(platform_api)
+    assert _target_of(platform_api, admin, destination_id) is False
+
+    moved = call(platform_api, "PATCH", f"/api/v2/destinations/{destination_id}",
+                 {"secret": {"url": f"https://{PRIVATE_HOST}:8443/hook"}}, _owner(platform_api))
+    assert moved.status == 200, moved.payload
+
+    assert _target_of(platform_api, admin, destination_id) is True
+
+
+def test_a_target_changed_elsewhere_reads_unknown_until_judged(platform_api, monkeypatch):  # noqa: F811
+    # A stored value judged for an earlier target is never shown for a new one.
+    destination_id = _owner_webhook(platform_api, PUBLIC_HOST, "Changed webhook")
+    with platform_api["database"].transaction() as connection:
+        connection.execute(
+            "UPDATE settings_records SET value_json = ? WHERE namespace = ? AND setting_key = ?",
+            ('{"at": 1, "private": false, "target": "another-target"}', "destination_private_network_target", destination_id),
+        )
+    import api.private_destination_actions as module
+    monkeypatch.setattr(module.PlatformAPI, "_judge_private_target_later", lambda self, destination_id: None)
+
+    assert _target_of(platform_api, login(platform_api), destination_id) is None

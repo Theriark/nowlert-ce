@@ -38,6 +38,10 @@ export const PLURAL_FORMS = {
   sv: ["one", "other"], tr: ["one", "other"], uk: ["one", "few", "many"], zh: ["other"],
 };
 
+// The locale whose plural rules a catalogue follows (PLURAL_LOCALES in
+// src/webui/app.js): the Portuguese catalogue is European Portuguese.
+export const PLURAL_LOCALES = {pt: "pt-PT"};
+
 // One "|" with no space beside it (isPluralKey in src/webui/app.js).
 export function isPluralKey(text) {
   return /^[^|]*[^\s|]\|[^\s|][^|]*$/.test(String(text ?? ""));

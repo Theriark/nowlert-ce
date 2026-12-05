@@ -56,6 +56,11 @@ const PLURAL_FORMS = {
 
 // One "|" with no space beside it ("{0} route|{0} routes", or a caption
 // shown under its number, "enabled rule|enabled rules").
+// The locale whose plural rules a catalogue follows, where its code alone
+// would pick another variety: the Portuguese catalogue is European
+// Portuguese, where 0 takes the "other" form (#742 review L1).
+const PLURAL_LOCALES = { pt: "pt-PT" };
+
 function isPluralKey(text) {
   return /^[^|]*[^\s|]\|[^\s|][^|]*$/.test(String(text ?? ""));
 }
@@ -71,7 +76,7 @@ function pluralText(key, count, values) {
   const categories = PLURAL_FORMS[language] || PLURAL_FORMS.en;
   let category = "other";
   try {
-    category = new Intl.PluralRules(language).select(Number(count));
+    category = new Intl.PluralRules(PLURAL_LOCALES[language] || language).select(Number(count));
   } catch (_error) {
     category = Number(count) === 1 ? "one" : "other";
   }

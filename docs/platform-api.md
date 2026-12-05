@@ -220,8 +220,13 @@ once-per-day boundary survive container restarts and image updates.
 The destination list carries two booleans for private-network delivery:
 `allow_private_network` (an administrator approved it) and
 `private_network_target` (the saved delivery target resolves to a non-public
-address, judged as delivery judges it; `false` when the target cannot be read
-or resolved). An administrator gets them for every destination listed,
+address, judged as delivery judges it; `null` while that is not known). The
+target is judged when the destination is created or saved, after a Send test
+and after an import, with a lookup of at most a few seconds, and the result is
+stored with the destination: the list itself never resolves a host. A target
+that was never judged, was judged for an earlier target, or could not be
+resolved reads `null` and is judged again in the background, so a client
+offers no approval action for `null`. An administrator gets them for every destination listed,
 including the metadata rows of other users' private destinations
 (`private_resources`), so the WebUI can offer Approve; any other account gets
 them for its own destinations only. The URL, host and port are never included.

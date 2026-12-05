@@ -4,7 +4,7 @@ import {readFileSync, readdirSync} from "node:fs";
 import vm from "node:vm";
 
 import {extract} from "../../tools/i18n_extract.mjs";
-import {PLURAL_FORMS, catalogueProblems, isPluralKey, offeredCatalogues, readSource, sourceProblems} from "../../tools/i18n_check.mjs";
+import {PLURAL_FORMS, PLURAL_LOCALES, catalogueProblems, isPluralKey, offeredCatalogues, readSource, sourceProblems} from "../../tools/i18n_check.mjs";
 
 const webui = (name) => new URL(`../../src/webui/${name}`, import.meta.url);
 const appSource = readFileSync(webui("app.js"), "utf8");
@@ -142,4 +142,23 @@ test("the catalogue check rejects a hand-picked English form", () => {
   // Ranges and fixed range labels are not counts.
   assert.deepEqual(sourceProblems(["backup day must be between 1 and 28", "reference must contain 1 to 128 characters", "Last 1 hour", "1 month", "Step 1 of 3"]), []);
   assert.ok(isPluralKey("enabled rule|enabled rules"));
+});
+
+// #742 review L1: Portuguese plurals follow European Portuguese, where 0 is
+// "other" ("0 destinos"), not Brazilian Portuguese, where 0 is "one".
+test("Portuguese counts follow European Portuguese plural rules", () => {
+  const block = appSource.match(/const PLURAL_LOCALES = (\{[^}]*\});/);
+  assert.ok(block, "PLURAL_LOCALES not found in app.js");
+  assert.deepEqual(JSON.parse(JSON.stringify(vm.runInNewContext(`(${block[1]})`))), PLURAL_LOCALES);
+  assert.equal(new Intl.PluralRules(PLURAL_LOCALES.pt).select(0), "other");
+  const pt = catalogue("pt");
+  const start = appSource.indexOf("const I18N_CATALOGUE = ");
+  const end = appSource.indexOf("// The languages with a catalogue");
+  const context = vm.createContext({window: {nowlertCatalogue: pt, nowlertCatalogueLanguage: "pt"}});
+  vm.runInContext(`${appSource.slice(start, end)}\nthis.tPlural = tPlural;`, context);
+  const key = "{0} destination|{0} destinations";
+  const [one, other] = pt[key].split("|");
+  assert.equal(context.tPlural(key, 0, "0"), other.replace("{0}", "0"));
+  assert.equal(context.tPlural(key, 1, "1"), one.replace("{0}", "1"));
+  assert.equal(context.tPlural(key, 2, "2"), other.replace("{0}", "2"));
 });
