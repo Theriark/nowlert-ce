@@ -3069,3 +3069,44 @@ for (const language of SEARCH_LANGUAGES) {
     assert.ok(result.labels.includes("webhook"), JSON.stringify(result.labels));
   });
 }
+
+// Gate 2 walk L-4 and UI walk UI-EN-26: a server message is shown as a
+// translated sentence, never as the raw lower-case phrase; an import error
+// keeps its numbered item, translated, and its own message as a sentence.
+for (const language of SEARCH_LANGUAGES) {
+  test(`server messages and import errors read as sentences in ${language}`, {timeout: 120000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const catalogue = searchCatalogue(language);
+    const label = (text) => catalogue[text] || text;
+    const page = await webuiLows(binary, language, {});
+    let result;
+    try {
+      await page.open("dashboard", "true");
+      result = await page.evaluate(`({
+        duplicate: importIssueText({kind: "error", text: "destination 1: destination name already exists for this owner"}),
+        reference: importIssueText({kind: "error", text: "destination 2: destination reference is duplicated"}),
+        range: serverText("history range is invalid", "fallback"),
+        identifier: serverText("webui.public_url must be an HTTPS URL", "fallback"),
+        api: uiErrorMessage(new APIError(400, "history range is invalid"), "fallback"),
+      })`);
+    } finally {
+      await page.close();
+    }
+    const sentence = (text) => {
+      const capitalized = text[0].toLocaleUpperCase() + text.slice(1);
+      return /[.!?…。！？]$/u.test(capitalized) ? capitalized : `${capitalized}.`;
+    };
+    const item = (number, text) => label("{0}: {1}").replace("{0}", label("Destination {0}").replace("{0}", number)).replace("{1}", text);
+    assert.equal(result.duplicate, item("1", label("A destination with this name already exists. Choose another name.")));
+    assert.equal(result.reference, item("2", sentence(label("destination reference is duplicated"))));
+    assert.equal(result.range, sentence(label("history range is invalid")));
+    assert.equal(result.api, result.range);
+    if (language.startsWith("en")) {
+      assert.equal(result.range, "History range is invalid.");
+      assert.equal(result.reference, "Destination 2: Destination reference is duplicated.");
+      // An identifier keeps its spelling.
+      assert.equal(result.identifier, "webui.public_url must be an HTTPS URL.");
+    }
+  });
+}

@@ -634,7 +634,7 @@ const FRIENDLY_CLIENT_MESSAGES = [
   [/^invalid credentials$/i, () => t("The username or password is not correct. Check both and try again.")],
   [/^password must contain at least (\d+) characters$/i, (match) => t("The password must contain at least {0} characters. Choose a longer password.", formatNumber(match[1]))],
   [/^username is already configured$/i, () => t("That username is already in use. Choose another username.")],
-  [/^(token|destination|secret|email group|email mailbox|backup target) name is already configured(?: for this owner)?$/i, (match) => ({
+  [/^(token|destination|secret|email group|email mailbox|backup target) name (?:is already configured|already exists)(?: for this owner)?$/i, (match) => ({
     token: t("An Event API token with this name already exists. Choose another name."),
     destination: t("A destination with this name already exists. Choose another name."),
     secret: t("A secret with this name already exists. Choose another name."),
@@ -654,19 +654,38 @@ function friendlyClientMessage(message) {
   return text;
 }
 
-// A server message is shown translated; one with no translation in the
-// chosen language is replaced by the caller's translated general message, and
-// the original text goes to the browser console for diagnosis.
+// Many server messages are short lower-case phrases ("destination name
+// already exists for this owner"). Shown to the user, each reads as a
+// sentence: a first word of lower-case letters gets a capital, and a closing
+// full stop is added when there is none (Gate 2 walk L-4, UI walk UI-EN-26).
+// A first word that is an identifier ("webui.public_url", "message_id")
+// stays as it is.
+function serverSentence(message) {
+  const text = String(message ?? "").trim();
+  if (!text) return text;
+  const first = text.match(/^\p{Ll}[\p{Ll}'’-]*(?=[\s,:;]|$)/u);
+  const capitalized = first ? text[0].toLocaleUpperCase() + text.slice(1) : text;
+  if (/[.!?…。！？]["'”’»)]*$/u.test(capitalized)) return capitalized;
+  const wide = typeof window !== "undefined" && ["ja", "zh"].includes(String(window.nowlertCatalogueLanguage || ""));
+  return `${capitalized}${wide ? "。" : "."}`;
+}
+
+// A server message is shown translated, as a sentence; one with no
+// translation in the chosen language is replaced by the caller's translated
+// general message, and the original text goes to the browser console for
+// diagnosis.
 function serverText(message, fallback) {
   const text = typeof message === "string" ? message.trim() : "";
   if (!text) return fallback;
+  const friendly = friendlyClientMessage(text);
+  if (friendly !== text) return friendly;
   if (!translatable(text)) {
     // i18n-extract: skip-start (console diagnostics)
     if (typeof console !== "undefined") console.warn("Nowlert: untranslated server message:", text);
     // i18n-extract: skip-end
     return fallback;
   }
-  return t(text);
+  return serverSentence(t(text));
 }
 
 function uiErrorMessage(error, fallback = t("The request could not be completed.")) {
@@ -3873,7 +3892,10 @@ function renderConfiguration() {
     }
   }
   const error = byId("configuration-errors");
-  error.textContent = (sync.errors || []).join(" · ");
+  // Each configuration error translated when it can be, and as a sentence.
+  error.textContent = (sync.errors || [])
+    .map((item) => serverSentence(translatable(String(item)) ? t(String(item)) : String(item)))
+    .join(" · ");
   error.hidden = !(sync.errors || []).length;
 }
 
@@ -4505,8 +4527,11 @@ function importPreviewIssues(preview) {
 function importIssueText(issue) {
   const text = String(issue.text || "");
   const error = issue.kind === "error";
-  if (translatable(text)) return t(text);
-  const item = text.match(/^(.{1,160}?): (.+)$/);
+  // "destination 1: …" always shows its item translated and its own message
+  // as a sentence, in English too (Gate 2 walk L-4).
+  const numberedItem = text.match(/^(destination|route) (\d+): (.+)$/);
+  if (!numberedItem && translatable(text)) return serverSentence(t(text));
+  const item = numberedItem ? [text, `${numberedItem[1]} ${numberedItem[2]}`, numberedItem[3]] : text.match(/^(.{1,160}?): (.+)$/);
   if (!item) {
     return serverText(text, error
       ? t("The import has a problem that has no translation; it is written to the browser console.")
