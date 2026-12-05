@@ -2046,8 +2046,12 @@ class PlatformAPI:
     # How many stored values one label key may name, and how long each may
     # be: the WebUI sends the values whose label matches a search.
     _LABEL_VALUES_MAX = 100
-    # A stored delivery error message is up to 500 characters (label_error).
+    # A delivery error template with the value a search covers
+    # (label_error_template_value) can be a few hundred characters long.
     _LABEL_VALUE_LENGTH_MAX = 500
+    # Each template value binds two parameters, so at most 50 of them, as
+    # the WebUI sends, keep a query under SQLite's 999 (#740 review r4).
+    _TEMPLATE_VALUES_MAX = 50
 
     @classmethod
     def _paged_query(cls, query, keys, label_keys, name) -> dict:
@@ -2132,6 +2136,8 @@ class PlatformAPI:
         if not set(filters.get("label_error_template", ())) <= self._DELIVERY_ERROR_TEMPLATES:
             raise ValueError("delivery query is invalid")
         if "label_error_template_value" in filters:
+            if len(filters["label_error_template_value"]) > self._TEMPLATE_VALUES_MAX:
+                raise ValueError("delivery query is too long")
             filters["label_error_template_value"] = [
                 self._template_value(item) for item in filters["label_error_template_value"]
             ]

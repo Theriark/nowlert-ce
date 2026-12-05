@@ -227,6 +227,20 @@ def test_only_known_delivery_error_templates_are_accepted(platform_api, query): 
     assert response.status == 400, response.payload
 
 
+def test_at_most_50_template_values_are_accepted(platform_api):  # noqa: F811
+    # #740 review r4 note 1: like the WebUI, the server takes at most 50, so
+    # a query stays under SQLite's 999 bound parameters.
+    headers = login(platform_api)
+    values = [_valued([[0, str(400 + index), "whole"]]) for index in range(51)]
+
+    def status(count):
+        return call(platform_api, "GET", "/api/v2/deliveries/page/1/size/25?" + urlencode(
+            {"search": "x", "label_error_template_value": values[:count]}, doseq=True), headers=headers).status
+
+    assert status(50) == 200
+    assert status(51) == 400
+
+
 def test_the_delivery_answer_lists_the_error_templates(platform_api):  # noqa: F811
     from outputs.delivery_errors import DELIVERY_ERROR_TEMPLATES
 
