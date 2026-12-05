@@ -1761,3 +1761,21 @@
 .email-group-detail-label {
   overflow-wrap: anywhere;
 }
+
+/* Activity "Show more" (Gate 2 UI-EN-25): after the first 50 cards. */
+.email-activity-more {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  justify-content: center;
+  padding: 16px 0 4px;
+}
+.email-activity-more > span { color: #9ca6af; font-size: 0.8rem; }
+
+/* The mailbox storage note uses the provider hint's text size (Gate 2
+   UI-EN-27). */
+#email-mailbox-dialog .email-mailbox-security-note {
+  font-size: 0.82rem;
+  line-height: 1.55;
+}
