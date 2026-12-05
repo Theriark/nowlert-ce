@@ -424,3 +424,12 @@ def test_more_destinations_and_deleted_ones_are_whole_sentences(state):
         "1 more destination with failed attempts",
         "7 failed attempts to deleted destinations",
     ]
+
+
+def test_a_healthy_database_check_reads_as_a_plain_message(state):
+    # UI walk UI-EN-30: the healthy detail was SQLite's raw "ok".
+    database, _admin = state
+    result = check(database, "database")
+
+    assert result["status"] == "healthy"
+    assert result["detail"] == "Integrity check passed"

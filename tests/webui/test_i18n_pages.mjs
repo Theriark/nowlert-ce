@@ -3188,3 +3188,42 @@ for (const language of SEARCH_LANGUAGES) {
     assert.ok(text.includes(label), label);
   });
 }
+
+// UI walk UI-EN-30: the dashboard counts audit issues as the Audit log does
+// (failed and warning events of the last seven days, /audit-events/summary),
+// in its System Health row and its Workspace Summary card alike.
+for (const language of SEARCH_LANGUAGES) {
+  test(`the dashboard's audit counts match the Audit log in ${language}`, {timeout: 120000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const catalogue = searchCatalogue(language);
+    const now = Math.floor(Date.now() / 1000);
+    const failed = Array.from({length: 9}, (_, index) => ({id: 800 + index, action: "destination.update", resource_type: "destination", outcome: "failed", created_at: now - index, details: {}}));
+    const handle = (request, url, response) => {
+      if (request.method !== "GET") return false;
+      const answer = (body) => { response.writeHead(200, {"Content-Type": "application/json"}); response.end(JSON.stringify(body)); return true; };
+      if (url.pathname === "/api/v2/audit-events/summary") {
+        return answer({summary: {total: 40, current: {success: 30, warning: 2, failed: 3, other: 0}, previous: {success: 5, warning: 0, failed: 0, other: 0}}});
+      }
+      if (url.pathname.startsWith("/api/v2/audit-events/page")) {
+        return answer({audit_events: failed, pagination: {page: 1, page_size: 25, total: 9, total_pages: 1}, filter_options: {actions: [], outcomes: []}});
+      }
+      return false;
+    };
+    const page = await webuiLows(binary, language, {handle});
+    let result;
+    try {
+      await page.open("dashboard", `Boolean(document.querySelector("#ops-config-audit") && document.querySelector("#ops-config-audit").dataset.count === "5")`);
+      result = await page.evaluate(`({
+        card: document.querySelector("#ops-config-audit")?.dataset.count,
+        health: document.querySelector("#dashboard-system-health")?.innerText || "",
+      })`);
+    } finally {
+      await page.close();
+    }
+    const forms = (catalogue["{0} recorded issue in the last 7 days|{0} recorded issues in the last 7 days"]
+      || "{0} recorded issue in the last 7 days|{0} recorded issues in the last 7 days").split("|");
+    assert.equal(result.card, "5");
+    assert.ok(result.health.includes(forms[forms.length - 1].replace("{0}", "5")), result.health);
+  });
+}

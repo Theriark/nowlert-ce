@@ -40,6 +40,12 @@
 
   let filterSnapshot = null;
   let dashboardDeliveries = [];
+  // The Audit log's seven-day totals (/audit-events/summary), so the
+  // dashboard counts the same issues as the Audit log (UI walk UI-EN-30).
+  let auditSummary = null;
+  // The account the summary belongs to: never show another account's counts.
+  let auditSummaryUser = null;
+  let auditSummaryRequest = null;
   let refreshTimer = null;
   let clockTimer = null;
   let refreshBusy = false;
@@ -724,10 +730,7 @@
     const healthChecks = freshChecks || savedHealthSnapshot?.checks || [];
     const failures = successStats(attempts).failed;
     const workspaceIssues = (state.workspaceErrors || []).length;
-    const auditIssues = (state.audit || []).filter(item => {
-      const outcome = String(item.outcome || item.status || "").toLowerCase();
-      return ["error", "failed", "failure", "warning"].includes(outcome);
-    }).length;
+    const auditIssues = auditIssueCount();
     const storageCheck = healthChecks.find(item => /storage|disk|database/i.test(`${item.key || ""} ${item.name || ""}`));
     const storageDetail = storageCheck ? healthDetailTexts(storageCheck) : [];
     const storagePlaceholder = Boolean(storageCheck && savedHealthSnapshot);
@@ -740,9 +743,23 @@
     return [
       { icon: "api", name: t("API"), detail: workspaceIssues ? (workspaceIssues === 1 ? t("1 workspace request issue") : t("{0} workspace request issues", formatNumber(workspaceIssues))) : t("API service is running normally"), status: workspaceIssues ? "warning" : "healthy" },
       { icon: "delivery", name: t("Deliveries"), detail: failures ? (failures === 1 ? t("1 terminal failure in range") : t("{0} terminal failures in range", formatNumber(failures))) : t("Alert delivery pipeline is operational"), status: failures ? "warning" : "healthy" },
-      { icon: "audit", name: t("Audit"), detail: auditIssues ? (auditIssues === 1 ? t("1 recorded issue") : t("{0} recorded issues", formatNumber(auditIssues))) : t("No recorded audit issues"), status: auditIssues ? "warning" : "healthy" },
+      { icon: "audit", name: t("Audit"), detail: auditIssues ? countText("{0} recorded issue in the last 7 days|{0} recorded issues in the last 7 days", auditIssues) : t("No recorded audit issues in the last 7 days"), status: auditIssues ? "warning" : "healthy" },
       { icon: "storage", name: t("Storage"), detail: (storageDetail.length && storageDetail) || (storageCheck ? t("Storage check completed") : t("Waiting for the latest health check")), status: storageCheck && !storagePlaceholder ? normalizedHealthStatus(storageCheck.status) : "unknown", placeholder: storagePlaceholder },
     ];
+  }
+
+  // Failed and warning audit events in the last seven days, as the Audit
+  // log's summary cards count them; the latest page when the summary is not
+  // available.
+  function auditIssueCount() {
+    const current = auditSummaryUser === state.user?.id ? auditSummary?.current : null;
+    if (current && Number.isFinite(Number(current.failed)) && Number.isFinite(Number(current.warning))) {
+      return Number(current.failed) + Number(current.warning);
+    }
+    return (state.audit || []).filter(item => {
+      const outcome = String(item.outcome || item.status || "").toLowerCase();
+      return ["error", "failed", "failure", "warning"].includes(outcome);
+    }).length;
   }
 
   function renderHealth(attempts) {
@@ -778,7 +795,8 @@
       "ops-config-tokens": activeTokenCount(),
       "ops-config-filters": activeFilterCount(),
       "ops-config-shared": (state.destinations || []).filter(item => item.shared).length,
-      "ops-config-audit": currentHealth(attempts).filter(item => item.status !== "healthy").length,
+      // The same count as the Audit row of System Health and the Audit log.
+      "ops-config-audit": auditIssueCount(),
     };
     for (const [id, count] of Object.entries(counts)) {
       byId(id).textContent = formatNumber(count);
@@ -786,8 +804,25 @@
     }
   }
 
+  // The first render comes from the workspace load, before any dashboard
+  // refresh: fetch the audit summary once and draw again with it.
+  function ensureAuditSummary() {
+    if ((auditSummary && auditSummaryUser === state.user?.id) || auditSummaryRequest || !state.user) return;
+    const requestedUser = state.user.id;
+    auditSummaryRequest = request("/audit-events/summary", { dashboardFeed: true })
+      .then((response) => {
+        if (requestedUser !== state.user?.id) return;
+        auditSummary = response?.summary || null;
+        auditSummaryUser = requestedUser;
+        if (auditSummary && state.currentView === DASHBOARD_VIEW) renderOperationsDashboard();
+      })
+      .catch(() => {})
+      .finally(() => { auditSummaryRequest = null; });
+  }
+
   function renderOperationsDashboard() {
     installDashboard();
+    ensureAuditSummary();
     syncDashboardChrome();
     syncRangeControls();
     const attempts = attemptsForRange();
@@ -825,6 +860,7 @@
         request("/deliveries", { dashboardFeed: true }),
         request("/filters", { dashboardFeed: true }),
         request("/audit-events/page/1/size/25", { dashboardFeed: true }),
+        request("/audit-events/summary", { dashboardFeed: true }),
       ]);
 
       if (generation !== state.sessionGeneration || requestedUser !== state.user?.id) return;
@@ -839,6 +875,10 @@
       if (jobs[1].status === "fulfilled") dashboardDeliveries = jobs[1].value.deliveries || [];
       if (jobs[2].status === "fulfilled") filterSnapshot = jobs[2].value;
       if (jobs[3].status === "fulfilled") state.audit = jobs[3].value.audit_events || [];
+      if (jobs[4]?.status === "fulfilled") {
+        auditSummary = jobs[4].value?.summary || null;
+        auditSummaryUser = requestedUser;
+      }
       lastUpdatedAt = Date.now();
       if (jobs[0].status === "fulfilled" && jobs[1].status === "fulfilled") {
         saveDashboardSnapshot(requestedRange);

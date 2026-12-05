@@ -156,7 +156,8 @@ class HealthCheckService:
             "database",
             result == "ok",
             "SQLite integrity",
-            "ok" if result == "ok" else self._part("integrity check: {0}", result),
+            # A plain message, not SQLite's raw "ok" (UI walk UI-EN-30).
+            "Integrity check passed" if result == "ok" else self._part("integrity check: {0}", result),
         )
 
     def _integrity_result(self):
