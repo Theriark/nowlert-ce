@@ -1025,3 +1025,143 @@
   object-view-box: inset(38% 16% 38% 16%);
   padding: 3px !important;
 }
+
+/* Gate 2 UI walk, UI-EN-17 and UI-DE-17: no filter card text below 11px.
+   The card is a size container: below 240px (the 768px layout) the source
+   and destination summaries stack instead of sharing a row. The metrics are
+   label/value rows in every language, so long labels ("Eingehende
+   Ereignisse") wrap instead of being cut. The title wraps to two lines and
+   then ends with an ellipsis (its title attribute shows it whole). The
+   selectors are .rf-page-scoped to win over the non-English stat layout of
+   laptop_layout.css. */
+.rf-page .rf-filter-card {
+  container: rf-filter-card / inline-size;
+}
+
+.rf-page .rf-filter-card .rf-filter-card-title {
+  -webkit-box-orient: vertical;
+  display: -webkit-box !important;
+  font-size: 13px !important;
+  -webkit-line-clamp: 2;
+  line-height: 1.25;
+  overflow: hidden;
+  overflow-wrap: break-word;
+  text-overflow: ellipsis;
+  white-space: normal;
+}
+
+.rf-page .rf-filter-card :is(
+  .rf-filter-card-summary,
+  .rf-filter-card-subtitle,
+  .rf-filter-rule-label,
+  .rf-filter-rule-tag,
+  .rf-filter-card-source-group > b,
+  .rf-filter-card-destination-group > b,
+  .rf-filter-card-sources,
+  .rf-filter-card-destination,
+  .rf-filter-source-overflow,
+  .rf-filter-overflow-button,
+  .rf-filter-source-popover-item
+) {
+  font-size: 11px !important;
+}
+
+.rf-page .rf-filter-card .rf-filter-source-overflow {
+  height: 20px;
+  min-width: 26px;
+}
+
+.rf-page .rf-filter-card :is(.rf-filter-card-sources, .rf-filter-source-popover-item) :is(img, .source-product-icon) {
+  flex: 0 0 18px !important;
+  height: 18px !important;
+  width: 18px !important;
+}
+
+.rf-page .rf-filter-card .rf-filter-card-stats {
+  display: grid;
+  gap: 4px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.rf-page .rf-filter-card .rf-filter-card-stat {
+  align-items: baseline;
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  padding: 4px 8px;
+}
+
+.rf-page .rf-filter-card .rf-filter-card-stat small {
+  font-size: 11px !important;
+  line-height: 1.25;
+  min-width: 0;
+  white-space: normal;
+}
+
+.rf-page .rf-filter-card .rf-filter-card-stat strong {
+  flex: 0 0 auto;
+  font-size: 14px !important;
+  margin-top: 0;
+}
+
+/* The value popover lives in the top layer, outside the card. */
+.rf-filter-value-popover-item,
+.rf-filter-value-popover-label {
+  font-size: 11px !important;
+}
+
+@container rf-filter-card (max-width: 239px) {
+  .rf-page .rf-filter-card .rf-filter-card-footer {
+    align-items: stretch !important;
+    gap: 6px;
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .rf-page .rf-filter-card .rf-filter-card-destination-group {
+    border-left: 0;
+    border-top: 1px solid #123847;
+    justify-items: start !important;
+    justify-self: stretch !important;
+    margin-left: 0 !important;
+    max-width: none;
+    min-width: 0;
+    padding: 6px 0 0;
+    text-align: left !important;
+  }
+
+  .rf-page .rf-filter-card .rf-filter-card-destination {
+    justify-content: flex-start !important;
+    max-width: 100%;
+  }
+
+  .rf-page .rf-filter-card .rf-filter-card-destination > span:last-child {
+    text-align: left !important;
+  }
+}
+
+/* UI-EN-18: below 641px the graph is a stacked list without connection
+   lines, so zoom, Fit to view and the minimap do nothing there. The column
+   headings become section headings above their nodes instead. */
+@media (max-width: 640px) {
+  .rf-page .rf-canvas-footer {
+    display: none !important;
+  }
+
+  .rf-page .rf-graph[data-layout-mode="stacked"] > .rf-column-heading {
+    display: block;
+    font-size: 14px;
+    margin-top: 6px;
+  }
+
+  .rf-page .rf-graph[data-layout-mode="stacked"] > .rf-column-heading[data-kind="route"] { margin-top: 0; order: 0; }
+  .rf-page .rf-graph[data-layout-mode="stacked"] > .rf-route { order: 1; }
+  .rf-page .rf-graph[data-layout-mode="stacked"] > .rf-column-heading[data-kind="filter"] { order: 2; }
+  .rf-page .rf-graph[data-layout-mode="stacked"] > .rf-filter { order: 3; }
+  .rf-page .rf-graph[data-layout-mode="stacked"] > .rf-column-heading[data-kind="destination"] { order: 4; }
+  .rf-page .rf-graph[data-layout-mode="stacked"] > .rf-destination,
+  .rf-page .rf-graph[data-layout-mode="stacked"] > .rf-unassigned { order: 5; }
+
+  .rf-page .rf-graph[data-layout-mode="stacked"]:not(:has(> .rf-filter)) > .rf-column-heading[data-kind="filter"] {
+    display: none;
+  }
+}

@@ -361,6 +361,8 @@
     const headingCopy = el("span", "rf-filter-card-heading-copy");
     const configuredName = String(filter?.filter_name || filter?.name || "").trim();
     const title = el("strong", "rf-filter-card-title", configuredName || descriptor.title || t("Filter"));
+    // The title may be cut with an ellipsis on a narrow card; hovering shows it whole.
+    title.title = title.textContent;
     headingCopy.append(title);
     if (configuredName && descriptor.title) {
       headingCopy.append(el("small", "rf-filter-card-summary", descriptor.title));
@@ -678,6 +680,12 @@
     node.append(header, tags, stats, footer);
     scheduleValueFit();
     scheduleSourceFit();
+  }
+  // A route's name on its node. Fallback routes all have the source "*", so
+  // they are told apart by their input ("Fallback (HTTP)"); their dialog
+  // names the input in its "Input / protocol" row.
+  function routeTitle(route) {
+    return route.source === "*" ? routeSourceDescriptor("*", route.input_type).label : sourceName(route.source);
   }
   function activeFlowGraph() {
     if (!data) return { routes: [], destinations: [], filters: [], links: [] };
@@ -1048,14 +1056,14 @@
     const ordered = orderFlowGraph(current);
     const headingNodes = new Map();
     [["route", t("Integration routes")], ["filter", t("Active filters")], ["destination", t("Destinations")]].forEach(([kind, label]) => {
-      const head = el("div", "rf-column-heading", label); graph.append(head); headingNodes.set(kind, head);
+      const head = el("div", "rf-column-heading", label); head.dataset.kind = kind; graph.append(head); headingNodes.set(kind, head);
     });
 
     for (const r of ordered.routeOrder) {
-      const node = createNode("route", r.id, t("{0}: {1}. View details", sourceName(r.source), r.name));
+      const node = createNode("route", r.id, t("{0}: {1}. View details", routeTitle(r), r.name));
       node.append(sourceIcon(r.source));
       const text = el("div", "rf-node-copy");
-      text.append(el("strong", "", sourceName(r.source)), userData(el("small", "", r.name)), el("span", "rf-green", t("Enabled · {0}", r.input_type || t("Any input"))));
+      text.append(el("strong", "", routeTitle(r)), userData(el("small", "", r.name)), el("span", "rf-green", t("Enabled · {0}", r.input_type || t("Any input"))));
       node.append(text);
     }
 
