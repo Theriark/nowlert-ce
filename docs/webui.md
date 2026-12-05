@@ -327,9 +327,10 @@ owns, the administrator's card has **Approve private network** when its
 target is on a private network and not approved, and **Withdraw private
 network** with a **Private network approved** badge once approved. The
 destination list says which applies (`allow_private_network` and
-`private_network_target`, without the target itself); a destination with a
-public target gets no button, and neither does a server that does not send
-these fields. Each asks for confirmation, naming the destination and its owner, and
+`private_network_target`, without the target itself); a destination whose
+target is public or not known yet (`private_network_target` false or null)
+gets no Approve, and a server that does not send these fields gets no
+button. Each asks for confirmation, naming the destination and its owner, and
 uses the dedicated API action, so the Audit log records the approval or
 withdrawal: on Approve, the WebUI reads the current target with
 `GET /api/v2/destinations/{id}/private-network` just before it sends

@@ -4268,13 +4268,17 @@ function gate2PrivateNetworkServer(server) {
   };
 }
 // The list as #742 sends it (fields: false = an older server without them).
-function gate2PrivateNetworkList(server, fields = true) {
+// unknownTarget: private_network_target null (not known yet) for every
+// destination; an approved one keeps allow_private_network true.
+function gate2PrivateNetworkList(server, fields = true, unknownTarget = false) {
   return (pathname, body) => {
     if (pathname !== "/api/v2/destinations" || !fields) return body;
-    const privateTarget = {[GATE2_PN_PENDING]: true, [GATE2_PN_PUBLIC]: false, [GATE2_PN_APPROVED]: true};
+    const privateTarget = unknownTarget
+      ? {}
+      : {[GATE2_PN_PENDING]: true, [GATE2_PN_PUBLIC]: false, [GATE2_PN_APPROVED]: true};
     for (const item of [...(body.private_resources || []), ...(body.destinations || [])]) {
       if (!["webhook", "email"].includes(item.output_type)) continue;
-      item.private_network_target = privateTarget[item.id] ?? false;
+      item.private_network_target = unknownTarget ? null : privateTarget[item.id] ?? false;
       item.allow_private_network = Boolean(server.approved[item.id]);
     }
     return body;
@@ -4390,6 +4394,32 @@ test("a server without the private-network fields gets no approval button", {tim
   }
   assert.equal(buttons, 0);
   assert.deepEqual(server.requests, []);
+});
+
+test("an unknown private-network target (null) gets no Approve and no request", {timeout: 120000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const server = {requests: [], puts: [], approved: {[GATE2_PN_APPROVED]: true}};
+  const page = await webuiLows(binary, "en-GB", {handle: gate2PrivateNetworkServer(server), transform: gate2PrivateNetworkList(server, true, true)});
+  let seen;
+  try {
+    await page.open("destinations", "document.querySelector('[data-private-destination-id]') && document.querySelector('[data-private-network-action]')");
+    await sleep(1500);
+    seen = {
+      pending: await page.evaluate(GATE2_PN_STATE(GATE2_PN_PENDING)),
+      approved: await page.evaluate(GATE2_PN_STATE(GATE2_PN_APPROVED)),
+      approveButtons: await page.evaluate(`document.querySelectorAll('[data-private-network-action="approve"]').length`),
+      targets: await page.evaluate(`state.privateDestinations.filter((item) => item.output_type === "webhook").map((item) => item.private_network_target)`),
+    };
+    assert.deepEqual(page.errors, []);
+  } finally {
+    await page.close();
+  }
+  assert.ok(seen.targets.length > 0 && seen.targets.every((value) => value === null), JSON.stringify(seen.targets));
+  assert.deepEqual(seen.pending, {action: "", badge: false}, "null: no Approve");
+  assert.equal(seen.approveButtons, 0);
+  assert.deepEqual(seen.approved, {action: "withdraw", badge: true}, "approved: Withdraw still shows");
+  assert.deepEqual(server.requests, [], "no private-network request");
 });
 
 test("a normal user, the owner included, gets no private-network action", {timeout: 180000}, async (t) => {

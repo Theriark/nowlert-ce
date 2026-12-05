@@ -56,7 +56,8 @@
   // destination.approve_private_network / withdraw_private_network). The
   // admin's destination list says, per destination and without the target
   // itself, whether delivery is approved (allow_private_network) and whether
-  // the target is on a private network (private_network_target). Approve is
+  // the target is on a private network (private_network_target: true, false
+  // or null when not known). Approve is
   // offered only for a private target that is not approved, Withdraw for an
   // approved one; a server without these fields gets no button. The target
   // (host:port) an approval has to send back is read only when Approve is
@@ -79,6 +80,8 @@
   function privateNetworkAction(item) {
     if (!privateNetworkEligible(item) || typeof item.allow_private_network !== "boolean") return "";
     if (item.allow_private_network) return "withdraw";
+    // private_network_target is true, false or null (not known yet): only a
+    // target known to be private is offered for approval.
     return item.private_network_target === true ? "approve" : "";
   }
 
