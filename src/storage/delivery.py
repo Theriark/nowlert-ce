@@ -51,6 +51,10 @@ DELIVERY_LABEL_FIELDS = {
     "label_severity": "lower(severity) IN ({})",
     "label_outcome": "lower(outcome) IN ({})",
     "label_status": "lower(event_status) IN ({})",
+    # The error a row shows: the stored message, translated, or the message
+    # of its error code (Test Engineer L-1 on #740).
+    "label_error": "lower(safe_error) IN ({})",
+    "label_error_code": "lower(error_code) IN ({})",
     "label_output_type": (
         "destination_id IN (SELECT id FROM destinations"
         " WHERE lower(output_type) IN ({}))"
@@ -252,6 +256,9 @@ def _shared_history_batcher(
 
 
 class DeliveryHistoryStore:
+    # How many distinct stored error messages filter_options lists.
+    ERROR_TEXT_OPTIONS = 200
+
     def __init__(
         self,
         database: Database,
@@ -456,6 +463,18 @@ class DeliveryHistoryStore:
         options["severities"] = sorted(
             {severity_filter_group(value) for value in options["severities"]}
         )
+        # The stored error messages, so the WebUI can find the ones whose
+        # translation matches a search (Test Engineer L-1 on #740). A message
+        # carries its values ("destination returned HTTP 500"), so the
+        # translated text matches with them.
+        with self.database.connect() as connection:
+            options["error_texts"] = [
+                row[0] for row in connection.execute(
+                    f"SELECT DISTINCT safe_error FROM delivery_attempts WHERE {where}"
+                    " AND COALESCE(safe_error, '') != '' ORDER BY safe_error LIMIT ?",
+                    (*parameters, self.ERROR_TEXT_OPTIONS),
+                )
+            ]
         return options
 
     def count_visible(self, actor: Actor, **filters) -> int:

@@ -27,12 +27,12 @@ def _seed(platform, headers, failed=30, delivered=5):
     for index in range(failed):
         store.record(platform["admin"].id, f"failed-{index}", route,
                      Notification(source="home_assistant", title=f"Disk {index}", status="warn"),
-                     1, "failed", DeliveryResult(False, error_code="http_error"))
+                     1, "failed", DeliveryResult(False, error_code="http_error", safe_error="destination returned HTTP 500"))
     for index in range(delivered):
         store.record(platform["admin"].id, f"delivered-{index}", route,
                      Notification(source="home_assistant", title=f"Backup {index}", status="ok"),
                      1, "delivered", DeliveryResult(True))
-    return destination
+    return route
 
 
 def _deliveries(platform, headers, **query):
@@ -79,6 +79,35 @@ def test_delivery_labels_cover_severity_status_source_and_destination_type(platf
     assert _deliveries(platform_api, headers, label_outcome="delivered")["pagination"]["total"] == 35
 
 
+def test_a_translated_error_message_finds_its_deliveries(platform_api):  # noqa: F811
+    # Test Engineer L-1 on #740: the error a row shows is the stored English
+    # message translated ("Das Ziel hat HTTP 500 zurückgegeben"); the WebUI
+    # sends the stored messages whose translation matches, values included.
+    headers = login(platform_api)
+    route = _seed(platform_api, headers)
+    store = DeliveryHistoryStore(platform_api["database"], batch_wait_seconds=0)
+    store.record(platform_api["admin"].id, "unreachable", route,
+                 Notification(source="home_assistant", title="Unreachable", status="warn"),
+                 1, "retry_scheduled", DeliveryResult(False, retryable=True, error_code="transport_error"))
+
+    options = _deliveries(platform_api, headers)["filter_options"]
+    assert options["error_texts"] == ["destination returned HTTP 500"]
+
+    # de: a word of the translation finds nothing raw, and every page with it.
+    assert _deliveries(platform_api, headers, search="zurückgegeben")["pagination"]["total"] == 0
+    payload = _deliveries(platform_api, headers, search="zurückgegeben", label_error="destination returned HTTP 500")
+    assert payload["pagination"]["total"] == 30
+    assert {item["safe_error"] for item in payload["deliveries"]} == {"destination returned HTTP 500"}
+    # en: the stored English text matches raw, as before.
+    assert _deliveries(platform_api, headers, search="returned HTTP 500")["pagination"]["total"] == 30
+    # The message of an error code ("Das Ziel konnte nicht erreicht werden.").
+    payload = _deliveries(platform_api, headers, search="erreicht", label_error_code="transport_error")
+    assert [item["delivery_id"] for item in payload["deliveries"]] == ["unreachable"]
+    # A whole stored message of up to 500 characters is accepted.
+    long = _deliveries(platform_api, headers, search="x", label_error="x" * 500)
+    assert long["pagination"]["total"] == 0
+
+
 def test_delivery_labels_keep_the_users_visibility(platform_api):  # noqa: F811
     headers = login(platform_api)
     _seed(platform_api, headers)
@@ -91,7 +120,7 @@ def test_delivery_labels_keep_the_users_visibility(platform_api):  # noqa: F811
 
 @pytest.mark.parametrize("query", [
     {"search": "x", "label_outcome": [f"value-{index}" for index in range(101)]},
-    {"search": "x", "label_outcome": "x" * 129},
+    {"search": "x", "label_outcome": "x" * 501},
     {"search": "x", "label_unknown": "failed"},
     {"search": "x", "label_outcome": "failed", "outcome": ["a", "b"]},
 ])

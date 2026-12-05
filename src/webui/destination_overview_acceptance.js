@@ -208,6 +208,11 @@
         ["label_outcome", options.outcomes, capitalize],
         ["label_status", options.statuses, capitalize],
         ["label_output_type", Object.keys(OUTPUT_NAMES), friendlyName],
+        // The error each row shows (Test Engineer L-1 on #740): a stored
+        // message as translated, values included ("Das Ziel hat HTTP 500
+        // zurückgegeben"), sent as stored; at most 20, as they can be long.
+        ["label_error", options.error_texts, deliveryErrorLabel, 20],
+        ["label_error_code", Object.keys(ERROR_CODE_MESSAGES), (code) => ERROR_CODE_MESSAGES[code]],
       ]),
     };
   };

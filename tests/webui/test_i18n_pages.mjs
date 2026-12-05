@@ -2627,7 +2627,8 @@ function searchCatalogue(language) {
 function pagedSearchHandle(requests) {
   const now = Math.floor(Date.now() / 1000);
   const deliveries = [
-    {id: "d1", delivery_id: "d1", source: "home_assistant", title: "Disk A", event_name: "Disk A", severity: "warning", event_status: "warning", outcome: "failed", created_at: now, attempt_number: 1},
+    {id: "d1", delivery_id: "d1", source: "home_assistant", title: "Disk A", event_name: "Disk A", severity: "warning", event_status: "warning", outcome: "failed", created_at: now, attempt_number: 1, error_code: "http_error", safe_error: "destination returned HTTP 500"},
+    {id: "d3", delivery_id: "d3", source: "home_assistant", title: "Link C", event_name: "Link C", severity: "information", event_status: "information", outcome: "retry_scheduled", created_at: now - 30, attempt_number: 1, error_code: "transport_error", retryable: true},
     {id: "d2", delivery_id: "d2", source: "home_assistant", title: "Backup B", event_name: "Backup B", severity: "information", event_status: "information", outcome: "delivered", created_at: now - 60, attempt_number: 1},
   ];
   const audit = [
@@ -2648,11 +2649,13 @@ function pagedSearchHandle(requests) {
       const search = url.searchParams.get("search") || "";
       const rows = deliveries.filter((item) => raw(item, search) || (search && (
         has(url, "label_outcome", item.outcome) || has(url, "label_severity", item.severity)
-        || has(url, "label_status", item.event_status) || has(url, "label_source", item.source))));
+        || has(url, "label_status", item.event_status) || has(url, "label_source", item.source)
+        || (item.safe_error && has(url, "label_error", item.safe_error))
+        || (item.error_code && has(url, "label_error_code", item.error_code)))));
       return answer(response, {
         deliveries: rows,
         pagination: {page: 1, page_size: 25, total: rows.length, total_pages: 1},
-        filter_options: {sources: ["home_assistant"], severities: ["information", "warning"], outcomes: ["delivered", "failed"], severity_values: ["information", "warning"], statuses: ["information", "warning"]},
+        filter_options: {sources: ["home_assistant"], severities: ["information", "warning"], outcomes: ["delivered", "failed", "retry_scheduled"], severity_values: ["information", "warning"], statuses: ["information", "warning"], error_texts: ["destination returned HTTP 500"]},
       });
     }
     if (url.pathname.startsWith("/api/v2/audit-events/page")) {
@@ -2695,9 +2698,9 @@ for (const language of SEARCH_LANGUAGES) {
     const label = (text) => catalogue[text] || text;
     const requests = [];
     const page = await webuiLows(binary, language, {handle: pagedSearchHandle(requests)});
-    let failed, raw, warning, withdrawal;
+    let failed, raw, warning, withdrawal, httpError, unreachable;
     try {
-      await page.open("deliveries", `document.querySelectorAll(".delivery-history-row").length === 2`);
+      await page.open("deliveries", `document.querySelectorAll(".delivery-history-row").length === 3`);
       const deliverySearch = (term, count) => page.evaluate(searchAndRead("#delivery-search", "#view-deliveries .delivery-history-row", count).replace(JSON.stringify("__TERM__"), JSON.stringify(term)));
       failed = await deliverySearch(label("Failed"), 1);
       const failedRequest = requests.at(-1);
@@ -2706,6 +2709,14 @@ for (const language of SEARCH_LANGUAGES) {
       assert.ok(requests.at(-1).searchParams.getAll("label_severity").includes("warning"), requests.at(-1).search);
       raw = await deliverySearch("Backup B", 1);
       assert.equal(requests.at(-1).searchParams.get("search"), "Backup B");
+      // The error text each row shows (Test Engineer L-1 on #740): the
+      // stored message translated with its value, and a code's message.
+      const httpText = label("destination returned HTTP {0}").replace("{0}", "500");
+      httpError = await deliverySearch(httpText, 1);
+      assert.deepEqual(requests.at(-1).searchParams.getAll("label_error"), ["destination returned HTTP 500"], requests.at(-1).search);
+      const reached = label("The destination could not be reached.");
+      unreachable = await deliverySearch(reached.slice(0, -1), 1);
+      assert.ok(requests.at(-1).searchParams.getAll("label_error_code").includes("transport_error"), requests.at(-1).search);
 
       await page.open("audit", `document.querySelectorAll(".audit-log-row").length === 2`);
       // Part of the translated reason sentence the withdrawal shows.
@@ -2723,6 +2734,10 @@ for (const language of SEARCH_LANGUAGES) {
     assert.ok(warning[0].includes("Disk A"), warning[0]);
     assert.equal(raw.length, 1, raw.join(" | "));
     assert.ok(raw[0].includes("Backup B"), raw[0]);
+    assert.equal(httpError.length, 1, httpError.join(" | "));
+    assert.ok(httpError[0].includes("Disk A"), httpError[0]);
+    assert.equal(unreachable.length, 1, unreachable.join(" | "));
+    assert.ok(unreachable[0].includes("Link C"), unreachable[0]);
     assert.equal(withdrawal.length, 1, withdrawal.join(" | "));
     assert.ok(withdrawal[0].includes("Ops webhook"), withdrawal[0]);
   });

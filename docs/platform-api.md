@@ -449,17 +449,21 @@ search text, and the server matches those too, on every page:
 |---|---|---|
 | deliveries | `label_source`, `label_severity`, `label_outcome`, `label_status` | the attempt's source, severity, outcome or event status |
 | deliveries | `label_output_type` | the type of the attempt's destination |
+| deliveries | `label_error`, `label_error_code` | the stored error message (whole, as stored) or the error code |
 | audit events | `label_action`, `label_outcome`, `label_resource_type`, `label_resource_id` | the event's action, outcome, resource type or resource ID |
 | audit events | `label_reason`, `label_output_type` | the `reason` or `output_type` detail |
 
-Each `label_*` parameter may repeat, up to 100 values of up to 128 characters;
+Each `label_*` parameter may repeat, up to 100 values of up to 500 characters;
 more answers 400. The values only widen a non-empty `search`, compared with
 their own field (case-insensitive), so they never reach the target of a
 private-network event and never show what the account could not already see.
 The audit page answer's `filter_options` lists `actions`, `outcomes`,
 `resource_types` and `reason_texts` (each stored reason and the sentence shown
 for it); the delivery answer's lists `sources`, `severities`, `outcomes`,
-`severity_values` and `statuses`. The WebUI picks label values from these.
+`severity_values`, `statuses` and `error_texts` (up to 200 distinct stored
+error messages). A stored message carries its values ("destination returned
+HTTP 500"), so its translation ("Das Ziel hat HTTP 500 zurückgegeben") is
+matched with them. The WebUI picks label values from these.
 Email activity is filtered in the browser over the loaded messages, by the
 same raw values and the labels each card shows.
 

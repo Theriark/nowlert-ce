@@ -444,7 +444,8 @@ keeps the severity word its event carried.
 The search finds what the rows show in the language you use as well as the
 stored values: in German, **Fehlgeschlagen** finds failed deliveries and
 **Warnung** finds warnings; source names and destination type names (**Generic
-webhook**) are found the same way. The search runs on the server over every
+webhook**) are found the same way, and so is the error a delivery shows
+(**Das Ziel hat HTTP 500 zurückgegeben**). The search runs on the server over every
 page, as do the filters. The Audit log searches the same way (action names,
 outcomes, resource types, the reason sentence of a withdrawal and destination
 type names), and so does the **Activity** tab of Email Alerts (the severity

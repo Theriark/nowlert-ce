@@ -2045,7 +2045,8 @@ class PlatformAPI:
     # How many stored values one label key may name, and how long each may
     # be: the WebUI sends the values whose label matches a search.
     _LABEL_VALUES_MAX = 100
-    _LABEL_VALUE_LENGTH_MAX = 128
+    # A stored delivery error message is up to 500 characters (label_error).
+    _LABEL_VALUE_LENGTH_MAX = 500
 
     @classmethod
     def _paged_query(cls, query, keys, label_keys, name) -> dict:

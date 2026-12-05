@@ -2266,6 +2266,16 @@ function deliveryErrorText(item, fallback = "") {
   return fallback;
 }
 
+// The text a stored delivery error message reads as, for search: its
+// translation like deliveryErrorText, but a message without one stays as it
+// is (and is not reported to the console on every search).
+function deliveryErrorLabel(message) {
+  const text = String(message || "");
+  const slack = text.match(/^(.*) \(Slack: ([^()]*)\)$/);
+  if (slack) return translatable(slack[1]) ? t("{0} (Slack: {1})", t(slack[1]), slack[2]) : text;
+  return translatable(text) ? t(text) : text;
+}
+
 function destinationFlowState(destination) {
   if (!destination) return { state: "error", detail: t("Destination is missing") };
   if (!destination.enabled) return { state: "disabled", detail: t("Destination is disabled") };
@@ -3151,7 +3161,7 @@ function renderDeliveries() {
 // language, contains the search text: a search for "Fehlgeschlagen" finds
 // outcome "failed". Paged lists send them with the search, so the server
 // matches labels on pages the browser has not loaded (SRCH-I18N-1).
-function labelSearchValues(search, values, label) {
+function labelSearchValues(search, values, label, limit = 100) {
   const needle = String(search || "").trim().toLocaleLowerCase();
   if (!needle) return [];
   const matches = new Set();
@@ -3160,15 +3170,15 @@ function labelSearchValues(search, values, label) {
     if (raw && String(label(raw) ?? "").toLocaleLowerCase().includes(needle)) matches.add(raw);
   }
   // The server takes at most 100 values per label.
-  return [...matches].slice(0, 100);
+  return [...matches].slice(0, Math.min(limit, 100));
 }
 
 // The label parameters of a paged list's search: { key: [values] }, only
 // the keys with a match.
 function labelSearchQuery(search, sources) {
   const query = {};
-  for (const [key, values, label] of sources) {
-    const matches = labelSearchValues(search, values, label);
+  for (const [key, values, label, limit] of sources) {
+    const matches = labelSearchValues(search, values, label, limit);
     if (matches.length) query[key] = matches;
   }
   return query;
