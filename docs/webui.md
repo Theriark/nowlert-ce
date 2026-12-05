@@ -684,7 +684,12 @@ cards use their own grid: the captures show them in three columns at 768 px
 and in two columns at 390 px. At 900 px and narrower the Email Alerts rules
 table becomes a list of stacked rule cards (rule name and status first, then
 classification and group, match and priority, the conditions, and the three
-actions in a row) instead of a sideways-scrolling table. The same pages,
+actions in a row) instead of a sideways-scrolling table. From 701 px to
+1180 px the Backups Recovery snapshots table fits its panel: each snapshot's
+detail line wraps in the Details column and **Delete** shows only its icon
+(its tooltip and accessible name keep the label, as from 1600 px), so the
+Actions column covers no other column; at 700 px and narrower the table
+scrolls sideways within its panel. The same pages,
 captured with an administrator account at 768 px and 390 px:
 
 | Page | 768 px | 390 px |

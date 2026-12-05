@@ -417,7 +417,9 @@
 }
 
 /* Routing summary mirrors only the selected routes. Pills are intentionally
- * compact: integration name plus route status, with three visible at a time. */
+ * compact: integration name plus route status, with three visible at a time.
+ * A pill may take the whole row, and a longer route name wraps inside it
+ * rather than being cut off. */
 .destination-route-summary-pills {
   align-items: center;
   display: flex;
@@ -440,8 +442,9 @@
   cursor: pointer;
   display: inline-flex;
   gap: 6px;
-  max-width: 220px;
+  max-width: 100%;
   min-height: 28px;
+  min-width: 0;
   padding: 3px 7px;
 }
 
@@ -480,9 +483,10 @@
 .destination-route-pill-name {
   font-size: 0.69rem;
   font-weight: 700;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.25;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: left;
 }
 
 .destination-route-pill-status {
@@ -534,9 +538,6 @@
     border-left: 0;
   }
 
-  .destination-route-pill {
-    max-width: 180px;
-  }
 }
 
 /* Keep the selected-route overflow menu in the packaged stylesheet. The WebUI

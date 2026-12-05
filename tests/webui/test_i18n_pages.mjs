@@ -580,12 +580,8 @@ async function routingAndHealth(binary, language) {
 
 for (const language of ["en-GB", "de-DE"]) {
 test(`custom source IDs, filter field names and health detail names in ${language}`, {timeout: 180000}, async (t) => {
-  const binary = chromePath();
-  if (!binary) {
-    if (process.env.CI) assert.fail("Chrome is needed for the Routing Flow and health test (set CHROME_BIN)");
-    t.skip("Chrome not found");
-    return;
-  }
+  const binary = needChrome(t);
+  if (!binary) return;
   const code = language.split("-")[0];
   const translations = code === "en" ? {} : JSON.parse(readFileSync(join(WEBUI, "i18n", `${code}.json`), "utf8"));
   const catalogue = new Proxy(translations, {get: (target, key) => target[key] ?? key});
@@ -682,11 +678,14 @@ async function webuiLows(binary, language, {omitScripts = [], handle = null, tra
   }
 }
 
+// Every test here that renders pages starts with needChrome(t). Without
+// Chrome the test is reported as skipped (not as passed) locally, and fails
+// in CI, where Chrome is always installed.
 function needChrome(t) {
   const binary = chromePath();
   if (!binary) {
-    if (process.env.CI) assert.fail("Chrome is needed for the round-11 WebUI tests (set CHROME_BIN)");
-    t.skip("Chrome not found");
+    if (process.env.CI) assert.fail("Chrome is needed for the WebUI page tests (set CHROME_BIN)");
+    t.skip("no Chrome found");
   }
   return binary;
 }
@@ -1719,12 +1718,8 @@ test("an export response without a document saves no file and reports no success
 
 for (const language of ["en-GB", "de-DE"]) {
   test("the safe JSON export downloads a file in " + language, {timeout: 120000}, async (t) => {
-    const binary = chromePath();
-    if (!binary) {
-      if (process.env.CI) assert.fail("Chrome is needed for the export test (set CHROME_BIN)");
-      t.skip("Chrome not found");
-      return;
-    }
+    const binary = needChrome(t);
+    if (!binary) return;
     const {result, toasts, errors, exportDocument} = await exportDownload(binary, language);
     assert.deepEqual(errors, [], "no script errors");
     assert.equal(result.length, 1, "one file is saved");
@@ -1737,12 +1732,8 @@ for (const language of ["en-GB", "de-DE"]) {
 
 for (const language of ["de-DE", "el-GR"]) {
   test("destination toggles follow the record in " + language, {timeout: 120000}, async (t) => {
-    const binary = chromePath();
-    if (!binary) {
-      if (process.env.CI) assert.fail("Chrome is needed for the destination toggle test (set CHROME_BIN)");
-      t.skip("Chrome not found");
-      return;
-    }
+    const binary = needChrome(t);
+    if (!binary) return;
     const catalogue = JSON.parse(readFileSync(join(WEBUI, "i18n", language.split("-")[0] + ".json"), "utf8"));
     const chip = (enabled, shared) => [catalogue[enabled ? "Active" : "Disabled"], catalogue[shared ? "Shared" : "Private"]];
     const steps = await toggleDestination(binary, language);
@@ -1758,12 +1749,8 @@ for (const language of ["de-DE", "el-GR"]) {
 
 for (const language of LANGUAGES) {
   test(`every main page is translated in ${language}, and user data is not`, {timeout: 600000}, async (t) => {
-    const binary = chromePath();
-    if (!binary) {
-      if (process.env.CI) assert.fail("Chrome is needed for the page translation test (set CHROME_BIN)");
-      t.skip("Chrome not found");
-      return;
-    }
+    const binary = needChrome(t);
+    if (!binary) return;
     const catalogue = JSON.parse(readFileSync(join(WEBUI, "i18n", `${language.split("-")[0]}.json`), "utf8"));
     // Words of the English interface that the catalogue never keeps; a text
     // that contains one was built at run time from untranslated parts.
@@ -2133,55 +2120,57 @@ test("an administrator acknowledges an interrupted restore from its Health card"
   assert.deepEqual(user.posts, []);
 });
 
-// #736 review L2: Xen Orchestra job/run IDs and Zabbix problem IDs are always
-// hidden; the settings dialog shows the switch off and disabled with the
-// reason, and a save sends show_ids: false, so the server's refusal cannot be
-// reached from the WebUI.
-test("the Xen Orchestra and Zabbix ID switches are off, disabled and explained", {timeout: 180000}, async (t) => {
+// #736 review L2, then the older layout findings (item 7): Xen Orchestra
+// job/run IDs and Zabbix problem IDs are always hidden and the server refuses
+// to show them. The WebUI has no setting for them: Settings lists UniFi
+// Protect, Home Assistant and Redfish only, and even a direct
+// openIntegrationSettings("xo") or ("zabbix") opens no dialog and sends
+// nothing, while the listed ones still open.
+test("Xen Orchestra and Zabbix have no integration settings dialog", {timeout: 180000}, async (t) => {
   const binary = needChrome(t);
   if (!binary) return;
   const puts = [];
   const handle = (request, url, response) => {
-    const match = url.pathname.match(/^\/api\/v2\/integration-settings\/(xo|zabbix)$/);
-    if (!match || request.method !== "PUT") return false;
-    let raw = "";
-    request.on("data", (chunk) => { raw += chunk; });
-    request.on("end", () => {
-      puts.push({source: match[1], body: JSON.parse(raw || "{}")});
-      response.writeHead(200, {"Content-Type": "application/json"});
-      response.end(JSON.stringify({source: match[1], settings: {show_ids: false}}));
-    });
+    if (request.method !== "PUT" || !url.pathname.startsWith("/api/v2/integration-settings/")) return false;
+    puts.push(url.pathname);
+    response.writeHead(200, {"Content-Type": "application/json"});
+    response.end("{}");
     return true;
   };
   const page = await webuiLows(binary, "en-GB", {handle});
   const seen = {};
   try {
-    await page.open("integrations", "Boolean(state.integrationSettings && state.integrationSettings.xo)");
-    for (const [source, id] of [["xo", "integration-xo-show-ids"], ["zabbix", "integration-zabbix-show-ids"]]) {
+    await page.open("settings", "Boolean(state.integrationSettings && state.integrationSettings.xo) && document.querySelector('#integration-settings-list .settings-resource-card')");
+    seen.cards = await page.evaluate(`[...document.querySelectorAll("#integration-settings-list .settings-resource-card strong")].map((node) => node.textContent.trim())`);
+    for (const source of ["xo", "zabbix", "redfish"]) {
       seen[source] = await page.evaluate(`(async () => {
-        state.integrationSettings["${source}"] = {...(state.integrationSettings["${source}"] || {}), show_ids: true};
+        document.querySelectorAll(".toast").forEach((node) => node.remove());
         openIntegrationSettings("${source}");
-        await new Promise((resolve) => setTimeout(resolve, 200));
-        const input = document.getElementById("${id}");
-        const note = input.closest("label").nextElementSibling;
-        const result = {disabled: input.disabled, checked: input.checked, note: note ? note.textContent : "", help: document.getElementById("integration-settings-help").textContent};
-        document.getElementById("integration-settings-form").requestSubmit();
-        await new Promise((resolve) => setTimeout(resolve, 600));
-        result.open = document.getElementById("integration-settings-dialog").open;
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        const dialog = document.getElementById("integration-settings-dialog");
+        const result = {
+          open: dialog.open,
+          title: document.getElementById("integration-settings-title").textContent,
+          fields: [...document.querySelectorAll("#integration-settings-fields input")].map((input) => input.id),
+          toasts: [...document.querySelectorAll(".toast")].map((node) => node.textContent),
+        };
+        if (dialog.open) dialog.close();
         return result;
       })()`);
     }
   } finally {
     await page.close();
   }
+  assert.deepEqual(seen.cards, ["UniFi Protect", "Home Assistant", "Redfish transport"]);
   for (const source of ["xo", "zabbix"]) {
-    assert.equal(seen[source].disabled, true, `${source}: disabled`);
-    assert.equal(seen[source].checked, false, `${source}: off, even if a stored value said otherwise`);
-    assert.equal(seen[source].note, "These IDs are always hidden from notifications.");
-    assert.match(seen[source].help, /always left out of notifications/);
-    assert.equal(seen[source].open, false, `${source}: the save went through`);
+    assert.equal(seen[source].open, false, `${source}: no dialog`);
+    assert.deepEqual(seen[source].toasts, ["Integration settings are unavailable."], source);
+    assert.ok(!seen[source].fields.some((id) => /show-ids/.test(id)), `${source}: no ID switch`);
   }
-  assert.deepEqual(puts, [{source: "xo", body: {show_ids: false}}, {source: "zabbix", body: {show_ids: false}}]);
+  assert.equal(seen.redfish.open, true, "a listed integration still opens");
+  assert.equal(seen.redfish.title, "Redfish transport");
+  assert.deepEqual(seen.redfish.fields, ["integration-redfish-window"]);
+  assert.deepEqual(puts, [], "nothing is saved");
   assert.deepEqual(page.errors, []);
 });
 
@@ -2819,5 +2808,200 @@ for (const language of SEARCH_LANGUAGES) {
     assert.ok(results.reason[0].includes("Backup B"), results.reason[0]);
     assert.equal(results.raw.length, 1, results.raw.join(" | "));
     assert.ok(results.raw[0].includes("Backup B"), results.raw[0]);
+  });
+}
+
+// Older layout findings (items 1-6): in English and German at 1440, 768 and
+// 390 px nothing runs past its box.
+// 1. The Preview dialog's output heading: "Vorschauausgabe", JSON and
+//    Kopieren stay inside it (the actions move to their own row).
+// 2. The destination editor's Routing card shows each route's whole name.
+// 3. A recovery snapshot's detail line wraps in the Details column and does
+//    not widen the table.
+// 4. The Data tools card titles ("Benutzerkonfiguration exportieren") stay
+//    inside their cards.
+// 5. The pinned Actions column of Recovery snapshots covers no other column.
+// 6. The Audit page's "Zustandsprüfungen" heading and Run checks do not
+//    overlap.
+// I18N_PAGES_SHOTS=<folder> saves <language>-older-layout-<item>-<width>.png.
+const OLDER_LAYOUT_ROUTES = {checkmk: "Grafana Homelab", email: "Grafana Homelab storage and memory pressure alerts"};
+function olderLayoutData(pathname, body) {
+  if (pathname === "/api/v2/routes") {
+    for (const route of [...(body.routes || []), ...(body.actual_routes || [])]) {
+      if (OLDER_LAYOUT_ROUTES[route.source]) route.name = OLDER_LAYOUT_ROUTES[route.source];
+    }
+  }
+  if (pathname === "/api/v2/backups") {
+    // One verified snapshot and one incomplete one.
+    body.backups = body.backups.slice(0, 1);
+    body.incomplete_backups = [{id: "state-20261120T070000Z-aaaa1111", created_at: body.backups[0].created_at - 86400}];
+  }
+  return body;
+}
+
+// Shared by the checks below (runs in the page).
+const LAYOUT_HELPERS = `
+  window.layoutBox = (node) => node.getBoundingClientRect();
+  window.layoutName = (node) => (node.textContent || "").replace(/\\s+/g, " ").trim().slice(0, 40);
+  window.layoutCut = (node, problems, what) => {
+    if (node.scrollWidth > node.clientWidth + 1) problems.push(what + " is cut off: " + layoutName(node) + " (" + node.scrollWidth + " > " + node.clientWidth + ")");
+  };
+  window.layoutInside = (node, outer, problems, what) => {
+    const a = layoutBox(node), b = layoutBox(outer);
+    const out = Math.max(a.right - b.right, b.left - a.left);
+    if (out > 1) problems.push(what + " runs " + Math.round(out) + "px out of its box: " + layoutName(node));
+  };
+  window.layoutOverlap = (one, two, problems, what) => {
+    const a = layoutBox(one), b = layoutBox(two);
+    const x = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+    const y = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+    if (x > 1 && y > 1) problems.push(what + " overlap by " + Math.round(x) + "x" + Math.round(y) + "px");
+  };
+  // Scrolls a panel into view below the sticky page header.
+  window.layoutReveal = (node) => {
+    node.scrollIntoView({block: "start"});
+    const offset = innerWidth < 800 ? 230 : 110;
+    for (let parent = node.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
+      const overflow = getComputedStyle(parent).overflowY;
+      if (parent.scrollHeight > parent.clientHeight && (overflow === "auto" || overflow === "scroll")) {
+        parent.scrollTop -= offset;
+        return;
+      }
+    }
+    window.scrollBy(0, -offset);
+  };
+`;
+
+const OLDER_LAYOUT_CHECKS = {
+  // 1. The Preview dialog's output heading.
+  preview: `(async () => {
+    if (!document.getElementById("preview-dialog").open) {
+      openPreview(state.destinations[0].id);
+      await new Promise((resolve) => setTimeout(resolve, 800));
+    }
+    const heading = document.querySelector("#preview-dialog .reference-preview-output-heading");
+    heading.scrollIntoView({block: "center"});
+    const problems = [];
+    const title = heading.querySelector(".reference-preview-output-title");
+    const actions = heading.querySelector(".reference-preview-output-actions");
+    layoutCut(heading, problems, "the output heading");
+    for (const node of [title, actions, ...actions.children]) layoutInside(node, heading, problems, "a heading part");
+    layoutInside(heading, document.getElementById("preview-dialog"), problems, "the output heading");
+    layoutOverlap(title, actions, problems, "the output title and its actions");
+    for (const button of actions.querySelectorAll("button")) layoutCut(button, problems, "a heading button");
+    return problems;
+  })()`,
+  // 2. The destination editor's Routing card.
+  routing: `(async () => {
+    if (!document.getElementById("destination-dialog").open) {
+      openDestination(state.destinations[0].id);
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+    }
+    const pills = [...document.querySelectorAll("#destination-route-summary-pills .destination-route-pill")];
+    pills[0]?.scrollIntoView({block: "center"});
+    const problems = [];
+    if (pills.length < 2) problems.push("expected two route pills, found " + pills.length);
+    for (const pill of pills) {
+      const name = pill.querySelector(".destination-route-pill-name");
+      layoutCut(name, problems, "a route name");
+      layoutCut(pill, problems, "a route pill");
+      layoutInside(pill, pill.parentElement, problems, "a route pill");
+      layoutOverlap(name, pill.querySelector(".destination-route-pill-status"), problems, "a route name and its status");
+    }
+    return problems;
+  })()`,
+  // 3. and 5. Recovery snapshots.
+  recovery: `(() => {
+    const panel = document.getElementById("backup-recovery-panel");
+    layoutReveal(panel);
+    const problems = [];
+    const table = panel.querySelector("table.backup-recovery-table");
+    const scroller = table.closest(".table-scroll");
+    // 3. The detail lines wrap: the table is no wider than its own minimum
+    // width or its panel, whichever is larger.
+    const allowed = Math.max(parseFloat(getComputedStyle(table).minWidth) || 0, scroller.clientWidth);
+    if (table.offsetWidth > allowed + 1) problems.push("the table is " + table.offsetWidth + "px wide, more than " + Math.round(allowed) + "px");
+    for (const small of table.querySelectorAll("tbody td:nth-child(3) small")) {
+      layoutCut(small, problems, "a detail line");
+      layoutInside(small, small.closest("td"), problems, "a detail line");
+    }
+    // 5. The pinned Actions column covers no other column.
+    for (const row of table.querySelectorAll("tr")) {
+      const cells = [...row.children];
+      const last = cells.at(-1);
+      if (cells.length < 2 || getComputedStyle(last).position !== "sticky") continue;
+      for (const cell of cells.slice(0, -1)) {
+        const covered = layoutBox(cell).right - layoutBox(last).left;
+        if (covered > 1) problems.push("the Actions column covers " + Math.round(covered) + "px of " + (layoutName(cell) || "a cell"));
+      }
+    }
+    return problems;
+  })()`,
+  // 4. Data tools.
+  data: `(() => {
+    const panel = document.getElementById("backup-data-tools-panel");
+    layoutReveal(panel);
+    const problems = [];
+    for (const card of panel.querySelectorAll(".data-tools-reference-card")) {
+      const heading = card.querySelector(".backup-tool-heading");
+      const title = heading.querySelector("strong");
+      layoutCut(card, problems, "a Data tools card");
+      layoutCut(heading, problems, "a Data tools heading");
+      layoutCut(title, problems, "a Data tools title");
+      layoutInside(title, heading, problems, "a Data tools title");
+      layoutInside(heading, card, problems, "a Data tools heading");
+    }
+    return problems;
+  })()`,
+  // 6. The Audit page's health checks heading.
+  audit: `(() => {
+    const heading = document.querySelector("#view-audit .audit-health-panel-heading");
+    layoutReveal(heading);
+    const problems = [];
+    const title = heading.querySelector(".audit-health-heading-copy strong");
+    const run = heading.querySelector(".audit-health-run");
+    layoutOverlap(title, run, problems, "the health checks heading and Run checks");
+    layoutCut(title, problems, "the health checks heading");
+    layoutCut(run, problems, "Run checks");
+    layoutInside(run, heading, problems, "Run checks");
+    layoutInside(heading.querySelector(".audit-health-heading-copy"), heading, problems, "the health checks heading");
+    return problems;
+  })()`,
+};
+const OLDER_LAYOUT_VIEWS = [
+  ["destinations", "state.destinations.length > 0", ["preview", "routing"]],
+  ["backups", "document.querySelector('#backup-recovery-table tr') && document.querySelector('#backup-data-tools-panel')", ["recovery", "data"]],
+  ["audit", "document.querySelector('.audit-health-card')", ["audit"]],
+];
+
+for (const language of ["en-GB", "de-DE"]) {
+  test(`the older layout findings fit at 1440, 768 and 390 px in ${language}`, {timeout: 300000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const problems = [];
+    const page = await webuiLows(binary, language, {transform: olderLayoutData});
+    try {
+      for (const [view, ready, checks] of OLDER_LAYOUT_VIEWS) {
+        for (const check of checks) {
+          await page.open(view, ready);
+          await page.evaluate(LAYOUT_HELPERS);
+          for (const width of LAYOUT_WIDTHS) {
+            await page.browser.send("Emulation.setDeviceMetricsOverride", {width, height: 900, deviceScaleFactor: 1, mobile: width < 500}, page.sessionId);
+            await sleep(500);
+            const found = await page.evaluate(OLDER_LAYOUT_CHECKS[check]);
+            for (const problem of found) problems.push(`${check} at ${width}px: ${problem}`);
+            if (process.env.I18N_PAGES_SHOTS) {
+              await sleep(300);
+              const shot = await page.browser.send("Page.captureScreenshot", {format: "png"}, page.sessionId);
+              writeFileSync(join(process.env.I18N_PAGES_SHOTS, `${language}-older-layout-${check}-${width}.png`), Buffer.from(shot.data, "base64"));
+            }
+          }
+        }
+      }
+      assert.deepEqual(page.errors, [], "no script errors");
+    } finally {
+      await page.close();
+    }
+    assert.deepEqual(problems, []);
   });
 }

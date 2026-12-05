@@ -253,6 +253,8 @@ button.reference-preview-route-more:focus-visible {
   align-items: center;
   border-bottom: 1px solid rgba(148,163,184,.18);
   display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
   justify-content: space-between;
   padding: 8px 12px;
 }
@@ -260,6 +262,16 @@ button.reference-preview-route-more:focus-visible {
   align-items: center;
   display: flex;
   gap: 10px;
+}
+/* The title keeps its longest word on one line; when that and the actions do
+   not fit side by side (German "Vorschauausgabe" at 390 px), the actions
+   move to their own row, on the right. */
+.reference-preview-output-title {
+  flex: 1 1 0;
+  min-width: min-content;
+}
+.reference-preview-output-actions {
+  margin-left: auto;
 }
 .reference-preview-code-icon {
   color: #28d7e5;
