@@ -824,7 +824,7 @@
  "Delete this mailbox and its retained Email Alert data?": "要删除此邮箱及其保留的电子邮件告警数据吗？",
  "Delete this rule?": "要删除此规则吗？",
  "Delete user": "删除用户",
- "Deletion is permanent and is rejected while a route still uses this destination.": "删除操作不可撤销；当仍有路由使用此目标时将拒绝删除。",
+ "Deletion is permanent. Routes that use this destination stop delivering to it; its delivery history is kept.": "删除后无法恢复。使用此目标的路由将停止向其投递；其投递历史会保留。",
  "Deliver routed alerts to this destination": "将路由的告警投递到此目标",
  "Delivered": "已投递",
  "Delivered as a native Discord message: the generic webhook envelope, method, timeout and custom transport settings are not used for a Discord URL.": "以原生 Discord 消息投递：对于 Discord URL，不使用通用 Webhook 信封、方法、超时和自定义传输设置。",

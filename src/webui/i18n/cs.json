@@ -824,7 +824,7 @@
  "Delete this mailbox and its retained Email Alert data?": "Smazat tuto schránku a její uchovaná data e-mailových upozornění?",
  "Delete this rule?": "Smazat toto pravidlo?",
  "Delete user": "Smazat uživatele",
- "Deletion is permanent and is rejected while a route still uses this destination.": "Smazání je trvalé a bude odmítnuto, dokud tento cíl používá některá trasa.",
+ "Deletion is permanent. Routes that use this destination stop delivering to it; its delivery history is kept.": "Smazání je trvalé. Trasy, které tento cíl používají, do něj přestanou doručovat; jeho historie doručení zůstane zachována.",
  "Deliver routed alerts to this destination": "Doručovat směrovaná upozornění do tohoto cíle",
  "Delivered": "Doručeno",
  "Delivered as a native Discord message: the generic webhook envelope, method, timeout and custom transport settings are not used for a Discord URL.": "Doručuje se jako nativní zpráva Discordu: obecná obálka webhooku, metoda, časový limit a nastavení vlastního přenosu se pro adresu URL Discordu nepoužívají.",

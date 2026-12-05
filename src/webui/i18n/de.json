@@ -824,7 +824,7 @@
  "Delete this mailbox and its retained Email Alert data?": "Dieses Postfach und die gespeicherten E-Mail-Alarm-Daten löschen?",
  "Delete this rule?": "Diese Regel löschen?",
  "Delete user": "Benutzer löschen",
- "Deletion is permanent and is rejected while a route still uses this destination.": "Das Löschen ist endgültig und wird abgelehnt, solange eine Route dieses Ziel noch verwendet.",
+ "Deletion is permanent. Routes that use this destination stop delivering to it; its delivery history is kept.": "Das Löschen ist endgültig. Routen, die dieses Ziel verwenden, stellen nicht mehr daran zu; sein Zustellverlauf bleibt erhalten.",
  "Deliver routed alerts to this destination": "Weitergeleitete Alarme an dieses Ziel zustellen",
  "Delivered": "Zugestellt",
  "Delivered as a native Discord message: the generic webhook envelope, method, timeout and custom transport settings are not used for a Discord URL.": "Wird als native Discord-Nachricht zugestellt: Das generische Webhook-Format, Methode, Zeitlimit und benutzerdefinierte Versandeinstellungen werden für eine Discord-URL nicht verwendet.",

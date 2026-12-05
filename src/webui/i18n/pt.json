@@ -824,7 +824,7 @@
  "Delete this mailbox and its retained Email Alert data?": "Eliminar esta caixa de correio e os respetivos dados de alertas de email guardados?",
  "Delete this rule?": "Eliminar esta regra?",
  "Delete user": "Eliminar utilizador",
- "Deletion is permanent and is rejected while a route still uses this destination.": "A eliminação é permanente e é rejeitada enquanto uma rota ainda usar este destino.",
+ "Deletion is permanent. Routes that use this destination stop delivering to it; its delivery history is kept.": "A eliminação é permanente. As rotas que usam este destino deixam de entregar a ele; o seu histórico de entregas é mantido.",
  "Deliver routed alerts to this destination": "Entregar alertas encaminhados a este destino",
  "Delivered": "Entregue",
  "Delivered as a native Discord message: the generic webhook envelope, method, timeout and custom transport settings are not used for a Discord URL.": "Entregue como mensagem nativa do Discord: o envelope de webhook genérico, o método, o tempo limite e as definições de transporte personalizado não são usados para um URL do Discord.",

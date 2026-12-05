@@ -824,7 +824,7 @@
  "Delete this mailbox and its retained Email Alert data?": "このメールボックスと保持されているメールアラートのデータを削除しますか？",
  "Delete this rule?": "このルールを削除しますか？",
  "Delete user": "ユーザーを削除",
- "Deletion is permanent and is rejected while a route still uses this destination.": "削除は取り消せません。この送信先を使用しているルートがある間は削除できません。",
+ "Deletion is permanent. Routes that use this destination stop delivering to it; its delivery history is kept.": "削除は元に戻せません。この配信先を使うルートはこの配信先への配信を停止します。配信履歴は保持されます。",
  "Deliver routed alerts to this destination": "ルーティングされたアラートをこの送信先に配信",
  "Delivered": "配信済み",
  "Delivered as a native Discord message: the generic webhook envelope, method, timeout and custom transport settings are not used for a Discord URL.": "Discord のネイティブメッセージとして配信されます。Discord の URL では、汎用 Webhook のエンベロープ、メソッド、タイムアウト、カスタム送信設定は使用されません。",

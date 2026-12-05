@@ -824,7 +824,7 @@
  "Delete this mailbox and its retained Email Alert data?": "Bu posta kutusu ve saklanan E-posta Uyarısı verileri silinsin mi?",
  "Delete this rule?": "Bu kural silinsin mi?",
  "Delete user": "Kullanıcıyı sil",
- "Deletion is permanent and is rejected while a route still uses this destination.": "Silme işlemi kalıcıdır ve bir rota bu hedefi hâlâ kullanıyorsa reddedilir.",
+ "Deletion is permanent. Routes that use this destination stop delivering to it; its delivery history is kept.": "Silme işlemi kalıcıdır. Bu hedefi kullanan rotalar ona teslimat yapmayı bırakır; teslimat geçmişi korunur.",
  "Deliver routed alerts to this destination": "Yönlendirilen uyarıları bu hedefe teslim et",
  "Delivered": "Teslim edildi",
  "Delivered as a native Discord message: the generic webhook envelope, method, timeout and custom transport settings are not used for a Discord URL.": "Yerel bir Discord iletisi olarak teslim edilir: genel webhook zarfı, yöntem, zaman aşımı ve özel aktarım ayarları bir Discord URL'si için kullanılmaz.",

@@ -5953,7 +5953,7 @@ async function resourceAction(action, id) {
       toast(notification.message, notification.style);
       return;
     } else if (action === "delete-destination") {
-      const accepted = await confirmAction(t("Delete destination?"), t("Deletion is permanent and is rejected while a route still uses this destination."), t("Delete"));
+      const accepted = await confirmAction(t("Delete destination?"), t("Deletion is permanent. Routes that use this destination stop delivering to it; its delivery history is kept."), t("Delete"));
       if (!accepted) return;
       await request(`/destinations/${id}`, { method: "DELETE" });
       toast(t("Destination deleted."));

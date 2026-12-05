@@ -824,7 +824,7 @@
  "Delete this mailbox and its retained Email Alert data?": "Видалити цю поштову скриньку та збережені дані поштових сповіщень?",
  "Delete this rule?": "Видалити це правило?",
  "Delete user": "Видалити користувача",
- "Deletion is permanent and is rejected while a route still uses this destination.": "Видалення остаточне й відхиляється, доки маршрут ще використовує це призначення.",
+ "Deletion is permanent. Routes that use this destination stop delivering to it; its delivery history is kept.": "Видалення остаточне. Маршрути, що використовують це призначення, перестануть доставляти до нього; історію доставлення буде збережено.",
  "Deliver routed alerts to this destination": "Доставляти маршрутизовані сповіщення в це призначення",
  "Delivered": "Доставлено",
  "Delivered as a native Discord message: the generic webhook envelope, method, timeout and custom transport settings are not used for a Discord URL.": "Доставляється як звичайне повідомлення Discord: загальний конверт вебхука, метод, тайм-аут і налаштування користувацького передавання для URL Discord не використовуються.",

@@ -824,7 +824,7 @@
  "Delete this mailbox and its retained Email Alert data?": "Διαγραφή αυτού του γραμματοκιβωτίου και των διατηρημένων δεδομένων ειδοποιήσεων email του;",
  "Delete this rule?": "Διαγραφή αυτού του κανόνα;",
  "Delete user": "Διαγραφή χρήστη",
- "Deletion is permanent and is rejected while a route still uses this destination.": "Η διαγραφή είναι οριστική και απορρίπτεται όσο μια διαδρομή χρησιμοποιεί ακόμη αυτόν τον προορισμό.",
+ "Deletion is permanent. Routes that use this destination stop delivering to it; its delivery history is kept.": "Η διαγραφή είναι οριστική. Οι διαδρομές που χρησιμοποιούν αυτόν τον προορισμό σταματούν να παραδίδουν σε αυτόν· το ιστορικό παραδόσεών του διατηρείται.",
  "Deliver routed alerts to this destination": "Παράδοση δρομολογημένων ειδοποιήσεων σε αυτόν τον προορισμό",
  "Delivered": "Παραδόθηκε",
  "Delivered as a native Discord message: the generic webhook envelope, method, timeout and custom transport settings are not used for a Discord URL.": "Παραδίδεται ως εγγενές μήνυμα Discord: ο γενικός φάκελος webhook, η μέθοδος, το χρονικό όριο και οι ρυθμίσεις προσαρμοσμένης μεταφοράς δεν χρησιμοποιούνται για URL του Discord.",

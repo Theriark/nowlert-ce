@@ -824,7 +824,7 @@
  "Delete this mailbox and its retained Email Alert data?": "Slet denne postkasse og dens gemte data for e-mailalarmer?",
  "Delete this rule?": "Slet denne regel?",
  "Delete user": "Slet bruger",
- "Deletion is permanent and is rejected while a route still uses this destination.": "Sletning er permanent og afvises, så længe en rute stadig bruger denne destination.",
+ "Deletion is permanent. Routes that use this destination stop delivering to it; its delivery history is kept.": "Sletning er permanent. Ruter, der bruger denne destination, holder op med at levere til den; dens leveringshistorik bevares.",
  "Deliver routed alerts to this destination": "Lever dirigerede alarmer til denne destination",
  "Delivered": "Leveret",
  "Delivered as a native Discord message: the generic webhook envelope, method, timeout and custom transport settings are not used for a Discord URL.": "Leveres som en indbygget Discord-besked: den generiske webhook-konvolut, metode, timeout og tilpassede transportindstillinger bruges ikke for en Discord-URL.",

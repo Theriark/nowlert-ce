@@ -824,7 +824,7 @@
  "Delete this mailbox and its retained Email Alert data?": "Ștergi această căsuță poștală și datele Alerte e-mail păstrate?",
  "Delete this rule?": "Ștergi această regulă?",
  "Delete user": "Șterge utilizatorul",
- "Deletion is permanent and is rejected while a route still uses this destination.": "Ștergerea este permanentă și este refuzată cât timp o rută încă folosește această destinație.",
+ "Deletion is permanent. Routes that use this destination stop delivering to it; its delivery history is kept.": "Ștergerea este definitivă. Rutele care folosesc această destinație nu mai livrează către ea; istoricul ei de livrări se păstrează.",
  "Deliver routed alerts to this destination": "Livrează alertele rutate către această destinație",
  "Delivered": "Livrat",
  "Delivered as a native Discord message: the generic webhook envelope, method, timeout and custom transport settings are not used for a Discord URL.": "Livrat ca mesaj Discord nativ: plicul webhook generic, metoda, timpul limită și setările de transport personalizat nu sunt folosite pentru un URL Discord.",

@@ -824,7 +824,7 @@
  "Delete this mailbox and its retained Email Alert data?",
  "Delete this rule?",
  "Delete user",
- "Deletion is permanent and is rejected while a route still uses this destination.",
+ "Deletion is permanent. Routes that use this destination stop delivering to it; its delivery history is kept.",
  "Deliver routed alerts to this destination",
  "Delivered",
  "Delivered as a native Discord message: the generic webhook envelope, method, timeout and custom transport settings are not used for a Discord URL.",

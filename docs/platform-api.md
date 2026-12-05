@@ -140,12 +140,13 @@ during a backup, restore or credential change it shows that recent result or,
 when there is none, `warning` with "deferred while a backup or restore runs". The
 recent delivery check names the destinations the caller can see (its own and
 shared ones) with their failed attempts in the last hour: the three with the
-most failures with their counts, then a separate part "N more destination(s)
+most failures with their counts, then a separate part "N more destinations
 with failed attempts". For an administrator it adds one part with the failed
 attempts to other accounts' private destinations, because those deliveries are
 not in the administrator's Delivery history, followed by a part "owners: NAME
 (COUNT), ..."; failures to destinations deleted since are a part of their own
-("N failed attempt(s) to deleted destinations"). A regular user is not told
+("N failed attempts to deleted destinations"; each count takes the singular or
+plural form it needs, in every language). A regular user is not told
 about other accounts' private destinations or about deleted ones. Only names
 and numbers are inserted into the parts. The first part is a sentence that ends
 with the list of destinations and their counts, the owners part is a label
@@ -205,7 +206,7 @@ once-per-day boundary survive container restarts and image updates.
 | POST | `/api/v2/destinations` | session + CSRF | create an own destination with a write-only secret (an administrator may set `owner_user_id`; see below for `allow_private_network`) |
 | GET | `/api/v2/destinations/{id}` | visible session | read secret-free metadata |
 | PATCH | `/api/v2/destinations/{id}` | owner + CSRF | update metadata/type/secret |
-| DELETE | `/api/v2/destinations/{id}` | owner + CSRF | delete destination |
+| DELETE | `/api/v2/destinations/{id}` | owner + CSRF | delete destination; routes that use it lose it and stay, its delivery history is kept |
 | POST | `/api/v2/destinations/{id}/preview` | visible session + CSRF | preview payload |
 | POST | `/api/v2/destinations/{id}/test` | owner/admin + CSRF | perform destination test |
 | GET/PUT | `/api/v2/destinations/{id}/private-network` | administrator (+ CSRF for PUT) | read, approve or withdraw private-network delivery on any destination |
