@@ -21,6 +21,7 @@ def test_activity_time_uses_epoch_seconds_and_account_preferences():
     program = r'''
 const assert = require('node:assert/strict');
 const state = {preferences: {language: 'en-GB', timezone: 'Europe/Lisbon', time_format: '24'}};
+const englishMonthAbbreviation = (text) => String(text).replace(/\bSept\b/g, 'Sep');
 const NativeDate = globalThis.Date;
 class Date extends NativeDate {
   constructor(...args) { super(...(args.length ? args : ['2026-10-03T00:10:00Z'])); }
