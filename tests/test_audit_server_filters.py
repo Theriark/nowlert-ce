@@ -109,7 +109,10 @@ def test_ordinary_users_see_no_events_options_or_matches(audit_history):
     payload = page(platform, other, "search=token")
     assert payload["pagination"]["total"] == 0
     assert payload["audit_events"] == []
-    assert payload["filter_options"] == {"actions": [], "outcomes": []}
+    options = dict(payload["filter_options"])
+    # The reason sentences are fixed interface text, not recorded data.
+    assert set(options.pop("reason_texts")) == {"target_changed"}
+    assert options == {"actions": [], "outcomes": [], "resource_types": []}
 
 
 @pytest.mark.parametrize(

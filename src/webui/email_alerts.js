@@ -1085,6 +1085,8 @@ function emailFilterActivityMessages() {
     const processing = message.processing || {};
     if (filter !== "all" && processing.classification !== filter) return false;
     if (!search) return true;
+    const details = processing.details || {};
+    const conditions = Array.isArray(details.matched_conditions) ? details.matched_conditions : [];
     const searchable = [
       message.sender,
       message.subject,
@@ -1093,6 +1095,14 @@ function emailFilterActivityMessages() {
       processing.rule_name,
       processing.reason,
       processing.classification,
+      // The labels the row shows, in the user's language (SRCH-I18N-1):
+      // its severity badge, why it matched and the resulting severity.
+      emailClassificationLabel(processing.classification || "none"),
+      processing.group_id ? emailGroupName(processing.group_id) : "",
+      processing.rule_id ? emailRuleName(processing.rule_id) : "",
+      details.reason ? EMAIL_REASON_LABELS[details.reason] || capitalize(details.reason) : "",
+      details.resulting_severity ? capitalize(details.resulting_severity) : "",
+      ...conditions.filter((item) => item && item.matched !== false).slice(0, 3).map(emailConditionSummary),
     ].filter(Boolean).join(" ").toLocaleLowerCase();
     return searchable.includes(search);
   });

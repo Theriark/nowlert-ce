@@ -324,10 +324,24 @@
     range: "7d",
     sort: "newest",
   };
-  window.nowlertAuditQuery = () => ({
-    ...filters,
-    search: String(byId("audit-search")?.value || "").trim(),
-  });
+  window.nowlertAuditQuery = () => {
+    const search = String(byId("audit-search")?.value || "").trim();
+    const options = state.auditFilterOptions || {};
+    const reasons = options.reason_texts || {};
+    // The labels each row and its details show (SRCH-I18N-1).
+    return {
+      ...filters,
+      search,
+      ...labelSearchQuery(search, [
+        ["label_action", options.actions, auditActionLabel],
+        ["label_outcome", options.outcomes, capitalize],
+        ["label_resource_type", options.resource_types, auditResourceLabel],
+        ["label_resource_id", Object.keys(AUDIT_SETTINGS_RESOURCE_LABELS), (id) => AUDIT_SETTINGS_RESOURCE_LABELS[id]],
+        ["label_reason", Object.keys(reasons), (code) => t(reasons[code])],
+        ["label_output_type", Object.keys(OUTPUT_NAMES), friendlyName],
+      ]),
+    };
+  };
 
   const originalRenderAudit = renderAudit;
   const originalRenderHealthChecks =

@@ -2609,3 +2609,163 @@ test("an audit row shows the destination name it carries", {timeout: 120000}, as
   assert.ok(row.includes("Ops webhook"), row);
   assert.ok(!row.includes("dddddddd"), "not the ID: " + row);
 });
+
+// SRCH-I18N-1: search in Delivery history, the Audit log and Email activity
+// also finds the labels the rows show in the user's language. The two paged
+// lists send the stored values whose label matches (label_* parameters) and
+// the stub answers like the server: a row matches the raw search or one of
+// those values. Raw values keep matching.
+const SEARCH_LANGUAGES = ["en-GB", "de-DE"];
+const REASON = "The owner changed the delivery target, so the approval was withdrawn.";
+
+function searchCatalogue(language) {
+  const code = language.split("-")[0];
+  if (code === "en") return {};
+  return JSON.parse(readFileSync(join(WEBUI, "i18n", `${code}.json`), "utf8"));
+}
+
+function pagedSearchHandle(requests) {
+  const now = Math.floor(Date.now() / 1000);
+  const deliveries = [
+    {id: "d1", delivery_id: "d1", source: "home_assistant", title: "Disk A", event_name: "Disk A", severity: "warning", event_status: "warning", outcome: "failed", created_at: now, attempt_number: 1},
+    {id: "d2", delivery_id: "d2", source: "home_assistant", title: "Backup B", event_name: "Backup B", severity: "information", event_status: "information", outcome: "delivered", created_at: now - 60, attempt_number: 1},
+  ];
+  const audit = [
+    {id: 11, actor_username: "owner-user", action: "destination.withdraw_private_network", resource_type: "destination", resource_id: "e".repeat(32), outcome: "success", created_at: now, details: {destination: "Ops webhook", owner: "owner-user", reason: REASON}, stored_reason: "target_changed"},
+    {id: 12, actor_username: "administrator", action: "backup.run", resource_type: "backup", resource_id: "f".repeat(32), outcome: "success", created_at: now - 60, details: {}},
+  ];
+  const raw = (item, search) => !search || JSON.stringify({...item, details: undefined}).toLowerCase().includes(search.toLowerCase());
+  const has = (url, key, value) => url.searchParams.getAll(key).includes(String(value).toLowerCase()) || url.searchParams.getAll(key).includes(String(value));
+  const answer = (response, body) => {
+    response.writeHead(200, {"Content-Type": "application/json"});
+    response.end(JSON.stringify(body));
+    return true;
+  };
+  return (request, url, response) => {
+    if (request.method !== "GET") return false;
+    if (url.pathname.startsWith("/api/v2/deliveries/page")) {
+      requests.push(url);
+      const search = url.searchParams.get("search") || "";
+      const rows = deliveries.filter((item) => raw(item, search) || (search && (
+        has(url, "label_outcome", item.outcome) || has(url, "label_severity", item.severity)
+        || has(url, "label_status", item.event_status) || has(url, "label_source", item.source))));
+      return answer(response, {
+        deliveries: rows,
+        pagination: {page: 1, page_size: 25, total: rows.length, total_pages: 1},
+        filter_options: {sources: ["home_assistant"], severities: ["information", "warning"], outcomes: ["delivered", "failed"], severity_values: ["information", "warning"], statuses: ["information", "warning"]},
+      });
+    }
+    if (url.pathname.startsWith("/api/v2/audit-events/page")) {
+      requests.push(url);
+      const search = url.searchParams.get("search") || "";
+      const rows = audit.filter((item) => raw(item, search) || (search && (
+        has(url, "label_action", item.action) || has(url, "label_outcome", item.outcome)
+        || has(url, "label_resource_type", item.resource_type)
+        || (item.stored_reason && has(url, "label_reason", item.stored_reason)))));
+      return answer(response, {
+        audit_events: rows.map(({stored_reason, ...item}) => item),
+        pagination: {page: 1, page_size: 25, total: rows.length, total_pages: 1},
+        filter_options: {actions: audit.map((item) => item.action), outcomes: ["success"], resource_types: ["backup", "destination"], reason_texts: {target_changed: REASON}},
+      });
+    }
+    return false;
+  };
+}
+
+// Types into a search box and waits until the list shows the given number
+// of rows (or the time runs out), then returns the rows' text.
+function searchAndRead(input, rows, count) {
+  return `(async () => {
+    const box = document.querySelector(${JSON.stringify(input)});
+    box.value = ${JSON.stringify("__TERM__")};
+    box.dispatchEvent(new Event("input", {bubbles: true}));
+    for (let tries = 0; tries < 40; tries += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      if (document.querySelectorAll(${JSON.stringify(rows)}).length === ${count}) break;
+    }
+    return [...document.querySelectorAll(${JSON.stringify(rows)})].map((row) => row.textContent);
+  })()`;
+}
+
+for (const language of SEARCH_LANGUAGES) {
+  test(`Delivery history and the Audit log find translated labels on the server in ${language}`, {timeout: 180000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const catalogue = searchCatalogue(language);
+    const label = (text) => catalogue[text] || text;
+    const requests = [];
+    const page = await webuiLows(binary, language, {handle: pagedSearchHandle(requests)});
+    let failed, raw, warning, withdrawal;
+    try {
+      await page.open("deliveries", `document.querySelectorAll(".delivery-history-row").length === 2`);
+      const deliverySearch = (term, count) => page.evaluate(searchAndRead("#delivery-search", "#view-deliveries .delivery-history-row", count).replace(JSON.stringify("__TERM__"), JSON.stringify(term)));
+      failed = await deliverySearch(label("Failed"), 1);
+      const failedRequest = requests.at(-1);
+      assert.deepEqual(failedRequest.searchParams.getAll("label_outcome"), ["failed"], failedRequest.search);
+      warning = await deliverySearch(label("Warning"), 1);
+      assert.ok(requests.at(-1).searchParams.getAll("label_severity").includes("warning"), requests.at(-1).search);
+      raw = await deliverySearch("Backup B", 1);
+      assert.equal(requests.at(-1).searchParams.get("search"), "Backup B");
+
+      await page.open("audit", `document.querySelectorAll(".audit-log-row").length === 2`);
+      // Part of the translated reason sentence the withdrawal shows.
+      const sentence = label(REASON);
+      const term = sentence.slice(Math.floor(sentence.length / 3), Math.floor(sentence.length / 3) + 18);
+      withdrawal = await page.evaluate(searchAndRead("#audit-search", "#view-audit .audit-log-row", 1).replace(JSON.stringify("__TERM__"), JSON.stringify(term)));
+      assert.deepEqual(requests.at(-1).searchParams.getAll("label_reason"), ["target_changed"], `${term}: ${requests.at(-1).search}`);
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.equal(failed.length, 1, failed.join(" | "));
+    assert.ok(failed[0].includes("Disk A") && failed[0].includes(label("Failed")), failed[0]);
+    assert.equal(warning.length, 1, warning.join(" | "));
+    assert.ok(warning[0].includes("Disk A"), warning[0]);
+    assert.equal(raw.length, 1, raw.join(" | "));
+    assert.ok(raw[0].includes("Backup B"), raw[0]);
+    assert.equal(withdrawal.length, 1, withdrawal.join(" | "));
+    assert.ok(withdrawal[0].includes("Ops webhook"), withdrawal[0]);
+  });
+
+  test(`Email activity finds translated labels in ${language}`, {timeout: 180000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const catalogue = searchCatalogue(language);
+    const label = (text) => catalogue[text] || text;
+    const now = Math.floor(Date.now() / 1000);
+    const message = (id, subject, processing) => ({
+      id, mailbox_id: "", sender: `${id}@example.test`, subject, received_at: now,
+      processing: {id: `p-${id}`, message_id: id, group_id: null, rule_id: null, action: "processed", created_at: now, ...processing},
+    });
+    const transform = (pathname, body) => pathname === "/api/v2/email-activity" ? {
+      ...body,
+      messages: [
+        message("m1", "Disk A", {classification: "urgent", details: {resulting_severity: "critical"}}),
+        message("m2", "Backup B", {classification: "", action: "ignored", details: {reason: "no_matching_rule"}}),
+      ],
+    } : body;
+    const page = await webuiLows(binary, language, {transform});
+    const results = {};
+    try {
+      await page.open("email-alerts", "true");
+      await page.evaluate(`(async () => {
+        document.querySelector('[data-email-tab="activity"]').click();
+        for (let tries = 0; tries < 40 && document.querySelectorAll(".email-activity-card").length !== 2; tries += 1) {
+          await new Promise((resolve) => setTimeout(resolve, 150));
+        }
+      })()`);
+      for (const [name, term] of [["urgent", label("Urgent")], ["reason", label("No matching rule")], ["raw", "Backup B"]]) {
+        results[name] = await page.evaluate(searchAndRead("[data-activity-search]", ".email-activity-card", 1).replace(JSON.stringify("__TERM__"), JSON.stringify(term)));
+      }
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.equal(results.urgent.length, 1, results.urgent.join(" | "));
+    assert.ok(results.urgent[0].includes("Disk A"), results.urgent[0]);
+    assert.equal(results.reason.length, 1, results.reason.join(" | "));
+    assert.ok(results.reason[0].includes("Backup B"), results.reason[0]);
+    assert.equal(results.raw.length, 1, results.raw.join(" | "));
+    assert.ok(results.raw[0].includes("Backup B"), results.raw[0]);
+  });
+}

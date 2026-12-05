@@ -441,6 +441,15 @@ Error, Failure and High; **Warning** finds Warn and Average; **Resolved** finds
 Ok, Success and Normal; **Information** finds Info and Informational. Each row
 keeps the severity word its event carried.
 
+The search finds what the rows show in the language you use as well as the
+stored values: in German, **Fehlgeschlagen** finds failed deliveries and
+**Warnung** finds warnings; source names and destination type names (**Generic
+webhook**) are found the same way. The search runs on the server over every
+page, as do the filters. The Audit log searches the same way (action names,
+outcomes, resource types, the reason sentence of a withdrawal and destination
+type names), and so does the **Activity** tab of Email Alerts (the severity
+badge, why a message matched or was ignored, and the resulting severity).
+
 Which deliveries an account sees depends on the destination, not on who owns
 the route: every account sees the attempts to destinations it owns and every
 attempt to a shared destination, whoever owns that destination or the route
@@ -486,8 +495,10 @@ see activity allowed by the ownership model; administrators can inspect all
 retained audit events. Approvals and withdrawals of private-network delivery
 are shown to administrators on every destination, also other users' private
 ones, with who, when, the destination name and its owner; never its URL or a
-secret. Filters, date range and sort are applied on the server
-before paging, and it uses the same pagination contract as Delivery history.
+secret. Filters, date range, sort and search (including the translated
+labels, as in Delivery history) are applied on the server before paging, and
+it uses the same pagination contract as Delivery history. The search never
+matches the stored target of a private-network event.
 
 The page shows the health checks, the filterable event list and the details of
 the selected event. Each time the page is opened it runs the health checks

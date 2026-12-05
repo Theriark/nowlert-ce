@@ -437,6 +437,32 @@ search never matches the target of these events, so it cannot be rebuilt by
 searching. Safe history does not persist destination
 credentials, token values, response bodies, or raw adapter exception text.
 
+The paged lists take `search`, `range` (`all`, `1d`, `7d`, `30d`) and `sort`
+(`newest`, `oldest`), plus `source`, `severity` and `outcome` for deliveries
+and `action`, `outcome` and `category` for audit events, each at most once.
+`search` matches the stored values. The WebUI shows translated labels (an
+outcome `failed` reads "Fehlgeschlagen" in German), so with a search it also
+sends the stored values whose label, in the user's language, contains the
+search text, and the server matches those too, on every page:
+
+| List | Parameter | Matched against |
+|---|---|---|
+| deliveries | `label_source`, `label_severity`, `label_outcome`, `label_status` | the attempt's source, severity, outcome or event status |
+| deliveries | `label_output_type` | the type of the attempt's destination |
+| audit events | `label_action`, `label_outcome`, `label_resource_type`, `label_resource_id` | the event's action, outcome, resource type or resource ID |
+| audit events | `label_reason`, `label_output_type` | the `reason` or `output_type` detail |
+
+Each `label_*` parameter may repeat, up to 100 values of up to 128 characters;
+more answers 400. The values only widen a non-empty `search`, compared with
+their own field (case-insensitive), so they never reach the target of a
+private-network event and never show what the account could not already see.
+The audit page answer's `filter_options` lists `actions`, `outcomes`,
+`resource_types` and `reason_texts` (each stored reason and the sentence shown
+for it); the delivery answer's lists `sources`, `severities`, `outcomes`,
+`severity_values` and `statuses`. The WebUI picks label values from these.
+Email activity is filtered in the browser over the loaded messages, by the
+same raw values and the labels each card shows.
+
 ### Backup targets and recovery snapshots
 
 | Method | Path | Access | Purpose |

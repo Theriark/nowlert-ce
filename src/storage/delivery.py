@@ -44,6 +44,20 @@ _SEVERITY_FILTER_GROUP = {
 }
 
 
+# The stored values a search can match by their shown label (SRCH-I18N-1):
+# the query key the WebUI sends and the SQL that matches its values.
+DELIVERY_LABEL_FIELDS = {
+    "label_source": "lower(source) IN ({})",
+    "label_severity": "lower(severity) IN ({})",
+    "label_outcome": "lower(outcome) IN ({})",
+    "label_status": "lower(event_status) IN ({})",
+    "label_output_type": (
+        "destination_id IN (SELECT id FROM destinations"
+        " WHERE lower(output_type) IN ({}))"
+    ),
+}
+
+
 def severity_filter_group(value) -> str:
     word = str(value or "").strip().casefold()
     return _SEVERITY_FILTER_GROUP.get(word, word)
@@ -409,8 +423,18 @@ class DeliveryHistoryStore:
             parameters.append(int(filters["since"]))
         if filters.get("search"):
             fields = ("source", "device_name", "event_name", "title", "event_description", "severity", "event_status", "outcome", "safe_error", "error_code")
-            clauses.append("(" + " OR ".join(f"instr(lower(COALESCE({field}, '')), lower(?)) > 0" for field in fields) + ")")
+            matches = [f"instr(lower(COALESCE({field}, '')), lower(?)) > 0" for field in fields]
             parameters.extend([filters["search"]] * len(fields))
+            # Stored values whose translated label, as the WebUI shows it,
+            # contains the search ("Fehlgeschlagen" -> outcome "failed"). The
+            # WebUI sends them, so the search also matches labels on pages
+            # it has not loaded (SRCH-I18N-1).
+            for key, field in DELIVERY_LABEL_FIELDS.items():
+                values = [str(value).lower() for value in filters.get(key) or ()]
+                if values:
+                    matches.append(field.format(", ".join("?" for _ in values)))
+                    parameters.extend(values)
+            clauses.append("(" + " OR ".join(matches) + ")")
         return " AND ".join(clauses), parameters
 
     def filter_options(self, actor: Actor) -> dict:
@@ -420,7 +444,14 @@ class DeliveryHistoryStore:
                 key: [row[0] for row in connection.execute(
                     f"SELECT DISTINCT {field} FROM delivery_attempts WHERE {where} AND {field} != '' ORDER BY {field}", parameters
                 )]
-                for key, field in (("sources", "source"), ("severities", "lower(severity)"), ("outcomes", "outcome"))
+                for key, field in (
+                    ("sources", "source"), ("severities", "lower(severity)"),
+                    ("outcomes", "outcome"),
+                    # Every stored severity and status, so the WebUI can find
+                    # the ones whose label matches a search (SRCH-I18N-1).
+                    ("severity_values", "lower(severity)"),
+                    ("statuses", "lower(event_status)"),
+                )
             }
         options["severities"] = sorted(
             {severity_filter_group(value) for value in options["severities"]}

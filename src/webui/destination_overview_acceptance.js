@@ -195,10 +195,22 @@
     range: "7d",
     sort: "newest",
   };
-  window.nowlertDeliveryQuery = () => ({
-    ...filters,
-    search: String(byId("delivery-search")?.value || "").trim(),
-  });
+  window.nowlertDeliveryQuery = () => {
+    const search = String(byId("delivery-search")?.value || "").trim();
+    const options = state.deliveryFilterOptions || {};
+    // The labels each row and its details show (SRCH-I18N-1).
+    return {
+      ...filters,
+      search,
+      ...labelSearchQuery(search, [
+        ["label_source", options.sources, sourceName],
+        ["label_severity", options.severity_values, capitalize],
+        ["label_outcome", options.outcomes, capitalize],
+        ["label_status", options.statuses, capitalize],
+        ["label_output_type", Object.keys(OUTPUT_NAMES), friendlyName],
+      ]),
+    };
+  };
   let searchTimer;
 
   function refreshHistory() {

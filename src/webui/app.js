@@ -3147,6 +3147,33 @@ function renderDeliveries() {
   }
 }
 
+// The stored values whose label, as this page shows it in the user's
+// language, contains the search text: a search for "Fehlgeschlagen" finds
+// outcome "failed". Paged lists send them with the search, so the server
+// matches labels on pages the browser has not loaded (SRCH-I18N-1).
+function labelSearchValues(search, values, label) {
+  const needle = String(search || "").trim().toLocaleLowerCase();
+  if (!needle) return [];
+  const matches = new Set();
+  for (const value of values || []) {
+    const raw = String(value ?? "");
+    if (raw && String(label(raw) ?? "").toLocaleLowerCase().includes(needle)) matches.add(raw);
+  }
+  // The server takes at most 100 values per label.
+  return [...matches].slice(0, 100);
+}
+
+// The label parameters of a paged list's search: { key: [values] }, only
+// the keys with a match.
+function labelSearchQuery(search, sources) {
+  const query = {};
+  for (const [key, values, label] of sources) {
+    const matches = labelSearchValues(search, values, label);
+    if (matches.length) query[key] = matches;
+  }
+  return query;
+}
+
 function auditActionLabel(value) {
   const parts = String(value || "")
     .split(".")
@@ -3225,6 +3252,11 @@ function auditDetailShown(key, value) {
   // network approval was withdrawn (#739 review L1); other text as it is.
   if (key === "reason" && typeof value === "string" && translatable(value)) {
     return t(value);
+  }
+  // A destination type by its name, as Delivery history shows it, so a
+  // search for the name finds it (SRCH-I18N-1).
+  if (key === "output_type" && typeof value === "string" && Object.hasOwn(OUTPUT_NAMES, value)) {
+    return friendlyName(value);
   }
   return value;
 }

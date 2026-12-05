@@ -36,12 +36,12 @@ from outputs.settings import (
     validate_webhook_credential,
 )
 from storage.api_tokens import APITokenStore
-from storage.audit_events import AuditEventStore
+from storage.audit_events import AUDIT_LABEL_FIELDS, AuditEventStore
 from storage.backups import AcknowledgeIncomplete, RestoreInterrupted, RestoreRollbackFailed, StateBackupStore
 from storage.bootstrap import BootstrapStore
 from storage.configuration_bridge import ConfigurationBridgeService
 from storage.configuration_sync import UnifiedConfigurationService
-from storage.delivery import DeliveryHistoryStore, PlatformDeliveryService
+from storage.delivery import DELIVERY_LABEL_FIELDS, DeliveryHistoryStore, PlatformDeliveryService
 from storage.destinations import (
     PRIVATE_NETWORK_WITHDRAWN_NOTICE,
     DestinationStore,
@@ -2042,6 +2042,48 @@ class PlatformAPI:
             },
         )
 
+    # How many stored values one label key may name, and how long each may
+    # be: the WebUI sends the values whose label matches a search.
+    _LABEL_VALUES_MAX = 100
+    _LABEL_VALUE_LENGTH_MAX = 128
+
+    @classmethod
+    def _paged_query(cls, query, keys, label_keys, name) -> dict:
+        """The filters of a paged list's query: each of keys at most once,
+        each of label_keys (SRCH-I18N-1) repeated, as a list."""
+        limit = len(keys) + len(label_keys) * cls._LABEL_VALUES_MAX
+        try:
+            values = parse_qs(query, keep_blank_values=True, max_num_fields=limit)
+        except ValueError as error:
+            cls._paged_query_error(name, too_long=True, cause=error)
+        if set(values) - keys - set(label_keys) or any(
+            len(items) != 1 for key, items in values.items() if key in keys
+        ):
+            cls._paged_query_error(name)
+        filters = {key: items[0].strip() for key, items in values.items() if key in keys}
+        if any(len(value) > 1000 for value in filters.values()):
+            cls._paged_query_error(name, too_long=True)
+        for key in label_keys:
+            items = [item.strip() for item in values.get(key, ()) if item.strip()]
+            if len(items) > cls._LABEL_VALUES_MAX or any(
+                len(item) > cls._LABEL_VALUE_LENGTH_MAX for item in items
+            ):
+                cls._paged_query_error(name, too_long=True)
+            if items:
+                filters[key] = items
+        return filters
+
+    @staticmethod
+    def _paged_query_error(name, too_long=False, cause=None):
+        # Whole sentences, so the WebUI finds them in the catalogue.
+        if name == "delivery":
+            if too_long:
+                raise ValueError("delivery query is too long") from cause
+            raise ValueError("delivery query is invalid") from cause
+        if too_long:
+            raise ValueError("audit query is too long") from cause
+        raise ValueError("audit query is invalid") from cause
+
     _DELIVERY_PAGE_SIZES = (25, 50, 100, 150, 250, 500)
 
     def _deliveries_page_endpoint(self, method, actor, page, size=None, query="") -> APIResponse:
@@ -2050,12 +2092,10 @@ class PlatformAPI:
         page_size = 25
         if size is not None and int(size) in self._DELIVERY_PAGE_SIZES:
             page_size = int(size)
-        values = parse_qs(query, keep_blank_values=True, max_num_fields=7)
-        if set(values) - {"search", "source", "severity", "outcome", "range", "sort"} or any(len(items) != 1 for items in values.values()):
-            raise ValueError("delivery query is invalid")
-        filters = {key: items[0].strip() for key, items in values.items()}
-        if any(len(value) > 1000 for value in filters.values()):
-            raise ValueError("delivery query is too long")
+        filters = self._paged_query(
+            query, {"search", "source", "severity", "outcome", "range", "sort"},
+            DELIVERY_LABEL_FIELDS, "delivery",
+        )
         history_range = filters.pop("range", "all")
         if history_range not in {"all", "1d", "7d", "30d"} or filters.get("sort", "newest") not in {"newest", "oldest"}:
             raise ValueError("delivery range or sort is invalid")
@@ -2168,12 +2208,10 @@ class PlatformAPI:
         page_size = 25
         if size is not None and int(size) in self._AUDIT_PAGE_SIZES:
             page_size = int(size)
-        values = parse_qs(query, keep_blank_values=True, max_num_fields=6)
-        if set(values) - {"search", "action", "outcome", "range", "sort", "category"} or any(len(items) != 1 for items in values.values()):
-            raise ValueError("audit query is invalid")
-        filters = {key: items[0].strip() for key, items in values.items()}
-        if any(len(value) > 1000 for value in filters.values()):
-            raise ValueError("audit query is too long")
+        filters = self._paged_query(
+            query, {"search", "action", "outcome", "range", "sort", "category"},
+            AUDIT_LABEL_FIELDS, "audit",
+        )
         history_range = filters.pop("range", "all")
         if history_range not in {"all", "1d", "7d", "30d"} or filters.get("sort", "newest") not in {"newest", "oldest"}:
             raise ValueError("audit range or sort is invalid")
@@ -2201,7 +2239,12 @@ class PlatformAPI:
                     "total": total,
                     "total_pages": total_pages,
                 },
-                "filter_options": audit.filter_options(actor),
+                "filter_options": {
+                    **audit.filter_options(actor),
+                    # Stored reasons and the sentences shown for them, so a
+                    # search in the user's language finds them (SRCH-I18N-1).
+                    "reason_texts": dict(self._PRIVATE_NETWORK_REASONS),
+                },
             },
         )
 

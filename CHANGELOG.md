@@ -4,6 +4,14 @@
 
 ### Fixed
 
+- Search in your language (SRCH-I18N-1): Delivery history, the Audit log
+  and Email activity also find what the rows show in the language you use:
+  outcomes, severities and statuses, action names, the reason sentence of a
+  withdrawal, source names and destination type names (in German,
+  "Fehlgeschlagen" finds failed deliveries). Stored values keep matching.
+  Delivery history and the Audit log search every page on the server; the
+  target of a private-network event is still never searched. The Audit log
+  details show a destination type by its name ("Generic webhook").
 - Audit log (AUD-PN-1): administrators see private-network approvals and
   withdrawals on other users' private destinations, with who, when, the
   destination name and its owner, never the URL, the delivery target or a
