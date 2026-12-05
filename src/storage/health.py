@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 import threading
 import time
@@ -118,7 +119,8 @@ class HealthCheckService:
             "Restore leftovers",
             [
                 self._part(
-                    "{0} leftover item(s) of an earlier restore could not be removed and may hold old secret files",
+                    "{0} leftover item of an earlier restore could not be removed and may hold old secret files"
+                    "|{0} leftover items of an earlier restore could not be removed and may hold old secret files",
                     count,
                 ),
                 self._part("check the permissions of the state folder"),
@@ -419,12 +421,12 @@ class HealthCheckService:
         parts = []
         if attention:
             parts.append(
-                self._part("{0} of {1} mailbox(es) cannot synchronize", attention, len(states))
+                self._part("{1} of {0} mailbox cannot synchronize|{1} of {0} mailboxes cannot synchronize", len(states), attention)
             )
             parts.append(self._part("reconnect them under Email Alerts"))
         if failures and (attention or repeated):
             parts.append(
-                self._part("{0} failed synchronization(s) in the last 24 hours", failures)
+                self._part("{0} failed synchronization in the last 24 hours|{0} failed synchronizations in the last 24 hours", failures)
             )
         if attention or repeated:
             return self._check(
@@ -434,10 +436,10 @@ class HealthCheckService:
                 parts,
                 warning=True,
             )
-        detail = [self._part("{0} mailbox(es) synchronizing", len(states))]
+        detail = [self._part("{0} mailbox synchronizing|{0} mailboxes synchronizing", len(states))]
         if failures:
             detail.append(
-                self._part("{0} failed attempt(s) in the last 24 hours", failures)
+                self._part("{0} failed attempt in the last 24 hours|{0} failed attempts in the last 24 hours", failures)
             )
         return self._check("mailbox_sync", True, "Mailbox synchronization", detail)
 
@@ -506,15 +508,17 @@ class HealthCheckService:
                 f"{name} ({count})" for name, count in visible[: self.RECENT_DELIVERY_LIMIT]
             )
             parts.append(
-                self._part("{0} failed attempt(s) in the last hour: {1}", total, listed)
+                self._part("{0} failed attempt in the last hour: {1}|{0} failed attempts in the last hour: {1}", total, listed)
             )
             more = len(visible) - self.RECENT_DELIVERY_LIMIT
             if more > 0:
-                parts.append(self._part("{0} more destination(s) with failed attempts", more))
+                parts.append(self._part("{0} more destination with failed attempts|{0} more destinations with failed attempts", more))
         if hidden_total and administrator:
             parts.append(
                 self._part(
-                    "{0} failed attempt(s) to other accounts' private destinations, "
+                    "{0} failed attempt to other accounts' private destinations, "
+                    "which your Delivery history does not show"
+                    "|{0} failed attempts to other accounts' private destinations, "
                     "which your Delivery history does not show",
                     hidden_total,
                 )
@@ -523,7 +527,7 @@ class HealthCheckService:
                 owners = ", ".join(f"{owner} ({count})" for owner, count in sorted(hidden.items()))
                 parts.append(self._part("owners: {0}", owners))
         if deleted and administrator:
-            parts.append(self._part("{0} failed attempt(s) to deleted destinations", deleted))
+            parts.append(self._part("{0} failed attempt to deleted destinations|{0} failed attempts to deleted destinations", deleted))
         return self._check(
             "recent_delivery",
             not parts,
@@ -552,6 +556,19 @@ class HealthCheckService:
         }
 
     @staticmethod
+    def _english(part) -> str:
+        """The English text of a detail part. A plural message ("{0} item|{0}
+        items") takes its form for the count in its first value (the WebUI
+        chooses each language's own form; Gate 2 walk L-5)."""
+
+        message = part["message"]
+        values = part["values"]
+        if values and re.fullmatch(r"[^|]*\{\d+\}[^|]*\|[^|]*\{\d+\}[^|]*", message):
+            one, other = message.split("|")
+            message = one if str(values[0]).strip() == "1" else other
+        return message.format(*values) if values else message
+
+    @staticmethod
     def _check(key, healthy, name, detail, warning=False):
         # detail is a plain fixed message, one part, or a list of parts.
         # detail_parts is authoritative; detail keeps the earlier string joined
@@ -570,11 +587,7 @@ class HealthCheckService:
         for part in parts[: HealthCheckService.MAXIMUM_DETAIL_PARTS]:
             if kept and length >= HealthCheckService.DETAIL_LIMIT:
                 break
-            text = (
-                part["message"].format(*part["values"])
-                if part["values"]
-                else part["message"]
-            )
+            text = HealthCheckService._english(part)
             length += len(text) + (2 if kept else 0)
             kept.append(part)
             rendered.append(text)

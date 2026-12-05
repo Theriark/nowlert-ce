@@ -3110,3 +3110,43 @@ for (const language of SEARCH_LANGUAGES) {
     }
   });
 }
+
+// Gate 2 walk L-5 and UI walk UI-EN-31: counted messages use the language's
+// plural forms ("1 destination", "2 Ziele", "5 miejsc docelowych"), never
+// "1 destinations" or "(s)".
+for (const language of ["en-GB", "de-DE", "pl-PL"]) {
+  test(`counted messages use plural forms in ${language}`, {timeout: 120000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const catalogue = searchCatalogue(language);
+    const page = await webuiLows(binary, language, {});
+    let result;
+    try {
+      await page.open("dashboard", "true");
+      result = await page.evaluate(`({
+        destinations: [1, 2, 5].map((count) => countText("{0} destination|{0} destinations", count)),
+        health: ["1", "3", "5"].map((count) => serverDetailPart("{0} failed attempt in the last 24 hours|{0} failed attempts in the last 24 hours", [count])),
+        imported: t("Imported {0} and {1}.", countText("{0} destination|{0} destinations", 1), countText("{0} route|{0} routes", 0)),
+        removed: t("Removed {0}, {1} and {2}.", countText("{0} delivery record|{0} delivery records", 1), countText("{0} audit record|{0} audit records", 2), countText("{0} backup run record|{0} backup run records", 5)),
+      })`);
+    } finally {
+      await page.close();
+    }
+    const forms = (key) => (catalogue[key] || key).split("|");
+    const [one, other, third] = forms("{0} destination|{0} destinations");
+    assert.deepEqual(result.destinations, [one.replace("{0}", "1"), other.replace("{0}", "2"), (third || other).replace("{0}", "5")]);
+    const attempts = forms("{0} failed attempt in the last 24 hours|{0} failed attempts in the last 24 hours");
+    // A health detail part is one line of a list, not a sentence.
+    assert.equal(result.health[0], attempts[0].replace("{0}", "1"));
+    assert.equal(result.health[1], attempts[1].replace("{0}", "3"));
+    for (const text of [...result.destinations, ...result.health, result.imported, result.removed]) {
+      assert.ok(!/\((?:s|es)\)/.test(text) && !text.includes("|"), text);
+    }
+    if (language === "en-GB") {
+      assert.deepEqual(result.destinations, ["1 destination", "2 destinations", "5 destinations"]);
+      assert.equal(result.imported, "Imported 1 destination and 0 routes.");
+      assert.equal(result.removed, "Removed 1 delivery record, 2 audit records and 5 backup run records.");
+    }
+    if (language === "pl-PL") assert.equal(result.destinations[2], "5 miejsc docelowych");
+  });
+}

@@ -21,8 +21,10 @@ const I18N_CATALOGUE = (() => {
       continue;
     }
     // A pattern made only of placeholders and punctuation ("{0} {1}") would
-    // match anything; it is used only through t(pattern, values).
+    // match anything; it is used only through t(pattern, values). So is a
+    // plural message ("{0} route|{0} routes").
     exact.set(source, target);
+    if (isPluralKey(source)) continue;
     if ((source.replace(/\{\d+\}/g, "").match(/\p{L}/gu) || []).length < 2) continue;
     const slots = [];
     const expression = source.split(/(\{\d+\})/).map((part) => {
@@ -38,6 +40,54 @@ const I18N_CATALOGUE = (() => {
   patterns.sort((left, right) => right.weight - left.weight);
   return { exact, patterns };
 })();
+
+// Plural messages (Gate 2 walk L-5, UI walk UI-EN-31). The key holds the
+// English forms for one and for other counts, "{0} route|{0} routes"; each
+// catalogue holds its language's forms, separated by "|", in the order of
+// PLURAL_FORMS (tools/i18n_check.mjs checks the same table). A count whose
+// category a language does not list takes its last form.
+const PLURAL_FORMS = {
+  en: ["one", "other"], cs: ["one", "few", "other"], da: ["one", "other"], de: ["one", "other"],
+  el: ["one", "other"], es: ["one", "other"], fi: ["one", "other"], fr: ["one", "other"],
+  it: ["one", "other"], ja: ["other"], nb: ["one", "other"], nl: ["one", "other"],
+  pl: ["one", "few", "many"], pt: ["one", "other"], ro: ["one", "few", "other"], ru: ["one", "few", "many"],
+  sv: ["one", "other"], tr: ["one", "other"], uk: ["one", "few", "many"], zh: ["other"],
+};
+
+function isPluralKey(text) {
+  return /^[^|]*\{\d+\}[^|]*\|[^|]*\{\d+\}[^|]*$/.test(String(text ?? ""));
+}
+
+// The form of a plural message for count, filled with values.
+function pluralText(key, count, values) {
+  const english = i18nKey(key);
+  const target = I18N_CATALOGUE ? I18N_CATALOGUE.exact.get(english) : undefined;
+  const language = target === undefined
+    ? "en"
+    : String((typeof window !== "undefined" && window.nowlertCatalogueLanguage) || "en");
+  const forms = (target === undefined ? english : target).split("|");
+  const categories = PLURAL_FORMS[language] || PLURAL_FORMS.en;
+  let category = "other";
+  try {
+    category = new Intl.PluralRules(language).select(Number(count));
+  } catch (_error) {
+    category = Number(count) === 1 ? "one" : "other";
+  }
+  const index = categories.indexOf(category);
+  return i18nFill(forms[index >= 0 && index < forms.length ? index : forms.length - 1].trim(), values);
+}
+
+// tPlural("{0} route|{0} routes", 3, formatNumber(3)) -> "3 routes"; count
+// chooses the form, values fill it.
+function tPlural(key, count, ...values) {
+  return pluralText(key, count, values);
+}
+
+// A counted noun ("1 destination", "3 routes"), its number formatted.
+function countText(key, count) {
+  const number = Number(count || 0);
+  return tPlural(key, number, formatNumber(number));
+}
 
 function i18nKey(text) {
   return String(text ?? "").replace(/\s+/g, " ").trim();
@@ -71,6 +121,9 @@ function t(english, ...values) {
   const text = String(english ?? "");
   const key = i18nKey(text);
   if (!key) return text;
+  // A plural message with its count as the first value (the server's
+  // health details send it so).
+  if (values.length && isPluralKey(key)) return pluralText(key, Number(String(values[0]).trim()), values);
   let target;
   if (values.length) {
     const pattern = I18N_CATALOGUE ? I18N_CATALOGUE.exact.get(key) : undefined;
@@ -2605,10 +2658,14 @@ function renderIntegrationSettings() {
 }
 
 function integrationSettingSummary(source, settings) {
-  if (source === "unifi_protect") return t("{0} device alias(es)", formatNumber(Object.keys(settings.device_aliases || {}).length));
+  if (source === "unifi_protect") return countText("{0} device alias|{0} device aliases", Object.keys(settings.device_aliases || {}).length);
   if (source === "home_assistant") {
     const aliases = settings.aliases || {};
-    return t("{0} endpoint and {1} component alias(es)", formatNumber(Object.keys(aliases.endpoints || {}).length), formatNumber(Object.keys(aliases.components || {}).length));
+    return t(
+      "{0} and {1}",
+      countText("{0} endpoint alias|{0} endpoint aliases", Object.keys(aliases.endpoints || {}).length),
+      countText("{0} component alias|{0} component aliases", Object.keys(aliases.components || {}).length)
+    );
   }
   return t("{0} second deduplication window", formatNumber(Number(settings.deduplication_window_seconds || 0)));
 }
@@ -3980,7 +4037,12 @@ function renderHousekeepingRecentRuns(status) {
   for (const run of recentRuns) {
     const success = String(run.outcome || "").toLowerCase() === "success";
     const outcome = success ? t("Completed successfully") : capitalize(run.outcome || "completed");
-    const removed = t("Removed {0} delivery records, {1} audit records, and {2} backup run records.", formatNumber(run.deliveries_deleted || 0), formatNumber(run.audit_deleted || 0), formatNumber(run.backup_runs_deleted || 0));
+    const removed = t(
+      "Removed {0}, {1} and {2}.",
+      countText("{0} delivery record|{0} delivery records", run.deliveries_deleted),
+      countText("{0} audit record|{0} audit records", run.audit_deleted),
+      countText("{0} backup run record|{0} backup run records", run.backup_runs_deleted)
+    );
     container.append(element("div", {
       className: `housekeeping-run-item ${success ? "is-success" : "is-warning"}`,
     }, [
@@ -4656,9 +4718,12 @@ async function previewImport(kind, portableFileId = "portable-file") {
       : portable ? t("Import user configuration") : t("v1.x YAML migration preview");
     byId("import-summary").textContent = response.preview.valid
       ? portable
-        ? t("Validated Nowlert export: {0} destinations and {1} routes are ready to import.", formatNumber(response.preview.summary.destinations), formatNumber(response.preview.summary.routes))
-        : t("{0} destinations and {1} routes are ready.{2}", formatNumber(response.preview.summary.destinations), formatNumber(response.preview.summary.routes), local ? t(" Applying this creates state and configuration backups, imports credentials server-side, and activates WebUI routing.") : "")
-      : t("Preview completed. {0} issue(s) must be resolved before this document can be applied.", formatNumber(Array.isArray(response.preview.errors) ? response.preview.errors.length : 0));
+        ? t("Validated Nowlert export: {0} and {1} are ready to import.", countText("{0} destination|{0} destinations", response.preview.summary.destinations), countText("{0} route|{0} routes", response.preview.summary.routes))
+        : t("{0} and {1} are ready.{2}", countText("{0} destination|{0} destinations", response.preview.summary.destinations), countText("{0} route|{0} routes", response.preview.summary.routes), local ? t(" Applying this creates state and configuration backups, imports credentials server-side, and activates WebUI routing.") : "")
+      : countText(
+        "Preview completed. {0} issue must be resolved before this document can be applied.|Preview completed. {0} issues must be resolved before this document can be applied.",
+        Array.isArray(response.preview.errors) ? response.preview.errors.length : 0,
+      );
     renderImportPreview(response.preview);
     byId("import-apply").disabled = !response.preview.valid;
     byId("import-dialog").showModal();
@@ -4695,7 +4760,9 @@ async function applyImport() {
     const migrationFile = byId("migration-file");
     if (migrationFile) migrationFile.value = "";
     await loadWorkspace();
-    toast(pending.kind === "local_yaml" ? t("Activated {0} destinations and {1} routes.", formatNumber(result.destinations_created), formatNumber(result.routes_created)) : t("Imported {0} destinations and {1} routes.", formatNumber(result.destinations_created), formatNumber(result.routes_created)));
+    toast(pending.kind === "local_yaml"
+      ? t("Activated {0} and {1}.", countText("{0} destination|{0} destinations", result.destinations_created), countText("{0} route|{0} routes", result.routes_created))
+      : t("Imported {0} and {1}.", countText("{0} destination|{0} destinations", result.destinations_created), countText("{0} route|{0} routes", result.routes_created)));
   } catch (error) {
     showError("import-error", error);
   }

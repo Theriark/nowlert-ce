@@ -4,7 +4,7 @@ import {readFileSync} from "node:fs";
 import vm from "node:vm";
 
 import {extract} from "../../tools/i18n_extract.mjs";
-import {catalogueProblems, offeredCatalogues, readSource} from "../../tools/i18n_check.mjs";
+import {PLURAL_FORMS, catalogueProblems, isPluralKey, offeredCatalogues, readSource} from "../../tools/i18n_check.mjs";
 
 const webui = (name) => new URL(`../../src/webui/${name}`, import.meta.url);
 const appSource = readFileSync(webui("app.js"), "utf8");
@@ -32,7 +32,7 @@ test("every language the picker offers has a complete catalogue", () => {
   const service = readFileSync(new URL("../../src/webui/service.py", import.meta.url), "utf8");
   assert.deepEqual(codes(service, "CATALOGUE_CODES = (", ")"), offered);
   for (const code of offered) {
-    assert.deepEqual(catalogueProblems(source, catalogue(code)), [], `${code}.json`);
+    assert.deepEqual(catalogueProblems(source, catalogue(code), code), [], `${code}.json`);
   }
 });
 
@@ -99,4 +99,25 @@ test("no catalogue shows a raw error code", () => {
     const values = Object.entries(catalogue(language)).filter(([, value]) => code.test(value.trim()));
     assert.deepEqual(values, [], `${language}.json`);
   }
+});
+
+// Gate 2 walk L-5, UI walk UI-EN-31: plural messages.
+test("the WebUI and the catalogue check use the same plural forms", () => {
+  const block = appSource.match(/const PLURAL_FORMS = (\{[\s\S]*?\});/);
+  assert.ok(block, "PLURAL_FORMS not found in app.js");
+  const table = vm.runInNewContext(`(${block[1]})`);
+  assert.deepEqual(JSON.parse(JSON.stringify(table)), PLURAL_FORMS);
+  for (const code of offeredCatalogues()) assert.ok(PLURAL_FORMS[code], code);
+});
+
+test("a plural message needs one form per plural category of the language", () => {
+  const key = "{0} route|{0} routes";
+  assert.ok(isPluralKey(key));
+  assert.ok(!isPluralKey("192.0.2.35 = HUB-01 | Hall Floor 1"));
+  assert.deepEqual(catalogueProblems([key], {[key]: "{0} trasa|{0} trasy|{0} tras"}, "pl"), []);
+  assert.deepEqual(catalogueProblems([key], {[key]: "{0} trasa|{0} tras"}, "pl"), [`plural forms: ${key} needs 3, has 2`]);
+  assert.deepEqual(catalogueProblems([key], {[key]: "{0} ルート"}, "ja"), []);
+  assert.match(catalogueProblems([key], {[key]: "{0} Route|Routen"}, "de")[0], /^placeholders differ/);
+  // No pseudo-plural is left in the source list.
+  assert.deepEqual(source.filter((text) => /\((?:s|es)\)/.test(text)), []);
 });

@@ -83,7 +83,7 @@ def test_detail_parts_are_capped_like_detail():
     # inside detail's 500 characters are kept, at most 16.
     long_name = "n" * 2000
     parts = [HealthCheckService._part("owners: {0}", long_name)] + [
-        HealthCheckService._part("{0} failed attempt(s) to deleted destinations", index)
+        HealthCheckService._part("{0} failed attempt to deleted destinations|{0} failed attempts to deleted destinations", index)
         for index in range(40)
     ]
     check = HealthCheckService._check("recent_delivery", False, "Recent delivery failures", parts)

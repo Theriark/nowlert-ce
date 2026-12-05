@@ -7,7 +7,9 @@
 //
 // A catalogue must translate every source string, add no other key, keep
 // every {0}, {1}, ... placeholder of the source exactly, and give a non-empty
-// value. Exit status 1 lists the problems.
+// value. A plural message ("{0} route|{0} routes") has one form per entry of
+// the language's PLURAL_FORMS, separated by "|", each with the placeholders
+// of the English forms. Exit status 1 lists the problems.
 
 import {readFileSync} from "node:fs";
 import {dirname, join} from "node:path";
@@ -26,7 +28,23 @@ export function offeredCatalogues() {
 
 const placeholders = (text) => (String(text).match(/\{\d+\}/g) || []).sort().join(",");
 
-export function catalogueProblems(source, catalogue) {
+// The plural forms each catalogue gives, in this order (PLURAL_FORMS in
+// src/webui/app.js is the same table).
+export const PLURAL_FORMS = {
+  en: ["one", "other"], cs: ["one", "few", "other"], da: ["one", "other"], de: ["one", "other"],
+  el: ["one", "other"], es: ["one", "other"], fi: ["one", "other"], fr: ["one", "other"],
+  it: ["one", "other"], ja: ["other"], nb: ["one", "other"], nl: ["one", "other"],
+  pl: ["one", "few", "many"], pt: ["one", "other"], ro: ["one", "few", "other"], ru: ["one", "few", "many"],
+  sv: ["one", "other"], tr: ["one", "other"], uk: ["one", "few", "many"], zh: ["other"],
+};
+
+export function isPluralKey(text) {
+  return /^[^|]*\{\d+\}[^|]*\|[^|]*\{\d+\}[^|]*$/.test(String(text ?? ""));
+}
+
+const unique = (text) => [...new Set(String(text).match(/\{\d+\}/g) || [])].sort().join(",");
+
+export function catalogueProblems(source, catalogue, code = "") {
   const problems = [];
   if (!catalogue || typeof catalogue !== "object" || Array.isArray(catalogue)) return ["not a JSON object"];
   for (const key of source) {
@@ -36,7 +54,14 @@ export function catalogueProblems(source, catalogue) {
     }
     const value = catalogue[key];
     if (typeof value !== "string" || !value.trim()) problems.push(`empty: ${key}`);
-    else if (placeholders(value) !== placeholders(key)) problems.push(`placeholders differ: ${key} -> ${value}`);
+    else if (isPluralKey(key)) {
+      const forms = value.split("|");
+      const expected = (PLURAL_FORMS[code] || PLURAL_FORMS.en).length;
+      if (forms.length !== expected) problems.push(`plural forms: ${key} needs ${expected}, has ${forms.length}`);
+      else if (forms.some((form) => !form.trim() || unique(form) !== unique(key))) {
+        problems.push(`placeholders differ: ${key} -> ${value}`);
+      }
+    } else if (placeholders(value) !== placeholders(key)) problems.push(`placeholders differ: ${key} -> ${value}`);
   }
   const known = new Set(source);
   for (const key of Object.keys(catalogue)) if (!known.has(key)) problems.push(`not in source: ${key}`);
@@ -57,7 +82,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   for (const [label, file] of targets) {
     let problems;
     try {
-      problems = catalogueProblems(source, JSON.parse(readFileSync(file, "utf8")));
+      const code = args[0] === "--file" ? (file.match(/([a-z]{2})\.json$/) || [])[1] || "" : label;
+      problems = catalogueProblems(source, JSON.parse(readFileSync(file, "utf8")), code);
     } catch (error) {
       problems = [`unreadable: ${error.message}`];
     }

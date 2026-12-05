@@ -104,7 +104,7 @@ def test_repeated_mailbox_sync_failures_are_a_warning(state):
 
     assert result["status"] == "warning"
     assert result["name"] == "Mailbox synchronization"
-    assert "249 failed synchronization(s) in the last 24 hours" in result["detail"]
+    assert "249 failed synchronizations in the last 24 hours" in result["detail"]
 
 
 def test_mailbox_in_error_state_is_a_warning_with_guidance(state):
@@ -116,7 +116,7 @@ def test_mailbox_in_error_state_is_a_warning_with_guidance(state):
     result = check(database, "mailbox_sync")
 
     assert result["status"] == "warning"
-    assert "1 of 2 mailbox(es) cannot synchronize" in result["detail"]
+    assert "1 of 2 mailboxes cannot synchronize" in result["detail"]
     assert "Email Alerts" in result["detail"]
     # Mailbox names stay private to their owners.
     assert "Security inbox" not in result["detail"]
@@ -131,7 +131,7 @@ def test_old_or_occasional_mailbox_failures_stay_healthy(state):
     result = check(database, "mailbox_sync")
 
     assert result["status"] == "healthy"
-    assert result["detail"] == "1 mailbox(es) synchronizing; 2 failed attempt(s) in the last 24 hours"
+    assert result["detail"] == "1 mailbox synchronizing; 2 failed attempts in the last 24 hours"
 
 
 def test_scheduled_backup_to_a_named_target_is_not_reported_disabled(state, tmp_path):
@@ -369,8 +369,8 @@ def test_delivery_failures_are_named_for_the_administrator(failing_destinations)
 
     assert result["status"] == "warning"
     assert result["detail"] == (
-        "2 failed attempt(s) in the last hour: Team Discord (2); "
-        "16 failed attempt(s) to other accounts' private destinations, which your "
+        "2 failed attempts in the last hour: Team Discord (2); "
+        "16 failed attempts to other accounts' private destinations, which your "
         "Delivery history does not show; owners: alice-user (16)"
     )
 
@@ -382,7 +382,7 @@ def test_a_regular_user_sees_only_failures_of_destinations_it_can_see(failing_de
 
     assert result["status"] == "warning"
     assert result["detail"] == (
-        "18 failed attempt(s) in the last hour: Alice Webhook (16), Team Discord (2)"
+        "18 failed attempts in the last hour: Alice Webhook (16), Team Discord (2)"
     )
     assert "other accounts" not in result["detail"]
 
@@ -420,7 +420,7 @@ def test_more_destinations_and_deleted_ones_are_whole_sentences(state):
     result = delivery_check(database, admin.actor)
 
     assert result["detail"].split("; ") == [
-        "14 failed attempt(s) in the last hour: Target 0 (5), Target 1 (4), Target 2 (3)",
-        "1 more destination(s) with failed attempts",
-        "7 failed attempt(s) to deleted destinations",
+        "14 failed attempts in the last hour: Target 0 (5), Target 1 (4), Target 2 (3)",
+        "1 more destination with failed attempts",
+        "7 failed attempts to deleted destinations",
     ]
