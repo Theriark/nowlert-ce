@@ -2370,3 +2370,60 @@ test("an acknowledgement that stopped partway says so and reruns the checks", {t
   assert.equal(seen.cardStays, true, "the warning stays until a retry finishes");
   assert.deepEqual(page.errors, []);
 });
+
+// #738 review L1 (Test Engineer O-8): a 503 database_busy is retried once
+// for a read after Retry-After, and if the database is still busy the page
+// says so in the catalogued words instead of a generic failure.
+test("a busy database is retried once for a read and otherwise explained", {timeout: 180000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  let busyAnswers = 0;
+  let requests = 0;
+  const handle = (request, url, response) => {
+    if (request.method !== "GET" || url.pathname !== "/api/v2/health-checks") return false;
+    requests += 1;
+    if (busyAnswers > 0) {
+      busyAnswers -= 1;
+      response.writeHead(503, {"Content-Type": "application/json", "Retry-After": "1"});
+      response.end(JSON.stringify({error: "Nowlert is busy right now. Try again in a moment.", code: "database_busy"}));
+      return true;
+    }
+    response.writeHead(200, {"Content-Type": "application/json"});
+    response.end(JSON.stringify(STUB["/api/v2/health-checks"].body));
+    return true;
+  };
+  const page = await webuiLows(binary, "en-GB", {handle});
+  const run = `(async () => {
+    document.querySelectorAll("#toast-region .toast").forEach((node) => node.remove());
+    try {
+      await resourceAction("run-health-checks", "");
+    } catch (_error) {
+      // resourceAction shows its own toast.
+    }
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    return [...document.querySelectorAll("#toast-region .toast")].map((node) => node.textContent.trim());
+  })()`;
+  const seen = {};
+  try {
+    await page.open("audit", "document.querySelector('.audit-health-card')");
+    // Busy once: retried after Retry-After, then the checks complete.
+    busyAnswers = 1;
+    requests = 0;
+    seen.onceToasts = await page.evaluate(run);
+    seen.onceRequests = requests;
+    // Busy both times: the page says so.
+    busyAnswers = 2;
+    requests = 0;
+    seen.twiceToasts = await page.evaluate(run);
+    seen.twiceRequests = requests;
+  } finally {
+    await page.close();
+  }
+  assert.equal(seen.onceRequests, 2, "one retry");
+  // (The stub server has no audit events, which Run checks loads next; only
+  // the busy message matters here.)
+  assert.ok(!seen.onceToasts.includes("Nowlert is busy right now. Try again in a moment."), JSON.stringify(seen.onceToasts));
+  assert.equal(seen.twiceRequests, 2, "never more than one retry");
+  assert.ok(seen.twiceToasts.includes("Nowlert is busy right now. Try again in a moment."), JSON.stringify(seen.twiceToasts));
+  assert.deepEqual(page.errors, []);
+});

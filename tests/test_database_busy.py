@@ -84,3 +84,21 @@ def test_a_lock_that_outlasts_the_timeout_answers_503_not_500(platform_api):  # 
     assert response.payload["code"] == "database_busy"
     assert response.payload["error"] == "Nowlert is busy right now. Try again in a moment."
     assert ("Retry-After", "5") in response.headers
+
+
+def test_only_a_wait_that_ran_out_answers_503(platform_api):  # noqa: F811
+    # #738 review note 1: SQLITE_LOCKED ("database table is locked") is a
+    # conflict inside one connection; waiting does not clear it, so it stays
+    # a 500 with a reference.
+    from storage.database import is_database_busy
+
+    api = platform_api["service"].platform
+    assert is_database_busy(sqlite3.OperationalError("database is locked"))
+    assert is_database_busy(sqlite3.OperationalError("database is busy"))
+    assert not is_database_busy(sqlite3.OperationalError("database table is locked"))
+    assert not is_database_busy(ValueError("database is locked"))
+
+    busy = api._unexpected("/api/v2/session", sqlite3.OperationalError("database is locked"))
+    assert busy.status == 503 and busy.payload["code"] == "database_busy"
+    table = api._unexpected("/api/v2/session", sqlite3.OperationalError("database table is locked"))
+    assert table.status == 500 and table.payload["code"] == "internal_error" and table.payload["reference"]

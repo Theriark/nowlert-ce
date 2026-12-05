@@ -25,7 +25,9 @@
   "database is locked" when a commit took longer than 5 seconds. A request
   now waits up to 30 seconds for another connection's lock, and only then
   answers 503 "Nowlert is busy right now. Try again in a moment." with
-  Retry-After.
+  Retry-After. The WebUI tries a read once more after Retry-After and
+  otherwise shows that message; "database table is locked", which waiting
+  does not clear, stays an error.
 - Webhook body template messages (#736 review L1) use plain words and give
   the limit, for example "The body template must be a JSON object." or "An
   object in the body template has more than 64 keys."

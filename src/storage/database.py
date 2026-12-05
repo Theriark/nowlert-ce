@@ -40,7 +40,10 @@ def is_database_busy(error: BaseException) -> bool:
     if not isinstance(error, sqlite3.OperationalError):
         return False
     text = str(error).casefold()
-    return "database is locked" in text or "database is busy" in text or "database table is locked" in text
+    # Not "database table is locked" (SQLITE_LOCKED, a conflict inside one
+    # connection): waiting does not clear it, so it stays a 500 (#738 review
+    # note 1).
+    return "database is locked" in text or "database is busy" in text
 
 
 class Database:
