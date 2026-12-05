@@ -442,8 +442,10 @@ function userDataText(tag, value, className = "") {
 // into the message; they are inserted as they are, never translated.
 function serverDetailPart(text, values = []) {
   const fallback = t("This detail has no translation; it is written to the browser console.");
-  if (!values.length) return serverText(text, fallback);
-  return serverText(text, null) === null ? fallback : t(text, ...values.map((value) => String(value ?? "")));
+  // A detail part is one line of a list, not a sentence: translated as it
+  // is, without serverText's capital and full stop.
+  if (serverText(text, null) === null) return fallback;
+  return values.length ? t(text, ...values.map((value) => String(value ?? ""))) : t(text);
 }
 
 // The translated parts of a health check's detail. The server sends

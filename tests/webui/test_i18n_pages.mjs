@@ -498,7 +498,7 @@ function routingAndHealthData(pathname, body) {
       detail_parts: [{message: "missing: {0}", values: [SEMICOLON_NAME]}],
     });
     const database = body.checks.find((check) => check.key === "database");
-    database.detail_parts = [{message: "ok", values: []}];
+    database.detail_parts = [{message: "Integrity check passed", values: []}];
     return body;
   }
   return body;
@@ -1591,7 +1591,7 @@ test("the saved health run is a dated placeholder on the Dashboard and the Audit
   assert.equal(results.dashboardLoading.saved, true, JSON.stringify(results.dashboardLoading));
   assert.match(results.dashboardLoading.parts[0], loading);
   assert.equal(results.dashboardLoading.status, "Checking", "a saved run shows no status of its own");
-  assert.deepEqual(results.dashboardFresh, {saved: false, parts: ["ok"], status: "Healthy"});
+  assert.deepEqual(results.dashboardFresh, {saved: false, parts: ["Integrity check passed"], status: "Healthy"});
   assert.match(results.auditLoading, loading);
   assert.equal(results.auditFresh, "");
   assert.match(results.auditFailed, failed);
