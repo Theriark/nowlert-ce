@@ -54,8 +54,10 @@ const PLURAL_FORMS = {
   sv: ["one", "other"], tr: ["one", "other"], uk: ["one", "few", "many"], zh: ["other"],
 };
 
+// One "|" with no space beside it ("{0} route|{0} routes", or a caption
+// shown under its number, "enabled rule|enabled rules").
 function isPluralKey(text) {
-  return /^[^|]*\{\d+\}[^|]*\|[^|]*\{\d+\}[^|]*$/.test(String(text ?? ""));
+  return /^[^|]*[^\s|]\|[^\s|][^|]*$/.test(String(text ?? ""));
 }
 
 // The form of a plural message for count, filled with values.
@@ -401,8 +403,8 @@ function validityMessage(field) {
     return field.type === "url" ? t("Enter a valid URL.") : t("Enter a valid value.");
   }
   if (validity.badInput) return t("Enter a number.");
-  if (validity.tooShort) return t("Use at least {0} characters.", formatNumber(field.minLength));
-  if (validity.tooLong) return t("Use at most {0} characters.", formatNumber(field.maxLength));
+  if (validity.tooShort) return countText("Use at least {0} character.|Use at least {0} characters.", field.minLength);
+  if (validity.tooLong) return countText("Use at most {0} character.|Use at most {0} characters.", field.maxLength);
   if (validity.rangeUnderflow) return t("Enter a value of at least {0}.", field.min);
   if (validity.rangeOverflow) return t("Enter a value of at most {0}.", field.max);
   if (validity.patternMismatch) return field.title || t("Match the requested format.");
@@ -1217,7 +1219,7 @@ function updateSessionWarning() {
   }
   if (remaining <= SESSION_IDLE_WARNING_MS) {
     const minutes = Math.max(1, Math.ceil(remaining / 60000));
-    byId("session-warning-copy").textContent = minutes === 1 ? t("Session expires in about 1 minute.") : t("Session expires in about {0} minutes.", formatNumber(minutes));
+    byId("session-warning-copy").textContent = countText("Session expires in about {0} minute.|Session expires in about {0} minutes.", minutes);
     warning.hidden = false;
     return;
   }
@@ -3568,7 +3570,7 @@ function backupTargetTypeLabel(type) {
 function backupSnapshotDetail(item) {
   const parts = [
     item.config_included ? t("Full snapshot") : t("Legacy state-only"),
-    (Number(item.secret_files) === 1 ? t("1 file") : t("{0} files", formatNumber(item.secret_files))),
+    countText("{0} file|{0} files", item.secret_files),
     t("DB schema {0}", item.schema_version),
   ];
   if (item.application_version) parts.push(`v${String(item.application_version).replace(/^v/i, "")}`);
@@ -3610,7 +3612,7 @@ function backupSystemHealth() {
     // An incomplete or damaged local snapshot needs the administrator.
     return {
       label: t("Attention"),
-      note: incomplete === 1 ? t("1 incomplete or damaged snapshot") : t("{0} incomplete or damaged snapshots", formatNumber(incomplete)),
+      note: countText("{0} incomplete or damaged snapshot|{0} incomplete or damaged snapshots", incomplete),
       healthy: false,
     };
   }
@@ -3622,7 +3624,7 @@ function backupSystemHealth() {
   const healthy = writable === enabled.length && state.externalBackupErrors.length === 0;
   return healthy
     ? { label: t("Healthy"), note: t("All destinations writable"), healthy: true }
-    : { label: t("Attention"), note: t("{0} of {1} destinations verified writable", formatNumber(writable), formatNumber(enabled.length)), healthy: false };
+    : { label: t("Attention"), note: tPlural("{0} of {1} destination verified writable|{0} of {1} destinations verified writable", enabled.length, formatNumber(writable), formatNumber(enabled.length)), healthy: false };
 }
 
 function renderBackupOverview() {
@@ -3733,7 +3735,7 @@ function renderBackupRecoveryTable() {
     // Incomplete rows are always shown, after the verified ones.
     const incompleteNote = incomplete.length ? `${t("+{0} incomplete", formatNumber(incomplete.length))} ` : "";
     status.replaceChildren(
-      document.createTextNode(t("{0} of {1} snapshots shown ", formatNumber(visible), formatNumber(state.backups.length)) + incompleteNote),
+      document.createTextNode(`${tPlural("{0} of {1} snapshot shown|{0} of {1} snapshots shown", state.backups.length, formatNumber(visible), formatNumber(state.backups.length))} ${incompleteNote}`),
       element("span", { text: "›", attributes: { "aria-hidden": "true" } }),
     );
   }
@@ -3777,7 +3779,7 @@ function renderStoredBackupTable() {
   if (status) {
     const visible = rows.length;
     status.replaceChildren(
-      document.createTextNode(t("{0} of {1} copies shown ", formatNumber(visible), formatNumber(state.externalBackups.length))),
+      document.createTextNode(`${tPlural("{0} of {1} copy shown|{0} of {1} copies shown", state.externalBackups.length, formatNumber(visible), formatNumber(state.externalBackups.length))} `),
       element("span", { text: "›", attributes: { "aria-hidden": "true" } }),
     );
   }
@@ -3874,7 +3876,7 @@ async function loadExternalBackups({ silent = false } = {}) {
     if (typeof qaSaveWorkspaceCache === "function") qaSaveWorkspaceCache();
     if (!silent && errors.length) {
       toast(
-        errors.length === 1 ? t("1 backup destination could not be inspected.") : t("{0} backup destinations could not be inspected.", formatNumber(errors.length)),
+        countText("{0} backup destination could not be inspected.|{0} backup destinations could not be inspected.", errors.length),
         "error",
       );
     }
@@ -3926,9 +3928,9 @@ function renderConfiguration() {
   byId("configuration-card-copy").textContent = t("SMTP, HTTP, and Redfish are managed independently. Click a status to change it, then restart Nowlert.");
   const badges = byId("configuration-summary");
   badges.replaceChildren(
-    badge(t("{0} inputs", formatNumber(summary.inputs))),
-    badge(t("{0} destinations", formatNumber(summary.outputs))),
-    badge(t("{0} routes", formatNumber(summary.routes))),
+    badge(countText("{0} input|{0} inputs", summary.inputs)),
+    badge(countText("{0} destination|{0} destinations", summary.outputs)),
+    badge(countText("{0} route|{0} routes", summary.routes)),
     badge(sync.ready ? t("Synchronized") : t("Repair required"), sync.ready ? "success" : "danger"),
   );
   const inputs = byId("configuration-inputs");
@@ -4080,11 +4082,11 @@ function renderHousekeepingSettings() {
   const emailContentStatus = status.email_raw_content || {};
   const emailProcessingStatus = status.email_processing_history || {};
   byId("housekeeping-email-metadata-count").textContent =
-    (Number(emailMetadataStatus.rows || 0) === 1 ? t("1 retained metadata record; separate from ordinary event history.") : t("{0} retained metadata records; separate from ordinary event history.", formatNumber(emailMetadataStatus.rows || 0)));
+    countText("{0} retained metadata record; separate from ordinary event history.|{0} retained metadata records; separate from ordinary event history.", emailMetadataStatus.rows);
   byId("housekeeping-email-content-count").textContent =
-    (Number(emailContentStatus.rows || 0) === 1 ? t("1 retained sanitized preview record; attachment payloads are never retained.") : t("{0} retained sanitized preview records; attachment payloads are never retained.", formatNumber(emailContentStatus.rows || 0)));
+    countText("{0} retained sanitized preview record; attachment payloads are never retained.|{0} retained sanitized preview records; attachment payloads are never retained.", emailContentStatus.rows);
   byId("housekeeping-email-processing-count").textContent =
-    (Number(emailProcessingStatus.rows || 0) === 1 ? t("1 retained Email processing record.") : t("{0} retained Email processing records.", formatNumber(emailProcessingStatus.rows || 0)));
+    countText("{0} retained email processing record.|{0} retained email processing records.", emailProcessingStatus.rows);
 
   const timeSelect = byId("housekeeping-time");
   timeSelect.disabled = !enabled;

@@ -440,7 +440,7 @@
       }
 
       toggle.textContent = `+${hiddenValues.length}`;
-      toggle.setAttribute("aria-label", t("Show {0} more filter values", formatNumber(hiddenValues.length)));
+      toggle.setAttribute("aria-label", countText("Show {0} more filter value|Show {0} more filter values", hiddenValues.length));
       popover.replaceChildren();
       for (const value of hiddenValues) {
         const item = el("span", "rf-filter-value-popover-item");
@@ -611,7 +611,7 @@
       }
 
       toggle.textContent = `+${hiddenSources.length}`;
-      toggle.setAttribute("aria-label", t("Show {0} more filter sources", formatNumber(hiddenSources.length)));
+      toggle.setAttribute("aria-label", countText("Show {0} more filter source|Show {0} more filter sources", hiddenSources.length));
       popover.replaceChildren();
       for (const source of hiddenSources) {
         const item = el("span", "rf-filter-source-popover-item");
@@ -661,7 +661,7 @@
       sourceSummary.append(overflowWrap);
       sourceSummary.setAttribute(
         "aria-label",
-        (configuredSources.length === 1 ? t("1 configured filter source") : t("{0} configured filter sources", formatNumber(configuredSources.length))),
+        countText("{0} configured filter source|{0} configured filter sources", configuredSources.length),
       );
       scheduleSourceFit();
     };
@@ -1073,17 +1073,17 @@
       copy.append(userData(el("strong", "", d.name)), el("small", "", d.channel || OUTPUT_NAMES[d.output_type] || d.output_type));
       top.append(destinationLogo(d), copy);
       const counts = el("div", "rf-destination-metrics");
-      // Whole sentences per count, so each language words them correctly.
+      // Plural messages, so each language words every count correctly.
       const counted = {
-        delivered: (n) => (n === "1" ? t("1 delivered") : t("{0} delivered", n)),
-        pending: (n) => (n === "1" ? t("1 retry scheduled") : t("{0} retries scheduled", n)),
-        failed: (n) => (n === "1" ? t("1 failed") : t("{0} failed", n)),
+        delivered: (count, shown) => tPlural("{0} delivered|{0} delivered", count, shown),
+        pending: (count, shown) => tPlural("{0} retry scheduled|{0} retries scheduled", count, shown),
+        failed: (count, shown) => tPlural("{0} failed|{0} failed", count, shown),
       };
       [["delivered", "green"], ["pending", "amber"], ["failed", "red"]].forEach(([k, color]) => {
-        const n = el("span", `rf-${color}`); n.append(dot(color), document.createTextNode(counted[k](metricText(d.metrics[k])))); counts.append(n);
+        const n = el("span", `rf-${color}`); n.append(dot(color), document.createTextNode(counted[k](Number(d.metrics[k]) || 0, metricText(d.metrics[k])))); counts.append(n);
       });
       const assigned = current.links.filter(link => link.destination_id === d.id).length;
-      node.append(top, counts, el("small", "rf-last", (assigned === 1 ? t("Enabled · 1 active route") : t("Enabled · {0} active routes", formatNumber(assigned)))));
+      node.append(top, counts, el("small", "rf-last", countText("Enabled · {0} active route|Enabled · {0} active routes", assigned)));
     }
 
     const hasGraph = current.routes.length > 0 || current.destinations.length > 0;

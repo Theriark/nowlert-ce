@@ -62,7 +62,7 @@ test("the whole WebUI formats numbers through formatNumber, never toLocale*() wi
   }
   assert.deepEqual(offenders, []);
   // The Delivery history and Audit log pagers, and the Routing Flow metrics.
-  assert.match(read("qa_patch.js"), /t\(" of \{0\} · \{1\} items", formatNumber\(totalPages\), formatNumber\(total\)\)/);
+  assert.match(read("qa_patch.js"), /tPlural\("of \{0\} · \{1\} item\|of \{0\} · \{1\} items", total, formatNumber\(totalPages\), formatNumber\(total\)\)/);
   assert.match(read("routing_flow.js"), /function metricText\(value\) \{ return value === null \|\| value === undefined \? "—" : formatNumber\(value\); \}/);
 });
 
@@ -246,7 +246,8 @@ test("every number in a translated string is formatted, or is a listed code valu
   assert.equal(acceptedArgument("t(\"x\") + count"), false);
   assert.equal(acceptedArgument("formatTime(at) + count"), false);
   // The Delivery history heading next to the pager.
-  assert.match(read("destination_overview_acceptance.js"), /t\("\{0\} events", formatNumber\(total\)\)/);
+  // countText formats its count (Gate 2 walk L-5).
+  assert.match(read("destination_overview_acceptance.js"), /countText\("\{0\} event\|\{0\} events", total\)/);
 });
 
 

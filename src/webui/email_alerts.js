@@ -627,7 +627,7 @@ function emailSeverityChangedMessage(name, classification) {
 }
 
 function emailEnabledRuleCaption(count) {
-  return Number(count) === 1 ? t("enabled rule") : t("enabled rules");
+  return tPlural("enabled rule|enabled rules", Number(count));
 }
 
 function emailRefreshRuleCounts() {
@@ -1592,11 +1592,11 @@ async function emailOpenPreview(messageId) {
     frame.srcdoc = preview.html || tHtml("<p>No previewable message body.</p>");
     security.replaceChildren(
       emailBadge(
-        (Number(preview.active_content_blocked || 0) === 1 ? t("1 active-content item blocked") : t("{0} active-content items blocked", formatNumber(Number(preview.active_content_blocked || 0)))),
+        countText("{0} active-content item blocked|{0} active-content items blocked", preview.active_content_blocked),
         "state-healthy",
       ),
       emailBadge(
-        (Number(preview.remote_content_blocked || 0) === 1 ? t("1 remote-content item blocked") : t("{0} remote-content items blocked", formatNumber(Number(preview.remote_content_blocked || 0)))),
+        countText("{0} remote-content item blocked|{0} remote-content items blocked", preview.remote_content_blocked),
         "state-healthy",
       ),
       element("span", {
@@ -2341,7 +2341,7 @@ async function emailAction(action, id, node) {
       });
       const result = response.result || {};
       const summary = result.reason === "routed"
-        ? (result.delivered === 1 ? t("Routed to 1 destination.") : t("Routed to {0} destinations.", formatNumber(result.delivered)))
+        ? countText("Routed to {0} destination.|Routed to {0} destinations.", result.delivered)
         : result.reason === "quiet_window"
           ? t("Reprocessing matched a rule but was suppressed by the group quiet window.")
           : result.reason === "classification_ignore"

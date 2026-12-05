@@ -38,8 +38,22 @@ export const PLURAL_FORMS = {
   sv: ["one", "other"], tr: ["one", "other"], uk: ["one", "few", "many"], zh: ["other"],
 };
 
+// One "|" with no space beside it (isPluralKey in src/webui/app.js).
 export function isPluralKey(text) {
-  return /^[^|]*\{\d+\}[^|]*\|[^|]*\{\d+\}[^|]*$/.test(String(text ?? ""));
+  return /^[^|]*[^\s|]\|[^\s|][^|]*$/.test(String(text ?? ""));
+}
+
+// A count must use a plural message, never an English form picked by hand
+// ("1 route selected" beside "{0} routes selected"), which is wrong in
+// languages with more forms. Allowed: ranges ("between 1 and 28", "1 to
+// 128") and the fixed range labels ("1 hour", "Last 1 month").
+const HAND_PICKED = /(?:^|[\s(·])1 \p{L}/u;
+const ALLOWED_ONE = /\bbetween 1 and\b|\b1 to\b|^Step 1 of\b|^(?:Last )?1 (?:hour|day|week|month|year)$/;
+
+export function sourceProblems(source) {
+  return source
+    .filter((key) => !isPluralKey(key) && HAND_PICKED.test(key) && !ALLOWED_ONE.test(key))
+    .map((key) => `hand-picked English form, use a plural message: ${key}`);
 }
 
 const unique = (text) => [...new Set(String(text).match(/\{\d+\}/g) || [])].sort().join(",");
@@ -75,6 +89,11 @@ export function readSource() {
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const source = readSource();
   const args = process.argv.slice(2);
+  const fromSource = sourceProblems(source);
+  if (fromSource.length) {
+    console.log(`source: ${fromSource.length} problem(s)`);
+    for (const problem of fromSource.slice(0, 50)) console.log(`  ${problem}`);
+  }
   const targets = args[0] === "--file"
     ? [[args[1], args[1]]]
     : (args.length ? args : offeredCatalogues()).map((code) => [code, join(WEBUI, "i18n", `${code}.json`)]);
@@ -95,5 +114,5 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
       console.log(`${label}: ok (${source.length} strings)`);
     }
   }
-  process.exit(failed ? 1 : 0);
+  process.exit(failed || fromSource.length ? 1 : 0);
 }

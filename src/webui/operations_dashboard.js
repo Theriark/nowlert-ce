@@ -69,9 +69,12 @@
     if (single[unit]) return single[unit];
     const [count, word] = String(unit).split(" ");
     const many = {
-      seconds: t("Deliveries per {0} seconds", formatNumber(count)), minutes: t("Deliveries per {0} minutes", formatNumber(count)),
-      hours: t("Deliveries per {0} hours", formatNumber(count)), days: t("Deliveries per {0} days", formatNumber(count)),
-      weeks: t("Deliveries per {0} weeks", formatNumber(count)), months: t("Deliveries per {0} months", formatNumber(count)),
+      seconds: countText("Deliveries per {0} second|Deliveries per {0} seconds", count),
+      minutes: countText("Deliveries per {0} minute|Deliveries per {0} minutes", count),
+      hours: countText("Deliveries per {0} hour|Deliveries per {0} hours", count),
+      days: countText("Deliveries per {0} day|Deliveries per {0} days", count),
+      weeks: countText("Deliveries per {0} week|Deliveries per {0} weeks", count),
+      months: countText("Deliveries per {0} month|Deliveries per {0} months", count),
     };
     return many[word] || t("Deliveries per {0}", unit);
   }
@@ -390,9 +393,9 @@
     byId("ops-kpi-destinations").textContent = formatNumber(topology.destinations);
     byId("ops-kpi-routes").textContent = formatNumber(topology.routes);
     byId("ops-kpi-success").textContent = formatPercent(stats.successRate);
-    byId("ops-kpi-success-note").textContent = stats.total ? t("{0} delivered", formatNumber(stats.delivered)) : t("No deliveries in range");
+    byId("ops-kpi-success-note").textContent = stats.total ? countText("{0} delivered|{0} delivered", stats.delivered) : t("No deliveries in range");
     byId("ops-kpi-failures").textContent = formatNumber(stats.failed);
-    byId("ops-kpi-failures-note").textContent = stats.failed === 1 ? t("1 failed delivery") : t("{0} failed deliveries", formatNumber(stats.failed));
+    byId("ops-kpi-failures-note").textContent = countText("{0} failed delivery|{0} failed deliveries", stats.failed);
 
     const previous = state.metrics?.history_previous;
     renderDelta("ops-success-delta", stats.successRate, previous?.successRate, true);
@@ -741,8 +744,8 @@
         : t("Showing the saved run of {0} while the latest checks load.", savedAt));
     }
     return [
-      { icon: "api", name: t("API"), detail: workspaceIssues ? (workspaceIssues === 1 ? t("1 workspace request issue") : t("{0} workspace request issues", formatNumber(workspaceIssues))) : t("API service is running normally"), status: workspaceIssues ? "warning" : "healthy" },
-      { icon: "delivery", name: t("Deliveries"), detail: failures ? (failures === 1 ? t("1 terminal failure in range") : t("{0} terminal failures in range", formatNumber(failures))) : t("Alert delivery pipeline is operational"), status: failures ? "warning" : "healthy" },
+      { icon: "api", name: t("API"), detail: workspaceIssues ? countText("{0} workspace request issue|{0} workspace request issues", workspaceIssues) : t("API service is running normally"), status: workspaceIssues ? "warning" : "healthy" },
+      { icon: "delivery", name: t("Deliveries"), detail: failures ? countText("{0} terminal failure in range|{0} terminal failures in range", failures) : t("Alert delivery pipeline is operational"), status: failures ? "warning" : "healthy" },
       { icon: "audit", name: t("Audit"), detail: auditIssues ? countText("{0} recorded issue in the last 7 days|{0} recorded issues in the last 7 days", auditIssues) : t("No recorded audit issues in the last 7 days"), status: auditIssues ? "warning" : "healthy" },
       { icon: "storage", name: t("Storage"), detail: (storageDetail.length && storageDetail) || (storageCheck ? t("Storage check completed") : t("Waiting for the latest health check")), status: storageCheck && !storagePlaceholder ? normalizedHealthStatus(storageCheck.status) : "unknown", placeholder: storagePlaceholder },
     ];

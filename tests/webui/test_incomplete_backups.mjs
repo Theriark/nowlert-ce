@@ -61,6 +61,8 @@ function render(state) {
     byId: (id) => nodes[id] || null,
     badge: (text, className = '') => element('span', {className: `badge ${className}`.trim(), text}),
     t: (text, ...values) => values.reduce((out, value, index) => out.replace(`{${index}}`, value), text),
+    tPlural: (key, count, ...values) => key.split('|')[Number(count) === 1 ? 0 : 1].trim().replace(/\{(\d+)\}/g, (whole, slot) => String(values[slot] ?? whole)),
+    countText: (key, count) => key.split('|')[Number(count) === 1 ? 0 : 1].trim().replace('{0}', String(Number(count || 0))),
     formatTime: (value) => `time:${value}`,
     formatBytes: (value) => `${value} B`,
     formatNumber: (value) => String(value),
@@ -165,6 +167,8 @@ test('the counter mentions incomplete rows, also under View all', () => {
 test('Health warns while an incomplete or damaged snapshot exists', () => {
   const context = vm.createContext({
     t: (text, ...values) => values.reduce((out, value, index) => out.replace(`{${index}}`, value), text),
+    tPlural: (key, count, ...values) => key.split('|')[Number(count) === 1 ? 0 : 1].trim().replace(/\{(\d+)\}/g, (whole, slot) => String(values[slot] ?? whole)),
+    countText: (key, count) => key.split('|')[Number(count) === 1 ? 0 : 1].trim().replace('{0}', String(Number(count || 0))),
     formatNumber: (value) => String(value),
     state: {incompleteBackups: [INCOMPLETE], backupTargets: [], externalBackupErrors: []},
   });
@@ -192,6 +196,8 @@ test('the health shield turns amber with Attention and back to green', () => {
   const nodes = {'backup-summary-health': health};
   const context = vm.createContext({
     t: (text, ...values) => values.reduce((out, value, index) => out.replace(`{${index}}`, value), text),
+    tPlural: (key, count, ...values) => key.split('|')[Number(count) === 1 ? 0 : 1].trim().replace(/\{(\d+)\}/g, (whole, slot) => String(values[slot] ?? whole)),
+    countText: (key, count) => key.split('|')[Number(count) === 1 ? 0 : 1].trim().replace('{0}', String(Number(count || 0))),
     formatNumber: (value) => String(value),
     formatTime: (value) => String(value),
     isAdmin: () => true,

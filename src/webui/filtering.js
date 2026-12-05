@@ -459,7 +459,7 @@
     byId("filter-destination-continue").disabled = false;
     for (const item of available) {
       const count = Number(item.available_integration_count || 0);
-      const option = element("option", { value: item.id, text: (count === 1 ? t("{0} · 1 integration", item.name) : t("{0} · {1} integrations", item.name, formatNumber(count))) });
+      const option = element("option", { value: item.id, text: tPlural("{0} · {1} integration|{0} · {1} integrations", count, item.name, formatNumber(count)) });
       if (item.id === selectedId) option.selected = true;
       select.append(option);
     }

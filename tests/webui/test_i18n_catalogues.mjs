@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
+import {readFileSync, readdirSync} from "node:fs";
 import vm from "node:vm";
 
 import {extract} from "../../tools/i18n_extract.mjs";
-import {PLURAL_FORMS, catalogueProblems, isPluralKey, offeredCatalogues, readSource} from "../../tools/i18n_check.mjs";
+import {PLURAL_FORMS, catalogueProblems, isPluralKey, offeredCatalogues, readSource, sourceProblems} from "../../tools/i18n_check.mjs";
 
 const webui = (name) => new URL(`../../src/webui/${name}`, import.meta.url);
 const appSource = readFileSync(webui("app.js"), "utf8");
@@ -60,11 +60,10 @@ test("catalogue patterns keep names and numbers and translate known parts", () =
   const pt = catalogue("pt");
   const {t, translatable} = engine(pt);
   assert.equal(t("Dashboard"), pt.Dashboard);
-  assert.equal(t("Enabled · 1 active route"), pt["Enabled · 1 active route"]);
-  assert.equal(
-    t("Page {0} of {1} · {2} items", 2, 7, 140),
-    pt["Page {0} of {1} · {2} items"].replace("{0}", "2").replace("{1}", "7").replace("{2}", "140"),
-  );
+  // A plural message takes the form for its count (the first value).
+  const route = "Enabled · {0} active route|Enabled · {0} active routes";
+  assert.equal(t(route, 1), pt[route].split("|")[0].replace("{0}", "1"));
+  assert.equal(t(route, 3), pt[route].split("|")[1].replace("{0}", "3"));
   // A value inserted into a pattern is never translated itself.
   assert.equal(t("User {0} created.", "Dashboard"), pt["User {0} created."].replace("{0}", "Dashboard"));
   // Text that is not an interface string comes back as it is.
@@ -120,4 +119,27 @@ test("a plural message needs one form per plural category of the language", () =
   assert.match(catalogueProblems([key], {[key]: "{0} Route|Routen"}, "de")[0], /^placeholders differ/);
   // No pseudo-plural is left in the source list.
   assert.deepEqual(source.filter((text) => /\((?:s|es)\)/.test(text)), []);
+});
+
+// Delivery after #742: no message picks an English singular or plural by
+// hand (count === 1 ? t("1 route") : t("{0} routes")); counts use plural
+// messages, so every language gets its own forms.
+test("no script picks an English plural form by hand", () => {
+  const offenders = [];
+  for (const name of readdirSync(new URL("../../src/webui/", import.meta.url)).filter((file) => file.endsWith(".js"))) {
+    const text = readFileSync(webui(name), "utf8");
+    for (const match of text.matchAll(/(?:===|==)\s*["']?1["']?\s*\?\s*t\(/g)) {
+      offenders.push(`${name}:${text.slice(0, match.index).split("\n").length}`);
+    }
+  }
+  assert.deepEqual(offenders, []);
+});
+
+test("the catalogue check rejects a hand-picked English form", () => {
+  assert.deepEqual(sourceProblems(source), []);
+  assert.deepEqual(sourceProblems(["1 route selected"]), ["hand-picked English form, use a plural message: 1 route selected"]);
+  assert.deepEqual(sourceProblems(["Page {0} of {1} · 1 item"]).length, 1);
+  // Ranges and fixed range labels are not counts.
+  assert.deepEqual(sourceProblems(["backup day must be between 1 and 28", "reference must contain 1 to 128 characters", "Last 1 hour", "1 month", "Step 1 of 3"]), []);
+  assert.ok(isPluralKey("enabled rule|enabled rules"));
 });
