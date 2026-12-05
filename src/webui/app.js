@@ -3204,6 +3204,11 @@ function auditDetailShown(key, value) {
   if (key === "safe_error" && typeof value === "string" && value) {
     return serverText(value, t("This detail has no translation; it is written to the browser console."));
   }
+  // A reason the server words (catalogued), for example why a private-
+  // network approval was withdrawn (#739 review L1); other text as it is.
+  if (key === "reason" && typeof value === "string" && translatable(value)) {
+    return t(value);
+  }
   return value;
 }
 

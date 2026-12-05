@@ -2438,16 +2438,19 @@ test("private-network audit details are labelled in de-DE", {timeout: 120000}, a
   try {
     await page.open("dashboard", "true");
     text = await page.evaluate(`auditDetailsText({
-      owner_user_id: "4f2c", owner_username: "owner-user", destination_name: "Ops webhook",
-      changed: true, reason: "target_changed",
+      destination: "Ops webhook", owner: "owner-user", changed: true,
+      reason: "The owner changed the delivery target, so the approval was withdrawn.",
     })`);
   } finally {
     await page.close();
   }
   const catalogue = JSON.parse(readFileSync(join(WEBUI, "i18n", "de.json"), "utf8"));
-  for (const label of ["Owner User Id", "Owner Username", "Destination Name", "Changed", "Reason"]) {
+  for (const label of ["Destination", "Owner", "Changed", "Reason"]) {
     assert.ok(text.includes(catalogue[label]), `${label} -> ${catalogue[label]} in ${text}`);
   }
+  // The reason is a catalogued sentence, shown translated (#739 review L1).
+  const reason = catalogue["The owner changed the delivery target, so the approval was withdrawn."];
+  assert.ok(text.includes(reason), `${reason} in ${text}`);
   assert.ok(text.includes("Ops webhook") && text.includes("owner-user"));
   assert.ok(!text.includes("http://") && !text.includes("https://"), "no URL");
 });

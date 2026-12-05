@@ -7,8 +7,9 @@
 - Audit log (AUD-PN-1): administrators see private-network approvals and
   withdrawals on other users' private destinations, with who, when, the
   destination name and its owner, never the URL, the delivery target or a
-  secret; regular users see what they saw before. The detail labels are
-  translated.
+  secret; regular users see what they saw before. The search never matches
+  the target of these events, and the details read Destination, Owner,
+  Changed and Reason (as a sentence), translated.
 - Start-up (Test Engineer O-10): if the start-up requests cannot be
   answered, the WebUI shows "Nowlert could not start" with the reason and a
   Reload button instead of a blank page.

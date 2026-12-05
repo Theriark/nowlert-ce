@@ -32,9 +32,9 @@ def test_an_administrator_sees_approvals_and_withdrawals_on_another_owners_priva
         assert item["resource_id"] == destination_id
         assert item["actor_username"] == "administrator"
         assert isinstance(item["created_at"], int)
-        assert item["details"]["destination_name"] == "Owner webhook"
-        assert item["details"]["owner_username"] == "owner-user"
-        assert item["details"]["owner_user_id"] == platform_api["owner"].id
+        assert item["details"]["destination"] == "Owner webhook"
+        assert item["details"]["owner"] == "owner-user"
+        assert "owner_user_id" not in item["details"], "no owner ID (#739 review L1)"
         assert "target" not in item["details"]
     # Never the URL, its host or a secret, anywhere in the answer.
     text = json.dumps(response.payload)
@@ -59,8 +59,8 @@ def test_a_withdrawal_caused_by_the_owner_moving_the_target_is_shown_to_administ
 
     withdrawal = next(item for item in events if item["action"] == "destination.withdraw_private_network")
     assert withdrawal["actor_username"] == "owner-user"
-    assert withdrawal["details"]["reason"] == "target_changed"
-    assert withdrawal["details"]["destination_name"] == "Owner webhook"
+    assert withdrawal["details"]["reason"] == "The owner changed the delivery target, so the approval was withdrawn."
+    assert withdrawal["details"]["destination"] == "Owner webhook"
     assert "example.invalid" not in json.dumps(response.payload)
 
 
@@ -90,5 +90,24 @@ def test_an_administrators_own_destination_keeps_its_target_in_the_event(platfor
 
     [event] = [item for item in events if item["resource_id"] == destination_id]
     assert event["details"]["target"] == "example.invalid:443"
-    assert event["details"]["destination_name"] == "Admin webhook"
-    assert event["details"]["owner_username"] == "administrator"
+    assert event["details"]["destination"] == "Admin webhook"
+    assert event["details"]["owner"] == "administrator"
+
+
+def test_searching_never_reveals_another_owners_private_target(platform_api):  # noqa: F811
+    # #739 review F1: search matched the stored details, so repeated searches
+    # for a host or a port could rebuild a private target that the event
+    # never shows. The target of these events is never searched.
+    destination_id = _owner_destination(platform_api)
+    assert _approve(platform_api, destination_id).status == 200
+    admin = login(platform_api)
+
+    def found(term):
+        response = call(platform_api, "GET", f"/api/v2/audit-events/page/1?search={term}", headers=admin)
+        assert response.status == 200, response.payload
+        return [item for item in response.payload["audit_events"] if item["action"] in ACTIONS]
+
+    for term in ("example.invalid", "invalid:443", ":443", "example"):
+        assert found(term) == [], term
+    # The event itself is still found by what it shows.
+    assert len(found("approve_private_network")) == 1

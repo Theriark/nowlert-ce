@@ -3809,6 +3809,10 @@ class PlatformAPI:
         "destination.approve_private_network",
         "destination.withdraw_private_network",
     )
+    # Why an approval was withdrawn, as shown (catalogued).
+    _PRIVATE_NETWORK_REASONS = {
+        "target_changed": "The owner changed the delivery target, so the approval was withdrawn.",
+    }
 
     def _name_private_network_events(self, items, usernames, actor) -> None:
         """Private-network approvals and withdrawals name their destination
@@ -3841,11 +3845,15 @@ class PlatformAPI:
             )
             if private_to_another:
                 details.pop("target", None)
+            # Plain labels (#739 review L1): "Destination" and "Owner", no
+            # owner ID; a reason code becomes a catalogued sentence.
+            details.pop("owner_user_id", None)
             if row is not None:
-                details["destination_name"] = str(row["name"])
-            if owner_id:
-                details["owner_user_id"] = owner_id
-                details["owner_username"] = usernames.get(owner_id)
+                details["destination"] = str(row["name"])
+            if owner_id and usernames.get(owner_id):
+                details["owner"] = usernames[owner_id]
+            if details.get("reason") in self._PRIVATE_NETWORK_REASONS:
+                details["reason"] = self._PRIVATE_NETWORK_REASONS[details["reason"]]
             item["details"] = details
 
     @staticmethod
