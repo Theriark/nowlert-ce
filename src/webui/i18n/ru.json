@@ -1966,6 +1966,7 @@
  "Nowlert connects directly to the IMAP/IMAPS server with the username and password or app password below. Folder selection is available after the mailbox is connected.": "Nowlert подключается напрямую к серверу IMAP/IMAPS с указанными ниже именем пользователя и паролем или паролем приложения. Выбор папки станет доступен после подключения почтового ящика.",
  "Nowlert could not complete this request.": "Nowlert не удалось выполнить этот запрос.",
  "Nowlert health": "Состояние Nowlert",
+ "Nowlert is busy right now. Try again in a moment.": "Nowlert сейчас занят. Повторите попытку чуть позже.",
  "Nowlert is loading the latest operational health state.": "Nowlert загружает последнее состояние работы.",
  "Nowlert is not reachable.": "Nowlert недоступен.",
  "Nowlert is temporarily rate limited after repeated refreshes. Wait up to one minute, then refresh once.": "Nowlert временно ограничен из-за частых обновлений. Подождите до одной минуты, затем обновите один раз.",

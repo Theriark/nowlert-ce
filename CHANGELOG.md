@@ -21,6 +21,11 @@
   applies only to Discord destinations.", …). An acknowledgement that
   stopped partway shows its message in the WebUI instead of "The action
   failed." and reruns the checks (L-4).
+- Database under heavy disk I/O (Test Engineer O-8): page loads answered 500
+  "database is locked" when a commit took longer than 5 seconds. A request
+  now waits up to 30 seconds for another connection's lock, and only then
+  answers 503 "Nowlert is busy right now. Try again in a moment." with
+  Retry-After.
 - Webhook body template messages (#736 review L1) use plain words and give
   the limit, for example "The body template must be a JSON object." or "An
   object in the body template has more than 64 keys."

@@ -57,6 +57,7 @@ from storage.ownership import Actor
 from storage.portability import PlatformPortabilityService
 from storage.routes import RouteStore
 from storage.routes import route_priority_name
+from storage.database import is_database_busy
 from storage.sanitize import sanitize_text
 from storage.validation import ConflictError, normalized_name
 from storage.secrets import SecretStore
@@ -108,6 +109,9 @@ _STATE_WRITING_GETS = (
     re.compile(r"/api/v2/metrics/[^/]+"),
 )
 
+
+# The database stayed locked past the busy timeout (catalogued; O-8).
+DATABASE_BUSY = "Nowlert is busy right now. Try again in a moment."
 
 # Refusal for an API caller who asks to show them (catalogued): no field names.
 SHOWN_IDS_REFUSED = "Job, run and problem IDs are always hidden from notifications."
@@ -3818,6 +3822,16 @@ class PlatformAPI:
         }
 
     def _unexpected(self, path: str, error: Exception) -> APIResponse:
+        if is_database_busy(error):
+            # Another connection held the database past the busy timeout
+            # (heavy host I/O): a transient 503 the page can retry, not a 500
+            # (Test Engineer O-8).
+            log.warning("Platform API request found the database busy path=%s: %s", path, error)
+            return APIResponse(
+                503,
+                {"error": DATABASE_BUSY, "code": "database_busy", "path": path},
+                (("Retry-After", "5"),),
+            )
         reference = uuid.uuid4().hex[:12]
         log.exception(
             "Platform API request failed reference=%s path=%s",

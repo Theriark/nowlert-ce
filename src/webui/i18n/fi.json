@@ -1966,6 +1966,7 @@
  "Nowlert connects directly to the IMAP/IMAPS server with the username and password or app password below. Folder selection is available after the mailbox is connected.": "Nowlert muodostaa yhteyden suoraan IMAP/IMAPS-palvelimeen alla olevalla käyttäjätunnuksella ja salasanalla tai sovellussalasanalla. Kansion voi valita, kun postilaatikko on yhdistetty.",
  "Nowlert could not complete this request.": "Nowlert ei voinut suorittaa tätä pyyntöä.",
  "Nowlert health": "Nowlertin kunto",
+ "Nowlert is busy right now. Try again in a moment.": "Nowlert on juuri nyt varattu. Yritä hetken kuluttua uudelleen.",
  "Nowlert is loading the latest operational health state.": "Nowlert lataa viimeisintä toiminnallista kuntotilaa.",
  "Nowlert is not reachable.": "Nowlertiin ei saada yhteyttä.",
  "Nowlert is temporarily rate limited after repeated refreshes. Wait up to one minute, then refresh once.": "Nowlertin pyyntömäärää on rajoitettu tilapäisesti toistuvien päivitysten vuoksi. Odota enintään minuutti ja päivitä sitten kerran.",

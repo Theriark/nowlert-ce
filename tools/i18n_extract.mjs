@@ -210,6 +210,9 @@ const SERVER_STRINGS = [
   "There is no interrupted restore to acknowledge.",
   // storage/backups.py ACKNOWLEDGE_INCOMPLETE (#736 review r2).
   "Not every interrupted restore could be acknowledged. Try again.",
+  // The database stayed locked past the busy timeout (api/platform.py
+  // DATABASE_BUSY, Test Engineer O-8).
+  "Nowlert is busy right now. Try again in a moment.",
   // Showing Xen Orchestra or Zabbix IDs, refused (api/platform.py
   // SHOWN_IDS_REFUSED, #736 review L2).
   "Job, run and problem IDs are always hidden from notifications.",

@@ -1966,6 +1966,7 @@
  "Nowlert connects directly to the IMAP/IMAPS server with the username and password or app password below. Folder selection is available after the mailbox is connected.": "Nowlert 使用下方的用户名和密码（或应用专用密码）直接连接到 IMAP/IMAPS 服务器。连接邮箱后即可选择文件夹。",
  "Nowlert could not complete this request.": "Nowlert 无法完成此请求。",
  "Nowlert health": "Nowlert 健康状况",
+ "Nowlert is busy right now. Try again in a moment.": "Nowlert 当前繁忙。请稍后重试。",
  "Nowlert is loading the latest operational health state.": "Nowlert 正在加载最新的运行健康状态。",
  "Nowlert is not reachable.": "无法访问 Nowlert。",
  "Nowlert is temporarily rate limited after repeated refreshes. Wait up to one minute, then refresh once.": "由于重复刷新，Nowlert 暂时受到速率限制。请等待最多一分钟，然后刷新一次。",

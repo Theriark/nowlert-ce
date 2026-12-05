@@ -1966,6 +1966,7 @@
  "Nowlert connects directly to the IMAP/IMAPS server with the username and password or app password below. Folder selection is available after the mailbox is connected.": "Nowlert se conectează direct la serverul IMAP/IMAPS cu numele de utilizator și parola sau parola de aplicație de mai jos. Selectarea dosarului este disponibilă după conectarea căsuței poștale.",
  "Nowlert could not complete this request.": "Nowlert nu a putut finaliza această cerere.",
  "Nowlert health": "Starea Nowlert",
+ "Nowlert is busy right now. Try again in a moment.": "Nowlert este ocupat acum. Încercați din nou peste câteva momente.",
  "Nowlert is loading the latest operational health state.": "Nowlert încarcă cea mai recentă stare operațională.",
  "Nowlert is not reachable.": "Nowlert nu poate fi accesat.",
  "Nowlert is temporarily rate limited after repeated refreshes. Wait up to one minute, then refresh once.": "Nowlert este limitat temporar după reîmprospătări repetate. Așteaptă până la un minut, apoi reîmprospătează o singură dată.",

@@ -26,10 +26,27 @@ class DatabaseBusy(Exception):
     """maintenance(blocking=False) could not start at once."""
 
 
+# How long a connection waits for another one's lock before "database is
+# locked" (SQLite's busy handler, the retry for every read and write). Under
+# heavy host I/O a commit's fsyncs can take longer than the earlier 5 s, and
+# page loads failed with 500 (Test Engineer O-8). A request now waits up to
+# 30 s, well inside a reverse proxy's usual 60 s, and only then answers 503.
+DEFAULT_BUSY_TIMEOUT_SECONDS = 30.0
+
+
+def is_database_busy(error: BaseException) -> bool:
+    """A lock that outlasted the busy timeout: transient, not a bug."""
+
+    if not isinstance(error, sqlite3.OperationalError):
+        return False
+    text = str(error).casefold()
+    return "database is locked" in text or "database is busy" in text or "database table is locked" in text
+
+
 class Database:
     """Open short-lived SQLite connections with consistent safety settings."""
 
-    def __init__(self, path: str | Path, timeout_seconds: float = 5.0):
+    def __init__(self, path: str | Path, timeout_seconds: float = DEFAULT_BUSY_TIMEOUT_SECONDS):
         self.path = Path(path).expanduser().absolute()
         self.timeout_seconds = max(0.1, float(timeout_seconds))
         self._gate = threading.Condition(threading.RLock())
