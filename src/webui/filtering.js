@@ -303,9 +303,7 @@
     const active = Number.isFinite(Number(policy.active_count))
       ? Number(policy.active_count)
       : integrations.filter(integration => integration.filter_enabled).length;
-    const label = policy.filtering_enabled === false
-      ? t("{0} configured · disabled", formatNumber(configured))
-      : t("{0} configured · {1} active", formatNumber(configured), formatNumber(active));
+    const label = filterSummaryLabel(configured, active, policy.filtering_enabled !== false);
     const control = element("button", {
       className: "filtering-overview-list filtering-overview-header",
       type: "button",
@@ -573,7 +571,7 @@
       const configured = Boolean(integration.configured);
       const status = fallback
         ? t("Fallback / All notifications")
-        : enabled ? t("Configured") : configured ? t("Filter off") : t("No filter / All notifications");
+        : enabled ? t("Filter on") : configured ? t("Filter off") : t("No filter / All notifications");
       const icon = sourceIcon(integration.source);
       icon.classList.add("filtering-source-icon");
       const control = makeSwitch(enabled, integration.source, fallback || !canManage, "list");

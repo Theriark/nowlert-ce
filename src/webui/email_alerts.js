@@ -28,6 +28,8 @@ const emailAlertsState = {
   activityNeedsRender: false,
   activityFilter: "all",
   activitySearch: "",
+  // How many Activity cards show; "Show more" adds a page (Gate 2 UI-EN-25).
+  activityLimit: 50,
   overview: null,
   groups: [],
   rules: [],
@@ -1139,10 +1141,10 @@ function emailActivityTime(value) {
   const year = new Intl.DateTimeFormat("en", { year: "numeric", timeZone });
   const day = sameDay
     ? t("Today")
-    : new Intl.DateTimeFormat(language, {
+    : englishMonthAbbreviation(new Intl.DateTimeFormat(language, {
       day: "numeric", month: "short", timeZone,
       ...(year.format(date) === year.format(today) ? {} : { year: "numeric" }),
-    }).format(date);
+    }).format(date));
   return { time, date: day };
 }
 
@@ -1159,18 +1161,18 @@ function emailRenderActivityItems() {
     return list;
   }
 
-  for (const message of messages) {
+  for (const message of messages.slice(0, emailAlertsState.activityLimit)) {
     const processing = message.processing || {};
     const classification = processing.classification || "none";
     const time = emailActivityTime(message.received_at);
     const event = element("article", { className: `email-activity-card classification-${classification}` });
     const actions = [
       [t("Preview"), "preview-message"],
-      ...(processing.rule_id ? [[t("Edit Rule"), "edit-activity-rule"]] : []),
+      ...(processing.rule_id ? [[t("Edit rule"), "edit-activity-rule"]] : []),
       [t("Alert me like this"), "alert-like-this"],
-      [t("Mute Similar"), "mute-similar"],
-      ...(message.sender ? [[t("Ignore Sender"), "ignore-sender"]] : []),
-      ...(processing.rule_id ? [[t("Change Severity"), "change-severity"]] : []),
+      [t("Mute similar"), "mute-similar"],
+      ...(message.sender ? [[t("Ignore sender"), "ignore-sender"]] : []),
+      ...(processing.rule_id ? [[t("Change severity"), "change-severity"]] : []),
       [t("Reprocess"), "reprocess-message"],
       [t("Force replay"), "force-reprocess-message"],
     ].map(([label, action]) => element("button", {
@@ -1183,7 +1185,7 @@ function emailRenderActivityItems() {
     if (providerLink) {
       actions.unshift(element("a", {
         className: "text-button email-activity-menu-action",
-        text: t("Open Original Email"),
+        text: t("Open original email"),
         attributes: { href: providerLink, target: "_blank", rel: "noopener noreferrer" },
       }));
     }
@@ -1222,6 +1224,18 @@ function emailRenderActivityItems() {
       menu,
     );
     list.append(event);
+  }
+  const hidden = messages.length - emailAlertsState.activityLimit;
+  if (hidden > 0) {
+    list.append(element("div", { className: "email-activity-more" }, [
+      element("span", { text: t("Showing {0} of {1}", formatNumber(emailAlertsState.activityLimit), formatNumber(messages.length)) }),
+      element("button", {
+        className: "button secondary",
+        type: "button",
+        text: t("Show {0} more", formatNumber(Math.min(50, hidden))),
+        dataset: { activityMore: "true" },
+      }),
+    ]));
   }
   return list;
 }
@@ -1470,7 +1484,7 @@ function emailEnsureDialogs() {
         attributes: { id: "email-mailbox-provider-hint" },
         text: t("After saving this connection, Nowlert redirects you to Google to sign in and grant read-only Gmail access."),
       }),
-      element("p", { className: "email-mailbox-security-note", text: t("For Gmail and Microsoft 365, Nowlert keeps only the mailbox sign-in tokens, encrypted. The Google or Microsoft app connection is set up once by the Nowlert administrator, so mailbox users are never asked for it. IMAP passwords are stored encrypted in the same way.") }),
+      element("p", { className: "email-mailbox-security-note", attributes: { id: "email-mailbox-security-note" }, text: t("For Gmail and Microsoft 365, Nowlert keeps only the mailbox sign-in tokens, encrypted. The Google or Microsoft app connection is set up once by the Nowlert administrator, so mailbox users are never asked for it. IMAP passwords are stored encrypted in the same way.") }),
       element("p", { className: "form-error", attributes: { id: "email-mailbox-error", role: "alert" }, hidden: true }),
       element("div", { className: "modal-actions" }, [
         element("button", { className: "button secondary", text: t("Cancel"), type: "button", dataset: { emailAction: "close-dialog", dialog: "email-mailbox-dialog" } }),
@@ -1714,6 +1728,15 @@ function emailMailboxProviderFields() {
     password.placeholder = editing
       ? t("Leave blank to keep the current password")
       : "";
+  }
+
+  // The storage note names only the chosen provider's credentials: an IMAP
+  // mailbox no longer reads about Gmail and Microsoft 365 (Gate 2 UI-EN-27).
+  const securityNote = byId("email-mailbox-security-note");
+  if (securityNote) {
+    securityNote.textContent = provider === "imap"
+      ? t("Nowlert stores the IMAP password or app password encrypted and never shows it again.")
+      : t("For Gmail and Microsoft 365, Nowlert keeps only the mailbox sign-in tokens, encrypted. The Google or Microsoft app connection is set up once by the Nowlert administrator, so mailbox users are never asked for it. IMAP passwords are stored encrypted in the same way.");
   }
 
   const hint = byId("email-mailbox-provider-hint");
@@ -2280,7 +2303,7 @@ async function emailAction(action, id, node) {
       return;
     }
     if (action === "mute-similar" || action === "ignore-sender") {
-      const label = action === "mute-similar" ? t("Mute Similar") : t("Ignore Sender");
+      const label = action === "mute-similar" ? t("Mute similar") : t("Ignore sender");
       if (!(await confirmAction(t("Create Ignore rule"), t("{0} will create a high-priority Ignore rule. Continue?", label), t("Create rule")))) return;
       const response = await request(
         `/email-messages/${id}/${action}`,
@@ -2430,8 +2453,19 @@ document.addEventListener("click", (event) => {
     if (!menu.contains(event.target)) menu.open = false;
   });
 
+  const more = event.target.closest("[data-activity-more]");
+  if (more) {
+    emailAlertsState.activityLimit += 50;
+    const timeline = more.closest(".email-activity-timeline");
+    const index = timeline ? timeline.querySelectorAll(".email-activity-card").length : 0;
+    timeline?.replaceWith(emailRenderActivityItems());
+    // Focus moves to the first new card's menu, so keyboard users carry on.
+    document.querySelectorAll(".email-activity-timeline .email-activity-card")[index]?.querySelector("summary")?.focus();
+    return;
+  }
   const activityFilter = event.target.closest("[data-activity-filter]");
   if (activityFilter) {
+    emailAlertsState.activityLimit = 50;
     emailAlertsState.activityFilter = activityFilter.dataset.activityFilter;
     const panel = activityFilter.closest(".email-activity-table-panel");
     panel?.querySelectorAll("[data-activity-filter]").forEach((button) => {
@@ -2471,6 +2505,7 @@ document.addEventListener("input", (event) => {
   const search = event.target.closest("[data-activity-search]");
   if (!search) return;
   emailAlertsState.activitySearch = search.value;
+  emailAlertsState.activityLimit = 50;
   search.closest(".email-activity-table-panel")
     ?.querySelector(".email-activity-timeline")
     ?.replaceWith(emailRenderActivityItems());

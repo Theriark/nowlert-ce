@@ -135,7 +135,7 @@
           }),
           element("small", { className: "settings-card-summary", text: summary }),
         ]),
-        error ? badge(t("Needs repair"), "danger") : badge(t("Database"), "success"),
+        error ? badge(t("Needs repair"), "danger") : badge(t("Configured"), "success"),
       ]),
       // Only administrators may change integration behavior (the API answers
       // 403 to everyone else), so other users get a read-only card.

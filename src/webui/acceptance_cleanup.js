@@ -201,11 +201,8 @@
     const activeCount = integrations.filter((item) => item.filter_enabled !== false).length;
     const configuredCount = integrations.length;
     const summary = row.querySelector(".filtering-overview-header strong");
-    if (summary) {
-      summary.textContent = activeCount
-        ? t("{0} configured · {1} active", formatNumber(configuredCount), formatNumber(activeCount))
-        : t("{0} configured · disabled", formatNumber(configuredCount));
-    }
+    // filterSummaryLabel (app.js): the words of the integration list.
+    if (summary) summary.textContent = filterSummaryLabel(configuredCount, activeCount, activeCount > 0);
     const detailRow = row.nextElementSibling?.matches(".filtering-expanded-row")
       && row.nextElementSibling.dataset.filterDetailId === String(policy.destination_id)
       ? row.nextElementSibling
@@ -271,6 +268,9 @@
   }
 
   async function refreshFilteringAcceptance() {
+    // Nothing to decorate before sign-in, and the request would only answer
+    // 401 (Gate 2 UI-EN-47).
+    if (!state.user) return;
     try {
       const payload = await request("/filters");
       applyFilteringAcceptance(payload);

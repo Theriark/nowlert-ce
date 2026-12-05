@@ -20,8 +20,7 @@ def test_filtering_base_renderer_uses_master_state_and_active_count_on_first_pai
     assert "policy.filtering_enabled" in summary
     assert "policy.configured_count" in summary
     assert "policy.active_count" in summary
-    assert "configured · disabled" in summary
-    assert "configured · " in summary and " active" in summary
+    assert "filterSummaryLabel(configured, active, policy.filtering_enabled !== false)" in summary
 
     status_start = script.index("function policyStatusBadge")
     status_end = script.index("function renderOverview", status_start)
