@@ -179,3 +179,16 @@ def test_reconnect_existing_destination_rotates_secret_and_keeps_routes(platform
     assert result.payload["destination"]["name"] == "Renamed mobile"
     assert api.destinations.for_delivery_metadata(actor, destination_id).secret_id == original_secret_id
     assert api.secrets.metadata(actor, original_secret_id).version == 2
+
+
+def test_an_invalid_message_style_is_refused_in_plain_words(platform_api, pairing):
+    # #737 review r2 note 1: the Mobile connection save named the field.
+    _api, headers, connection_id, _calls = pairing
+    payload = {
+        "name": "Phone", "output_type": "nowlert_mobile", "route_ids": [],
+        "mobile_connection_id": connection_id, "message_style": "loud",
+    }
+    response = call(platform_api, "POST", "/api/v2/destinations", payload, headers)
+    assert response.status == 400, response.payload
+    assert response.payload["error"] == "The Mobile message style must be modern or classic."
+    assert "message_style" not in response.payload["error"]

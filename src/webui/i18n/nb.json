@@ -1754,7 +1754,6 @@
  "Mobile is busy. Please try again shortly.": "Mobile er opptatt. Prøv igjen om litt.",
  "Mobile message style must be saved without connection settings": "Meldingsstilen for Mobile må lagres uten tilkoblingsinnstillinger",
  "Mobile message style requires a Mobile destination": "Meldingsstilen for Mobile krever en Mobile-destinasjon",
- "Mobile message_style must be modern or classic": "message_style for Mobile må være modern eller classic",
  "Mobile returned an invalid connection status": "Mobile returnerte en ugyldig tilkoblingsstatus",
  "Mobile returned an invalid connection. Please try again.": "Mobile returnerte en ugyldig tilkobling. Prøv igjen.",
  "Mobile returned an invalid expiry. Please try again.": "Mobile returnerte et ugyldig utløpstidspunkt. Prøv igjen.",

@@ -1754,7 +1754,6 @@
  "Mobile is busy. Please try again shortly.": "Mobile занят. Повторите попытку чуть позже.",
  "Mobile message style must be saved without connection settings": "стиль сообщений Mobile нужно сохранять без настроек подключения",
  "Mobile message style requires a Mobile destination": "для стиля сообщений Mobile требуется назначение Mobile",
- "Mobile message_style must be modern or classic": "message_style для Mobile должно быть modern или classic",
  "Mobile returned an invalid connection status": "Mobile вернул недопустимый статус подключения",
  "Mobile returned an invalid connection. Please try again.": "Mobile вернул недопустимое подключение. Попробуйте ещё раз.",
  "Mobile returned an invalid expiry. Please try again.": "Mobile вернул недопустимый срок действия. Попробуйте ещё раз.",

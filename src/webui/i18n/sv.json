@@ -1754,7 +1754,6 @@
  "Mobile is busy. Please try again shortly.": "Mobile är upptaget. Försök igen om en stund.",
  "Mobile message style must be saved without connection settings": "Meddelandestilen för Mobile måste sparas utan anslutningsinställningar",
  "Mobile message style requires a Mobile destination": "Meddelandestilen för Mobile kräver en Mobile-destination",
- "Mobile message_style must be modern or classic": "message_style för Mobile måste vara modern eller classic",
  "Mobile returned an invalid connection status": "Mobile returnerade en ogiltig anslutningsstatus",
  "Mobile returned an invalid connection. Please try again.": "Mobile returnerade en ogiltig anslutning. Försök igen.",
  "Mobile returned an invalid expiry. Please try again.": "Mobile returnerade ett ogiltigt utgångsdatum. Försök igen.",

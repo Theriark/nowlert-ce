@@ -1754,7 +1754,6 @@
  "Mobile is busy. Please try again shortly.": "Mobile は混み合っています。しばらくしてからもう一度お試しください。",
  "Mobile message style must be saved without connection settings": "Mobile のメッセージスタイルは接続設定なしで保存する必要があります",
  "Mobile message style requires a Mobile destination": "Mobile のメッセージスタイルには Mobile の送信先が必要です",
- "Mobile message_style must be modern or classic": "Mobile の message_style は modern または classic である必要があります",
  "Mobile returned an invalid connection status": "Mobile が無効な接続状態を返しました",
  "Mobile returned an invalid connection. Please try again.": "Mobile が無効な接続を返しました。もう一度お試しください。",
  "Mobile returned an invalid expiry. Please try again.": "Mobile が無効な有効期限を返しました。もう一度お試しください。",

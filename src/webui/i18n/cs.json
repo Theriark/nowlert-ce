@@ -1754,7 +1754,6 @@
  "Mobile is busy. Please try again shortly.": "Mobile je zaneprázdněn. Zkuste to prosím za chvíli.",
  "Mobile message style must be saved without connection settings": "Styl zpráv Mobile musí být uložen bez nastavení připojení",
  "Mobile message style requires a Mobile destination": "Styl zpráv Mobile vyžaduje cíl Mobile",
- "Mobile message_style must be modern or classic": "message_style pro Mobile musí být modern nebo classic",
  "Mobile returned an invalid connection status": "Mobile vrátil neplatný stav připojení",
  "Mobile returned an invalid connection. Please try again.": "Mobile vrátil neplatné připojení. Zkuste to prosím znovu.",
  "Mobile returned an invalid expiry. Please try again.": "Mobile vrátil neplatnou dobu platnosti. Zkuste to prosím znovu.",

@@ -1754,7 +1754,6 @@
  "Mobile is busy. Please try again shortly.": "Mobile está ocupado. Inténtalo de nuevo en breve.",
  "Mobile message style must be saved without connection settings": "El estilo de mensaje de Mobile debe guardarse sin ajustes de conexión",
  "Mobile message style requires a Mobile destination": "El estilo de mensaje de Mobile requiere un destino de Mobile",
- "Mobile message_style must be modern or classic": "El message_style de Mobile debe ser modern o classic",
  "Mobile returned an invalid connection status": "Mobile ha devuelto un estado de conexión no válido",
  "Mobile returned an invalid connection. Please try again.": "Mobile ha devuelto una conexión no válida. Inténtalo de nuevo.",
  "Mobile returned an invalid expiry. Please try again.": "Mobile ha devuelto una caducidad no válida. Inténtalo de nuevo.",

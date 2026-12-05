@@ -1754,7 +1754,6 @@
  "Mobile is busy. Please try again shortly.": "Το Mobile είναι απασχολημένο. Δοκιμάστε ξανά σε λίγο.",
  "Mobile message style must be saved without connection settings": "Το στυλ μηνυμάτων Mobile πρέπει να αποθηκεύεται χωρίς ρυθμίσεις σύνδεσης",
  "Mobile message style requires a Mobile destination": "Το στυλ μηνυμάτων Mobile απαιτεί προορισμό Mobile",
- "Mobile message_style must be modern or classic": "Το message_style του Mobile πρέπει να είναι modern ή classic",
  "Mobile returned an invalid connection status": "Το Mobile επέστρεψε μη έγκυρη κατάσταση σύνδεσης",
  "Mobile returned an invalid connection. Please try again.": "Το Mobile επέστρεψε μη έγκυρη σύνδεση. Δοκιμάστε ξανά.",
  "Mobile returned an invalid expiry. Please try again.": "Το Mobile επέστρεψε μη έγκυρη λήξη. Δοκιμάστε ξανά.",

@@ -1754,7 +1754,6 @@
  "Mobile is busy. Please try again shortly.": "Mobile 正忙。请稍后重试。",
  "Mobile message style must be saved without connection settings": "保存 Mobile 消息样式时不能包含连接设置",
  "Mobile message style requires a Mobile destination": "Mobile 消息样式需要 Mobile 目标",
- "Mobile message_style must be modern or classic": "Mobile message_style 必须为 modern 或 classic",
  "Mobile returned an invalid connection status": "Mobile 返回了无效的连接状态",
  "Mobile returned an invalid connection. Please try again.": "Mobile 返回了无效的连接。请重试。",
  "Mobile returned an invalid expiry. Please try again.": "Mobile 返回了无效的过期时间。请重试。",

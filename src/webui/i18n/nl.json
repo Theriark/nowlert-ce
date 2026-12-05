@@ -1754,7 +1754,6 @@
  "Mobile is busy. Please try again shortly.": "Mobile is bezet. Probeer het zo opnieuw.",
  "Mobile message style must be saved without connection settings": "Berichtstijl van Mobile moet zonder verbindingsinstellingen worden opgeslagen",
  "Mobile message style requires a Mobile destination": "Berichtstijl van Mobile vereist een Mobile-bestemming",
- "Mobile message_style must be modern or classic": "message_style van Mobile moet modern of classic zijn",
  "Mobile returned an invalid connection status": "Mobile gaf een ongeldige verbindingsstatus terug",
  "Mobile returned an invalid connection. Please try again.": "Mobile gaf een ongeldige verbinding terug. Probeer het opnieuw.",
  "Mobile returned an invalid expiry. Please try again.": "Mobile gaf een ongeldige vervaldatum terug. Probeer het opnieuw.",

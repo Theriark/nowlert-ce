@@ -1754,7 +1754,6 @@
  "Mobile is busy. Please try again shortly.": "Mobile este ocupat. Încearcă din nou în curând.",
  "Mobile message style must be saved without connection settings": "Stilul mesajelor Mobile trebuie salvat fără setări de conexiune",
  "Mobile message style requires a Mobile destination": "Stilul mesajelor Mobile necesită o destinație Mobile",
- "Mobile message_style must be modern or classic": "message_style pentru Mobile trebuie să fie modern sau classic",
  "Mobile returned an invalid connection status": "Mobile a returnat o stare de conexiune nevalidă",
  "Mobile returned an invalid connection. Please try again.": "Mobile a returnat o conexiune nevalidă. Încearcă din nou.",
  "Mobile returned an invalid expiry. Please try again.": "Mobile a returnat o expirare nevalidă. Încearcă din nou.",

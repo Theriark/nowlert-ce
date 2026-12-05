@@ -1754,7 +1754,6 @@
  "Mobile is busy. Please try again shortly.": "Mobile on varattu. Yritä hetken kuluttua uudelleen.",
  "Mobile message style must be saved without connection settings": "Mobilen viestityyli on tallennettava ilman yhteysasetuksia",
  "Mobile message style requires a Mobile destination": "Mobilen viestityyli edellyttää Mobile-kohdetta",
- "Mobile message_style must be modern or classic": "Mobilen message_style-arvon on oltava modern tai classic",
  "Mobile returned an invalid connection status": "Mobile palautti virheellisen yhteyden tilan",
  "Mobile returned an invalid connection. Please try again.": "Mobile palautti virheellisen yhteyden. Yritä uudelleen.",
  "Mobile returned an invalid expiry. Please try again.": "Mobile palautti virheellisen vanhenemisajan. Yritä uudelleen.",
