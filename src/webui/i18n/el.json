@@ -2275,6 +2275,7 @@
  "Restore {0}. The snapshot is copied to local staging and verified first. Nowlert then creates a safety backup, restores the complete state, signs out every browser session, and restarts.": "Επαναφορά του {0}. Το στιγμιότυπο αντιγράφεται πρώτα σε τοπική περιοχή προετοιμασίας και επαληθεύεται. Στη συνέχεια, το Nowlert δημιουργεί αντίγραφο ασφαλείας προστασίας, επαναφέρει την πλήρη κατάσταση, αποσυνδέει κάθε περίοδο σύνδεσης προγράμματος περιήγησης και επανεκκινείται.",
  "Restore and restart": "Επαναφορά και επανεκκίνηση",
  "restore confirmation must match the backup identifier": "Η επιβεβαίωση επαναφοράς πρέπει να ταιριάζει με το αναγνωριστικό του αντιγράφου ασφαλείας",
+ "Restore copy {0} from {1}": "Επαναφορά αντιγράφου {0} από {1}",
  "Restore leftovers": "Υπολείμματα επαναφοράς",
  "Restore snapshot {0}": "Επαναφορά στιγμιότυπου {0}",
  "restore the latest safety snapshot": "επαναφέρετε το πιο πρόσφατο στιγμιότυπο ασφαλείας",

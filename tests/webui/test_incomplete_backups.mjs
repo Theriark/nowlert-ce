@@ -144,6 +144,10 @@ test('each Delete and Restore button names its snapshot for screen readers', () 
   const labels = (row) => row.descendants().filter((node) => node.dataset.action).map((node) => node.getAttribute('aria-label'));
   assert.deepEqual(labels(good), ['Restore snapshot time:11', 'Delete snapshot time:11']);
   assert.deepEqual(labels(incomplete), ['Delete incomplete snapshot time:2']);
+  // The tooltip says the same, also when only the icon shows (701-1180 px).
+  const titles = (row) => row.descendants().filter((node) => node.dataset.action).map((node) => node.title);
+  assert.deepEqual(titles(good), labels(good));
+  assert.deepEqual(titles(incomplete), labels(incomplete));
 });
 
 test('the counter mentions incomplete rows, also under View all', () => {

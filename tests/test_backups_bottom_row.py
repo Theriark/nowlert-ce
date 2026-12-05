@@ -106,7 +106,7 @@ def test_cells_do_not_wrap_and_delete_is_icon_only_from_1600():
     assert "title: label," in app and "\"aria-label\": label" in app
     # Each row's Delete keeps a title and gets an aria-label naming its
     # snapshot (#734).
-    assert "backupRowAction(\"delete-backup\", item, t(\"Delete\"), \"trash\", \"danger\"" in app
+    assert "backupRowAction(\"delete-backup\", item.id, t(\"Delete\"), \"trash\", \"danger\"" in app
     assert "button.setAttribute(\"aria-label\", accessibleName)" in app
 
 

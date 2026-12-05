@@ -549,10 +549,13 @@ function backupIconAction(action, id, label, icon, style = "secondary", iconOnly
   ]);
 }
 
-// A row's action button whose accessible name says which snapshot it acts on.
-function backupRowAction(action, item, label, icon, style, accessibleName) {
-  const button = backupIconAction(action, item.id, label, icon, style);
+// A row's action button whose accessible name and tooltip say which snapshot
+// or stored copy it acts on (the label alone is all that shows, or only the
+// icon at tablet widths).
+function backupRowAction(action, id, label, icon, style, accessibleName) {
+  const button = backupIconAction(action, id, label, icon, style);
   button.setAttribute("aria-label", accessibleName);
+  button.title = accessibleName;
   return button;
 }
 
@@ -3599,8 +3602,8 @@ function renderBackupRecoveryTable() {
       element("td", {}, [element("strong", { text: item.config_included ? t("Full snapshot") : t("Legacy state-only") }), element("small", {}, backupSnapshotDetail(item))]),
       element("td", { text: formatBytes(item.size_bytes) }),
       element("td", {}, element("div", { className: "row-actions backup-row-actions" }, [
-        backupRowAction("restore-backup", item, t("Restore"), "restore", "secondary", t("Restore snapshot {0}", formatTime(item.created_at))),
-        backupRowAction("delete-backup", item, t("Delete"), "trash", "danger", t("Delete snapshot {0}", formatTime(item.created_at))),
+        backupRowAction("restore-backup", item.id, t("Restore"), "restore", "secondary", t("Restore snapshot {0}", formatTime(item.created_at))),
+        backupRowAction("delete-backup", item.id, t("Delete"), "trash", "danger", t("Delete snapshot {0}", formatTime(item.created_at))),
       ])),
     ]));
   }
@@ -3630,7 +3633,7 @@ function renderBackupRecoveryTable() {
       element("td", { text: "—" }),
       element("td", {}, element("div", { className: "row-actions backup-row-actions" }, [
         placeholder,
-        backupRowAction("delete-backup", item, t("Delete"), "trash", "danger", t("Delete incomplete snapshot {0}", time)),
+        backupRowAction("delete-backup", item.id, t("Delete"), "trash", "danger", t("Delete incomplete snapshot {0}", time)),
       ])),
     ]));
   }
@@ -3677,7 +3680,7 @@ function renderStoredBackupTable() {
       element("td", {}, [badge(backupTargetTypeLabel(item.target_type), "info"), element("span", { className: "backup-target-name", text: ` ${item.target_name}` })]),
       element("td", {}, badge(typeLabel, type === "SCHEDULED" ? "info" : "")),
       element("td", { text: formatBytes(item.size_bytes) }),
-      element("td", {}, backupIconAction("restore-external-backup", restoreId, t("Restore"), "restore")),
+      element("td", {}, backupRowAction("restore-external-backup", restoreId, t("Restore"), "restore", "secondary", t("Restore copy {0} from {1}", formatTime(item.created_at), item.target_name))),
     ]));
   }
   const button = byId("backup-stored-view-all");

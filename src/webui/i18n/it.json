@@ -2275,6 +2275,7 @@
  "Restore {0}. The snapshot is copied to local staging and verified first. Nowlert then creates a safety backup, restores the complete state, signs out every browser session, and restarts.": "Ripristina {0}. Lo snapshot viene prima copiato in un'area di staging locale e verificato. Nowlert crea quindi un backup di sicurezza, ripristina lo stato completo, disconnette tutte le sessioni del browser e si riavvia.",
  "Restore and restart": "Ripristina e riavvia",
  "restore confirmation must match the backup identifier": "la conferma del ripristino deve corrispondere all'identificatore del backup",
+ "Restore copy {0} from {1}": "Ripristina la copia {0} da {1}",
  "Restore leftovers": "Residui del ripristino",
  "Restore snapshot {0}": "Ripristina lo snapshot {0}",
  "restore the latest safety snapshot": "ripristina lo snapshot di sicurezza più recente",

@@ -2275,6 +2275,7 @@
  "Restore {0}. The snapshot is copied to local staging and verified first. Nowlert then creates a safety backup, restores the complete state, signs out every browser session, and restarts.": "Palauta {0}. Tilannevedos kopioidaan ensin paikalliselle valmistelualueelle ja tarkistetaan. Sitten Nowlert luo turvavarmuuskopion, palauttaa koko tilan, kirjaa ulos kaikki selainistunnot ja käynnistyy uudelleen.",
  "Restore and restart": "Palauta ja käynnistä uudelleen",
  "restore confirmation must match the backup identifier": "Palautuksen vahvistuksen on vastattava varmuuskopion tunnistetta",
+ "Restore copy {0} from {1}": "Palauta kopio {0} kohteesta {1}",
  "Restore leftovers": "Palautuksen jäänteet",
  "Restore snapshot {0}": "Palauta tilannevedos {0}",
  "restore the latest safety snapshot": "palauta uusin turvatilannevedos",

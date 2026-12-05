@@ -2275,6 +2275,7 @@
  "Restore {0}. The snapshot is copied to local staging and verified first. Nowlert then creates a safety backup, restores the complete state, signs out every browser session, and restarts.": "{0} を復元します。スナップショットはまずローカルのステージング領域にコピーされて検証されます。その後 Nowlert は安全のためのバックアップを作成し、完全な状態を復元して、すべてのブラウザーセッションをサインアウトさせてから再起動します。",
  "Restore and restart": "復元して再起動",
  "restore confirmation must match the backup identifier": "復元の確認入力はバックアップ識別子と一致する必要があります",
+ "Restore copy {0} from {1}": "{1} のコピー {0} を復元",
  "Restore leftovers": "復元の残存物",
  "Restore snapshot {0}": "スナップショット {0} を復元",
  "restore the latest safety snapshot": "最新の安全用スナップショットを復元してください",

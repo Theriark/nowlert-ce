@@ -95,7 +95,7 @@ test("the Routing Flow filter Reduction uses formatPercent", () => {
 const TEXT_HELPERS = /^(?:formatTime|relativeTime|ageText|sourceName|friendlyName|capitalize|serverText|uiErrorMessage|inputLabel|emailProviderLabel|filterFieldLabel|policyFieldLabel|policyValueTexts|auditActionLabel|auditDetailValue|detailValue|destinationTestDetail|bucketLabel|rangeLabel|routeLabel|shortAuditId|sourceInputType)\(/;
 // A value whose name says it is text: the name must END the expression, so
 // name.length or label.size is not text (#728 review rereview3).
-const TEXT_NAMES = /(?:^|\.|\?\.)(?:name|label|labels\[\w+\]|username|time|text|textContent|detail|message|reference|source|severity|status|action|shown|unit|input|input_type|outputName|savedAt|nextRun|available|value|key|topic_name|credential_source|check_error|age|subject|sender|running|address|checked_at)$/;
+const TEXT_NAMES = /(?:^|\.|\?\.)(?:name|label|labels\[\w+\]|username|time|text|textContent|detail|message|reference|source|severity|status|action|shown|unit|input|input_type|outputName|savedAt|nextRun|available|value|key|topic_name|target_name|credential_source|check_error|age|subject|sender|running|address|checked_at)$/;
 // A text value transformed as text (a join, a slice, a trim), the whole
 // expression ending with that call.
 const TEXT_TRANSFORMS = /\.(?:join\([^)]*\)|trim\(\)|toUpperCase\(\))$|^\((?:[\w.]+(?: \|\| [\w.]+)*(?: \|\| "\w+")?)\)\.slice\(0, \d+\)$/;

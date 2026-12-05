@@ -2275,6 +2275,7 @@
  "Restore {0}. The snapshot is copied to local staging and verified first. Nowlert then creates a safety backup, restores the complete state, signs out every browser session, and restarts.": "恢复 {0}。快照会先复制到本地暂存区并进行验证。随后 Nowlert 会创建安全备份、恢复完整状态、注销所有浏览器会话并重启。",
  "Restore and restart": "恢复并重启",
  "restore confirmation must match the backup identifier": "恢复确认必须与备份标识符一致",
+ "Restore copy {0} from {1}": "从 {1} 恢复副本 {0}",
  "Restore leftovers": "恢复残留",
  "Restore snapshot {0}": "恢复快照 {0}",
  "restore the latest safety snapshot": "请恢复最新的安全快照",

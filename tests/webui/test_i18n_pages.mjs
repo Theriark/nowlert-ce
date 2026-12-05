@@ -2954,7 +2954,13 @@ const OLDER_LAYOUT_CHECKS = {
     layoutPinnedTable(table, problems);
     for (const button of buttons) {
       layoutCut(button, problems, "a Restore button");
-      if (!button.title || !button.getAttribute("aria-label")) problems.push("a Restore button lost its name");
+      // Its name and tooltip say which copy, from which destination.
+      const row = button.closest("tr");
+      const expected = ${JSON.stringify("__RESTORE_COPY__")}
+        .replace("{0}", row.cells[0].textContent.replace("●", "").trim())
+        .replace("{1}", row.querySelector(".backup-target-name").textContent.trim());
+      if (button.getAttribute("aria-label") !== expected) problems.push("Restore is named " + JSON.stringify(button.getAttribute("aria-label")) + ", not " + JSON.stringify(expected));
+      if (button.title !== expected) problems.push("Restore's tooltip is " + JSON.stringify(button.title) + ", not " + JSON.stringify(expected));
     }
     return problems;
   })()`,
@@ -3009,7 +3015,8 @@ for (const language of ["en-GB", "de-DE"]) {
           for (const width of LAYOUT_WIDTHS) {
             await page.browser.send("Emulation.setDeviceMetricsOverride", {width, height: 900, deviceScaleFactor: 1, mobile: width < 500}, page.sessionId);
             await sleep(500);
-            const found = await page.evaluate(OLDER_LAYOUT_CHECKS[check]);
+            const restoreCopy = language.startsWith("en") ? "Restore copy {0} from {1}" : searchCatalogue(language)["Restore copy {0} from {1}"];
+            const found = await page.evaluate(OLDER_LAYOUT_CHECKS[check].replace(JSON.stringify("__RESTORE_COPY__"), JSON.stringify(restoreCopy || "")));
             for (const problem of found) problems.push(`${check} at ${width}px: ${problem}`);
             if (process.env.I18N_PAGES_SHOTS) {
               await sleep(300);
