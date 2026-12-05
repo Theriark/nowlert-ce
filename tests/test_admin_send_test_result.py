@@ -214,6 +214,8 @@ def test_admin_list_shows_the_stored_result_on_a_private_destination(platform):
         "shared", "metadata_only", "last_test_at", "last_test_outcome",
         "last_test_response_status", "last_test_error_code", "last_test_safe_error",
         "webhook_transport_state",
+        # Booleans for the administrator's Approve button, never the target.
+        "allow_private_network", "private_network_target",
     }
     # Stored with a custom header and never reviewed by its owner.
     assert item["webhook_transport_state"] == "pending_review"
