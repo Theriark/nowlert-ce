@@ -285,7 +285,7 @@ dialog:not(#destination-dialog) form > .modal-actions {
   }
   #view-backups#view-backups table.backup-destination-table td:nth-child(1):not([colspan])::before { content: "Type"; }
   #view-backups#view-backups table.backup-destination-table td:nth-child(2)::before { content: "Name"; }
-  #view-backups#view-backups table.backup-destination-table td:nth-child(3)::before { content: "Host"; }
+  #view-backups#view-backups table.backup-destination-table td:nth-child(3)::before { content: "Mount host"; }
   #view-backups#view-backups table.backup-destination-table td:nth-child(4)::before { content: "Backup path"; }
   #view-backups#view-backups table.backup-destination-table td:nth-child(5)::before { content: "Status"; }
   #view-backups#view-backups table.backup-destination-table td:nth-child(6)::before { content: "Last test"; }
@@ -904,4 +904,10 @@ html:not([lang^="en"]) #view-destinations .destination-reference-card .resource-
 }
 html:not([lang^="en"]) #view-destinations .destination-reference-card .resource-actions:has(> :nth-child(4)) > * {
   width: auto !important;
+}
+
+/* Users: the status switch (Gate 2 UI-DE-19) shows keyboard focus clearly. */
+#view-users .user-status-switch:focus-visible {
+  outline: 2px solid #f2c644 !important;
+  outline-offset: 3px !important;
 }

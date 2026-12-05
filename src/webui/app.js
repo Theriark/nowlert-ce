@@ -256,13 +256,16 @@ const SOURCE_ICONS = {
   qnap: "/ui/source-icons/qnap-white.png",
   synology: "/ui/source-icons/synology-white.png",
   truenas: "/ui/source-icons/truenas.png",
-  unifi_network: "/ui/source-icons/unifi-network.png",
-  unifi_protect: "/ui/source-icons/unifi-protect.png",
-  unifi_drive: "/ui/source-icons/unifi-drive.png",
+  // The UniFi and Dell artwork is a small wordmark on a large canvas; the
+  // WebUI uses the brand mark cropped from it, so it is readable in a small
+  // square icon box in every browser (Gate 2 UI-EN-43).
+  unifi_network: "/ui/source-icons/unifi-network-mark.png",
+  unifi_protect: "/ui/source-icons/unifi-protect-mark.png",
+  unifi_drive: "/ui/source-icons/unifi-drive-mark.png",
   zabbix: "/ui/source-icons/zabbix.png",
   supermicro: "/ui/source-icons/supermicro-white-fill.png",
   hpe_ilo: "/ui/source-icons/hpe-ilo.png",
-  dell_idrac: "/ui/source-icons/dell-idrac.png",
+  dell_idrac: "/ui/source-icons/dell-idrac-mark.png",
   home_assistant: "/ui/source-icons/home-assistant.png",
 };
 const GENERIC_SOURCE_ICON = "/ui/brand/nowlert-owl-v3.1.0.png";
@@ -3801,11 +3804,18 @@ function renderUsers() {
       element("td", {}, element("div", { className: "user-cell" }, [avatarElement(item), element("div", {}, [element("strong", { text: item.username }), element("small", { text: self ? t("Current account") : item.id.slice(0, 8) })])])),
       element("td", { text: item.role === "admin" ? t("Administrator") : t("User") }),
       element("td", { text: formatTime(item.last_login_at) }),
+      // A switch: its state is announced as on or off, and its name says
+      // what pressing it does; the confirmation stays (Gate 2 UI-DE-19).
       element("td", {}, element("button", {
-        className: `badge status-button ${item.enabled ? "success" : "danger"}`,
+        className: `badge status-button user-status-switch ${item.enabled ? "success" : "danger"}`,
         text: item.enabled ? t("Enabled") : t("Disabled"),
         type: "button",
         disabled: self,
+        attributes: {
+          role: "switch",
+          "aria-checked": String(item.enabled !== false),
+          "aria-label": item.enabled !== false ? t("Disable user {0}", item.username) : t("Enable user {0}", item.username),
+        },
         dataset: { action: "toggle-user", id: item.id },
       })),
       element("td", {}, actions),
