@@ -168,11 +168,9 @@
     return item?.actor_username || item?.actor_user_id || t("System");
   }
 
+  // A readable label, never the raw action code (UI walk UI-EN-11).
   function actionLabel(item) {
-    if (typeof auditActionLabel === "function") return auditActionLabel(item?.action);
-    return typeof friendlyName === "function"
-      ? friendlyName(item?.action || "unknown")
-      : String(item?.action || "unknown");
+    return auditActionLabel(item?.action);
   }
 
   function outcomeTone(item) {
@@ -262,7 +260,7 @@
     const summary = summaryDetail(item);
     const rows = [
       detailRow(t("Timestamp"), formatTime(item.created_at)),
-      detailRow(t("Action"), actionLabel(item), { secondary: item.action || "unknown" }),
+      detailRow(t("Action"), actionLabel(item)),
       detailRow(t("User"), actorLabel(item), {
         secondary: item.actor_user_id ? t("ID: {0}", item.actor_user_id) : "",
       }),

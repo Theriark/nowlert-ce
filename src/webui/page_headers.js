@@ -653,9 +653,9 @@
   function auditActionCell(item) {
     const cell = element("span", { className: "audit-log-action-cell" });
     cell.append(element("span", { className: "audit-log-action-icon", text: auditIcon(item.action), attributes: { "aria-hidden": "true" } }));
+    // The readable label only, never the raw action code (UI walk UI-EN-11).
     cell.append(element("span", { className: "audit-log-action-copy" }, [
       element("strong", { text: auditActionLabel(item.action) }),
-      element("small", { text: item.action || "unknown" }),
     ]));
     return cell;
   }
@@ -824,7 +824,7 @@
 
   function renderRelatedTab(item) {
     const card = element("section", { className: "audit-log-detail-card audit-log-detail-kv" }, [
-      detailRow(t("Action"), item.action || "unknown"),
+      detailRow(t("Action"), auditActionLabel(item.action)),
       detailRow(t("Actor ID"), item.actor_user_id || "—"),
       detailRow(t("Resource type"), item.resource_type || t("Platform")),
       detailRow(t("Resource ID"), item.resource_id || "—"),
@@ -905,7 +905,6 @@
       element("span", { className: "audit-log-detail-icon", text: auditIcon(item.action), attributes: { "aria-hidden": "true" } }),
       element("div", {}, [
         element("strong", { text: auditActionLabel(item.action) }),
-        element("small", { text: item.action || "unknown" }),
       ]),
       element("div", { className: "audit-log-detail-time" }, [
         element("strong", { text: formatTime(item.created_at) }),

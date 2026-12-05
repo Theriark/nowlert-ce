@@ -3150,3 +3150,41 @@ for (const language of ["en-GB", "de-DE", "pl-PL"]) {
     if (language === "pl-PL") assert.equal(result.destinations[2], "5 miejsc docelowych");
   });
 }
+
+// UI walk UI-EN-11: the Audit log never shows a raw action code
+// (destination.update, health.check): each row and its details show the
+// catalogued, translated label.
+for (const language of SEARCH_LANGUAGES) {
+  test(`the Audit log shows action labels, never raw codes, in ${language}`, {timeout: 120000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const catalogue = searchCatalogue(language);
+    const now = Math.floor(Date.now() / 1000);
+    const events = ["destination.update", "health.check", "filter.destination.disable"].map((action, index) => ({
+      id: 700 + index, actor_username: "administrator", action, resource_type: "destination",
+      resource_id: "d".repeat(32), outcome: "success", created_at: now - index, details: {},
+    }));
+    const handle = (request, url, response) => {
+      if (request.method !== "GET" || !url.pathname.startsWith("/api/v2/audit-events/page")) return false;
+      response.writeHead(200, {"Content-Type": "application/json"});
+      response.end(JSON.stringify({audit_events: events, pagination: {page: 1, page_size: 25, total: 3, total_pages: 1},
+        filter_options: {actions: events.map((item) => item.action), outcomes: ["success"]}}));
+      return true;
+    };
+    const page = await webuiLows(binary, language, {handle});
+    let text;
+    try {
+      await page.open("audit", `document.querySelectorAll(".audit-log-row").length === 3`);
+      await page.evaluate(`document.querySelector(".audit-log-row").click()`);
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      text = await page.evaluate(`document.querySelector("#view-audit").innerText`);
+    } finally {
+      await page.close();
+    }
+    for (const code of ["destination.update", "health.check", "filter.destination.disable"]) {
+      assert.ok(!text.includes(code), `${code} shown`);
+    }
+    const label = catalogue["Destination · Update"] || "Destination · Update";
+    assert.ok(text.includes(label), label);
+  });
+}

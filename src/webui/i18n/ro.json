@@ -2353,6 +2353,7 @@
  "route_ids must be a list": "route_ids trebuie să fie o listă",
  "route_refs must be a list": "route_refs trebuie să fie o listă",
  "Route:": "Rută:",
+ "Routed": "Rutat",
  "Routed integrations": "Integrări rutate",
  "Routed to {0} destinations.": "Rutat către destinații: {0}.",
  "Routed to 1 destination.": "Rutat către 1 destinație.",

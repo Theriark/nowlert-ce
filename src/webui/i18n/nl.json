@@ -2353,6 +2353,7 @@
  "route_ids must be a list": "route_ids moet een lijst zijn",
  "route_refs must be a list": "route_refs moet een lijst zijn",
  "Route:": "Route:",
+ "Routed": "Gerouteerd",
  "Routed integrations": "Gerouteerde integraties",
  "Routed to {0} destinations.": "Gerouteerd naar {0} bestemmingen.",
  "Routed to 1 destination.": "Gerouteerd naar 1 bestemming.",

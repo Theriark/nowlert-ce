@@ -2353,6 +2353,7 @@
  "route_ids must be a list": "route_ids 必须为列表",
  "route_refs must be a list": "route_refs 必须为列表",
  "Route:": "路由：",
+ "Routed": "已路由",
  "Routed integrations": "已路由的集成",
  "Routed to {0} destinations.": "已路由到 {0} 个目标。",
  "Routed to 1 destination.": "已路由到 1 个目标。",

@@ -2353,6 +2353,7 @@
  "route_ids must be a list": "route_ids має бути списком",
  "route_refs must be a list": "route_refs має бути списком",
  "Route:": "Маршрут:",
+ "Routed": "Спрямовано",
  "Routed integrations": "Маршрутизовані інтеграції",
  "Routed to {0} destinations.": "Маршрутизовано до призначень: {0}.",
  "Routed to 1 destination.": "Маршрутизовано до 1 призначення.",

@@ -2353,6 +2353,7 @@
  "route_ids must be a list": "Το route_ids πρέπει να είναι λίστα",
  "route_refs must be a list": "Το route_refs πρέπει να είναι λίστα",
  "Route:": "Διαδρομή:",
+ "Routed": "Δρομολογήθηκε",
  "Routed integrations": "Δρομολογημένες ενσωματώσεις",
  "Routed to {0} destinations.": "Δρομολογήθηκε σε {0} προορισμούς.",
  "Routed to 1 destination.": "Δρομολογήθηκε σε 1 προορισμό.",

@@ -2353,6 +2353,7 @@
  "route_ids must be a list": "route_ids tem de ser uma lista",
  "route_refs must be a list": "route_refs tem de ser uma lista",
  "Route:": "Rota:",
+ "Routed": "Encaminhado",
  "Routed integrations": "Integrações encaminhadas",
  "Routed to {0} destinations.": "Encaminhado para {0} destinos.",
  "Routed to 1 destination.": "Encaminhado para 1 destino.",

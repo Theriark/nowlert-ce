@@ -3449,7 +3449,6 @@ function renderAudit() {
       element("td", { text: formatTime(item.created_at) }),
       element("td", {}, [
         element("strong", { text: auditActionLabel(item.action) }),
-        element("small", { text: item.action || "unknown" }),
       ]),
       element("td", {}, [
         element("strong", { text: actor }),

@@ -672,7 +672,9 @@ def test_audit_context_and_explicit_health_checks():
     assert "item.actor_username" in script
     assert "item.actor_user_id" in script
     assert "item.resource_id" in script
-    assert 'text: item.action || "unknown"' in script
+    # The readable label, never the raw action code (UI walk UI-EN-11).
+    assert 'text: auditActionLabel(item.action)' in script
+    assert 'text: item.action || "unknown"' not in script
     assert 'text: auditDetailsText(item.details)' in script
 
     # Search includes the newly-visible actor and affected entity context.

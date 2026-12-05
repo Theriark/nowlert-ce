@@ -2353,6 +2353,7 @@
  "route_ids must be a list": "route_ids はリストである必要があります",
  "route_refs must be a list": "route_refs はリストである必要があります",
  "Route:": "ルート：",
+ "Routed": "ルーティング済み",
  "Routed integrations": "ルーティングされた連携",
  "Routed to {0} destinations.": "{0} 件の送信先にルーティングしました。",
  "Routed to 1 destination.": "1 件の送信先にルーティングしました。",

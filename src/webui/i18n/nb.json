@@ -2353,6 +2353,7 @@
  "route_ids must be a list": "route_ids må være en liste",
  "route_refs must be a list": "route_refs må være en liste",
  "Route:": "Rute:",
+ "Routed": "Rutet",
  "Routed integrations": "Rutede integrasjoner",
  "Routed to {0} destinations.": "Rutet til {0} destinasjoner.",
  "Routed to 1 destination.": "Rutet til 1 destinasjon.",

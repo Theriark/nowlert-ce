@@ -2353,6 +2353,7 @@
  "route_ids must be a list": "route_ids-arvon on oltava luettelo",
  "route_refs must be a list": "route_refs-arvon on oltava luettelo",
  "Route:": "Reitti:",
+ "Routed": "Reititetty",
  "Routed integrations": "Reititetyt integraatiot",
  "Routed to {0} destinations.": "Reititetty {0} kohteeseen.",
  "Routed to 1 destination.": "Reititetty 1 kohteeseen.",

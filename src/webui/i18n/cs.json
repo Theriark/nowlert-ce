@@ -2353,6 +2353,7 @@
  "route_ids must be a list": "route_ids musí být seznam",
  "route_refs must be a list": "route_refs musí být seznam",
  "Route:": "Trasa:",
+ "Routed": "Směrováno",
  "Routed integrations": "Směrované integrace",
  "Routed to {0} destinations.": "Směrováno do cílů: {0}.",
  "Routed to 1 destination.": "Směrováno do 1 cíle.",

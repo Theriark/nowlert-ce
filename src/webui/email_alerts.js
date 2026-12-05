@@ -592,6 +592,20 @@ function emailEnabledRuleCounts(rules) {
 // Whole sentences: a rule name or a severity may be missing, and an inserted
 // fragment such as "the new severity" cannot take the right grammar in
 // every language.
+// Readable labels of the processing actions the server records
+// (email_alert_pipeline.py); an action is never shown as its raw code
+// (UI walk UI-EN-11).
+const EMAIL_ACTION_LABELS = {
+  delivered: t("Delivered"),
+  duplicate: t("Duplicate"),
+  error: t("Error"),
+  ignored: t("Ignored"),
+  promoted: t("Promoted"),
+  reprocessed: t("Reprocessed"),
+  routed: t("Routed"),
+  suppressed: t("Suppressed"),
+};
+
 // Readable labels of the processing reasons the server records.
 const EMAIL_REASON_LABELS = {
   already_processed: t("Already processed"),
@@ -1035,7 +1049,7 @@ function emailWhyExplanation(processing) {
     );
   }
   if (!items.length) {
-    items.push(element("span", { text: processing.action || t("Processed") }));
+    items.push(element("span", { text: EMAIL_ACTION_LABELS[processing.action] || t("Processed") }));
   }
   return element("div", { className: "email-why" }, items);
 }
