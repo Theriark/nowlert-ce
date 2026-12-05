@@ -179,7 +179,7 @@ def test_destination_route_done_keeps_changes_for_destination_save():
 
     assert 'text: t("Done")' in routes
     assert 'type: "button"' in routes
-    assert 'done.addEventListener("click", routeAssignmentCloseDrawer);' in routes
+    assert 'done.addEventListener("click", () => routeAssignmentFinishDrawer(true));' in routes
     assert 'event.submitter?.value === "routes-done"' not in dashboard
     assert "route_ids: [...routeAssignmentSelection]" in dashboard
 

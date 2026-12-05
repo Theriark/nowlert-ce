@@ -67,7 +67,8 @@ def test_token_integrations_toggle_with_a_plain_click():
     markup = (ROOT / "src/webui/index.html").read_text(encoding="utf-8")
     assert 'qaBindRouteChoiceList("token-sources");' in script
     assert "openToken = function openTokenWithChoiceState()" in script
-    assert "Click to add or remove each integration" in markup
+    assert "Tick each integration this application may submit." in markup
+    assert 'id="token-source-choices"' in markup
 
 
 def test_destinations_build_the_route_list_once_per_read_request(platform_api, monkeypatch):  # noqa: F811
