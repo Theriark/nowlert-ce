@@ -2908,6 +2908,7 @@
  "This connection was already saved to another destination": "Toto připojení již bylo uloženo k jinému cíli",
  "This destination currently has no enabled integration.": "Tento cíl momentálně nemá žádnou povolenou integraci.",
  "This destination has no routes yet, so there is nothing to preview. Assign one with Manage routes, then try again.": "Tento cíl zatím nemá žádné trasy, takže není co zobrazit v náhledu. Přiřaďte trasu pomocí Spravovat trasy a zkuste to znovu.",
+ "This destination's private-network approval changed meanwhile.": "Schválení privátní sítě pro tento cíl doručení se mezitím změnilo.",
  "This detail has no translation; it is written to the browser console.": "Tento detail nemá překlad; zapisuje se do konzole prohlížeče.",
  "This Discord URL is delivered as a native Discord message. Its custom transport settings are not used.": "Tato adresa URL Discordu se doručuje jako nativní zpráva Discordu. Její nastavení vlastního přenosu se nepoužívají.",
  "This event has no additional safe metadata outside its request, response, and correlation context.": "Tato událost nemá kromě kontextu požadavku, odpovědi a korelace žádná další bezpečná metadata.",

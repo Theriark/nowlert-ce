@@ -2908,6 +2908,7 @@
  "This connection was already saved to another destination": "Это подключение уже сохранено в другом назначении",
  "This destination currently has no enabled integration.": "У этого назначения сейчас нет включённых интеграций.",
  "This destination has no routes yet, so there is nothing to preview. Assign one with Manage routes, then try again.": "У этого назначения пока нет маршрутов, поэтому предпросматривать нечего. Назначьте маршрут через «Управление маршрутами» и повторите попытку.",
+ "This destination's private-network approval changed meanwhile.": "Разрешение частной сети для этого назначения тем временем изменилось.",
  "This detail has no translation; it is written to the browser console.": "Для этого сообщения нет перевода; оно записано в консоль браузера.",
  "This Discord URL is delivered as a native Discord message. Its custom transport settings are not used.": "Этот URL Discord доставляется как обычное сообщение Discord. Его настройки пользовательской передачи не используются.",
  "This event has no additional safe metadata outside its request, response, and correlation context.": "У этого события нет дополнительных безопасных метаданных, кроме контекста запроса, ответа и корреляции.",

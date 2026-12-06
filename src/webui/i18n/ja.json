@@ -2908,6 +2908,7 @@
  "This connection was already saved to another destination": "この接続は既に別の送信先に保存されています",
  "This destination currently has no enabled integration.": "この送信先には現在有効な連携がありません。",
  "This destination has no routes yet, so there is nothing to preview. Assign one with Manage routes, then try again.": "この送信先にはまだルートがないため、プレビューする内容がありません。「ルートを管理」でルートを割り当ててから、もう一度お試しください。",
+ "This destination's private-network approval changed meanwhile.": "この送信先のプライベートネットワークの承認は、その間に変更されました。",
  "This detail has no translation; it is written to the browser console.": "この詳細には翻訳がありません。ブラウザーのコンソールに出力されています。",
  "This Discord URL is delivered as a native Discord message. Its custom transport settings are not used.": "この Discord URL は Discord のネイティブメッセージとして配信されます。カスタム送信設定は使用されません。",
  "This event has no additional safe metadata outside its request, response, and correlation context.": "このイベントには、リクエスト、レスポンス、相関コンテキスト以外に追加の安全なメタデータはありません。",

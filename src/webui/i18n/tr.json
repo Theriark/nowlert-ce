@@ -2908,6 +2908,7 @@
  "This connection was already saved to another destination": "Bu bağlantı zaten başka bir hedefe kaydedildi",
  "This destination currently has no enabled integration.": "Bu hedefin şu anda etkin entegrasyonu yok.",
  "This destination has no routes yet, so there is nothing to preview. Assign one with Manage routes, then try again.": "Bu hedefin henüz rotası olmadığından önizlenecek bir şey yok. Rotaları yönet ile bir rota atayın, ardından tekrar deneyin.",
+ "This destination's private-network approval changed meanwhile.": "Bu hedefin özel ağ onayı bu arada değişti.",
  "This detail has no translation; it is written to the browser console.": "Bu ayrıntının çevirisi yok; tarayıcı konsoluna yazılıyor.",
  "This Discord URL is delivered as a native Discord message. Its custom transport settings are not used.": "Bu Discord URL'si yerel bir Discord iletisi olarak teslim edilir. Özel aktarım ayarları kullanılmaz.",
  "This event has no additional safe metadata outside its request, response, and correlation context.": "Bu olayın istek, yanıt ve korelasyon bağlamı dışında ek güvenli meta verisi yok.",

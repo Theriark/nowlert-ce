@@ -2908,6 +2908,7 @@
  "This connection was already saved to another destination": "Această conexiune a fost deja salvată pentru altă destinație",
  "This destination currently has no enabled integration.": "Această destinație nu are în prezent nicio integrare activată.",
  "This destination has no routes yet, so there is nothing to preview. Assign one with Manage routes, then try again.": "Această destinație nu are încă rute, deci nu există nimic de previzualizat. Atribuie una cu Gestionează rutele, apoi încearcă din nou.",
+ "This destination's private-network approval changed meanwhile.": "Aprobarea rețelei private pentru această destinație s-a schimbat între timp.",
  "This detail has no translation; it is written to the browser console.": "Acest detaliu nu are traducere; este scris în consola browserului.",
  "This Discord URL is delivered as a native Discord message. Its custom transport settings are not used.": "Acest URL Discord este livrat ca mesaj Discord nativ. Setările sale de transport personalizat nu sunt folosite.",
  "This event has no additional safe metadata outside its request, response, and correlation context.": "Acest eveniment nu are metadate sigure suplimentare în afara contextului de cerere, răspuns și corelare.",

@@ -2908,6 +2908,7 @@
  "This connection was already saved to another destination": "Αυτή η σύνδεση έχει ήδη αποθηκευτεί σε άλλον προορισμό",
  "This destination currently has no enabled integration.": "Αυτός ο προορισμός δεν έχει προς το παρόν ενεργή ενσωμάτωση.",
  "This destination has no routes yet, so there is nothing to preview. Assign one with Manage routes, then try again.": "Αυτός ο προορισμός δεν έχει ακόμη διαδρομές, οπότε δεν υπάρχει τίποτα για προεπισκόπηση. Αντιστοιχίστε μία με τη Διαχείριση διαδρομών και δοκιμάστε ξανά.",
+ "This destination's private-network approval changed meanwhile.": "Η έγκριση ιδιωτικού δικτύου αυτού του προορισμού άλλαξε στο μεταξύ.",
  "This detail has no translation; it is written to the browser console.": "Αυτή η λεπτομέρεια δεν έχει μετάφραση· καταγράφεται στην κονσόλα του προγράμματος περιήγησης.",
  "This Discord URL is delivered as a native Discord message. Its custom transport settings are not used.": "Αυτό το URL του Discord παραδίδεται ως εγγενές μήνυμα Discord. Οι ρυθμίσεις προσαρμοσμένης μεταφοράς του δεν χρησιμοποιούνται.",
  "This event has no additional safe metadata outside its request, response, and correlation context.": "Αυτό το συμβάν δεν έχει πρόσθετα ασφαλή μεταδεδομένα πέρα από το πλαίσιο αιτήματος, απόκρισης και συσχέτισης.",

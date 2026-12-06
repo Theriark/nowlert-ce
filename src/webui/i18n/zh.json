@@ -2908,6 +2908,7 @@
  "This connection was already saved to another destination": "此连接已保存到其他目标",
  "This destination currently has no enabled integration.": "此目标当前没有已启用的集成。",
  "This destination has no routes yet, so there is nothing to preview. Assign one with Manage routes, then try again.": "此目标尚无路由，因此没有可预览的内容。请通过“管理路由”分配一个路由，然后重试。",
+ "This destination's private-network approval changed meanwhile.": "此目标的私有网络批准在此期间已更改。",
  "This detail has no translation; it is written to the browser console.": "此详细信息没有翻译；已写入浏览器控制台。",
  "This Discord URL is delivered as a native Discord message. Its custom transport settings are not used.": "此 Discord URL 以原生 Discord 消息投递。其自定义传输设置不会使用。",
  "This event has no additional safe metadata outside its request, response, and correlation context.": "除请求、响应和关联上下文外，此事件没有其他安全元数据。",

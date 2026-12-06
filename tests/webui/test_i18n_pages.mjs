@@ -4256,6 +4256,9 @@ function gate2PrivateNetworkServer(server) {
     if (request.method === "GET") {
       response.writeHead(200, {"Content-Type": "application/json"});
       response.end(JSON.stringify({destination_id: match[1], output_type: "webhook", allow_private_network: Boolean(server.approved[match[1]]), target: GATE2_PN_TARGET}));
+      // Something changes on the server right after the target was read
+      // (#743 review L1, round 2).
+      server.afterGet?.(match[1]);
       return true;
     }
     let raw = "";
@@ -4279,9 +4282,12 @@ function gate2PrivateNetworkList(server, fields = true, unknownTarget = false) {
     const privateTarget = unknownTarget
       ? {}
       : {[GATE2_PN_PENDING]: true, [GATE2_PN_PUBLIC]: false, [GATE2_PN_APPROVED]: true};
+    if (server.removed?.size) {
+      for (const key of ["private_resources", "destinations"]) body[key] = (body[key] || []).filter((item) => !server.removed.has(item.id));
+    }
     for (const item of [...(body.private_resources || []), ...(body.destinations || [])]) {
       if (!["webhook", "email"].includes(item.output_type)) continue;
-      item.private_network_target = unknownTarget || server.unknown?.has(item.id) ? null : privateTarget[item.id] ?? false;
+      item.private_network_target = unknownTarget || server.unknown?.has(item.id) ? null : server.target?.[item.id] ?? privateTarget[item.id] ?? false;
       item.allow_private_network = Boolean(server.approved[item.id]);
     }
     return body;
@@ -4425,39 +4431,57 @@ test("an unknown private-network target (null) gets no Approve and no request", 
   assert.deepEqual(server.requests, [], "no private-network request");
 });
 
-// #743 review L1: the list may be out of date when Approve is confirmed (the
-// owner changed the target, which is judged again: null until then). Approve
-// reads the list again and sends nothing unless that destination's target is
-// still known to be private and not approved.
-test("Approve re-reads the list and sends no PUT when the target is no longer known to be private", {timeout: 180000}, async (t) => {
-  const binary = needChrome(t);
-  if (!binary) return;
-  const server = {requests: [], puts: [], approved: {}, unknown: new Set()};
-  const page = await webuiLows(binary, "en-GB", {handle: gate2PrivateNetworkServer(server), transform: gate2PrivateNetworkList(server)});
-  const card = GATE2_PN_CARD(GATE2_PN_PENDING);
-  let seen;
-  try {
-    await page.open("destinations", "document.querySelector('[data-private-network-action=\"approve\"]')");
-    await sleep(800);
-    seen = {before: await page.evaluate(GATE2_PN_STATE(GATE2_PN_PENDING))};
-    // The owner changes the target after the page loaded.
-    server.unknown.add(GATE2_PN_PENDING);
-    await page.evaluate(`document.querySelectorAll(".toast").forEach((node) => node.remove()); ${card}.querySelector("[data-private-network-action]").click()`);
-    await sleep(400);
-    await page.evaluate(`document.getElementById("confirm-accept").click()`);
-    await sleep(1500);
-    seen.toasts = await page.evaluate(`[...document.querySelectorAll(".toast")].map((node) => node.textContent)`);
-    seen.after = await page.evaluate(GATE2_PN_STATE(GATE2_PN_PENDING));
-    assert.deepEqual(page.errors, []);
-  } finally {
-    await page.close();
-  }
-  assert.deepEqual(seen.before, {action: "approve", badge: false});
-  assert.deepEqual(server.puts, [], "no PUT");
-  assert.deepEqual(server.requests, [], "not even the target GET");
-  assert.ok(seen.toasts.includes("The destination's target changed; it is being checked again."), seen.toasts.join(" | "));
-  assert.deepEqual(seen.after, {action: "", badge: false}, "the refreshed list offers no Approve");
-});
+// #743 review L1 (rounds 1 and 2): Approve reads the target first, then the
+// list again, and sends the PUT only if the list still judges that
+// destination's current target private and not approved. Whatever changes
+// before or between those two reads stops the approval, with a message that
+// says what happened.
+const GATE2_PN_TARGET_CHANGED = "The destination's target changed; it is being checked again.";
+const GATE2_PN_APPROVAL_CHANGED = "This destination's private-network approval changed meanwhile.";
+const GATE2_PN_RACES = [
+  // The owner changed the target after the page loaded: null on the re-read.
+  {name: "the target changed after the page loaded", before: (server, id) => server.unknown.add(id), message: GATE2_PN_TARGET_CHANGED},
+  // The owner changes the target between the target GET and the list re-read.
+  {name: "the target changes between the two reads (null)", afterGet: (server, id) => server.unknown.add(id), message: GATE2_PN_TARGET_CHANGED},
+  {name: "the target changes between the two reads (public)", afterGet: (server, id) => { server.target[id] = false; }, message: GATE2_PN_TARGET_CHANGED},
+  // Another administrator approves it, or the owner deletes it, meanwhile.
+  {name: "another administrator approved it meanwhile", afterGet: (server, id) => { server.approved[id] = true; }, message: GATE2_PN_APPROVAL_CHANGED, after: {action: "withdraw", badge: true}},
+  {name: "it was deleted meanwhile", afterGet: (server, id) => server.removed.add(id), message: GATE2_PN_APPROVAL_CHANGED, after: null},
+];
+for (const race of GATE2_PN_RACES) {
+  test(`Approve sends no PUT when ${race.name} (#743 review L1)`, {timeout: 180000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const server = {requests: [], puts: [], approved: {}, unknown: new Set(), target: {}, removed: new Set()};
+    const page = await webuiLows(binary, "en-GB", {handle: gate2PrivateNetworkServer(server), transform: gate2PrivateNetworkList(server)});
+    const card = GATE2_PN_CARD(GATE2_PN_PENDING);
+    let seen;
+    try {
+      await page.open("destinations", "document.querySelector('[data-private-network-action=\"approve\"]')");
+      await sleep(800);
+      seen = {before: await page.evaluate(GATE2_PN_STATE(GATE2_PN_PENDING))};
+      race.before?.(server, GATE2_PN_PENDING);
+      if (race.afterGet) server.afterGet = (id) => { if (id === GATE2_PN_PENDING) race.afterGet(server, id); };
+      await page.evaluate(`document.querySelectorAll(".toast").forEach((node) => node.remove()); ${card}.querySelector("[data-private-network-action]").click()`);
+      await sleep(400);
+      await page.evaluate(`document.getElementById("confirm-accept").click()`);
+      await sleep(1500);
+      seen.toasts = await page.evaluate(`[...document.querySelectorAll(".toast")].map((node) => node.textContent)`);
+      seen.after = await page.evaluate(GATE2_PN_STATE(GATE2_PN_PENDING));
+      seen.leaks = await page.evaluate(GATE2_PN_LEAK);
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.deepEqual(seen.before, {action: "approve", badge: false});
+    assert.deepEqual(server.puts, [], "no PUT");
+    assert.deepEqual(server.requests, [`GET ${GATE2_PN_PENDING}`], "only the target read, before the list re-read");
+    assert.ok(seen.toasts.includes(race.message), seen.toasts.join(" | "));
+    assert.ok(!seen.toasts.includes(race.message === GATE2_PN_TARGET_CHANGED ? GATE2_PN_APPROVAL_CHANGED : GATE2_PN_TARGET_CHANGED), seen.toasts.join(" | "));
+    assert.deepEqual(seen.after, race.after === undefined ? {action: "", badge: false} : race.after, "the refreshed list");
+    assert.deepEqual(seen.leaks, []);
+  });
+}
 
 test("a normal user, the owner included, gets no private-network action", {timeout: 180000}, async (t) => {
   const binary = needChrome(t);

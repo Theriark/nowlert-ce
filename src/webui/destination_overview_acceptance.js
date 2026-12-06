@@ -157,23 +157,28 @@
     try {
       const body = { allow_private_network: approve };
       if (approve) {
-        // The list read when the page loaded may be out of date: the owner
-        // may have changed the target since, and a new target is judged
-        // again (null until then). Approve only if the list still says this
-        // destination's current target is private and not yet approved
-        // (#743 review L1).
+        // 1. Read the target first: the approval names it, and the server
+        //    refuses the PUT (409) if the target changes before the write.
+        const current = await request(`/destinations/${encodeURIComponent(item.id)}/private-network`);
+        body.expected_target = String(current?.target || "");
+        // 2. Then read the list again. The list read when the page loaded may
+        //    be out of date, and the server judges the target current at this
+        //    read: a target changed since step 1 (or since the page loaded) is
+        //    null until it is judged again. Approve only if this destination's
+        //    current target is still judged private and not yet approved
+        //    (#743 review L1, rounds 1 and 2).
         const list = await request("/destinations");
         const fresh = [...(list?.private_resources || []), ...(list?.destinations || [])]
           .find((entry) => String(entry?.id) === String(item.id));
-        if (fresh?.private_network_target !== true || fresh?.allow_private_network !== false) {
+        if (!fresh || fresh.allow_private_network !== false) {
+          // Approved by another administrator, or deleted, meanwhile.
+          toast(t("This destination's private-network approval changed meanwhile."), "warning");
+          return;
+        }
+        if (fresh.private_network_target !== true) {
           toast(t("The destination's target changed; it is being checked again."), "warning");
           return;
         }
-        // The approval names the target it approves: the one read now. The
-        // server refuses the PUT if the target changes between this read
-        // and the write.
-        const current = await request(`/destinations/${encodeURIComponent(item.id)}/private-network`);
-        body.expected_target = String(current?.target || "");
       }
       const response = await request(`/destinations/${encodeURIComponent(item.id)}/private-network`, { method: "PUT", body });
       item.allow_private_network = response?.allow_private_network === true;

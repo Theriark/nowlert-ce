@@ -415,8 +415,10 @@ in docs/platform-outputs.md.
   The confirmation names the destination and its owner; the action uses
   `PUT /api/v2/destinations/{id}/private-network`, so the Audit log records
   `destination.approve_private_network` or `withdraw_private_network`. The
-  delivery target is read just before the approval and never shown. Other
-  users get no action; an owner sees **Private network approved**.
+  delivery target is read first and never shown; then the list is read again,
+  and the approval is sent only if that target is still judged private and
+  not approved (otherwise a message says the target or the approval changed).
+  Other users get no action; an owner sees **Private network approved**.
 - Health checks (round-11 finding F3): each check has `detail_parts`, a list
   of `{"message": "<English template>", "values": [...]}`, so a name that
   contains "; " stays whole. `detail` is unchanged for compatibility.

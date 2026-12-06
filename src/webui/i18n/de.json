@@ -2908,6 +2908,7 @@
  "This connection was already saved to another destination": "Diese Verbindung wurde bereits für ein anderes Ziel gespeichert",
  "This destination currently has no enabled integration.": "Dieses Ziel hat derzeit keine aktivierte Integration.",
  "This destination has no routes yet, so there is nothing to preview. Assign one with Manage routes, then try again.": "Dieses Ziel hat noch keine Routen, daher gibt es keine Vorschau. Weisen Sie über „Routen verwalten“ eine Route zu und versuchen Sie es erneut.",
+ "This destination's private-network approval changed meanwhile.": "Die Freigabe für private Netzwerke dieses Ziels hat sich inzwischen geändert.",
  "This detail has no translation; it is written to the browser console.": "Für dieses Detail gibt es keine Übersetzung; es wird in der Browserkonsole ausgegeben.",
  "This Discord URL is delivered as a native Discord message. Its custom transport settings are not used.": "Diese Discord-URL wird als native Discord-Nachricht zugestellt. Ihre benutzerdefinierten Versandeinstellungen werden nicht verwendet.",
  "This event has no additional safe metadata outside its request, response, and correlation context.": "Dieses Ereignis hat außer Anfrage-, Antwort- und Korrelationskontext keine weiteren sicheren Metadaten.",

@@ -2908,6 +2908,7 @@
  "This connection was already saved to another destination": "Denne tilkoblingen er allerede lagret til en annen destinasjon",
  "This destination currently has no enabled integration.": "Denne destinasjonen har for øyeblikket ingen aktivert integrasjon.",
  "This destination has no routes yet, so there is nothing to preview. Assign one with Manage routes, then try again.": "Denne destinasjonen har ingen ruter ennå, så det er ingenting å forhåndsvise. Tilordne en med Administrer ruter, og prøv igjen.",
+ "This destination's private-network approval changed meanwhile.": "Godkjenningen av privat nettverk for denne destinasjonen er endret i mellomtiden.",
  "This detail has no translation; it is written to the browser console.": "Denne detaljen har ingen oversettelse; den skrives til nettleserkonsollen.",
  "This Discord URL is delivered as a native Discord message. Its custom transport settings are not used.": "Denne Discord-URL-en leveres som en innebygd Discord-melding. De tilpassede transportinnstillingene brukes ikke.",
  "This event has no additional safe metadata outside its request, response, and correlation context.": "Denne hendelsen har ingen ytterligere trygge metadata utenom forespørsels-, svar- og korrelasjonskonteksten.",

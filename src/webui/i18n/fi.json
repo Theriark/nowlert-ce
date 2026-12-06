@@ -2908,6 +2908,7 @@
  "This connection was already saved to another destination": "Tämä yhteys on jo tallennettu toiseen kohteeseen",
  "This destination currently has no enabled integration.": "Tällä kohteella ei ole tällä hetkellä käytössä olevaa integraatiota.",
  "This destination has no routes yet, so there is nothing to preview. Assign one with Manage routes, then try again.": "Tällä kohteella ei ole vielä reittejä, joten esikatseltavaa ei ole. Määritä reitti kohdassa Hallitse reittejä ja yritä uudelleen.",
+ "This destination's private-network approval changed meanwhile.": "Tämän kohteen yksityisen verkon hyväksyntä on muuttunut sillä välin.",
  "This detail has no translation; it is written to the browser console.": "Tälle tiedolle ei ole käännöstä; se kirjoitetaan selaimen konsoliin.",
  "This Discord URL is delivered as a native Discord message. Its custom transport settings are not used.": "Tämä Discordin URL toimitetaan natiivina Discord-viestinä. Sen mukautettuja siirtoasetuksia ei käytetä.",
  "This event has no additional safe metadata outside its request, response, and correlation context.": "Tällä tapahtumalla ei ole muita turvallisia metatietoja kuin sen pyyntö-, vastaus- ja korrelaatiokonteksti.",
