@@ -5942,7 +5942,8 @@ for (const language of ["en-GB", "de-DE"]) {
       seen.switches = await page.evaluate(`[...document.querySelectorAll('#view-users [data-action="toggle-user"]')].filter((node) => !node.disabled && node.getClientRects().length).map((node) => {
         const row = node.closest("tr");
         const user = state.users.find((item) => item.id === node.dataset.id);
-        return {role: node.getAttribute("role"), checked: node.getAttribute("aria-checked"), enabled: user.enabled !== false, name: gate2Name(node), username: user.username};
+        const knob = getComputedStyle(node, "::before");
+        return {role: node.getAttribute("role"), checked: node.getAttribute("aria-checked"), enabled: user.enabled !== false, name: gate2Name(node), text: node.textContent.trim(), username: user.username, tone: node.classList.contains("success") ? "success" : node.classList.contains("danger") ? "danger" : "", knob: knob.content !== "none" && parseFloat(knob.width) > 0 ? getComputedStyle(node).getPropertyValue("--switch-knob").trim() || "72%" : ""};
       })`);
       await page.evaluate(`document.querySelector('#view-users [data-action="toggle-user"]:not([disabled])').focus()`);
       await gate2Key(page, "Tab");
@@ -5970,7 +5971,14 @@ for (const language of ["en-GB", "de-DE"]) {
     for (const item of seen.switches) {
       assert.equal(item.role, "switch");
       assert.equal(item.checked, String(item.enabled));
-      assert.equal(item.name, tr(item.enabled ? "Disable user {0}" : "Enable user {0}").replace("{0}", item.username));
+      // #744 review L1: one fixed name that names the setting and contains
+      // the visible label (WCAG 2.5.3); the state is aria-checked, the
+      // colour and the knob's side.
+      assert.equal(item.text, tr("Enabled"));
+      assert.equal(item.name, tr("Enabled: {0}").replace("{0}", item.username));
+      assert.ok(item.name.includes(item.text), `${item.name} contains ${item.text}`);
+      assert.equal(item.tone, item.enabled ? "success" : "danger");
+      assert.equal(item.knob, item.enabled ? "72%" : "28%");
     }
     assert.equal(seen.focus.isSwitch, true);
     assert.equal(seen.focus.outline, "solid");

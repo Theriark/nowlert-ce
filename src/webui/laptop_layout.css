@@ -911,6 +911,26 @@ html:not([lang^="en"]) #view-destinations .destination-reference-card .resource-
   outline: 2px solid #f2c644 !important;
   outline-offset: 3px !important;
 }
+/* Its label is always "Enabled"; on or off shows as the colour and the
+   side of the knob, so the state never rests on colour alone. */
+#view-users .user-status-switch {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.45em;
+}
+#view-users .user-status-switch::before {
+  background: currentColor;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 2px rgba(15, 18, 22, 0.55);
+  content: "";
+  flex: 0 0 auto;
+  height: 1.05em;
+  opacity: 0.9;
+  width: 2em;
+  -webkit-mask: radial-gradient(circle at var(--switch-knob, 72%) 50%, transparent 0 0.34em, #000 0.36em);
+  mask: radial-gradient(circle at var(--switch-knob, 72%) 50%, transparent 0 0.34em, #000 0.36em);
+}
+#view-users .user-status-switch[aria-checked="false"] { --switch-knob: 28%; }
 
 /* Profile menu (Delivery, after #743): the menu stays as wide as the
    sidebar (which clips anything wider), so a long label wraps onto a second

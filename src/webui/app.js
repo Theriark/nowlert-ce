@@ -3793,6 +3793,7 @@ function renderUsers() {
   if (!isAdmin()) return;
   for (const item of state.users) {
     const self = item.id === state.user.id;
+    const enabled = item.enabled !== false;
     const actions = element("div", { className: "row-actions" });
     if (!self) {
       actions.append(
@@ -3804,17 +3805,19 @@ function renderUsers() {
       element("td", {}, element("div", { className: "user-cell" }, [avatarElement(item), element("div", {}, [element("strong", { text: item.username }), element("small", { text: self ? t("Current account") : item.id.slice(0, 8) })])])),
       element("td", { text: item.role === "admin" ? t("Administrator") : t("User") }),
       element("td", { text: formatTime(item.last_login_at) }),
-      // A switch: its state is announced as on or off, and its name says
-      // what pressing it does; the confirmation stays (Gate 2 UI-DE-19).
+      // A switch (Gate 2 UI-DE-19): its name is the setting and stays the
+      // same ("Enabled: alice"), so it always contains the visible label
+      // (WCAG 2.5.3); the state is aria-checked, the colour and the knob's
+      // side. One expression drives all three (#744 review L1, note 2).
       element("td", {}, element("button", {
-        className: `badge status-button user-status-switch ${item.enabled ? "success" : "danger"}`,
-        text: item.enabled ? t("Enabled") : t("Disabled"),
+        className: `badge status-button user-status-switch ${enabled ? "success" : "danger"}`,
+        text: t("Enabled"),
         type: "button",
         disabled: self,
         attributes: {
           role: "switch",
-          "aria-checked": String(item.enabled !== false),
-          "aria-label": item.enabled !== false ? t("Disable user {0}", item.username) : t("Enable user {0}", item.username),
+          "aria-checked": String(enabled),
+          "aria-label": t("Enabled: {0}", item.username),
         },
         dataset: { action: "toggle-user", id: item.id },
       })),
