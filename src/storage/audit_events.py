@@ -32,6 +32,16 @@ _CREDENTIAL_COUNT_KEYS = frozenset({"secret_files", "secrets_exported", "tokens_
 # reason and a destination type are read from their own detail key, so a
 # label never matches the stored target of a private-network event (#739).
 # CASE, because SQLite may evaluate json_extract before json_valid.
+_AUDIT_CODE = (
+    "(CASE WHEN json_valid(details_json)"
+    " THEN lower(COALESCE(json_extract(details_json, '$.code'),"
+    " json_extract(details_json, '$.error_code'))) END)"
+)
+# A failed mailbox authorization records "oauth_<provider code>", shown as
+# one message: for it the WebUI sends this fixed marker, matched as a prefix
+# (#742 review r8 L1). Every other label_code value is an exact match.
+AUDIT_CODE_PREFIXES = {"oauth_*": "oauth\\_%"}
+
 AUDIT_LABEL_FIELDS = {
     "label_action": "lower(action) IN ({})",
     "label_outcome": "lower(outcome) IN ({})",
@@ -58,11 +68,7 @@ AUDIT_LABEL_FIELDS = {
         "(CASE WHEN json_valid(details_json)"
         " THEN lower(json_extract(details_json, '$.type')) END) IN ({})"
     ),
-    "label_code": (
-        "(CASE WHEN json_valid(details_json)"
-        " THEN lower(COALESCE(json_extract(details_json, '$.code'),"
-        " json_extract(details_json, '$.error_code'))) END) IN ({})"
-    ),
+    "label_code": _AUDIT_CODE + " IN ({})",
     "label_source": (
         "(CASE WHEN json_valid(details_json)"
         " THEN lower(json_extract(details_json, '$.source')) END) IN ({})"
@@ -265,6 +271,11 @@ class AuditEventStore:
             # field only, never with a private-network target.
             for key, field in AUDIT_LABEL_FIELDS.items():
                 values = [str(value).lower() for value in filters.get(key) or ()]
+                if key == "label_code":
+                    for marker in sorted({value for value in values if value in AUDIT_CODE_PREFIXES}):
+                        matches.append(_AUDIT_CODE + " LIKE ? ESCAPE '\\'")
+                        parameters.append(AUDIT_CODE_PREFIXES[marker])
+                    values = [value for value in values if value not in AUDIT_CODE_PREFIXES]
                 if values:
                     matches.append(field.format(", ".join("?" for _ in values)))
                     parameters.extend(values)

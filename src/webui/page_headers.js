@@ -355,7 +355,9 @@
         ]),
         ["label_key", [...Object.keys(AUDIT_VALUE_LABELS.key), ...Object.keys(INTEGRATION_SETTING_LABELS)],
           (value) => auditDetailShown("key", value)],
-        ["label_code", [...Object.keys(MAILBOX_ERROR_MESSAGES), ...Object.keys(ERROR_CODE_MESSAGES)], auditCodeMessage],
+        // "oauth_*" stands for every failed mailbox authorization
+        // ("oauth_<provider code>"); the server matches it as a prefix.
+        ["label_code", [...Object.keys(MAILBOX_ERROR_MESSAGES), ...Object.keys(ERROR_CODE_MESSAGES), "oauth_*"], auditCodeMessage],
         ["label_source", auditSearchSources(), (value) => auditDetailShown("source", value)],
       ]),
     };

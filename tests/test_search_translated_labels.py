@@ -426,3 +426,35 @@ def test_a_value_label_never_matches_another_key(platform_api):  # noqa: F811
     for label, value in (("label_role", "local"), ("label_type", "application"), ("label_kind", "*"), ("label_code", "regional")):
         payload = _audit(platform_api, admin, search="zzz-no-raw-match", **{label: value})
         assert payload["audit_events"] == [], (label, value)
+
+
+def test_a_failed_mailbox_authorization_is_found_by_its_message(platform_api):  # noqa: F811
+    # #742 review r8 L1: "oauth_<provider code>" is shown as one message; the
+    # WebUI sends the marker oauth_* for it, matched as a prefix only.
+    from storage.audit_events import AuditEventStore
+
+    store = AuditEventStore(platform_api["database"])
+    actor = platform_api["admin"].actor
+    store.write(actor, "email.mailbox.oauth.complete", "email_mailbox", "m-1", "failed",
+                {"provider": "gmail", "code": "oauth_access_denied"})
+    store.write(actor, "email.mailbox.sync", "email_mailbox", "m-2", "failed",
+                {"provider": "imap", "code": "provider_unreachable"})
+    store.write(actor, "email.mailbox.sync", "email_mailbox", "m-3", "failed",
+                {"provider": "imap", "code": "xoauth_access_denied"})
+    store.write(actor, "email.mailbox.sync", "email_mailbox", "m-4", "failed",
+                {"provider": "imap", "code": "oauthXaccess"})
+    admin = login(platform_api)
+
+    # de: "Autorisierung" is part of "Postfachautorisierung fehlgeschlagen."
+    found = _audit(platform_api, admin, search="Autorisierung", label_code="oauth_*")
+    assert [item["resource_id"] for item in found["audit_events"]] == ["m-1"]
+    # en: the message itself.
+    found = _audit(platform_api, admin, search="Mailbox authorization failed.", label_code="oauth_*")
+    assert [item["resource_id"] for item in found["audit_events"]] == ["m-1"]
+    # Any other value is an exact match: no crafted wildcard.
+    for crafted in ("oauth_%", "%", "oauth%", "_auth_access_denied", "oauth_", "OAUTH_*x", "*"):
+        payload = _audit(platform_api, admin, search="zzz-no-raw-match", label_code=crafted)
+        assert payload["audit_events"] == [], crafted
+    # The marker and exact values combine.
+    found = _audit(platform_api, admin, search="zzz-no-raw-match", label_code=["oauth_*", "provider_unreachable"])
+    assert sorted(item["resource_id"] for item in found["audit_events"]) == ["m-1", "m-2"]

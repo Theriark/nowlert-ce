@@ -3137,6 +3137,7 @@ for (const language of SEARCH_LANGUAGES) {
       kind: label("YAML configuration (version 1)"),
       key: label("Regional settings"),
       source: label("All sources"),
+      oauth: language.startsWith("de") ? "Autorisierung" : "authorization failed",
     };
     try {
       await page.open("dashboard", "true");
@@ -3165,6 +3166,8 @@ for (const language of SEARCH_LANGUAGES) {
     assert.ok(queries.kind.label_kind?.includes("v1_yaml"), JSON.stringify(queries.kind));
     assert.ok(queries.key.label_key?.includes("regional"), JSON.stringify(queries.key));
     assert.ok(queries.source.label_source?.includes("*"), JSON.stringify(queries.source));
+    // A failed mailbox authorization is sent as the oauth_* marker only.
+    assert.deepEqual(queries.oauth.label_code, ["oauth_*"], JSON.stringify(queries.oauth));
     // A role name does not send another key's value.
     assert.equal(queries.role.label_type, undefined, JSON.stringify(queries.role));
     assert.deepEqual(result.routes, ["Disk alerts", "r-gone"]);
