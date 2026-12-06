@@ -30,6 +30,16 @@
     return document.getElementById(`view-${view}`);
   }
 
+  // A node this module moves into the header is no longer inside its
+  // section, so a later sync must also look among the nodes it has moved;
+  // otherwise every second sync put it back (Backups status box at 390,
+  // Gate 2 re-walk UI-EN-53).
+  function sectionNode(section, selector) {
+    return section?.querySelector(selector)
+      || [...moved].find((node) => node.isConnected && node.matches?.(selector) && homes.get(node)?.parent && section?.contains(homes.get(node).parent))
+      || null;
+  }
+
   function directToolbar(section) {
     if (!section) return null;
     return section.querySelector(":scope > .section-toolbar");
@@ -195,9 +205,9 @@
     } else if (view === "email-alerts") {
       nodes.push(document.getElementById("email-primary-action"));
     } else if (view === "audit") {
-      nodes.push(section?.querySelector('[data-action="run-health-checks"]'));
+      nodes.push(sectionNode(section, '[data-action="run-health-checks"]'));
     } else if (view === "tokens") {
-      nodes.push(section?.querySelector('[data-action="new-token"]'));
+      nodes.push(sectionNode(section, '[data-action="new-token"]'));
     }
     if (view === "deliveries" || view === "audit") {
       const pagerId = view === "deliveries" ? "delivery-pagination" : "audit-pagination";
@@ -247,7 +257,7 @@
     }
 
     if (view === "backups") {
-      const status = section?.querySelector(".backup-heading-status");
+      const status = sectionNode(section, ".backup-heading-status");
       if (status) desired.add(status);
     }
 

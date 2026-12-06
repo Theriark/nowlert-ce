@@ -671,7 +671,9 @@ html:not([lang^="en"]) #view-deliveries .delivery-history-row .badge {
 @media (max-width: 560px) {
   #app-shell .topbar:has(.backup-heading-status) { position: relative !important; }
   #app-shell .topbar .page-command-actions:has(.backup-heading-status) { width: 100%; }
-  #app-shell .topbar .backup-heading-status {
+  #view-backups .backup-page-heading { width: 100%; }
+  #app-shell .topbar .backup-heading-status,
+  #view-backups .backup-page-heading .backup-heading-status {
     align-items: center !important;
     flex-direction: row !important;
     gap: 12px !important;
@@ -680,8 +682,8 @@ html:not([lang^="en"]) #view-deliveries .delivery-history-row .badge {
     min-width: 0 !important;
     width: 100%;
   }
-  #app-shell .topbar .backup-heading-status > div { min-width: 0; }
-  #app-shell .topbar .backup-heading-status > .backup-heading-divider { align-self: stretch; }
+  :is(#app-shell .topbar, #view-backups .backup-page-heading) .backup-heading-status > div { min-width: 0; }
+  :is(#app-shell .topbar, #view-backups .backup-page-heading) .backup-heading-status > .backup-heading-divider { align-self: stretch; }
 }
 
 /* Backup destination cards on phones (Gate 2 UI-FR-02): Status and Last
@@ -833,8 +835,10 @@ label.file-picker .file-picker-name {
 
 /* Phone page header (Gate 2 UI-EN-20): the second row (primary action,
    Live and range controls) starts at the page's left edge, under the menu
-   button, like the content below, instead of 65px in under the title. */
-@media (max-width: 640px) {
+   button, like the content below, instead of 65px in under the title. One
+   rule for every width with the menu button (780px and narrower), so 768
+   and 390 agree (Gate 2 re-walk RW-EN-06). */
+@media (max-width: 780px) {
   .topbar.page-command-bar > .page-command-actions {
     grid-column: 1 / -1 !important;
     margin-left: 0 !important;
@@ -967,4 +971,148 @@ html:not([lang^="en"]) #view-destinations .destination-reference-card .resource-
   min-width: 0;
   overflow-wrap: break-word;
   white-space: normal;
+}
+
+/* Gate 2 re-walk (6 Dec 2026). */
+
+/* UI-EN-26: the Mailboxes Private/Shared pill had 3.2px side padding, so its
+   text touched the border; it gets the padding of the other pills. */
+#view-email-alerts .email-mailbox-sharing-control {
+  flex: 0 0 auto !important;
+  gap: 6px !important;
+  max-width: none !important;
+  min-width: max-content !important;
+  padding-inline: 10px !important;
+  width: auto !important;
+}
+
+/* RW-EN-04 / Test Engineer L-1 (QA card NCE-151): at 900px and narrower the
+   Routing Flow Recent Deliveries table is a list of cards, like the other
+   tables, instead of a 540-760px table scrolling sideways in its box. The
+   labels are CSS content, translated at runtime like the other card rows. */
+@media (max-width: 900px) {
+  #view-routing-flow#view-routing-flow .rf-table-scroll { overflow-x: visible !important; }
+  #view-routing-flow#view-routing-flow .rf-history table { min-width: 0 !important; width: 100% !important; }
+  #view-routing-flow#view-routing-flow .rf-history thead { display: none !important; }
+  #view-routing-flow#view-routing-flow .rf-history :is(tbody, tr, td) { display: block !important; }
+  #view-routing-flow#view-routing-flow .rf-history tbody > tr {
+    border-top: 1px solid #29414e;
+    display: grid !important;
+    gap: 8px 14px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 10px 2px;
+  }
+  #view-routing-flow#view-routing-flow .rf-history tbody > tr:first-child { border-top: 0; }
+  #view-routing-flow#view-routing-flow .rf-history td { border-top: 0 !important; min-width: 0; padding: 0 !important; }
+  #view-routing-flow#view-routing-flow .rf-history td:nth-child(2),
+  #view-routing-flow#view-routing-flow .rf-history td:nth-child(3) { grid-column: 1 / -1; }
+  #view-routing-flow#view-routing-flow .rf-history td::before {
+    color: #95a0ac;
+    display: block;
+    font-size: 0.66rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    margin-bottom: 3px;
+    text-transform: uppercase;
+  }
+  #view-routing-flow#view-routing-flow .rf-history td:nth-child(1)::before { content: "Time"; }
+  #view-routing-flow#view-routing-flow .rf-history td:nth-child(2)::before { content: "Integration"; }
+  #view-routing-flow#view-routing-flow .rf-history td:nth-child(3)::before { content: "Destination"; }
+  #view-routing-flow#view-routing-flow .rf-history td:nth-child(4)::before { content: "Status"; }
+  #view-routing-flow#view-routing-flow .rf-history td:nth-child(5)::before { content: "Attempt"; }
+  #view-routing-flow#view-routing-flow .rf-history-identity { max-width: 100%; min-width: 0; }
+  #view-routing-flow#view-routing-flow .rf-history-identity > span { min-width: 0; overflow-wrap: anywhere; }
+}
+
+/* RW-EN-05: Filtering cards keep 16px inner side padding like the other
+   cards (4px let the logos touch the card's edge at 768). RW-PL-01: a long
+   name or label breaks inside the card instead of widening the list by a
+   few pixels at 390. */
+@media (max-width: 900px) {
+  #view-filtering#view-filtering#view-filtering table.filtering-table tbody > tr:not(.filtering-expanded-row) { padding: 12px 16px !important; }
+  #view-filtering#view-filtering#view-filtering table.filtering-table td,
+  #view-filtering#view-filtering#view-filtering table.filtering-table td * { min-width: 0; overflow-wrap: break-word; }
+  #view-filtering#view-filtering#view-filtering table.filtering-table .filtering-table-actions { flex-wrap: wrap !important; max-width: 100%; }
+}
+
+/* RW-EN-09: the filter card's destination name wraps instead of being cut
+   ("CE Development - …" at 768); the tooltip has the whole name too. */
+#view-routing-flow .rf-filter-card-destination { align-items: flex-start; }
+#view-routing-flow .rf-filter-card-destination > .rf-filter-card-destination-name {
+  overflow: visible !important;
+  overflow-wrap: break-word;
+  text-overflow: clip !important;
+  white-space: normal !important;
+}
+
+/* RW-EN-10: Email Alerts group cards. Three 76px slots left "Disable" and
+   its icon cramped in English; every language now wraps the actions, so
+   Edit and Disable share a row and Delete takes the next one when the card
+   is narrow. */
+#view-email-alerts .email-group-card-actions {
+  display: flex !important;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#view-email-alerts .email-group-card .email-group-action {
+  flex: 1 1 96px;
+  min-width: max-content;
+}
+
+/* RW-DE-01: the delivery chart legend. In equal 126px columns "Wiederholung
+   geplant" took two lines and the row stood uneven. Wide enough, each item
+   takes the width its label needs on one line, spread across the row;
+   narrower, every label keeps room for two lines, so the values still line
+   up on one row. */
+#view-dashboard .ops-chart-summary { align-items: start !important; }
+#view-dashboard .ops-chart-summary .ops-summary-metric { align-content: start; display: grid; grid-template-rows: minmax(2.7em, auto) auto; }
+#view-dashboard .ops-chart-summary .ops-summary-label { align-self: start; }
+@media (min-width: 1360px) {
+  #view-dashboard .ops-chart-summary .ops-summary-metric { grid-template-rows: auto auto; }
+  #view-dashboard .ops-chart-summary {
+    column-gap: 14px;
+    grid-template-columns: repeat(5, max-content) !important;
+    justify-content: space-between;
+  }
+  #view-dashboard .ops-chart-summary .ops-summary-label { white-space: nowrap; }
+}
+
+/* RW-DE-03: a clamped health check detail opens in full on click or Enter;
+   its whole text is also the tooltip. */
+#view-audit .audit-health-card-copy small.audit-health-card-detail { cursor: pointer; }
+#view-audit .audit-health-card-copy small.audit-health-card-detail[aria-expanded="true"] {
+  -webkit-line-clamp: unset !important;
+  display: block !important;
+  overflow: visible !important;
+}
+#view-audit .audit-health-card-copy small.audit-health-card-detail:focus-visible { outline: 2px solid #f2c644; outline-offset: 2px; }
+
+/* RW-FR-02: on phones the page title takes one line in long languages
+   ("Historique des livraisons"), and the Delivery history list header keeps
+   its title on one line, with the count moving under it when both do not
+   fit, instead of a two-line title beside a separate count column. */
+@media (max-width: 420px) {
+  .topbar.page-command-bar .page-command-copy > #page-title { font-size: 1.3rem !important; }
+}
+@media (max-width: 560px) {
+  #view-deliveries :has(> #delivery-history-total) { align-items: baseline; column-gap: 10px; flex-wrap: wrap; row-gap: 2px; }
+  #view-deliveries :has(> #delivery-history-total) > strong { flex: 0 1 auto; min-width: 0; }
+  #view-deliveries #delivery-history-total { flex: 0 0 auto; white-space: nowrap; }
+}
+
+/* Test Engineer L-3: Settings › Updates on phones. The heading and "Nach
+   Updates suchen" no longer share a row too narrow for both (the heading's
+   78px of text was in a 66px column, against the button); and the two
+   version cards line up, without the first card's -16px pull that only
+   suits the cards side by side. */
+@media (max-width: 560px) {
+  #view-settings#view-settings .reference-updates-card .section-toolbar:has(.reference-update-heading-copy) {
+    grid-template-columns: minmax(0, 1fr) !important;
+    justify-items: start;
+    row-gap: 12px;
+  }
+  #view-settings#view-settings .reference-update-heading-copy { grid-template-columns: auto minmax(0, max-content) !important; }
+}
+@media (max-width: 1180px) {
+  #view-settings#view-settings#view-settings .reference-update-version-card:first-child { margin-left: 0 !important; }
 }

@@ -673,7 +673,10 @@
     const destinationGroup = el("span", "rf-filter-card-destination-group");
     destinationGroup.append(el("b", "", t("Destination")));
     const destinationSummary = el("span", "rf-filter-card-destination");
-    destinationSummary.append(destinationLogo(destination), el("span", "", destination.name));
+    // The whole name stays readable: it wraps, and the tooltip names it
+    // (Gate 2 re-walk RW-EN-09).
+    destinationSummary.title = destination.name;
+    destinationSummary.append(destinationLogo(destination), el("span", "rf-filter-card-destination-name", destination.name));
     destinationGroup.append(destinationSummary);
 
     footer.append(sourceGroup, destinationGroup);
