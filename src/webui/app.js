@@ -5108,6 +5108,11 @@ async function createBackup() {
 }
 // A snapshot named by its date in confirmations, not by its internal ID
 // (Gate 2 UI-EN-36, UI-DE-15); the ID only when the date is unknown.
+function recoverySnapshotTime(id) {
+  const item = (state.backups || []).find((candidate) => candidate.id === id || candidate.backup_id === id);
+  return item?.created_at ? formatTime(item.created_at) : "";
+}
+
 function backupSnapshotName(id, items) {
   const item = (items || []).find((candidate) => candidate.id === id || candidate.backup_id === id);
   return item?.created_at ? t("the snapshot of {0}", formatTime(item.created_at)) : id;
@@ -6270,7 +6275,8 @@ async function resourceAction(action, id) {
           t("Delete snapshot"),
         )
         : await confirmAction(
-          t("Delete recovery snapshot {0}?", id),
+          // By its date, like Restore (Gate 2 re-walk, Test Engineer L-2).
+          recoverySnapshotTime(id) ? t("Delete the recovery snapshot of {0}?", recoverySnapshotTime(id)) : t("Delete recovery snapshot {0}?", id),
           t("This permanently deletes this local recovery snapshot. It cannot be restored after deletion."),
           t("Delete snapshot"),
         );
@@ -6340,17 +6346,22 @@ async function resourceAction(action, id) {
       toast(notification.message, notification.style);
       return;
     } else if (action === "delete-destination") {
-      const accepted = await confirmAction(t("Delete destination?"), t("Deletion is permanent. Routes that use this destination stop delivering to it; its delivery history is kept."), t("Delete"));
+      // Delete and rotate confirmations name their item (Gate 2 re-walk
+      // RW-EN-08 / RW-DE-04, Test Engineer L-2).
+      const destination = [...(state.destinations || []), ...(state.privateDestinations || [])].find((item) => item.id === id);
+      const accepted = await confirmAction(destination?.name ? t("Delete destination “{0}”?", destination.name) : t("Delete destination?"), t("Deletion is permanent. Routes that use this destination stop delivering to it; its delivery history is kept."), t("Delete"));
       if (!accepted) return;
       await request(`/destinations/${id}`, { method: "DELETE" });
       toast(t("Destination deleted."));
     } else if (action === "rotate-token") {
-      const accepted = await confirmAction(t("Rotate Event API token?"), t("The current value stops working immediately."), t("Rotate"));
+      const token = (state.tokens || []).find((item) => item.id === id);
+      const accepted = await confirmAction(token?.name ? t("Rotate Event API token “{0}”?", token.name) : t("Rotate Event API token?"), t("The current value stops working immediately."), t("Rotate"));
       if (!accepted) return;
       const response = await request(`/tokens/${id}/rotate`, { method: "POST", body: {} });
       revealSecret(response.value, response.token.name);
     } else if (action === "revoke-token") {
-      const accepted = await confirmAction(t("Revoke Event API token?"), t("Revocation is immediate and cannot be undone."), t("Revoke"));
+      const token = (state.tokens || []).find((item) => item.id === id);
+      const accepted = await confirmAction(token?.name ? t("Revoke Event API token “{0}”?", token.name) : t("Revoke Event API token?"), t("Revocation is immediate and cannot be undone."), t("Revoke"));
       if (!accepted) return;
       await request(`/tokens/${id}/revoke`, { method: "POST", body: {} });
       toast(t("Token revoked."));
@@ -6359,7 +6370,8 @@ async function resourceAction(action, id) {
       await request(`/tokens/${id}`, { method: "PATCH", body: { enabled: item.enabled === false } });
       toast(item.enabled === false ? t("Event API token enabled.") : t("Event API token disabled."));
     } else if (action === "delete-token") {
-      const accepted = await confirmAction(t("Delete Event API token?"), t("The token stops working immediately and cannot be recovered."), t("Delete"));
+      const token = (state.tokens || []).find((item) => item.id === id);
+      const accepted = await confirmAction(token?.name ? t("Delete Event API token “{0}”?", token.name) : t("Delete Event API token?"), t("The token stops working immediately and cannot be recovered."), t("Delete"));
       if (!accepted) return;
       await request(`/tokens/${id}`, { method: "DELETE" });
       toast(t("Event API token deleted."));
@@ -6468,6 +6480,11 @@ function setNavDrawer(open, restoreFocus = true) {
   for (const link of document.querySelectorAll('a[href="#main-content"]')) link.inert = opening;
   const close = byId("mobile-menu-close");
   if (close) close.hidden = !opening;
+  // Collapsing the sidebar does nothing in the drawer: the owl stays as the
+  // logo, but it is no "Collapse navigation" control there (Gate 2 re-walk
+  // RW-DE-05 / RW-FR-03 / RW-PL-03).
+  const collapse = byId("sidebar-collapse-button");
+  if (collapse) collapse.inert = opening;
   if (opening) {
     sidebar.setAttribute("role", "dialog");
     sidebar.setAttribute("aria-modal", "true");

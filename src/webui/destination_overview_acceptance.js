@@ -92,6 +92,7 @@
     const meta = card.querySelector(".resource-meta");
     let button = card.querySelector("[data-private-network-action]");
     let stateBadge = card.querySelector(".private-network-state");
+    let pendingBadge = card.querySelector(".private-network-pending");
     const offered = privateNetworkAction(item);
     // The approved state: from the list for an administrator, from the
     // owner's own settings for the owner (who gets no action).
@@ -109,7 +110,9 @@
           offered === "withdraw" ? t("Withdraw private network") : t("Approve private network"),
           action,
           id,
-          offered === "withdraw" ? "danger" : "primary",
+          // Approve is secondary: it must not compete with Send test
+          // (Gate 2 re-walk RW-EN-02).
+          offered === "withdraw" ? "danger" : "secondary",
         );
         button.dataset.privateNetworkAction = offered;
         button.setAttribute("aria-label", offered === "withdraw"
@@ -125,6 +128,16 @@
       }
     } else {
       stateBadge?.remove();
+    }
+    // A private target waiting for approval says so, like the approved
+    // card's badge, so the Approve button is not the only clue (RW-EN-02).
+    if (offered === "approve" && meta) {
+      if (!pendingBadge) {
+        pendingBadge = badge(t("Private-network target · approval needed"), "warning private-network-pending");
+        meta.append(pendingBadge);
+      }
+    } else {
+      pendingBadge?.remove();
     }
   }
 
@@ -511,7 +524,16 @@
     if (!search || !searchField || !legacyPanel || !list) return;
 
     view.classList.add("delivery-history-revamp");
-    search.placeholder = t("Search source, title, message...");
+    // On phones the search shares its row with Filters: a short placeholder
+    // that fits in every language, and the fields it searches in the tooltip
+    // (Gate 2 re-walk RW-FR-01 / RW-PL-02).
+    const phone = window.matchMedia("(max-width: 560px)");
+    const syncSearchPlaceholder = () => {
+      search.placeholder = phone.matches ? t("Search deliveries") : t("Search source, title, message...");
+    };
+    search.title = t("Search source, title, message...");
+    syncSearchPlaceholder();
+    phone.addEventListener?.("change", syncSearchPlaceholder);
 
     // On phones the selects fold away behind a Filters button so the list
     // starts on the first screen; the search stays visible (UI-EN-52).
@@ -1033,6 +1055,9 @@
     // No pager under an empty list (UI-EN-51).
     const footer = byId("delivery-history-list-footer");
     if (footer) footer.hidden = !items.length;
+    // Nor a "Bottom" jump to it (Gate 2 re-walk RW-EN-03).
+    const bottom = document.querySelector('[data-qa-bottom="delivery-pagination"]');
+    if (bottom) bottom.hidden = !items.length;
     syncFilterToggle();
 
     renderRows(items);

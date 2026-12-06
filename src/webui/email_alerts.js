@@ -2502,6 +2502,7 @@ document.addEventListener("visibilitychange", () => {
 });
 
 document.addEventListener("input", (event) => {
+  if (!(event.target instanceof Element)) return;
   const search = event.target.closest("[data-activity-search]");
   if (!search) return;
   emailAlertsState.activitySearch = search.value;

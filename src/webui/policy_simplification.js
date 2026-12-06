@@ -504,6 +504,7 @@
   }, true);
 
   document.addEventListener("change", (event) => {
+    if (!(event.target instanceof Element)) return;
     const toggle = event.target.closest('input[data-filter-toggle-context="list"]');
     if (!toggle) return;
     const source = toggle.dataset.filterToggle || "";
