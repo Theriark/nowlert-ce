@@ -6931,9 +6931,13 @@ for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL"]) {
           const scroll = document.querySelector("#view-routing-flow .rf-table-scroll");
           const box = scroll.getBoundingClientRect();
           const outside = [...document.querySelectorAll("#rf-history-body td")].filter((cell) => { const r = cell.getBoundingClientRect(); return r.width && (r.left < box.left - 1 || r.right > box.right + 1); }).length;
-          return {overflow: scroll.scrollWidth - scroll.clientWidth, outside};
+          const cards = !document.querySelector("#view-routing-flow .rf-history thead").getClientRects().length;
+          const label = getComputedStyle(document.querySelector("#rf-history-body td"), "::before").content.replace(/^"|"$/g, "");
+          return {overflow: scroll.scrollWidth - scroll.clientWidth, outside, cards, label};
         })()`);
         if (found.overflow > 0 || found.outside) problems.push(`${width}px: overflow ${found.overflow}px, ${found.outside} cells off-screen`);
+        // As cards, the time line is labelled in the page's language.
+        if (found.cards && found.label !== GATE2_CATALOGUE(language)["Time"]) problems.push(`${width}px: card label "${found.label}"`);
         if (width === 1024) {
           await page.evaluate(`document.querySelector("#view-routing-flow .rf-history").scrollIntoView({block: "start"})`);
           await gate2Shot(page, `n-1-routing-flow-${language}-1024`);

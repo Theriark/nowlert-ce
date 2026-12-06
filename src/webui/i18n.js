@@ -30,6 +30,15 @@
           collect(rule.cssRules, (text) => wrap(`@media ${rule.media.mediaText} { ${text} }`));
           continue;
         }
+        // Card labels inside a container query (Routing Flow Recent
+        // Deliveries follow their panel's width, #745 test N-1).
+        if (rule.cssRules && typeof CSSContainerRule === "function" && rule instanceof CSSContainerRule) {
+          const condition = rule.containerQuery
+            ? `${rule.containerName ? `${rule.containerName} ` : ""}${rule.containerQuery}`
+            : rule.conditionText;
+          collect(rule.cssRules, (text) => wrap(`@container ${condition} { ${text} }`));
+          continue;
+        }
         const match = rule.style?.content?.match(/^"(.*)"$/);
         if (!match || !translatable(match[1])) continue;
         rules.push(wrap(`${rule.selectorText} { content: ${JSON.stringify(t(match[1]))}; }`));
