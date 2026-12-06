@@ -6476,8 +6476,10 @@ function setNavDrawer(open, restoreFocus = true) {
 // navigation drawer, the profile button there (else the drawer's × or its
 // first control); else the opener's menu button; else ☰ or the page title.
 function focusIsVisible(element) {
+  // A disabled control cannot take focus (Approve is disabled right after its
+  // confirmation closes), so the next candidate does (#743 review r3 note 1).
   return Boolean(element && element.isConnected && element !== document.body
-    && !element.closest("[hidden], [inert]") && element.getClientRects().length);
+    && !element.disabled && !element.closest("[hidden], [inert]") && element.getClientRects().length);
 }
 
 function dialogFocusFallback(opener) {

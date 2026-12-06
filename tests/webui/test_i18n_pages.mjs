@@ -6135,3 +6135,40 @@ for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL"]) {
     assert.deepEqual(problems, []);
   });
 }
+
+// #743 review r3 note 1: an opener that is disabled by the time its dialog
+// closes (Approve, right after its confirmation) cannot take focus, so the
+// next visible, enabled fallback does.
+test("a disabled opener hands focus to the next fallback when its dialog closes (#743 review r3 note 1)", {timeout: 120000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const page = await webuiLows(binary, "en-GB");
+  let seen;
+  try {
+    await page.open("dashboard", "document.getElementById('profile-menu-button') && document.getElementById('confirm-dialog')");
+    await gate2Width(page, 1440);
+    seen = await page.evaluate(`(async () => {
+      const opener = document.createElement("button");
+      opener.type = "button";
+      opener.id = "gate2-disabled-opener";
+      opener.textContent = "Approve";
+      document.querySelector("main, .workspace").prepend(opener);
+      opener.focus();
+      const dialog = document.getElementById("confirm-dialog");
+      dialog.showModal();
+      document.getElementById("confirm-cancel").focus();
+      await new Promise((r) => setTimeout(r, 100));
+      opener.disabled = true;
+      dialog.close();
+      await new Promise((r) => setTimeout(r, 200));
+      const active = document.activeElement;
+      const result = {openerVisible: opener.getClientRects().length > 0, active: active?.id || active?.tagName, visible: Boolean(active && active !== document.body && active.getClientRects().length), disabled: Boolean(active?.disabled)};
+      opener.remove();
+      return result;
+    })()`);
+    assert.deepEqual(page.errors, []);
+  } finally {
+    await page.close();
+  }
+  assert.deepEqual(seen, {openerVisible: true, active: "profile-menu-button", visible: true, disabled: false});
+});
