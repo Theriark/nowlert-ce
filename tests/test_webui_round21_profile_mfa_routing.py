@@ -13,7 +13,12 @@ def test_round21_profile_entry_opens_security_and_matches_access_reference():
     script = _read("src/webui/reference_acceptance.js")
     style = _read("src/webui/reference_acceptance.css")
 
-    assert 'data-view="account"><span aria-hidden="true">◇</span> Profile</button>' in markup
+    # The menu entry opens Security; its icon is an aria-hidden SVG, not a
+    # text glyph (#743 Test Engineer L-3).
+    assert 'data-view="account" class="profile-menu-item"><span class="profile-menu-icon profile-menu-glyph" aria-hidden="true" data-icon="shield"><svg class="button-glyph"' in markup
+    assert '<span data-i18n class="profile-menu-label">Security</span></button>' in markup
+    menu = markup[markup.index('id="profile-menu-popover"'):markup.index("</div>", markup.index('id="profile-menu-popover"'))]
+    assert "◇" not in menu and "↪" not in menu
     assert '<h2 data-i18n>Security</h2><p data-i18n>Manage your profile information and account access.</p>' in markup
     assert "<h2>Profile</h2>" in script
     assert "reference-profile-body" in script

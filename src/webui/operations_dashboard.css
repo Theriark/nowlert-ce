@@ -474,6 +474,10 @@
 .ops-summary-dot.failed { background: #ff5e63; }
 .ops-summary-dot.retry { background: #f4c542; }
 
+/* A label that wraps ("Wiederholung geplant") keeps its dot on the first line. */
+.ops-summary-label { align-items: flex-start; }
+.ops-summary-dot { flex: 0 0 auto; margin-top: 0.25em; }
+
 .ops-activity-list {
   display: grid;
 }

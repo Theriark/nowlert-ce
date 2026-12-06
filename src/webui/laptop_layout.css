@@ -285,7 +285,7 @@ dialog:not(#destination-dialog) form > .modal-actions {
   }
   #view-backups#view-backups table.backup-destination-table td:nth-child(1):not([colspan])::before { content: "Type"; }
   #view-backups#view-backups table.backup-destination-table td:nth-child(2)::before { content: "Name"; }
-  #view-backups#view-backups table.backup-destination-table td:nth-child(3)::before { content: "Host"; }
+  #view-backups#view-backups table.backup-destination-table td:nth-child(3)::before { content: "Mount host"; }
   #view-backups#view-backups table.backup-destination-table td:nth-child(4)::before { content: "Backup path"; }
   #view-backups#view-backups table.backup-destination-table td:nth-child(5)::before { content: "Status"; }
   #view-backups#view-backups table.backup-destination-table td:nth-child(6)::before { content: "Last test"; }
@@ -829,4 +829,142 @@ label.file-picker .file-picker-name {
     flex-wrap: wrap !important;
     justify-content: flex-start !important;
   }
+}
+
+/* Phone page header (Gate 2 UI-EN-20): the second row (primary action,
+   Live and range controls) starts at the page's left edge, under the menu
+   button, like the content below, instead of 65px in under the title. */
+@media (max-width: 640px) {
+  .topbar.page-command-bar > .page-command-actions {
+    grid-column: 1 / -1 !important;
+    margin-left: 0 !important;
+  }
+}
+
+/* Sign-in on small screens (Gate 2 UI-EN-46): the two decorative circles are
+   fixed to the screen, so they no longer add about 390px of empty scrolling
+   below the card. */
+@media (max-width: 680px), (max-height: 760px) {
+  #login-view.login-reference::before,
+  #login-view.login-reference::after { position: fixed; }
+}
+
+/* Account › Security (Gate 2 UI-EN-33, UI-EN-54, UI-DE-22): a recommendation
+   ("MFA can be enabled") has no success tick; the posture values keep room
+   above the dividers when the panel stacks; the system status badge wraps
+   inside its card on phones. */
+#view-account .reference-security-posture li.is-recommendation::before { color: #f0c43f; content: "○"; }
+@media (max-width: 1180px) {
+  #view-account#view-account .reference-security-posture { row-gap: 12px !important; }
+  #view-account#view-account .reference-posture-block { padding-block: 4px; }
+}
+#view-account .reference-system-status { max-width: 100%; }
+/* Wraps only between words: "Alle Systeme betriebsbereit" never splits
+   inside a word (#744 Test Engineer L-3). */
+#view-account .reference-system-status b { hyphens: none; min-width: 0; overflow-wrap: normal; white-space: normal; word-break: normal; }
+/* Checking, or no data: neutral, never green (#744 Test Engineer L-2). */
+#view-account .reference-system-status.is-neutral { border-color: rgba(148, 163, 184, 0.55); color: #c3ccd6; }
+#view-account .reference-system-status.is-neutral i { background: #94a3b8; box-shadow: none; }
+#view-account .reference-system-status i { flex: 0 0 auto; }
+/* On phones the Access status card stacks its icon above the text, so the
+   badge has the card's width and its longest word ("Aufmerksamkeit",
+   "betriebsbereit") fits without breaking inside it. */
+@media (max-width: 560px) {
+  #view-account#view-account .reference-access-status { grid-template-columns: minmax(0, 1fr) !important; justify-items: start; }
+  #view-account#view-account .reference-access-status-icon { height: 52px !important; width: 52px !important; }
+  #view-account#view-account .reference-access-status-icon svg { height: 30px !important; width: 30px !important; }
+}
+
+/* Nowlert Mobile's connection text is help text, at the size of the other
+   help in the destination editor (Gate 2 UI-EN-42). */
+#destination-settings :is(.mobile-connection-status, .mobile-connection-instructions) {
+  color: #9ca6af;
+  font-size: 0.68rem;
+  line-height: 1.45;
+  margin: 0;
+}
+
+/* Backup destinations (Gate 2 UI-EN-37): the container path wraps instead
+   of being cut with an ellipsis; the tooltip still shows it whole. */
+#view-backups#view-backups table.backup-destination-table td:nth-child(4) code {
+  overflow: visible !important;
+  overflow-wrap: anywhere !important;
+  text-overflow: clip !important;
+  white-space: normal !important;
+}
+
+/* Event API tokens: the heading and New token are the panel's own heading
+   (Gate 2 UI-EN-50). */
+#view-account .reference-api-tokens > .table-panel > .reference-token-panel-heading {
+  align-items: center;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  justify-content: space-between;
+  margin: 0;
+  padding: 18px 20px;
+}
+#view-account .reference-api-tokens > .table-panel > .reference-token-panel-heading h2 { font-size: 1.2rem; margin: 0; }
+
+/* Destination cards with four actions (Gate 2 UI-DE-16): in longer
+   languages Edit, Send test, Preview and Delete do not fit on one row, so
+   they sit in two even rows instead of one row plus a full-width Delete.
+   English keeps its single row. */
+html:not([lang^="en"]) #view-destinations .destination-reference-card .resource-actions:has(> :nth-child(4)) {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+html:not([lang^="en"]) #view-destinations .destination-reference-card .resource-actions:has(> :nth-child(4)) > * {
+  width: auto !important;
+}
+
+/* Users: the status switch (Gate 2 UI-DE-19) shows keyboard focus clearly. */
+#view-users .user-status-switch:focus-visible {
+  outline: 2px solid #f2c644 !important;
+  outline-offset: 3px !important;
+}
+/* The switch shows only its knob and colour (no word inside it); the state
+   word sits beside it as plain text. */
+#view-users .user-status-cell { align-items: center; display: inline-flex; gap: 0.6rem; }
+#view-users .user-status-switch {
+  align-items: center;
+  box-sizing: content-box;
+  display: inline-flex;
+  justify-content: center;
+  min-height: 24px;
+  min-width: 40px;
+  padding: 3px 6px !important;
+}
+#view-users .user-status-switch::before {
+  background: currentColor;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 2px rgba(15, 18, 22, 0.55);
+  content: "";
+  flex: 0 0 auto;
+  height: 16px;
+  opacity: 0.95;
+  width: 32px;
+  -webkit-mask: radial-gradient(circle at var(--switch-knob, 72%) 50%, transparent 0 5px, #000 5.5px);
+  mask: radial-gradient(circle at var(--switch-knob, 72%) 50%, transparent 0 5px, #000 5.5px);
+}
+#view-users .user-status-switch[aria-checked="false"] { --switch-knob: 28%; }
+#view-users .user-status-text { font-size: 0.8rem; font-weight: 700; }
+#view-users .user-status-text.is-enabled { color: #6ee7a8; }
+#view-users .user-status-text.is-disabled { color: #ff8a8a; }
+
+/* Profile menu (Delivery, after #743): the menu stays as wide as the
+   sidebar (which clips anything wider), so a long label wraps onto a second
+   line inside its row instead of running past the menu's edge ("Nowlert neu
+   starten", "Uruchom ponownie Nowlert"). */
+.profile-menu-popover#profile-menu-popover { max-width: calc(100vw - 32px); padding: 0.35rem; }
+.profile-menu-popover#profile-menu-popover .profile-menu-item { gap: 0.45rem; grid-template-columns: 1rem minmax(0, 1fr); min-width: 0; padding-left: 0.55rem; padding-right: 0.55rem; }
+.profile-menu-popover#profile-menu-popover .profile-menu-icon { min-width: 1rem; }
+.profile-menu-popover#profile-menu-popover .profile-menu-label,
+.profile-menu-popover#profile-menu-popover #platform-restart .profile-menu-label {
+  flex: 1 1 auto;
+  hyphens: auto;
+  min-width: 0;
+  overflow-wrap: break-word;
+  white-space: normal;
 }

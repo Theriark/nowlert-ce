@@ -792,3 +792,111 @@
   align-content: start;
   grid-auto-rows: max-content;
 }
+
+/* Gate 2 UI walk lows on Delivery history (UI-EN-22, -23, -51, -52). */
+
+/* UI-EN-22: the inspector title wraps instead of being cut, and the time in
+ * the line under it is never split or ellipsised. */
+#view-deliveries .delivery-history-detail-heading {
+  align-items: start;
+}
+
+#view-deliveries .delivery-history-detail-identity {
+  align-items: flex-start;
+}
+
+#view-deliveries .delivery-history-detail-identity strong,
+#view-deliveries .delivery-history-detail-identity small {
+  overflow: visible;
+  overflow-wrap: break-word;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+#view-deliveries .delivery-history-detail-time {
+  white-space: nowrap;
+}
+
+/* UI-EN-23: Back to list, only while the inspector is under the list
+ * (up to 1399px, management_consistency.css). */
+#view-deliveries .delivery-history-back {
+  grid-column: 1 / -1;
+  justify-self: start;
+  gap: 6px;
+}
+
+#view-deliveries .delivery-history-back::before {
+  content: "‹";
+  content: "‹" / "";
+  font-size: 1.15em;
+  line-height: 1;
+}
+
+@media (min-width: 1400px) {
+  #view-deliveries .delivery-history-back {
+    display: none;
+  }
+}
+
+/* UI-EN-51: the empty date range offers Show all dates; no pager under an
+ * empty list. */
+#view-deliveries .delivery-history-empty .button {
+  justify-self: center;
+  margin-top: 8px;
+}
+
+/* reference_acceptance.css sets the footer to display: block !important. */
+#view-deliveries .delivery-history-list-footer.delivery-history-list-footer[hidden] {
+  display: none !important;
+}
+
+/* UI-EN-52: on phones the four selects and Clear filters fold away behind a
+ * Filters button beside the search, which counts the active filters. The
+ * doubled class outranks the !important one-column rules of
+ * laptop_layout.css. */
+#view-deliveries .delivery-history-filter-toggle {
+  display: none;
+}
+
+#view-deliveries .delivery-history-filter-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #f2c644;
+  color: #111820;
+  font-size: 0.75rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+#view-deliveries .delivery-history-filter-count[hidden] {
+  display: none;
+}
+
+@media (max-width: 560px) {
+  #view-deliveries .delivery-history-filters.delivery-history-filters {
+    grid-template-columns: minmax(0, 1fr) auto !important;
+  }
+
+  #view-deliveries .delivery-history-filters.delivery-history-filters > * {
+    grid-column: 1 / -1 !important;
+  }
+
+  #view-deliveries .delivery-history-filters.delivery-history-filters > .search-field {
+    grid-column: 1 !important;
+  }
+
+  #view-deliveries .delivery-history-filters.delivery-history-filters > .delivery-history-filter-toggle {
+    display: inline-flex;
+    grid-column: 2 !important;
+    gap: 8px;
+    min-height: 42px;
+  }
+
+  #view-deliveries .delivery-history-filters.is-collapsed > :not(.search-field):not(.delivery-history-filter-toggle) {
+    display: none !important;
+  }
+}

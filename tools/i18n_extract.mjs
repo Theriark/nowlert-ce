@@ -284,7 +284,7 @@ const SERVER_STRINGS = [
 const AUDIT_PREFIXES = "application|audit|backup|configuration|destination|email|event|filter|health|housekeeping|input|integration|platform|portability|route|secret|session|settings|state|token|user";
 // The same label auditActionLabel() and capitalize() in app.js make.
 // AUDIT_ACTION_PARTS in src/webui/app.js: a destination's secret is its credential.
-const AUDIT_ACTION_PARTS = {secret: "Credential"};
+const AUDIT_ACTION_PARTS = {secret: "Credential", oauth: "OAuth"};
 function auditLabel(action) {
   return action.split(".").map((part) => {
     if (AUDIT_ACTION_PARTS[part]) return AUDIT_ACTION_PARTS[part];

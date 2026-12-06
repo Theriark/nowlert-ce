@@ -166,6 +166,9 @@ with live metrics. Its card highlight follows route type: direct paths pulse
 yellow, filtered paths pulse grey, and endpoints shared by both use a split
 yellow/grey pulse. Source receipts are counted independently of fan-out, so one
 received event that reaches several destinations is still one source receipt.
+Fallback routes are named by their input, for example **Fallback (HTTP)**. At
+640 px and narrower Routing Flow is a list grouped under **Integration
+routes**, **Active filters** and **Destinations**, without the zoom controls.
 
 ![Routing Flow (development, administrator, 1440 px)](images/v27.0.0-rc.1/routing-flow-live-admin-1440.png)
 
@@ -381,7 +384,9 @@ notifications broad, then suppress unwanted events centrally. An integration
 filter switched on takes effect only while filtering is on for its destination
 (the **Status** column); the message after saving says so. A named filter
 whose last integration filter is removed stays in the list, so it can be
-configured again or deleted.
+configured again or deleted. Each row counts its integrations in the words the filter's
+integration list uses, for example **5 integrations · filter on for 1**, where
+the list marks one integration **Filter on** and four **Filter off**.
 
 Administrator-only deterministic processing settings appear under **Integration
 behavior** below the filter table on this page (regular users see them
@@ -412,7 +417,9 @@ listener. The page has four tabs:
   Disable confirm the change with a message.
 - **Groups**: organise related classification rules and optionally suppress
   repeats for a quiet window.
-- **Activity**: what was fetched, matched, deduplicated and routed.
+- **Activity**: what was fetched, matched, deduplicated and routed. The first
+  50 messages show, then **Show 50 more** adds the next 50; a new search or
+  classification filter starts again at 50.
 
 | Rules | Groups |
 |---|---|
@@ -466,7 +473,15 @@ the newest events after a restart. The severity filter groups words that mean
 the same, with the buckets the notification cards use: **Critical** also finds
 Error, Failure and High; **Warning** finds Warn and Average; **Resolved** finds
 Ok, Success and Normal; **Information** finds Info and Informational. Each row
-keeps the severity word its event carried.
+keeps the severity word its event carried, except that Info and Informational
+read **Information**, as in the filter and the details.
+
+The page opens on the last 7 days. When nothing falls in the chosen range, the
+list says so and offers **Show all dates**, and the pager is hidden. On phones
+(560 px and narrower) the source, severity, outcome and date filters fold
+behind a **Filters** button whose badge counts the active ones; the search
+stays visible. When the details show under the list, **Back to list** returns
+to the selected event; the details title wraps and the time stays whole.
 
 The search finds what the rows show in the language you use as well as the
 stored values: in German, **Fehlgeschlagen** finds failed deliveries and
@@ -580,16 +595,32 @@ Deletion is protected by server-side account/ownership safety checks and is
 audited. The last enabled administrator cannot be removed through a path that
 would leave the platform without administrative access.
 
+A user's **Status** is a switch that shows only its knob and colour, with the
+state word (**Enabled** or **Disabled**) beside it as plain text. Screen
+readers announce it as "Account enabled: <name>, switch, on" or "off": the
+name stays the same and the state comes from the switch itself, so the word
+beside it is not read twice. A confirmation asks first.
+
 **Recent activity** at the top of the page lists the latest account events
 (sign-ins, sign-outs and user changes) with the account name, the readable
 action label (for example **Session · Login**) and the time;
 **View all** opens the 50 most recent ones. It reads account events directly,
-so mailbox synchronisation and health checks never push them out.
+so mailbox synchronisation and health checks never push them out, and it reads
+them again whenever the Users page opens and whenever the user list changes,
+so a user created, disabled, enabled, reset or deleted on the page shows at
+once.
 
-The table's **Role** column reads **Administrator** or **User**. The sidebar
-profile chip uses the same authoritative account role as access control, so
-administrator accounts display **Admin** and regular accounts display
-**User**.
+The table's **Role** column reads **Administrator** or **User** and shows 20
+users per page. The sidebar profile chip uses the same authoritative account
+role as access control, so administrator accounts display **Administrator**
+and regular accounts display **User**, as on Account. The profile menu's
+icons are drawn as SVGs that screen readers skip. On Account, **Member
+since** and the session line use the installation's language and time zone. The
+system badge under **Access status** reflects Nowlert's health checks: it says
+**Checking…** until they have loaded (Account reads them itself when it is
+opened directly), **A health check needs attention** when one is not healthy,
+**Health status unavailable** when they cannot be read, and **All systems
+operational** only when every check is healthy.
 
 ![Users filtered by search to the two neutral test accounts (development, administrator, 1440 px); record identifier masked](images/v27.0.0-rc.1/users-search-admin-1440.png)
 
@@ -627,7 +658,8 @@ Settings includes:
   save them, regular users see them read-only;
 - **Housekeeping** (administrators only): scheduled-only retention with
   Enabled/Disabled state and recommended retention choices for Delivery
-  history, Audit log, and backup-run records; and
+  history, Audit log, and backup-run records; **Save housekeeping** saves
+  them, and saved changes apply from the next scheduled run; and
 - **Check for updates** for administrators.
 
 Integration behavior controls live under **Filtering**.

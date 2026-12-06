@@ -533,11 +533,11 @@ def test_phase9_webui_exposes_safe_activity_actions_and_retention_controls():
     )
 
     for label in (
-        "Edit Rule",
-        "Mute Similar",
-        "Ignore Sender",
-        "Change Severity",
-        "Open Original Email",
+        "Edit rule",
+        "Mute similar",
+        "Ignore sender",
+        "Change severity",
+        "Open original email",
         "Alert me like this",
     ):
         assert label in script

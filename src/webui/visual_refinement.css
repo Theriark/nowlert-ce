@@ -2336,3 +2336,98 @@ body {
 #view-settings .reference-update-status-card.is-unchecked {
   background: #202327 !important;
 }
+
+/* ---------------------------------------------------------------------------
+   Gate 2 UI walk (5 Dec 2026), lows of the Routing Flow, Dashboard and
+   Settings slice (UI-EN-43, UI-EN-45, UI-DE-18, UI-DE-20, UI-FR-07, UI-PL-05).
+   ------------------------------------------------------------------------- */
+
+/* UI-EN-43: the UniFi and Dell EMC artwork is a wide wordmark on a square
+   canvas, so in a square icon box it shrank to a thin line (UniFi Network
+   about 30px wide, Dell iDRAC a dash in Manage routes). Every source icon
+   shows the brand mark alone ("UniFi", "DELL") cropped to its own box, white
+   like the other monochrome marks; the name is always written beside it.
+   The marks are cropped asset files (assets/icons/*-mark.png), so every
+   browser shows the same. The page-specific
+   enlargements made for the uncropped artwork are undone. */
+img.source-product-icon[data-source-key="dell_idrac"] {
+  filter: brightness(0) invert(1) drop-shadow(0 2px 5px rgba(0, 0, 0, 0.28));
+}
+img.source-product-icon:is([data-source-key="unifi_network"], [data-source-key="unifi_protect"], [data-source-key="unifi_drive"], [data-source-key="dell_idrac"]) {
+  object-fit: contain;
+}
+.flow-node.source-node img.source-product-icon:is([data-source-key="unifi_network"], [data-source-key="unifi_protect"], [data-source-key="dell_idrac"]) {
+  --overview-source-icon-scale: 1;
+}
+img.filtering-source-icon:is([data-source-key="unifi_network"], [data-source-key="dell_idrac"]) {
+  transform: none;
+}
+
+/* UI-EN-45 and the same finding in de, fr and pl: a full-width panel heading
+   pulls itself out to the panel edges with negative margins. Where the margin
+   was larger than the panel's padding, the heading stuck 4-5px out of the
+   panel's overflow:hidden box (scrollWidth 589 > 585): the margins now match
+   the padding at every width. */
+#view-settings#view-settings .reference-regional-card > .panel-heading {
+  margin-left: -16px !important;
+  margin-right: -16px !important;
+  margin-top: -16px !important;
+  padding-left: 16px !important;
+  padding-right: 16px !important;
+}
+
+@media (max-width: 680px) {
+  #view-settings#view-settings .housekeeping-workspace > .housekeeping-page-heading {
+    margin: -13px -13px 0 !important;
+    padding: 14px 13px !important;
+  }
+}
+
+@media (max-width: 640px) {
+  #view-dashboard#view-dashboard :is(
+    .ops-delivery-panel > .ops-panel-heading,
+    .ops-activity-panel > .ops-panel-heading,
+    .ops-insight-panel > .ops-panel-heading,
+    .ops-health-panel > .ops-panel-heading
+  ) {
+    margin: -14px -14px 14px;
+    padding: 14px;
+  }
+}
+
+/* UI-EN-45: "Save settings" keeps its label on one line. The note beside it
+   moves under the button when there is no room for it, and on phones the
+   button takes the full width. */
+#view-settings .reference-regional-card #preferences-form > .wide {
+  flex-wrap: wrap;
+}
+#view-settings .reference-regional-card #preferences-form > .wide > button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+#view-settings .reference-regional-card #preferences-form > .wide > .reference-preference-save-note {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+@media (max-width: 640px) {
+  #view-settings .reference-regional-card #preferences-form > .wide > button {
+    flex-basis: 100%;
+    justify-content: center;
+  }
+}
+
+/* UI-DE-18: from 1181px the Workspace Summary title shares its row with the
+   four tiles. A smaller icon and gap give it the room for long titles
+   ("Zusammenfassung des Arbeitsbereichs") on two lines instead of three. */
+@media (min-width: 1181px) {
+  #view-dashboard#view-dashboard .ops-workspace-summary {
+    gap: 13px;
+    grid-template-columns: 48px minmax(0, 1fr);
+    padding-right: 16px;
+  }
+
+  #view-dashboard#view-dashboard .ops-workspace-summary-icon {
+    height: 48px;
+    width: 48px;
+  }
+}

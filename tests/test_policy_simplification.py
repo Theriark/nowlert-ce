@@ -264,7 +264,7 @@ def test_policy_webui_simplifies_settings_and_restores_native_filter_editor():
 
     assert 'const ADMIN_VIEWS = ["users", "settings", "updates", "data"]' in script
     assert 'document.getElementById("profile-settings")?.remove()' in script
-    assert 'profileRow(document.getElementById("profile-api-access"), "◇", t("API access"))' in script
+    assert 'profileRow(document.getElementById("profile-api-access"), "key", t("API access"))' in script
     assert 'container.classList.remove("resource-grid")' in script
     assert 'home_assistant: t("Map Home Assistant endpoints and components to readable device names.")' in script
     assert '"Aliases & normalization"' in script

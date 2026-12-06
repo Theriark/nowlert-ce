@@ -611,10 +611,19 @@
     summary.append(
       summaryMetric("delivered", t("Delivered"), stats.delivered),
       summaryMetric("failed", t("Failed"), stats.failed),
-      summaryMetric("retry", t("Retry"), stats.retry),
+      // The state of these attempts, as in Routing Flow (a noun, not the
+      // "Retry" button verb some languages use).
+      summaryMetric("retry", t("Retry scheduled"), stats.retry),
       summaryMetric("success", t("Success rate"), formatPercent(stats.successRate)),
       summaryMetric("attempts", t("Total attempts"), stats.total),
     );
+  }
+
+  // "info" and "informational" are one severity, named "Information" as in
+  // Delivery history (Gate 2 UI-EN-21).
+  function severityLabel(value) {
+    const key = String(value || "info").trim().toLowerCase();
+    return capitalize(["info", "informational"].includes(key) ? "information" : key);
   }
 
   function summaryMetric(kind, label, value) {
@@ -643,7 +652,7 @@
       const title = item.device_name ? `${item.device_name} · ${item.event_name || item.title || t("Notification")}` : item.event_name || item.title || t("Notification");
       const titleNode = node("strong", "", title);
       copy.append(titleNode, node("small", "", sourceName(item.source)));
-      const severity = node("span", `ops-severity severity-${String(item.severity || "info").toLowerCase()}`, capitalize(item.severity || t("Info")));
+      const severity = node("span", `ops-severity severity-${String(item.severity || "info").toLowerCase()}`, severityLabel(item.severity));
       const attempt = node("span", "ops-attempt", t("Attempt {0}", formatNumber(item.attempt_number || 1)));
       const outcomeClass = classifyAttempt(item);
       const outcome = node("span", `ops-outcome ${outcomeClass}`, capitalize(String(item.outcome || outcomeClass).toLowerCase()));

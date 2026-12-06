@@ -256,13 +256,16 @@ const SOURCE_ICONS = {
   qnap: "/ui/source-icons/qnap-white.png",
   synology: "/ui/source-icons/synology-white.png",
   truenas: "/ui/source-icons/truenas.png",
-  unifi_network: "/ui/source-icons/unifi-network.png",
-  unifi_protect: "/ui/source-icons/unifi-protect.png",
-  unifi_drive: "/ui/source-icons/unifi-drive.png",
+  // The UniFi and Dell artwork is a small wordmark on a large canvas; the
+  // WebUI uses the brand mark cropped from it, so it is readable in a small
+  // square icon box in every browser (Gate 2 UI-EN-43).
+  unifi_network: "/ui/source-icons/unifi-network-mark.png",
+  unifi_protect: "/ui/source-icons/unifi-protect-mark.png",
+  unifi_drive: "/ui/source-icons/unifi-drive-mark.png",
   zabbix: "/ui/source-icons/zabbix.png",
   supermicro: "/ui/source-icons/supermicro-white-fill.png",
   hpe_ilo: "/ui/source-icons/hpe-ilo.png",
-  dell_idrac: "/ui/source-icons/dell-idrac.png",
+  dell_idrac: "/ui/source-icons/dell-idrac-mark.png",
   home_assistant: "/ui/source-icons/home-assistant.png",
 };
 const GENERIC_SOURCE_ICON = "/ui/brand/nowlert-owl-v3.1.0.png";
@@ -931,7 +934,7 @@ function formatTime(value) {
   const number = Number(value);
   const date = new Date(number < 10_000_000_000 ? number * 1000 : number);
   if (Number.isNaN(date.getTime())) return t("Unknown");
-  return new Intl.DateTimeFormat(state.preferences.language || "en-GB", {
+  return englishMonthAbbreviation(new Intl.DateTimeFormat(state.preferences.language || "en-GB", {
     year: "numeric",
     month: "short",
     day: "2-digit",
@@ -939,7 +942,13 @@ function formatTime(value) {
     minute: "2-digit",
     hour12: state.preferences.time_format === "12",
     timeZone: state.preferences.timezone || "Europe/Lisbon",
-  }).format(date);
+  }).format(date));
+}
+
+// British English abbreviates September as "Sept" but every other month in
+// three letters; Nowlert uses "Sep" so dates line up (Gate 2 UI-EN-39).
+function englishMonthAbbreviation(text) {
+  return /^en/i.test(state.preferences?.language || "en-GB") ? String(text).replace(/\bSept\b/g, "Sep") : text;
 }
 
 function relativeTime(value) {
@@ -1324,7 +1333,7 @@ function showApp(session) {
   for (const id of ["profile-name", "account-name"]) byId(id).textContent = name;
 
   const profileRole = byId("profile-role");
-  profileRole.textContent = admin ? t("Admin") : t("User");
+  profileRole.textContent = admin ? t("Administrator") : t("User");
   delete profileRole.dataset.i18nSource;
 
   const accountRole = byId("account-role");
@@ -1896,6 +1905,10 @@ async function loadWorkspace() {
     state.externalBackupErrors = [];
   }
   state.workspaceLoadedAt = Date.now();
+  // The session line was drawn at sign-in, before the regional settings
+  // arrived; draw it again in the installation's language and time zone
+  // (#743 Test Engineer L-6).
+  renderSessionExpiryLabel();
   document.dispatchEvent(new CustomEvent("nowlert:workspace-loaded", {
     detail: {
       loadedAt: state.workspaceLoadedAt,
@@ -2115,7 +2128,23 @@ function capitalizeText(value) {
 }
 
 // The same label, translated (one of STATUS_LABELS).
+// A destination filter's summary in Filtering, in the words the filter's
+// integration list uses ("Filter on", "Filter off"), so the row and View
+// filter count alike (Gate 2 UI-EN-19). enabled: the destination's filtering
+// switch.
+function filterSummaryLabel(configured, active, enabled = true) {
+  const count = Number(configured || 0);
+  if (!enabled) return countText("{0} integration · filtering disabled|{0} integrations · filtering disabled", count);
+  return active
+    ? tPlural("{0} integration · filter on for {1}|{0} integrations · filter on for {1}", count, formatNumber(count), formatNumber(active))
+    : countText("{0} integration · filter off|{0} integrations · filters off", count);
+}
+
 function capitalize(value) {
+  // The stored value "test" is also a button's verb in English ("Test"); as
+  // a value it reads "Test event", so a status chip does not say "Testen"
+  // in German (Gate 2 UI-DE-08).
+  if (String(value ?? "").trim().toLowerCase() === "test") return t("Test event");
   return t(capitalizeText(value));
 }
 
@@ -2287,7 +2316,12 @@ function destinationTestResult(destination) {
 function destinationTestDetail(result) {
   if (!result) return "";
   if (result.error_code && CODE_MESSAGE_FIRST.has(result.error_code)) return ERROR_CODE_MESSAGES[result.error_code];
-  if (result.safe_error) return deliveryErrorText(result);
+  // The server's English text starts in lower case ("destination returned
+  // HTTP 404"); the card shows it as a sentence (Gate 2 UI-EN-40).
+  if (result.safe_error) {
+    const text = deliveryErrorText(result);
+    return text ? text.charAt(0).toLocaleUpperCase() + text.slice(1) : text;
+  }
   if (result.response_status === 202) {
     return t("Destination accepted the request with HTTP 202; delivery is not confirmed");
   }
@@ -2654,7 +2688,7 @@ function renderIntegrationSettings() {
           element("strong", { text: INTEGRATION_SETTING_LABELS[source] }),
           element("small", { text: failure ? resourceErrorMessage(failure) : summary }),
         ]),
-        failure ? badge(t("Needs repair"), "danger") : badge(t("Database"), "success"),
+        failure ? badge(t("Needs repair"), "danger") : badge(t("Configured"), "success"),
       ]),
       isAdmin()
         ? element("div", { className: "resource-actions" }, [
@@ -3310,7 +3344,7 @@ function labelSearchQuery(search, sources) {
 // Action words read as the WebUI names the thing elsewhere: a destination's
 // "secret" is its credential (#742 Test Engineer L-1). tools/i18n_extract.mjs
 // catalogues the labels with the same words.
-const AUDIT_ACTION_PARTS = { secret: "Credential" };
+const AUDIT_ACTION_PARTS = { secret: "Credential", oauth: "OAuth" };
 
 function auditActionLabel(value) {
   const parts = String(value || "")
@@ -3759,6 +3793,7 @@ function renderUsers() {
   if (!isAdmin()) return;
   for (const item of state.users) {
     const self = item.id === state.user.id;
+    const enabled = item.enabled !== false;
     const actions = element("div", { className: "row-actions" });
     if (!self) {
       actions.append(
@@ -3770,13 +3805,30 @@ function renderUsers() {
       element("td", {}, element("div", { className: "user-cell" }, [avatarElement(item), element("div", {}, [element("strong", { text: item.username }), element("small", { text: self ? t("Current account") : item.id.slice(0, 8) })])])),
       element("td", { text: item.role === "admin" ? t("Administrator") : t("User") }),
       element("td", { text: formatTime(item.last_login_at) }),
-      element("td", {}, element("button", {
-        className: `badge status-button ${item.enabled ? "success" : "danger"}`,
-        text: item.enabled ? t("Enabled") : t("Disabled"),
-        type: "button",
-        disabled: self,
-        dataset: { action: "toggle-user", id: item.id },
-      })),
+      // A switch (Gate 2 UI-DE-19; Delivery after #744 review L1): it shows
+      // only its knob and colour, and its name is fixed ("Account enabled:
+      // alice") while aria-checked carries the state. The state word beside
+      // it ("Enabled" / "Disabled") is plain text for sighted users only; it
+      // is never the switch's label, and it is hidden from screen readers,
+      // which already hear on or off. One expression drives all of it.
+      element("td", {}, element("div", { className: "user-status-cell" }, [
+        element("button", {
+          className: `badge status-button user-status-switch ${enabled ? "success" : "danger"}`,
+          type: "button",
+          disabled: self,
+          attributes: {
+            role: "switch",
+            "aria-checked": String(enabled),
+            "aria-label": t("Account enabled: {0}", item.username),
+          },
+          dataset: { action: "toggle-user", id: item.id },
+        }),
+        element("span", {
+          className: `user-status-text ${enabled ? "is-enabled" : "is-disabled"}`,
+          text: enabled ? t("Enabled") : t("Disabled"),
+          attributes: { "aria-hidden": "true" },
+        }),
+      ])),
       element("td", {}, actions),
     ]));
   }
@@ -4630,7 +4682,7 @@ function updateRestartDialogContext() {
   if (count) count.textContent = `${String(reason?.value || "").length}/500`;
   if (actor) {
     actor.textContent = state.user?.role === "admin"
-      ? t("Admin")
+      ? t("Administrator")
       : (state.user?.username || t("User"));
   }
   if (environment) environment.textContent = restartEnvironmentLabel();
@@ -5054,10 +5106,17 @@ async function createBackup() {
   await refreshBackupPanels();
   toast(t("Recovery snapshot created."));
 }
+// A snapshot named by its date in confirmations, not by its internal ID
+// (Gate 2 UI-EN-36, UI-DE-15); the ID only when the date is unknown.
+function backupSnapshotName(id, items) {
+  const item = (items || []).find((candidate) => candidate.id === id || candidate.backup_id === id);
+  return item?.created_at ? t("the snapshot of {0}", formatTime(item.created_at)) : id;
+}
+
 async function restoreBackup(id) {
   const accepted = await confirmAction(
     t("Restore this recovery snapshot?"),
-    t("Restore {0}. Nowlert verifies the snapshot, creates a safety backup first, restores the complete state, signs out every browser session, and restarts the service.", id),
+    t("Restore {0}. Nowlert verifies the snapshot, creates a safety backup first, restores the complete state, signs out every browser session, and restarts the service.", backupSnapshotName(id, state.backups)),
     t("Restore and restart"),
   );
   if (!accepted) return;
@@ -5075,8 +5134,8 @@ async function restoreExternalBackup(targetId, backupId) {
   const accepted = await confirmAction(
     t("Restore this stored recovery snapshot?"),
     target
-      ? t("Restore {0} from {1}. The snapshot is copied to local staging and verified first. Nowlert then creates a safety backup, restores the complete state, signs out every browser session, and restarts.", backupId, target.name)
-      : t("Restore {0}. The snapshot is copied to local staging and verified first. Nowlert then creates a safety backup, restores the complete state, signs out every browser session, and restarts.", backupId),
+      ? t("Restore {0} from {1}. The snapshot is copied to local staging and verified first. Nowlert then creates a safety backup, restores the complete state, signs out every browser session, and restarts.", backupSnapshotName(backupId, state.externalBackups), target.name)
+      : t("Restore {0}. The snapshot is copied to local staging and verified first. Nowlert then creates a safety backup, restores the complete state, signs out every browser session, and restarts.", backupSnapshotName(backupId, state.externalBackups)),
     t("Restore and restart"),
   );
   if (!accepted) return;
@@ -5213,7 +5272,7 @@ function destinationDefinition(type) {
         { key: "from_address", label: t("From"), required: true, wide: true },
         { key: "to", label: t("To"), required: true, wide: true, valueType: "list", help: t("Comma-separated email addresses") },
         { key: "cc", label: t("CC"), wide: true, valueType: "list", help: t("Optional comma-separated email addresses") },
-        { key: "reply_to", label: "Reply-To", wide: true },
+        { key: "reply_to", label: t("Reply-To"), wide: true },
         ...adminPrivate,
       ],
       secrets: [
@@ -5296,9 +5355,10 @@ function renderMobileConnection(settings = {}) {
   const container = byId("destination-settings");
   const item = state.destinations.find((candidate) => candidate.id === byId("destination-id").value);
   const connected = item?.output_type === "nowlert_mobile" && item.secret_configured;
-  const status = element("p", { className: "wide", text: connected ? (settings.topic_name ? t("Connected to {0}", settings.topic_name) : t("Connected to Nowlert Mobile")) : t("Connect Nowlert Mobile to receive your routed alerts."), attributes: { role: "status", "aria-live": "polite" } });
+  // Help-text size like the editor's other help (Gate 2 UI-EN-42).
+  const status = element("p", { className: "wide field-help mobile-connection-status", text: connected ? (settings.topic_name ? t("Connected to {0}", settings.topic_name) : t("Connected to Nowlert Mobile")) : t("Connect Nowlert Mobile to receive your routed alerts."), attributes: { role: "status", "aria-live": "polite" } });
   const code = element("strong", { className: "mobile-connection-code wide" });
-  const instructions = element("p", { className: "wide", text: t("Open Nowlert Mobile → Integrations → Connect Nowlert CE. Enter the code and approve the connection.") });
+  const instructions = element("p", { className: "wide field-help mobile-connection-instructions", text: t("Open Nowlert Mobile → Integrations → Connect Nowlert CE. Enter the code and approve the connection.") });
   instructions.hidden = true;
   const connect = element("button", { type: "button", className: "button primary", text: connected ? t("Reconnect Nowlert Mobile") : t("Connect Nowlert Mobile") });
   container.append(status, code, instructions, connect);
@@ -5471,18 +5531,27 @@ function renderWebhookTransportSection(item) {
   byId("destination-transport")?.remove();
   byId("destination-url-hidden-note")?.remove();
   const type = byId("destination-type").value;
-  if (!item || item.output_type !== "webhook" || type !== "webhook") return;
   const secrets = byId("destination-secrets");
-  if (item.secret_configured && secrets?.parentElement) {
-    // The stored URL is never sent back to the browser: a security feature,
-    // not a problem (Celeron). Its own element, so the compact editor's
-    // rules that hide secondary copy do not hide it.
-    secrets.after(element("small", {
-      className: "destination-url-hidden-note",
-      attributes: { id: "destination-url-hidden-note" },
-      text: t("The saved URL is hidden for security. Nothing is missing and no action is needed: leave this field empty to keep it, or enter a new URL to replace it."),
-    }));
+  if (item && item.output_type === type && item.secret_configured && secrets?.parentElement) {
+    // The stored URL or password is never sent back to the browser: a
+    // security feature, not a problem (Celeron). Every type with a stored
+    // credential says so, not only generic webhooks (Gate 2 UI-EN-41). Its
+    // own element, so the compact editor's rules that hide secondary copy
+    // do not hide it.
+    const text = type === "email"
+      ? t("The saved password is hidden for security. Nothing is missing and no action is needed: leave this field empty to keep it, or enter a new password to replace it.")
+      : ["webhook", "discord", "slack", "teams"].includes(type)
+        ? t("The saved URL is hidden for security. Nothing is missing and no action is needed: leave this field empty to keep it, or enter a new URL to replace it.")
+        : "";
+    if (text) {
+      secrets.after(element("small", {
+        className: "destination-url-hidden-note",
+        attributes: { id: "destination-url-hidden-note" },
+        text,
+      }));
+    }
   }
+  if (!item || item.output_type !== "webhook" || type !== "webhook") return;
   const transport = item.webhook_transport;
   if (!ownResource(item) || !transport || !["pending_review", "custom"].includes(transport.state)) return;
   const settings = item.settings || {};
@@ -6058,6 +6127,7 @@ async function resourceAction(action, id) {
     } else if (action === "run-health-checks") {
       const response = await request("/health-checks");
       state.healthChecks = response.checks;
+      state.healthChecksLoaded = true;
       const audit = await request("/audit-events");
       state.audit = audit.audit_events;
       renderHealthChecks();
@@ -6159,7 +6229,16 @@ async function resourceAction(action, id) {
       toast(response.target.last_test_outcome === "success" ? t("Backup destination is writable.") : serverText(response.target.last_error, t("Backup destination test failed.")), response.target.last_test_outcome === "success" ? "success" : "error");
       return;
     } else if (action === "delete-backup-target") {
-      const accepted = await confirmAction(t("Delete backup destination?"), t("The destination record and stored credential are removed. Existing backup files are not deleted."), t("Delete"));
+      // Named, and the credential is mentioned only for SMB, the one type
+      // that stores one (Gate 2 UI-EN-36).
+      const target = state.backupTargets.find((item) => item.id === id);
+      const accepted = await confirmAction(
+        target ? t("Delete backup destination “{0}”?", target.name) : t("Delete backup destination?"),
+        target?.type === "smb" || target?.credentials_configured
+          ? t("The destination record and stored credential are removed. Existing backup files are not deleted.")
+          : t("The destination record is removed. Existing backup files are not deleted."),
+        t("Delete"),
+      );
       if (!accepted) return;
       await request(`/backup-targets/${id}`, { method: "DELETE" });
       state.externalBackups = state.externalBackups.filter((item) => item.target_id !== id);
@@ -6349,6 +6428,12 @@ async function logout() {
   } catch (_error) {
   }
   expireSession({ preserveCache: false });
+  // A sign-out leaves the sign-in page, not the last view: the address no
+  // longer ends in #account (Gate 2 UI-EN-48). A session that expires keeps
+  // the view, so signing in again returns to it.
+  if (window.location.hash || window.location.search) {
+    window.history.replaceState(null, "", window.location.pathname);
+  }
 }
 
 function toggleProfileMenu() {
@@ -6403,8 +6488,10 @@ function setNavDrawer(open, restoreFocus = true) {
 // navigation drawer, the profile button there (else the drawer's × or its
 // first control); else the opener's menu button; else ☰ or the page title.
 function focusIsVisible(element) {
+  // A disabled control cannot take focus (Approve is disabled right after its
+  // confirmation closes), so the next candidate does (#743 review r3 note 1).
   return Boolean(element && element.isConnected && element !== document.body
-    && !element.closest("[hidden], [inert]") && element.getClientRects().length);
+    && !element.disabled && !element.closest("[hidden], [inert]") && element.getClientRects().length);
 }
 
 function dialogFocusFallback(opener) {
