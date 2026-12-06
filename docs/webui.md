@@ -192,6 +192,9 @@ type:
   Teams, Slack, Nowlert Mobile and generic webhooks (Slack defaults to Classic
   Card, the others to Modern Card). Discord offers **Modern Card** or
   **Classic Card** in the same **Message style** selector.
+  **Preview** offers the same styles for Discord, Microsoft Teams, Slack and
+  generic webhooks, starting on the saved one; email and Nowlert Mobile
+  previews use the saved settings and show no style field.
 - **Webhook URL** is the write-only secret for Discord and Teams, and
   **Slack webhook URL** for Slack.
 - **Nowlert Mobile** connects through **Connect Nowlert Mobile** and a
@@ -319,13 +322,33 @@ the WebUI shows that notice, translated, after the save confirmation.
 In the WebUI, an administrator editing their own email destination sees an
 **Allow private-network target** checkbox; saving with it ticked approves the
 current SMTP server for private-network delivery, and clearing it withdraws the
-approval. A generic webhook, and any destination another account owns, has no
-such control: an administrator reads the current target with
-`GET /api/v2/destinations/{id}/private-network` and approves it with
-`PUT /api/v2/destinations/{id}/private-network` and
+approval. For a generic webhook or email destination that another account
+owns, the administrator's card has **Approve private network** when its
+target is on a private network and not approved, and **Withdraw private
+network** with a **Private network approved** badge once approved. The
+destination list says which applies (`allow_private_network` and
+`private_network_target`, without the target itself); a destination whose
+target is public or not known yet (`private_network_target` false or null)
+gets no Approve, and a server that does not send these fields gets no
+button. Each asks for confirmation, naming the destination and its owner, and
+uses the dedicated API action, so the Audit log records the approval or
+withdrawal. On Approve, the WebUI first reads the current target with
+`GET /api/v2/destinations/{id}/private-network`, then reads the destination
+list again, and goes on only if the list still judges that destination's
+current target private and not approved. Otherwise it says "The
+destination's target changed; it is being checked again" (the target is not
+known to be private any more) or "This destination's private-network
+approval changed meanwhile" (already approved, or deleted), and refreshes
+the cards. Only then does it send
+`PUT /api/v2/destinations/{id}/private-network` with
 `{"allow_private_network": true, "expected_target": "<target from the GET>"}`
-(withdrawing needs only `{"allow_private_network": false}`; see
-[platform-api.md](platform-api.md)).
+(withdrawing sends only `{"allow_private_network": false}`; see
+[platform-api.md](platform-api.md)). The target (host and port) is never
+shown on the page, in a tooltip or in the dialog. If the owner changed it in
+between, the approval is refused and the message says so. Other users,
+owners included, get no action; an owner sees **Private network approved**
+on their card. An administrator's own generic webhook still has no control in
+the WebUI; use the API.
 
 ### Route assignments
 
@@ -334,7 +357,10 @@ separate Routes page, by design. In **Destinations**, create or edit a
 destination and select **Manage routes**. Choose the built-in
 integration/input routes, select **Done**, then save the destination. Done
 updates the form; **Save changes** (or **Add destination**) persists the
-assignments. There is no separate Sources page either.
+assignments. **Cancel**, the drawer's **×** and Escape put back the routes
+that were ticked when the drawer opened; Escape closes only the drawer, not
+the editor. Each route shows its integration, input and priority, and its
+owner on a line of its own. There is no separate Sources page either.
 
 Built-in integrations are packaged application capabilities. Routes are named
 after the integration and its input, for example **Xen Orchestra SMTP** or
@@ -422,9 +448,10 @@ Event API tokens authorize external applications to submit
 `POST /api/v2/events`. They are not required for SMTP, dedicated vendor webhook
 endpoints, Redfish subscriptions, WebUI login, or destination delivery.
 
-In **Allowed integrations**, each click adds or removes one integration, so
-several can be chosen without holding Ctrl; dragging across the list adds a
-range. Administrators can also choose **All sources (administrator only)**.
+**Allowed integrations** is a list of checkboxes, one per integration, with
+the number selected under it; Tab reaches the list and Space ticks an
+integration. Administrators can also choose **All sources (administrator
+only)**.
 
 Token values are displayed only at creation or successful rotation. The list
 shows safe metadata such as source scopes, rate limit, last use, and state.
@@ -688,8 +715,21 @@ actions in a row) instead of a sideways-scrolling table. From 701 px to
 panels: each snapshot's detail line wraps in the Details column, and
 Recovery snapshots' **Delete** (as from 1600 px) and Stored copies'
 **Restore** show only their icons (the tooltip and accessible name keep the
-label), so the Actions column covers no other column; at 700 px and
-narrower the tables scroll sideways within their panels. The same pages,
+label), so the Actions column covers no other column; from 561 px to
+700 px the tables scroll sideways within their panels, and on phones
+(560 px and narrower) each snapshot and stored copy is a card with labelled
+lines and its named actions underneath, so nothing scrolls sideways. At 900 px and
+narrower the Filtering, Users and Event API tokens tables become card rows
+(each row's columns as labelled lines, its actions underneath), and below
+821 px each Audit log row shows the time under the action and each
+Delivery history row its severity, outcome and time under the title. On
+phones (560 px and narrower) the Backups page header scrolls away with the
+page. The navigation drawer is a modal dialog: opening it moves focus into
+it, Tab stays inside (it wraps from the last control to the first), and
+Escape, its × or a click beside it close it and return focus to ☰. A dialog
+whose opener is hidden when it closes, such as Restart Nowlert opened from
+the profile menu, gives focus to the profile button instead (the one in the
+drawer while the drawer is open). The same pages,
 captured with an administrator account at 768 px and 390 px:
 
 | Page | 768 px | 390 px |

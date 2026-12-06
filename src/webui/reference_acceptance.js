@@ -210,34 +210,50 @@
     };
   }
 
+  // The message styles Preview offers: exactly those the editor offers for
+  // the destination's type, in the editor's order, starting on the saved
+  // style (product decision after the Gate 2 walk, Test Engineer Q-2). A
+  // type whose preview has no style choice (email, MQTT, ntfy, Nowlert
+  // Mobile, whose preview always uses the saved style) shows no field.
+  const PREVIEW_STYLE_TYPES = new Set(["discord", "webhook", "teams", "slack"]);
+
+  function previewStyleChoices(destination) {
+    if (!destination || !PREVIEW_STYLE_TYPES.has(destination.output_type)) return null;
+    const field = typeof destinationDefinition === "function"
+      ? (destinationDefinition(destination.output_type)?.settings || []).find((item) => item.key === "message_style")
+      : null;
+    const choices = field?.choices?.length
+      ? field.choices
+      : [["modern", t("Modern Card")], ["classic", t("Classic Card")]];
+    const settings = destination.settings || {};
+    const saved = destination.output_type === "discord"
+      ? (settings.message_style === "classic" || settings.components_v2 === false ? "classic" : "modern")
+      : settings.message_style;
+    const values = choices.map(([value]) => value);
+    return { choices, selected: values.includes(saved) ? saved : (field?.default || values[0]) };
+  }
+
   function previewMessageStyle(destination) {
-    if (!destination || !["discord", "webhook"].includes(destination.output_type)) {
-      return null;
-    }
-    const value = byId("reference-preview-message-style")?.value;
-    return value === "classic" ? "classic" : "modern";
+    const select = byId("reference-preview-message-style");
+    if (!previewStyleChoices(destination) || !select) return null;
+    return select.value === "classic" ? "classic" : "modern";
   }
 
   function syncPreviewMessageStyle(destination) {
     const select = byId("reference-preview-message-style");
     if (!select || !destination) return;
-    const supported = ["discord", "webhook"].includes(destination.output_type);
+    const styles = previewStyleChoices(destination);
+    const field = select.closest("label");
     select.replaceChildren();
-    if (!supported) {
-      select.append(new Option(t("Native"), "native"));
+    if (!styles) {
       select.disabled = true;
+      if (field) field.hidden = true;
       return;
     }
-    select.append(
-      new Option(t("Modern Card"), "modern"),
-      new Option(t("Classic Card"), "classic"),
-    );
+    if (field) field.hidden = false;
+    select.append(...styles.choices.map(([value, label]) => new Option(label, value)));
     select.disabled = false;
-    const settings = destination.settings || {};
-    select.value = (
-      settings.message_style === "classic"
-      || settings.components_v2 === false
-    ) ? "classic" : "modern";
+    select.value = styles.selected;
   }
 
   function previewScenarioLabel(route) {
@@ -286,7 +302,7 @@
         ? outputs[0]
         : {
             severity,
-            message_style: messageStyle || "native",
+            ...(messageStyle ? { message_style: messageStyle } : {}),
             outputs,
           };
       // A generic webhook's notes (app.js): a Discord URL delivered
@@ -741,7 +757,7 @@ function ensurePreviewReferenceLayout() {
 
     const controls = ref("div", "reference-users-controls");
     const search = document.createElement("input");
-    search.type = "search"; search.id = "reference-user-search"; search.placeholder = t("Search users by name or ID...");
+    search.type = "search"; search.id = "reference-user-search"; search.placeholder = t("Search users by name or ID..."); search.setAttribute("aria-label", t("Search users"));
     search.addEventListener("input", () => { userQuery = search.value.trim().toLowerCase(); userPage = 1; syncUsersReference(); });
     const tabs = ref("div", "reference-users-filter-tabs");
     for (const [value, label] of [["all", t("All users")], ["admin", t("Admins")], ["user", t("Standard users")]]) {

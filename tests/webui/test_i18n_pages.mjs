@@ -3555,3 +3555,1289 @@ test("every audit detail key and outcome is translated in de-DE", {timeout: 1200
   assert.equal(result.action, catalogue["Destination · Credential"]);
   assert.equal(result.rotated, `${catalogue["Credential replaced"]}: ${catalogue.Yes}`);
 });
+
+// ---------------------------------------------------------------------------
+// Gate 2 UI walk (5 Dec 2026), fixes of the high and medium findings and the
+// accessibility lows (PR A). I18N_PAGES_SHOTS=<folder> saves screenshots.
+// ---------------------------------------------------------------------------
+
+async function gate2Shot(page, name) {
+  if (!process.env.I18N_PAGES_SHOTS) return;
+  await sleep(250);
+  const shot = await page.browser.send("Page.captureScreenshot", {format: "png"}, page.sessionId);
+  writeFileSync(join(process.env.I18N_PAGES_SHOTS, `${name}.png`), Buffer.from(shot.data, "base64"));
+}
+async function gate2Width(page, width, height = 900) {
+  await page.browser.send("Emulation.setDeviceMetricsOverride", {width, height, deviceScaleFactor: 1, mobile: width < 500}, page.sessionId);
+  await sleep(600);
+}
+const GATE2_KEY_CODES = {Escape: 27, Tab: 9, ArrowDown: 40, ArrowUp: 38, Home: 36, End: 35};
+async function gate2Key(page, key, modifiers = 0) {
+  for (const type of ["keyDown", "keyUp"]) {
+    await page.browser.send("Input.dispatchKeyEvent", {type, key, code: key, windowsVirtualKeyCode: GATE2_KEY_CODES[key], modifiers}, page.sessionId);
+  }
+  await sleep(200);
+}
+// The accessible name of a control or dialog as the page gives it
+// (aria-labelledby, aria-label, a <label>, title); placeholders do not count.
+const GATE2_NAME = `window.gate2Name = (node) => {
+  const byIds = (node.getAttribute("aria-labelledby") || "").split(/\\s+/).filter(Boolean)
+    .map((id) => (document.getElementById(id)?.textContent || "").trim()).join(" ").trim();
+  if (byIds) return byIds;
+  const label = (node.getAttribute("aria-label") || "").trim();
+  if (label) return label;
+  const labels = node.labels ? [...node.labels].map((item) => item.textContent.trim()).join(" ").trim() : "";
+  if (labels) return labels;
+  if (node.tagName === "BUTTON" && node.textContent.trim()) return node.textContent.trim();
+  return (node.getAttribute("title") || "").trim();
+};
+window.gate2Unnamed = (root) => [...root.querySelectorAll("input:not([type=hidden]), select, textarea, button")]
+  .filter((node) => node.getClientRects().length && !node.closest("[hidden], [aria-hidden='true']") && !gate2Name(node))
+  .map((node) => node.outerHTML.slice(0, 120));
+window.gate2Cut = (node) => node.scrollWidth > node.clientWidth + 1;
+window.gate2Inside = (node, outer) => { const a = node.getBoundingClientRect(), b = outer.getBoundingClientRect(); return a.left >= b.left - 1 && a.right <= b.right + 1; };
+`;
+
+// UI-DE-01, UI-FR-01, UI-PL-01 (high) and UI-DE-06: the Audit log list fits
+// its panel in every language and width; the action takes the free width,
+// no title, name or resource is cut off, the time stays visible (under the
+// action on narrow screens), and the health card titles wrap.
+for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL"]) {
+  test(`the Audit log list fits and cuts nothing in ${language} (Gate 2 UI-DE-01)`, {timeout: 240000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const page = await webuiLows(binary, language);
+    const problems = [];
+    try {
+      await page.open("audit", "document.querySelector('#view-audit .audit-log-row') && document.querySelector('#view-audit .audit-health-card')");
+      await page.evaluate(GATE2_NAME);
+      for (const width of [1440, 768, 390]) {
+        await gate2Width(page, width);
+        const found = await page.evaluate(`(() => {
+          const problems = [];
+          const scroll = document.querySelector("#view-audit .audit-log-list-scroll");
+          if (scroll.scrollWidth > scroll.clientWidth + 1) problems.push("the list is " + scroll.scrollWidth + "px wide in a " + scroll.clientWidth + "px box");
+          for (const row of document.querySelectorAll("#view-audit .audit-log-row")) {
+            const action = row.querySelector(".audit-log-action-cell");
+            if (!gate2Inside(action, scroll)) problems.push("an action runs out of the list");
+            if (action.getBoundingClientRect().width < Math.min(150, row.getBoundingClientRect().width * 0.4)) problems.push("the action cell is only " + Math.round(action.getBoundingClientRect().width) + "px");
+            for (const node of row.querySelectorAll(".audit-log-action-copy strong, .audit-log-user-cell strong, .audit-log-resource-cell strong")) {
+              if (node.getClientRects().length && gate2Cut(node)) problems.push("cut: " + node.textContent.trim());
+            }
+            const time = row.querySelector(".audit-log-time");
+            if (!time.getClientRects().length || !gate2Inside(time, row)) problems.push("no time in a row");
+          }
+          for (const title of document.querySelectorAll("#view-audit .audit-health-card-copy strong")) {
+            if (gate2Cut(title)) problems.push("health title cut: " + title.textContent.trim());
+          }
+          return problems;
+        })()`);
+        for (const problem of found) problems.push(`${width}px: ${problem}`);
+        if (process.env.I18N_PAGES_SHOTS) {
+          await page.evaluate(`document.querySelector("#view-audit .audit-log-list-panel").scrollIntoView({block: "center"})`);
+          await gate2Shot(page, `audit-list-${language}-${width}`);
+        }
+      }
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.deepEqual([...new Set(problems)], []);
+  });
+}
+
+// UI-EN-02: every dialog has an accessible name (its heading).
+test("every dialog is named after its heading (Gate 2 UI-EN-02)", {timeout: 240000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const page = await webuiLows(binary, "en-GB");
+  const seen = {};
+  try {
+    for (const view of ["destinations", "filtering", "email-alerts", "users", "settings"]) {
+      await page.open(view, "true");
+      await page.evaluate(`typeof emailEnsureDialogs === "function" && emailEnsureDialogs()`);
+      await page.evaluate(GATE2_NAME);
+      // A heading filled in when the dialog opens (Routing Flow details)
+      // still names it: aria-labelledby points at it.
+      Object.assign(seen, await page.evaluate(`Object.fromEntries([...document.querySelectorAll("dialog, [role=dialog]")].map((node) => {
+        const ids = (node.getAttribute("aria-labelledby") || "").split(/\\s+/).filter(Boolean);
+        return [node.id || node.className, gate2Name(node) || (ids.length && ids.every((id) => document.getElementById(id)) ? "(heading set on open)" : "")];
+      }))`));
+    }
+  } finally {
+    await page.close();
+  }
+  const ids = Object.keys(seen);
+  assert.ok(ids.length >= 17, `found ${ids.length} dialogs: ${ids.join(", ")}`);
+  assert.deepEqual(ids.filter((id) => !seen[id]), [], "dialogs without a name");
+  for (const [id, name] of [["destination-dialog", "Add destination"], ["confirm-dialog", "Confirm action"], ["user-dialog", "Add user"], ["token-dialog", "Issue Event API token"], ["email-rule-dialog", "Add Email Alert rule"]]) {
+    assert.equal(seen[id], name, id);
+  }
+});
+
+// UI-EN-03, UI-EN-04, UI-DE-03, UI-EN-05, UI-EN-08: the filter editor's
+// operator, value and remove controls are named after the field, the
+// placeholders show example values (not "host_alias"), step 2's primary
+// button says what it does, and Escape in the editor goes back one step.
+const GATE2_FILTER_FIELDS = [["host", "Host"], ["host_alias", "Host Alias"], ["object_type", "Object Type"], ["native_state", "Native State"], ["notification_type", "Notification Type"], ["previous_state", "Previous State"]];
+function gate2FilterView(pathname) {
+  if (pathname !== "/api/v2/filters/destinations/g2-dest") return null;
+  return {
+    destination: {id: "g2-dest", name: "Ops webhook", output_type: "webhook", shared: false, owned: true, can_manage_filters: true},
+    filter_name: "Ops",
+    integrations: [{
+      source: "checkmk", name: "Checkmk", configured: true, filter_enabled: true, inputs: [{id: "http", name: "HTTP"}],
+      fields: GATE2_FILTER_FIELDS.map(([key, label]) => ({key, label, kind: "text", values: []})),
+      rules: {host: ["web-01"]}, legacy_clauses: [],
+    }],
+  };
+}
+for (const language of ["en-GB", "de-DE"]) {
+  test(`the filter editor is named, shows examples and steps back on Escape in ${language} (Gate 2 UI-EN-03 to -05, -08)`, {timeout: 180000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const catalogue = language === "en-GB" ? {} : JSON.parse(readFileSync(join(WEBUI, "i18n", "de.json"), "utf8"));
+    const tr = (key) => catalogue[key] || key;
+    const handle = (request, url, response) => {
+      const view = request.method === "GET" && gate2FilterView(url.pathname);
+      if (!view) return false;
+      response.writeHead(200, {"Content-Type": "application/json"});
+      response.end(JSON.stringify(view));
+      return true;
+    };
+    const page = await webuiLows(binary, language, {handle});
+    let seen;
+    try {
+      await page.open("filtering", "document.getElementById('filtering-dialog')");
+      await page.evaluate(GATE2_NAME);
+      seen = await page.evaluate(`(async () => {
+        const wait = async (test) => { for (let i = 0; i < 50 && !test(); i += 1) await new Promise((r) => setTimeout(r, 100)); };
+        const open = document.createElement("button");
+        open.dataset.filterAction = "manage-destination";
+        open.dataset.filterId = "g2-dest";
+        document.body.append(open);
+        open.click();
+        open.remove();
+        await wait(() => document.querySelector('[data-filter-action="configure-integration"]'));
+        const finish = document.querySelector('#filter-integration-step [data-filter-action="finish"]').textContent.trim();
+        document.querySelector('[data-filter-action="configure-integration"]').click();
+        await wait(() => document.querySelector("#filter-text-fields input"));
+        const dialog = document.getElementById("filtering-dialog");
+        return {
+          finish,
+          unnamed: gate2Unnamed(dialog),
+          operators: [...dialog.querySelectorAll("#filter-text-fields select")].map(gate2Name),
+          placeholders: [...dialog.querySelectorAll("#filter-text-fields input")].map((input) => input.placeholder),
+        };
+      })()`);
+      await gate2Shot(page, `filter-editor-${language}-1440`);
+      await gate2Key(page, "Escape");
+      seen.afterEscape = await page.evaluate(`({open: document.getElementById("filtering-dialog").open, list: !document.getElementById("filter-integration-step").hidden})`);
+      await gate2Key(page, "Escape");
+      seen.afterSecondEscape = await page.evaluate(`document.getElementById("filtering-dialog").open`);
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.equal(seen.finish, tr("Save and close"));
+    assert.deepEqual(seen.unnamed, []);
+    assert.equal(seen.operators.length, GATE2_FILTER_FIELDS.length);
+    assert.equal(seen.operators[0], tr("How {0} matches").replace("{0}", tr("Host")));
+    for (const placeholder of seen.placeholders) {
+      assert.ok(placeholder && !/(e\.g\.|z\. B\.) [a-z]+_[a-z_]+$/.test(placeholder) && !/ (host|address|service|site)$/.test(placeholder), placeholder);
+    }
+    assert.ok(seen.placeholders.includes(tr("e.g. {0}").replace("{0}", "web-01")), seen.placeholders.join(" | "));
+    assert.deepEqual(seen.afterEscape, {open: true, list: true}, "the first Escape goes back to the integrations");
+    assert.equal(seen.afterSecondEscape, false, "the second Escape closes the wizard");
+  });
+}
+
+// UI-EN-06: a name the editor filled in for Nowlert Mobile is cleared when
+// another type is chosen; a typed name stays.
+test("an auto-filled destination name follows the type (Gate 2 UI-EN-06)", {timeout: 120000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const page = await webuiLows(binary, "en-GB");
+  let seen;
+  try {
+    await page.open("destinations", "state.destinations && state.destinations.length");
+    seen = await page.evaluate(`(async () => {
+      const pick = async (type) => { const select = document.getElementById("destination-type"); select.value = type; select.dispatchEvent(new Event("change", {bubbles: true})); await new Promise((r) => setTimeout(r, 300)); return document.getElementById("destination-name").value; };
+      openDestination();
+      await new Promise((r) => setTimeout(r, 500));
+      const result = {mobile: await pick("nowlert_mobile"), slack: await pick("slack")};
+      document.getElementById("destination-name").value = "Team alerts";
+      result.typedMobile = await pick("nowlert_mobile");
+      result.typedEmail = await pick("email");
+      document.getElementById("destination-dialog").close();
+      return result;
+    })()`);
+    assert.deepEqual(page.errors, []);
+  } finally {
+    await page.close();
+  }
+  assert.deepEqual(seen, {mobile: "Nowlert Mobile", slack: "", typedMobile: "Team alerts", typedEmail: "Team alerts"});
+});
+
+// UI-EN-07, UI-DE-12 (owner), Test Engineer L-7, UI-EN-08: Manage routes
+// shows each route's owner on its own line, whole; Cancel, × and Escape put
+// back the routes ticked when the drawer opened (Escape closes only the
+// drawer), Done keeps them.
+for (const language of ["en-GB", "de-DE"]) {
+  test(`Manage routes shows the owner and discards on Cancel, × and Escape in ${language} (Gate 2 UI-EN-07, L-7, UI-EN-08)`, {timeout: 180000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const page = await webuiLows(binary, language);
+    const problems = [];
+    const seen = {};
+    try {
+      await page.open("destinations", "state.destinations && state.destinations.length && (state.actualRoutes || state.routes || []).length");
+      await page.evaluate(GATE2_NAME);
+      const openDrawer = `(async () => {
+        if (!document.getElementById("destination-dialog").open) { openDestination(state.destinations[0].id); await new Promise((r) => setTimeout(r, 800)); }
+        document.getElementById("destination-routes-toggle").click();
+        await new Promise((r) => setTimeout(r, 400));
+        return document.getElementById("destination-routes-count").textContent;
+      })()`;
+      const tick = `(() => { const box = [...document.querySelectorAll("#destination-route-options input[type=checkbox]")].find((input) => !input.checked); box.click(); return document.getElementById("destination-routes-count").textContent; })()`;
+      for (const width of [1440, 390]) {
+        await gate2Width(page, width);
+        await page.evaluate(openDrawer);
+        const found = await page.evaluate(`(() => {
+          const problems = [];
+          const options = [...document.querySelectorAll("#destination-route-options .route-assignment-option")];
+          if (!options.length) problems.push("no routes listed");
+          for (const option of options) {
+            const owner = option.querySelector(".route-assignment-option-owner");
+            if (!owner) { problems.push("no owner line"); continue; }
+            if (gate2Cut(owner) || !gate2Inside(owner, option)) problems.push("owner cut: " + owner.textContent);
+            if (!option.title.includes(owner.textContent)) problems.push("the tooltip has no owner");
+            for (const small of option.querySelectorAll("small")) if (gate2Cut(small)) problems.push("cut: " + small.textContent);
+          }
+          return problems;
+        })()`);
+        for (const problem of found) problems.push(`${width}px: ${problem}`);
+        await gate2Shot(page, `manage-routes-${language}-${width}`);
+        await page.evaluate(`document.getElementById("destination-routes-done").click()`);
+      }
+      await gate2Width(page, 1440);
+      for (const how of ["cancel", "close", "escape", "done"]) {
+        const before = await page.evaluate(openDrawer);
+        const ticked = await page.evaluate(tick);
+        if (how === "escape") await gate2Key(page, "Escape");
+        else await page.evaluate(`document.getElementById("destination-routes-${how}").click()`);
+        seen[how] = await page.evaluate(`({
+          dialogOpen: document.getElementById("destination-dialog").open,
+          drawerOpen: !document.getElementById("destination-routes-fieldset").hidden,
+          focus: document.activeElement?.id || "",
+          count: document.getElementById("destination-routes-count").textContent,
+        })`);
+        seen[how].changed = seen[how].count !== before;
+        seen[how].tickChanged = ticked !== before;
+      }
+      await gate2Key(page, "Escape");
+      seen.closedBySecondEscape = !(await page.evaluate(`document.getElementById("destination-dialog").open`));
+      seen.cancelName = await page.evaluate(`gate2Name(document.getElementById("destination-routes-cancel"))`);
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.deepEqual(problems, []);
+    for (const how of ["cancel", "close", "escape"]) {
+      assert.deepEqual(seen[how], {dialogOpen: true, drawerOpen: false, focus: "destination-routes-toggle", count: seen[how].count, changed: false, tickChanged: true}, how);
+    }
+    assert.equal(seen.done.changed, true, "Done keeps the change");
+    assert.equal(seen.done.drawerOpen, false);
+    assert.equal(seen.closedBySecondEscape, true);
+    const catalogue = language === "en-GB" ? {} : JSON.parse(readFileSync(join(WEBUI, "i18n", "de.json"), "utf8"));
+    assert.equal(seen.cancelName, catalogue["Cancel route changes"] || "Cancel route changes", "the drawer's Cancel is told apart from the editor's");
+  });
+}
+
+// UI-EN-09: the navigation drawer on narrow screens takes focus, keeps Tab
+// inside it, is a named modal dialog, and Escape or × close it and give
+// focus back to ☰.
+for (const width of [390, 768]) {
+  test(`the navigation drawer is a focus-trapped dialog at ${width}px (Gate 2 UI-EN-09)`, {timeout: 120000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const page = await webuiLows(binary, "en-GB");
+    const seen = {};
+    try {
+      await gate2Width(page, width);
+      await page.open("dashboard", "true");
+      await page.evaluate(GATE2_NAME);
+      await page.evaluate(`document.getElementById("mobile-menu").focus(); document.getElementById("mobile-menu").click()`);
+      await sleep(400);
+      seen.opened = await page.evaluate(`(() => { const sidebar = document.querySelector(".sidebar"); return {inside: sidebar.contains(document.activeElement), role: sidebar.getAttribute("role"), modal: sidebar.getAttribute("aria-modal"), name: gate2Name(sidebar), close: !document.getElementById("mobile-menu-close").hidden}; })()`);
+      await gate2Shot(page, `mobile-nav-en-GB-${width}`);
+      seen.outside = [];
+      for (let index = 0; index < 25; index += 1) {
+        await gate2Key(page, "Tab");
+        const where = await page.evaluate(`document.querySelector(".sidebar").contains(document.activeElement) || document.activeElement === document.body ? "" : (document.activeElement.id || document.activeElement.className)`);
+        if (where) seen.outside.push(where);
+      }
+      await gate2Key(page, "Escape");
+      seen.escape = await page.evaluate(`({open: document.getElementById("app-shell").classList.contains("nav-open"), focus: document.activeElement.id, expanded: document.getElementById("mobile-menu").getAttribute("aria-expanded"), inert: document.querySelector(".workspace").inert})`);
+      await page.evaluate(`document.getElementById("mobile-menu").click()`);
+      await sleep(300);
+      await page.evaluate(`document.getElementById("mobile-menu-close").click()`);
+      await sleep(300);
+      seen.closeButton = await page.evaluate(`({open: document.getElementById("app-shell").classList.contains("nav-open"), focus: document.activeElement.id})`);
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.deepEqual(seen.opened, {inside: true, role: "dialog", modal: "true", name: "Primary navigation", close: true});
+    assert.deepEqual(seen.outside, [], "Tab left the drawer");
+    assert.deepEqual(seen.escape, {open: false, focus: "mobile-menu", expanded: "false", inert: false});
+    assert.deepEqual(seen.closeButton, {open: false, focus: "mobile-menu"});
+  });
+}
+
+// UI-EN-10: Filtering, Users and Event API tokens fit at 768 and 390: no
+// sideways scrolling, every action on screen, no pinned column covering
+// another (card rows below 900px).
+const GATE2_TOKENS = (pathname, body) => {
+  if (pathname === "/api/v2/tokens") {
+    body.tokens = [
+      {id: "a1", name: "Home Assistant sender", source_scopes: ["home_assistant", "grafana", "checkmk"], rate_limit_per_minute: 60, last_used_at: 1795899825, enabled: true, version: 2, management: "database"},
+      {id: "a2", name: "Backup job", source_scopes: ["xo"], rate_limit_per_minute: 120, last_used_at: null, enabled: false, version: 1, management: "database"},
+    ];
+  }
+  return body;
+};
+for (const language of ["en-GB", "de-DE"]) {
+  test(`Filtering, Users and token tables fit at 768 and 390 in ${language} (Gate 2 UI-EN-10)`, {timeout: 240000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const page = await webuiLows(binary, language, {transform: GATE2_TOKENS});
+    const problems = [];
+    try {
+      for (const [view, selector, ready] of [
+        ["filtering", "#view-filtering table.filtering-table", "document.querySelector('#view-filtering table.filtering-table tbody tr')"],
+        ["users", "#view-users .table-panel table", "document.querySelector('#view-users table tbody tr')"],
+        ["account", "#view-account .reference-api-tokens table", "document.querySelector('#token-table tr')"],
+      ]) {
+        await page.open(view, ready);
+        await page.evaluate(GATE2_NAME);
+        for (const width of [768, 390]) {
+          await gate2Width(page, width);
+          const found = await page.evaluate(`(() => {
+            const problems = [];
+            const table = document.querySelector(${JSON.stringify(selector)});
+            const scroller = table.closest(".table-scroll") || table.parentElement;
+            if (scroller.scrollWidth > scroller.clientWidth + 1) problems.push("scrolls sideways: " + scroller.scrollWidth + " > " + scroller.clientWidth);
+            for (const button of table.querySelectorAll("tbody button")) {
+              if (!button.getClientRects().length) continue;
+              if (!gate2Inside(button, scroller)) problems.push("off screen: " + gate2Name(button));
+            }
+            for (const row of table.querySelectorAll("tbody > tr:not([hidden])")) {
+              const cells = [...row.children].filter((cell) => cell.getClientRects().length);
+              for (const cell of cells) for (const other of cells) {
+                if (cell === other) continue;
+                const a = cell.getBoundingClientRect(), b = other.getBoundingClientRect();
+                const x = Math.min(a.right, b.right) - Math.max(a.left, b.left), y = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+                if (x > 1 && y > 1) problems.push("cells overlap in a row");
+              }
+            }
+            return problems;
+          })()`);
+          for (const problem of found) problems.push(`${view} ${width}px: ${problem}`);
+          if (process.env.I18N_PAGES_SHOTS) {
+            await page.evaluate(`document.querySelector(${JSON.stringify(selector)}).scrollIntoView({block: "start"}); (document.querySelector(".workspace") || document.scrollingElement).scrollBy(0, -140)`);
+            await gate2Shot(page, `${view === "account" ? "tokens" : view}-table-${language}-${width}`);
+          }
+        }
+      }
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.deepEqual([...new Set(problems)], []);
+  });
+}
+
+// UI-EN-14: at 768 and 390 every Delivery history row keeps its outcome and
+// time (and severity) on a second line.
+for (const language of ["en-GB", "de-DE"]) {
+  test(`Delivery history rows keep outcome and time at 768 and 390 in ${language} (Gate 2 UI-EN-14)`, {timeout: 180000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const page = await webuiLows(binary, language);
+    const problems = [];
+    try {
+      await page.open("deliveries", "document.querySelector('#view-deliveries .delivery-history-row')");
+      for (const width of [768, 390]) {
+        await gate2Width(page, width);
+        const found = await page.evaluate(`(() => {
+          const problems = [];
+          const rows = [...document.querySelectorAll("#view-deliveries .delivery-history-row")];
+          if (!rows.length) problems.push("no rows");
+          for (const row of rows) {
+            const box = row.getBoundingClientRect();
+            const badges = [...row.querySelectorAll(".delivery-history-meta > .badge")].filter((node) => node.getClientRects().length);
+            const time = row.querySelector(".delivery-history-time");
+            if (badges.length < 2) problems.push("severity or outcome missing");
+            if (!time || !time.getClientRects().length) problems.push("time missing");
+            for (const node of [...badges, time].filter(Boolean)) {
+              const r = node.getBoundingClientRect();
+              if (r.left < box.left - 1 || r.right > box.right + 1 || r.bottom > box.bottom + 1) problems.push("runs out of its row: " + node.textContent);
+            }
+          }
+          return problems;
+        })()`);
+        for (const problem of found) problems.push(`${width}px: ${problem}`);
+        if (process.env.I18N_PAGES_SHOTS) {
+          await page.evaluate(`document.querySelector("#view-deliveries .delivery-history-list-panel").scrollIntoView({block: "start"})`);
+          await gate2Shot(page, `deliveries-${language}-${width}`);
+        }
+      }
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.deepEqual([...new Set(problems)], []);
+  });
+}
+
+// UI-EN-15, UI-EN-53, UI-FR-02, UI-DE-05/UI-FR-03/UI-PL-03/UI-EN-38: on
+// Backups the phone header scrolls away (the status box is one compact
+// row), the destination cards show the whole status and last-test time, and
+// the file picker shows its whole label at every width.
+for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL"]) {
+  test(`Backups header, destination cards and file picker fit in ${language} (Gate 2 UI-EN-15, UI-FR-02, UI-DE-05)`, {timeout: 240000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const page = await webuiLows(binary, language);
+    const problems = [];
+    try {
+      await page.open("backups", "document.querySelector('#backup-destinations-panel tbody tr') && document.querySelector('#backup-portable-file')");
+      await page.evaluate(GATE2_NAME);
+      for (const width of [1440, 768, 390]) {
+        await gate2Width(page, width);
+        const found = await page.evaluate(`(() => {
+          const problems = [];
+          const name = document.querySelector("#backup-data-tools-panel .file-picker-name");
+          const face = name.closest(".file-picker-face");
+          if (gate2Cut(name) || !gate2Inside(name, face)) problems.push("file label cut: " + name.textContent);
+          if (name.getBoundingClientRect().bottom > name.closest("label").getBoundingClientRect().bottom + 1) problems.push("file label below its box");
+          if (innerWidth <= 560) {
+            const topbar = document.querySelector("#app-shell .topbar");
+            if (["sticky", "fixed"].includes(getComputedStyle(topbar).position)) problems.push("the header is pinned");
+            const status = topbar.querySelector(".backup-heading-status");
+            if (status.getBoundingClientRect().height > 110) problems.push("the status box is " + Math.round(status.getBoundingClientRect().height) + "px tall");
+            for (const row of document.querySelectorAll("#backup-destinations-panel tbody tr")) {
+              const cells = row.querySelectorAll("td");
+              if (cells.length < 6) continue;
+              const badge = cells[4].querySelector(".badge");
+              if (badge && (gate2Cut(badge) || !gate2Inside(badge, row))) problems.push("status cut: " + badge.textContent);
+              if (gate2Cut(cells[5]) || !gate2Inside(cells[5], row)) problems.push("last test cut: " + cells[5].textContent.trim());
+              for (const node of cells[5].querySelectorAll("*")) if (node.getClientRects().length && !gate2Inside(node, row)) problems.push("last test runs out: " + cells[5].textContent.trim());
+            }
+          }
+          return problems;
+        })()`);
+        for (const problem of found) problems.push(`${width}px: ${problem}`);
+        if (process.env.I18N_PAGES_SHOTS) {
+          await page.evaluate(`document.querySelector("#backup-portable-file").closest("article, section").scrollIntoView({block: "center"})`);
+          await gate2Shot(page, `file-picker-${language}-${width}`);
+          if (width === 390) {
+            await page.evaluate(`document.querySelector("#backup-destinations-panel").scrollIntoView({block: "start"})`);
+            await gate2Shot(page, `backups-targets-${language}-390`);
+            await page.evaluate(`(document.querySelector(".workspace").scrollHeight > document.querySelector(".workspace").clientHeight ? document.querySelector(".workspace") : document.scrollingElement).scrollTop = 700`);
+            await gate2Shot(page, `backups-header-${language}-390`);
+          }
+        }
+      }
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.deepEqual([...new Set(problems)], []);
+  });
+}
+
+// UI-DE-02 (Groups cards at 390) and UI-DE-21 (Account security stat values
+// at 768): nothing overlaps or runs out of its card.
+for (const language of ["en-GB", "de-DE"]) {
+  test(`Groups cards and Account security stats fit in ${language} (Gate 2 UI-DE-02, UI-DE-21)`, {timeout: 180000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const page = await webuiLows(binary, language);
+    const problems = [];
+    try {
+      await page.open("email-alerts", "document.querySelector('.email-alert-subitem[data-email-tab=\"groups\"]')");
+      await page.evaluate(GATE2_NAME);
+      await page.evaluate(`document.querySelector('.email-alert-subitem[data-email-tab="groups"]').click()`);
+      await sleep(1200);
+      for (const width of [1440, 768, 390]) {
+        await gate2Width(page, width);
+        const found = await page.evaluate(`(() => {
+          const problems = [];
+          const details = [...document.querySelectorAll(".email-group-detail")].filter((node) => node.getClientRects().length);
+          if (!details.length) problems.push("no group cards");
+          for (const detail of details) {
+            const label = detail.querySelector(".email-group-detail-label").getBoundingClientRect();
+            const value = detail.querySelector(".email-group-detail-value").getBoundingClientRect();
+            const labelText = detail.querySelector(".email-group-detail-label");
+            const end = Math.max(...[...labelText.getClientRects()].map((r) => r.right));
+            if (end > value.left + 1 && label.bottom > value.top && label.top < value.bottom) problems.push("label runs into its value: " + detail.textContent);
+            if (labelText.scrollWidth > labelText.clientWidth + 1) problems.push("label overflows: " + labelText.textContent);
+            if (!gate2Inside(detail.querySelector(".email-group-detail-value"), detail.closest(".email-group-card"))) problems.push("value out of the card");
+          }
+          return problems;
+        })()`);
+        for (const problem of found) problems.push(`groups ${width}px: ${problem}`);
+        if (width === 390 && process.env.I18N_PAGES_SHOTS) {
+          await page.evaluate(`document.querySelector(".email-group-card").scrollIntoView({block: "start"})`);
+          await gate2Shot(page, `groups-cards-${language}-390`);
+        }
+      }
+      await page.open("account", "document.querySelector('#view-account .reference-account-meta-item')");
+      await page.evaluate(GATE2_NAME);
+      for (const width of [1440, 768, 390]) {
+        await gate2Width(page, width);
+        const found = await page.evaluate(`[...document.querySelectorAll("#view-account .reference-account-meta-item")].flatMap((card) => {
+          const value = card.querySelector("strong");
+          const range = document.createRange(); range.selectNodeContents(value);
+          const r = range.getBoundingClientRect(), c = card.getBoundingClientRect();
+          return r.right > c.right - 1 || r.left < c.left ? ["stat value out of its card: " + value.textContent] : [];
+        })`);
+        for (const problem of found) problems.push(`account ${width}px: ${problem}`);
+        if (width === 768 && process.env.I18N_PAGES_SHOTS) {
+          await page.evaluate(`document.querySelector("#view-account .reference-account-meta").scrollIntoView({block: "center"})`);
+          await gate2Shot(page, `account-security-${language}-768`);
+        }
+      }
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.deepEqual([...new Set(problems)], []);
+  });
+}
+
+// Accessibility lows: UI-EN-24 (Activity menu Escape), UI-EN-28 (Connect
+// mailbox focus), UI-EN-29 (rule and group titles, condition names),
+// UI-EN-34 (profile menu arrows), UI-EN-35 (user search), UI-EN-36 (named
+// backup destination buttons), UI-EN-41 (destination editor focus),
+// UI-EN-49 (Allowed integrations checkboxes with a count).
+test("keyboard and screen-reader lows of the Gate 2 walk (UI-EN-24, -28, -29, -34, -35, -36, -41, -49)", {timeout: 300000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const page = await webuiLows(binary, "en-GB");
+  const seen = {};
+  try {
+    // Profile menu.
+    await page.open("dashboard", "true");
+    await page.evaluate(`document.getElementById("profile-menu-button").click()`);
+    await sleep(200);
+    const focusLabel = `document.activeElement.textContent.replace(/\\s+/g, " ").trim()`;
+    seen.profileItems = await page.evaluate(`[...document.querySelectorAll('#profile-menu-popover [role="menuitem"]')].filter((item) => !item.hidden && item.getClientRects().length).map((item) => item.textContent.replace(/\\s+/g, " ").trim())`);
+    seen.profile = [await page.evaluate(focusLabel)];
+    for (const key of ["ArrowDown", "ArrowDown", "ArrowUp", "End", "Home"]) {
+      await gate2Key(page, key);
+      seen.profile.push(await page.evaluate(focusLabel));
+    }
+    await gate2Key(page, "Escape");
+    await page.open("email-alerts?activity", "true");
+    await page.evaluate(`document.querySelector('.email-alert-subitem[data-email-tab="activity"]').click()`);
+    await sleep(1500);
+    await page.evaluate(GATE2_NAME);
+    seen.menu = await page.evaluate(`(() => { const summary = document.querySelector(".email-activity-overflow summary"); if (!summary) return "no menu"; summary.focus(); summary.click(); return summary.parentElement.open; })()`);
+    await gate2Key(page, "Escape");
+    seen.menuAfterEscape = await page.evaluate(`(() => { const menu = document.querySelector(".email-activity-overflow"); return {open: menu.open, focus: document.activeElement === menu.querySelector("summary")}; })()`);
+    seen.email = await page.evaluate(`(async () => {
+      const wait = () => new Promise((r) => setTimeout(r, 300));
+      emailOpenMailbox();
+      await wait();
+      const result = {mailboxFocus: document.activeElement.id};
+      document.getElementById("email-mailbox-dialog").close();
+      emailOpenRule(null);
+      await wait();
+      result.addRule = document.getElementById("email-rule-dialog-title").textContent;
+      result.unnamedRule = gate2Unnamed(document.getElementById("email-rule-dialog"));
+      document.getElementById("email-rule-dialog").close();
+      emailOpenRule({...emailAlertsState.rules[0], name: "Disk alerts"});
+      await wait();
+      result.editRule = document.getElementById("email-rule-dialog-title").textContent;
+      document.getElementById("email-rule-dialog").close();
+      emailOpenGroup(null);
+      await wait();
+      result.addGroup = document.getElementById("email-group-dialog-title").textContent;
+      result.unnamedGroup = gate2Unnamed(document.getElementById("email-group-dialog"));
+      document.getElementById("email-group-dialog").close();
+      emailOpenGroup({...emailAlertsState.groups[0], name: "Storage"});
+      await wait();
+      result.editGroup = document.getElementById("email-group-dialog-title").textContent;
+      document.getElementById("email-group-dialog").close();
+      return result;
+    })()`);
+    // User search.
+    await page.open("users", "document.getElementById('reference-user-search')");
+    await page.evaluate(GATE2_NAME);
+    seen.userSearch = await page.evaluate(`gate2Name(document.getElementById("reference-user-search"))`);
+    // Backup destination buttons.
+    await page.open("backups", "document.querySelector('#backup-destinations-panel tbody tr [data-action]')");
+    await page.evaluate(GATE2_NAME);
+    seen.backupButtons = await page.evaluate(`(() => { const row = document.querySelector('#backup-destinations-panel tbody tr'); const name = row.querySelector("strong").textContent.trim(); return [...row.querySelectorAll("button[data-action]")].map((button) => gate2Name(button).replace(name, "<name>")); })()`);
+    // Destination editor focus.
+    await page.open("destinations", "state.destinations && state.destinations.length");
+    seen.editorFocus = await page.evaluate(`(async () => { openDestination(state.destinations.find((item) => item.output_type === "slack").id); await new Promise((r) => setTimeout(r, 800)); const active = document.activeElement; const result = active.matches("input, select, textarea") && document.getElementById("destination-form").contains(active); document.getElementById("destination-dialog").close(); return result; })()`);
+    // Token dialog.
+    await page.open("account", "document.querySelector('#view-account')");
+    await page.evaluate(GATE2_NAME);
+    seen.token = await page.evaluate(`(async () => {
+      openToken();
+      await new Promise((r) => setTimeout(r, 300));
+      const boxes = [...document.querySelectorAll("#token-source-choices input[type=checkbox]")];
+      const before = document.getElementById("token-sources-count").textContent;
+      boxes[1].click(); boxes[2].click();
+      const result = {
+        boxes: boxes.length, options: document.getElementById("token-sources").options.length,
+        unnamed: gate2Unnamed(document.getElementById("token-dialog")),
+        group: gate2Name(document.getElementById("token-source-choices")),
+        before, after: document.getElementById("token-sources-count").textContent,
+        selected: [...document.getElementById("token-sources").selectedOptions].map((option) => option.value),
+        values: [boxes[1].value, boxes[2].value],
+        selectHidden: document.getElementById("token-sources").hidden,
+      };
+      document.getElementById("token-dialog").close();
+      return result;
+    })()`);
+    assert.deepEqual(page.errors, []);
+  } finally {
+    await page.close();
+  }
+  assert.equal(seen.menu, true);
+  assert.deepEqual(seen.menuAfterEscape, {open: false, focus: true});
+  assert.deepEqual(seen.email, {
+    mailboxFocus: "email-mailbox-provider",
+    addRule: "Add Email Alert rule", unnamedRule: [], editRule: "Edit Disk alerts",
+    addGroup: "Add Email Alert group", unnamedGroup: [], editGroup: "Edit Storage",
+  });
+  const items = seen.profileItems;
+  const n = items.length;
+  assert.ok(n >= 2, items.join(", "));
+  assert.deepEqual(seen.profile, [items[0], items[1 % n], items[2 % n], items[1 % n], items[n - 1], items[0]]);
+  assert.equal(seen.userSearch, "Search users");
+  assert.deepEqual(seen.backupButtons, ["Test <name>", "Edit <name>", "Delete <name>"]);
+  assert.equal(seen.editorFocus, true);
+  assert.equal(seen.token.boxes, seen.token.options);
+  assert.ok(seen.token.boxes > 5);
+  assert.deepEqual(seen.token.unnamed, []);
+  assert.equal(seen.token.group, "Allowed integrations");
+  assert.equal(seen.token.before, "0 selected");
+  assert.equal(seen.token.after, "2 selected");
+  assert.deepEqual(seen.token.selected, seen.token.values);
+  assert.equal(seen.token.selectHidden, true);
+});
+
+// Product decision after the walk (Test Engineer Q-1): an administrator
+// approves or withdraws another account's private-network target from its
+// card, through PUT /destinations/{id}/private-network (audited). The admin's
+// destination list carries allow_private_network and private_network_target
+// (booleans, Backend #742): Approve only for a private target that is not
+// approved, Withdraw for an approved one, nothing for a public target or a
+// server without the fields, and no per-card request. The confirmation names
+// the destination and its owner; the target's host and port never reach the
+// page, its attributes or the console. Normal users, owners included, get no
+// action (the owner sees the approved state).
+const GATE2_PN_TARGET = "10.254.254.249:8443";
+const GATE2_PN_PENDING = "25b8d5cd086a452fdd0b251dadd7885e"; // private webhook, private target
+const GATE2_PN_PUBLIC = "f4b29d618226e5edcf9fa305da46eb52"; // private webhook, public target
+const GATE2_PN_APPROVED = "4e6d3ae90c703ca8d8eb9c12c89e00df"; // another owner's shared webhook
+function gate2PrivateNetworkServer(server) {
+  return (request, url, response) => {
+    const match = url.pathname.match(/^\/api\/v2\/destinations\/([0-9a-f]{32})\/private-network$/);
+    if (!match) return false;
+    server.requests.push(`${request.method} ${match[1]}`);
+    if (request.method === "GET") {
+      response.writeHead(200, {"Content-Type": "application/json"});
+      response.end(JSON.stringify({destination_id: match[1], output_type: "webhook", allow_private_network: Boolean(server.approved[match[1]]), target: GATE2_PN_TARGET}));
+      // Something changes on the server right after the target was read
+      // (#743 review L1, round 2).
+      server.afterGet?.(match[1]);
+      return true;
+    }
+    let raw = "";
+    request.on("data", (chunk) => { raw += chunk; });
+    request.on("end", () => {
+      const body = JSON.parse(raw || "{}");
+      server.puts.push({id: match[1], body});
+      server.approved[match[1]] = body.allow_private_network === true;
+      response.writeHead(200, {"Content-Type": "application/json"});
+      response.end(JSON.stringify({destination_id: match[1], allow_private_network: body.allow_private_network, changed: true, target: GATE2_PN_TARGET}));
+    });
+    return true;
+  };
+}
+// The list as #742 sends it (fields: false = an older server without them).
+// unknownTarget: private_network_target null (not known yet) for every
+// destination; an approved one keeps allow_private_network true.
+function gate2PrivateNetworkList(server, fields = true, unknownTarget = false) {
+  return (pathname, body) => {
+    if (pathname !== "/api/v2/destinations" || !fields) return body;
+    const privateTarget = unknownTarget
+      ? {}
+      : {[GATE2_PN_PENDING]: true, [GATE2_PN_PUBLIC]: false, [GATE2_PN_APPROVED]: true};
+    if (server.removed?.size) {
+      for (const key of ["private_resources", "destinations"]) body[key] = (body[key] || []).filter((item) => !server.removed.has(item.id));
+    }
+    for (const item of [...(body.private_resources || []), ...(body.destinations || [])]) {
+      if (!["webhook", "email"].includes(item.output_type)) continue;
+      item.private_network_target = unknownTarget || server.unknown?.has(item.id) ? null : server.target?.[item.id] ?? privateTarget[item.id] ?? false;
+      item.allow_private_network = Boolean(server.approved[item.id]);
+    }
+    return body;
+  };
+}
+const GATE2_PN_LEAK = `(() => {
+  const html = document.documentElement.outerHTML;
+  const values = [...document.querySelectorAll("input, textarea, select")].map((node) => node.value).join(" ");
+  return ["10.254.254.249", "8443", "10.254"].filter((needle) => html.includes(needle) || values.includes(needle) || document.title.includes(needle));
+})()`;
+const GATE2_PN_CARD = (id) => `document.querySelector('[data-private-destination-id="${id}"], .resource-card[data-destination-id="${id}"]')`;
+const GATE2_PN_STATE = (id) => `(() => { const card = ${GATE2_PN_CARD(id)}; return card ? {action: card.querySelector("[data-private-network-action]")?.dataset.privateNetworkAction || "", badge: Boolean(card.querySelector(".private-network-state"))} : null; })()`;
+for (const language of ["en-GB", "de-DE"]) {
+  test(`an administrator approves and withdraws another user's private-network target in ${language}`, {timeout: 300000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const catalogue = language === "en-GB" ? {} : JSON.parse(readFileSync(join(WEBUI, "i18n", "de.json"), "utf8"));
+    const tr = (key) => catalogue[key] || key;
+    const server = {requests: [], puts: [], approved: {[GATE2_PN_APPROVED]: true}};
+    const page = await webuiLows(binary, language, {handle: gate2PrivateNetworkServer(server), transform: gate2PrivateNetworkList(server)});
+    const consoleText = [];
+    page.browser.on((message) => {
+      if (message.sessionId === page.sessionId && message.method === "Runtime.consoleAPICalled") consoleText.push(JSON.stringify(message.params.args));
+    });
+    const seen = {};
+    const card = GATE2_PN_CARD(GATE2_PN_PENDING);
+    try {
+      await page.open("destinations", "document.querySelector('[data-private-network-action]') && document.querySelector('[data-private-destination-id]')");
+      await sleep(800);
+      seen.initial = {
+        pending: await page.evaluate(GATE2_PN_STATE(GATE2_PN_PENDING)),
+        public: await page.evaluate(GATE2_PN_STATE(GATE2_PN_PUBLIC)),
+        approved: await page.evaluate(GATE2_PN_STATE(GATE2_PN_APPROVED)),
+        buttons: await page.evaluate(`document.querySelectorAll("[data-private-network-action]").length`),
+      };
+      seen.requestsBeforeClick = [...server.requests];
+      seen.item = await page.evaluate(`(() => { const item = state.privateDestinations.find((entry) => entry.id === ${JSON.stringify(GATE2_PN_PENDING)}); return {name: item.name, owner: item.owner_username}; })()`);
+      seen.approveLabel = await page.evaluate(`${card}.querySelector("[data-private-network-action]").getAttribute("aria-label")`);
+      for (const width of [1440, 768, 390]) {
+        await gate2Width(page, width);
+        await page.evaluate(`${card}.scrollIntoView({block: "center"})`);
+        await gate2Shot(page, `pn-approve-card-${language}-${width}`);
+      }
+      await page.evaluate(`${card}.querySelector("[data-private-network-action]").click()`);
+      await sleep(400);
+      seen.dialog = await page.evaluate(`({open: document.getElementById("confirm-dialog").open, title: document.getElementById("confirm-title").textContent, message: document.getElementById("confirm-message").textContent, accept: document.getElementById("confirm-accept").textContent})`);
+      seen.leakInDialog = await page.evaluate(GATE2_PN_LEAK);
+      for (const width of [1440, 768, 390]) {
+        await gate2Width(page, width);
+        await gate2Shot(page, `pn-approve-dialog-${language}-${width}`);
+      }
+      await page.evaluate(`document.getElementById("confirm-accept").click()`);
+      for (let tries = 0; tries < 30 && (await page.evaluate(GATE2_PN_STATE(GATE2_PN_PENDING)))?.action !== "withdraw"; tries += 1) await sleep(200);
+      await sleep(800);
+      seen.afterApprove = await page.evaluate(GATE2_PN_STATE(GATE2_PN_PENDING));
+      seen.toasts = await page.evaluate(`[...document.querySelectorAll(".toast")].map((node) => node.textContent)`);
+      for (const width of [1440, 768, 390]) {
+        await gate2Width(page, width);
+        await page.evaluate(`${card}.scrollIntoView({block: "center"})`);
+        await gate2Shot(page, `pn-approved-withdraw-${language}-${width}`);
+      }
+      await gate2Width(page, 1440);
+      await page.evaluate(`${GATE2_PN_CARD(GATE2_PN_APPROVED)}.querySelector("[data-private-network-action]").click()`);
+      await sleep(400);
+      seen.withdrawDialog = await page.evaluate(`({title: document.getElementById("confirm-title").textContent, message: document.getElementById("confirm-message").textContent})`);
+      await page.evaluate(`document.getElementById("confirm-accept").click()`);
+      for (let tries = 0; tries < 30 && (await page.evaluate(GATE2_PN_STATE(GATE2_PN_APPROVED)))?.action !== "approve"; tries += 1) await sleep(200);
+      await sleep(800);
+      seen.afterWithdraw = await page.evaluate(GATE2_PN_STATE(GATE2_PN_APPROVED));
+      seen.leak = await page.evaluate(GATE2_PN_LEAK);
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.deepEqual(seen.initial.pending, {action: "approve", badge: false}, "a pending private target gets Approve");
+    assert.deepEqual(seen.initial.public, {action: "", badge: false}, "a public target gets no button");
+    assert.deepEqual(seen.initial.approved, {action: "withdraw", badge: true}, "an approved target gets Withdraw");
+    assert.equal(seen.initial.buttons, 2, "only the pending and the approved target have a button");
+    assert.deepEqual(seen.requestsBeforeClick, [], "no per-card private-network request");
+    assert.equal(seen.approveLabel, tr("Approve private-network delivery for {0}").replace("{0}", seen.item.name));
+    assert.equal(seen.dialog.open, true);
+    assert.equal(seen.dialog.title, tr("Approve private-network delivery?"));
+    assert.ok(seen.dialog.message.includes(seen.item.name) && seen.dialog.message.includes(seen.item.owner), seen.dialog.message);
+    assert.equal(seen.dialog.accept, tr("Approve"));
+    assert.deepEqual(seen.leakInDialog, []);
+    assert.deepEqual(server.requests, [`GET ${GATE2_PN_PENDING}`, `PUT ${GATE2_PN_PENDING}`, `PUT ${GATE2_PN_APPROVED}`], "one GET for the approval's expected target, then the PUTs");
+    assert.deepEqual(server.puts, [
+      {id: GATE2_PN_PENDING, body: {allow_private_network: true, expected_target: GATE2_PN_TARGET}},
+      {id: GATE2_PN_APPROVED, body: {allow_private_network: false}},
+    ]);
+    assert.deepEqual(seen.afterApprove, {action: "withdraw", badge: true});
+    assert.ok(seen.toasts.includes(tr("Private-network delivery approved for “{0}”.").replace("{0}", seen.item.name)), seen.toasts.join(" | "));
+    assert.equal(seen.withdrawDialog.title, tr("Withdraw private-network approval?"));
+    assert.deepEqual(seen.afterWithdraw, {action: "approve", badge: false}, "withdrawn: the private target is pending again");
+    assert.deepEqual(seen.leak, [], "the target never reaches the page");
+    assert.deepEqual(consoleText.filter((text) => /10\.254|8443/.test(text)), [], "nor the console");
+  });
+}
+
+test("a server without the private-network fields gets no approval button", {timeout: 120000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const server = {requests: [], puts: [], approved: {}};
+  const page = await webuiLows(binary, "en-GB", {handle: gate2PrivateNetworkServer(server), transform: gate2PrivateNetworkList(server, false)});
+  let buttons;
+  try {
+    await page.open("destinations", "document.querySelector('[data-private-destination-id]')");
+    await sleep(1500);
+    buttons = await page.evaluate(`document.querySelectorAll("[data-private-network-action]").length`);
+    assert.deepEqual(page.errors, []);
+  } finally {
+    await page.close();
+  }
+  assert.equal(buttons, 0);
+  assert.deepEqual(server.requests, []);
+});
+
+test("an unknown private-network target (null) gets no Approve and no request", {timeout: 120000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const server = {requests: [], puts: [], approved: {[GATE2_PN_APPROVED]: true}};
+  const page = await webuiLows(binary, "en-GB", {handle: gate2PrivateNetworkServer(server), transform: gate2PrivateNetworkList(server, true, true)});
+  let seen;
+  try {
+    await page.open("destinations", "document.querySelector('[data-private-destination-id]') && document.querySelector('[data-private-network-action]')");
+    await sleep(1500);
+    seen = {
+      pending: await page.evaluate(GATE2_PN_STATE(GATE2_PN_PENDING)),
+      approved: await page.evaluate(GATE2_PN_STATE(GATE2_PN_APPROVED)),
+      approveButtons: await page.evaluate(`document.querySelectorAll('[data-private-network-action="approve"]').length`),
+      targets: await page.evaluate(`state.privateDestinations.filter((item) => item.output_type === "webhook").map((item) => item.private_network_target)`),
+    };
+    assert.deepEqual(page.errors, []);
+  } finally {
+    await page.close();
+  }
+  assert.ok(seen.targets.length > 0 && seen.targets.every((value) => value === null), JSON.stringify(seen.targets));
+  assert.deepEqual(seen.pending, {action: "", badge: false}, "null: no Approve");
+  assert.equal(seen.approveButtons, 0);
+  assert.deepEqual(seen.approved, {action: "withdraw", badge: true}, "approved: Withdraw still shows");
+  assert.deepEqual(server.requests, [], "no private-network request");
+});
+
+// #743 review L1 (rounds 1 and 2): Approve reads the target first, then the
+// list again, and sends the PUT only if the list still judges that
+// destination's current target private and not approved. Whatever changes
+// before or between those two reads stops the approval, with a message that
+// says what happened.
+const GATE2_PN_TARGET_CHANGED = "The destination's target changed; it is being checked again.";
+const GATE2_PN_APPROVAL_CHANGED = "This destination's private-network approval changed meanwhile.";
+const GATE2_PN_RACES = [
+  // The owner changed the target after the page loaded: null on the re-read.
+  {name: "the target changed after the page loaded", before: (server, id) => server.unknown.add(id), message: GATE2_PN_TARGET_CHANGED},
+  // The owner changes the target between the target GET and the list re-read.
+  {name: "the target changes between the two reads (null)", afterGet: (server, id) => server.unknown.add(id), message: GATE2_PN_TARGET_CHANGED},
+  {name: "the target changes between the two reads (public)", afterGet: (server, id) => { server.target[id] = false; }, message: GATE2_PN_TARGET_CHANGED},
+  // Another administrator approves it, or the owner deletes it, meanwhile.
+  {name: "another administrator approved it meanwhile", afterGet: (server, id) => { server.approved[id] = true; }, message: GATE2_PN_APPROVAL_CHANGED, after: {action: "withdraw", badge: true}},
+  {name: "it was deleted meanwhile", afterGet: (server, id) => server.removed.add(id), message: GATE2_PN_APPROVAL_CHANGED, after: null},
+];
+for (const race of GATE2_PN_RACES) {
+  test(`Approve sends no PUT when ${race.name} (#743 review L1)`, {timeout: 180000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const server = {requests: [], puts: [], approved: {}, unknown: new Set(), target: {}, removed: new Set()};
+    const page = await webuiLows(binary, "en-GB", {handle: gate2PrivateNetworkServer(server), transform: gate2PrivateNetworkList(server)});
+    const card = GATE2_PN_CARD(GATE2_PN_PENDING);
+    let seen;
+    try {
+      await page.open("destinations", "document.querySelector('[data-private-network-action=\"approve\"]')");
+      await sleep(800);
+      seen = {before: await page.evaluate(GATE2_PN_STATE(GATE2_PN_PENDING))};
+      race.before?.(server, GATE2_PN_PENDING);
+      if (race.afterGet) server.afterGet = (id) => { if (id === GATE2_PN_PENDING) race.afterGet(server, id); };
+      await page.evaluate(`document.querySelectorAll(".toast").forEach((node) => node.remove()); ${card}.querySelector("[data-private-network-action]").click()`);
+      await sleep(400);
+      await page.evaluate(`document.getElementById("confirm-accept").click()`);
+      await sleep(1500);
+      seen.toasts = await page.evaluate(`[...document.querySelectorAll(".toast")].map((node) => node.textContent)`);
+      seen.after = await page.evaluate(GATE2_PN_STATE(GATE2_PN_PENDING));
+      seen.leaks = await page.evaluate(GATE2_PN_LEAK);
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.deepEqual(seen.before, {action: "approve", badge: false});
+    assert.deepEqual(server.puts, [], "no PUT");
+    assert.deepEqual(server.requests, [`GET ${GATE2_PN_PENDING}`], "only the target read, before the list re-read");
+    assert.ok(seen.toasts.includes(race.message), seen.toasts.join(" | "));
+    assert.ok(!seen.toasts.includes(race.message === GATE2_PN_TARGET_CHANGED ? GATE2_PN_APPROVAL_CHANGED : GATE2_PN_TARGET_CHANGED), seen.toasts.join(" | "));
+    assert.deepEqual(seen.after, race.after === undefined ? {action: "", badge: false} : race.after, "the refreshed list");
+    assert.deepEqual(seen.leaks, []);
+  });
+}
+
+test("a normal user, the owner included, gets no private-network action", {timeout: 180000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const OWNER = "0d16bed75221c5fbe25c8b6ccec2f2b7";
+  const server = {requests: [], puts: [], approved: {[GATE2_PN_APPROVED]: true}};
+  const list = gate2PrivateNetworkList(server);
+  const transform = (pathname, body) => {
+    if (pathname === "/api/v2/session") body.user = {...body.user, id: OWNER, role: "user"};
+    if (pathname === "/api/v2/destinations") {
+      body = list(pathname, body);
+      for (const item of body.destinations) {
+        item.owned = item.owner_user_id === OWNER;
+        if (item.output_type === "webhook" && item.owned) item.settings = {...item.settings, allow_private_network: true};
+      }
+      body.private_resources = [];
+    }
+    return body;
+  };
+  const page = await webuiLows(binary, "en-GB", {handle: gate2PrivateNetworkServer(server), transform});
+  let seen;
+  try {
+    await page.open("destinations", "document.querySelector('#destination-list .resource-card')");
+    await sleep(1500);
+    seen = await page.evaluate(`({
+      admin: isAdmin(),
+      buttons: document.querySelectorAll("[data-private-network-action]").length,
+      ownBadges: [...document.querySelectorAll(".resource-card .private-network-state")].map((node) => node.closest(".resource-card").dataset.destinationId),
+      ownWebhook: state.destinations.filter((item) => item.output_type === "webhook" && item.owner_user_id === ${JSON.stringify(OWNER)}).map((item) => item.id),
+    })`);
+    seen.leak = await page.evaluate(GATE2_PN_LEAK);
+    await gate2Shot(page, "pn-owner-view-en-GB-1440");
+    assert.deepEqual(page.errors, []);
+  } finally {
+    await page.close();
+  }
+  assert.equal(seen.admin, false);
+  assert.equal(seen.buttons, 0);
+  assert.deepEqual(server.requests, [], "no private-network request");
+  assert.ok(seen.ownWebhook.length > 0);
+  assert.deepEqual(seen.ownBadges, seen.ownWebhook, "the owner sees the approved state");
+  assert.deepEqual(seen.leak, []);
+});
+
+// Product decision after the walk (Test Engineer Q-2): Preview offers the
+// message styles the editor offers for Slack and Teams (no "Native"), in the
+// editor's order, starting on the saved style.
+test("Slack and Teams Preview offer the editor's message styles", {timeout: 180000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const ADMIN = "fac6a8c8b707507a724c136584acb7ee";
+  const saved = {slack: "modern", teams: "classic"};
+  const transform = (pathname, body) => {
+    if (pathname === "/api/v2/destinations") {
+      for (const item of body.destinations) {
+        if (saved[item.output_type]) {
+          item.owner_user_id = ADMIN;
+          item.settings = {...item.settings, message_style: saved[item.output_type]};
+        }
+      }
+    }
+    return body;
+  };
+  const results = {};
+  for (const language of ["en-GB", "de-DE"]) {
+    const page = await webuiLows(binary, language, {transform});
+    try {
+      await page.open("destinations", "state.destinations && state.destinations.length");
+      for (const type of ["slack", "teams"]) {
+        results[`${language} ${type}`] = await page.evaluate(`(async () => {
+          const wait = () => new Promise((r) => setTimeout(r, 700));
+          const item = state.destinations.find((entry) => entry.output_type === ${JSON.stringify(type)});
+          openDestination(item.id);
+          await wait();
+          const editor = [...document.querySelectorAll('#destination-settings [data-field="message_style"] option')].map((option) => [option.value, option.textContent]);
+          document.getElementById("destination-dialog").close();
+          openPreview(item.id);
+          await wait();
+          const select = document.getElementById("reference-preview-message-style");
+          return {editor, preview: [...select.options].map((option) => [option.value, option.textContent]), value: select.value, disabled: select.disabled, shown: Boolean(select.closest("label").getClientRects().length)};
+        })()`);
+        for (const width of [1440, 390]) {
+          await gate2Width(page, width);
+          await page.evaluate(`document.getElementById("reference-preview-message-style").scrollIntoView({block: "center"})`);
+          await gate2Shot(page, `preview-styles-${type}-${language}-${width}`);
+        }
+        await gate2Width(page, 1440);
+        await page.evaluate(`document.getElementById("preview-dialog").close()`);
+      }
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+  }
+  for (const [key, result] of Object.entries(results)) {
+    const type = key.split(" ")[1];
+    assert.ok(result.editor.length >= 2, key);
+    assert.deepEqual(result.preview, result.editor, `${key}: the editor's styles`);
+    assert.ok(!result.preview.some(([value]) => value === "native"), `${key}: no Native`);
+    assert.equal(result.value, saved[type], `${key}: the saved style`);
+    assert.deepEqual([result.disabled, result.shown], [false, true], key);
+  }
+});
+
+// #743 review notes 1 and 2: one Escape closes a modal dialog opened over the
+// navigation drawer; an Escape that ends an IME composition leaves the
+// drawer, the filter editor and Manage routes as they are.
+test("Escape over the drawer and during IME composition (#743 review notes 1, 2)", {timeout: 180000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const handle = (request, url, response) => {
+    const view = request.method === "GET" && gate2FilterView(url.pathname);
+    if (!view) return false;
+    response.writeHead(200, {"Content-Type": "application/json"});
+    response.end(JSON.stringify(view));
+    return true;
+  };
+  const page = await webuiLows(binary, "en-GB", {handle});
+  const seen = {};
+  const composingEscape = (selector) => `document.querySelector(${JSON.stringify(selector)}).dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", code: "Escape", isComposing: true, bubbles: true, cancelable: true}))`;
+  try {
+    await gate2Width(page, 390);
+    await page.open("dashboard", "true");
+    await page.evaluate(`document.getElementById("mobile-menu").click()`);
+    await sleep(300);
+    await page.evaluate(composingEscape("#app-shell .sidebar"));
+    seen.drawerAfterComposing = await page.evaluate(`document.getElementById("app-shell").classList.contains("nav-open")`);
+    await page.evaluate(`document.getElementById("restart-dialog").showModal()`);
+    await sleep(300);
+    await gate2Key(page, "Escape");
+    seen.afterOneEscape = await page.evaluate(`({dialog: document.getElementById("restart-dialog").open, drawer: document.getElementById("app-shell").classList.contains("nav-open")})`);
+    await gate2Key(page, "Escape");
+    seen.afterSecondEscape = await page.evaluate(`document.getElementById("app-shell").classList.contains("nav-open")`);
+    await gate2Width(page, 1440);
+    await page.open("filtering", "document.getElementById('filtering-dialog')");
+    await page.evaluate(`(async () => {
+      const open = document.createElement("button");
+      open.dataset.filterAction = "manage-destination";
+      open.dataset.filterId = "g2-dest";
+      document.body.append(open);
+      open.click();
+      open.remove();
+      for (let i = 0; i < 50 && !document.querySelector('[data-filter-action="configure-integration"]'); i += 1) await new Promise((r) => setTimeout(r, 100));
+      document.querySelector('[data-filter-action="configure-integration"]').click();
+      for (let i = 0; i < 50 && !document.querySelector("#filter-text-fields input"); i += 1) await new Promise((r) => setTimeout(r, 100));
+    })()`);
+    await page.evaluate(composingEscape("#filter-text-fields input"));
+    seen.filterEditor = await page.evaluate(`!document.getElementById("filter-editor-step").hidden`);
+    await page.evaluate(`document.getElementById("filtering-dialog").close()`);
+    await page.open("destinations", "state.destinations && state.destinations.length && (state.actualRoutes || state.routes || []).length");
+    await page.evaluate(`(async () => {
+      openDestination(state.destinations[0].id);
+      await new Promise((r) => setTimeout(r, 800));
+      document.getElementById("destination-routes-toggle").click();
+      await new Promise((r) => setTimeout(r, 400));
+    })()`);
+    await page.evaluate(composingEscape("#destination-route-search"));
+    seen.routesDrawer = await page.evaluate(`!document.getElementById("destination-routes-fieldset").hidden`);
+    assert.deepEqual(page.errors, []);
+  } finally {
+    await page.close();
+  }
+  assert.equal(seen.drawerAfterComposing, true, "the drawer stays open while composing");
+  assert.deepEqual(seen.afterOneEscape, {dialog: false, drawer: true}, "one Escape closes the dialog over the drawer");
+  assert.equal(seen.afterSecondEscape, false, "the next Escape closes the drawer");
+  assert.equal(seen.filterEditor, true, "the filter editor stays while composing");
+  assert.equal(seen.routesDrawer, true, "Manage routes stays open while composing");
+});
+
+// #743 Test Engineer M-1: with many routes (a list taller than its box), no
+// Manage routes row runs into the next one; the owner line stays inside its
+// row.
+function gate2ManyRoutes(pathname, body) {
+  if (pathname !== "/api/v2/routes") return body;
+  for (const key of ["routes", "actual_routes"]) {
+    const seed = body[key] || [];
+    body[key] = Array.from({length: 34}, (_, index) => ({...seed[index % seed.length], id: `r${String(index).padStart(31, "0")}`, name: `${seed[index % seed.length].name} ${index + 1}`}));
+  }
+  return body;
+}
+for (const language of ["en-GB", "de-DE"]) {
+  test(`Manage routes rows never overlap with many routes in ${language} (#743 TE M-1)`, {timeout: 180000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const page = await webuiLows(binary, language, {transform: gate2ManyRoutes});
+    const problems = [];
+    try {
+      await page.open("destinations", "state.destinations && state.destinations.length && (state.actualRoutes || state.routes || []).length >= 34");
+      for (const width of [1440, 390]) {
+        await gate2Width(page, width);
+        const found = await page.evaluate(`(async () => {
+          if (!document.getElementById("destination-dialog").open) { openDestination(state.destinations[0].id); await new Promise((r) => setTimeout(r, 800)); }
+          document.getElementById("destination-routes-toggle").click();
+          await new Promise((r) => setTimeout(r, 500));
+          const problems = [];
+          const rows = [...document.querySelectorAll("#destination-route-options .route-assignment-option")];
+          if (rows.length < 34) problems.push("only " + rows.length + " rows");
+          rows.forEach((row, index) => {
+            const box = row.getBoundingClientRect();
+            const next = rows[index + 1]?.getBoundingClientRect();
+            if (next && next.top < box.bottom - 1) problems.push("row " + index + " overlaps the next by " + Math.round(box.bottom - next.top) + "px");
+            for (const node of row.querySelectorAll(".route-assignment-option-copy > *")) {
+              const r = node.getBoundingClientRect();
+              if (r.top < box.top - 1 || r.bottom > box.bottom + 1) problems.push("row " + index + ": " + node.className + " sticks out of its row");
+            }
+          });
+          return problems;
+        })()`);
+        for (const problem of found.slice(0, 5)) problems.push(`${width}px: ${problem}`);
+        await gate2Shot(page, `manage-routes-many-${language}-${width}`);
+        await page.evaluate(`document.getElementById("destination-routes-done").click()`);
+      }
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.deepEqual(problems, []);
+  });
+}
+
+// #743 Test Engineer M-2 (UI-EN-10): at 390 Recovery snapshots and Stored
+// copies are cards: nothing scrolls sideways and every action is on screen,
+// with its specific name.
+for (const language of ["en-GB", "de-DE"]) {
+  test(`Backups snapshot tables are cards at 390 in ${language} (#743 TE M-2)`, {timeout: 180000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const page = await webuiLows(binary, language);
+    let found;
+    try {
+      await gate2Width(page, 390, 844);
+      await page.open("backups", "document.querySelector('#backup-recovery-panel tbody tr [data-action]') && document.querySelector('#backup-stored-panel tbody tr [data-action]')");
+      found = await page.evaluate(`(() => {
+        const problems = [];
+        let actions = 0;
+        for (const selector of ["table.backup-recovery-table", "table.backup-stored-table"]) {
+          const table = document.querySelector(selector);
+          const scroller = table.closest(".table-scroll") || table.parentElement;
+          if (scroller.scrollWidth > scroller.clientWidth + 1) problems.push(selector + " scrolls sideways: " + scroller.scrollWidth + " > " + scroller.clientWidth);
+          for (const button of table.querySelectorAll("tbody button[data-action]")) {
+            if (!button.getClientRects().length) continue;
+            actions += 1;
+            const box = button.getBoundingClientRect(), outer = scroller.getBoundingClientRect();
+            if (box.left < outer.left - 1 || box.right > outer.right + 1) problems.push("off screen: " + button.getAttribute("aria-label"));
+            if (!/\\d/.test(button.getAttribute("aria-label") || "")) problems.push("generic name: " + button.getAttribute("aria-label"));
+          }
+          for (const cell of table.querySelectorAll("tbody tr:not([hidden]) td")) {
+            if (!cell.textContent.trim()) continue;
+            const box = cell.getBoundingClientRect();
+            if (box.height < 12) problems.push(selector + ": a cell is collapsed to " + Math.round(box.height) + "px (" + cell.textContent.trim().slice(0, 30) + ")");
+          }
+          for (const button of table.querySelectorAll("tbody button[data-action]")) {
+            if (button.getClientRects().length && button.getBoundingClientRect().height < 24) problems.push(selector + ": an action is " + Math.round(button.getBoundingClientRect().height) + "px tall");
+          }
+          const size = table.querySelector("tbody tr td:nth-child(4)");
+          if (size && size.getBoundingClientRect().right > scroller.getBoundingClientRect().right + 1) problems.push(selector + ": Size off screen");
+        }
+        if (actions < 2) problems.push("only " + actions + " actions");
+        return problems;
+      })()`);
+      await page.evaluate(`document.querySelector("#backup-recovery-panel").scrollIntoView({block: "start"})`);
+      await gate2Shot(page, `backups-snapshots-cards-${language}-390`);
+      await page.evaluate(`document.querySelector("#backup-stored-panel").scrollIntoView({block: "start"})`);
+      await gate2Shot(page, `backups-stored-cards-${language}-390`);
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.deepEqual(found, []);
+  });
+}
+
+// #743 Test Engineer L-1 (rest of UI-DE-06): the Audit search placeholder
+// fits its field in en, de, fr and pl at 1440 and 390.
+for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL"]) {
+  test(`the Audit search placeholder fits in ${language} (#743 TE L-1)`, {timeout: 120000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const page = await webuiLows(binary, language);
+    const problems = [];
+    try {
+      await page.open("audit", "document.querySelector('#view-audit .audit-log-row')");
+      for (const width of [1440, 390]) {
+        await gate2Width(page, width);
+        const measured = await page.evaluate(`(() => {
+          const input = document.querySelector("#view-audit .audit-log-filters input[type=search], #view-audit input[type=search]");
+          const style = getComputedStyle(input);
+          const context = document.createElement("canvas").getContext("2d");
+          context.font = style.fontStyle + " " + style.fontWeight + " " + style.fontSize + " " + style.fontFamily;
+          const text = context.measureText(input.placeholder).width * 1.08;
+          const room = input.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+          return {placeholder: input.placeholder, text: Math.round(text), room: Math.round(room), title: input.title};
+        })()`);
+        if (measured.text > measured.room) problems.push(`${width}px: "${measured.placeholder}" needs ${measured.text}px in ${measured.room}px`);
+        if (!measured.title) problems.push(`${width}px: no tooltip with the full description`);
+        await page.evaluate(`document.querySelector("#view-audit input[type=search]").scrollIntoView({block: "center"})`);
+        await gate2Shot(page, `audit-search-${language}-${width}`);
+      }
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.deepEqual(problems, []);
+  });
+}
+
+// #743 Test Engineer r2 L-1: closing Restart Nowlert (opened from a
+// profile-menu item, hidden once the menu closes) gives focus to a visible
+// control: the profile button, or inside the open drawer at 390. Tab then
+// moves on within the page or the drawer.
+test("closing Restart Nowlert gives focus to a visible control (#743 TE r2 L-1)", {timeout: 240000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const page = await webuiLows(binary, "en-GB");
+  const seen = [];
+  try {
+    await page.open("dashboard", "!document.getElementById('platform-restart').hidden && document.querySelector('#profile-menu-popover .profile-menu-label')");
+    for (const width of [1440, 390]) {
+      await gate2Width(page, width);
+      for (const how of ["Escape", "×"]) {
+        await page.evaluate(`(async () => {
+          if (${width} < 900 && !document.getElementById("app-shell").classList.contains("nav-open")) { document.getElementById("mobile-menu").click(); await new Promise((r) => setTimeout(r, 300)); }
+          document.getElementById("profile-menu-button").click();
+          await new Promise((r) => setTimeout(r, 200));
+          document.getElementById("platform-restart").focus();
+          document.getElementById("platform-restart").click();
+        })()`);
+        await sleep(400);
+        const open = await page.evaluate(`document.getElementById("restart-dialog").open`);
+        if (how === "Escape") await gate2Key(page, "Escape");
+        else await page.evaluate(`document.querySelector("#restart-dialog .restart-reference-close").click()`);
+        await sleep(300);
+        const after = await page.evaluate(`(() => {
+          const active = document.activeElement;
+          return {open: document.getElementById("restart-dialog").open, id: active?.id || active?.tagName, visible: Boolean(active && active !== document.body && active.getClientRects().length), drawer: document.getElementById("app-shell").classList.contains("nav-open"), inSidebar: Boolean(active?.closest(".sidebar"))};
+        })()`);
+        await gate2Key(page, "Tab");
+        const tab = await page.evaluate(`(() => { const active = document.activeElement; return {tag: active?.tagName, visible: Boolean(active && active !== document.body && active.getClientRects().length), inSidebar: Boolean(active?.closest(".sidebar"))}; })()`);
+        seen.push({width, how, opened: open, ...after, tab});
+      }
+    }
+    assert.deepEqual(page.errors, []);
+  } finally {
+    await page.close();
+  }
+  for (const item of seen) {
+    const where = `${item.width}px, ${item.how}`;
+    assert.equal(item.opened, true, `${where}: the dialog opened`);
+    assert.equal(item.open, false, `${where}: the dialog closed`);
+    assert.equal(item.id, "profile-menu-button", `${where}: focus on ${item.id}`);
+    assert.equal(item.visible, true, `${where}: focus is visible`);
+    assert.equal(item.tab.visible, true, `${where}: Tab reaches a visible control (${item.tab.tag})`);
+    if (item.width === 390) {
+      assert.equal(item.drawer, true, `${where}: the drawer stays open`);
+      assert.equal(item.inSidebar, true, `${where}: focus is in the drawer`);
+      assert.equal(item.tab.inSidebar, true, `${where}: Tab stays in the drawer`);
+    }
+  }
+});

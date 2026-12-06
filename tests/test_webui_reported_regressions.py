@@ -73,7 +73,7 @@ def test_email_rule_fields_opt_out_of_password_manager_autofill():
     assert 'id: "email-rule-priority", min: "0", max: "100000", step: "1", "data-bwignore": "true"' in rule_form
     assert 'id: "email-rule-group", required: "", "data-bwignore": "true"' in rule_form
     conditions = script[script.index("function emailAddCondition("):script.index("function emailOpenRule(")]
-    assert 'attributes: { "data-bwignore": "true" }' in conditions
+    assert conditions.count('"data-bwignore": "true"') == 3
 
 
 def test_group_fields_opt_out_of_password_manager_autofill():
@@ -119,7 +119,7 @@ def test_destination_route_done_closes_picker_without_saving_destination():
 
     assert 'event.submitter?.value === "routes-done"' not in save
     assert 'type: "button"' in routes[routes.index('attributes: { id: "destination-routes-clear"'):] 
-    assert "done.addEventListener(\"click\", routeAssignmentCloseDrawer);" in routes
+    assert 'done.addEventListener("click", () => routeAssignmentFinishDrawer(true));' in routes
     assert "await loadWorkspace();" not in save
     assert "route_ids: [...routeAssignmentSelection]" in save
 

@@ -634,8 +634,30 @@ button.destination-provider-status {
 
 .route-assignment-footer {
   border-top: 1px solid var(--destination-border);
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
   margin-top: auto;
   padding: 10px 12px 12px;
+}
+
+.route-assignment-footer .button {
+  min-width: 0;
+  white-space: normal;
+}
+
+/* The meta line and the owner wrap instead of being cut off (Gate 2
+   UI-EN-07, UI-DE-12); the owner has a line of its own. */
+.route-assignment-option-copy small {
+  line-height: 1.3;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+.route-assignment-option-owner {
+  color: #c9d3dc;
 }
 
 .route-assignment-footer .button.primary {

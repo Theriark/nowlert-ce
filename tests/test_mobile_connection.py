@@ -115,7 +115,7 @@ def test_normal_editor_hides_technical_fields_and_uses_shared_save_helper():
     start = app.index("    nowlert_mobile: {", app.index("function destinationDefinition"))
     definition = app[start:app.index("    discord: {", start)]
     assert "base_url" not in definition and "topic_id" not in definition and "api_token" not in definition
-    assert 'byId("destination-name").value = "Nowlert Mobile"' in app
+    assert 'nameInput.value = "Nowlert Mobile";' in app
     assert "prepareMobileDestinationPayload(payload, id)" in (root / "src/webui/dashboard.js").read_text()
 
 

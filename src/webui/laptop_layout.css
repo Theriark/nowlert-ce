@@ -95,7 +95,10 @@ table.filtering-table .filtering-table-actions { flex-wrap: wrap !important; jus
 .ops-chart-summary > * { min-width: 0; }
 
 /* Destination editor: route rows grow with their text instead of overlapping. */
-.route-assignment-options { grid-auto-rows: auto !important; align-content: start !important; }
+/* max-content: in a list taller than its box (many routes) auto rows were
+   shrunk towards their 40px minimum, so the three lines of a route (name,
+   meta, owner) ran into the next row (#743 Test Engineer M-1). */
+.route-assignment-options { grid-auto-rows: max-content !important; align-content: start !important; }
 .route-assignment-option { height: auto !important; min-height: 40px !important; align-items: center !important; }
 .route-assignment-option-copy { min-width: 0; }
 .route-assignment-option-copy > strong { height: auto !important; min-height: 0 !important; white-space: normal !important; overflow-wrap: anywhere; }
@@ -320,12 +323,42 @@ dialog:not(#destination-dialog) form > .modal-actions {
   text-overflow: ellipsis;
 }
 
-/* Other languages need more room for the status and outcome words than
- * English ("Προειδοποίηση", "Предупреждение", "Deaktiviert"); the English
- * layout is unchanged. */
-html:not([lang^="en"]) #view-audit .audit-log-columns,
-html:not([lang^="en"]) #view-audit .audit-log-row {
-  grid-template-columns: minmax(112px, 0.7fr) minmax(176px, 1.15fr) minmax(112px, 0.7fr) minmax(140px, 0.9fr) minmax(160px, 0.7fr) !important;
+/* Audit log list in every language (Gate 2 UI-DE-01, UI-FR-01, UI-PL-01,
+ * UI-DE-06): no column has a fixed minimum, so the five columns always fit
+ * the list (it hides sideways overflow); only the outcome column keeps the
+ * width of its longest word ("Προειδοποίηση", "Zeitüberschreitung"). Titles,
+ * names and resources wrap between words instead of being cut off. */
+@media (min-width: 821px) {
+  #view-audit#view-audit .audit-log-columns,
+  #view-audit#view-audit .audit-log-row {
+    grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.28fr) minmax(0, 0.78fr) minmax(0, 1fr) minmax(min-content, 0.62fr) !important;
+  }
+}
+#view-audit#view-audit .audit-log-row > * { min-width: 0; }
+#view-audit#view-audit :is(.audit-log-action-copy, .audit-log-user-cell, .audit-log-resource-cell) :is(strong, small),
+#view-audit#view-audit .audit-log-detail-identity :is(strong, small),
+#view-audit#view-audit .audit-health-card-copy strong {
+  overflow: visible;
+  overflow-wrap: break-word;
+  text-overflow: clip;
+  white-space: normal;
+}
+/* Narrow screens: the action takes the row and the time goes under it. */
+@media (max-width: 820px) {
+  #view-audit#view-audit .audit-log-row {
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    row-gap: 2px !important;
+  }
+  #view-audit#view-audit .audit-log-row > .audit-log-action-cell { grid-column: 1; grid-row: 1; }
+  #view-audit#view-audit .audit-log-row > .badge { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+  #view-audit#view-audit .audit-log-row > .audit-log-time {
+    color: #8f9aa6;
+    display: block !important;
+    font-size: 0.7rem;
+    grid-column: 1;
+    grid-row: 2;
+    padding-left: 36px;
+  }
 }
 
 /* Columns sized by their content, so a longer status word widens its column. */
@@ -489,4 +522,311 @@ html:not([lang^="en"]) #view-deliveries .delivery-history-status-row > .badge {
 
 html:not([lang^="en"]) #view-deliveries .delivery-history-row .badge {
   overflow-wrap: anywhere;
+}
+
+/* The navigation drawer's close button (Gate 2 UI-EN-09): shown only while
+   the drawer is open on a narrow screen, where it covers the ☰ button. */
+.sidebar > .nav-drawer-close {
+  position: absolute !important;
+  right: 12px;
+  top: 12px;
+  z-index: 3;
+}
+.sidebar > .nav-drawer-close[hidden] { display: none !important; }
+
+/* Filtering, Users and Event API tokens at 900px and narrower (Gate 2
+   UI-EN-10): one card per row instead of a table wider than the screen, so
+   every column and the actions are on screen without sideways scrolling and
+   no pinned Actions column covers another column. Labels are CSS content,
+   translated like the Backup destinations cards above. */
+@media (max-width: 900px) {
+  #view-filtering#view-filtering#view-filtering table.filtering-table,
+  #view-users#view-users#view-users .table-panel table,
+  #view-account#view-account#view-account .reference-api-tokens table {
+    min-width: 0 !important;
+    table-layout: auto !important;
+    width: 100% !important;
+  }
+  #view-filtering#view-filtering#view-filtering table.filtering-table thead,
+  #view-users#view-users#view-users .table-panel table thead,
+  #view-account#view-account#view-account .reference-api-tokens table thead { display: none !important; }
+  #view-filtering#view-filtering#view-filtering table.filtering-table :is(tbody, tr, td),
+  #view-users#view-users#view-users .table-panel table :is(tbody, tr, td),
+  #view-account#view-account#view-account .reference-api-tokens table :is(tbody, tr, td) { display: block !important; }
+  #view-filtering#view-filtering#view-filtering table.filtering-table tr[hidden],
+  #view-users#view-users#view-users .table-panel table tr[hidden],
+  #view-account#view-account#view-account .reference-api-tokens table tr[hidden] { display: none !important; }
+  #view-filtering#view-filtering#view-filtering table.filtering-table tbody > tr:not(.filtering-expanded-row),
+  #view-users#view-users#view-users .table-panel table tbody > tr,
+  #view-account#view-account#view-account .reference-api-tokens table tbody > tr {
+    border-bottom: 1px solid rgba(148, 163, 184, 0.14) !important;
+    display: grid !important;
+    gap: 10px 16px !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    padding: 12px 4px !important;
+  }
+  #view-filtering#view-filtering#view-filtering table.filtering-table td,
+  #view-users#view-users#view-users .table-panel table td,
+  #view-account#view-account#view-account .reference-api-tokens table td {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    height: auto !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+    position: static !important;
+    text-align: left !important;
+    white-space: normal !important;
+    width: auto !important;
+  }
+  :is(#view-filtering#view-filtering#view-filtering table.filtering-table, #view-users#view-users#view-users .table-panel table, #view-account#view-account#view-account .reference-api-tokens table) td[colspan] { grid-column: 1 / -1 !important; }
+  #view-filtering#view-filtering#view-filtering table.filtering-table td:not([colspan]):is(.filtering-name-cell, .filtering-configuration-cell, .filtering-status-cell, .filtering-sharing-cell)::before {
+    color: #95a0ac;
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    margin-bottom: 4px;
+    text-transform: uppercase;
+  }
+  /* Filtering: destination, name and filters on their own lines, status and
+     sharing side by side, then the actions. */
+  #view-filtering#view-filtering#view-filtering table.filtering-table :is(.filtering-destination-cell, .filtering-name-cell, .filtering-configuration-cell, .filtering-actions-cell) { grid-column: 1 / -1 !important; }
+  #view-filtering#view-filtering#view-filtering table.filtering-table .filtering-name-cell::before { content: "Name"; }
+  #view-filtering#view-filtering#view-filtering table.filtering-table .filtering-configuration-cell::before { content: "Filters"; }
+  #view-filtering#view-filtering#view-filtering table.filtering-table .filtering-status-cell::before { content: "Status"; }
+  #view-filtering#view-filtering#view-filtering table.filtering-table .filtering-sharing-cell::before { content: "Sharing"; }
+  #view-filtering#view-filtering#view-filtering table.filtering-table .filtering-table-actions {
+    flex-wrap: wrap !important;
+    justify-content: flex-start !important;
+  }
+  #view-filtering#view-filtering#view-filtering table.filtering-table .filtering-expanded-cell { padding: 0 0 12px !important; }
+  /* Users: the selection box beside the name, then role, last login and
+     status, then the actions. */
+  #view-users#view-users#view-users .table-panel table tbody > tr { grid-template-columns: 28px repeat(2, minmax(0, 1fr)) !important; }
+  #view-users#view-users#view-users .table-panel table td:nth-child(1):not([colspan]) { grid-column: 1; grid-row: 1; align-self: center; }
+  #view-users#view-users#view-users .table-panel table td:nth-child(2) { grid-column: 2 / -1; grid-row: 1; }
+  #view-users#view-users#view-users .table-panel table td:nth-child(3) { grid-column: 2; }
+  #view-users#view-users#view-users .table-panel table td:nth-child(4) { grid-column: 3; }
+  #view-users#view-users#view-users .table-panel table td:nth-child(5) { grid-column: 2; }
+  #view-users#view-users#view-users .table-panel table td:nth-child(6) { grid-column: 2 / -1; }
+  #view-users#view-users#view-users .table-panel table td:is(:nth-child(3), :nth-child(4), :nth-child(5)):not([colspan])::before {
+    color: #95a0ac;
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    margin-bottom: 4px;
+    text-transform: uppercase;
+  }
+  #view-users#view-users#view-users .table-panel table td:nth-child(3):not([colspan])::before { content: "Role"; }
+  #view-users#view-users#view-users .table-panel table td:nth-child(4):not([colspan])::before { content: "Last login"; }
+  #view-users#view-users#view-users .table-panel table td:nth-child(5):not([colspan])::before { content: "Status"; }
+  #view-users#view-users#view-users .table-panel table .row-actions { flex-wrap: wrap !important; justify-content: flex-start !important; }
+  /* Event API tokens: name and allowed integrations on their own lines. */
+  #view-account#view-account#view-account .reference-api-tokens table td:is(:nth-child(1), :nth-child(2), :nth-child(6)) { grid-column: 1 / -1 !important; }
+  #view-account#view-account#view-account .reference-api-tokens table td:is(:nth-child(2), :nth-child(3), :nth-child(4), :nth-child(5)):not([colspan])::before {
+    color: #95a0ac;
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    margin-bottom: 4px;
+    text-transform: uppercase;
+  }
+  #view-account#view-account#view-account .reference-api-tokens table td:nth-child(2):not([colspan])::before { content: "Allowed integrations"; }
+  #view-account#view-account#view-account .reference-api-tokens table td:nth-child(3):not([colspan])::before { content: "Rate limit"; }
+  #view-account#view-account#view-account .reference-api-tokens table td:nth-child(4):not([colspan])::before { content: "Last used"; }
+  #view-account#view-account#view-account .reference-api-tokens table td:nth-child(5):not([colspan])::before { content: "Status"; }
+  #view-account#view-account#view-account .reference-api-tokens table .row-actions { flex-wrap: wrap !important; justify-content: flex-start !important; }
+}
+
+/* Delivery history at 820px and narrower (Gate 2 UI-EN-14): each row keeps
+   its severity, outcome and time on a second line under the title. */
+@media (max-width: 820px) {
+  #view-deliveries#view-deliveries .delivery-history-row {
+    grid-template-areas:
+      "title chevron"
+      "meta chevron";
+    grid-template-columns: minmax(0, 1fr) 16px;
+    row-gap: 8px;
+  }
+  #view-deliveries#view-deliveries .delivery-history-row > .delivery-history-title-cell { grid-area: title; }
+  #view-deliveries#view-deliveries .delivery-history-row > .delivery-history-chevron { align-self: center; grid-area: chevron; }
+  #view-deliveries#view-deliveries .delivery-history-row > .delivery-history-meta {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    grid-area: meta;
+    min-width: 0;
+  }
+  #view-deliveries#view-deliveries .delivery-history-meta > :is(.badge, .delivery-history-time) { flex: 0 1 auto; }
+}
+
+/* Backups on phones (Gate 2 UI-EN-15, UI-EN-53): the header with the
+   Last backup / System status box scrolls away with the page instead of
+   pinning a quarter of the screen, and the box is one compact full-width
+   row. */
+@media (max-width: 560px) {
+  #app-shell .topbar:has(.backup-heading-status) { position: relative !important; }
+  #app-shell .topbar .page-command-actions:has(.backup-heading-status) { width: 100%; }
+  #app-shell .topbar .backup-heading-status {
+    align-items: center !important;
+    flex-direction: row !important;
+    gap: 12px !important;
+    justify-content: space-between;
+    margin-left: 0 !important;
+    min-width: 0 !important;
+    width: 100%;
+  }
+  #app-shell .topbar .backup-heading-status > div { min-width: 0; }
+  #app-shell .topbar .backup-heading-status > .backup-heading-divider { align-self: stretch; }
+}
+
+/* Backup destination cards on phones (Gate 2 UI-FR-02): Status and Last
+   test each take the card's width, so a long status word ("Accessible en
+   écriture") and the whole time stay visible. */
+@media (max-width: 560px) {
+  #view-backups#view-backups table.backup-destination-table td:nth-child(5),
+  #view-backups#view-backups table.backup-destination-table td:nth-child(6) { grid-column: 1 / -1 !important; }
+  #view-backups#view-backups table.backup-destination-table td:nth-child(5) .badge {
+    max-width: 100%;
+    white-space: normal !important;
+  }
+}
+
+/* The file picker's "No file chosen" text in every language (Gate 2
+   UI-DE-05, UI-FR-03, UI-PL-03, UI-EN-38): it wraps, or moves under the
+   button when it does not fit beside it, instead of being cut to "Kein…";
+   the Backups import box grows with it. */
+label.file-picker > .file-picker-face { flex-wrap: wrap; row-gap: 6px; }
+label.file-picker .file-picker-name {
+  flex: 1 1 7rem;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  padding-inline: 4px;
+  text-overflow: clip;
+  white-space: normal;
+}
+#backup-data-tools-panel#backup-data-tools-panel .data-tools-reference-file.file-picker {
+  height: auto !important;
+  min-height: 50px !important;
+}
+#backup-data-tools-panel#backup-data-tools-panel .data-tools-reference-file .file-picker-face { height: auto; }
+#backup-data-tools-panel#backup-data-tools-panel .data-tools-reference-file .file-picker-button {
+  justify-content: center;
+  min-height: 40px;
+}
+
+/* Account security stat cards (Gate 2 UI-DE-21): from 1100px down to the
+   one-column phone layout the icon sits above the label and value, so a
+   long value ("Administrator", "Deaktiviert") stays inside its card. */
+@media (min-width: 561px) and (max-width: 1100px) {
+  #view-account#view-account .reference-account-meta-item {
+    align-content: start;
+    grid-template-columns: minmax(0, 1fr) !important;
+    justify-items: start;
+  }
+}
+#view-account#view-account .reference-account-meta-item strong { overflow-wrap: anywhere; }
+
+/* Event API token: Allowed integrations as a checkbox list (Gate 2 UI-EN-49). */
+#token-dialog .token-source-field {
+  border: 0;
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  min-width: 0;
+  padding: 0;
+}
+#token-dialog .token-source-field > legend { font-weight: 700; margin-bottom: 4px; padding: 0; }
+#token-dialog .token-source-choices {
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: 8px;
+  display: grid;
+  gap: 2px 12px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  max-height: 240px;
+  overflow-y: auto;
+  padding: 8px 10px;
+}
+#token-dialog .token-source-choice {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  min-height: 32px;
+  min-width: 0;
+}
+#token-dialog .token-source-choice > span { margin: 0; overflow-wrap: anywhere; }
+#token-dialog .token-source-choice > input { flex: 0 0 auto; margin: 0; width: auto; }
+#token-dialog .token-source-count { color: #9ca6af; }
+
+/* The private-network approval action takes the card's whole width. */
+#view-destinations .resource-actions > [data-private-network-action] { grid-column: 1 / -1; }
+
+/* Backups › Recovery snapshots and Stored copies on phones (Gate 2 UI-EN-10,
+   #743 Test Engineer M-2): one card per snapshot instead of a 760px table
+   in a 326px box, so Size and the actions are on screen. Labels are CSS
+   content, translated like the other card rows; the buttons keep their
+   names and tooltips ("Delete snapshot …", "Restore copy … from …"). */
+@media (max-width: 560px) {
+  #view-backups#view-backups#view-backups :is(table.backup-recovery-table, table.backup-stored-table) {
+    min-width: 0 !important;
+    table-layout: auto !important;
+    width: 100% !important;
+  }
+  #view-backups#view-backups#view-backups :is(table.backup-recovery-table, table.backup-stored-table) thead { display: none !important; }
+  #view-backups#view-backups#view-backups :is(table.backup-recovery-table, table.backup-stored-table) :is(tbody, tr, td) { display: block !important; }
+  #view-backups#view-backups#view-backups :is(table.backup-recovery-table, table.backup-stored-table) tr[hidden] { display: none !important; }
+  #view-backups#view-backups#view-backups :is(table.backup-recovery-table, table.backup-stored-table) tbody > tr {
+    border-bottom: 1px solid rgba(148, 163, 184, 0.14) !important;
+    display: grid !important;
+    gap: 10px 16px !important;
+    grid-auto-rows: max-content !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    padding: 12px 4px !important;
+    height: auto !important;
+    max-height: none !important;
+  }
+  #view-backups#view-backups#view-backups :is(table.backup-recovery-table, table.backup-stored-table) td {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    height: auto !important;
+    min-width: 0 !important;
+    overflow: visible !important;
+    overflow-wrap: anywhere !important;
+    padding: 0 !important;
+    position: static !important;
+    text-align: left !important;
+    white-space: normal !important;
+    width: auto !important;
+  }
+  #view-backups#view-backups#view-backups :is(table.backup-recovery-table, table.backup-stored-table) td[colspan],
+  #view-backups#view-backups#view-backups table.backup-recovery-table td:nth-child(3),
+  #view-backups#view-backups#view-backups table.backup-stored-table td:nth-child(2),
+  #view-backups#view-backups#view-backups :is(table.backup-recovery-table, table.backup-stored-table) td:nth-child(5) { grid-column: 1 / -1 !important; }
+  #view-backups#view-backups#view-backups :is(table.backup-recovery-table, table.backup-stored-table) td:not([colspan])::before {
+    color: #95a0ac;
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    margin-bottom: 4px;
+    text-transform: uppercase;
+  }
+  #view-backups#view-backups#view-backups :is(table.backup-recovery-table, table.backup-stored-table) td:nth-child(1):not([colspan])::before { content: "Date & time"; }
+  #view-backups#view-backups#view-backups table.backup-recovery-table td:nth-child(2):not([colspan])::before { content: "Type"; }
+  #view-backups#view-backups#view-backups table.backup-recovery-table td:nth-child(3):not([colspan])::before { content: "Details"; }
+  #view-backups#view-backups#view-backups table.backup-stored-table td:nth-child(2):not([colspan])::before { content: "Destination"; }
+  #view-backups#view-backups#view-backups table.backup-stored-table td:nth-child(3):not([colspan])::before { content: "Type"; }
+  #view-backups#view-backups#view-backups :is(table.backup-recovery-table, table.backup-stored-table) td:nth-child(4):not([colspan])::before { content: "Size"; }
+  #view-backups#view-backups#view-backups :is(table.backup-recovery-table, table.backup-stored-table) td:nth-child(5):not([colspan])::before { content: "Actions"; }
+  #view-backups#view-backups#view-backups :is(table.backup-recovery-table, table.backup-stored-table) td:nth-child(5) .row-actions,
+  #view-backups#view-backups#view-backups :is(table.backup-recovery-table, table.backup-stored-table) td:nth-child(5) > div {
+    flex-wrap: wrap !important;
+    justify-content: flex-start !important;
+  }
 }
