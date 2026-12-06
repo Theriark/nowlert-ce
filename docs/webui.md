@@ -332,7 +332,11 @@ target is public or not known yet (`private_network_target` false or null)
 gets no Approve, and a server that does not send these fields gets no
 button. Each asks for confirmation, naming the destination and its owner, and
 uses the dedicated API action, so the Audit log records the approval or
-withdrawal: on Approve, the WebUI reads the current target with
+withdrawal: on Approve, the WebUI first reads the destination list again and
+goes on only if the destination's current target is still known to be private
+and not approved (otherwise it says "The destination's target changed; it is
+being checked again" and refreshes the cards); it then reads the current
+target with
 `GET /api/v2/destinations/{id}/private-network` just before it sends
 `PUT /api/v2/destinations/{id}/private-network` with
 `{"allow_private_network": true, "expected_target": "<target from the GET>"}`

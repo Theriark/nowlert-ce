@@ -6569,9 +6569,15 @@ function bindEvents() {
     if (byId("app-shell").classList.contains("nav-open") && !event.target.closest(".sidebar, #mobile-menu")) setNavDrawer(false);
   });
   document.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape" || !byId("app-shell").classList.contains("nav-open")) return;
+    if (event.key !== "Escape" || event.isComposing || !byId("app-shell").classList.contains("nav-open")) return;
     // The profile menu inside the drawer closes first.
     if (byId("profile-menu-popover") && !byId("profile-menu-popover").hidden) return;
+    // So does a modal dialog opened over the drawer (Restart Nowlert from
+    // the profile menu): one Escape closes it (#743 review note 1).
+    const sidebar = byId("app-shell").querySelector(".sidebar");
+    const modal = [...document.querySelectorAll('dialog[open], [aria-modal="true"]')]
+      .some((node) => node !== sidebar && !node.hidden && node.getClientRects().length);
+    if (modal) return;
     event.preventDefault();
     setNavDrawer(false);
   });

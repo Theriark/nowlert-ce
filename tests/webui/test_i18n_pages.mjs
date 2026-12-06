@@ -3837,6 +3837,7 @@ for (const language of ["en-GB", "de-DE"]) {
       }
       await gate2Key(page, "Escape");
       seen.closedBySecondEscape = !(await page.evaluate(`document.getElementById("destination-dialog").open`));
+      seen.cancelName = await page.evaluate(`gate2Name(document.getElementById("destination-routes-cancel"))`);
       assert.deepEqual(page.errors, []);
     } finally {
       await page.close();
@@ -3848,6 +3849,8 @@ for (const language of ["en-GB", "de-DE"]) {
     assert.equal(seen.done.changed, true, "Done keeps the change");
     assert.equal(seen.done.drawerOpen, false);
     assert.equal(seen.closedBySecondEscape, true);
+    const catalogue = language === "en-GB" ? {} : JSON.parse(readFileSync(join(WEBUI, "i18n", "de.json"), "utf8"));
+    assert.equal(seen.cancelName, catalogue["Cancel route changes"] || "Cancel route changes", "the drawer's Cancel is told apart from the editor's");
   });
 }
 
@@ -4278,7 +4281,7 @@ function gate2PrivateNetworkList(server, fields = true, unknownTarget = false) {
       : {[GATE2_PN_PENDING]: true, [GATE2_PN_PUBLIC]: false, [GATE2_PN_APPROVED]: true};
     for (const item of [...(body.private_resources || []), ...(body.destinations || [])]) {
       if (!["webhook", "email"].includes(item.output_type)) continue;
-      item.private_network_target = unknownTarget ? null : privateTarget[item.id] ?? false;
+      item.private_network_target = unknownTarget || server.unknown?.has(item.id) ? null : privateTarget[item.id] ?? false;
       item.allow_private_network = Boolean(server.approved[item.id]);
     }
     return body;
@@ -4422,6 +4425,40 @@ test("an unknown private-network target (null) gets no Approve and no request", 
   assert.deepEqual(server.requests, [], "no private-network request");
 });
 
+// #743 review L1: the list may be out of date when Approve is confirmed (the
+// owner changed the target, which is judged again: null until then). Approve
+// reads the list again and sends nothing unless that destination's target is
+// still known to be private and not approved.
+test("Approve re-reads the list and sends no PUT when the target is no longer known to be private", {timeout: 180000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const server = {requests: [], puts: [], approved: {}, unknown: new Set()};
+  const page = await webuiLows(binary, "en-GB", {handle: gate2PrivateNetworkServer(server), transform: gate2PrivateNetworkList(server)});
+  const card = GATE2_PN_CARD(GATE2_PN_PENDING);
+  let seen;
+  try {
+    await page.open("destinations", "document.querySelector('[data-private-network-action=\"approve\"]')");
+    await sleep(800);
+    seen = {before: await page.evaluate(GATE2_PN_STATE(GATE2_PN_PENDING))};
+    // The owner changes the target after the page loaded.
+    server.unknown.add(GATE2_PN_PENDING);
+    await page.evaluate(`document.querySelectorAll(".toast").forEach((node) => node.remove()); ${card}.querySelector("[data-private-network-action]").click()`);
+    await sleep(400);
+    await page.evaluate(`document.getElementById("confirm-accept").click()`);
+    await sleep(1500);
+    seen.toasts = await page.evaluate(`[...document.querySelectorAll(".toast")].map((node) => node.textContent)`);
+    seen.after = await page.evaluate(GATE2_PN_STATE(GATE2_PN_PENDING));
+    assert.deepEqual(page.errors, []);
+  } finally {
+    await page.close();
+  }
+  assert.deepEqual(seen.before, {action: "approve", badge: false});
+  assert.deepEqual(server.puts, [], "no PUT");
+  assert.deepEqual(server.requests, [], "not even the target GET");
+  assert.ok(seen.toasts.includes("The destination's target changed; it is being checked again."), seen.toasts.join(" | "));
+  assert.deepEqual(seen.after, {action: "", badge: false}, "the refreshed list offers no Approve");
+});
+
 test("a normal user, the owner included, gets no private-network action", {timeout: 180000}, async (t) => {
   const binary = needChrome(t);
   if (!binary) return;
@@ -4523,4 +4560,69 @@ test("Slack and Teams Preview offer the editor's message styles", {timeout: 1800
     assert.equal(result.value, saved[type], `${key}: the saved style`);
     assert.deepEqual([result.disabled, result.shown], [false, true], key);
   }
+});
+
+// #743 review notes 1 and 2: one Escape closes a modal dialog opened over the
+// navigation drawer; an Escape that ends an IME composition leaves the
+// drawer, the filter editor and Manage routes as they are.
+test("Escape over the drawer and during IME composition (#743 review notes 1, 2)", {timeout: 180000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const handle = (request, url, response) => {
+    const view = request.method === "GET" && gate2FilterView(url.pathname);
+    if (!view) return false;
+    response.writeHead(200, {"Content-Type": "application/json"});
+    response.end(JSON.stringify(view));
+    return true;
+  };
+  const page = await webuiLows(binary, "en-GB", {handle});
+  const seen = {};
+  const composingEscape = (selector) => `document.querySelector(${JSON.stringify(selector)}).dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", code: "Escape", isComposing: true, bubbles: true, cancelable: true}))`;
+  try {
+    await gate2Width(page, 390);
+    await page.open("dashboard", "true");
+    await page.evaluate(`document.getElementById("mobile-menu").click()`);
+    await sleep(300);
+    await page.evaluate(composingEscape("#app-shell .sidebar"));
+    seen.drawerAfterComposing = await page.evaluate(`document.getElementById("app-shell").classList.contains("nav-open")`);
+    await page.evaluate(`document.getElementById("restart-dialog").showModal()`);
+    await sleep(300);
+    await gate2Key(page, "Escape");
+    seen.afterOneEscape = await page.evaluate(`({dialog: document.getElementById("restart-dialog").open, drawer: document.getElementById("app-shell").classList.contains("nav-open")})`);
+    await gate2Key(page, "Escape");
+    seen.afterSecondEscape = await page.evaluate(`document.getElementById("app-shell").classList.contains("nav-open")`);
+    await gate2Width(page, 1440);
+    await page.open("filtering", "document.getElementById('filtering-dialog')");
+    await page.evaluate(`(async () => {
+      const open = document.createElement("button");
+      open.dataset.filterAction = "manage-destination";
+      open.dataset.filterId = "g2-dest";
+      document.body.append(open);
+      open.click();
+      open.remove();
+      for (let i = 0; i < 50 && !document.querySelector('[data-filter-action="configure-integration"]'); i += 1) await new Promise((r) => setTimeout(r, 100));
+      document.querySelector('[data-filter-action="configure-integration"]').click();
+      for (let i = 0; i < 50 && !document.querySelector("#filter-text-fields input"); i += 1) await new Promise((r) => setTimeout(r, 100));
+    })()`);
+    await page.evaluate(composingEscape("#filter-text-fields input"));
+    seen.filterEditor = await page.evaluate(`!document.getElementById("filter-editor-step").hidden`);
+    await page.evaluate(`document.getElementById("filtering-dialog").close()`);
+    await page.open("destinations", "state.destinations && state.destinations.length && (state.actualRoutes || state.routes || []).length");
+    await page.evaluate(`(async () => {
+      openDestination(state.destinations[0].id);
+      await new Promise((r) => setTimeout(r, 800));
+      document.getElementById("destination-routes-toggle").click();
+      await new Promise((r) => setTimeout(r, 400));
+    })()`);
+    await page.evaluate(composingEscape("#destination-route-search"));
+    seen.routesDrawer = await page.evaluate(`!document.getElementById("destination-routes-fieldset").hidden`);
+    assert.deepEqual(page.errors, []);
+  } finally {
+    await page.close();
+  }
+  assert.equal(seen.drawerAfterComposing, true, "the drawer stays open while composing");
+  assert.deepEqual(seen.afterOneEscape, {dialog: false, drawer: true}, "one Escape closes the dialog over the drawer");
+  assert.equal(seen.afterSecondEscape, false, "the next Escape closes the drawer");
+  assert.equal(seen.filterEditor, true, "the filter editor stays while composing");
+  assert.equal(seen.routesDrawer, true, "Manage routes stays open while composing");
 });

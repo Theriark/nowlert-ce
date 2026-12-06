@@ -1044,7 +1044,8 @@
     // from the other steps. The key is handled before the dialog's close
     // request, which a browser may not let a page cancel.
     dialog.addEventListener("keydown", (event) => {
-      if (event.key !== "Escape" || byId("filter-editor-step")?.hidden) return;
+      // Escape that ends an IME composition stays in the field (#743 review note 2).
+      if (event.key !== "Escape" || event.isComposing || byId("filter-editor-step")?.hidden) return;
       event.preventDefault();
       event.stopPropagation();
       renderIntegrationStep();

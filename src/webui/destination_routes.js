@@ -668,7 +668,8 @@ if (typeof module !== "undefined" && module.exports) {
         className: "button secondary",
         text: t("Cancel"),
         type: "button",
-        attributes: { id: "destination-routes-cancel" },
+        // Not the editor's own Cancel (#743 review note 3).
+        attributes: { id: "destination-routes-cancel", "aria-label": t("Cancel route changes") },
       });
       cancel.addEventListener("click", () => routeAssignmentFinishDrawer(false));
       const done = element("button", {
@@ -797,7 +798,7 @@ if (typeof module !== "undefined" && module.exports) {
   // is handled before the dialog's close request, which a browser may not
   // let a page cancel; the cancel event is the fallback.
   document.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape" || !routeAssignmentDrawerOpen()) return;
+    if (event.key !== "Escape" || event.isComposing || !routeAssignmentDrawerOpen()) return;
     if (!byId("destination-dialog")?.contains(event.target)) return;
     event.preventDefault();
     event.stopImmediatePropagation();

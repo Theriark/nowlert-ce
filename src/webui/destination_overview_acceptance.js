@@ -157,8 +157,21 @@
     try {
       const body = { allow_private_network: approve };
       if (approve) {
-        // The approval names the target it approves (read again here, so a
-        // change since the page loaded is not approved by mistake).
+        // The list read when the page loaded may be out of date: the owner
+        // may have changed the target since, and a new target is judged
+        // again (null until then). Approve only if the list still says this
+        // destination's current target is private and not yet approved
+        // (#743 review L1).
+        const list = await request("/destinations");
+        const fresh = [...(list?.private_resources || []), ...(list?.destinations || [])]
+          .find((entry) => String(entry?.id) === String(item.id));
+        if (fresh?.private_network_target !== true || fresh?.allow_private_network !== false) {
+          toast(t("The destination's target changed; it is being checked again."), "warning");
+          return;
+        }
+        // The approval names the target it approves: the one read now. The
+        // server refuses the PUT if the target changes between this read
+        // and the write.
         const current = await request(`/destinations/${encodeURIComponent(item.id)}/private-network`);
         body.expected_target = String(current?.target || "");
       }
