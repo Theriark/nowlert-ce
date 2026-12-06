@@ -4666,7 +4666,9 @@ function renderImportPreview(preview) {
 
   const validValue = byId("import-metric-valid");
   const validState = byId("import-metric-valid-state");
-  if (validValue) validValue.textContent = String(Boolean(preview?.valid));
+  // Yes or No in the user's language, never a raw "true" (#742 Test
+  // Engineer L-3).
+  if (validValue) validValue.textContent = valid ? t("Yes") : t("No");
   if (validState) {
     validState.textContent = valid ? t("Valid") : t("Invalid");
     validState.className = valid ? "is-valid" : "is-invalid";

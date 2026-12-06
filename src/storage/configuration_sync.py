@@ -28,7 +28,7 @@ from outputs.settings import (
 )
 from storage.api_tokens import APITokenStore
 from storage.audit_events import AuditEventStore
-from storage.destinations import DestinationStore
+from storage.destinations import PRIVATE_NETWORK_TARGET_NAMESPACE, DestinationStore
 from storage.ownership import Actor
 from storage.routes import (
     RouteStore,
@@ -1355,6 +1355,11 @@ class UnifiedConfigurationService:
             secret_id = str(row["secret_id"]) if row["secret_id"] else None
             with self.database.transaction() as connection:
                 connection.execute("DELETE FROM destinations WHERE id = ?", (row["id"],))
+                # Its judged private-network target goes with it (#742 review).
+                connection.execute(
+                    "DELETE FROM settings_records WHERE namespace = ? AND setting_key = ?",
+                    (PRIVATE_NETWORK_TARGET_NAMESPACE, str(row["id"])),
+                )
             if secret_id:
                 self.secrets.delete(actor, secret_id)
             changed = True

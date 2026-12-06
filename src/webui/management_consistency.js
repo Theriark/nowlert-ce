@@ -9,13 +9,6 @@
     slack: "/ui/icons/routing-slack.svg",
     teams: "/ui/icons/routing-teams.svg",
   };
-  const DESTINATION_SUBTITLE_NAMES = {
-    nowlert_mobile: t("Nowlert Mobile"),
-    discord: t("Discord"),
-    slack: t("Slack"),
-    teams: t("Teams"),
-    webhook: t("Webhook"),
-  };
   const TRANSIENT_DESTINATION_TEST_ERRORS = new Set(["destination_unavailable"]);
   const privateDestinationMetadata = new Map();
   let privateMetadataLoaded = false;
@@ -330,9 +323,9 @@
     const subtitle = heading?.querySelector("small");
     if (!subtitle) return;
 
-    const provider = DESTINATION_SUBTITLE_NAMES[type]
-      || (typeof OUTPUT_NAMES === "object" && OUTPUT_NAMES[type])
-      || String(type || t("Destination"));
+    // The name the Destinations page gives a type everywhere ("Generic
+    // webhook"; #742 Test Engineer L-2).
+    const provider = type ? outputTypeName(type) : t("Destination");
     const rawChannel = destinationChannel(item).replace(/^#+/, "");
     let channel = rawChannel;
     if (rawChannel && CHANNEL_DESTINATION_TYPES.has(type)) channel = `#${rawChannel}`;

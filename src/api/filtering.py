@@ -568,6 +568,18 @@ class PlatformAPI(BasePlatformAPI):
             )
         display, normalized = normalized_name(next_name, "destination name")
         encoded_settings = self.destinations._settings(next_type, next_settings)
+        # A save that changes nothing writes and records nothing (#742 Test
+        # Engineer L-1).
+        stored = self.destinations._record(destination.id)
+        if (
+            str(stored["name"]) == display
+            and str(stored["name_normalized"]) == normalized
+            and str(stored["output_type"]) == next_type
+            and str(stored["settings_json"]) == encoded_settings
+            and bool(stored["shared"]) == bool(shared)
+            and bool(stored["enabled"]) == bool(enabled)
+        ):
+            return self.destinations.get(actor, destination.id)
         now = int(time.time())
         try:
             with self.database.transaction() as connection:

@@ -24,7 +24,7 @@ from urllib.parse import urlsplit
 
 from api.access_acceptance import PlatformAPI as AcceptancePlatformAPI
 from api.response import APIResponse
-from storage.destinations import PRIVATE_NETWORK_CHOICE
+from storage.destinations import PRIVATE_NETWORK_CHOICE, PRIVATE_NETWORK_TARGET_NAMESPACE
 from outputs.platform_common import public_address, secret_url
 from storage.ownership import Actor
 from storage.validation import ConflictError
@@ -50,7 +50,7 @@ class PlatformAPI(AcceptancePlatformAPI):
     # settings record per destination, {"target": fingerprint of host:port,
     # "private": true, false or null, "at": time}. #742 review F1: the list
     # only reads it, never resolves a host.
-    _PRIVATE_TARGET_NAMESPACE = "destination_private_network_target"
+    _PRIVATE_TARGET_NAMESPACE = PRIVATE_NETWORK_TARGET_NAMESPACE
     # A lookup may take this long; a slower one counts as unknown (null).
     _PRIVATE_TARGET_LOOKUP_SECONDS = 3.0
     # An unknown result is tried again after this long, in the background.
@@ -154,16 +154,18 @@ class PlatformAPI(AcceptancePlatformAPI):
             {"target": self._target_fingerprint(destination_id, target), "private": private, "at": int(time.time())},
             sort_keys=True,
         )
+        # Written only while the destination still exists: one deleted
+        # during the lookup leaves no record behind (#742 review note 2).
         with self.database.transaction() as connection:
             connection.execute(
                 """
                 INSERT INTO settings_records(namespace, setting_key, value_json, updated_at)
-                VALUES (?, ?, ?, ?)
+                SELECT ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM destinations WHERE id = ?)
                 ON CONFLICT(namespace, setting_key) DO UPDATE SET
                     value_json = excluded.value_json,
                     updated_at = excluded.updated_at
                 """,
-                (self._PRIVATE_TARGET_NAMESPACE, destination_id, value, int(time.time())),
+                (self._PRIVATE_TARGET_NAMESPACE, destination_id, value, int(time.time()), destination_id),
             )
 
     def _private_target_state(self) -> dict:

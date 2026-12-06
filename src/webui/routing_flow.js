@@ -743,7 +743,7 @@
       const targets = current.links.filter(l => l.destination_id === identity);
       setDialogTitle(d.name, destinationLogo(d));
       dialogBody.append(
-        detailRow(t("Platform"), OUTPUT_NAMES[d.output_type] || d.output_type),
+        detailRow(t("Platform"), outputTypeName(d.output_type)),
         detailRow(t("Channel"), d.channel || t("Not labelled")),
         detailRow(t("Visibility"), d.shared ? t("Shared") : t("Private")),
         detailRow(t("Active routes"), String(targets.length)),
@@ -1070,7 +1070,7 @@
     for (const d of ordered.destinationOrder) {
       const node = createNode("destination", d.id, t("{0}. View destination details", d.name));
       const top = el("div", "rf-destination-top"), copy = el("div", "rf-node-copy");
-      copy.append(userData(el("strong", "", d.name)), el("small", "", d.channel || OUTPUT_NAMES[d.output_type] || d.output_type));
+      copy.append(userData(el("strong", "", d.name)), el("small", "", d.channel || outputTypeName(d.output_type)));
       top.append(destinationLogo(d), copy);
       const counts = el("div", "rf-destination-metrics");
       // Plural messages, so each language words every count correctly.

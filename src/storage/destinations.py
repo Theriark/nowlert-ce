@@ -95,6 +95,10 @@ PRIVATE_NETWORK_WITHDRAWN_NOTICE = (
 _EMAIL_TARGET_SETTINGS = ("server", "port", "security")
 
 
+# Where the API keeps the judged delivery target of each destination
+# (private_destination_actions.py); removed with its destination.
+PRIVATE_NETWORK_TARGET_NAMESPACE = "destination_private_network_target"
+
 # A private-network approval that is not a yes or no (catalogued): plain
 # words, no field name (#736 Test Engineer L-2).
 PRIVATE_NETWORK_CHOICE = "Private-network delivery can only be approved or withdrawn (true or false)."
@@ -475,6 +479,17 @@ class DestinationStore:
             enabled_value = enabled
         else:
             raise ValueError("destination enabled must be a boolean")
+        # A save that changes nothing writes and records nothing (#742 Test
+        # Engineer L-1).
+        if (
+            str(row["name"]) == display
+            and str(row["name_normalized"]) == normalized
+            and str(row["output_type"]) == normalized_output
+            and str(row["settings_json"]) == encoded_settings
+            and bool(row["shared"]) == shared_value
+            and bool(row["enabled"]) == enabled_value
+        ):
+            return self.get(actor, destination_id)
         now = int(self.clock())
         try:
             with self.database.transaction() as connection:
@@ -813,6 +828,10 @@ class DestinationStore:
             connection.execute(
                 "DELETE FROM destinations WHERE id = ?",
                 (str(destination_id),),
+            )
+            connection.execute(
+                "DELETE FROM settings_records WHERE namespace = ? AND setting_key = ?",
+                (PRIVATE_NETWORK_TARGET_NAMESPACE, str(destination_id)),
             )
         self._audit(actor, "destination.delete", destination_id, "success")
 

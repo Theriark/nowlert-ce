@@ -242,3 +242,35 @@ def test_deleting_a_destination_removes_its_judgement_and_orphans(platform_api):
 
     assert response.status in (200, 204), response.payload
     assert _records(platform_api) == {kept}
+
+
+def test_a_configuration_sync_delete_removes_the_judgement(platform_api):  # noqa: F811
+    # #742 review note 2: a destination removed because the configuration no
+    # longer has it takes its stored judgement along.
+    destination_id = _owner_webhook(platform_api, PUBLIC_HOST, "Configured webhook")
+    with platform_api["database"].transaction() as connection:
+        connection.execute("UPDATE destinations SET configuration_key = 'gone' WHERE id = ?", (destination_id,))
+    assert destination_id in _records(platform_api)
+    from storage.configuration_sync import UnifiedConfigurationService
+
+    service = UnifiedConfigurationService(None, platform_api["database"])
+
+    service._remove_stale(platform_api["admin"].actor, set(), set())
+
+    assert destination_id not in _records(platform_api)
+
+
+def test_a_late_judgement_of_a_deleted_destination_writes_nothing(platform_api, monkeypatch):  # noqa: F811
+    # The background judgement may finish after the destination is deleted;
+    # it must not leave a record behind.
+    destination_id = _owner_webhook(platform_api, PUBLIC_HOST, "Short-lived webhook")
+    api = platform_api["service"].platform
+    row = api.destination_access.destination_row(destination_id)
+    monkeypatch.setattr(api.destination_access, "destination_row", lambda _id: row)
+    with platform_api["database"].transaction() as connection:
+        connection.execute("DELETE FROM settings_records WHERE setting_key = ?", (destination_id,))
+        connection.execute("DELETE FROM destinations WHERE id = ?", (destination_id,))
+
+    api._judge_private_target(destination_id)
+
+    assert destination_id not in _records(platform_api)

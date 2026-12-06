@@ -3227,3 +3227,95 @@ for (const language of SEARCH_LANGUAGES) {
     assert.ok(result.health.includes(forms[forms.length - 1].replace("{0}", "5")), result.health);
   });
 }
+
+// #742 Test Engineer L-1: saving the editor without a change sends back
+// exactly what it read: the name, settings and enabled state as they are and
+// the routes as stored (actual_route_ids), which the server compares with
+// the stored links, so it records nothing (tests/test_destination_save_audit_noise.py).
+test("an unchanged editor save sends back what it read", {timeout: 180000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const session = STUB["/api/v2/session"].body.user;
+  const base = structuredClone(STUB["/api/v2/destinations"].body.destinations.find((item) => item.output_type === "webhook"));
+  // As the server sends them: the selector's representative routes
+  // (route_ids) and the stored ones (actual_route_ids) differ.
+  const actual = [...base.actual_route_ids];
+  const owned = {...base, id: "e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5", name: "Unchanged webhook", owner_user_id: session.id,
+    owner_username: session.username, owned: true, can_edit_destination: true, enabled: true, shared: false,
+    secret_configured: true, settings: {message_style: "modern"}, route_ids: [...base.route_ids], actual_route_ids: actual,
+    webhook_transport: {state: "standard", warnings: []}};
+  const writes = [];
+  const handle = (request, url, response) => {
+    if (url.pathname === "/api/v2/destinations" && request.method === "GET") {
+      response.writeHead(200, {"Content-Type": "application/json"});
+      response.end(JSON.stringify({...STUB["/api/v2/destinations"].body, destinations: [owned]}));
+      return true;
+    }
+    if (url.pathname !== `/api/v2/destinations/${owned.id}` || request.method === "GET") return false;
+    let raw = "";
+    request.on("data", (chunk) => { raw += chunk; });
+    request.on("end", () => {
+      writes.push({method: request.method, body: JSON.parse(raw || "{}")});
+      response.writeHead(200, {"Content-Type": "application/json"});
+      response.end(JSON.stringify({destination: owned}));
+    });
+    return true;
+  };
+  const page = await webuiLows(binary, "en-GB", {handle});
+  try {
+    await page.open("destinations", `state.destinations.some((item) => item.id === "${owned.id}")`);
+    await page.evaluate(`(async () => {
+      document.querySelector('.resource-card[data-destination-id="${owned.id}"] [data-action="edit-destination"]').click();
+      for (let tries = 0; tries < 40 && !document.getElementById("destination-dialog").open; tries += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      document.getElementById("destination-submit").click();
+      for (let tries = 0; tries < 40 && document.getElementById("destination-dialog").open; tries += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+    })()`);
+  } finally {
+    await page.close();
+  }
+  const patches = writes.filter((item) => item.method === "PATCH");
+  assert.equal(patches.length, 1, JSON.stringify(writes));
+  const body = patches[0].body;
+  assert.equal(body.name, owned.name);
+  assert.equal(body.enabled ?? true, true);
+  assert.equal(body.settings?.message_style, "modern");
+  assert.ok(!("secret" in body), "no credential sent when unchanged");
+  if ("route_ids" in body) assert.deepEqual([...body.route_ids].sort(), [...actual].sort());
+});
+
+// #742 Test Engineer L-2 and L-3: a destination card names its type as the
+// rest of the WebUI does ("Generic webhook"), and the import preview shows
+// whether the document is valid as Yes or No, never a raw "true".
+for (const language of SEARCH_LANGUAGES) {
+  test(`destination cards and the import preview use translated names in ${language}`, {timeout: 120000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const catalogue = searchCatalogue(language);
+    const label = (text) => catalogue[text] || text;
+    const webhook = STUB["/api/v2/destinations"].body.destinations.find((item) => item.output_type === "webhook");
+    const page = await webuiLows(binary, language, {});
+    let result;
+    try {
+      await page.open("destinations", `Boolean(document.querySelector('.resource-card[data-destination-id="${webhook.id}"] .resource-heading small'))`);
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      result = await page.evaluate(`(() => {
+        const subtitle = document.querySelector('.resource-card[data-destination-id="${webhook.id}"] .resource-heading small')?.textContent || "";
+        renderImportPreview({valid: true, destinations: [], routes: [], errors: [], warnings: [], summary: {destinations: 0, routes: 0}});
+        const valid = document.getElementById("import-metric-valid")?.textContent || "";
+        renderImportPreview({valid: false, destinations: [], routes: [], errors: ["x"], warnings: [], summary: {destinations: 0, routes: 0}});
+        const invalid = document.getElementById("import-metric-valid")?.textContent || "";
+        return {subtitle, valid, invalid};
+      })()`);
+    } finally {
+      await page.close();
+    }
+    assert.ok(result.subtitle.startsWith(label("Generic webhook")), result.subtitle);
+    assert.equal(result.valid, label("Yes"));
+    assert.equal(result.invalid, label("No"));
+  });
+}
