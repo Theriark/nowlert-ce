@@ -4787,3 +4787,57 @@ for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL"]) {
     assert.deepEqual(problems, []);
   });
 }
+
+// #743 Test Engineer r2 L-1: closing Restart Nowlert (opened from a
+// profile-menu item, hidden once the menu closes) gives focus to a visible
+// control: the profile button, or inside the open drawer at 390. Tab then
+// moves on within the page or the drawer.
+test("closing Restart Nowlert gives focus to a visible control (#743 TE r2 L-1)", {timeout: 240000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const page = await webuiLows(binary, "en-GB");
+  const seen = [];
+  try {
+    await page.open("dashboard", "!document.getElementById('platform-restart').hidden && document.querySelector('#profile-menu-popover .profile-menu-label')");
+    for (const width of [1440, 390]) {
+      await gate2Width(page, width);
+      for (const how of ["Escape", "×"]) {
+        await page.evaluate(`(async () => {
+          if (${width} < 900 && !document.getElementById("app-shell").classList.contains("nav-open")) { document.getElementById("mobile-menu").click(); await new Promise((r) => setTimeout(r, 300)); }
+          document.getElementById("profile-menu-button").click();
+          await new Promise((r) => setTimeout(r, 200));
+          document.getElementById("platform-restart").focus();
+          document.getElementById("platform-restart").click();
+        })()`);
+        await sleep(400);
+        const open = await page.evaluate(`document.getElementById("restart-dialog").open`);
+        if (how === "Escape") await gate2Key(page, "Escape");
+        else await page.evaluate(`document.querySelector("#restart-dialog .restart-reference-close").click()`);
+        await sleep(300);
+        const after = await page.evaluate(`(() => {
+          const active = document.activeElement;
+          return {open: document.getElementById("restart-dialog").open, id: active?.id || active?.tagName, visible: Boolean(active && active !== document.body && active.getClientRects().length), drawer: document.getElementById("app-shell").classList.contains("nav-open"), inSidebar: Boolean(active?.closest(".sidebar"))};
+        })()`);
+        await gate2Key(page, "Tab");
+        const tab = await page.evaluate(`(() => { const active = document.activeElement; return {tag: active?.tagName, visible: Boolean(active && active !== document.body && active.getClientRects().length), inSidebar: Boolean(active?.closest(".sidebar"))}; })()`);
+        seen.push({width, how, opened: open, ...after, tab});
+      }
+    }
+    assert.deepEqual(page.errors, []);
+  } finally {
+    await page.close();
+  }
+  for (const item of seen) {
+    const where = `${item.width}px, ${item.how}`;
+    assert.equal(item.opened, true, `${where}: the dialog opened`);
+    assert.equal(item.open, false, `${where}: the dialog closed`);
+    assert.equal(item.id, "profile-menu-button", `${where}: focus on ${item.id}`);
+    assert.equal(item.visible, true, `${where}: focus is visible`);
+    assert.equal(item.tab.visible, true, `${where}: Tab reaches a visible control (${item.tab.tag})`);
+    if (item.width === 390) {
+      assert.equal(item.drawer, true, `${where}: the drawer stays open`);
+      assert.equal(item.inSidebar, true, `${where}: focus is in the drawer`);
+      assert.equal(item.tab.inSidebar, true, `${where}: Tab stays in the drawer`);
+    }
+  }
+});

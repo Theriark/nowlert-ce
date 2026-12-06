@@ -725,8 +725,11 @@ narrower the Filtering, Users and Event API tokens tables become card rows
 Delivery history row its severity, outcome and time under the title. On
 phones (560 px and narrower) the Backups page header scrolls away with the
 page. The navigation drawer is a modal dialog: opening it moves focus into
-it, Tab stays inside, and Escape, its × or a click beside it close it and
-return focus to ☰. The same pages,
+it, Tab stays inside (it wraps from the last control to the first), and
+Escape, its × or a click beside it close it and return focus to ☰. A dialog
+whose opener is hidden when it closes, such as Restart Nowlert opened from
+the profile menu, gives focus to the profile button instead (the one in the
+drawer while the drawer is open). The same pages,
 captured with an administrator account at 768 px and 390 px:
 
 | Page | 768 px | 390 px |

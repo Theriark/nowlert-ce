@@ -37,7 +37,10 @@
   show example values ("e.g. web-01") instead of field keys; the navigation
   drawer on narrow screens is a modal dialog that takes focus, keeps Tab
   inside, and closes on Escape, its new × or a click beside it, returning
-  focus to ☰; the profile menu moves with the arrow keys, Home and End; the
+  focus to ☰; Tab wraps within the open drawer, and a dialog opened from a
+  menu item (Restart Nowlert) gives focus back to the profile button, inside
+  the drawer when it is open, instead of the page body (Test Engineer r2
+  L-1); the profile menu moves with the arrow keys, Home and End; the
   Email Activity "…" menu closes on Escape; Connect mailbox starts on
   Provider and the destination editor on its first field; Email Alert rule
   and group dialogs say "Add …" or "Edit <name>"; backup destination buttons

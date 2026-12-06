@@ -6396,6 +6396,51 @@ function setNavDrawer(open, restoreFocus = true) {
   }
 }
 
+// A dialog gives focus back to the element that opened it. When that element
+// is gone or hidden (a profile-menu item, hidden again once the menu closes),
+// focus would land on the page body, where Tab does not bring it back
+// (#743 Test Engineer r2 L-1). Focus a visible fallback instead: in the open
+// navigation drawer, the profile button there (else the drawer's × or its
+// first control); else the opener's menu button; else ☰ or the page title.
+function focusIsVisible(element) {
+  return Boolean(element && element.isConnected && element !== document.body
+    && !element.closest("[hidden], [inert]") && element.getClientRects().length);
+}
+
+function dialogFocusFallback(opener) {
+  const shell = byId("app-shell");
+  const sidebar = shell?.querySelector(".sidebar");
+  const candidates = [];
+  if (focusIsVisible(opener)) candidates.push(opener);
+  if (shell?.classList.contains("nav-open") && sidebar) {
+    candidates.push(
+      sidebar.querySelector("#profile-menu-button"),
+      byId("mobile-menu-close"),
+      sidebar.querySelector("button:not([hidden]), a[href], [tabindex]:not([tabindex='-1'])"),
+    );
+  } else {
+    const menu = opener?.closest?.("[role='menu']");
+    if (menu?.id === "profile-menu-popover") candidates.push(byId("profile-menu-button"));
+    candidates.push(byId("profile-menu-button"), byId("mobile-menu"), document.querySelector("#main-content h1, main h1"));
+  }
+  return candidates.find((element) => focusIsVisible(element)) || null;
+}
+
+function restoreDialogFocus(dialog) {
+  const opener = dialog.focusOpener;
+  delete dialog.focusOpener;
+  // After the browser's own focus restoration.
+  window.setTimeout(() => {
+    const active = document.activeElement;
+    if (document.querySelector("dialog[open]:modal")) return;
+    if (focusIsVisible(active) && !dialog.contains(active)) return;
+    const target = dialogFocusFallback(opener);
+    if (!target) return;
+    if (target.matches("h1") && !target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
+    target.focus();
+  }, 0);
+}
+
 function closeProfileMenu() {
   const menu = byId("profile-menu-popover");
   if (!menu) return;
@@ -6564,6 +6609,41 @@ function bindEvents() {
     setNavDrawer(!byId("app-shell").classList.contains("nav-open"));
   });
   byId("mobile-menu-close")?.addEventListener("click", () => setNavDrawer(false));
+  // Tab wraps inside the open drawer: the page behind it is inert, so Tab
+  // from its last control (the profile button) would leave the document.
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Tab" || event.altKey || event.ctrlKey || event.metaKey) return;
+    const shell = byId("app-shell");
+    if (!shell?.classList.contains("nav-open") || document.querySelector("dialog[open]:modal")) return;
+    const sidebar = shell.querySelector(".sidebar");
+    const controls = [...sidebar.querySelectorAll("a[href], button, input, select, textarea, [tabindex]:not([tabindex='-1'])")]
+      .filter((element) => !element.disabled && focusIsVisible(element));
+    if (!controls.length) return;
+    const first = controls[0];
+    const last = controls[controls.length - 1];
+    const active = document.activeElement;
+    if (!sidebar.contains(active)) {
+      event.preventDefault();
+      (event.shiftKey ? last : first).focus();
+    } else if (!event.shiftKey && active === last) {
+      event.preventDefault();
+      first.focus();
+    } else if (event.shiftKey && active === first) {
+      event.preventDefault();
+      last.focus();
+    }
+  });
+  // Remember which control had focus when focus moved into a dialog, and give
+  // focus back to a visible control when the dialog closes.
+  document.addEventListener("focusin", (event) => {
+    const dialog = event.target.closest?.("dialog[open]");
+    if (!dialog || dialog.focusOpener !== undefined) return;
+    const from = event.relatedTarget;
+    dialog.focusOpener = from && !dialog.contains(from) ? from : null;
+  });
+  document.addEventListener("close", (event) => {
+    if (event.target instanceof HTMLDialogElement) restoreDialogFocus(event.target);
+  }, true);
   // A click beside the open drawer (on the inert page) closes it.
   byId("app-shell").addEventListener("click", (event) => {
     if (byId("app-shell").classList.contains("nav-open") && !event.target.closest(".sidebar, #mobile-menu")) setNavDrawer(false);
