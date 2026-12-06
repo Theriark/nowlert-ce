@@ -810,6 +810,23 @@
   font-weight: 650;
 }
 
+/* The list behind a counted detail (route IDs, import warnings). */
+#view-audit .audit-log-detail-list {
+  grid-column: 1 / -1;
+  font-size: 0.75rem;
+}
+
+#view-audit .audit-log-detail-list summary {
+  cursor: pointer;
+  color: #9aa5b0;
+}
+
+#view-audit .audit-log-detail-list ul {
+  margin: 0.25rem 0 0;
+  padding-left: 1.1rem;
+  overflow-wrap: anywhere;
+}
+
 #view-audit .audit-log-copy-icon {
   width: 28px;
   min-width: 28px;

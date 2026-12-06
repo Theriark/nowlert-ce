@@ -3606,6 +3606,28 @@ function auditDetailShown(key, value) {
   return value;
 }
 
+// The entries behind a counted detail: a route by its name (its ID once the
+// route is gone), an import warning as a translated sentence where one
+// exists, otherwise as the server wrote it. IDs and warnings name things,
+// never credentials.
+function auditDetailItems(key, value) {
+  if (!Array.isArray(value)) return [];
+  if (/^(added|removed)_route_ids$/.test(String(key))) {
+    return value.map((id) => (state.routes || []).find((route) => String(route.id) === String(id))?.name || String(id));
+  }
+  if (key === "warnings") return value.map((text) => auditWarningText(String(text)));
+  return [];
+}
+
+function auditWarningText(text) {
+  const shown = importIssueText({ kind: "warning", text });
+  const untranslated = [
+    t("This item has a warning that has no translation; it is written to the browser console."),
+    t("The import has a warning that has no translation; it is written to the browser console."),
+  ];
+  return untranslated.some((message) => shown.includes(message)) ? text : shown;
+}
+
 function auditDetailValue(value) {
   if (value === null || value === undefined || value === "") return "—";
   if (typeof value === "boolean") return value ? t("Yes") : t("No");

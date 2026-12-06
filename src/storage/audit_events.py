@@ -22,8 +22,9 @@ _SENSITIVE_KEY = re.compile(
 )
 # Details whose name looks sensitive but that only count or flag credentials
 # (a recovery snapshot's number of credential files, whether an export held
-# credentials). A number or yes/no is kept; any other value is withheld.
-_CREDENTIAL_COUNT_KEYS = frozenset({"secret_files", "secrets_exported"})
+# credentials, how many legacy tokens a migration imported). A number or
+# yes/no is kept; any other value is withheld.
+_CREDENTIAL_COUNT_KEYS = frozenset({"secret_files", "secrets_exported", "tokens_imported"})
 
 
 # The stored values a search can match by their shown label (SRCH-I18N-1):
@@ -43,6 +44,36 @@ AUDIT_LABEL_FIELDS = {
     "label_output_type": (
         "(CASE WHEN json_valid(details_json)"
         " THEN lower(json_extract(details_json, '$.output_type')) END) IN ({})"
+    ),
+    # The fixed values the Audit details show by name (#742 review r7 L2).
+    "label_role": (
+        "(CASE WHEN json_valid(details_json)"
+        " THEN lower(json_extract(details_json, '$.role')) END) IN ({})"
+    ),
+    "label_kind": (
+        "(CASE WHEN json_valid(details_json)"
+        " THEN lower(json_extract(details_json, '$.kind')) END) IN ({})"
+    ),
+    "label_type": (
+        "(CASE WHEN json_valid(details_json)"
+        " THEN lower(json_extract(details_json, '$.type')) END) IN ({})"
+    ),
+    "label_code": (
+        "(CASE WHEN json_valid(details_json)"
+        " THEN lower(COALESCE(json_extract(details_json, '$.code'),"
+        " json_extract(details_json, '$.error_code'))) END) IN ({})"
+    ),
+    "label_source": (
+        "(CASE WHEN json_valid(details_json)"
+        " THEN lower(json_extract(details_json, '$.source')) END) IN ({})"
+    ),
+    "label_namespace": (
+        "(CASE WHEN json_valid(details_json)"
+        " THEN lower(json_extract(details_json, '$.namespace')) END) IN ({})"
+    ),
+    "label_key": (
+        "(CASE WHEN json_valid(details_json)"
+        " THEN lower(json_extract(details_json, '$.key')) END) IN ({})"
     ),
 }
 

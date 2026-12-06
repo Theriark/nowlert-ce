@@ -267,6 +267,25 @@ def test_every_recorded_vocabulary_value_has_a_translated_name():
 def test_a_credential_count_is_kept_and_any_other_credential_value_withheld():
     from storage.audit_events import AuditEventStore
 
-    safe = AuditEventStore._safe_details({"secret_files": 3, "secrets_exported": False, "secret": "x", "secret_files_note": "y"})
-    assert safe == {"secret_files": 3, "secrets_exported": False, "secret": "<redacted>", "secret_files_note": "<redacted>"}
+    safe = AuditEventStore._safe_details({
+        "secret_files": 3, "secrets_exported": False, "tokens_imported": 2, "secret": "x", "secret_files_note": "y",
+    })
+    assert safe == {
+        "secret_files": 3, "secrets_exported": False, "tokens_imported": 2,
+        "secret": "<redacted>", "secret_files_note": "<redacted>",
+    }
     assert AuditEventStore._safe_details({"secret_files": "abc"}) == {"secret_files": "<redacted>"}
+
+
+def test_no_labelled_detail_is_stored_withheld():
+    # #742 review r7 L1: a labelled key whose name looks sensitive is stored
+    # as <redacted> and shown "Withheld" unless it is a kept count.
+    from storage.audit_events import _CREDENTIAL_COUNT_KEYS, _SENSITIVE_KEY
+
+    keys, _outcomes, _unexplained = _recorded()
+    withheld = sorted(
+        key for key in keys & set(_labels())
+        if _SENSITIVE_KEY.search(key) and key not in _CREDENTIAL_COUNT_KEYS
+    )
+    assert not withheld, f"add to _CREDENTIAL_COUNT_KEYS if a count: {withheld}"
+    assert "tokens_imported" in keys

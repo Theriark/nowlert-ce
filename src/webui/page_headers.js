@@ -324,6 +324,14 @@
     range: "7d",
     sort: "newest",
   };
+  // The route sources a detail can name: every known integration and "*".
+  function auditSearchSources() {
+    const sources = new Set(["*", ...Object.keys(KNOWN_SOURCE_NAMES)]);
+    for (const item of state.integrations || []) {
+      for (const source of [item.id, ...(item.sources || [])]) if (source) sources.add(String(source).toLowerCase());
+    }
+    return [...sources];
+  }
   window.nowlertAuditQuery = () => {
     const search = String(byId("audit-search")?.value || "").trim();
     const options = state.auditFilterOptions || {};
@@ -337,8 +345,18 @@
         ["label_outcome", options.outcomes, capitalize],
         ["label_resource_type", options.resource_types, auditResourceLabel],
         ["label_resource_id", Object.keys(AUDIT_SETTINGS_RESOURCE_LABELS), (id) => AUDIT_SETTINGS_RESOURCE_LABELS[id]],
-        ["label_reason", Object.keys(reasons), (code) => t(reasons[code])],
+        // A private-network reason is shown as the server's sentence; the
+        // other reasons by their names (#742 review r7 L2).
+        ["label_reason", [...new Set([...Object.keys(reasons), ...Object.keys(AUDIT_VALUE_LABELS.reason)])],
+          (code) => (Object.hasOwn(reasons, code) ? t(reasons[code]) : AUDIT_VALUE_LABELS.reason[code])],
         ["label_output_type", Object.keys(OUTPUT_NAMES), outputTypeName],
+        ...["role", "kind", "type", "namespace"].map((key) => [
+          `label_${key}`, Object.keys(AUDIT_VALUE_LABELS[key]), (value) => auditDetailShown(key, value),
+        ]),
+        ["label_key", [...Object.keys(AUDIT_VALUE_LABELS.key), ...Object.keys(INTEGRATION_SETTING_LABELS)],
+          (value) => auditDetailShown("key", value)],
+        ["label_code", [...Object.keys(MAILBOX_ERROR_MESSAGES), ...Object.keys(ERROR_CODE_MESSAGES)], auditCodeMessage],
+        ["label_source", auditSearchSources(), (value) => auditDetailShown("source", value)],
       ]),
     };
   };
@@ -734,6 +752,17 @@
     });
   }
 
+  // Route IDs and import warnings are shown as a count; the list itself
+  // opens under it (#742 review r7 note 2).
+  function auditDetailList(key, value) {
+    const items = auditDetailItems(key, value);
+    if (!items.length) return null;
+    return element("details", { className: "audit-log-detail-list" }, [
+      element("summary", { text: t("Show list") }),
+      element("ul", {}, items.map((text) => element("li", { text }))),
+    ]);
+  }
+
   function detailRow(label, value, extra = null) {
     const row = element("div", { className: "audit-log-detail-row" }, [
       element("span", { text: label }),
@@ -777,7 +806,7 @@
       ]);
     }
     return element("section", { className: "audit-log-detail-card audit-log-detail-kv" }, [
-      ...entries.map(([key, value]) => detailRow(auditDetailLabel(key), detailValue(auditDetailShown(key, value)))),
+      ...entries.map(([key, value]) => detailRow(auditDetailLabel(key), detailValue(auditDetailShown(key, value)), auditDetailList(key, value))),
     ]);
   }
 
@@ -818,7 +847,7 @@
       ]);
     }
     return element("section", { className: "audit-log-detail-card audit-log-detail-kv" }, [
-      ...entries.map(([key, value]) => detailRow(auditDetailLabel(key), detailValue(auditDetailShown(key, value)))),
+      ...entries.map(([key, value]) => detailRow(auditDetailLabel(key), detailValue(auditDetailShown(key, value)), auditDetailList(key, value))),
     ]);
   }
 

@@ -3118,6 +3118,65 @@ for (const language of SEARCH_LANGUAGES) {
   });
 }
 
+// #742 review r7 L2 and note 2: the Audit search sends each fixed value
+// whose shown name contains the search, under its own key; the values behind
+// a count open as a list (route names, warning texts).
+for (const language of SEARCH_LANGUAGES) {
+  test(`audit value names are searchable and counted lists open in ${language}`, {timeout: 120000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const catalogue = searchCatalogue(language);
+    const label = (text) => catalogue[text] || text;
+    const page = await webuiLows(binary, language, {});
+    let result;
+    const searches = {
+      reason: label("Destination disabled"),
+      role: label("Application"),
+      code: label("The mail provider could not be reached."),
+      type: label("Local"),
+      kind: label("YAML configuration (version 1)"),
+      key: label("Regional settings"),
+      source: label("All sources"),
+    };
+    try {
+      await page.open("dashboard", "true");
+      result = await page.evaluate(`(() => {
+        const queries = {};
+        for (const [name, text] of Object.entries(${JSON.stringify(searches)})) {
+          byId("audit-search").value = text;
+          queries[name] = window.nowlertAuditQuery();
+        }
+        state.routes = [{ id: "r-1", name: "Disk alerts" }];
+        return {
+          queries,
+          routes: auditDetailItems("added_route_ids", ["r-1", "r-gone"]),
+          warnings: auditDetailItems("warnings", ["Lab: credential was intentionally not exported; destination will be imported disabled", "something new"]),
+          none: auditDetailItems("destination_ids", ["d-1"]),
+        };
+      })()`);
+    } finally {
+      await page.close();
+    }
+    const {queries} = result;
+    assert.ok(queries.reason.label_reason?.includes("destination_disabled"), JSON.stringify(queries.reason));
+    assert.ok(queries.role.label_role?.includes("application"), JSON.stringify(queries.role));
+    assert.ok(queries.code.label_code?.includes("provider_unreachable"), JSON.stringify(queries.code));
+    assert.ok(queries.type.label_type?.includes("local"), JSON.stringify(queries.type));
+    assert.ok(queries.kind.label_kind?.includes("v1_yaml"), JSON.stringify(queries.kind));
+    assert.ok(queries.key.label_key?.includes("regional"), JSON.stringify(queries.key));
+    assert.ok(queries.source.label_source?.includes("*"), JSON.stringify(queries.source));
+    // A role name does not send another key's value.
+    assert.equal(queries.role.label_type, undefined, JSON.stringify(queries.role));
+    assert.deepEqual(result.routes, ["Disk alerts", "r-gone"]);
+    // The warning is one catalogued template, shown as a sentence.
+    const warning = label("{0}: credential was intentionally not exported; destination will be imported disabled").replace("{0}", "Lab");
+    assert.equal(result.warnings[0].replace(/[.。]$/u, ""), warning.replace(/[.。]$/u, ""));
+    // A warning with no translation shows as the server wrote it.
+    assert.equal(result.warnings[1].replace(/\.$/, "").toLowerCase(), "something new");
+    assert.deepEqual(result.none, []);
+  });
+}
+
 // Gate 2 walk L-4 and UI walk UI-EN-26: a server message is shown as a
 // translated sentence, never as the raw lower-case phrase; an import error
 // keeps its numbered item, translated, and its own message as a sentence.

@@ -364,3 +364,65 @@ def test_label_search_survives_details_that_are_not_json(platform_api):  # noqa:
     payload = _audit(platform_api, admin, search="Generischer", label_output_type="webhook", label_reason="target_changed")
 
     assert payload["audit_events"] == []
+
+
+# #742 review r7 L2: the fixed values the Audit details show by name are
+# found by that name, each compared with its own detail key only.
+VALUE_EVENTS = {
+    "token.create": {"role": "application"},
+    "email.message.process": {"reason": "destination_disabled"},
+    "email.mailbox.sync": {"provider": "imap", "code": "provider_unreachable"},
+    "backup_target.create": {"name": "Shelf", "type": "local"},
+    "portability.v1_yaml.apply": {"kind": "v1_yaml"},
+    "settings.update": {"namespace": "platform", "key": "regional"},
+    "route.create": {"source": "home_assistant"},
+    "route.update": {"source": "*"},
+    "delivery.retry": {"error_code": "smtp_tls_failed"},
+}
+
+
+def _value_events(platform):
+    from storage.audit_events import AuditEventStore
+
+    store = AuditEventStore(platform["database"])
+    for action, details in VALUE_EVENTS.items():
+        store.write(platform["admin"].actor, action, "platform", None, "success", details)
+
+
+@pytest.mark.parametrize(("search", "label", "value", "action"), [
+    # de: the names a German user reads.
+    ("Ziel deaktiviert", "label_reason", "destination_disabled", "email.message.process"),
+    ("Anwendung", "label_role", "application", "token.create"),
+    ("nicht erreicht", "label_code", "provider_unreachable", "email.mailbox.sync"),
+    ("TLS", "label_code", "smtp_tls_failed", "delivery.retry"),
+    ("Lokal", "label_type", "local", "backup_target.create"),
+    ("YAML-Konfiguration", "label_kind", "v1_yaml", "portability.v1_yaml.apply"),
+    ("Regionale", "label_key", "regional", "settings.update"),
+    ("Plattform", "label_namespace", "platform", "settings.update"),
+    ("Alle Quellen", "label_source", "*", "route.update"),
+    # en: the shown names are not stored, so only the label finds them.
+    ("Destination disabled", "label_reason", "destination_disabled", "email.message.process"),
+    ("Application", "label_role", "application", "token.create"),
+    ("mail provider could not be reached", "label_code", "provider_unreachable", "email.mailbox.sync"),
+    ("All sources", "label_source", "*", "route.update"),
+    ("Home Assistant", "label_source", "home_assistant", "route.create"),
+])
+def test_a_shown_value_name_finds_its_event(platform_api, search, label, value, action):  # noqa: F811
+    _value_events(platform_api)
+    admin = login(platform_api)
+
+    found = _audit(platform_api, admin, search=search, **{label: value})
+
+    assert action in {item["action"] for item in found["audit_events"]}, (search, label)
+    if search.isascii() and " " in search and label != "label_source":
+        assert action not in {item["action"] for item in _audit(platform_api, admin, search=search)["audit_events"]}
+
+
+def test_a_value_label_never_matches_another_key(platform_api):  # noqa: F811
+    _value_events(platform_api)
+    admin = login(platform_api)
+    # "local" is a backup type, "application" a role, "*" a source: each
+    # label is compared with its own key only.
+    for label, value in (("label_role", "local"), ("label_type", "application"), ("label_kind", "*"), ("label_code", "regional")):
+        payload = _audit(platform_api, admin, search="zzz-no-raw-match", **{label: value})
+        assert payload["audit_events"] == [], (label, value)
