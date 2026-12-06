@@ -432,6 +432,21 @@
   overflow-wrap: anywhere;
 }
 
+/* The list behind a counted detail (route or destination IDs, warnings). */
+#view-audit .audit-refine-list-items summary {
+  cursor: pointer;
+  color: #87929e;
+  font-size: 0.7rem;
+}
+
+#view-audit .audit-refine-list-items ul {
+  margin: 2px 0 0;
+  padding-left: 1.1rem;
+  color: #e5eaf0;
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
 #view-audit .audit-refine-tone.success { color: #79e28d; }
 #view-audit .audit-refine-tone.warning { color: #f0c43f; }
 #view-audit .audit-refine-tone.danger { color: #ff7474; }

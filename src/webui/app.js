@@ -3539,7 +3539,24 @@ const AUDIT_VALUE_LABELS = {
   // A changed setting (SettingsStore.validate in src/storage/settings.py).
   namespace: { platform: t("Platform"), integration: t("Integration settings") },
   key: { regional: t("Regional settings"), backups: t("Scheduled backups"), housekeeping: t("Housekeeping") },
+  // Mailbox providers, as the Email Alerts page names them.
+  provider: { gmail: t("Gmail"), microsoft_365: t("Microsoft 365"), imap: t("IMAP / IMAPS") },
 };
+
+// A housekeeping run's period (HousekeepingService.run): the scheduler's
+// "daily:YYYY-MM-DD" or a manual run's "manual:<id>".
+function auditPeriodText(value) {
+  const daily = String(value).match(/^daily:(\d{4})-(\d{2})-(\d{2})$/);
+  if (daily) {
+    // The run's day as a formatted date.
+    const shown = new Intl.DateTimeFormat(state.preferences.language || "en-GB", {
+      year: "numeric", month: "short", day: "2-digit", timeZone: "UTC",
+    }).format(Date.UTC(Number(daily[1]), Number(daily[2]) - 1, Number(daily[3])));
+    return t("Daily run on {0}", shown);
+  }
+  if (String(value).startsWith("manual:")) return t("Manual run");
+  return value;
+}
 
 // Readable messages for the mailbox connection codes the server records
 // (MailboxConnectionError in src/inputs/email_mailboxes.py).
@@ -3594,6 +3611,10 @@ function auditDetailShown(key, value) {
   if ((key === "code" || key === "error_code") && typeof value === "string" && value) return auditCodeMessage(value);
   // A route's source by its integration name; "*" is every source.
   if (key === "source" && typeof value === "string" && value) return value === "*" ? t("All sources") : sourceName(value);
+  if (key === "period" && typeof value === "string" && value) return auditPeriodText(value);
+  // Destination IDs (a route's destinations) as a count; the names open
+  // under it (#742 Test Engineer r4 L-2).
+  if (key === "destination_ids" && Array.isArray(value)) return countText("{0} destination|{0} destinations", value.length);
   // Route IDs mean nothing to a reader: how many routes changed.
   if (/^(added|removed)_route_ids$/.test(String(key)) && Array.isArray(value)) return countText("{0} route|{0} routes", value.length);
   // Import warnings are long sentences cut short when recorded: their number.
@@ -3606,14 +3627,17 @@ function auditDetailShown(key, value) {
   return value;
 }
 
-// The entries behind a counted detail: a route by its name (its ID once the
-// route is gone), an import warning as a translated sentence where one
+// The entries behind a counted detail: a route or destination by its name
+// (its ID once it is gone), an import warning as a translated sentence where one
 // exists, otherwise as the server wrote it. IDs and warnings name things,
 // never credentials.
 function auditDetailItems(key, value) {
   if (!Array.isArray(value)) return [];
   if (/^(added|removed)_route_ids$/.test(String(key))) {
     return value.map((id) => (state.routes || []).find((route) => String(route.id) === String(id))?.name || String(id));
+  }
+  if (key === "destination_ids") {
+    return value.map((id) => (state.destinations || []).find((item) => String(item.id) === String(id))?.name || String(id));
   }
   if (key === "warnings") return value.map((text) => auditWarningText(String(text)));
   return [];

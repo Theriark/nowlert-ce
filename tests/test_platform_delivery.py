@@ -595,6 +595,9 @@ def test_multiple_events_share_per_destination_limit_without_loss(
         maximum_pending=64,
     )
     lock = threading.Lock()
+    # Generous waits: each ends as soon as its condition holds, and release
+    # is always set, so they only matter on a loaded host (#742 TE r4).
+    wait_seconds = 30
     release = threading.Event()
     two_started = threading.Event()
     active = 0
@@ -610,7 +613,7 @@ def test_multiple_events_share_per_destination_limit_without_loss(
             if active == 2:
                 two_started.set()
         try:
-            release.wait(2)
+            release.wait(wait_seconds)
             return DeliveryResult(True, response_status=204)
         finally:
             with lock:
@@ -630,7 +633,7 @@ def test_multiple_events_share_per_destination_limit_without_loss(
 
     def send(index):
         try:
-            barrier.wait(timeout=2)
+            barrier.wait(timeout=wait_seconds)
             summaries.append(
                 service.deliver(
                     owner.actor,
@@ -646,15 +649,15 @@ def test_multiple_events_share_per_destination_limit_without_loss(
     threads = [threading.Thread(target=send, args=(index,)) for index in range(8)]
     for thread in threads:
         thread.start()
-    barrier.wait(timeout=2)
-    assert two_started.wait(1)
+    barrier.wait(timeout=wait_seconds)
+    assert two_started.wait(wait_seconds)
     time.sleep(0.05)
     try:
         assert max_active == 2
     finally:
         release.set()
     for thread in threads:
-        thread.join(timeout=4)
+        thread.join(timeout=wait_seconds)
     controller.shutdown()
 
     assert failures == []

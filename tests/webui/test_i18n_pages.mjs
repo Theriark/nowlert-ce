@@ -3151,7 +3151,7 @@ for (const language of SEARCH_LANGUAGES) {
           queries,
           routes: auditDetailItems("added_route_ids", ["r-1", "r-gone"]),
           warnings: auditDetailItems("warnings", ["Lab: credential was intentionally not exported; destination will be imported disabled", "something new"]),
-          none: auditDetailItems("destination_ids", ["d-1"]),
+          none: auditDetailItems("usernames", ["d-1"]),
         };
       })()`);
     } finally {
@@ -3293,6 +3293,74 @@ for (const language of SEARCH_LANGUAGES) {
     }
     const label = catalogue["Destination · Update"] || "Destination · Update";
     assert.ok(text.includes(label), label);
+  });
+}
+
+// #742 Test Engineer r4: on the real Audit page the Related tab names the
+// resource type, and the Details tab shows a route's destinations as a count
+// with their list, the mailbox provider by name and the housekeeping period
+// as a translated date, never a raw value.
+for (const language of SEARCH_LANGUAGES) {
+  test(`the Audit detail tabs show no raw value on the page in ${language}`, {timeout: 120000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const catalogue = searchCatalogue(language);
+    const label = (text) => catalogue[text] || text;
+    const now = Math.floor(Date.now() / 1000);
+    const events = [
+      {action: "route.create", resource_type: "route", details: {source: "home_assistant", destination_ids: ["d-gone-1", "d-gone-2"]}},
+      {action: "email.mailbox.sync", resource_type: "email_mailbox", details: {provider: "imap", code: "provider_unreachable"}},
+      {action: "housekeeping.run", resource_type: "platform_state", details: {period: "daily:2026-12-06", deliveries_deleted: 3}},
+    ].map((item, index) => ({
+      id: 800 + index, actor_username: "administrator", resource_id: "r".repeat(32), outcome: "success",
+      created_at: now - index, ...item,
+    }));
+    const handle = (request, url, response) => {
+      if (request.method !== "GET" || !url.pathname.startsWith("/api/v2/audit-events/page")) return false;
+      response.writeHead(200, {"Content-Type": "application/json"});
+      response.end(JSON.stringify({audit_events: events, pagination: {page: 1, page_size: 25, total: 3, total_pages: 1},
+        filter_options: {actions: events.map((item) => item.action), outcomes: ["success"]}}));
+      return true;
+    };
+    const page = await webuiLows(binary, language, {handle});
+    const shown = [];
+    try {
+      await page.open("audit", `document.querySelectorAll(".audit-log-row").length === 3`);
+      for (let index = 0; index < 3; index += 1) {
+        const tabs = {};
+        for (const tab of ["related", "details"]) {
+          tabs[tab] = await page.evaluate(`(async () => {
+            document.querySelectorAll(".audit-log-row")[${index}].click();
+            await new Promise((resolve) => setTimeout(resolve, 300));
+            document.querySelector('#view-audit .audit-log-detail-tabs button[data-tab="${tab}"]').click();
+            await new Promise((resolve) => setTimeout(resolve, 400));
+            const body = document.querySelector("#audit-log-detail-body");
+            body.querySelectorAll("details").forEach((node) => { node.open = true; });
+            return {
+              text: body.innerText,
+              list: [...body.querySelectorAll("details li")].map((node) => node.textContent),
+            };
+          })()`);
+        }
+        shown.push(tabs);
+      }
+    } finally {
+      await page.close();
+    }
+    const [route, mailbox, housekeeping] = shown;
+    assert.ok(route.related.text.includes(label("Route")), route.related.text);
+    assert.ok(mailbox.related.text.includes(label("Mailbox")), mailbox.related.text);
+    assert.ok(housekeeping.related.text.includes(label("Platform state")), housekeeping.related.text);
+    for (const raw of ["email_mailbox", "platform_state", "route\n"]) {
+      assert.ok(!shown.some((tabs) => tabs.related.text.includes(raw)), raw);
+    }
+    assert.ok(route.details.text.includes(label("Home Assistant")), route.details.text);
+    assert.ok(!route.details.text.includes('["'), route.details.text);
+    assert.deepEqual(route.details.list, ["d-gone-1", "d-gone-2"]);
+    assert.ok(mailbox.details.text.includes(label("IMAP / IMAPS")), mailbox.details.text);
+    assert.ok(!/\bimap\b/.test(mailbox.details.text), mailbox.details.text);
+    assert.ok(!housekeeping.details.text.includes("daily:"), housekeeping.details.text);
+    assert.ok(housekeeping.details.text.includes(label("Daily run on {0}").split("{0}")[0].trim()), housekeeping.details.text);
   });
 }
 

@@ -208,6 +208,15 @@
     );
     valueNode.append(primary);
     if (options.secondary) valueNode.append(make("small", "", options.secondary));
+    // The entries behind a counted detail (route or destination IDs, import
+    // warnings), opened on request (#742 review r7 note 2).
+    if (options.list?.length) {
+      const list = make("details", "audit-refine-list-items");
+      const items = make("ul");
+      options.list.forEach((text) => items.append(make("li", "", text)));
+      list.append(make("summary", "", t("Show list")), items);
+      valueNode.append(list);
+    }
     row.append(labelNode, valueNode);
     if (options.copyValue) {
       const copy = make("button", "audit-refine-copy", "⧉");
@@ -233,7 +242,9 @@
   }
 
   function detailRows(entries) {
-    return entries.map(([key, value]) => detailRow(displayKey(key), auditDetailShown(key, value)));
+    return entries.map(([key, value]) => detailRow(displayKey(key), auditDetailShown(key, value), {
+      list: auditDetailItems(key, value),
+    }));
   }
 
   function summaryDetail(item) {
@@ -260,7 +271,7 @@
       detailRow(t("User"), actorLabel(item), {
         secondary: item.actor_user_id ? t("ID: {0}", item.actor_user_id) : "",
       }),
-      detailRow(t("Resource type"), typeof auditResourceTitle === "function" ? auditResourceTitle(item) : auditResourceLabel(item.resource_type)),
+      detailRow(t("Resource type"), auditResourceTitle(item)),
       detailRow(t("Resource ID"), item.resource_id || t("Platform-level action"), {
         copyValue: item.resource_id || "",
       }),
@@ -308,7 +319,7 @@
     const rows = [
       detailRow(t("Event ID"), item?.id ?? item?.audit_id ?? "—"),
       detailRow(t("Actor ID"), item.actor_user_id || "—"),
-      detailRow(t("Resource type"), item.resource_type || t("Platform")),
+      detailRow(t("Resource type"), auditResourceTitle(item)),
       detailRow(t("Resource ID"), item.resource_id || "—", {
         copyValue: item.resource_id || "",
       }),
@@ -321,16 +332,22 @@
     return document.querySelector("#view-audit .audit-log-detail-tabs button.active")?.dataset.tab || "overview";
   }
 
+  // The body of one detail tab; the only renderer of the tabs (page_headers.js
+  // calls it too).
+  function detailBody(item, tab) {
+    if (tab === "details") return detailsBody(item);
+    if (tab === "request") return requestBody(item);
+    if (tab === "response") return responseBody(item);
+    if (tab === "related") return relatedBody(item);
+    return overviewBody(item);
+  }
+  window.nowlertAuditDetailBody = detailBody;
+
   function refineDetailBody() {
     const body = document.getElementById("audit-log-detail-body");
     const item = selectedAuditItem();
     if (!body || !item) return;
-    const tab = activeTab();
-    if (tab === "details") body.replaceChildren(detailsBody(item));
-    else if (tab === "request") body.replaceChildren(requestBody(item));
-    else if (tab === "response") body.replaceChildren(responseBody(item));
-    else if (tab === "related") body.replaceChildren(relatedBody(item));
-    else body.replaceChildren(overviewBody(item));
+    body.replaceChildren(detailBody(item, activeTab()));
   }
 
   function refineRows() {

@@ -71,6 +71,10 @@ AUDIT_LABEL_FIELDS = {
         "(CASE WHEN json_valid(details_json)"
         " THEN lower(json_extract(details_json, '$.namespace')) END) IN ({})"
     ),
+    "label_provider": (
+        "(CASE WHEN json_valid(details_json)"
+        " THEN lower(json_extract(details_json, '$.provider')) END) IN ({})"
+    ),
     "label_key": (
         "(CASE WHEN json_valid(details_json)"
         " THEN lower(json_extract(details_json, '$.key')) END) IN ({})"

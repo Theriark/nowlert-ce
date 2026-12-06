@@ -222,6 +222,7 @@ def _vocabulary():
         "namespace": {namespace for namespace, _key in settings} | {"integration"},
         "key": {key for _namespace, key in settings},
         "code": codes,
+        "provider": _set_literal("src/storage/email_alerts.py", r"EMAIL_MAILBOX_PROVIDERS = frozenset\(\{(.*?)\}"),
     }
 
 
@@ -247,6 +248,7 @@ def test_every_recorded_vocabulary_value_has_a_translated_name():
     assert "application" in vocabulary["role"] and "local" in vocabulary["type"]
     assert "destination_disabled" in vocabulary["reason"] and "provider_unreachable" in vocabulary["code"]
     assert {"portable", "v1_yaml"} <= vocabulary["kind"] and "regional" in vocabulary["key"]
+    assert vocabulary["provider"] == {"gmail", "microsoft_365", "imap"}
     names = {}
     for key, values in vocabulary.items():
         for value in values:
