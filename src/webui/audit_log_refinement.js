@@ -141,13 +141,9 @@
     ));
   }
 
+  // The catalogued label of a detail key (#742 Test Engineer L-2).
   function displayKey(key) {
-    let value = String(key || "");
-    if (value.startsWith("request_")) value = value.slice("request_".length);
-    if (value.startsWith("response_")) value = value.slice("response_".length);
-    return typeof friendlyName === "function"
-      ? friendlyName(value)
-      : value.replaceAll("_", " ");
+    return auditDetailLabel(String(key || ""));
   }
 
   function displayValue(value) {

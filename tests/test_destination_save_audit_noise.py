@@ -144,3 +144,30 @@ def test_a_patch_without_changes_still_records_nothing(platform_api):  # noqa: F
     _save(platform_api, headers, destination["id"])
 
     assert _events(platform_api, destination["id"])[before:] == []
+
+
+def test_a_configuration_sync_records_credential_changes(platform_api):  # noqa: F811
+    # #742 review r5 note 1: like the API, never with the value.
+    from storage.configuration_sync import UnifiedConfigurationService
+
+    headers = login(platform_api)
+    destination = create_destination(platform_api, headers)
+    with platform_api["database"].transaction() as connection:
+        connection.execute("UPDATE destinations SET secret_id = NULL WHERE id = ?", (destination["id"],))
+    service = UnifiedConfigurationService(None, platform_api["database"])
+    actor = platform_api["admin"].actor
+    before = len(_events(platform_api, destination["id"]))
+    first, second = "https://hooks.example.invalid/first-value", "https://hooks.example.invalid/second-value"
+
+    service._sync_secret(actor, destination["id"], "Synthetic webhook", "webhook", first)
+    service._sync_secret(actor, destination["id"], "Synthetic webhook", "webhook", second)
+    service._sync_secret(actor, destination["id"], "Synthetic webhook", "webhook", second)
+    service._sync_secret(actor, destination["id"], "Synthetic webhook", "webhook", None)
+
+    added = _events(platform_api, destination["id"])[before:]
+    assert [(action, details.get("configured"), details.get("rotated")) for action, details in added] == [
+        ("destination.secret", True, None),
+        ("destination.secret", None, True),
+        ("destination.secret", False, None),
+    ]
+    assert "first-value" not in repr(added) and "second-value" not in repr(added)

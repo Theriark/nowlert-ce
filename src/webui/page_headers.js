@@ -400,7 +400,7 @@
     if (!item?.details) return t("No additional details");
     if (typeof item.details === "string") return item.details;
     return Object.entries(item.details)
-      .map(([key, value]) => t("{0}: {1}", friendlyName(key), detailValue(auditDetailShown(key, value))))
+      .map(([key, value]) => t("{0}: {1}", auditDetailLabel(key), detailValue(auditDetailShown(key, value))))
       .join(" · ");
   }
 
@@ -777,7 +777,7 @@
       ]);
     }
     return element("section", { className: "audit-log-detail-card audit-log-detail-kv" }, [
-      ...entries.map(([key, value]) => detailRow(friendlyName(key), detailValue(auditDetailShown(key, value)))),
+      ...entries.map(([key, value]) => detailRow(auditDetailLabel(key), detailValue(auditDetailShown(key, value)))),
     ]);
   }
 
@@ -818,7 +818,7 @@
       ]);
     }
     return element("section", { className: "audit-log-detail-card audit-log-detail-kv" }, [
-      ...entries.map(([key, value]) => detailRow(friendlyName(key), detailValue(auditDetailShown(key, value)))),
+      ...entries.map(([key, value]) => detailRow(auditDetailLabel(key), detailValue(auditDetailShown(key, value)))),
     ]);
   }
 

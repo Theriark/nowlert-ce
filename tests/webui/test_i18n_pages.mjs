@@ -3319,3 +3319,48 @@ for (const language of SEARCH_LANGUAGES) {
     assert.equal(result.invalid, label("No"));
   });
 }
+
+// #742 Test Engineer L-1 and L-2: in German every audit detail key the server
+// records reads as its catalogued label, the credential events read as
+// credential changes, and outcomes are translated words, never raw values.
+test("every audit detail key and outcome is translated in de-DE", {timeout: 120000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const catalogue = searchCatalogue("de-DE");
+  const page = await webuiLows(binary, "de-DE", {});
+  let result;
+  try {
+    await page.open("dashboard", "true");
+    result = await page.evaluate(`(() => {
+      const keys = Object.keys(AUDIT_DETAIL_LABELS);
+      const details = Object.fromEntries(keys.map((key) => [key, "x"]));
+      return {
+        keys,
+        labels: Object.fromEntries(keys.map((key) => [key, auditDetailLabel(key)])),
+        english: Object.fromEntries(keys.map((key) => [key, friendlyName(key)])),
+        text: auditDetailsText(details),
+        outcomes: ["success", "failed", "partial", "denied"].map((value) => capitalize(value)),
+        action: auditActionLabel("destination.secret"),
+        rotated: auditDetailsText({rotated: true}),
+      };
+    })()`);
+  } finally {
+    await page.close();
+  }
+  const english = JSON.parse(readFileSync(join(WEBUI, "i18n", "source.json"), "utf8"));
+  for (const key of result.keys) {
+    const label = result.labels[key];
+    assert.ok(Object.values(catalogue).includes(label), `${key}: ${label} is not a German catalogue value`);
+    assert.ok(result.text.includes(label), `${key}: ${label} missing from ${result.text}`);
+    // A raw key with an underscore never shows (a short one such as "code"
+    // can be part of a German word, "Fehlercode").
+    if (key.includes("_")) assert.ok(!result.text.includes(key), `raw key ${key} shown`);
+  }
+  assert.ok(!/Request (Client|Method|Path)|Output Type/.test(result.text), result.text);
+  for (const [index, value] of ["Success", "Failed", "Partial", "Denied"].entries()) {
+    assert.equal(result.outcomes[index], catalogue[value]);
+    assert.ok(english.includes(value));
+  }
+  assert.equal(result.action, catalogue["Destination · Credential"]);
+  assert.equal(result.rotated, `${catalogue["Credential replaced"]}: ${catalogue.Yes}`);
+});

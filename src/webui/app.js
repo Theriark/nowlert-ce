@@ -2088,7 +2088,7 @@ function renderDashboard() {
         element("strong", { text: item.device_name ? `${item.device_name} · ${item.event_name || item.title}` : item.event_name || item.title || t("Untitled event") }),
         element("small", { text: t("{0} · {1} · attempt {2}", sourceName(item.source), t(capitalize(item.severity)), formatNumber(item.attempt_number)) }),
       ]),
-      element("div", {}, [badge(item.outcome, outcome), element("small", { text: relativeTime(item.completed_at || item.created_at) })]),
+      element("div", {}, [badge(capitalize(item.outcome || "unknown"), outcome), element("small", { text: relativeTime(item.completed_at || item.created_at) })]),
     ]));
   }
 }
@@ -3308,11 +3308,16 @@ function labelSearchQuery(search, sources) {
   return query;
 }
 
+// Action words read as the WebUI names the thing elsewhere: a destination's
+// "secret" is its credential (#742 Test Engineer L-1). tools/i18n_extract.mjs
+// catalogues the labels with the same words.
+const AUDIT_ACTION_PARTS = { secret: "Credential" };
+
 function auditActionLabel(value) {
   const parts = String(value || "")
     .split(".")
     .filter(Boolean)
-    .map(capitalizeText);
+    .map((part) => AUDIT_ACTION_PARTS[part] || capitalizeText(part));
 
   return parts.length ? t(parts.join(" · ")) : t("Unknown action");
 }
@@ -3378,7 +3383,105 @@ function auditActorLabel(item) {
 // An audit detail as shown: the server's delivery error (safe_error) is
 // translated or replaced by a general message; every other value, which can
 // be the sender's or the user's own text, is shown as it is.
+// The label of every detail key the server records in the Audit log, in
+// the user's language (#742 Test Engineer L-2); tests/test_audit_detail_labels.py
+// fails when the server records a key that is missing here.
+const AUDIT_DETAIL_LABELS = {
+  active_content_blocked: t("Active content blocked"),
+  added_route_ids: t("Added routes"),
+  allow_rules: t("Allow rules"),
+  archived: t("Archived"),
+  attachments: t("Attachments"),
+  authority: t("Configuration authority"),
+  backup_id: t("Backup"),
+  block_rules: t("Block rules"),
+  category: t("Category"),
+  changed: t("Changed"),
+  checks: t("Checks"),
+  classification: t("Classification"),
+  code: t("Code"),
+  condition_field: t("Condition field"),
+  config_restored: t("Configuration restored"),
+  configuration_backup: t("Configuration backup"),
+  configured: t("Credential set"),
+  connection_updated: t("Connection updated"),
+  destination: t("Destination"),
+  destination_ids: t("Destinations"),
+  destination_name: t("Destination"),
+  destinations: t("Destinations"),
+  destinations_created: t("Destinations created"),
+  duration_ms: t("Duration"),
+  enabled: t("Enabled"),
+  error_code: t("Error code"),
+  external_path: t("External path"),
+  filters: t("Filters"),
+  filters_created: t("Filters created"),
+  group_id: t("Group"),
+  input: t("Input"),
+  key: t("Key"),
+  kind: t("Kind"),
+  match_mode: t("Match mode"),
+  matched: t("Matched"),
+  message_id: t("Message"),
+  name: t("Name"),
+  namespace: t("Namespace"),
+  outcome: t("Outcome"),
+  output_type: t("Destination type"),
+  owner: t("Owner"),
+  owner_user_id: t("Owner"),
+  period: t("Period"),
+  previous: t("Previous value"),
+  previous_action: t("Previous action"),
+  private_operation: t("Private operation"),
+  provider: t("Provider"),
+  quiet_window_seconds: t("Quiet window (seconds)"),
+  reason: t("Reason"),
+  remaining: t("Remaining"),
+  remote_content_blocked: t("Remote content blocked"),
+  removed_route_ids: t("Removed routes"),
+  replay: t("Replay"),
+  request_client: t("Client address"),
+  request_method: t("Request method"),
+  request_path: t("Request path"),
+  response_status: t("HTTP status"),
+  restart_required: t("Restart required"),
+  result_recorded: t("Result recorded"),
+  retryable: t("Retryable"),
+  role: t("Role"),
+  rotated: t("Credential replaced"),
+  routes: t("Routes"),
+  routes_created: t("Routes created"),
+  rule_id: t("Rule"),
+  safe_error: t("Error"),
+  safety_backup_id: t("Safety backup"),
+  secrets_exported: t("Secrets exported"),
+  sessions_revoked: t("Sessions revoked"),
+  settings_imported: t("Settings imported"),
+  settings_redacted: t("Settings redacted"),
+  shared: t("Shared"),
+  source: t("Source"),
+  state_backup: t("State backup"),
+  status: t("Status"),
+  target: t("Target"),
+  target_id: t("Target"),
+  tokens_imported: t("Tokens imported"),
+  type: t("Type"),
+  user_id: t("User"),
+  username: t("Username"),
+  version: t("Version"),
+  warnings: t("Warnings"),
+  xo_routes_migrated: t("Xen Orchestra routes migrated"),
+};
+
+function auditDetailLabel(key) {
+  return Object.hasOwn(AUDIT_DETAIL_LABELS, String(key)) ? AUDIT_DETAIL_LABELS[key] : friendlyName(key);
+}
+
+// Detail values that are words of Nowlert's vocabulary, not the user's data.
+const AUDIT_VOCABULARY_KEYS = new Set(["outcome", "status", "classification", "kind", "previous_action"]);
+
 function auditDetailShown(key, value) {
+  if (AUDIT_VOCABULARY_KEYS.has(key) && typeof value === "string" && value) return capitalize(value);
   if (key === "safe_error" && typeof value === "string" && value) {
     return serverText(value, t("This detail has no translation; it is written to the browser console."));
   }
@@ -3409,7 +3512,7 @@ function auditDetailsText(details) {
   if (!entries.length) return t("No additional details");
 
   return entries
-    .map(([key, value]) => t("{0}: {1}", friendlyName(key), auditDetailValue(auditDetailShown(key, value))))
+    .map(([key, value]) => t("{0}: {1}", auditDetailLabel(key), auditDetailValue(auditDetailShown(key, value))))
     .join(" · ");
 }
 
@@ -3478,7 +3581,7 @@ function renderAudit() {
         "td",
         {},
         badge(
-          item.outcome,
+          capitalize(item.outcome || "unknown"),
           item.outcome === "success" ? "success" : "danger",
         ),
       ),

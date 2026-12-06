@@ -1203,6 +1203,11 @@ class UnifiedConfigurationService:
             )
         return self._destination_by_key(key)
 
+    def _secret_event(self, actor, destination_id, details) -> None:
+        # Recorded like the API's credential changes, never with the value
+        # (#742 review r5 note 1).
+        self.audit.write(actor, "destination.secret", "destination", destination_id, "success", details)
+
     def _sync_secret(self, actor, destination_id, name, output_type, value):
         with self.database.connect() as connection:
             row = connection.execute(
@@ -1218,12 +1223,14 @@ class UnifiedConfigurationService:
                         (destination_id,),
                     )
                 self.secrets.delete(actor, secret_id)
+                self._secret_event(actor, destination_id, {"configured": False})
             return
         payload = self._secret_payload(value)
         if secret_id:
             current = self.secrets.resolve(actor, secret_id)
             if current != payload:
                 self.secrets.rotate(actor, secret_id, payload)
+                self._secret_event(actor, destination_id, {"rotated": True})
             return
         secret = self.secrets.create(
             actor,
@@ -1237,6 +1244,7 @@ class UnifiedConfigurationService:
                 "UPDATE destinations SET secret_id = ? WHERE id = ?",
                 (secret.id, destination_id),
             )
+        self._secret_event(actor, destination_id, {"configured": True})
 
     def _upsert_route(self, actor: Actor, spec: dict):
         key = spec["key"]
