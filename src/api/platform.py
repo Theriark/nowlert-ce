@@ -3253,6 +3253,8 @@ class PlatformAPI:
                 target = self.destinations.for_delivery_metadata(actor, destination_id)
                 if target.secret_id:
                     self.secrets.rotate(actor, target.secret_id, secret_value)
+                    # Never the value or a hash of it (#742 review r4 F1).
+                    self.destinations._audit(actor, "destination.secret", destination_id, "success", {"rotated": True})
                 else:
                     secret = self.secrets.create(
                         actor,
@@ -3275,6 +3277,8 @@ class PlatformAPI:
                     # An automatic withdrawal is recorded below, with its
                     # reason; any other approval change by update itself.
                     private_network_audit=not approval_withdrawn,
+                    # A new credential is always recorded (#742 review r4 F1).
+                    credential_changed=secret_value is not None,
                 )
 
             if approval_withdrawn:

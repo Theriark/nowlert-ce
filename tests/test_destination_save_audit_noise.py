@@ -100,3 +100,47 @@ def test_an_editor_save_of_a_route_copy_records_nothing(platform_api):  # noqa: 
     _save(platform_api, headers, destination["id"])
 
     assert _actions(platform_api, destination["id"])[len(before):] == []
+
+
+def _events(platform, destination_id):
+    import json
+
+    with platform["database"].connect() as connection:
+        return [(row["action"], json.loads(row["details_json"] or "{}")) for row in connection.execute(
+            "SELECT action, details_json FROM audit_events WHERE resource_id = ? ORDER BY id", (destination_id,),
+        )]
+
+
+def test_a_new_credential_alone_is_always_recorded(platform_api):  # noqa: F811
+    # #742 review r4 F1: a PATCH that only sends a new webhook URL changes
+    # where alerts go; it is recorded (the credential rotated, the
+    # destination saved), never with the value or a hash of it.
+    import hashlib
+
+    headers = login(platform_api)
+    destination = create_destination(platform_api, headers)
+    before = len(_events(platform_api, destination["id"]))
+    new_url = "https://hooks.example.invalid/rotated-target"
+
+    response = call(platform_api, "PATCH", f"/api/v2/destinations/{destination['id']}",
+                    {"secret": {"url": new_url}}, headers)
+
+    assert response.status == 200, response.payload
+    added = _events(platform_api, destination["id"])[before:]
+    assert [action for action, _details in added] == ["destination.secret", "destination.update"]
+    # Only that it rotated (plus the request context every event carries).
+    details = {key: value for key, value in added[0][1].items() if not key.startswith("request_")}
+    assert details == {"rotated": True}
+    text = repr(added)
+    assert new_url not in text and "rotated-target" not in text
+    assert hashlib.sha256(new_url.encode()).hexdigest() not in text
+
+
+def test_a_patch_without_changes_still_records_nothing(platform_api):  # noqa: F811
+    headers = login(platform_api)
+    destination = create_destination(platform_api, headers)
+    before = len(_events(platform_api, destination["id"]))
+
+    _save(platform_api, headers, destination["id"])
+
+    assert _events(platform_api, destination["id"])[before:] == []

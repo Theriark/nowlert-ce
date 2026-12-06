@@ -479,6 +479,8 @@ class PlatformAPI(BasePlatformAPI):
             secret_actor = Actor(target.destination.owner_user_id, "user")
             if target.secret_id:
                 self.secrets.rotate(secret_actor, target.secret_id, secret_value)
+                # Never the value or a hash of it (#742 review r4 F1).
+                self.destinations._audit(actor, "destination.secret", destination_id, "success", {"rotated": True})
             else:
                 secret = self.secrets.create(
                     secret_actor,
@@ -500,6 +502,8 @@ class PlatformAPI(BasePlatformAPI):
                 shared=shared,
                 # An automatic withdrawal is recorded below, with its reason.
                 private_network_audit=not approval_withdrawn,
+                # A new credential is always recorded (#742 review r4 F1).
+                credential_changed=secret_value is not None,
             )
 
         if approval_withdrawn:
@@ -555,6 +559,7 @@ class PlatformAPI(BasePlatformAPI):
         enabled,
         shared,
         private_network_audit=True,
+        credential_changed=False,
     ):
         """Update an authorized Destination without applying retired Route ownership rules."""
 
@@ -572,7 +577,8 @@ class PlatformAPI(BasePlatformAPI):
         # Engineer L-1).
         stored = self.destinations._record(destination.id)
         if (
-            str(stored["name"]) == display
+            not credential_changed
+            and str(stored["name"]) == display
             and str(stored["name_normalized"]) == normalized
             and str(stored["output_type"]) == next_type
             and str(stored["settings_json"]) == encoded_settings

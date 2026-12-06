@@ -438,8 +438,12 @@ class DestinationStore:
         shared=None,
         enabled=None,
         private_network_audit=True,
+        credential_changed=False,
     ) -> Destination:
         """Update destination metadata while preserving its stable database ID.
+
+        credential_changed: the request also sent a new credential, so the
+        save is recorded even when no field changes (#742 review r4 F1).
 
         A change of private-network approval is recorded as its own event;
         private_network_audit=False leaves that to the caller (an automatic
@@ -480,9 +484,10 @@ class DestinationStore:
         else:
             raise ValueError("destination enabled must be a boolean")
         # A save that changes nothing writes and records nothing (#742 Test
-        # Engineer L-1).
+        # Engineer L-1); a new credential is a change of where alerts go.
         if (
-            str(row["name"]) == display
+            not credential_changed
+            and str(row["name"]) == display
             and str(row["name_normalized"]) == normalized
             and str(row["output_type"]) == normalized_output
             and str(row["settings_json"]) == encoded_settings
