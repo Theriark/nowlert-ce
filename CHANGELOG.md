@@ -17,7 +17,13 @@
   last-test time, Email Alerts groups are one card per row, and the file
   picker shows its whole "No file chosen" label in every language. Account
   security stat values stay inside their cards at tablet widths. Manage
-  routes shows each route's owner on its own line, whole, with a tooltip.
+  routes shows each route's owner on its own line, whole, with a tooltip,
+  and its rows no longer overlap when there are more routes than the list
+  shows at once (#743 Test Engineer M-1). On phones the Backups Recovery
+  snapshots and Stored copies are cards with named actions instead of
+  tables that scroll sideways (M-2). The Audit search placeholder is
+  "Search audit events", which fits in every language; the fields it
+  searches are in its tooltip (L-1).
 - Gate 2 UI walk, behaviour: Manage routes has **Cancel** next to **Done**;
   Cancel, × and Escape put back the routes ticked when the drawer opened
   (× used to keep them, Test Engineer L-7), and Escape closes only the drawer.

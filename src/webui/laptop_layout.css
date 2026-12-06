@@ -95,7 +95,10 @@ table.filtering-table .filtering-table-actions { flex-wrap: wrap !important; jus
 .ops-chart-summary > * { min-width: 0; }
 
 /* Destination editor: route rows grow with their text instead of overlapping. */
-.route-assignment-options { grid-auto-rows: auto !important; align-content: start !important; }
+/* max-content: in a list taller than its box (many routes) auto rows were
+   shrunk towards their 40px minimum, so the three lines of a route (name,
+   meta, owner) ran into the next row (#743 Test Engineer M-1). */
+.route-assignment-options { grid-auto-rows: max-content !important; align-content: start !important; }
 .route-assignment-option { height: auto !important; min-height: 40px !important; align-items: center !important; }
 .route-assignment-option-copy { min-width: 0; }
 .route-assignment-option-copy > strong { height: auto !important; min-height: 0 !important; white-space: normal !important; overflow-wrap: anywhere; }
@@ -762,3 +765,68 @@ label.file-picker .file-picker-name {
 
 /* The private-network approval action takes the card's whole width. */
 #view-destinations .resource-actions > [data-private-network-action] { grid-column: 1 / -1; }
+
+/* Backups › Recovery snapshots and Stored copies on phones (Gate 2 UI-EN-10,
+   #743 Test Engineer M-2): one card per snapshot instead of a 760px table
+   in a 326px box, so Size and the actions are on screen. Labels are CSS
+   content, translated like the other card rows; the buttons keep their
+   names and tooltips ("Delete snapshot …", "Restore copy … from …"). */
+@media (max-width: 560px) {
+  #view-backups#view-backups#view-backups :is(table.backup-recovery-table, table.backup-stored-table) {
+    min-width: 0 !important;
+    table-layout: auto !important;
+    width: 100% !important;
+  }
+  #view-backups#view-backups#view-backups :is(table.backup-recovery-table, table.backup-stored-table) thead { display: none !important; }
+  #view-backups#view-backups#view-backups :is(table.backup-recovery-table, table.backup-stored-table) :is(tbody, tr, td) { display: block !important; }
+  #view-backups#view-backups#view-backups :is(table.backup-recovery-table, table.backup-stored-table) tr[hidden] { display: none !important; }
+  #view-backups#view-backups#view-backups :is(table.backup-recovery-table, table.backup-stored-table) tbody > tr {
+    border-bottom: 1px solid rgba(148, 163, 184, 0.14) !important;
+    display: grid !important;
+    gap: 10px 16px !important;
+    grid-auto-rows: max-content !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    padding: 12px 4px !important;
+    height: auto !important;
+    max-height: none !important;
+  }
+  #view-backups#view-backups#view-backups :is(table.backup-recovery-table, table.backup-stored-table) td {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    height: auto !important;
+    min-width: 0 !important;
+    overflow: visible !important;
+    overflow-wrap: anywhere !important;
+    padding: 0 !important;
+    position: static !important;
+    text-align: left !important;
+    white-space: normal !important;
+    width: auto !important;
+  }
+  #view-backups#view-backups#view-backups :is(table.backup-recovery-table, table.backup-stored-table) td[colspan],
+  #view-backups#view-backups#view-backups table.backup-recovery-table td:nth-child(3),
+  #view-backups#view-backups#view-backups table.backup-stored-table td:nth-child(2),
+  #view-backups#view-backups#view-backups :is(table.backup-recovery-table, table.backup-stored-table) td:nth-child(5) { grid-column: 1 / -1 !important; }
+  #view-backups#view-backups#view-backups :is(table.backup-recovery-table, table.backup-stored-table) td:not([colspan])::before {
+    color: #95a0ac;
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    margin-bottom: 4px;
+    text-transform: uppercase;
+  }
+  #view-backups#view-backups#view-backups :is(table.backup-recovery-table, table.backup-stored-table) td:nth-child(1):not([colspan])::before { content: "Date & time"; }
+  #view-backups#view-backups#view-backups table.backup-recovery-table td:nth-child(2):not([colspan])::before { content: "Type"; }
+  #view-backups#view-backups#view-backups table.backup-recovery-table td:nth-child(3):not([colspan])::before { content: "Details"; }
+  #view-backups#view-backups#view-backups table.backup-stored-table td:nth-child(2):not([colspan])::before { content: "Destination"; }
+  #view-backups#view-backups#view-backups table.backup-stored-table td:nth-child(3):not([colspan])::before { content: "Type"; }
+  #view-backups#view-backups#view-backups :is(table.backup-recovery-table, table.backup-stored-table) td:nth-child(4):not([colspan])::before { content: "Size"; }
+  #view-backups#view-backups#view-backups :is(table.backup-recovery-table, table.backup-stored-table) td:nth-child(5):not([colspan])::before { content: "Actions"; }
+  #view-backups#view-backups#view-backups :is(table.backup-recovery-table, table.backup-stored-table) td:nth-child(5) .row-actions,
+  #view-backups#view-backups#view-backups :is(table.backup-recovery-table, table.backup-stored-table) td:nth-child(5) > div {
+    flex-wrap: wrap !important;
+    justify-content: flex-start !important;
+  }
+}

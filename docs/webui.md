@@ -713,8 +713,10 @@ actions in a row) instead of a sideways-scrolling table. From 701 px to
 panels: each snapshot's detail line wraps in the Details column, and
 Recovery snapshots' **Delete** (as from 1600 px) and Stored copies'
 **Restore** show only their icons (the tooltip and accessible name keep the
-label), so the Actions column covers no other column; at 700 px and
-narrower the tables scroll sideways within their panels. At 900 px and
+label), so the Actions column covers no other column; from 561 px to
+700 px the tables scroll sideways within their panels, and on phones
+(560 px and narrower) each snapshot and stored copy is a card with labelled
+lines and its named actions underneath, so nothing scrolls sideways. At 900 px and
 narrower the Filtering, Users and Event API tokens tables become card rows
 (each row's columns as labelled lines, its actions underneath), and below
 821 px each Audit log row shows the time under the action and each

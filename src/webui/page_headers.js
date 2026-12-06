@@ -466,7 +466,10 @@
     if (!search || !searchField || !legacyTablePanel || !auditFooter) return;
 
     view.classList.add("audit-log-revamp");
-    search.placeholder = t("Search action, outcome, user, resource, or details...");
+    // A short placeholder that fits the field in every language; the full
+    // description is the tooltip (#743 Test Engineer L-1, UI-DE-06).
+    search.placeholder = t("Search audit events");
+    search.title = t("Search action, outcome, user, resource, or details...");
 
     const summary = element("section", {
       className: "audit-log-summary",

@@ -4626,3 +4626,140 @@ test("Escape over the drawer and during IME composition (#743 review notes 1, 2)
   assert.equal(seen.filterEditor, true, "the filter editor stays while composing");
   assert.equal(seen.routesDrawer, true, "Manage routes stays open while composing");
 });
+
+// #743 Test Engineer M-1: with many routes (a list taller than its box), no
+// Manage routes row runs into the next one; the owner line stays inside its
+// row.
+function gate2ManyRoutes(pathname, body) {
+  if (pathname !== "/api/v2/routes") return body;
+  for (const key of ["routes", "actual_routes"]) {
+    const seed = body[key] || [];
+    body[key] = Array.from({length: 34}, (_, index) => ({...seed[index % seed.length], id: `r${String(index).padStart(31, "0")}`, name: `${seed[index % seed.length].name} ${index + 1}`}));
+  }
+  return body;
+}
+for (const language of ["en-GB", "de-DE"]) {
+  test(`Manage routes rows never overlap with many routes in ${language} (#743 TE M-1)`, {timeout: 180000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const page = await webuiLows(binary, language, {transform: gate2ManyRoutes});
+    const problems = [];
+    try {
+      await page.open("destinations", "state.destinations && state.destinations.length && (state.actualRoutes || state.routes || []).length >= 34");
+      for (const width of [1440, 390]) {
+        await gate2Width(page, width);
+        const found = await page.evaluate(`(async () => {
+          if (!document.getElementById("destination-dialog").open) { openDestination(state.destinations[0].id); await new Promise((r) => setTimeout(r, 800)); }
+          document.getElementById("destination-routes-toggle").click();
+          await new Promise((r) => setTimeout(r, 500));
+          const problems = [];
+          const rows = [...document.querySelectorAll("#destination-route-options .route-assignment-option")];
+          if (rows.length < 34) problems.push("only " + rows.length + " rows");
+          rows.forEach((row, index) => {
+            const box = row.getBoundingClientRect();
+            const next = rows[index + 1]?.getBoundingClientRect();
+            if (next && next.top < box.bottom - 1) problems.push("row " + index + " overlaps the next by " + Math.round(box.bottom - next.top) + "px");
+            for (const node of row.querySelectorAll(".route-assignment-option-copy > *")) {
+              const r = node.getBoundingClientRect();
+              if (r.top < box.top - 1 || r.bottom > box.bottom + 1) problems.push("row " + index + ": " + node.className + " sticks out of its row");
+            }
+          });
+          return problems;
+        })()`);
+        for (const problem of found.slice(0, 5)) problems.push(`${width}px: ${problem}`);
+        await gate2Shot(page, `manage-routes-many-${language}-${width}`);
+        await page.evaluate(`document.getElementById("destination-routes-done").click()`);
+      }
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.deepEqual(problems, []);
+  });
+}
+
+// #743 Test Engineer M-2 (UI-EN-10): at 390 Recovery snapshots and Stored
+// copies are cards: nothing scrolls sideways and every action is on screen,
+// with its specific name.
+for (const language of ["en-GB", "de-DE"]) {
+  test(`Backups snapshot tables are cards at 390 in ${language} (#743 TE M-2)`, {timeout: 180000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const page = await webuiLows(binary, language);
+    let found;
+    try {
+      await gate2Width(page, 390, 844);
+      await page.open("backups", "document.querySelector('#backup-recovery-panel tbody tr [data-action]') && document.querySelector('#backup-stored-panel tbody tr [data-action]')");
+      found = await page.evaluate(`(() => {
+        const problems = [];
+        let actions = 0;
+        for (const selector of ["table.backup-recovery-table", "table.backup-stored-table"]) {
+          const table = document.querySelector(selector);
+          const scroller = table.closest(".table-scroll") || table.parentElement;
+          if (scroller.scrollWidth > scroller.clientWidth + 1) problems.push(selector + " scrolls sideways: " + scroller.scrollWidth + " > " + scroller.clientWidth);
+          for (const button of table.querySelectorAll("tbody button[data-action]")) {
+            if (!button.getClientRects().length) continue;
+            actions += 1;
+            const box = button.getBoundingClientRect(), outer = scroller.getBoundingClientRect();
+            if (box.left < outer.left - 1 || box.right > outer.right + 1) problems.push("off screen: " + button.getAttribute("aria-label"));
+            if (!/\\d/.test(button.getAttribute("aria-label") || "")) problems.push("generic name: " + button.getAttribute("aria-label"));
+          }
+          for (const cell of table.querySelectorAll("tbody tr:not([hidden]) td")) {
+            if (!cell.textContent.trim()) continue;
+            const box = cell.getBoundingClientRect();
+            if (box.height < 12) problems.push(selector + ": a cell is collapsed to " + Math.round(box.height) + "px (" + cell.textContent.trim().slice(0, 30) + ")");
+          }
+          for (const button of table.querySelectorAll("tbody button[data-action]")) {
+            if (button.getClientRects().length && button.getBoundingClientRect().height < 24) problems.push(selector + ": an action is " + Math.round(button.getBoundingClientRect().height) + "px tall");
+          }
+          const size = table.querySelector("tbody tr td:nth-child(4)");
+          if (size && size.getBoundingClientRect().right > scroller.getBoundingClientRect().right + 1) problems.push(selector + ": Size off screen");
+        }
+        if (actions < 2) problems.push("only " + actions + " actions");
+        return problems;
+      })()`);
+      await page.evaluate(`document.querySelector("#backup-recovery-panel").scrollIntoView({block: "start"})`);
+      await gate2Shot(page, `backups-snapshots-cards-${language}-390`);
+      await page.evaluate(`document.querySelector("#backup-stored-panel").scrollIntoView({block: "start"})`);
+      await gate2Shot(page, `backups-stored-cards-${language}-390`);
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.deepEqual(found, []);
+  });
+}
+
+// #743 Test Engineer L-1 (rest of UI-DE-06): the Audit search placeholder
+// fits its field in en, de, fr and pl at 1440 and 390.
+for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL"]) {
+  test(`the Audit search placeholder fits in ${language} (#743 TE L-1)`, {timeout: 120000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const page = await webuiLows(binary, language);
+    const problems = [];
+    try {
+      await page.open("audit", "document.querySelector('#view-audit .audit-log-row')");
+      for (const width of [1440, 390]) {
+        await gate2Width(page, width);
+        const measured = await page.evaluate(`(() => {
+          const input = document.querySelector("#view-audit .audit-log-filters input[type=search], #view-audit input[type=search]");
+          const style = getComputedStyle(input);
+          const context = document.createElement("canvas").getContext("2d");
+          context.font = style.fontStyle + " " + style.fontWeight + " " + style.fontSize + " " + style.fontFamily;
+          const text = context.measureText(input.placeholder).width * 1.08;
+          const room = input.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+          return {placeholder: input.placeholder, text: Math.round(text), room: Math.round(room), title: input.title};
+        })()`);
+        if (measured.text > measured.room) problems.push(`${width}px: "${measured.placeholder}" needs ${measured.text}px in ${measured.room}px`);
+        if (!measured.title) problems.push(`${width}px: no tooltip with the full description`);
+        await page.evaluate(`document.querySelector("#view-audit input[type=search]").scrollIntoView({block: "center"})`);
+        await gate2Shot(page, `audit-search-${language}-${width}`);
+      }
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.deepEqual(problems, []);
+  });
+}
