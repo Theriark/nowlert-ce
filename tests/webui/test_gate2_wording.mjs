@@ -27,3 +27,22 @@ test("Reply-To is translated in every language (UI-DE-11, UI-FR-05, UI-PL-04)", 
   assert.equal(catalogue("fr")["Reply-To"], "Répondre à");
   assert.equal(catalogue("pl")["Reply-To"], "Odpowiedz do");
 });
+
+test("the OAuth action labels spell OAuth (Test Engineer L-1)", () => {
+  const app = readFileSync(fileURLToPath(new URL("../../src/webui/app.js", import.meta.url)), "utf8");
+  const parts = /const AUDIT_ACTION_PARTS = (\{[^}]*\});/.exec(app)[1];
+  const label = new Function("t", "capitalizeText", `const AUDIT_ACTION_PARTS = ${parts};\n${app.slice(app.indexOf("function auditActionLabel("), app.indexOf("\n}\n", app.indexOf("function auditActionLabel(")) + 3)}\nreturn auditActionLabel;`)(
+    (text) => text,
+    (value) => { const text = String(value || "").replaceAll("_", " "); return text[0].toUpperCase() + text.slice(1); },
+  );
+  assert.equal(label("email.mailbox.oauth.complete"), "Email · Mailbox · OAuth · Complete");
+  assert.equal(label("email.mailbox.oauth.start"), "Email · Mailbox · OAuth · Start");
+  const source = JSON.parse(readFileSync(join(I18N, "source.json"), "utf8"));
+  assert.ok(source.includes("Email · Mailbox · OAuth · Complete") && source.includes("Email · Mailbox · OAuth · Start"));
+  assert.deepEqual(source.filter((key) => /Oauth/.test(key)), []);
+  for (const code of readdirSync(I18N).filter((name) => name.endsWith(".json") && name !== "source.json").map((name) => name.slice(0, -5))) {
+    for (const key of ["Email · Mailbox · OAuth · Complete", "Email · Mailbox · OAuth · Start"]) {
+      assert.match(catalogue(code)[key], /OAuth/, `${code}: ${key}`);
+    }
+  }
+});

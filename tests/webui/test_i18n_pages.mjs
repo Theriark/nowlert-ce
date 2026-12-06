@@ -4973,8 +4973,9 @@ for (const language of ["en-GB", "de-DE"]) {
     } finally {
       await page.close();
     }
-    const patterns = ["{0} integrations · filter on for {1}", "{0} integrations · filtering disabled", "{0} integrations · filters off", "1 integration · filter on", "1 integration · filter off", "1 integration · filtering disabled"]
-      .map((key) => new RegExp(`^${tr(key).replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace(/\{\d\}/g, "[\\d.,\\s ]+")}$`));
+    const patterns = ["{0} integration · filter on for {1}|{0} integrations · filter on for {1}", "{0} integration · filtering disabled|{0} integrations · filtering disabled", "{0} integration · filter off|{0} integrations · filters off"]
+      .flatMap((key) => tr(key).split("|"))
+      .map((form) => new RegExp(`^${form.replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace(/\{\d\}/g, "[\\d.,\\s ]+")}$`));
     assert.ok(seen.length > 0);
     for (const text of seen) assert.ok(patterns.some((pattern) => pattern.test(text)), text);
   });

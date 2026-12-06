@@ -2129,15 +2129,11 @@ function capitalizeText(value) {
 // filter count alike (Gate 2 UI-EN-19). enabled: the destination's filtering
 // switch.
 function filterSummaryLabel(configured, active, enabled = true) {
-  if (!enabled) {
-    return configured === 1
-      ? t("1 integration · filtering disabled")
-      : t("{0} integrations · filtering disabled", formatNumber(configured));
-  }
-  if (configured === 1) return active ? t("1 integration · filter on") : t("1 integration · filter off");
+  const count = Number(configured || 0);
+  if (!enabled) return countText("{0} integration · filtering disabled|{0} integrations · filtering disabled", count);
   return active
-    ? t("{0} integrations · filter on for {1}", formatNumber(configured), formatNumber(active))
-    : t("{0} integrations · filters off", formatNumber(configured));
+    ? tPlural("{0} integration · filter on for {1}|{0} integrations · filter on for {1}", count, formatNumber(count), formatNumber(active))
+    : countText("{0} integration · filter off|{0} integrations · filters off", count);
 }
 
 function capitalize(value) {
@@ -3344,7 +3340,7 @@ function labelSearchQuery(search, sources) {
 // Action words read as the WebUI names the thing elsewhere: a destination's
 // "secret" is its credential (#742 Test Engineer L-1). tools/i18n_extract.mjs
 // catalogues the labels with the same words.
-const AUDIT_ACTION_PARTS = { secret: "Credential" };
+const AUDIT_ACTION_PARTS = { secret: "Credential", oauth: "OAuth" };
 
 function auditActionLabel(value) {
   const parts = String(value || "")
