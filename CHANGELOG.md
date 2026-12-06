@@ -4,6 +4,54 @@
 
 ### Fixed
 
+- Routing Flow and Dashboard (Gate 2 UI-EN-16, -17, -18, -21, -43, -45,
+  UI-DE-09, -10, -17, -18, -20, UI-FR-07, UI-PL-05): fallback routes are named
+  by their input ("Fallback (HTTP)"); the filter card text is at least 11 px
+  and its title wraps, with the full name as a tooltip; the phone layout drops
+  the zoom controls and shows section headings. UniFi and Dell icons show
+  their brand mark at a readable size in every browser (cropped mark files,
+  `assets/icons/*-mark.png`). Settings and Dashboard panels no
+  longer clip 4 px, and "Save settings" stays on one line. The Dashboard
+  retry legend reads "Retry scheduled", "info" activity reads "Information",
+  health check names are translated, and the German Workspace Summary title
+  fits on two lines.
+- Delivery history (Gate 2 UI-EN-21, -22, -23, -51, -52): one name,
+  "Information", for the information severity; the details title wraps and
+  its time stays whole; **Back to list** when the details are under the
+  list; an empty date range offers **Show all dates** and hides the pager;
+  on phones the filters fold behind a **Filters** button with a count of
+  active filters.
+- Gate 2 UI walk, the lows: Users > Recent activity shows a change made on
+  the page at once (it was read every 30 s at most; Test Engineer L-8).
+  Filtering rows count like the filter's own list ("5 integrations · filter
+  on for 1"). Email Activity shows 50 messages, then **Show 50 more**, and
+  its menus use sentence case. An IMAP mailbox's storage note no longer
+  talks about Gmail and Microsoft 365. The Housekeeping note no longer
+  contradicts its Save button. Security says "A health check needs
+  attention" for the system badge and shows "MFA can be enabled" as a
+  recommendation. Backup confirmations name the destination and the
+  snapshot's date instead of its ID; English dates write "Sep" like the
+  other months. A destination's test error reads as a sentence, the
+  saved-secret hint shows for every type with a stored credential, Reply-To
+  is translated, and the value "test" reads "Test event". Integration
+  settings no longer say "Database". The sign-in page sends no Filtering
+  request and fits a phone without empty scrolling, and signing out clears
+  the page from the address. The Users status badge is a switch labelled
+  "Enabled" (named "Enabled: <name>", on or off shown by colour and knob, with
+  a focus ring; the confirmation stays), and the Backups destination column reads "Mount
+  host". On phones the page header's second row starts
+  at the left edge; the Event API tokens heading sits in its panel; German
+  destination cards put their four actions in two rows; and several German
+  texts are corrected ("Zustand · Prüfung", "JSON-Import prüfen",
+  "Sicherheitskopie", the token help's word order). The profile menu
+  draws its icons as hidden SVGs instead of the text glyphs ◇ and ↪
+  (#743 Test Engineer L-3). Users shows 20 users per page instead of 6, and
+  the profile chip and restart dialog say "Administrator" like Account and
+  Users (L-4). Member since and the session line on Account are drawn again
+  once the regional settings have loaded, so they no longer show English
+  months in other languages (L-6). A long profile menu label ("Nowlert neu
+  starten", "Redémarrer Nowlert", "Uruchom ponownie Nowlert") wraps
+  between words inside the menu instead of running past its right edge.
 - Gate 2 UI walk, layout: the Audit log list fits its panel in every
   language (German, French and Polish rows had a fixed minimum width, so the
   action was cut to a few letters and time, user and resource disappeared);

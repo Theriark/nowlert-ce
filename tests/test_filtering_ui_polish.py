@@ -153,7 +153,7 @@ def test_filtering_overview_final_polish_contract():
     assert "policy.configured_count" in script
     assert "policy.active_count" in script
     assert "policy.filtering_enabled === false" in script
-    assert "configured · disabled" in script
+    assert "filterSummaryLabel(configured, active, policy.filtering_enabled !== false)" in script
     assert 'actionButtonForFilter(t("✎ Configure"), "manage-destination", policy.destination_id, "primary")' in script
     assert ".filtering-overview-integration:hover {" in styles
     assert '.filtering-source-icon[data-source-key="qnap"]' in styles

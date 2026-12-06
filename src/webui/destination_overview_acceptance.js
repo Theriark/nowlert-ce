@@ -362,6 +362,7 @@
     range: "7d",
     sort: "newest",
   };
+  const DEFAULT_RANGE = "7d";
   window.nowlertDeliveryQuery = () => {
     const search = String(byId("delivery-search")?.value || "").trim();
     const options = state.deliveryFilterOptions || {};
@@ -371,9 +372,9 @@
       search,
       ...labelSearchQuery(search, [
         ["label_source", options.sources, sourceName],
-        ["label_severity", options.severity_values, capitalize],
+        ["label_severity", options.severity_values, severityLabel],
         ["label_outcome", options.outcomes, capitalize],
-        ["label_status", options.statuses, capitalize],
+        ["label_status", options.statuses, severityLabel],
         ["label_output_type", Object.keys(OUTPUT_NAMES), outputTypeName],
         // The message of an error code (Test Engineer L-1 on #740).
         ["label_error_code", Object.keys(ERROR_CODE_MESSAGES), (code) => ERROR_CODE_MESSAGES[code]],
@@ -434,6 +435,39 @@
     return "information";
   }
 
+  // One name for one severity on this page (Gate 2 UI-EN-21): sources send
+  // "info", "informational" or "information" for the same level, and the
+  // list, the inspector and the filter all call it "Information".
+  function severityLabel(value) {
+    const normalized = String(value || "").trim().toLowerCase();
+    return capitalize(["info", "informational"].includes(normalized) ? "information" : value || "unknown");
+  }
+
+  // The number of filters that differ from the default view (search aside),
+  // shown on the phone Filters button (Gate 2 UI-EN-52).
+  function activeFilterCount() {
+    return ["source", "severity", "outcome"].filter((key) => filters[key]).length
+      + (filters.range !== DEFAULT_RANGE ? 1 : 0);
+  }
+
+  function syncFilterToggle() {
+    const toggle = byId("delivery-history-filter-toggle");
+    if (!toggle) return;
+    const count = activeFilterCount();
+    const badgeNode = toggle.querySelector(".delivery-history-filter-count");
+    badgeNode.textContent = count ? formatNumber(count) : "";
+    badgeNode.hidden = !count;
+    toggle.setAttribute("aria-label", count ? t("Filters, {0} active", formatNumber(count)) : t("Filters"));
+  }
+
+  function setFiltersExpanded(expanded) {
+    const controls = byId("delivery-history-filters");
+    const toggle = byId("delivery-history-filter-toggle");
+    if (!controls || !toggle) return;
+    controls.classList.toggle("is-collapsed", !expanded);
+    toggle.setAttribute("aria-expanded", expanded ? "true" : "false");
+  }
+
   function selectControl(id, label, options) {
     const wrapper = element("label", { className: "delivery-history-select" });
     wrapper.append(element("span", { className: "sr-only", text: label }));
@@ -479,11 +513,28 @@
     view.classList.add("delivery-history-revamp");
     search.placeholder = t("Search source, title, message...");
 
+    // On phones the selects fold away behind a Filters button so the list
+    // starts on the first screen; the search stays visible (UI-EN-52).
     const controls = element("div", {
-      className: "delivery-history-filters",
-      attributes: { id: "delivery-history-filters", "aria-label": t("Delivery history filters") },
+      className: "delivery-history-filters is-collapsed",
+      attributes: { id: "delivery-history-filters", role: "group", "aria-label": t("Delivery history filters") },
     });
-    controls.append(searchField);
+    const filterToggle = element("button", {
+      className: "button secondary delivery-history-filter-toggle",
+      type: "button",
+      attributes: {
+        id: "delivery-history-filter-toggle",
+        "aria-expanded": "false",
+        "aria-controls": "delivery-history-filters",
+      },
+    }, [
+      element("span", { text: t("Filters") }),
+      element("span", { className: "delivery-history-filter-count", attributes: { "aria-hidden": "true" } }),
+    ]);
+    filterToggle.addEventListener("click", () => {
+      setFiltersExpanded(filterToggle.getAttribute("aria-expanded") !== "true");
+    });
+    controls.append(searchField, filterToggle);
     controls.append(
       selectControl("delivery-history-source-filter", t("Filter by source"), [["", t("All sources")]]),
       selectControl("delivery-history-severity-filter", t("Filter by severity"), [["", t("All severities")]]),
@@ -553,6 +604,7 @@
     byId("delivery-history-range-filter").value = filters.range;
     byId("delivery-history-sort").value = filters.sort;
     bindControls();
+    syncFilterToggle();
     syncPagination();
   }
 
@@ -575,6 +627,7 @@
     ]) {
       byId(id)?.addEventListener("change", (event) => {
         filters[key] = event.target.value;
+        syncFilterToggle();
         refreshHistory();
       });
     }
@@ -583,18 +636,32 @@
       filters.source = "";
       filters.severity = "";
       filters.outcome = "";
-      filters.range = "7d";
+      filters.range = DEFAULT_RANGE;
       filters.sort = "newest";
       if (search) search.value = "";
       byId("delivery-history-source-filter").value = "";
       byId("delivery-history-severity-filter").value = "";
       byId("delivery-history-outcome-filter").value = "";
-      byId("delivery-history-range-filter").value = "7d";
+      byId("delivery-history-range-filter").value = DEFAULT_RANGE;
       byId("delivery-history-sort").value = "newest";
       selectedDeliveryId = "";
+      syncFilterToggle();
       refreshHistory();
     });
 
+  }
+
+  // Show all dates: the one-click way out of an empty date range (UI-EN-51).
+  async function showAllDates() {
+    filters.range = "all";
+    const range = byId("delivery-history-range-filter");
+    if (range) range.value = "all";
+    syncFilterToggle();
+    selectedDeliveryId = "";
+    clearTimeout(searchTimer);
+    if (typeof qaLoadDeliveryPage === "function") await qaLoadDeliveryPage(1);
+    const first = document.querySelector("#view-deliveries .delivery-history-row");
+    (first || range)?.focus({ preventScroll: true });
   }
 
   function filteredDeliveries() {
@@ -612,7 +679,7 @@
       byId("delivery-history-severity-filter"),
       state.deliveryFilterOptions?.severities || items.map((item) => item.severity),
       t("All severities"),
-      capitalize,
+      severityLabel,
     );
     setSelectOptions(
       byId("delivery-history-outcome-filter"),
@@ -635,6 +702,23 @@
     list.replaceChildren();
 
     if (!items.length) {
+      // The default range is the last 7 days: when it is a date range that
+      // leaves the list empty, say so and offer all dates (UI-EN-51).
+      if (filters.range !== "all") {
+        const showAll = element("button", {
+          className: "button secondary small",
+          text: t("Show all dates"),
+          type: "button",
+          attributes: { id: "delivery-history-show-all-dates" },
+        });
+        showAll.addEventListener("click", () => { void showAllDates(); });
+        list.append(element("div", { className: "delivery-history-empty is-date-range" }, [
+          element("strong", { text: t("No delivery events in this date range") }),
+          element("span", { text: t("Older delivery events are not shown. Show all dates, or change the search or filters.") }),
+          showAll,
+        ]));
+        return;
+      }
       list.append(element("div", { className: "delivery-history-empty" }, [
         element("strong", { text: t("No matching delivery events") }),
         element("span", { text: t("Change the search or filters to show delivery attempts.") }),
@@ -658,7 +742,7 @@
         // Severity, outcome and time: three columns of the one-line row, or
         // the second line of the two-line row when the list is narrow.
         element("span", { className: "delivery-history-meta" }, [
-          badge(capitalize(item.severity || "unknown"), deliveryTone(item.severity)),
+          badge(severityLabel(item.severity), deliveryTone(item.severity)),
           badge(capitalize(item.outcome || "unknown"), deliveryTone(item.outcome)),
           element("span", { className: "delivery-history-time", text: formatTime(item.completed_at || item.created_at) }),
         ]),
@@ -707,6 +791,17 @@
     if (!id) return;
     const selector = `#view-deliveries .delivery-history-row[data-delivery-history-id="${CSS.escape(id)}"]`;
     document.querySelector(selector)?.focus({ preventScroll: true });
+  }
+
+  // Back to list (stacked layout, UI-EN-23): the selected row comes back
+  // into view with keyboard focus, where the reader left the list.
+  function backToList(id) {
+    const selector = `#view-deliveries .delivery-history-row[data-delivery-history-id="${CSS.escape(id)}"]`;
+    const row = document.querySelector(selector);
+    if (!row) return;
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    row.scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
+    row.focus({ preventScroll: true });
   }
 
   function detailItem(label, value) {
@@ -792,7 +887,11 @@
     identity.append(sourceIcon(item.source));
     identity.append(element("div", {}, [
       element("strong", { text: deliveryTitle(item) }),
-      element("small", {}, [sourceName(item.source), " • ", capitalize(item.outcome || "unknown"), " • ", formatTime(item.completed_at || item.created_at)]),
+      // The title wraps and the time is never cut (UI-EN-22).
+      element("small", {}, [
+        sourceName(item.source), " • ", capitalize(item.outcome || "unknown"), " • ",
+        element("span", { className: "delivery-history-detail-time", text: formatTime(item.completed_at || item.created_at) }),
+      ]),
     ]));
     const close = element("button", {
       className: "icon-button delivery-history-detail-close",
@@ -806,7 +905,15 @@
       renderWorkbench();
       focusDeliveryRow(previous);
     });
-    heading.append(identity, badge(capitalize(item.severity || "unknown"), deliveryTone(item.severity)), close);
+    const back = element("button", {
+      className: "button secondary small delivery-history-back",
+      text: t("Back to list"),
+      type: "button",
+      attributes: { id: "delivery-history-back" },
+    });
+    const shownId = deliveryId(item);
+    back.addEventListener("click", () => backToList(shownId));
+    heading.append(back, identity, badge(severityLabel(item.severity), deliveryTone(item.severity)), close);
 
     const messageCard = element("section", { className: "delivery-history-detail-card" });
     const messageHeader = element("div", { className: "delivery-history-card-heading" }, [
@@ -826,7 +933,7 @@
       element("strong", { text: t("Status & outcome") }),
       element("div", { className: "delivery-history-status-row" }, [
         badge(capitalize(item.outcome || "unknown"), deliveryTone(item.outcome)),
-        badge(capitalize(item.event_status || item.severity || "unknown"), deliveryTone(item.event_status || item.severity)),
+        badge(severityLabel(item.event_status || item.severity), deliveryTone(item.event_status || item.severity)),
         badge(t("Attempt {0}", formatNumber(item.attempt_number || 1))),
         item.retryable ? badge(t("Retryable"), "warning") : null,
       ]),
@@ -868,10 +975,10 @@
     const tagBadges = [
       deliveryTag(t("Source:"), item.source ? sourceName(item.source) : t("Unknown"), "source"),
       item.severity
-        ? deliveryTag(t("Severity:"), capitalize(item.severity), "severity", deliveryTone(item.severity))
+        ? deliveryTag(t("Severity:"), severityLabel(item.severity), "severity", deliveryTone(item.severity))
         : null,
       item.event_status
-        ? deliveryTag(t("Status:"), capitalize(item.event_status), "status", deliveryTone(item.event_status))
+        ? deliveryTag(t("Status:"), severityLabel(item.event_status), "status", deliveryTone(item.event_status))
         : null,
       inputType ? deliveryTag(t("Input:"), inputLabel(inputType), "input") : null,
       item.response_status
@@ -923,6 +1030,10 @@
       : state.deliveries.length;
     const totalLabel = byId("delivery-history-total");
     if (totalLabel) totalLabel.textContent = countText("{0} event|{0} events", total);
+    // No pager under an empty list (UI-EN-51).
+    const footer = byId("delivery-history-list-footer");
+    if (footer) footer.hidden = !items.length;
+    syncFilterToggle();
 
     renderRows(items);
     renderDetail(items.find((item) => deliveryId(item) === selectedDeliveryId));

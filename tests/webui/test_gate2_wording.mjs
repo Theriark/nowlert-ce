@@ -1,0 +1,48 @@
+// Gate 2 UI walk (5 Dec 2026): catalogue wording fixes that need no browser.
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync, readdirSync} from "node:fs";
+import {join} from "node:path";
+import {fileURLToPath} from "node:url";
+
+const I18N = fileURLToPath(new URL("../../src/webui/i18n/", import.meta.url));
+const catalogue = (code) => JSON.parse(readFileSync(join(I18N, `${code}.json`), "utf8"));
+
+test("German wording of the Gate 2 walk (UI-DE-07, -13, -14, -15)", () => {
+  const de = catalogue("de");
+  // UI-DE-07: a noun, like the other action labels.
+  assert.equal(de["Health · Check"], "Zustand · Prüfung");
+  // UI-DE-13: fits its button on one line.
+  assert.equal(de["Preview JSON import"], "JSON-Import prüfen");
+  // UI-DE-14: the verb no longer has to follow the path that comes after it.
+  assert.match(de["Use this only for an external application that posts normalized events to"], /sie sendet normalisierte Ereignisse an$/);
+  // UI-DE-15.
+  assert.deepEqual(Object.values(de).filter((value) => value.includes("Sicherheitssicherung")), []);
+});
+
+test("Reply-To is translated in every language (UI-DE-11, UI-FR-05, UI-PL-04)", () => {
+  const codes = readdirSync(I18N).filter((name) => name.endsWith(".json") && name !== "source.json").map((name) => name.slice(0, -5));
+  assert.equal(codes.length, 19);
+  for (const code of codes) assert.ok(catalogue(code)["Reply-To"] && catalogue(code)["Reply-To"] !== "Reply-To", code);
+  assert.equal(catalogue("fr")["Reply-To"], "Répondre à");
+  assert.equal(catalogue("pl")["Reply-To"], "Odpowiedz do");
+});
+
+test("the OAuth action labels spell OAuth (Test Engineer L-1)", () => {
+  const app = readFileSync(fileURLToPath(new URL("../../src/webui/app.js", import.meta.url)), "utf8");
+  const parts = /const AUDIT_ACTION_PARTS = (\{[^}]*\});/.exec(app)[1];
+  const label = new Function("t", "capitalizeText", `const AUDIT_ACTION_PARTS = ${parts};\n${app.slice(app.indexOf("function auditActionLabel("), app.indexOf("\n}\n", app.indexOf("function auditActionLabel(")) + 3)}\nreturn auditActionLabel;`)(
+    (text) => text,
+    (value) => { const text = String(value || "").replaceAll("_", " "); return text[0].toUpperCase() + text.slice(1); },
+  );
+  assert.equal(label("email.mailbox.oauth.complete"), "Email · Mailbox · OAuth · Complete");
+  assert.equal(label("email.mailbox.oauth.start"), "Email · Mailbox · OAuth · Start");
+  const source = JSON.parse(readFileSync(join(I18N, "source.json"), "utf8"));
+  assert.ok(source.includes("Email · Mailbox · OAuth · Complete") && source.includes("Email · Mailbox · OAuth · Start"));
+  assert.deepEqual(source.filter((key) => /Oauth/.test(key)), []);
+  for (const code of readdirSync(I18N).filter((name) => name.endsWith(".json") && name !== "source.json").map((name) => name.slice(0, -5))) {
+    for (const key of ["Email · Mailbox · OAuth · Complete", "Email · Mailbox · OAuth · Start"]) {
+      assert.match(catalogue(code)[key], /OAuth/, `${code}: ${key}`);
+    }
+  }
+});

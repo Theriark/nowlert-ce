@@ -2,7 +2,7 @@
 
 /* Reference-screen acceptance layer. API behavior remains owned by the existing WebUI. */
 (() => {
-  const USER_PAGE_SIZE = 6;
+  const USER_PAGE_SIZE = 20;
   const TOKEN_PAGE_SIZE = 6;
   const PREVIEW_DEFAULT_SEVERITIES = ["critical", "warning", "info"];
   const PREVIEW_MAX_CONCURRENT_REQUESTS = 4;
@@ -15,6 +15,12 @@
   let userActivityOwner = null;
   let userActivityLoadedAt = 0;
   let userActivityLoading = false;
+  // Test Engineer L-8: Recent activity was read once and then only every
+  // 30 s, so a user created, disabled, enabled, reset or deleted on this page
+  // did not show. It is read again whenever the Users page opens and
+  // whenever the user list changes; a change during a read reads once more.
+  let userActivityReloadQueued = false;
+  let userListSignature = "";
   let tokenQuery = "";
   let tokenPage = 1;
   let previewDestinationId = "";
@@ -806,6 +812,11 @@ function ensurePreviewReferenceLayout() {
     return rows;
   }
 
+  function invalidateUserActivity() {
+    userActivityLoadedAt = 0;
+    if (userActivityLoading) userActivityReloadQueued = true;
+  }
+
   function loadUserActivity() {
     if (typeof request !== "function" || userActivityLoading) return;
     if (userActivityOwner !== state.user?.id) { userActivity = null; userActivityLoadedAt = 0; }
@@ -820,7 +831,14 @@ function ensurePreviewReferenceLayout() {
         syncRecentActivity();
       })
       .catch(() => {})
-      .finally(() => { userActivityLoading = false; });
+      .finally(() => {
+        userActivityLoading = false;
+        if (userActivityReloadQueued) {
+          userActivityReloadQueued = false;
+          userActivityLoadedAt = 0;
+          syncRecentActivity();
+        }
+      });
   }
 
   function userActivityEvents() {
@@ -883,6 +901,12 @@ function ensurePreviewReferenceLayout() {
     if (!dialog.open) dialog.showModal();
   }
 
+  document.addEventListener("nowlert:view-changed", (event) => {
+    if (event.detail?.view !== "users") return;
+    invalidateUserActivity();
+    syncRecentActivity();
+  });
+
   function syncRecentActivity() {
     const list = byId("reference-users-recent-list");
     if (!list) return;
@@ -899,6 +923,9 @@ function ensurePreviewReferenceLayout() {
     ensureUsersReferenceLayout();
     if (typeof isAdmin !== "function" || !isAdmin()) return;
     const users = state.users || [];
+    const signature = JSON.stringify(users.map((item) => [item.id, item.username, item.role, item.enabled, item.updated_at, item.locked_until]));
+    if (userListSignature && signature !== userListSignature) invalidateUserActivity();
+    userListSignature = signature;
     const active = users.filter((item) => item.enabled !== false).length;
     const admins = users.filter((item) => item.role === "admin").length;
     const never = users.filter((item) => !item.last_login && !item.last_login_at).length;
@@ -1008,7 +1035,7 @@ function ensurePreviewReferenceLayout() {
   function memberSince(user) {
     const value = user?.created_at || user?.created || user?.member_since; if (!value) return t("Unavailable");
     const number = Number(value); const date = new Date(Number.isFinite(number) ? (number < 10000000000 ? number * 1000 : number) : value); if (Number.isNaN(date.getTime())) return t("Unavailable");
-    return new Intl.DateTimeFormat(state.preferences?.language || "en-GB", { year: "numeric", month: "short", day: "2-digit", timeZone: state.preferences?.timezone || "Europe/Lisbon" }).format(date);
+    return englishMonthAbbreviation(new Intl.DateTimeFormat(state.preferences?.language || "en-GB", { year: "numeric", month: "short", day: "2-digit", timeZone: state.preferences?.timezone || "Europe/Lisbon" }).format(date));
   }
 
   function setReferenceMfaStatusIcon(icon, enabled) {
@@ -1088,7 +1115,7 @@ function ensurePreviewReferenceLayout() {
     const tokens = byId("account-api-tokens");
     if (tokens) {
       tokens.classList.add("reference-api-tokens");
-      const toolbar = tokens.querySelector(":scope > .section-toolbar");
+      const toolbar = tokens.querySelector(":scope > .section-toolbar, :scope > .table-panel > .section-toolbar");
       const title = toolbar?.querySelector("h2");
       if (title) title.textContent = t("Event API tokens");
       const add = toolbar?.querySelector('[data-action="new-token"]');
@@ -1106,6 +1133,14 @@ function ensurePreviewReferenceLayout() {
     const actionHeading = table.querySelector("thead th:last-child");
     setUiText(actionHeading, t("Actions"));
 
+    // The heading and New token sit inside the panel, as on the other
+    // Security panels (Gate 2 UI-EN-50).
+    const toolbar = tokens.querySelector(":scope > .section-toolbar");
+    if (toolbar) {
+      toolbar.classList.add("reference-token-panel-heading");
+      panel.prepend(toolbar);
+    }
+
     let searchBar = panel.querySelector(":scope > .reference-token-search-bar");
     if (!searchBar) {
       searchBar = ref("div", "reference-token-search-bar");
@@ -1122,6 +1157,9 @@ function ensurePreviewReferenceLayout() {
       searchBar.append(input);
       panel.prepend(searchBar);
     }
+    // The heading stays above the search (Gate 2 UI-EN-50).
+    const heading = panel.querySelector(":scope > .reference-token-panel-heading");
+    if (heading && panel.firstElementChild !== heading) panel.prepend(heading);
 
     let footer = panel.querySelector(":scope > .reference-token-footer");
     if (!footer) {
@@ -1265,7 +1303,11 @@ function ensurePreviewReferenceLayout() {
     }
     if (mfaIcon) setReferenceMfaStatusIcon(mfaIcon, enabled);
     const posture = byId("reference-mfa-posture");
-    if (posture) posture.textContent = enabled ? t("MFA is enabled") : t("MFA can be enabled");
+    if (posture) {
+      posture.textContent = enabled ? t("MFA is enabled") : t("MFA can be enabled");
+      // A recommendation, not a met check: no tick (Gate 2 UI-EN-33).
+      posture.classList.toggle("is-recommendation", !enabled);
+    }
     const postureValue = byId("reference-security-posture-value");
     if (postureValue) {
       postureValue.textContent = enabled ? t("Good") : t("Fair");
@@ -1283,7 +1325,10 @@ function ensurePreviewReferenceLayout() {
       const healthy = !state.workspaceErrors?.length && checks.every((check) => check.status === "healthy");
       systemStatus.classList.toggle("is-warning", !healthy);
       const label = systemStatus.querySelector("b");
-      if (label) label.textContent = healthy ? t("All systems operational") : t("Attention required");
+      // The badge is about Nowlert's health checks, not the account, so it
+      // says so instead of "Attention required" under "Your account is in
+      // good standing" (Gate 2 UI-EN-33).
+      if (label) label.textContent = healthy ? t("All systems operational") : t("A health check needs attention");
     }
     if (byId("reference-active-sessions")) {
       byId("reference-active-sessions").textContent = Number(user.active_sessions || 1);
@@ -1344,4 +1389,7 @@ function ensurePreviewReferenceLayout() {
   document.addEventListener("DOMContentLoaded", scheduleSync, { once: true });
   scheduleSync();
   document.addEventListener("nowlert:account-updated", syncAccountReference);
+  // Member since is formatted with the regional settings, which arrive with
+  // the workspace, after the first sync (#743 Test Engineer L-6).
+  document.addEventListener("nowlert:workspace-loaded", syncAccountReference);
 })();

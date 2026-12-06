@@ -285,7 +285,7 @@ dialog:not(#destination-dialog) form > .modal-actions {
   }
   #view-backups#view-backups table.backup-destination-table td:nth-child(1):not([colspan])::before { content: "Type"; }
   #view-backups#view-backups table.backup-destination-table td:nth-child(2)::before { content: "Name"; }
-  #view-backups#view-backups table.backup-destination-table td:nth-child(3)::before { content: "Host"; }
+  #view-backups#view-backups table.backup-destination-table td:nth-child(3)::before { content: "Mount host"; }
   #view-backups#view-backups table.backup-destination-table td:nth-child(4)::before { content: "Backup path"; }
   #view-backups#view-backups table.backup-destination-table td:nth-child(5)::before { content: "Status"; }
   #view-backups#view-backups table.backup-destination-table td:nth-child(6)::before { content: "Last test"; }
@@ -829,4 +829,121 @@ label.file-picker .file-picker-name {
     flex-wrap: wrap !important;
     justify-content: flex-start !important;
   }
+}
+
+/* Phone page header (Gate 2 UI-EN-20): the second row (primary action,
+   Live and range controls) starts at the page's left edge, under the menu
+   button, like the content below, instead of 65px in under the title. */
+@media (max-width: 640px) {
+  .topbar.page-command-bar > .page-command-actions {
+    grid-column: 1 / -1 !important;
+    margin-left: 0 !important;
+  }
+}
+
+/* Sign-in on small screens (Gate 2 UI-EN-46): the two decorative circles are
+   fixed to the screen, so they no longer add about 390px of empty scrolling
+   below the card. */
+@media (max-width: 680px), (max-height: 760px) {
+  #login-view.login-reference::before,
+  #login-view.login-reference::after { position: fixed; }
+}
+
+/* Account › Security (Gate 2 UI-EN-33, UI-EN-54, UI-DE-22): a recommendation
+   ("MFA can be enabled") has no success tick; the posture values keep room
+   above the dividers when the panel stacks; the system status badge wraps
+   inside its card on phones. */
+#view-account .reference-security-posture li.is-recommendation::before { color: #f0c43f; content: "○"; }
+@media (max-width: 1180px) {
+  #view-account#view-account .reference-security-posture { row-gap: 12px !important; }
+  #view-account#view-account .reference-posture-block { padding-block: 4px; }
+}
+#view-account .reference-system-status { max-width: 100%; }
+#view-account .reference-system-status b { min-width: 0; overflow-wrap: anywhere; white-space: normal; }
+#view-account .reference-system-status i { flex: 0 0 auto; }
+
+/* Nowlert Mobile's connection text is help text, at the size of the other
+   help in the destination editor (Gate 2 UI-EN-42). */
+#destination-settings :is(.mobile-connection-status, .mobile-connection-instructions) {
+  color: #9ca6af;
+  font-size: 0.68rem;
+  line-height: 1.45;
+  margin: 0;
+}
+
+/* Backup destinations (Gate 2 UI-EN-37): the container path wraps instead
+   of being cut with an ellipsis; the tooltip still shows it whole. */
+#view-backups#view-backups table.backup-destination-table td:nth-child(4) code {
+  overflow: visible !important;
+  overflow-wrap: anywhere !important;
+  text-overflow: clip !important;
+  white-space: normal !important;
+}
+
+/* Event API tokens: the heading and New token are the panel's own heading
+   (Gate 2 UI-EN-50). */
+#view-account .reference-api-tokens > .table-panel > .reference-token-panel-heading {
+  align-items: center;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  justify-content: space-between;
+  margin: 0;
+  padding: 18px 20px;
+}
+#view-account .reference-api-tokens > .table-panel > .reference-token-panel-heading h2 { font-size: 1.2rem; margin: 0; }
+
+/* Destination cards with four actions (Gate 2 UI-DE-16): in longer
+   languages Edit, Send test, Preview and Delete do not fit on one row, so
+   they sit in two even rows instead of one row plus a full-width Delete.
+   English keeps its single row. */
+html:not([lang^="en"]) #view-destinations .destination-reference-card .resource-actions:has(> :nth-child(4)) {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+html:not([lang^="en"]) #view-destinations .destination-reference-card .resource-actions:has(> :nth-child(4)) > * {
+  width: auto !important;
+}
+
+/* Users: the status switch (Gate 2 UI-DE-19) shows keyboard focus clearly. */
+#view-users .user-status-switch:focus-visible {
+  outline: 2px solid #f2c644 !important;
+  outline-offset: 3px !important;
+}
+/* Its label is always "Enabled"; on or off shows as the colour and the
+   side of the knob, so the state never rests on colour alone. */
+#view-users .user-status-switch {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.45em;
+}
+#view-users .user-status-switch::before {
+  background: currentColor;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 2px rgba(15, 18, 22, 0.55);
+  content: "";
+  flex: 0 0 auto;
+  height: 1.05em;
+  opacity: 0.9;
+  width: 2em;
+  -webkit-mask: radial-gradient(circle at var(--switch-knob, 72%) 50%, transparent 0 0.34em, #000 0.36em);
+  mask: radial-gradient(circle at var(--switch-knob, 72%) 50%, transparent 0 0.34em, #000 0.36em);
+}
+#view-users .user-status-switch[aria-checked="false"] { --switch-knob: 28%; }
+
+/* Profile menu (Delivery, after #743): the menu stays as wide as the
+   sidebar (which clips anything wider), so a long label wraps onto a second
+   line inside its row instead of running past the menu's edge ("Nowlert neu
+   starten", "Uruchom ponownie Nowlert"). */
+.profile-menu-popover#profile-menu-popover { max-width: calc(100vw - 32px); padding: 0.35rem; }
+.profile-menu-popover#profile-menu-popover .profile-menu-item { gap: 0.45rem; grid-template-columns: 1rem minmax(0, 1fr); min-width: 0; padding-left: 0.55rem; padding-right: 0.55rem; }
+.profile-menu-popover#profile-menu-popover .profile-menu-icon { min-width: 1rem; }
+.profile-menu-popover#profile-menu-popover .profile-menu-label,
+.profile-menu-popover#profile-menu-popover #platform-restart .profile-menu-label {
+  flex: 1 1 auto;
+  hyphens: auto;
+  min-width: 0;
+  overflow-wrap: break-word;
+  white-space: normal;
 }

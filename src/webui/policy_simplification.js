@@ -41,6 +41,32 @@
     return node;
   }
 
+  // Profile menu icons are inline SVGs like Restart Nowlert's, never text
+  // glyphs: a screen reader skips them (aria-hidden) and every font draws
+  // them the same (#743 Test Engineer L-3).
+  const PROFILE_ICONS = {
+    key: ["M14 10a4 4 0 1 0-3.46 3.96L9 15.5V18H6.5v2.5H4V18l6.04-6.04", "M15 9h.01"],
+    shield: ["M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z", "M9 12l2 2 4-4"],
+    "sign-out": ["M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4", "M9 16l-4-4 4-4", "M5 12h11"],
+  };
+
+  function profileIcon(name) {
+    const node = span("", "profile-menu-icon profile-menu-glyph");
+    node.setAttribute("aria-hidden", "true");
+    node.dataset.icon = name;
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("class", "button-glyph");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("focusable", "false");
+    for (const d of PROFILE_ICONS[name] || []) {
+      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      path.setAttribute("d", d);
+      svg.append(path);
+    }
+    node.append(svg);
+    return node;
+  }
+
   function profileRow(button, icon, label) {
     if (!button) return;
     button.classList.add("profile-menu-item");
@@ -50,28 +76,26 @@
     if (
       button.children.length === 2
       && oldIcon?.dataset.icon === icon
+      && oldIcon.querySelector("svg")
       && oldLabel?.dataset.label === label
     ) return;
-    const iconNode = span(icon, "profile-menu-icon");
-    iconNode.setAttribute("aria-hidden", "true");
-    iconNode.dataset.icon = icon;
     const labelNode = span(label, "profile-menu-label");
     labelNode.dataset.label = label;
-    button.replaceChildren(iconNode, labelNode);
+    button.replaceChildren(profileIcon(icon), labelNode);
   }
 
   function syncProfile() {
     document.querySelector("#profile-menu-button .profile-chevron")?.remove();
     document.getElementById("profile-settings")?.remove();
-    profileRow(document.getElementById("profile-api-access"), "◇", t("API access"));
+    profileRow(document.getElementById("profile-api-access"), "key", t("API access"));
     profileRow(
       document.querySelector('#profile-menu-popover [data-view="account"]'),
-      "◇",
+      "shield",
       t("Security"),
     );
     profileRow(
       document.querySelector('#profile-menu-popover [data-action="logout"]'),
-      "↪",
+      "sign-out",
       t("Sign out"),
     );
   }
@@ -135,7 +159,7 @@
           }),
           element("small", { className: "settings-card-summary", text: summary }),
         ]),
-        error ? badge(t("Needs repair"), "danger") : badge(t("Database"), "success"),
+        error ? badge(t("Needs repair"), "danger") : badge(t("Configured"), "success"),
       ]),
       // Only administrators may change integration behavior (the API answers
       // 403 to everyone else), so other users get a read-only card.

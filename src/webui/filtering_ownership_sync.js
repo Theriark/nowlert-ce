@@ -292,9 +292,7 @@
     if (summary) {
       const configured = Number(policy.configured_count || policy.integrations.length || 0);
       const active = Number(policy.active_count || 0);
-      summary.textContent = policy.filtering_enabled
-        ? t("{0} configured · {1} active", formatNumber(configured), formatNumber(active))
-        : t("{0} configured · disabled", formatNumber(configured));
+      summary.textContent = filterSummaryLabel(configured, active, Boolean(policy.filtering_enabled));
     }
     decorateManagedIntegrations(row, policy);
     renderActions(row, policy);

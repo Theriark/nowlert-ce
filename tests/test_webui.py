@@ -744,7 +744,7 @@ def test_development_followups():
     # cannot be reset to the static HTML User value by the i18n layer.
     assert "const admin = isAdmin();" in app
     assert (
-        'profileRole.textContent = admin ? t("Admin") : t("User");'
+        'profileRole.textContent = admin ? t("Administrator") : t("User");'
         in app
     )
     assert "delete profileRole.dataset.i18nSource;" in app
@@ -806,7 +806,7 @@ def test_20260918_webui_polish_regressions():
     assert "overflow-x: hidden;" in audit_css
     assert ".audit-log-list-scroll::-webkit-scrollbar-button" in audit_css
 
-    assert "const USER_PAGE_SIZE = 6;" in reference
+    assert "const USER_PAGE_SIZE = 20;" in reference
     assert "function openUserActivityDialog()" in reference
     assert "reference-users-recent-toggle" in reference
     assert "reference-users-page-size" not in reference
