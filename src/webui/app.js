@@ -6119,6 +6119,7 @@ async function resourceAction(action, id) {
     } else if (action === "run-health-checks") {
       const response = await request("/health-checks");
       state.healthChecks = response.checks;
+      state.healthChecksLoaded = true;
       const audit = await request("/audit-events");
       state.audit = audit.audit_events;
       renderHealthChecks();

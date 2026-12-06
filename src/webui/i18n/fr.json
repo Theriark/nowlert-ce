@@ -570,6 +570,7 @@
  "Checking": "Vérification",
  "Checking configured backup destinations…": "Vérification des destinations de sauvegarde configurées…",
  "Checking destinations": "Vérification des destinations",
+ "Checking…": "Vérification…",
  "Checks": "Vérifications",
  "Choose a file first.": "Choisissez d’abord un fichier.",
  "Choose a Nowlert user-configuration export. It is validated automatically before anything can be applied; credentials remain unset and stay disabled.": "Choisissez un export de configuration utilisateur Nowlert. Il est validé automatiquement avant toute application ; les identifiants restent vides et désactivés.",

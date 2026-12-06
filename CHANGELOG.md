@@ -28,9 +28,12 @@
   its menus use sentence case. An IMAP mailbox's storage note no longer
   talks about Gmail and Microsoft 365. The Housekeeping note no longer
   contradicts its Save button. Security says "A health check needs
-  attention" for the system badge and shows "MFA can be enabled" as a
-  recommendation. Backup confirmations name the destination and the
-  snapshot's date instead of its ID; English dates write "Sep" like the
+  attention" for the system badge, never claims "All systems operational"
+  before the health checks have loaded (it says "Checking…", or that the
+  status is unavailable), wraps the badge only between words and shows "MFA
+  can be enabled" as a recommendation. Backup confirmations name the
+  destination and the snapshot's date instead of its ID, and start with a
+  capital letter in German and Dutch; English dates write "Sep" like the
   other months. A destination's test error reads as a sentence, the
   saved-secret hint shows for every type with a stored credential, Reply-To
   is translated, and the value "test" reads "Test event". Integration

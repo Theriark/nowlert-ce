@@ -814,6 +814,7 @@
     const started = performance.now();
     healthPromise = request("/health-checks").then(async (response) => {
       state.healthChecks = Array.isArray(response?.checks) ? response.checks : [];
+      state.healthChecksLoaded = true;
       const snapshot = makeHealthSnapshot(
         state.healthChecks,
         performance.now() - started,

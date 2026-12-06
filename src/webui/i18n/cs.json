@@ -570,6 +570,7 @@
  "Checking": "Probíhá kontrola",
  "Checking configured backup destinations…": "Kontrola nakonfigurovaných cílů zálohování…",
  "Checking destinations": "Kontrola cílů",
+ "Checking…": "Probíhá kontrola…",
  "Checks": "Kontroly",
  "Choose a file first.": "Nejprve vyberte soubor.",
  "Choose a Nowlert user-configuration export. It is validated automatically before anything can be applied; credentials remain unset and stay disabled.": "Vyberte export uživatelské konfigurace Nowlert. Před použitím se automaticky ověří; přihlašovací údaje zůstanou nenastavené a zakázané.",

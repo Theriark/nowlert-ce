@@ -1274,6 +1274,32 @@ function ensurePreviewReferenceLayout() {
     if (localCopy) localCopy.textContent = t("Manage your profile information and account access.");
   }
 
+  // The health checks behind the Account system badge, read once when
+  // Account is open and nothing else has read them yet.
+  let accountHealthRequest = null;
+  let accountHealthFailed = false;
+  document.addEventListener("nowlert:view-changed", (event) => {
+    // A failed read is tried again the next time Account opens.
+    if (event.detail?.view === "account") accountHealthFailed = false;
+  });
+  function systemHealthState() {
+    if (state.workspaceErrors?.length) return "warning";
+    if (!state.healthChecksLoaded) {
+      if (state.currentView === "account" && !accountHealthRequest && !accountHealthFailed) {
+        accountHealthRequest = request("/health-checks")
+          .then((response) => {
+            state.healthChecks = Array.isArray(response?.checks) ? response.checks : [];
+            state.healthChecksLoaded = true;
+          })
+          .catch(() => { accountHealthFailed = true; })
+          .finally(() => { accountHealthRequest = null; syncAccountReference(); });
+      }
+      return accountHealthFailed ? "unknown" : "checking";
+    }
+    const checks = Array.isArray(state.healthChecks) ? state.healthChecks : [];
+    return checks.every((check) => check.status === "healthy") ? "healthy" : "warning";
+  }
+
   function syncAccountReference() {
     if (!state.user) return;
     ensureAccountReferenceLayout();
@@ -1321,14 +1347,25 @@ function ensurePreviewReferenceLayout() {
     if (accessValue) accessValue.textContent = user.enabled === false ? t("Disabled") : t("Active");
     const systemStatus = byId("reference-system-status");
     if (systemStatus) {
-      const checks = Array.isArray(state.healthChecks) ? state.healthChecks : [];
-      const healthy = !state.workspaceErrors?.length && checks.every((check) => check.status === "healthy");
-      systemStatus.classList.toggle("is-warning", !healthy);
-      const label = systemStatus.querySelector("b");
       // The badge is about Nowlert's health checks, not the account, so it
       // says so instead of "Attention required" under "Your account is in
-      // good standing" (Gate 2 UI-EN-33).
-      if (label) label.textContent = healthy ? t("All systems operational") : t("A health check needs attention");
+      // good standing" (Gate 2 UI-EN-33). It never claims health without
+      // data: opened directly, Account loads the checks itself and says
+      // "Checking…" until they arrive, or that the status is unavailable
+      // (#744 Test Engineer L-2).
+      const health = systemHealthState();
+      systemStatus.classList.toggle("is-warning", health === "warning");
+      systemStatus.classList.toggle("is-neutral", health === "checking" || health === "unknown");
+      systemStatus.setAttribute("aria-busy", String(health === "checking"));
+      const label = systemStatus.querySelector("b");
+      if (label) {
+        label.textContent = {
+          healthy: t("All systems operational"),
+          warning: t("A health check needs attention"),
+          checking: t("Checking…"),
+          unknown: t("Health status unavailable"),
+        }[health];
+      }
     }
     if (byId("reference-active-sessions")) {
       byId("reference-active-sessions").textContent = Number(user.active_sessions || 1);

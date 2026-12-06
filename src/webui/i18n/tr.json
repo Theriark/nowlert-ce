@@ -570,6 +570,7 @@
  "Checking": "Denetleniyor",
  "Checking configured backup destinations…": "Yapılandırılmış yedekleme hedefleri denetleniyor…",
  "Checking destinations": "Hedefler denetleniyor",
+ "Checking…": "Denetleniyor…",
  "Checks": "Denetimler",
  "Choose a file first.": "Önce bir dosya seçin.",
  "Choose a Nowlert user-configuration export. It is validated automatically before anything can be applied; credentials remain unset and stay disabled.": "Bir Nowlert kullanıcı yapılandırması dışa aktarımı seçin. Herhangi bir şey uygulanmadan önce otomatik olarak doğrulanır; kimlik bilgileri ayarlanmamış ve devre dışı kalır.",

@@ -570,6 +570,7 @@
  "Checking",
  "Checking configured backup destinations…",
  "Checking destinations",
+ "Checking…",
  "Checks",
  "Choose a file first.",
  "Choose a Nowlert user-configuration export. It is validated automatically before anything can be applied; credentials remain unset and stay disabled.",

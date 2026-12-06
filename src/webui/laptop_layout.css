@@ -859,8 +859,21 @@ label.file-picker .file-picker-name {
   #view-account#view-account .reference-posture-block { padding-block: 4px; }
 }
 #view-account .reference-system-status { max-width: 100%; }
-#view-account .reference-system-status b { min-width: 0; overflow-wrap: anywhere; white-space: normal; }
+/* Wraps only between words: "Alle Systeme betriebsbereit" never splits
+   inside a word (#744 Test Engineer L-3). */
+#view-account .reference-system-status b { hyphens: none; min-width: 0; overflow-wrap: normal; white-space: normal; word-break: normal; }
+/* Checking, or no data: neutral, never green (#744 Test Engineer L-2). */
+#view-account .reference-system-status.is-neutral { border-color: rgba(148, 163, 184, 0.55); color: #c3ccd6; }
+#view-account .reference-system-status.is-neutral i { background: #94a3b8; box-shadow: none; }
 #view-account .reference-system-status i { flex: 0 0 auto; }
+/* On phones the Access status card stacks its icon above the text, so the
+   badge has the card's width and its longest word ("Aufmerksamkeit",
+   "betriebsbereit") fits without breaking inside it. */
+@media (max-width: 560px) {
+  #view-account#view-account .reference-access-status { grid-template-columns: minmax(0, 1fr) !important; justify-items: start; }
+  #view-account#view-account .reference-access-status-icon { height: 52px !important; width: 52px !important; }
+  #view-account#view-account .reference-access-status-icon svg { height: 30px !important; width: 30px !important; }
+}
 
 /* Nowlert Mobile's connection text is help text, at the size of the other
    help in the destination editor (Gate 2 UI-EN-42). */

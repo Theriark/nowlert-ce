@@ -570,6 +570,7 @@
  "Checking": "正在检查",
  "Checking configured backup destinations…": "正在检查已配置的备份目标…",
  "Checking destinations": "正在检查目标",
+ "Checking…": "正在检查…",
  "Checks": "检查",
  "Choose a file first.": "请先选择文件。",
  "Choose a Nowlert user-configuration export. It is validated automatically before anything can be applied; credentials remain unset and stay disabled.": "选择一个 Nowlert 用户配置导出文件。在应用任何内容之前会自动验证；凭据保持未设置并处于禁用状态。",

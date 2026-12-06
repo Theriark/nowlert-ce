@@ -570,6 +570,7 @@
  "Checking": "Sjekker",
  "Checking configured backup destinations…": "Sjekker konfigurerte destinasjoner for sikkerhetskopier …",
  "Checking destinations": "Sjekker destinasjoner",
+ "Checking…": "Sjekker…",
  "Checks": "Kontroller",
  "Choose a file first.": "Velg en fil først.",
  "Choose a Nowlert user-configuration export. It is validated automatically before anything can be applied; credentials remain unset and stay disabled.": "Velg en Nowlert-eksport av brukerkonfigurasjon. Den valideres automatisk før noe kan tas i bruk; legitimasjon forblir ikke angitt og deaktivert.",

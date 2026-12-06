@@ -46,3 +46,23 @@ test("the OAuth action labels spell OAuth (Test Engineer L-1)", () => {
     }
   }
 });
+
+// #744 Test Engineer L-1: the restore confirmations start with a capital in
+// every language that has one, with {0} filled in as the page fills it ("the
+// snapshot of <date>", lower case in German and Dutch).
+test("restore confirmations start with a capital letter in every language (#744 TE L-1)", () => {
+  const codes = readdirSync(I18N).filter((name) => name.endsWith(".json") && name !== "source.json").map((name) => name.slice(0, -5));
+  const keys = Object.keys(catalogue("de")).filter((key) => key.startsWith("Restore {0}"));
+  assert.equal(keys.length, 3);
+  const problems = [];
+  for (const code of codes) {
+    const cat = catalogue(code);
+    const snapshot = (cat["the snapshot of {0}"] || "the snapshot of {0}").replace("{0}", "23 Nov 2026, 07:00");
+    for (const key of keys) {
+      const text = cat[key].replace("{0}", snapshot).replace("{1}", "Backup target");
+      const first = [...text][0];
+      if (first.toLocaleUpperCase(code) !== first.toLocaleLowerCase(code) && first !== first.toLocaleUpperCase(code)) problems.push(`${code}: ${text.slice(0, 50)}`);
+    }
+  }
+  assert.deepEqual(problems, []);
+});

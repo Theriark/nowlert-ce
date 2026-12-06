@@ -570,6 +570,7 @@
  "Checking": "Se verifică",
  "Checking configured backup destinations…": "Se verifică destinațiile configurate pentru copii de siguranță…",
  "Checking destinations": "Se verifică destinațiile",
+ "Checking…": "Se verifică…",
  "Checks": "Verificări",
  "Choose a file first.": "Alege mai întâi un fișier.",
  "Choose a Nowlert user-configuration export. It is validated automatically before anything can be applied; credentials remain unset and stay disabled.": "Alege un export al configurației de utilizator Nowlert. Este validat automat înainte de a putea aplica ceva; credențialele rămân nesetate și dezactivate.",

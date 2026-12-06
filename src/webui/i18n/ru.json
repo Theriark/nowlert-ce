@@ -570,6 +570,7 @@
  "Checking": "Проверка",
  "Checking configured backup destinations…": "Проверка настроенных мест хранения резервных копий…",
  "Checking destinations": "Проверка мест хранения",
+ "Checking…": "Проверка…",
  "Checks": "Проверки",
  "Choose a file first.": "Сначала выберите файл.",
  "Choose a Nowlert user-configuration export. It is validated automatically before anything can be applied; credentials remain unset and stay disabled.": "Выберите экспорт пользовательской конфигурации Nowlert. Он автоматически проверяется перед применением; учётные данные остаются незаданными и отключёнными.",

@@ -570,6 +570,7 @@
  "Checking": "Tarkistetaan",
  "Checking configured backup destinations…": "Tarkistetaan määritettyjä varmuuskopiokohteita…",
  "Checking destinations": "Tarkistetaan kohteita",
+ "Checking…": "Tarkistetaan…",
  "Checks": "Tarkistukset",
  "Choose a file first.": "Valitse ensin tiedosto.",
  "Choose a Nowlert user-configuration export. It is validated automatically before anything can be applied; credentials remain unset and stay disabled.": "Valitse Nowlertin käyttäjämääritysten vienti. Se validoidaan automaattisesti ennen kuin mitään voidaan käyttää. Tunnistetiedot jäävät asettamatta ja pysyvät pois käytöstä.",

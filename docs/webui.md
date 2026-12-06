@@ -614,7 +614,12 @@ users per page. The sidebar profile chip uses the same authoritative account
 role as access control, so administrator accounts display **Administrator**
 and regular accounts display **User**, as on Account. The profile menu's
 icons are drawn as SVGs that screen readers skip. On Account, **Member
-since** and the session line use the installation's language and time zone.
+since** and the session line use the installation's language and time zone. The
+system badge under **Access status** reflects Nowlert's health checks: it says
+**Checking…** until they have loaded (Account reads them itself when it is
+opened directly), **A health check needs attention** when one is not healthy,
+**Health status unavailable** when they cannot be read, and **All systems
+operational** only when every check is healthy.
 
 ![Users filtered by search to the two neutral test accounts (development, administrator, 1440 px); record identifier masked](images/v27.0.0-rc.1/users-search-admin-1440.png)
 

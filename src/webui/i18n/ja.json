@@ -570,6 +570,7 @@
  "Checking": "確認中",
  "Checking configured backup destinations…": "設定済みのバックアップ先を確認しています…",
  "Checking destinations": "送信先を確認中",
+ "Checking…": "確認中…",
  "Checks": "チェック",
  "Choose a file first.": "先にファイルを選択してください。",
  "Choose a Nowlert user-configuration export. It is validated automatically before anything can be applied; credentials remain unset and stay disabled.": "Nowlert のユーザー構成エクスポートを選択してください。適用前に自動で検証されます。認証情報は未設定のまま無効になります。",

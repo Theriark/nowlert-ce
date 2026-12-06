@@ -6180,3 +6180,137 @@ test("a disabled opener hands focus to the next fallback when its dialog closes 
   }
   assert.deepEqual(seen, {openerVisible: true, active: "profile-menu-button", visible: true, disabled: false});
 });
+
+// #744 Test Engineer L-1: the rendered restore confirmation starts with a
+// capital letter in German and Dutch, where {0} ("den Snapshot vom …",
+// "de snapshot van …") used to come first.
+for (const language of ["de-DE", "nl-NL"]) {
+  test(`the restore confirmation starts with a capital letter in ${language} (#744 TE L-1)`, {timeout: 120000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const page = await webuiLows(binary, language);
+    let message;
+    try {
+      await page.open("backups", "document.querySelector('[data-action=\"restore-backup\"]')");
+      message = await page.evaluate(`(async () => {
+        document.querySelector('[data-action="restore-backup"]').click();
+        await new Promise((r) => setTimeout(r, 400));
+        const text = document.getElementById("confirm-message").textContent.trim();
+        document.getElementById("confirm-cancel").click();
+        return text;
+      })()`);
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.match(message, /^\p{Lu}/u, message);
+    assert.match(message, /Nowlert/);
+  });
+}
+
+// #744 Test Engineer L-2 and L-3: Account opened directly never claims
+// "All systems operational" without health-check data. It says "Checking…"
+// until /health-checks answers, then shows the warning; a failed read says
+// the status is unavailable. The German badge wraps only between words at
+// 390.
+for (const outcome of ["warning", "failure"]) {
+  test(`the Account system badge waits for the health checks (${outcome}) (#744 TE L-2, L-3)`, {timeout: 120000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const catalogue = JSON.parse(readFileSync(join(WEBUI, "i18n", "de.json"), "utf8"));
+    const handle = (request, url, response) => {
+      if (url.pathname !== "/api/v2/health-checks") return false;
+      setTimeout(() => {
+        if (outcome === "failure") {
+          response.writeHead(500, {"Content-Type": "application/json"});
+          response.end(JSON.stringify({error: {message: "Health checks could not run."}}));
+          return;
+        }
+        response.writeHead(200, {"Content-Type": "application/json"});
+        response.end(JSON.stringify({checks: [
+          {key: "database", name: "Database", status: "healthy", detail: "Integrity check passed"},
+          {key: "mailbox_sync", name: "Mailbox synchronization", status: "warning", detail: "1 mailbox could not be reached"},
+        ]}));
+      }, 2500);
+      return true;
+    };
+    const page = await webuiLows(binary, "de-DE", {handle});
+    const seen = {};
+    try {
+      await gate2Width(page, 390, 844);
+      await page.open("account", "document.querySelector('#reference-system-status b')");
+      seen.early = await page.evaluate(`(() => { const badge = document.getElementById("reference-system-status"); window.__badgeTexts = [badge.querySelector("b").textContent]; new MutationObserver(() => window.__badgeTexts.push(badge.querySelector("b").textContent)).observe(badge, {subtree: true, childList: true, characterData: true}); return {text: badge.querySelector("b").textContent, neutral: badge.classList.contains("is-neutral"), warning: badge.classList.contains("is-warning")}; })()`);
+      await sleep(3500);
+      seen.late = await page.evaluate(`(() => {
+        const badge = document.getElementById("reference-system-status");
+        const label = badge.querySelector("b");
+        badge.scrollIntoView({block: "center"});
+        // A word split over two lines gives two boxes for that word.
+        const text = label.firstChild;
+        const split = [];
+        let index = 0;
+        for (const word of label.textContent.split(" ")) {
+          const range = document.createRange();
+          range.setStart(text, index);
+          range.setEnd(text, index + word.length);
+          const tops = new Set([...range.getClientRects()].map((rect) => Math.round(rect.top)));
+          if (tops.size > 1) split.push(word);
+          index += word.length + 1;
+        }
+        const card = badge.closest(".reference-access-status").getBoundingClientRect();
+        const box = badge.getBoundingClientRect();
+        return {text: label.textContent, neutral: badge.classList.contains("is-neutral"), warning: badge.classList.contains("is-warning"), texts: window.__badgeTexts, split, wrap: getComputedStyle(label).overflowWrap, breaks: getComputedStyle(label).wordBreak, inside: box.left >= card.left - 1 && box.right <= card.right + 1};
+      })()`);
+      await gate2Shot(page, `account-health-badge-${outcome}-de-DE-390`);
+      assert.deepEqual(page.errors.filter((error) => !/500|Health checks could not run/.test(error)), []);
+    } finally {
+      await page.close();
+    }
+    assert.deepEqual(seen.early, {text: catalogue["Checking…"], neutral: true, warning: false});
+    if (outcome === "warning") assert.deepEqual([seen.late.text, seen.late.warning, seen.late.neutral], [catalogue["A health check needs attention"], true, false]);
+    else assert.deepEqual([seen.late.text, seen.late.warning, seen.late.neutral], [catalogue["Health status unavailable"], false, true]);
+    assert.ok(!seen.late.texts.includes(catalogue["All systems operational"]), seen.late.texts.join(" | "));
+    assert.deepEqual(seen.late.split, []);
+    assert.equal(seen.late.wrap, "normal");
+    assert.equal(seen.late.breaks, "normal");
+    assert.equal(seen.late.inside, true, "the badge stays inside its card");
+  });
+}
+
+// #744 Test Engineer L-3: the longest German badge text keeps its words whole
+// at 390.
+test("the German operational badge wraps only between words at 390 (#744 TE L-3)", {timeout: 120000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const page = await webuiLows(binary, "de-DE");
+  let seen;
+  try {
+    await gate2Width(page, 390, 844);
+    await page.open("account", "state.healthChecksLoaded !== true ? (document.querySelector('#reference-system-status b')?.textContent !== '' && state.healthChecksLoaded) : true");
+    await sleep(1500);
+    seen = await page.evaluate(`(() => {
+      const label = document.querySelector("#reference-system-status b");
+      const text = label.firstChild;
+      const split = [];
+      let index = 0;
+      for (const word of label.textContent.split(" ")) {
+        const range = document.createRange();
+        range.setStart(text, index);
+        range.setEnd(text, index + word.length);
+        if (new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size > 1) split.push(word);
+        index += word.length + 1;
+      }
+      const card = label.closest(".reference-access-status").getBoundingClientRect();
+      const box = label.closest("#reference-system-status").getBoundingClientRect();
+      return {text: label.textContent, split, inside: box.left >= card.left - 1 && box.right <= card.right + 1};
+    })()`);
+    await page.evaluate(`document.getElementById("reference-system-status").scrollIntoView({block: "center"})`);
+    await gate2Shot(page, "account-health-badge-de-DE-390");
+    assert.deepEqual(page.errors, []);
+  } finally {
+    await page.close();
+  }
+  assert.equal(seen.text, "Alle Systeme betriebsbereit");
+  assert.deepEqual(seen.split, []);
+  assert.equal(seen.inside, true, "the badge stays inside its card");
+});
