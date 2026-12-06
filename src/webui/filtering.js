@@ -972,8 +972,9 @@
     if (!policyCanManage(policy)) return;
     // Named, like the other delete confirmations (Gate 2 re-walk, Test
     // Engineer L-2).
+    const name = policy?.destination_name || "";
     const accepted = await confirmAction(
-      policy?.destination_name ? t("Delete the filter for “{0}”?", policy.destination_name) : t("Delete destination filter?"),
+      name ? t("Delete the filter for “{0}”?", name) : t("Delete destination filter?"),
       t("Every saved integration filter for this destination will be cleared. Routing is not changed."),
       t("Delete filter"),
     );
