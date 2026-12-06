@@ -241,9 +241,9 @@
     return card;
   }
 
-  function detailRows(entries) {
+  function detailRows(entries, item = null) {
     return entries.map(([key, value]) => detailRow(displayKey(key), auditDetailShown(key, value), {
-      list: auditDetailItems(key, value),
+      list: auditDetailItems(key, value, item),
     }));
   }
 
@@ -293,7 +293,7 @@
 
   function detailsBody(item) {
     return listCard(
-      detailRows(generalEntries(item)),
+      detailRows(generalEntries(item), item),
       t("No event-specific metadata"),
       t("This event has no additional safe metadata outside its request, response, and correlation context."),
     );
@@ -301,7 +301,7 @@
 
   function requestBody(item) {
     return listCard(
-      detailRows(requestEntries(item)),
+      detailRows(requestEntries(item), item),
       t("No request metadata"),
       t("No safe request context was recorded for this event. Historical events are not backfilled."),
     );
@@ -309,7 +309,7 @@
 
   function responseBody(item) {
     return listCard(
-      detailRows(responseEntries(item)),
+      detailRows(responseEntries(item), item),
       t("No response metadata"),
       t("No safe response context was recorded for this event."),
     );

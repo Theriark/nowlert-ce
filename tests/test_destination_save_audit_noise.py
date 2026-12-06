@@ -171,3 +171,30 @@ def test_a_configuration_sync_records_credential_changes(platform_api):  # noqa:
         ("destination.secret", None, None, True),
     ]
     assert "first-value" not in repr(added) and "second-value" not in repr(added)
+
+
+def test_the_audit_log_names_added_and_removed_routes(platform_api):  # noqa: F811
+    # #742 Test Engineer r5 L-1: the route IDs a routes_update records come
+    # with the names of the routes that still exist; a deleted one keeps its ID.
+    headers = login(platform_api)
+    destination = create_destination(platform_api, headers)
+    route = create_route(platform_api, headers, destination["id"])
+    _save(platform_api, headers, destination["id"], route_ids=[])
+    _save(platform_api, headers, destination["id"], route_ids=[route["id"]])
+    with platform_api["database"].transaction() as connection:
+        name = connection.execute("SELECT name FROM routes WHERE id = ?", (route["id"],)).fetchone()["name"]
+
+    def updates():
+        page = call(platform_api, "GET", "/api/v2/audit-events/page/1/size/50", headers=headers).payload
+        return [item for item in page["audit_events"] if item["action"] == "destination.routes_update"]
+
+    events = updates()
+    assert {tuple(item["details"]["removed_route_ids"]) for item in events} >= {(route["id"],)}
+    assert {tuple(item["details"]["added_route_ids"]) for item in events} >= {(route["id"],)}
+    assert all(item["route_names"] == {route["id"]: name} for item in events), events
+
+    with platform_api["database"].transaction() as connection:
+        connection.execute("UPDATE audit_events SET details_json = json_set(details_json, '$.added_route_ids', json_array('gone-route')) "
+                           "WHERE action = 'destination.routes_update' AND json_array_length(details_json, '$.added_route_ids') > 0")
+    added = [item for item in updates() if item["details"]["added_route_ids"]]
+    assert added and all("route_names" not in item for item in added)

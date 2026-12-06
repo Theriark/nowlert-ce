@@ -3314,6 +3314,11 @@ for (const language of SEARCH_LANGUAGES) {
       {action: "route.create", resource_type: "route", details: {source: "home_assistant", destination_ids: ["d-gone-1", "d-gone-2"]}},
       {action: "email.mailbox.sync", resource_type: "email_mailbox", details: {provider: "imap", code: "provider_unreachable"}},
       {action: "housekeeping.run", resource_type: "platform_state", details: {period: "daily:2026-12-06", deliveries_deleted: 3}},
+      // Test Engineer r5 L-1: routes that still exist by name (the server
+      // names them), a deleted one by its ID.
+      {action: "destination.routes_update", resource_type: "destination",
+        details: {added_route_ids: ["r-a"], removed_route_ids: ["r-b", "r-gone"]},
+        route_names: {"r-a": "Disk alerts", "r-b": "Nightly backups"}},
     ].map((item, index) => ({
       id: 800 + index, actor_username: "administrator", resource_id: "r".repeat(32), outcome: "success",
       created_at: now - index, ...item,
@@ -3321,15 +3326,16 @@ for (const language of SEARCH_LANGUAGES) {
     const handle = (request, url, response) => {
       if (request.method !== "GET" || !url.pathname.startsWith("/api/v2/audit-events/page")) return false;
       response.writeHead(200, {"Content-Type": "application/json"});
-      response.end(JSON.stringify({audit_events: events, pagination: {page: 1, page_size: 25, total: 3, total_pages: 1},
+      response.end(JSON.stringify({audit_events: events, pagination: {page: 1, page_size: 25, total: events.length, total_pages: 1},
         filter_options: {actions: events.map((item) => item.action), outcomes: ["success"]}}));
       return true;
     };
     const page = await webuiLows(binary, language, {handle});
     const shown = [];
+    let stored;
     try {
-      await page.open("audit", `document.querySelectorAll(".audit-log-row").length === 3`);
-      for (let index = 0; index < 3; index += 1) {
+      await page.open("audit", `document.querySelectorAll(".audit-log-row").length === 4`);
+      for (let index = 0; index < 4; index += 1) {
         const tabs = {};
         for (const tab of ["related", "details"]) {
           tabs[tab] = await page.evaluate(`(async () => {
@@ -3347,10 +3353,17 @@ for (const language of SEARCH_LANGUAGES) {
         }
         shown.push(tabs);
       }
+      // Without a server name, a stored (actual) route is still named.
+      stored = await page.evaluate(`(() => {
+        state.actualRoutes = [{ id: "actual-1", name: "Stored route" }];
+        return auditDetailItems("removed_route_ids", ["actual-1", "gone-1"], {});
+      })()`);
     } finally {
       await page.close();
     }
-    const [route, mailbox, housekeeping] = shown;
+    const [route, mailbox, housekeeping, routesUpdate] = shown;
+    assert.deepEqual(routesUpdate.details.list, ["Disk alerts", "Nightly backups", "r-gone"]);
+    assert.deepEqual(stored, ["Stored route", "gone-1"]);
     assert.ok(route.related.text.includes(label("Route")), route.related.text);
     assert.ok(mailbox.related.text.includes(label("Mailbox")), mailbox.related.text);
     assert.ok(housekeeping.related.text.includes(label("Platform state")), housekeeping.related.text);

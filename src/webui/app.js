@@ -3631,10 +3631,16 @@ function auditDetailShown(key, value) {
 // (its ID once it is gone), an import warning as a translated sentence where one
 // exists, otherwise as the server wrote it. IDs and warnings name things,
 // never credentials.
-function auditDetailItems(key, value) {
+// The server names the routes that still exist (route_names on the event);
+// the stored (actual) routes and the route picker's routes are the fallback.
+function auditDetailItems(key, value, item = null) {
   if (!Array.isArray(value)) return [];
   if (/^(added|removed)_route_ids$/.test(String(key))) {
-    return value.map((id) => (state.routes || []).find((route) => String(route.id) === String(id))?.name || String(id));
+    const routes = [...(state.actualRoutes || []), ...(state.routes || [])];
+    return value.map((id) => {
+      const named = item?.route_names && Object.hasOwn(item.route_names, String(id)) ? item.route_names[String(id)] : "";
+      return named || routes.find((route) => String(route.id) === String(id))?.name || String(id);
+    });
   }
   if (key === "destination_ids") {
     return value.map((id) => (state.destinations || []).find((item) => String(item.id) === String(id))?.name || String(id));

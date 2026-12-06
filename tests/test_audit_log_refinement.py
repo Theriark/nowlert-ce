@@ -60,9 +60,9 @@ def test_audit_tabs_do_not_dump_request_and_response_metadata_into_details():
 
     assert "!isRequestKey(key)" in script
     assert "!isResponseKey(key)" in script
-    assert "detailRows(generalEntries(item))" in script
-    assert "detailRows(requestEntries(item))" in script
-    assert "detailRows(responseEntries(item))" in script
+    assert "detailRows(generalEntries(item), item)" in script
+    assert "detailRows(requestEntries(item), item)" in script
+    assert "detailRows(responseEntries(item), item)" in script
 
 
 def test_audit_log_alignment_polish_matches_accepted_desktop_layout():

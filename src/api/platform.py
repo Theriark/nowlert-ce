@@ -3907,7 +3907,48 @@ class PlatformAPI:
         usernames = {user.id: user.username for user in self.users.list()}
         items = [self._audit(item, usernames) for item in events]
         self._name_private_network_events(items, usernames, actor)
+        self._name_audit_routes(items)
         return items
+
+    _AUDIT_ROUTE_KEYS = ("added_route_ids", "removed_route_ids")
+
+    def _name_audit_routes(self, items) -> None:
+        """Route IDs a detail records (a destination's added or removed
+        routes) come with the names of the routes that still exist, so the
+        list under their count names them (#742 Test Engineer r5 L-1). The
+        event already shows its viewer these IDs; a deleted route keeps its ID."""
+
+        ids = sorted({
+            str(route_id)
+            for item in items if isinstance(item.get("details"), dict)
+            for key in self._AUDIT_ROUTE_KEYS
+            if isinstance(item["details"].get(key), list)
+            for route_id in item["details"][key]
+        })
+        if not ids:
+            return
+        names = {}
+        with self.database.connect() as connection:
+            for start in range(0, len(ids), 500):
+                chunk = ids[start:start + 500]
+                names.update(
+                    (str(row["id"]), str(row["name"]))
+                    for row in connection.execute(
+                        f"SELECT id, name FROM routes WHERE id IN ({', '.join('?' for _ in chunk)})",
+                        chunk,
+                    )
+                )
+        for item in items:
+            details = item.get("details")
+            if not isinstance(details, dict):
+                continue
+            recorded = {
+                str(route_id) for key in self._AUDIT_ROUTE_KEYS
+                if isinstance(details.get(key), list) for route_id in details[key]
+            }
+            known = {route_id: names[route_id] for route_id in sorted(recorded) if route_id in names}
+            if known:
+                item["route_names"] = known
 
     _PRIVATE_NETWORK_ACTIONS = (
         "destination.approve_private_network",
