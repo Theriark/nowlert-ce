@@ -382,7 +382,7 @@
       ).length;
       if (typeof toast === "function") {
         toast(
-          (responses.length === 1 ? t("Test delivery: {0} of 1 route template succeeded.", formatNumber(successes)) : t("Test delivery: {0} of {1} route templates succeeded.", formatNumber(successes), formatNumber(responses.length))),
+          tPlural("Test delivery: {0} of {1} route template succeeded.|Test delivery: {0} of {1} route templates succeeded.", responses.length, formatNumber(successes), formatNumber(responses.length)),
           successes === responses.length ? "success" : "error",
         );
       }
@@ -420,7 +420,7 @@
     if (!count || !chips) return;
     const selected = selectedPreviewRoutes();
     count.textContent = previewAssignedRouteIds.size
-      ? t("{0} of {1} routes selected", formatNumber(selected.length), formatNumber(previewAssignedRouteIds.size))
+      ? tPlural("{0} of {1} route selected|{0} of {1} routes selected", previewAssignedRouteIds.size, formatNumber(selected.length), formatNumber(previewAssignedRouteIds.size))
       : t("No routes are assigned to this destination");
     chips.replaceChildren();
     for (const route of selected.slice(0, 3)) {
@@ -909,7 +909,7 @@ function ensurePreviewReferenceLayout() {
       row.classList.toggle("reference-user-row-last-visible", isVisible && row.dataset.userId === lastVisibleUserId);
     });
     const start = matching.length ? (userPage - 1) * USER_PAGE_SIZE + 1 : 0; const end = matching.length ? Math.min(userPage * USER_PAGE_SIZE, matching.length) : 0;
-    if (byId("reference-users-range")) byId("reference-users-range").textContent = t("Showing {0}–{1} of {2} users", formatNumber(start), formatNumber(end), formatNumber(matching.length));
+    if (byId("reference-users-range")) byId("reference-users-range").textContent = tPlural("Showing {0}–{1} of {2} user|Showing {0}–{1} of {2} users", matching.length, formatNumber(start), formatNumber(end), formatNumber(matching.length));
     const pageBox = byId("reference-users-pages");
     if (pageBox) {
       pageBox.replaceChildren();
@@ -1166,7 +1166,7 @@ function ensurePreviewReferenceLayout() {
     const end = matching.length ? Math.min(startIndex + TOKEN_PAGE_SIZE, matching.length) : 0;
     const range = byId("reference-token-range");
     if (range) range.textContent = matching.length
-      ? t("Showing {0}–{1} of {2} API tokens", formatNumber(start), formatNumber(end), formatNumber(matching.length))
+      ? tPlural("Showing {0}–{1} of {2} API token|Showing {0}–{1} of {2} API tokens", matching.length, formatNumber(start), formatNumber(end), formatNumber(matching.length))
       : t("Showing 0 API tokens");
 
     const pageBox = byId("reference-token-pages");

@@ -7,7 +7,7 @@ function destinationRouteSummaryLabel(selectedCount, totalCount) {
   const total = Math.max(0, Number(totalCount) || 0);
   if (selected === 0) return t("No routes assigned");
   if (total > 0 && selected === total) return t("All routes assigned");
-  return selected === 1 ? t("1 route assigned") : t("{0} routes assigned", formatNumber(selected));
+  return countText("{0} route assigned|{0} routes assigned", selected);
 }
 
 function destinationRouteSelectedItems(routes, selectedIds) {
@@ -170,7 +170,7 @@ if (typeof module !== "undefined" && module.exports) {
   function destinationEditorMeta() {
     const type = byId("destination-type")?.value || "discord";
     return DESTINATION_EDITOR_META[type] || {
-      label: friendlyName(type),
+      label: outputTypeName(type),
       description: t("Deliver routed alerts to this destination"),
       presentation: t("Channel / destination"),
     };

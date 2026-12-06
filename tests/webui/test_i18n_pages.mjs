@@ -498,7 +498,7 @@ function routingAndHealthData(pathname, body) {
       detail_parts: [{message: "missing: {0}", values: [SEMICOLON_NAME]}],
     });
     const database = body.checks.find((check) => check.key === "database");
-    database.detail_parts = [{message: "ok", values: []}];
+    database.detail_parts = [{message: "Integrity check passed", values: []}];
     return body;
   }
   return body;
@@ -1591,7 +1591,7 @@ test("the saved health run is a dated placeholder on the Dashboard and the Audit
   assert.equal(results.dashboardLoading.saved, true, JSON.stringify(results.dashboardLoading));
   assert.match(results.dashboardLoading.parts[0], loading);
   assert.equal(results.dashboardLoading.status, "Checking", "a saved run shows no status of its own");
-  assert.deepEqual(results.dashboardFresh, {saved: false, parts: ["ok"], status: "Healthy"});
+  assert.deepEqual(results.dashboardFresh, {saved: false, parts: ["Integrity check passed"], status: "Healthy"});
   assert.match(results.auditLoading, loading);
   assert.equal(results.auditFresh, "");
   assert.match(results.auditFailed, failed);
@@ -3033,3 +3033,525 @@ for (const language of ["en-GB", "de-DE"]) {
     assert.deepEqual(problems, []);
   });
 }
+
+// Gate 2 walk L-3 and UI walk UI-EN-12: a destination type has the name the
+// Destinations page gives it everywhere (Delivery history details, Filtering,
+// Audit details, search), and the generic fallback sources read as plain
+// labels, in every language.
+for (const language of SEARCH_LANGUAGES) {
+  test(`destination types and generic sources have one name in ${language}`, {timeout: 120000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const catalogue = searchCatalogue(language);
+    const label = (text) => catalogue[text] || text;
+    const page = await webuiLows(binary, language, {});
+    let result;
+    try {
+      await page.open("dashboard", "true");
+      result = await page.evaluate(`(() => {
+        byId("delivery-search").value = ${JSON.stringify(label("Generic webhook"))};
+        const query = window.nowlertDeliveryQuery();
+        return {
+          type: outputTypeName("webhook"),
+          audit: auditDetailShown("output_type", "webhook"),
+          smtp: sourceName("generic"),
+          http: sourceName("generic_http"),
+          labels: query.label_output_type || [],
+        };
+      })()`);
+    } finally {
+      await page.close();
+    }
+    assert.equal(result.type, label("Generic webhook"));
+    assert.equal(result.audit, label("Generic webhook"));
+    assert.equal(result.smtp, label("Generic SMTP"));
+    assert.equal(result.http, label("Generic HTTP"));
+    assert.ok(result.labels.includes("webhook"), JSON.stringify(result.labels));
+  });
+}
+
+// #742 Test Engineer r3 L-1 and L-4: an Audit detail never shows a raw
+// value: times, sizes and counts are formatted, fixed values have their
+// translated names, route IDs and warnings are counted.
+for (const language of SEARCH_LANGUAGES) {
+  test(`audit detail values are readable in ${language}`, {timeout: 120000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const catalogue = searchCatalogue(language);
+    const label = (text) => catalogue[text] || text;
+    const page = await webuiLows(binary, language, {});
+    let shown;
+    try {
+      await page.open("dashboard", "true");
+      shown = await page.evaluate(`(() => Object.fromEntries([
+        ["role", "application"], ["role", "admin"], ["reason", "destination_disabled"], ["reason", "target_changed"],
+        ["code", "provider_unreachable"], ["code", "oauth_access_denied"], ["type", "local"], ["kind", "portable"],
+        ["kind", "v1_yaml"], ["key", "regional"], ["key", "home_assistant"], ["namespace", "integration"],
+        ["source", "*"], ["source", "home_assistant"], ["added_route_ids", ["r-1", "r-2"]], ["warnings", ["w"]],
+        ["secret_files", 2], ["secret_files", "<redacted>"], ["size_bytes", 2048], ["completed_at", 1767225600],
+      ].map(([key, value]) => [key + "=" + JSON.stringify(value), String(auditDetailShown(key, value))])))()`);
+    } finally {
+      await page.close();
+    }
+    assert.equal(shown['role="application"'], label("Application"));
+    assert.equal(shown['role="admin"'], label("Administrator"));
+    assert.equal(shown['reason="destination_disabled"'], label("Destination disabled"));
+    assert.equal(shown['reason="target_changed"'], label("Delivery target changed"));
+    assert.equal(shown['code="provider_unreachable"'], label("The mail provider could not be reached."));
+    assert.equal(shown['code="oauth_access_denied"'], label("Mailbox authorization failed."));
+    assert.equal(shown['type="local"'], label("Local"));
+    assert.equal(shown['kind="portable"'], label("Portable configuration"));
+    assert.equal(shown['kind="v1_yaml"'], label("YAML configuration (version 1)"));
+    assert.equal(shown['key="regional"'], label("Regional settings"));
+    assert.equal(shown['key="home_assistant"'], label("Home Assistant"));
+    assert.equal(shown['namespace="integration"'], label("Integration settings"));
+    assert.equal(shown['source="*"'], label("All sources"));
+    assert.equal(shown['secret_files="<redacted>"'], label("Withheld"));
+    assert.equal(shown["secret_files=2"], "2");
+    for (const [entry, text] of Object.entries(shown)) {
+      assert.doesNotMatch(text, /[a-z]+_[a-z_]+|<redacted>|^\d{6,}$|^\[|^r-1/, `${entry} shows ${text}`);
+    }
+    assert.match(shown['added_route_ids=["r-1","r-2"]'], /2/);
+    assert.match(shown['warnings=["w"]'], /1/);
+    assert.match(shown["size_bytes=2048"], /2[.,]0/);
+    assert.notEqual(shown["completed_at=1767225600"], "1767225600");
+  });
+}
+
+// #742 review r7 L2 and note 2: the Audit search sends each fixed value
+// whose shown name contains the search, under its own key; the values behind
+// a count open as a list (route names, warning texts).
+for (const language of SEARCH_LANGUAGES) {
+  test(`audit value names are searchable and counted lists open in ${language}`, {timeout: 120000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const catalogue = searchCatalogue(language);
+    const label = (text) => catalogue[text] || text;
+    const page = await webuiLows(binary, language, {});
+    let result;
+    const searches = {
+      reason: label("Destination disabled"),
+      role: label("Application"),
+      code: label("The mail provider could not be reached."),
+      type: label("Local"),
+      kind: label("YAML configuration (version 1)"),
+      key: label("Regional settings"),
+      source: label("All sources"),
+      oauth: language.startsWith("de") ? "Autorisierung" : "authorization failed",
+    };
+    try {
+      await page.open("dashboard", "true");
+      result = await page.evaluate(`(() => {
+        const queries = {};
+        for (const [name, text] of Object.entries(${JSON.stringify(searches)})) {
+          byId("audit-search").value = text;
+          queries[name] = window.nowlertAuditQuery();
+        }
+        state.routes = [{ id: "r-1", name: "Disk alerts" }];
+        return {
+          queries,
+          routes: auditDetailItems("added_route_ids", ["r-1", "r-gone"]),
+          warnings: auditDetailItems("warnings", ["Lab: credential was intentionally not exported; destination will be imported disabled", "something new"]),
+          none: auditDetailItems("usernames", ["d-1"]),
+        };
+      })()`);
+    } finally {
+      await page.close();
+    }
+    const {queries} = result;
+    assert.ok(queries.reason.label_reason?.includes("destination_disabled"), JSON.stringify(queries.reason));
+    assert.ok(queries.role.label_role?.includes("application"), JSON.stringify(queries.role));
+    assert.ok(queries.code.label_code?.includes("provider_unreachable"), JSON.stringify(queries.code));
+    assert.ok(queries.type.label_type?.includes("local"), JSON.stringify(queries.type));
+    assert.ok(queries.kind.label_kind?.includes("v1_yaml"), JSON.stringify(queries.kind));
+    assert.ok(queries.key.label_key?.includes("regional"), JSON.stringify(queries.key));
+    assert.ok(queries.source.label_source?.includes("*"), JSON.stringify(queries.source));
+    // A failed mailbox authorization is sent as the oauth_* marker only.
+    assert.deepEqual(queries.oauth.label_code, ["oauth_*"], JSON.stringify(queries.oauth));
+    // A role name does not send another key's value.
+    assert.equal(queries.role.label_type, undefined, JSON.stringify(queries.role));
+    assert.deepEqual(result.routes, ["Disk alerts", "r-gone"]);
+    // The warning is one catalogued template, shown as a sentence.
+    const warning = label("{0}: credential was intentionally not exported; destination will be imported disabled").replace("{0}", "Lab");
+    assert.equal(result.warnings[0].replace(/[.。]$/u, ""), warning.replace(/[.。]$/u, ""));
+    // A warning with no translation shows as the server wrote it.
+    assert.equal(result.warnings[1].replace(/\.$/, "").toLowerCase(), "something new");
+    assert.deepEqual(result.none, []);
+  });
+}
+
+// Gate 2 walk L-4 and UI walk UI-EN-26: a server message is shown as a
+// translated sentence, never as the raw lower-case phrase; an import error
+// keeps its numbered item, translated, and its own message as a sentence.
+for (const language of SEARCH_LANGUAGES) {
+  test(`server messages and import errors read as sentences in ${language}`, {timeout: 120000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const catalogue = searchCatalogue(language);
+    const label = (text) => catalogue[text] || text;
+    const page = await webuiLows(binary, language, {});
+    let result;
+    try {
+      await page.open("dashboard", "true");
+      result = await page.evaluate(`({
+        duplicate: importIssueText({kind: "error", text: "destination 1: destination name already exists for this owner"}),
+        reference: importIssueText({kind: "error", text: "destination 2: destination reference is duplicated"}),
+        range: serverText("history range is invalid", "fallback"),
+        identifier: serverText("webui.public_url must be an HTTPS URL", "fallback"),
+        api: uiErrorMessage(new APIError(400, "history range is invalid"), "fallback"),
+      })`);
+    } finally {
+      await page.close();
+    }
+    const sentence = (text) => {
+      const capitalized = text[0].toLocaleUpperCase() + text.slice(1);
+      return /[.!?…。！？]$/u.test(capitalized) ? capitalized : `${capitalized}.`;
+    };
+    const item = (number, text) => label("{0}: {1}").replace("{0}", label("Destination {0}").replace("{0}", number)).replace("{1}", text);
+    assert.equal(result.duplicate, item("1", label("A destination with this name already exists. Choose another name.")));
+    assert.equal(result.reference, item("2", sentence(label("destination reference is duplicated"))));
+    assert.equal(result.range, sentence(label("history range is invalid")));
+    assert.equal(result.api, result.range);
+    if (language.startsWith("en")) {
+      assert.equal(result.range, "History range is invalid.");
+      assert.equal(result.reference, "Destination 2: Destination reference is duplicated.");
+      // An identifier keeps its spelling.
+      assert.equal(result.identifier, "webui.public_url must be an HTTPS URL.");
+    }
+  });
+}
+
+// Gate 2 walk L-5 and UI walk UI-EN-31: counted messages use the language's
+// plural forms ("1 destination", "2 Ziele", "5 miejsc docelowych"), never
+// "1 destinations" or "(s)".
+for (const language of ["en-GB", "de-DE", "pl-PL"]) {
+  test(`counted messages use plural forms in ${language}`, {timeout: 120000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const catalogue = searchCatalogue(language);
+    const page = await webuiLows(binary, language, {});
+    let result;
+    try {
+      await page.open("dashboard", "true");
+      result = await page.evaluate(`({
+        destinations: [1, 2, 5].map((count) => countText("{0} destination|{0} destinations", count)),
+        health: ["1", "3", "5"].map((count) => serverDetailPart("{0} failed attempt in the last 24 hours|{0} failed attempts in the last 24 hours", [count])),
+        imported: t("Imported {0} and {1}.", countText("{0} destination|{0} destinations", 1), countText("{0} route|{0} routes", 0)),
+        removed: t("Removed {0}, {1} and {2}.", countText("{0} delivery record|{0} delivery records", 1), countText("{0} audit record|{0} audit records", 2), countText("{0} backup run record|{0} backup run records", 5)),
+      })`);
+    } finally {
+      await page.close();
+    }
+    const forms = (key) => (catalogue[key] || key).split("|");
+    const [one, other, third] = forms("{0} destination|{0} destinations");
+    assert.deepEqual(result.destinations, [one.replace("{0}", "1"), other.replace("{0}", "2"), (third || other).replace("{0}", "5")]);
+    const attempts = forms("{0} failed attempt in the last 24 hours|{0} failed attempts in the last 24 hours");
+    // A health detail part is one line of a list, not a sentence.
+    assert.equal(result.health[0], attempts[0].replace("{0}", "1"));
+    assert.equal(result.health[1], attempts[1].replace("{0}", "3"));
+    for (const text of [...result.destinations, ...result.health, result.imported, result.removed]) {
+      assert.ok(!/\((?:s|es)\)/.test(text) && !text.includes("|"), text);
+    }
+    if (language === "en-GB") {
+      assert.deepEqual(result.destinations, ["1 destination", "2 destinations", "5 destinations"]);
+      assert.equal(result.imported, "Imported 1 destination and 0 routes.");
+      assert.equal(result.removed, "Removed 1 delivery record, 2 audit records and 5 backup run records.");
+    }
+    if (language === "pl-PL") assert.equal(result.destinations[2], "5 miejsc docelowych");
+  });
+}
+
+// UI walk UI-EN-11: the Audit log never shows a raw action code
+// (destination.update, health.check): each row and its details show the
+// catalogued, translated label.
+for (const language of SEARCH_LANGUAGES) {
+  test(`the Audit log shows action labels, never raw codes, in ${language}`, {timeout: 120000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const catalogue = searchCatalogue(language);
+    const now = Math.floor(Date.now() / 1000);
+    const events = ["destination.update", "health.check", "filter.destination.disable"].map((action, index) => ({
+      id: 700 + index, actor_username: "administrator", action, resource_type: "destination",
+      resource_id: "d".repeat(32), outcome: "success", created_at: now - index, details: {},
+    }));
+    const handle = (request, url, response) => {
+      if (request.method !== "GET" || !url.pathname.startsWith("/api/v2/audit-events/page")) return false;
+      response.writeHead(200, {"Content-Type": "application/json"});
+      response.end(JSON.stringify({audit_events: events, pagination: {page: 1, page_size: 25, total: 3, total_pages: 1},
+        filter_options: {actions: events.map((item) => item.action), outcomes: ["success"]}}));
+      return true;
+    };
+    const page = await webuiLows(binary, language, {handle});
+    let text;
+    try {
+      await page.open("audit", `document.querySelectorAll(".audit-log-row").length === 3`);
+      await page.evaluate(`document.querySelector(".audit-log-row").click()`);
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      text = await page.evaluate(`document.querySelector("#view-audit").innerText`);
+    } finally {
+      await page.close();
+    }
+    for (const code of ["destination.update", "health.check", "filter.destination.disable"]) {
+      assert.ok(!text.includes(code), `${code} shown`);
+    }
+    const label = catalogue["Destination · Update"] || "Destination · Update";
+    assert.ok(text.includes(label), label);
+  });
+}
+
+// #742 Test Engineer r4: on the real Audit page the Related tab names the
+// resource type, and the Details tab shows a route's destinations as a count
+// with their list, the mailbox provider by name and the housekeeping period
+// as a translated date, never a raw value.
+for (const language of SEARCH_LANGUAGES) {
+  test(`the Audit detail tabs show no raw value on the page in ${language}`, {timeout: 120000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const catalogue = searchCatalogue(language);
+    const label = (text) => catalogue[text] || text;
+    const now = Math.floor(Date.now() / 1000);
+    const events = [
+      {action: "route.create", resource_type: "route", details: {source: "home_assistant", destination_ids: ["d-gone-1", "d-gone-2"]}},
+      {action: "email.mailbox.sync", resource_type: "email_mailbox", details: {provider: "imap", code: "provider_unreachable"}},
+      {action: "housekeeping.run", resource_type: "platform_state", details: {period: "daily:2026-12-06", deliveries_deleted: 3}},
+      // Test Engineer r5 L-1: routes that still exist by name (the server
+      // names them), a deleted one by its ID.
+      {action: "destination.routes_update", resource_type: "destination",
+        details: {added_route_ids: ["r-a"], removed_route_ids: ["r-b", "r-gone"]},
+        route_names: {"r-a": "Disk alerts", "r-b": "Nightly backups"}},
+    ].map((item, index) => ({
+      id: 800 + index, actor_username: "administrator", resource_id: "r".repeat(32), outcome: "success",
+      created_at: now - index, ...item,
+    }));
+    const handle = (request, url, response) => {
+      if (request.method !== "GET" || !url.pathname.startsWith("/api/v2/audit-events/page")) return false;
+      response.writeHead(200, {"Content-Type": "application/json"});
+      response.end(JSON.stringify({audit_events: events, pagination: {page: 1, page_size: 25, total: events.length, total_pages: 1},
+        filter_options: {actions: events.map((item) => item.action), outcomes: ["success"]}}));
+      return true;
+    };
+    const page = await webuiLows(binary, language, {handle});
+    const shown = [];
+    let stored;
+    try {
+      await page.open("audit", `document.querySelectorAll(".audit-log-row").length === 4`);
+      for (let index = 0; index < 4; index += 1) {
+        const tabs = {};
+        for (const tab of ["related", "details"]) {
+          tabs[tab] = await page.evaluate(`(async () => {
+            document.querySelectorAll(".audit-log-row")[${index}].click();
+            await new Promise((resolve) => setTimeout(resolve, 300));
+            document.querySelector('#view-audit .audit-log-detail-tabs button[data-tab="${tab}"]').click();
+            await new Promise((resolve) => setTimeout(resolve, 400));
+            const body = document.querySelector("#audit-log-detail-body");
+            body.querySelectorAll("details").forEach((node) => { node.open = true; });
+            return {
+              text: body.innerText,
+              list: [...body.querySelectorAll("details li")].map((node) => node.textContent),
+            };
+          })()`);
+        }
+        shown.push(tabs);
+      }
+      // Without a server name, a stored (actual) route is still named.
+      stored = await page.evaluate(`(() => {
+        state.actualRoutes = [{ id: "actual-1", name: "Stored route" }];
+        return auditDetailItems("removed_route_ids", ["actual-1", "gone-1"], {});
+      })()`);
+    } finally {
+      await page.close();
+    }
+    const [route, mailbox, housekeeping, routesUpdate] = shown;
+    assert.deepEqual(routesUpdate.details.list, ["Disk alerts", "Nightly backups", "r-gone"]);
+    assert.deepEqual(stored, ["Stored route", "gone-1"]);
+    assert.ok(route.related.text.includes(label("Route")), route.related.text);
+    assert.ok(mailbox.related.text.includes(label("Mailbox")), mailbox.related.text);
+    assert.ok(housekeeping.related.text.includes(label("Platform state")), housekeeping.related.text);
+    for (const raw of ["email_mailbox", "platform_state", "route\n"]) {
+      assert.ok(!shown.some((tabs) => tabs.related.text.includes(raw)), raw);
+    }
+    assert.ok(route.details.text.includes(label("Home Assistant")), route.details.text);
+    assert.ok(!route.details.text.includes('["'), route.details.text);
+    assert.deepEqual(route.details.list, ["d-gone-1", "d-gone-2"]);
+    assert.ok(mailbox.details.text.includes(label("IMAP / IMAPS")), mailbox.details.text);
+    assert.ok(!/\bimap\b/.test(mailbox.details.text), mailbox.details.text);
+    assert.ok(!housekeeping.details.text.includes("daily:"), housekeeping.details.text);
+    assert.ok(housekeeping.details.text.includes(label("Daily run on {0}").split("{0}")[0].trim()), housekeeping.details.text);
+  });
+}
+
+// UI walk UI-EN-30: the dashboard counts audit issues as the Audit log does
+// (failed and warning events of the last seven days, /audit-events/summary),
+// in its System Health row and its Workspace Summary card alike.
+for (const language of SEARCH_LANGUAGES) {
+  test(`the dashboard's audit counts match the Audit log in ${language}`, {timeout: 120000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const catalogue = searchCatalogue(language);
+    const now = Math.floor(Date.now() / 1000);
+    const failed = Array.from({length: 9}, (_, index) => ({id: 800 + index, action: "destination.update", resource_type: "destination", outcome: "failed", created_at: now - index, details: {}}));
+    const handle = (request, url, response) => {
+      if (request.method !== "GET") return false;
+      const answer = (body) => { response.writeHead(200, {"Content-Type": "application/json"}); response.end(JSON.stringify(body)); return true; };
+      if (url.pathname === "/api/v2/audit-events/summary") {
+        return answer({summary: {total: 40, current: {success: 30, warning: 2, failed: 3, other: 0}, previous: {success: 5, warning: 0, failed: 0, other: 0}}});
+      }
+      if (url.pathname.startsWith("/api/v2/audit-events/page")) {
+        return answer({audit_events: failed, pagination: {page: 1, page_size: 25, total: 9, total_pages: 1}, filter_options: {actions: [], outcomes: []}});
+      }
+      return false;
+    };
+    const page = await webuiLows(binary, language, {handle});
+    let result;
+    try {
+      await page.open("dashboard", `Boolean(document.querySelector("#ops-config-audit") && document.querySelector("#ops-config-audit").dataset.count === "5")`);
+      result = await page.evaluate(`({
+        card: document.querySelector("#ops-config-audit")?.dataset.count,
+        health: document.querySelector("#dashboard-system-health")?.innerText || "",
+      })`);
+    } finally {
+      await page.close();
+    }
+    const forms = (catalogue["{0} recorded issue in the last 7 days|{0} recorded issues in the last 7 days"]
+      || "{0} recorded issue in the last 7 days|{0} recorded issues in the last 7 days").split("|");
+    assert.equal(result.card, "5");
+    assert.ok(result.health.includes(forms[forms.length - 1].replace("{0}", "5")), result.health);
+  });
+}
+
+// #742 Test Engineer L-1: saving the editor without a change sends back
+// exactly what it read: the name, settings and enabled state as they are and
+// the routes as stored (actual_route_ids), which the server compares with
+// the stored links, so it records nothing (tests/test_destination_save_audit_noise.py).
+test("an unchanged editor save sends back what it read", {timeout: 180000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const session = STUB["/api/v2/session"].body.user;
+  const base = structuredClone(STUB["/api/v2/destinations"].body.destinations.find((item) => item.output_type === "webhook"));
+  // As the server sends them: the selector's representative routes
+  // (route_ids) and the stored ones (actual_route_ids) differ.
+  const actual = [...base.actual_route_ids];
+  const owned = {...base, id: "e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5", name: "Unchanged webhook", owner_user_id: session.id,
+    owner_username: session.username, owned: true, can_edit_destination: true, enabled: true, shared: false,
+    secret_configured: true, settings: {message_style: "modern"}, route_ids: [...base.route_ids], actual_route_ids: actual,
+    webhook_transport: {state: "standard", warnings: []}};
+  const writes = [];
+  const handle = (request, url, response) => {
+    if (url.pathname === "/api/v2/destinations" && request.method === "GET") {
+      response.writeHead(200, {"Content-Type": "application/json"});
+      response.end(JSON.stringify({...STUB["/api/v2/destinations"].body, destinations: [owned]}));
+      return true;
+    }
+    if (url.pathname !== `/api/v2/destinations/${owned.id}` || request.method === "GET") return false;
+    let raw = "";
+    request.on("data", (chunk) => { raw += chunk; });
+    request.on("end", () => {
+      writes.push({method: request.method, body: JSON.parse(raw || "{}")});
+      response.writeHead(200, {"Content-Type": "application/json"});
+      response.end(JSON.stringify({destination: owned}));
+    });
+    return true;
+  };
+  const page = await webuiLows(binary, "en-GB", {handle});
+  try {
+    await page.open("destinations", `state.destinations.some((item) => item.id === "${owned.id}")`);
+    await page.evaluate(`(async () => {
+      document.querySelector('.resource-card[data-destination-id="${owned.id}"] [data-action="edit-destination"]').click();
+      for (let tries = 0; tries < 40 && !document.getElementById("destination-dialog").open; tries += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      document.getElementById("destination-submit").click();
+      for (let tries = 0; tries < 40 && document.getElementById("destination-dialog").open; tries += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+    })()`);
+  } finally {
+    await page.close();
+  }
+  const patches = writes.filter((item) => item.method === "PATCH");
+  assert.equal(patches.length, 1, JSON.stringify(writes));
+  const body = patches[0].body;
+  assert.equal(body.name, owned.name);
+  assert.equal(body.enabled ?? true, true);
+  assert.equal(body.settings?.message_style, "modern");
+  assert.ok(!("secret" in body), "no credential sent when unchanged");
+  if ("route_ids" in body) assert.deepEqual([...body.route_ids].sort(), [...actual].sort());
+});
+
+// #742 Test Engineer L-2 and L-3: a destination card names its type as the
+// rest of the WebUI does ("Generic webhook"), and the import preview shows
+// whether the document is valid as Yes or No, never a raw "true".
+for (const language of SEARCH_LANGUAGES) {
+  test(`destination cards and the import preview use translated names in ${language}`, {timeout: 120000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const catalogue = searchCatalogue(language);
+    const label = (text) => catalogue[text] || text;
+    const webhook = STUB["/api/v2/destinations"].body.destinations.find((item) => item.output_type === "webhook");
+    const page = await webuiLows(binary, language, {});
+    let result;
+    try {
+      await page.open("destinations", `Boolean(document.querySelector('.resource-card[data-destination-id="${webhook.id}"] .resource-heading small'))`);
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      result = await page.evaluate(`(() => {
+        const subtitle = document.querySelector('.resource-card[data-destination-id="${webhook.id}"] .resource-heading small')?.textContent || "";
+        renderImportPreview({valid: true, destinations: [], routes: [], errors: [], warnings: [], summary: {destinations: 0, routes: 0}});
+        const valid = document.getElementById("import-metric-valid")?.textContent || "";
+        renderImportPreview({valid: false, destinations: [], routes: [], errors: ["x"], warnings: [], summary: {destinations: 0, routes: 0}});
+        const invalid = document.getElementById("import-metric-valid")?.textContent || "";
+        return {subtitle, valid, invalid};
+      })()`);
+    } finally {
+      await page.close();
+    }
+    assert.ok(result.subtitle.startsWith(label("Generic webhook")), result.subtitle);
+    assert.equal(result.valid, label("Yes"));
+    assert.equal(result.invalid, label("No"));
+  });
+}
+
+// #742 Test Engineer L-1 and L-2: in German every audit detail key the server
+// records reads as its catalogued label, the credential events read as
+// credential changes, and outcomes are translated words, never raw values.
+test("every audit detail key and outcome is translated in de-DE", {timeout: 120000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const catalogue = searchCatalogue("de-DE");
+  const page = await webuiLows(binary, "de-DE", {});
+  let result;
+  try {
+    await page.open("dashboard", "true");
+    result = await page.evaluate(`(() => {
+      const keys = Object.keys(AUDIT_DETAIL_LABELS);
+      const details = Object.fromEntries(keys.map((key) => [key, "x"]));
+      return {
+        keys,
+        labels: Object.fromEntries(keys.map((key) => [key, auditDetailLabel(key)])),
+        english: Object.fromEntries(keys.map((key) => [key, friendlyName(key)])),
+        text: auditDetailsText(details),
+        outcomes: ["success", "failed", "partial", "denied"].map((value) => capitalize(value)),
+        action: auditActionLabel("destination.secret"),
+        rotated: auditDetailsText({rotated: true}),
+      };
+    })()`);
+  } finally {
+    await page.close();
+  }
+  const english = JSON.parse(readFileSync(join(WEBUI, "i18n", "source.json"), "utf8"));
+  for (const key of result.keys) {
+    const label = result.labels[key];
+    assert.ok(Object.values(catalogue).includes(label), `${key}: ${label} is not a German catalogue value`);
+    assert.ok(result.text.includes(label), `${key}: ${label} missing from ${result.text}`);
+    // A raw key with an underscore never shows (a short one such as "code"
+    // can be part of a German word, "Fehlercode").
+    if (key.includes("_")) assert.ok(!result.text.includes(key), `raw key ${key} shown`);
+  }
+  assert.ok(!/Request (Client|Method|Path)|Output Type/.test(result.text), result.text);
+  for (const [index, value] of ["Success", "Failed", "Partial", "Denied"].entries()) {
+    assert.equal(result.outcomes[index], catalogue[value]);
+    assert.ok(english.includes(value));
+  }
+  assert.equal(result.action, catalogue["Destination · Credential"]);
+  assert.equal(result.rotated, `${catalogue["Credential replaced"]}: ${catalogue.Yes}`);
+});

@@ -376,8 +376,12 @@ class AcceptanceFilterStore(SystemDestinationFilterStore):
         return bool(enabled)
 
     def disable_for_destination(self, actor, destination_id: str) -> None:
-        """Cascade an authorized Destination disable into Filtering state."""
+        """Cascade an authorized Destination disable into Filtering state.
+        Nothing to do, and nothing recorded, when its filtering is already off
+        (Gate 2 walk L-1)."""
 
+        if not self.destination_filtering_enabled(destination_id):
+            return
         self._write_destination_filtering_enabled(destination_id, False)
         self._audit(
             actor,
@@ -479,6 +483,14 @@ class PlatformAPI(BasePlatformAPI):
         if action is not None and not self.yaml_resource_authority:
             row = self.destination_access.destination_row(destination_id)
             self.destination_access.require_view(actor, row)
+        # The editor sends "enabled" with every save: only turning an enabled
+        # destination off disables its filtering (Gate 2 walk L-1).
+        was_enabled = None
+        if action is None and method == "PATCH" and not self.yaml_resource_authority:
+            try:
+                was_enabled = bool(self.destination_access.destination_row(destination_id)["enabled"])
+            except (KeyError, LookupError):
+                was_enabled = None
 
         response = super()._destination_resource(
             method,
@@ -497,6 +509,7 @@ class PlatformAPI(BasePlatformAPI):
             and isinstance(response.payload, dict)
             and isinstance(response.payload.get("destination"), dict)
             and response.payload["destination"].get("enabled") is False
+            and was_enabled is not False
         ):
             self.filters.disable_for_destination(actor, destination_id)
         return response

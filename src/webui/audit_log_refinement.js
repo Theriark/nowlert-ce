@@ -141,13 +141,9 @@
     ));
   }
 
+  // The catalogued label of a detail key (#742 Test Engineer L-2).
   function displayKey(key) {
-    let value = String(key || "");
-    if (value.startsWith("request_")) value = value.slice("request_".length);
-    if (value.startsWith("response_")) value = value.slice("response_".length);
-    return typeof friendlyName === "function"
-      ? friendlyName(value)
-      : value.replaceAll("_", " ");
+    return auditDetailLabel(String(key || ""));
   }
 
   function displayValue(value) {
@@ -168,11 +164,9 @@
     return item?.actor_username || item?.actor_user_id || t("System");
   }
 
+  // A readable label, never the raw action code (UI walk UI-EN-11).
   function actionLabel(item) {
-    if (typeof auditActionLabel === "function") return auditActionLabel(item?.action);
-    return typeof friendlyName === "function"
-      ? friendlyName(item?.action || "unknown")
-      : String(item?.action || "unknown");
+    return auditActionLabel(item?.action);
   }
 
   function outcomeTone(item) {
@@ -214,6 +208,15 @@
     );
     valueNode.append(primary);
     if (options.secondary) valueNode.append(make("small", "", options.secondary));
+    // The entries behind a counted detail (route or destination IDs, import
+    // warnings), opened on request (#742 review r7 note 2).
+    if (options.list?.length) {
+      const list = make("details", "audit-refine-list-items");
+      const items = make("ul");
+      options.list.forEach((text) => items.append(make("li", "", text)));
+      list.append(make("summary", "", t("Show list")), items);
+      valueNode.append(list);
+    }
     row.append(labelNode, valueNode);
     if (options.copyValue) {
       const copy = make("button", "audit-refine-copy", "⧉");
@@ -238,8 +241,10 @@
     return card;
   }
 
-  function detailRows(entries) {
-    return entries.map(([key, value]) => detailRow(displayKey(key), auditDetailShown(key, value)));
+  function detailRows(entries, item = null) {
+    return entries.map(([key, value]) => detailRow(displayKey(key), auditDetailShown(key, value), {
+      list: auditDetailItems(key, value, item),
+    }));
   }
 
   function summaryDetail(item) {
@@ -262,11 +267,11 @@
     const summary = summaryDetail(item);
     const rows = [
       detailRow(t("Timestamp"), formatTime(item.created_at)),
-      detailRow(t("Action"), actionLabel(item), { secondary: item.action || "unknown" }),
+      detailRow(t("Action"), actionLabel(item)),
       detailRow(t("User"), actorLabel(item), {
         secondary: item.actor_user_id ? t("ID: {0}", item.actor_user_id) : "",
       }),
-      detailRow(t("Resource type"), typeof auditResourceTitle === "function" ? auditResourceTitle(item) : auditResourceLabel(item.resource_type)),
+      detailRow(t("Resource type"), auditResourceTitle(item)),
       detailRow(t("Resource ID"), item.resource_id || t("Platform-level action"), {
         copyValue: item.resource_id || "",
       }),
@@ -288,7 +293,7 @@
 
   function detailsBody(item) {
     return listCard(
-      detailRows(generalEntries(item)),
+      detailRows(generalEntries(item), item),
       t("No event-specific metadata"),
       t("This event has no additional safe metadata outside its request, response, and correlation context."),
     );
@@ -296,7 +301,7 @@
 
   function requestBody(item) {
     return listCard(
-      detailRows(requestEntries(item)),
+      detailRows(requestEntries(item), item),
       t("No request metadata"),
       t("No safe request context was recorded for this event. Historical events are not backfilled."),
     );
@@ -304,7 +309,7 @@
 
   function responseBody(item) {
     return listCard(
-      detailRows(responseEntries(item)),
+      detailRows(responseEntries(item), item),
       t("No response metadata"),
       t("No safe response context was recorded for this event."),
     );
@@ -314,7 +319,7 @@
     const rows = [
       detailRow(t("Event ID"), item?.id ?? item?.audit_id ?? "—"),
       detailRow(t("Actor ID"), item.actor_user_id || "—"),
-      detailRow(t("Resource type"), item.resource_type || t("Platform")),
+      detailRow(t("Resource type"), auditResourceTitle(item)),
       detailRow(t("Resource ID"), item.resource_id || "—", {
         copyValue: item.resource_id || "",
       }),
@@ -327,16 +332,22 @@
     return document.querySelector("#view-audit .audit-log-detail-tabs button.active")?.dataset.tab || "overview";
   }
 
+  // The body of one detail tab; the only renderer of the tabs (page_headers.js
+  // calls it too).
+  function detailBody(item, tab) {
+    if (tab === "details") return detailsBody(item);
+    if (tab === "request") return requestBody(item);
+    if (tab === "response") return responseBody(item);
+    if (tab === "related") return relatedBody(item);
+    return overviewBody(item);
+  }
+  window.nowlertAuditDetailBody = detailBody;
+
   function refineDetailBody() {
     const body = document.getElementById("audit-log-detail-body");
     const item = selectedAuditItem();
     if (!body || !item) return;
-    const tab = activeTab();
-    if (tab === "details") body.replaceChildren(detailsBody(item));
-    else if (tab === "request") body.replaceChildren(requestBody(item));
-    else if (tab === "response") body.replaceChildren(responseBody(item));
-    else if (tab === "related") body.replaceChildren(relatedBody(item));
-    else body.replaceChildren(overviewBody(item));
+    body.replaceChildren(detailBody(item, activeTab()));
   }
 
   function refineRows() {

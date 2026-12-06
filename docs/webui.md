@@ -526,10 +526,9 @@ line with their total and a next line with the owners and their counts, so you
 know whom to ask; failures to destinations that have been deleted since get a
 line of their own. A regular user is not told about other accounts' private
 destinations or about deleted ones. Each event shows a readable action label
-(for example **User · Create**), translated into the chosen language, with the
-action code (`user.create`) in small type under it; the code is an identifier
-and stays the same in every language, so it can be searched and compared across
-installations. The capture below was taken by the crew's Development test
+(for example **User · Create**), translated into the chosen language; the raw
+action code (`user.create`) is never shown, but searching for it still finds the
+event, so it can be compared across installations. The capture below was taken by the crew's Development test
 administrator; its account name in the sidebar, the user names in the **User**
 column and the record identifiers under the user and the resource of each row
 are masked with solid black rectangles (see the [screenshot privacy

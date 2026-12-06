@@ -414,7 +414,7 @@
       if (identity && item.role === "user" && !identity.querySelector(".private-resource-count")) {
         const count = document.createElement("small");
         count.className = "private-resource-count";
-        count.textContent = (Number(item.private_destination_count || 0) === 1 ? t("1 private destination") : t("{0} private destinations", formatNumber(Number(item.private_destination_count || 0))));
+        count.textContent = countText("{0} private destination|{0} private destinations", item.private_destination_count);
         identity.append(count);
       }
       if (item.role !== "user") return;
@@ -484,7 +484,7 @@
       const user = payload.user || {};
       document.getElementById("destination-access-title").textContent = t("Destination access — {0}", user.username || t("User"));
       const count = Number(user.private_destination_count || 0);
-      document.getElementById("destination-access-private-summary").textContent = (count === 1 ? t("1 private destination owned by this user. Private names, configuration, credentials, routing, filters and delivery contents are hidden from administrators.") : t("{0} private destinations owned by this user. Private names, configuration, credentials, routing, filters and delivery contents are hidden from administrators.", formatNumber(count)));
+      document.getElementById("destination-access-private-summary").textContent = countText("{0} private destination owned by this user. Private names, configuration, credentials, routing, filters and delivery contents are hidden from administrators.|{0} private destinations owned by this user. Private names, configuration, credentials, routing, filters and delivery contents are hidden from administrators.", count);
       const body = document.getElementById("destination-access-table");
       const emptyState = document.getElementById("destination-access-empty");
       body.replaceChildren();
@@ -502,7 +502,7 @@
         const strong = document.createElement("strong");
         strong.textContent = item.name;
         const small = document.createElement("small");
-        small.textContent = friendlyName(item.output_type);
+        small.textContent = outputTypeName(item.output_type);
         name.append(strong, small);
         const editCell = document.createElement("td");
         const filterCell = document.createElement("td");

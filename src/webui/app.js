@@ -21,8 +21,10 @@ const I18N_CATALOGUE = (() => {
       continue;
     }
     // A pattern made only of placeholders and punctuation ("{0} {1}") would
-    // match anything; it is used only through t(pattern, values).
+    // match anything; it is used only through t(pattern, values). So is a
+    // plural message ("{0} route|{0} routes").
     exact.set(source, target);
+    if (isPluralKey(source)) continue;
     if ((source.replace(/\{\d+\}/g, "").match(/\p{L}/gu) || []).length < 2) continue;
     const slots = [];
     const expression = source.split(/(\{\d+\})/).map((part) => {
@@ -38,6 +40,61 @@ const I18N_CATALOGUE = (() => {
   patterns.sort((left, right) => right.weight - left.weight);
   return { exact, patterns };
 })();
+
+// Plural messages (Gate 2 walk L-5, UI walk UI-EN-31). The key holds the
+// English forms for one and for other counts, "{0} route|{0} routes"; each
+// catalogue holds its language's forms, separated by "|", in the order of
+// PLURAL_FORMS (tools/i18n_check.mjs checks the same table). A count whose
+// category a language does not list takes its last form.
+const PLURAL_FORMS = {
+  en: ["one", "other"], cs: ["one", "few", "other"], da: ["one", "other"], de: ["one", "other"],
+  el: ["one", "other"], es: ["one", "other"], fi: ["one", "other"], fr: ["one", "other"],
+  it: ["one", "other"], ja: ["other"], nb: ["one", "other"], nl: ["one", "other"],
+  pl: ["one", "few", "many"], pt: ["one", "other"], ro: ["one", "few", "other"], ru: ["one", "few", "many"],
+  sv: ["one", "other"], tr: ["one", "other"], uk: ["one", "few", "many"], zh: ["other"],
+};
+
+// One "|" with no space beside it ("{0} route|{0} routes", or a caption
+// shown under its number, "enabled rule|enabled rules").
+// The locale whose plural rules a catalogue follows, where its code alone
+// would pick another variety: the Portuguese catalogue is European
+// Portuguese, where 0 takes the "other" form (#742 review L1).
+const PLURAL_LOCALES = { pt: "pt-PT" };
+
+function isPluralKey(text) {
+  return /^[^|]*[^\s|]\|[^\s|][^|]*$/.test(String(text ?? ""));
+}
+
+// The form of a plural message for count, filled with values.
+function pluralText(key, count, values) {
+  const english = i18nKey(key);
+  const target = I18N_CATALOGUE ? I18N_CATALOGUE.exact.get(english) : undefined;
+  const language = target === undefined
+    ? "en"
+    : String((typeof window !== "undefined" && window.nowlertCatalogueLanguage) || "en");
+  const forms = (target === undefined ? english : target).split("|");
+  const categories = PLURAL_FORMS[language] || PLURAL_FORMS.en;
+  let category = "other";
+  try {
+    category = new Intl.PluralRules(PLURAL_LOCALES[language] || language).select(Number(count));
+  } catch (_error) {
+    category = Number(count) === 1 ? "one" : "other";
+  }
+  const index = categories.indexOf(category);
+  return i18nFill(forms[index >= 0 && index < forms.length ? index : forms.length - 1].trim(), values);
+}
+
+// tPlural("{0} route|{0} routes", 3, formatNumber(3)) -> "3 routes"; count
+// chooses the form, values fill it.
+function tPlural(key, count, ...values) {
+  return pluralText(key, count, values);
+}
+
+// A counted noun ("1 destination", "3 routes"), its number formatted.
+function countText(key, count) {
+  const number = Number(count || 0);
+  return tPlural(key, number, formatNumber(number));
+}
 
 function i18nKey(text) {
   return String(text ?? "").replace(/\s+/g, " ").trim();
@@ -71,6 +128,9 @@ function t(english, ...values) {
   const text = String(english ?? "");
   const key = i18nKey(text);
   if (!key) return text;
+  // A plural message with its count as the first value (the server's
+  // health details send it so).
+  if (values.length && isPluralKey(key)) return pluralText(key, Number(String(values[0]).trim()), values);
   let target;
   if (values.length) {
     const pattern = I18N_CATALOGUE ? I18N_CATALOGUE.exact.get(key) : undefined;
@@ -348,8 +408,8 @@ function validityMessage(field) {
     return field.type === "url" ? t("Enter a valid URL.") : t("Enter a valid value.");
   }
   if (validity.badInput) return t("Enter a number.");
-  if (validity.tooShort) return t("Use at least {0} characters.", formatNumber(field.minLength));
-  if (validity.tooLong) return t("Use at most {0} characters.", formatNumber(field.maxLength));
+  if (validity.tooShort) return countText("Use at least {0} character.|Use at least {0} characters.", field.minLength);
+  if (validity.tooLong) return countText("Use at most {0} character.|Use at most {0} characters.", field.maxLength);
   if (validity.rangeUnderflow) return t("Enter a value of at least {0}.", field.min);
   if (validity.rangeOverflow) return t("Enter a value of at most {0}.", field.max);
   if (validity.patternMismatch) return field.title || t("Match the requested format.");
@@ -389,8 +449,10 @@ function userDataText(tag, value, className = "") {
 // into the message; they are inserted as they are, never translated.
 function serverDetailPart(text, values = []) {
   const fallback = t("This detail has no translation; it is written to the browser console.");
-  if (!values.length) return serverText(text, fallback);
-  return serverText(text, null) === null ? fallback : t(text, ...values.map((value) => String(value ?? "")));
+  // A detail part is one line of a list, not a sentence: translated as it
+  // is, without serverText's capital and full stop.
+  if (serverText(text, null) === null) return fallback;
+  return values.length ? t(text, ...values.map((value) => String(value ?? ""))) : t(text);
 }
 
 // The translated parts of a health check's detail. The server sends
@@ -634,7 +696,7 @@ const FRIENDLY_CLIENT_MESSAGES = [
   [/^invalid credentials$/i, () => t("The username or password is not correct. Check both and try again.")],
   [/^password must contain at least (\d+) characters$/i, (match) => t("The password must contain at least {0} characters. Choose a longer password.", formatNumber(match[1]))],
   [/^username is already configured$/i, () => t("That username is already in use. Choose another username.")],
-  [/^(token|destination|secret|email group|email mailbox|backup target) name is already configured(?: for this owner)?$/i, (match) => ({
+  [/^(token|destination|secret|email group|email mailbox|backup target) name (?:is already configured|already exists)(?: for this owner)?$/i, (match) => ({
     token: t("An Event API token with this name already exists. Choose another name."),
     destination: t("A destination with this name already exists. Choose another name."),
     secret: t("A secret with this name already exists. Choose another name."),
@@ -654,19 +716,38 @@ function friendlyClientMessage(message) {
   return text;
 }
 
-// A server message is shown translated; one with no translation in the
-// chosen language is replaced by the caller's translated general message, and
-// the original text goes to the browser console for diagnosis.
+// Many server messages are short lower-case phrases ("destination name
+// already exists for this owner"). Shown to the user, each reads as a
+// sentence: a first word of lower-case letters gets a capital, and a closing
+// full stop is added when there is none (Gate 2 walk L-4, UI walk UI-EN-26).
+// A first word that is an identifier ("webui.public_url", "message_id")
+// stays as it is.
+function serverSentence(message) {
+  const text = String(message ?? "").trim();
+  if (!text) return text;
+  const first = text.match(/^\p{Ll}[\p{Ll}'’-]*(?=[\s,:;]|$)/u);
+  const capitalized = first ? text[0].toLocaleUpperCase() + text.slice(1) : text;
+  if (/[.!?…。！？]["'”’»)]*$/u.test(capitalized)) return capitalized;
+  const wide = typeof window !== "undefined" && ["ja", "zh"].includes(String(window.nowlertCatalogueLanguage || ""));
+  return `${capitalized}${wide ? "。" : "."}`;
+}
+
+// A server message is shown translated, as a sentence; one with no
+// translation in the chosen language is replaced by the caller's translated
+// general message, and the original text goes to the browser console for
+// diagnosis.
 function serverText(message, fallback) {
   const text = typeof message === "string" ? message.trim() : "";
   if (!text) return fallback;
+  const friendly = friendlyClientMessage(text);
+  if (friendly !== text) return friendly;
   if (!translatable(text)) {
     // i18n-extract: skip-start (console diagnostics)
     if (typeof console !== "undefined") console.warn("Nowlert: untranslated server message:", text);
     // i18n-extract: skip-end
     return fallback;
   }
-  return t(text);
+  return serverSentence(t(text));
 }
 
 function uiErrorMessage(error, fallback = t("The request could not be completed.")) {
@@ -1143,7 +1224,7 @@ function updateSessionWarning() {
   }
   if (remaining <= SESSION_IDLE_WARNING_MS) {
     const minutes = Math.max(1, Math.ceil(remaining / 60000));
-    byId("session-warning-copy").textContent = minutes === 1 ? t("Session expires in about 1 minute.") : t("Session expires in about {0} minutes.", formatNumber(minutes));
+    byId("session-warning-copy").textContent = countText("Session expires in about {0} minute.|Session expires in about {0} minutes.", minutes);
     warning.hidden = false;
     return;
   }
@@ -2007,7 +2088,7 @@ function renderDashboard() {
         element("strong", { text: item.device_name ? `${item.device_name} · ${item.event_name || item.title}` : item.event_name || item.title || t("Untitled event") }),
         element("small", { text: t("{0} · {1} · attempt {2}", sourceName(item.source), t(capitalize(item.severity)), formatNumber(item.attempt_number)) }),
       ]),
-      element("div", {}, [badge(item.outcome, outcome), element("small", { text: relativeTime(item.completed_at || item.created_at) })]),
+      element("div", {}, [badge(capitalize(item.outcome || "unknown"), outcome), element("small", { text: relativeTime(item.completed_at || item.created_at) })]),
     ]));
   }
 }
@@ -2091,7 +2172,7 @@ function routeSourceDescriptor(source, inputType = "") {
 }
 
 // The names of the integrations and sources Nowlert knows.
-const KNOWN_SOURCE_NAMES = { semaphore: t("Semaphore"), sonarr: t("Sonarr"), radarr: t("Radarr"), metabase: t("Metabase"), github_actions: t("GitHub Actions"), home_assistant: t("Home Assistant"), hpe_ilo: t("HPE iLO"), dell_idrac: t("Dell iDRAC"), xen_orchestra: t("Xen Orchestra"), xo: t("Xen Orchestra"), xenorchestra: t("Xen Orchestra"), redfish: t("Redfish"), restful: t("RESTful API"), rest_api: t("REST API"), unifi_network: t("UniFi Network"), unifi_protect: t("UniFi Protect"), unifi_drive: t("UniFi Drive"), email: t("Email Alerts"), "*": t("Fallback") };
+const KNOWN_SOURCE_NAMES = { semaphore: t("Semaphore"), sonarr: t("Sonarr"), radarr: t("Radarr"), metabase: t("Metabase"), github_actions: t("GitHub Actions"), home_assistant: t("Home Assistant"), hpe_ilo: t("HPE iLO"), dell_idrac: t("Dell iDRAC"), xen_orchestra: t("Xen Orchestra"), xo: t("Xen Orchestra"), xenorchestra: t("Xen Orchestra"), redfish: t("Redfish"), restful: t("RESTful API"), rest_api: t("REST API"), unifi_network: t("UniFi Network"), unifi_protect: t("UniFi Protect"), unifi_drive: t("UniFi Drive"), email: t("Email Alerts"), generic: t("Generic SMTP"), generic_http: t("Generic HTTP"), "*": t("Fallback") };
 
 // The readable label of a code Nowlert itself defines (an output type, a
 // detail key): "retry_scheduled" -> "Retry scheduled" style, translated.
@@ -2101,6 +2182,13 @@ function friendlyName(value) {
   if (item) return t(item.name);
   const key = String(value || "").toLowerCase();
   return KNOWN_SOURCE_NAMES[key] || t(String(value || "Unknown").replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase()));
+}
+
+// The name of a destination type, the same everywhere: the name the
+// Destinations page gives it ("Generic webhook"), otherwise a readable label
+// (Gate 2 walk L-3).
+function outputTypeName(type) {
+  return (Object.hasOwn(OUTPUT_NAMES, String(type || "")) && OUTPUT_NAMES[type]) || friendlyName(type);
 }
 
 // The name of an event source: a known integration's name, otherwise the
@@ -2579,10 +2667,14 @@ function renderIntegrationSettings() {
 }
 
 function integrationSettingSummary(source, settings) {
-  if (source === "unifi_protect") return t("{0} device alias(es)", formatNumber(Object.keys(settings.device_aliases || {}).length));
+  if (source === "unifi_protect") return countText("{0} device alias|{0} device aliases", Object.keys(settings.device_aliases || {}).length);
   if (source === "home_assistant") {
     const aliases = settings.aliases || {};
-    return t("{0} endpoint and {1} component alias(es)", formatNumber(Object.keys(aliases.endpoints || {}).length), formatNumber(Object.keys(aliases.components || {}).length));
+    return t(
+      "{0} and {1}",
+      countText("{0} endpoint alias|{0} endpoint aliases", Object.keys(aliases.endpoints || {}).length),
+      countText("{0} component alias|{0} component aliases", Object.keys(aliases.components || {}).length)
+    );
   }
   return t("{0} second deduplication window", formatNumber(Number(settings.deduplication_window_seconds || 0)));
 }
@@ -3216,11 +3308,16 @@ function labelSearchQuery(search, sources) {
   return query;
 }
 
+// Action words read as the WebUI names the thing elsewhere: a destination's
+// "secret" is its credential (#742 Test Engineer L-1). tools/i18n_extract.mjs
+// catalogues the labels with the same words.
+const AUDIT_ACTION_PARTS = { secret: "Credential" };
+
 function auditActionLabel(value) {
   const parts = String(value || "")
     .split(".")
     .filter(Boolean)
-    .map(capitalizeText);
+    .map((part) => AUDIT_ACTION_PARTS[part] || capitalizeText(part));
 
   return parts.length ? t(parts.join(" · ")) : t("Unknown action");
 }
@@ -3286,21 +3383,279 @@ function auditActorLabel(item) {
 // An audit detail as shown: the server's delivery error (safe_error) is
 // translated or replaced by a general message; every other value, which can
 // be the sender's or the user's own text, is shown as it is.
+// The label of every detail key the server records in the Audit log, in
+// the user's language (#742 Test Engineer L-2); tests/test_audit_detail_labels.py
+// fails when the server records a key that is missing here.
+const AUDIT_DETAIL_LABELS = {
+  active_content_blocked: t("Active content blocked"),
+  added_route_ids: t("Added routes"),
+  allow_rules: t("Allow rules"),
+  application_version: t("Application version"),
+  archived: t("Archived"),
+  attachments: t("Attachments"),
+  attempts: t("Attempts"),
+  audit_deleted: t("Audit events deleted"),
+  authority: t("Configuration authority"),
+  backup_id: t("Backup"),
+  backup_runs_deleted: t("Backup runs deleted"),
+  block_rules: t("Block rules"),
+  bypass_quiet_window: t("Quiet window bypassed"),
+  can_edit_destination: t("Can edit destination"),
+  can_manage_filters: t("Can manage filters"),
+  category: t("Category"),
+  changed: t("Changed"),
+  checks: t("Checks"),
+  classification: t("Classification"),
+  code: t("Code"),
+  completed_at: t("Completed"),
+  condition_field: t("Condition field"),
+  config_included: t("Configuration included"),
+  config_restored: t("Configuration restored"),
+  configuration_backup: t("Configuration backup"),
+  configured: t("Credential set"),
+  connection_updated: t("Connection updated"),
+  created: t("New messages"),
+  created_at: t("Created"),
+  cursor_changed: t("Sync position changed"),
+  delivered: t("Delivered"),
+  deliveries_deleted: t("Deliveries deleted"),
+  destination: t("Destination"),
+  destination_ids: t("Destinations"),
+  destination_name: t("Destination"),
+  destinations: t("Destinations"),
+  destinations_created: t("Destinations created"),
+  duplicates: t("Duplicates"),
+  duration_ms: t("Duration"),
+  email_messages_deleted: t("Email messages deleted"),
+  email_processing_deleted: t("Email processing records deleted"),
+  email_raw_content_deleted: t("Raw email content deleted"),
+  enabled: t("Enabled"),
+  error_code: t("Error code"),
+  external_path: t("External path"),
+  failed: t("Failed"),
+  filters: t("Filters"),
+  filters_created: t("Filters created"),
+  group_id: t("Group"),
+  id: t("ID"),
+  input: t("Input"),
+  key: t("Key"),
+  kind: t("Kind"),
+  last_sync_at: t("Last synchronization"),
+  mailbox_id: t("Mailbox"),
+  match_mode: t("Match mode"),
+  matched: t("Matched"),
+  matched_conditions: t("Matched conditions"),
+  matched_routes: t("Matched routes"),
+  message_id: t("Message"),
+  name: t("Name"),
+  namespace: t("Namespace"),
+  observed: t("Messages seen"),
+  outcome: t("Outcome"),
+  output_type: t("Destination type"),
+  owner: t("Owner"),
+  owner_user_id: t("Owner"),
+  period: t("Period"),
+  previous: t("Previous value"),
+  previous_action: t("Previous action"),
+  private_operation: t("Private operation"),
+  provider: t("Provider"),
+  quiet_window_seconds: t("Quiet window (seconds)"),
+  reason: t("Reason"),
+  remaining: t("Remaining"),
+  remote_content_blocked: t("Remote content blocked"),
+  removed: t("Credential removed"),
+  removed_route_ids: t("Removed routes"),
+  replay: t("Replay"),
+  request_client: t("Client address"),
+  request_method: t("Request method"),
+  request_path: t("Request path"),
+  request_user_agent: t("Browser"),
+  response_status: t("HTTP status"),
+  restart_required: t("Restart required"),
+  result_recorded: t("Result recorded"),
+  resulting_classification: t("Resulting classification"),
+  resulting_severity: t("Resulting severity"),
+  retryable: t("Retryable"),
+  role: t("Role"),
+  rotated: t("Credential replaced"),
+  routes: t("Routes"),
+  routes_created: t("Routes created"),
+  rule_id: t("Rule"),
+  safe_error: t("Error"),
+  safety_backup_id: t("Safety backup"),
+  schema_version: t("Schema version"),
+  secret_files: t("Secret files"),
+  secrets_exported: t("Secrets exported"),
+  sessions_deleted: t("Sessions deleted"),
+  sessions_revoked: t("Sessions revoked"),
+  settings_imported: t("Settings imported"),
+  settings_redacted: t("Settings redacted"),
+  shared: t("Shared"),
+  size_bytes: t("Size"),
+  source: t("Source"),
+  state_backup: t("State backup"),
+  status: t("Status"),
+  target: t("Target"),
+  target_id: t("Target"),
+  tokens_imported: t("Tokens imported"),
+  transport: t("Transport"),
+  type: t("Type"),
+  user_id: t("User"),
+  username: t("Username"),
+  version: t("Version"),
+  warnings: t("Warnings"),
+  xo_routes_migrated: t("Xen Orchestra routes migrated"),
+};
+
+function auditDetailLabel(key) {
+  return Object.hasOwn(AUDIT_DETAIL_LABELS, String(key)) ? AUDIT_DETAIL_LABELS[key] : friendlyName(key);
+}
+
+// Detail values that are words of Nowlert's vocabulary, not the user's data.
+const AUDIT_VOCABULARY_KEYS = new Set(["outcome", "status", "classification", "previous_action", "resulting_classification", "resulting_severity"]);
+
+// Readable names of the fixed values some details record (#742 Test
+// Engineer r3 L-4): a raw value is never shown when Nowlert has a name for it.
+const AUDIT_VALUE_LABELS = {
+  // Event API token roles (src/storage/api_tokens.py) and user roles.
+  role: { admin: t("Administrator"), application: t("Application"), user: t("User") },
+  // The import formats (ImportPlan.kind in src/storage/portability.py).
+  kind: { portable: t("Portable configuration"), v1_yaml: t("YAML configuration (version 1)") },
+  // Backup destination types: "Local" is a word, NFS and SMB protocol names.
+  type: { local: t("Local"), nfs: "NFS", smb: "SMB" },
+  // Why an email was not delivered or a destination was not used.
+  reason: {
+    already_processed: t("Already processed"),
+    classification_ignore: t("Matched an Ignore rule"),
+    destination_disabled: t("Destination disabled"),
+    message_content_unavailable: t("Message content unavailable"),
+    no_matching_route: t("No route to a destination"),
+    no_matching_rule: t("No matching rule"),
+    processing_exception: t("Processing error"),
+    quiet_window: t("Suppressed by the quiet window"),
+    // A private-network approval withdrawn because the target moved.
+    target_changed: t("Delivery target changed"),
+  },
+  // A changed setting (SettingsStore.validate in src/storage/settings.py).
+  namespace: { platform: t("Platform"), integration: t("Integration settings") },
+  key: { regional: t("Regional settings"), backups: t("Scheduled backups"), housekeeping: t("Housekeeping") },
+  // Mailbox providers, as the Email Alerts page names them.
+  provider: { gmail: t("Gmail"), microsoft_365: t("Microsoft 365"), imap: t("IMAP / IMAPS") },
+};
+
+// A housekeeping run's period (HousekeepingService.run): the scheduler's
+// "daily:YYYY-MM-DD" or a manual run's "manual:<id>".
+function auditPeriodText(value) {
+  const daily = String(value).match(/^daily:(\d{4})-(\d{2})-(\d{2})$/);
+  if (daily) {
+    // The run's day as a formatted date.
+    const shown = new Intl.DateTimeFormat(state.preferences.language || "en-GB", {
+      year: "numeric", month: "short", day: "2-digit", timeZone: "UTC",
+    }).format(Date.UTC(Number(daily[1]), Number(daily[2]) - 1, Number(daily[3])));
+    return t("Daily run on {0}", shown);
+  }
+  if (String(value).startsWith("manual:")) return t("Manual run");
+  return value;
+}
+
+// Readable messages for the mailbox connection codes the server records
+// (MailboxConnectionError in src/inputs/email_mailboxes.py).
+const MAILBOX_ERROR_MESSAGES = {
+  authentication_required: t("The mailbox must be authorized again."),
+  credentials_invalid: t("The mail provider rejected the mailbox credentials."),
+  credentials_missing: t("The mailbox credentials are missing."),
+  mailbox_sync_failed: t("The mailbox could not synchronize."),
+  mailbox_unavailable: t("The mailbox is not available."),
+  provider_message_missing: t("The mail provider no longer has the message."),
+  provider_not_configured: t("The mail provider is not configured."),
+  provider_request_failed: t("The mail provider rejected the request."),
+  provider_response_invalid: t("The mail provider returned a response Nowlert could not read."),
+  provider_unreachable: t("The mail provider could not be reached."),
+  sync_cursor_expired: t("The mailbox synchronization position expired."),
+  sync_cursor_invalid: t("The mailbox synchronization position is invalid."),
+  tls_failed: t("The secure connection to the mail provider failed."),
+};
+
+// The message of an error code a detail records: a delivery code, a mailbox
+// code, or a failed mailbox authorization ("oauth_<provider code>").
+function auditCodeMessage(code) {
+  if (Object.hasOwn(MAILBOX_ERROR_MESSAGES, code)) return MAILBOX_ERROR_MESSAGES[code];
+  if (code.startsWith("oauth_")) return t("Mailbox authorization failed.");
+  return errorCodeMessage(code);
+}
+
 function auditDetailShown(key, value) {
+  // A value the audit log withheld when it was written.
+  if (value === "<redacted>") return t("Withheld");
+  if (AUDIT_VOCABULARY_KEYS.has(key) && typeof value === "string" && value) return capitalize(value);
+  // A time the server records (created_at, completed_at, last_sync_at).
+  if (/_at$/.test(String(key)) && Number(value) > 0) return formatTime(value);
+  if (key === "size_bytes" && typeof value === "number") return formatBytes(value);
+  // How many credential files a recovery snapshot holds (an older snapshot
+  // without the count records -1).
+  if (key === "secret_files" && typeof value === "number") return value < 0 ? t("Unknown") : formatNumber(value);
   if (key === "safe_error" && typeof value === "string" && value) {
     return serverText(value, t("This detail has no translation; it is written to the browser console."));
   }
+  if (typeof value === "string" && Object.hasOwn(AUDIT_VALUE_LABELS, key) && Object.hasOwn(AUDIT_VALUE_LABELS[key], value)) {
+    return AUDIT_VALUE_LABELS[key][value];
+  }
+  if (key === "key" && typeof value === "string" && Object.hasOwn(INTEGRATION_SETTING_LABELS, value)) {
+    return INTEGRATION_SETTING_LABELS[value];
+  }
   // A reason the server words (catalogued), for example why a private-
-  // network approval was withdrawn (#739 review L1); other text as it is.
+  // network approval was withdrawn (#739 review L1).
   if (key === "reason" && typeof value === "string" && translatable(value)) {
     return t(value);
   }
+  if ((key === "code" || key === "error_code") && typeof value === "string" && value) return auditCodeMessage(value);
+  // A route's source by its integration name; "*" is every source.
+  if (key === "source" && typeof value === "string" && value) return value === "*" ? t("All sources") : sourceName(value);
+  if (key === "period" && typeof value === "string" && value) return auditPeriodText(value);
+  // Destination IDs (a route's destinations) as a count; the names open
+  // under it (#742 Test Engineer r4 L-2).
+  if (key === "destination_ids" && Array.isArray(value)) return countText("{0} destination|{0} destinations", value.length);
+  // Route IDs mean nothing to a reader: how many routes changed.
+  if (/^(added|removed)_route_ids$/.test(String(key)) && Array.isArray(value)) return countText("{0} route|{0} routes", value.length);
+  // Import warnings are long sentences cut short when recorded: their number.
+  if (key === "warnings" && Array.isArray(value)) return countText("{0} warning|{0} warnings", value.length);
   // A destination type by its name, as Delivery history shows it, so a
   // search for the name finds it (SRCH-I18N-1).
   if (key === "output_type" && typeof value === "string" && Object.hasOwn(OUTPUT_NAMES, value)) {
-    return friendlyName(value);
+    return outputTypeName(value);
   }
   return value;
+}
+
+// The entries behind a counted detail: a route or destination by its name
+// (its ID once it is gone), an import warning as a translated sentence where one
+// exists, otherwise as the server wrote it. IDs and warnings name things,
+// never credentials.
+// The server names the routes that still exist (route_names on the event);
+// the stored (actual) routes and the route picker's routes are the fallback.
+function auditDetailItems(key, value, item = null) {
+  if (!Array.isArray(value)) return [];
+  if (/^(added|removed)_route_ids$/.test(String(key))) {
+    const routes = [...(state.actualRoutes || []), ...(state.routes || [])];
+    return value.map((id) => {
+      const named = item?.route_names && Object.hasOwn(item.route_names, String(id)) ? item.route_names[String(id)] : "";
+      return named || routes.find((route) => String(route.id) === String(id))?.name || String(id);
+    });
+  }
+  if (key === "destination_ids") {
+    return value.map((id) => (state.destinations || []).find((item) => String(item.id) === String(id))?.name || String(id));
+  }
+  if (key === "warnings") return value.map((text) => auditWarningText(String(text)));
+  return [];
+}
+
+function auditWarningText(text) {
+  const shown = importIssueText({ kind: "warning", text });
+  const untranslated = [
+    t("This item has a warning that has no translation; it is written to the browser console."),
+    t("The import has a warning that has no translation; it is written to the browser console."),
+  ];
+  return untranslated.some((message) => shown.includes(message)) ? text : shown;
 }
 
 function auditDetailValue(value) {
@@ -3317,7 +3672,7 @@ function auditDetailsText(details) {
   if (!entries.length) return t("No additional details");
 
   return entries
-    .map(([key, value]) => t("{0}: {1}", friendlyName(key), auditDetailValue(auditDetailShown(key, value))))
+    .map(([key, value]) => t("{0}: {1}", auditDetailLabel(key), auditDetailValue(auditDetailShown(key, value))))
     .join(" · ");
 }
 
@@ -3366,7 +3721,6 @@ function renderAudit() {
       element("td", { text: formatTime(item.created_at) }),
       element("td", {}, [
         element("strong", { text: auditActionLabel(item.action) }),
-        element("small", { text: item.action || "unknown" }),
       ]),
       element("td", {}, [
         element("strong", { text: actor }),
@@ -3387,7 +3741,7 @@ function renderAudit() {
         "td",
         {},
         badge(
-          item.outcome,
+          capitalize(item.outcome || "unknown"),
           item.outcome === "success" ? "success" : "danger",
         ),
       ),
@@ -3484,7 +3838,7 @@ function backupTargetTypeLabel(type) {
 function backupSnapshotDetail(item) {
   const parts = [
     item.config_included ? t("Full snapshot") : t("Legacy state-only"),
-    (Number(item.secret_files) === 1 ? t("1 file") : t("{0} files", formatNumber(item.secret_files))),
+    countText("{0} file|{0} files", item.secret_files),
     t("DB schema {0}", item.schema_version),
   ];
   if (item.application_version) parts.push(`v${String(item.application_version).replace(/^v/i, "")}`);
@@ -3526,7 +3880,7 @@ function backupSystemHealth() {
     // An incomplete or damaged local snapshot needs the administrator.
     return {
       label: t("Attention"),
-      note: incomplete === 1 ? t("1 incomplete or damaged snapshot") : t("{0} incomplete or damaged snapshots", formatNumber(incomplete)),
+      note: countText("{0} incomplete or damaged snapshot|{0} incomplete or damaged snapshots", incomplete),
       healthy: false,
     };
   }
@@ -3538,7 +3892,7 @@ function backupSystemHealth() {
   const healthy = writable === enabled.length && state.externalBackupErrors.length === 0;
   return healthy
     ? { label: t("Healthy"), note: t("All destinations writable"), healthy: true }
-    : { label: t("Attention"), note: t("{0} of {1} destinations verified writable", formatNumber(writable), formatNumber(enabled.length)), healthy: false };
+    : { label: t("Attention"), note: tPlural("{0} of {1} destination verified writable|{0} of {1} destinations verified writable", enabled.length, formatNumber(writable), formatNumber(enabled.length)), healthy: false };
 }
 
 function renderBackupOverview() {
@@ -3649,7 +4003,7 @@ function renderBackupRecoveryTable() {
     // Incomplete rows are always shown, after the verified ones.
     const incompleteNote = incomplete.length ? `${t("+{0} incomplete", formatNumber(incomplete.length))} ` : "";
     status.replaceChildren(
-      document.createTextNode(t("{0} of {1} snapshots shown ", formatNumber(visible), formatNumber(state.backups.length)) + incompleteNote),
+      document.createTextNode(`${tPlural("{0} of {1} snapshot shown|{0} of {1} snapshots shown", state.backups.length, formatNumber(visible), formatNumber(state.backups.length))} ${incompleteNote}`),
       element("span", { text: "›", attributes: { "aria-hidden": "true" } }),
     );
   }
@@ -3693,7 +4047,7 @@ function renderStoredBackupTable() {
   if (status) {
     const visible = rows.length;
     status.replaceChildren(
-      document.createTextNode(t("{0} of {1} copies shown ", formatNumber(visible), formatNumber(state.externalBackups.length))),
+      document.createTextNode(`${tPlural("{0} of {1} copy shown|{0} of {1} copies shown", state.externalBackups.length, formatNumber(visible), formatNumber(state.externalBackups.length))} `),
       element("span", { text: "›", attributes: { "aria-hidden": "true" } }),
     );
   }
@@ -3790,7 +4144,7 @@ async function loadExternalBackups({ silent = false } = {}) {
     if (typeof qaSaveWorkspaceCache === "function") qaSaveWorkspaceCache();
     if (!silent && errors.length) {
       toast(
-        errors.length === 1 ? t("1 backup destination could not be inspected.") : t("{0} backup destinations could not be inspected.", formatNumber(errors.length)),
+        countText("{0} backup destination could not be inspected.|{0} backup destinations could not be inspected.", errors.length),
         "error",
       );
     }
@@ -3842,9 +4196,9 @@ function renderConfiguration() {
   byId("configuration-card-copy").textContent = t("SMTP, HTTP, and Redfish are managed independently. Click a status to change it, then restart Nowlert.");
   const badges = byId("configuration-summary");
   badges.replaceChildren(
-    badge(t("{0} inputs", formatNumber(summary.inputs))),
-    badge(t("{0} destinations", formatNumber(summary.outputs))),
-    badge(t("{0} routes", formatNumber(summary.routes))),
+    badge(countText("{0} input|{0} inputs", summary.inputs)),
+    badge(countText("{0} destination|{0} destinations", summary.outputs)),
+    badge(countText("{0} route|{0} routes", summary.routes)),
     badge(sync.ready ? t("Synchronized") : t("Repair required"), sync.ready ? "success" : "danger"),
   );
   const inputs = byId("configuration-inputs");
@@ -3866,7 +4220,10 @@ function renderConfiguration() {
     }
   }
   const error = byId("configuration-errors");
-  error.textContent = (sync.errors || []).join(" · ");
+  // Each configuration error translated when it can be, and as a sentence.
+  error.textContent = (sync.errors || [])
+    .map((item) => serverSentence(translatable(String(item)) ? t(String(item)) : String(item)))
+    .join(" · ");
   error.hidden = !(sync.errors || []).length;
 }
 
@@ -3951,7 +4308,12 @@ function renderHousekeepingRecentRuns(status) {
   for (const run of recentRuns) {
     const success = String(run.outcome || "").toLowerCase() === "success";
     const outcome = success ? t("Completed successfully") : capitalize(run.outcome || "completed");
-    const removed = t("Removed {0} delivery records, {1} audit records, and {2} backup run records.", formatNumber(run.deliveries_deleted || 0), formatNumber(run.audit_deleted || 0), formatNumber(run.backup_runs_deleted || 0));
+    const removed = t(
+      "Removed {0}, {1} and {2}.",
+      countText("{0} delivery record|{0} delivery records", run.deliveries_deleted),
+      countText("{0} audit record|{0} audit records", run.audit_deleted),
+      countText("{0} backup run record|{0} backup run records", run.backup_runs_deleted)
+    );
     container.append(element("div", {
       className: `housekeeping-run-item ${success ? "is-success" : "is-warning"}`,
     }, [
@@ -3988,11 +4350,11 @@ function renderHousekeepingSettings() {
   const emailContentStatus = status.email_raw_content || {};
   const emailProcessingStatus = status.email_processing_history || {};
   byId("housekeeping-email-metadata-count").textContent =
-    (Number(emailMetadataStatus.rows || 0) === 1 ? t("1 retained metadata record; separate from ordinary event history.") : t("{0} retained metadata records; separate from ordinary event history.", formatNumber(emailMetadataStatus.rows || 0)));
+    countText("{0} retained metadata record; separate from ordinary event history.|{0} retained metadata records; separate from ordinary event history.", emailMetadataStatus.rows);
   byId("housekeeping-email-content-count").textContent =
-    (Number(emailContentStatus.rows || 0) === 1 ? t("1 retained sanitized preview record; attachment payloads are never retained.") : t("{0} retained sanitized preview records; attachment payloads are never retained.", formatNumber(emailContentStatus.rows || 0)));
+    countText("{0} retained sanitized preview record; attachment payloads are never retained.|{0} retained sanitized preview records; attachment payloads are never retained.", emailContentStatus.rows);
   byId("housekeeping-email-processing-count").textContent =
-    (Number(emailProcessingStatus.rows || 0) === 1 ? t("1 retained Email processing record.") : t("{0} retained Email processing records.", formatNumber(emailProcessingStatus.rows || 0)));
+    countText("{0} retained email processing record.|{0} retained email processing records.", emailProcessingStatus.rows);
 
   const timeSelect = byId("housekeeping-time");
   timeSelect.disabled = !enabled;
@@ -4498,8 +4860,11 @@ function importPreviewIssues(preview) {
 function importIssueText(issue) {
   const text = String(issue.text || "");
   const error = issue.kind === "error";
-  if (translatable(text)) return t(text);
-  const item = text.match(/^(.{1,160}?): (.+)$/);
+  // "destination 1: …" always shows its item translated and its own message
+  // as a sentence, in English too (Gate 2 walk L-4).
+  const numberedItem = text.match(/^(destination|route) (\d+): (.+)$/);
+  if (!numberedItem && translatable(text)) return serverSentence(t(text));
+  const item = numberedItem ? [text, `${numberedItem[1]} ${numberedItem[2]}`, numberedItem[3]] : text.match(/^(.{1,160}?): (.+)$/);
   if (!item) {
     return serverText(text, error
       ? t("The import has a problem that has no translation; it is written to the browser console.")
@@ -4564,7 +4929,9 @@ function renderImportPreview(preview) {
 
   const validValue = byId("import-metric-valid");
   const validState = byId("import-metric-valid-state");
-  if (validValue) validValue.textContent = String(Boolean(preview?.valid));
+  // Yes or No in the user's language, never a raw "true" (#742 Test
+  // Engineer L-3).
+  if (validValue) validValue.textContent = valid ? t("Yes") : t("No");
   if (validState) {
     validState.textContent = valid ? t("Valid") : t("Invalid");
     validState.className = valid ? "is-valid" : "is-invalid";
@@ -4624,9 +4991,12 @@ async function previewImport(kind, portableFileId = "portable-file") {
       : portable ? t("Import user configuration") : t("v1.x YAML migration preview");
     byId("import-summary").textContent = response.preview.valid
       ? portable
-        ? t("Validated Nowlert export: {0} destinations and {1} routes are ready to import.", formatNumber(response.preview.summary.destinations), formatNumber(response.preview.summary.routes))
-        : t("{0} destinations and {1} routes are ready.{2}", formatNumber(response.preview.summary.destinations), formatNumber(response.preview.summary.routes), local ? t(" Applying this creates state and configuration backups, imports credentials server-side, and activates WebUI routing.") : "")
-      : t("Preview completed. {0} issue(s) must be resolved before this document can be applied.", formatNumber(Array.isArray(response.preview.errors) ? response.preview.errors.length : 0));
+        ? t("Validated Nowlert export: {0} and {1} are ready to import.", countText("{0} destination|{0} destinations", response.preview.summary.destinations), countText("{0} route|{0} routes", response.preview.summary.routes))
+        : t("{0} and {1} are ready.{2}", countText("{0} destination|{0} destinations", response.preview.summary.destinations), countText("{0} route|{0} routes", response.preview.summary.routes), local ? t(" Applying this creates state and configuration backups, imports credentials server-side, and activates WebUI routing.") : "")
+      : countText(
+        "Preview completed. {0} issue must be resolved before this document can be applied.|Preview completed. {0} issues must be resolved before this document can be applied.",
+        Array.isArray(response.preview.errors) ? response.preview.errors.length : 0,
+      );
     renderImportPreview(response.preview);
     byId("import-apply").disabled = !response.preview.valid;
     byId("import-dialog").showModal();
@@ -4663,7 +5033,9 @@ async function applyImport() {
     const migrationFile = byId("migration-file");
     if (migrationFile) migrationFile.value = "";
     await loadWorkspace();
-    toast(pending.kind === "local_yaml" ? t("Activated {0} destinations and {1} routes.", formatNumber(result.destinations_created), formatNumber(result.routes_created)) : t("Imported {0} destinations and {1} routes.", formatNumber(result.destinations_created), formatNumber(result.routes_created)));
+    toast(pending.kind === "local_yaml"
+      ? t("Activated {0} and {1}.", countText("{0} destination|{0} destinations", result.destinations_created), countText("{0} route|{0} routes", result.routes_created))
+      : t("Imported {0} and {1}.", countText("{0} destination|{0} destinations", result.destinations_created), countText("{0} route|{0} routes", result.routes_created)));
   } catch (error) {
     showError("import-error", error);
   }
@@ -5854,7 +6226,7 @@ async function resourceAction(action, id) {
       toast(notification.message, notification.style);
       return;
     } else if (action === "delete-destination") {
-      const accepted = await confirmAction(t("Delete destination?"), t("Deletion is permanent and is rejected while a route still uses this destination."), t("Delete"));
+      const accepted = await confirmAction(t("Delete destination?"), t("Deletion is permanent. Routes that use this destination stop delivering to it; its delivery history is kept."), t("Delete"));
       if (!accepted) return;
       await request(`/destinations/${id}`, { method: "DELETE" });
       toast(t("Destination deleted."));

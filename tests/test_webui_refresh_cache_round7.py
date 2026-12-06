@@ -115,7 +115,7 @@ def test_round_seven_security_api_tokens_matches_reference_table():
     assert 'const haystack = `${item.name || ""} ${item.id || ""}`.toLowerCase();' in script
     assert "range.textContent = matching.length" in script
     # The range numbers are formatted in the installation language (#728).
-    assert 't("Showing {0}–{1} of {2} API tokens", formatNumber(start), formatNumber(end), formatNumber(matching.length))' in script
+    assert 'tPlural("Showing {0}–{1} of {2} API token|Showing {0}–{1} of {2} API tokens", matching.length, formatNumber(start), formatNumber(end), formatNumber(matching.length))' in script
     assert 't("Showing {0}–{1} of {2} API tokens", start, end' not in script
     assert 'previous.dataset.referenceTokenPage = "previous";' in script
     assert 'next.dataset.referenceTokenPage = "next";' in script

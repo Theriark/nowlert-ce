@@ -79,6 +79,7 @@ function harness() {
     t: (text, ...values) => values.reduce((out, value, index) => out.replace(`{${index}}`, value), text),
     outputIcon: () => element('img'),
     friendlyName: value => String(value),
+    outputTypeName: value => String(value),
     // The failure detail text is the safe message, as the real helper shows it.
     destinationTestDetail: result => String(result.safe_error || `HTTP ${result.response_status}`),
     state: {destinationTestResults: {}},

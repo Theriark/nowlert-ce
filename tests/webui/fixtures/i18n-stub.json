@@ -2237,7 +2237,7 @@
      "key": "database",
      "name": "Sample item 146",
      "status": "healthy",
-     "detail": "ok"
+     "detail": "Integrity check passed"
     },
     {
      "key": "configuration",

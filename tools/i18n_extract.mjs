@@ -158,7 +158,7 @@ const SERVER_STRINGS = [
   "SQLite integrity", "Configuration", "Database settings", "Core configuration",
   "Destination credentials", "Enabled route assignments", "External backup", "Backup target",
   "Local backup target", "NFS backup target", "SMB backup target", "Mailbox synchronization", "Recent delivery failures",
-  "ok", "integrity check: {0}", "check failed", "deferred while a backup or restore runs", "database check deferred; showing again shortly", "legacy mode", "synchronized", "available", "missing: {0}", "healthy",
+  "Integrity check passed", "integrity check: {0}", "check failed", "deferred while a backup or restore runs", "database check deferred; showing again shortly", "legacy mode", "synchronized", "available", "missing: {0}", "healthy",
   "unavailable destination: {0}", "not configured", "disabled", "mounted",
   "mounted path is unavailable",
   "no external backup target is selected", "the selected backup target no longer exists",
@@ -174,12 +174,12 @@ const SERVER_STRINGS = [
   "scheduled backups to {0} are disabled: mounted path is unavailable",
   "scheduled backups to {0} are disabled: the target is disabled",
   "mailbox status could not be read", "no mailboxes connected",
-  "{0} of {1} mailbox(es) cannot synchronize", "reconnect them under Email Alerts",
-  "{0} failed synchronization(s) in the last 24 hours", "{0} mailbox(es) synchronizing",
+  "{1} of {0} mailbox cannot synchronize|{1} of {0} mailboxes cannot synchronize", "reconnect them under Email Alerts",
+  "{0} failed synchronization in the last 24 hours|{0} failed synchronizations in the last 24 hours", "{0} mailbox synchronizing|{0} mailboxes synchronizing",
   // Leftovers of an earlier restore that a sweep could not remove
   // (Test Engineer O-5 on #734).
   "Restore leftovers",
-  "{0} leftover item(s) of an earlier restore could not be removed and may hold old secret files",
+  "{0} leftover item of an earlier restore could not be removed and may hold old secret files|{0} leftover items of an earlier restore could not be removed and may hold old secret files",
   "check the permissions of the state folder",
   // A restore cut short mid-swap, found at startup (PR #734 review L1).
   "Interrupted restore", "a restore was interrupted", "the previous state was put back",
@@ -190,10 +190,10 @@ const SERVER_STRINGS = [
   // More than one interrupted restore kept aside (#736 follow-up).
   "{0} interrupted restores",
   "check it, or restore the latest safety snapshot",
-  "{0} failed attempt(s) in the last 24 hours", "{0} failed attempt(s) in the last hour: {1}",
-  "{0} failed attempt(s) to other accounts' private destinations, which your Delivery history does not show",
-  "owners: {0}", "none in the last hour", "{0} more destination(s) with failed attempts",
-  "{0} failed attempt(s) to deleted destinations",
+  "{0} failed attempt in the last 24 hours|{0} failed attempts in the last 24 hours", "{0} failed attempt in the last hour: {1}|{0} failed attempts in the last hour: {1}",
+  "{0} failed attempt to other accounts' private destinations, which your Delivery history does not show|{0} failed attempts to other accounts' private destinations, which your Delivery history does not show",
+  "owners: {0}", "none in the last hour", "{0} more destination with failed attempts|{0} more destinations with failed attempts",
+  "{0} failed attempt to deleted destinations|{0} failed attempts to deleted destinations",
   // The notice a destination update returns when it withdrew the
   // private-network approval (storage/destinations.py).
   "Private-network delivery was turned off because the delivery target changed; an administrator must approve it again.",
@@ -283,8 +283,11 @@ const SERVER_STRINGS = [
 // are read from the server sources so every label has a translation.
 const AUDIT_PREFIXES = "application|audit|backup|configuration|destination|email|event|filter|health|housekeeping|input|integration|platform|portability|route|secret|session|settings|state|token|user";
 // The same label auditActionLabel() and capitalize() in app.js make.
+// AUDIT_ACTION_PARTS in src/webui/app.js: a destination's secret is its credential.
+const AUDIT_ACTION_PARTS = {secret: "Credential"};
 function auditLabel(action) {
   return action.split(".").map((part) => {
+    if (AUDIT_ACTION_PARTS[part]) return AUDIT_ACTION_PARTS[part];
     const text = part.replaceAll("_", " ");
     return text[0].toUpperCase() + text.slice(1);
   }).join(" · ");
@@ -450,7 +453,7 @@ export function interfaceStrings(source) {
     }
     // A message of a client-side APIError is shown like a server message
     // (uiErrorMessage in app.js translates it).
-    if (!/(?<![\w.])t\(\s*$/.test(before) && !/\buiTextIs\([^()]*,\s*$/.test(before)
+    if (!/(?<![\w.])(?:t|tPlural|countText)\(\s*$/.test(before) && !/\buiTextIs\([^()]*,\s*$/.test(before)
       && !/\bnew APIError\([^(),]*,\s*$/.test(before)) continue;
     const text = value.replace(/\s+/g, " ").trim();
     // Also punctuation patterns such as "{0}: {1}", which each language

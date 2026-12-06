@@ -140,12 +140,13 @@ during a backup, restore or credential change it shows that recent result or,
 when there is none, `warning` with "deferred while a backup or restore runs". The
 recent delivery check names the destinations the caller can see (its own and
 shared ones) with their failed attempts in the last hour: the three with the
-most failures with their counts, then a separate part "N more destination(s)
+most failures with their counts, then a separate part "N more destinations
 with failed attempts". For an administrator it adds one part with the failed
 attempts to other accounts' private destinations, because those deliveries are
 not in the administrator's Delivery history, followed by a part "owners: NAME
 (COUNT), ..."; failures to destinations deleted since are a part of their own
-("N failed attempt(s) to deleted destinations"). A regular user is not told
+("N failed attempts to deleted destinations"; each count takes the singular or
+plural form it needs, in every language). A regular user is not told
 about other accounts' private destinations or about deleted ones. Only names
 and numbers are inserted into the parts. The first part is a sentence that ends
 with the list of destinations and their counts, the owners part is a label
@@ -201,11 +202,11 @@ once-per-day boundary survive container restarts and image updates.
 
 | Method | Path | Access | Purpose |
 |---|---|---|---|
-| GET | `/api/v2/destinations` | session | list visible destinations + row errors |
+| GET | `/api/v2/destinations` | session | list visible destinations + row errors; with `allow_private_network` and `private_network_target` where the caller may see them (below) |
 | POST | `/api/v2/destinations` | session + CSRF | create an own destination with a write-only secret (an administrator may set `owner_user_id`; see below for `allow_private_network`) |
 | GET | `/api/v2/destinations/{id}` | visible session | read secret-free metadata |
 | PATCH | `/api/v2/destinations/{id}` | owner + CSRF | update metadata/type/secret |
-| DELETE | `/api/v2/destinations/{id}` | owner + CSRF | delete destination |
+| DELETE | `/api/v2/destinations/{id}` | owner + CSRF | delete destination; routes that use it lose it and stay, its delivery history is kept |
 | POST | `/api/v2/destinations/{id}/preview` | visible session + CSRF | preview payload |
 | POST | `/api/v2/destinations/{id}/test` | owner/admin + CSRF | perform destination test |
 | GET/PUT | `/api/v2/destinations/{id}/private-network` | administrator (+ CSRF for PUT) | read, approve or withdraw private-network delivery on any destination |
@@ -215,6 +216,21 @@ once-per-day boundary survive container restarts and image updates.
 | PATCH | `/api/v2/routes/{id}` | owner/admin + CSRF | update route atomically |
 | DELETE | `/api/v2/routes/{id}` | owner/admin + CSRF | delete route |
 | POST | `/api/v2/events` | scoped token or session + CSRF | route normalized application event |
+
+The destination list carries two booleans for private-network delivery:
+`allow_private_network` (an administrator approved it) and
+`private_network_target` (the saved delivery target resolves to a non-public
+address, judged as delivery judges it; `null` while that is not known). The
+target is judged when the destination is created or saved, after a Send test
+and after an import, with a lookup of at most a few seconds, and the result is
+stored with the destination: the list itself never resolves a host. A target
+that was never judged, was judged for an earlier target, or could not be
+resolved reads `null` and is judged again in the background (one worker, at
+most two lookups at a time), so a client offers no approval action for `null`.
+A deleted destination's stored judgement is removed with it. An administrator gets them for every destination listed,
+including the metadata rows of other users' private destinations
+(`private_resources`), so the WebUI can offer Approve; any other account gets
+them for its own destinations only. The URL, host and port are never included.
 
 A generic webhook's custom transport (`method`, `headers`, `body_template`,
 `timeout_seconds`, `sign_hmac`) is honoured only once its owner has saved it.

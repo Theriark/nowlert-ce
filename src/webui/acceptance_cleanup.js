@@ -137,7 +137,7 @@
             element("span", { className: "resource-icon" }, [icon]),
             element("div", {}, [
               element("strong", { text: item.name || t("Private destination") }),
-              element("small", { text: friendlyName(item.output_type) }),
+              element("small", { text: outputTypeName(item.output_type) }),
             ]),
           ]),
         ]),
@@ -238,7 +238,7 @@
         icon,
         element("div", {}, [
           element("strong", { text: item.destination_name || t("Private destination") }),
-          element("small", { text: friendlyName(item.output_type) }),
+          element("small", { text: outputTypeName(item.output_type) }),
         ]),
       ]);
       const row = element("tr", { className: "acceptance-private-filter" }, [

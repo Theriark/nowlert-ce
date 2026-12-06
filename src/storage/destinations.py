@@ -95,6 +95,10 @@ PRIVATE_NETWORK_WITHDRAWN_NOTICE = (
 _EMAIL_TARGET_SETTINGS = ("server", "port", "security")
 
 
+# Where the API keeps the judged delivery target of each destination
+# (private_destination_actions.py); removed with its destination.
+PRIVATE_NETWORK_TARGET_NAMESPACE = "destination_private_network_target"
+
 # A private-network approval that is not a yes or no (catalogued): plain
 # words, no field name (#736 Test Engineer L-2).
 PRIVATE_NETWORK_CHOICE = "Private-network delivery can only be approved or withdrawn (true or false)."
@@ -148,6 +152,9 @@ class DestinationStore:
         self.database = database
         self.audit = audit
         self.clock = clock
+        # Reads a destination row's delivery target ("host:port") for the
+        # private-network events; the API sets it (it can read credentials).
+        self.private_network_target = None
 
     def create(
         self,
@@ -160,6 +167,7 @@ class DestinationStore:
         settings: dict | None = None,
         shared: bool = False,
         enabled: bool = True,
+        private_network_audit: bool = True,
     ) -> Destination:
         OwnershipPolicy.require_write(actor, str(owner_user_id))
         display, normalized = normalized_name(name, "destination name")
@@ -233,6 +241,10 @@ class DestinationStore:
             "success",
             {"output_type": destination.output_type, "shared": destination.shared},
         )
+        # Created already approved (an import or the API). A caller that
+        # stores the credential afterwards records it then, with its target.
+        if private_network_audit:
+            self._audit_private_network_change(actor, destination_id, False)
         return destination
 
     def get(self, actor: Actor, destination_id: str) -> Destination:
@@ -425,8 +437,17 @@ class DestinationStore:
         settings=None,
         shared=None,
         enabled=None,
+        private_network_audit=True,
+        credential_changed=False,
     ) -> Destination:
-        """Update destination metadata while preserving its stable database ID."""
+        """Update destination metadata while preserving its stable database ID.
+
+        credential_changed: the request also sent a new credential, so the
+        save is recorded even when no field changes (#742 review r4 F1).
+
+        A change of private-network approval is recorded as its own event;
+        private_network_audit=False leaves that to the caller (an automatic
+        withdrawal records it with its reason)."""
 
         row = self._record(destination_id)
         owner_user_id = str(row["owner_user_id"])
@@ -462,6 +483,18 @@ class DestinationStore:
             enabled_value = enabled
         else:
             raise ValueError("destination enabled must be a boolean")
+        # A save that changes nothing writes and records nothing (#742 Test
+        # Engineer L-1); a new credential is a change of where alerts go.
+        if (
+            not credential_changed
+            and str(row["name"]) == display
+            and str(row["name_normalized"]) == normalized
+            and str(row["output_type"]) == normalized_output
+            and str(row["settings_json"]) == encoded_settings
+            and bool(row["shared"]) == shared_value
+            and bool(row["enabled"]) == enabled_value
+        ):
+            return self.get(actor, destination_id)
         now = int(self.clock())
         try:
             with self.database.transaction() as connection:
@@ -513,6 +546,10 @@ class DestinationStore:
             "success",
             {"output_type": destination.output_type, "shared": destination.shared},
         )
+        if private_network_audit:
+            self._audit_private_network_change(
+                actor, destination_id, self.private_network_allowed(row)
+            )
         return destination
 
     def name_available(
@@ -557,6 +594,9 @@ class DestinationStore:
                 (encoded, now, str(destination_id)),
             )
         self._audit(actor, "destination.update", destination_id, "success")
+        self._audit_private_network_change(
+            actor, destination_id, self.private_network_allowed(row)
+        )
         return self.get(actor, destination_id)
 
     def set_secret(
@@ -700,18 +740,60 @@ class DestinationStore:
         the event still names them once the destination is deleted.
         """
 
+        self._audit_private_network_change(
+            actor, destination_id, True, reason="target_changed"
+        )
+
+    @staticmethod
+    def private_network_allowed(row_or_settings) -> bool:
+        """Whether a destination row (or its settings) allows private-network
+        delivery."""
+
+        settings = row_or_settings
+        if settings is not None and not isinstance(settings, dict):
+            try:
+                settings = json.loads(str(settings["settings_json"] or "{}"))
+            except (TypeError, ValueError):
+                return False
+        return isinstance(settings, dict) and settings.get("allow_private_network") is True
+
+    def _audit_private_network_change(self, actor, destination_id, before, *, reason=None) -> None:
+        """Record a change of private-network approval, whatever path wrote it
+        (Gate 2 walk M-1): destination.approve_private_network or
+        destination.withdraw_private_network with the details the dedicated
+        endpoint records (AUD-PN-1). Nothing when the stored value is still
+        ``before``."""
+
         row = self._record(destination_id)
+        allowed = self.private_network_allowed(row)
+        if allowed is bool(before):
+            return
+        details = {
+            "owner_user_id": str(row["owner_user_id"]),
+            # Kept, so the event still names the destination once it is
+            # deleted.
+            "destination_name": str(row["name"])[:200],
+            "changed": True,
+        }
+        if reason:
+            details["reason"] = reason
+        target = ""
+        if self.private_network_target is not None:
+            try:
+                target = str(self.private_network_target(row) or "")
+            except Exception:  # noqa: BLE001 - the event is recorded without it
+                target = ""
+        if target:
+            # host:port only, as the dedicated endpoint records it.
+            details["target"] = target[:300]
         self._audit(
             actor,
-            "destination.withdraw_private_network",
+            "destination.approve_private_network"
+            if allowed
+            else "destination.withdraw_private_network",
             destination_id,
             "success",
-            {
-                "reason": "target_changed",
-                "changed": True,
-                "owner_user_id": str(row["owner_user_id"]),
-                "destination_name": str(row["name"])[:200],
-            },
+            details,
         )
 
     def _withdraw_private_network_for_new_secret(self, actor, destination_id) -> bool:
@@ -751,6 +833,10 @@ class DestinationStore:
             connection.execute(
                 "DELETE FROM destinations WHERE id = ?",
                 (str(destination_id),),
+            )
+            connection.execute(
+                "DELETE FROM settings_records WHERE namespace = ? AND setting_key = ?",
+                (PRIVATE_NETWORK_TARGET_NAMESPACE, str(destination_id)),
             )
         self._audit(actor, "destination.delete", destination_id, "success")
 

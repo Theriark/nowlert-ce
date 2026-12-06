@@ -672,7 +672,9 @@ def test_audit_context_and_explicit_health_checks():
     assert "item.actor_username" in script
     assert "item.actor_user_id" in script
     assert "item.resource_id" in script
-    assert 'text: item.action || "unknown"' in script
+    # The readable label, never the raw action code (UI walk UI-EN-11).
+    assert 'text: auditActionLabel(item.action)' in script
+    assert 'text: item.action || "unknown"' not in script
     assert 'text: auditDetailsText(item.details)' in script
 
     # Search includes the newly-visible actor and affected entity context.
@@ -808,7 +810,7 @@ def test_20260918_webui_polish_regressions():
     assert "function openUserActivityDialog()" in reference
     assert "reference-users-recent-toggle" in reference
     assert "reference-users-page-size" not in reference
-    assert 'textContent = t("Showing {0}–{1} of {2} users", formatNumber(start), formatNumber(end), formatNumber(matching.length))' in reference
+    assert 'textContent = tPlural("Showing {0}–{1} of {2} user|Showing {0}–{1} of {2} users", matching.length, formatNumber(start), formatNumber(end), formatNumber(matching.length))' in reference
     assert ".reference-settings-grid > *" in reference_css
     assert "restart-header-button" not in reference_css
 
@@ -854,7 +856,7 @@ def test_20260918_round_two_screenshot_regressions():
     # Users no longer renders a page-size chip or trailing punctuation.
     assert "reference-users-page-size" not in reference
     assert 'Showing 0 users</span>' in reference
-    assert 't("Showing {0}–{1} of {2} users", formatNumber(start), formatNumber(end), formatNumber(matching.length))' in reference
+    assert 'tPlural("Showing {0}–{1} of {2} user|Showing {0}–{1} of {2} users", matching.length, formatNumber(start), formatNumber(end), formatNumber(matching.length))' in reference
 
     # Settings and Security are explicitly compact instead of stretching.
     assert ".reference-settings-grid {" in styles

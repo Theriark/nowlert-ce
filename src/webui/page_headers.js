@@ -324,6 +324,14 @@
     range: "7d",
     sort: "newest",
   };
+  // The route sources a detail can name: every known integration and "*".
+  function auditSearchSources() {
+    const sources = new Set(["*", ...Object.keys(KNOWN_SOURCE_NAMES)]);
+    for (const item of state.integrations || []) {
+      for (const source of [item.id, ...(item.sources || [])]) if (source) sources.add(String(source).toLowerCase());
+    }
+    return [...sources];
+  }
   window.nowlertAuditQuery = () => {
     const search = String(byId("audit-search")?.value || "").trim();
     const options = state.auditFilterOptions || {};
@@ -337,8 +345,20 @@
         ["label_outcome", options.outcomes, capitalize],
         ["label_resource_type", options.resource_types, auditResourceLabel],
         ["label_resource_id", Object.keys(AUDIT_SETTINGS_RESOURCE_LABELS), (id) => AUDIT_SETTINGS_RESOURCE_LABELS[id]],
-        ["label_reason", Object.keys(reasons), (code) => t(reasons[code])],
-        ["label_output_type", Object.keys(OUTPUT_NAMES), friendlyName],
+        // A private-network reason is shown as the server's sentence; the
+        // other reasons by their names (#742 review r7 L2).
+        ["label_reason", [...new Set([...Object.keys(reasons), ...Object.keys(AUDIT_VALUE_LABELS.reason)])],
+          (code) => (Object.hasOwn(reasons, code) ? t(reasons[code]) : AUDIT_VALUE_LABELS.reason[code])],
+        ["label_output_type", Object.keys(OUTPUT_NAMES), outputTypeName],
+        ...["role", "kind", "type", "namespace", "provider"].map((key) => [
+          `label_${key}`, Object.keys(AUDIT_VALUE_LABELS[key]), (value) => auditDetailShown(key, value),
+        ]),
+        ["label_key", [...Object.keys(AUDIT_VALUE_LABELS.key), ...Object.keys(INTEGRATION_SETTING_LABELS)],
+          (value) => auditDetailShown("key", value)],
+        // "oauth_*" stands for every failed mailbox authorization
+        // ("oauth_<provider code>"); the server matches it as a prefix.
+        ["label_code", [...Object.keys(MAILBOX_ERROR_MESSAGES), ...Object.keys(ERROR_CODE_MESSAGES), "oauth_*"], auditCodeMessage],
+        ["label_source", auditSearchSources(), (value) => auditDetailShown("source", value)],
       ]),
     };
   };
@@ -393,28 +413,6 @@
   function auditActor(item) {
     if (typeof auditActorLabel === "function") return auditActorLabel(item);
     return item?.actor_username || item?.actor_user_id || t("System");
-  }
-
-  function auditDetails(item) {
-    if (typeof auditDetailsText === "function") return auditDetailsText(item?.details);
-    if (!item?.details) return t("No additional details");
-    if (typeof item.details === "string") return item.details;
-    return Object.entries(item.details)
-      .map(([key, value]) => t("{0}: {1}", friendlyName(key), detailValue(auditDetailShown(key, value))))
-      .join(" · ");
-  }
-
-  function detailValue(value) {
-    if (value === null || value === undefined || value === "") return "—";
-    if (typeof value === "boolean") return value ? t("Yes") : t("No");
-    if (typeof value === "object") {
-      try {
-        return JSON.stringify(value);
-      } catch (_error) {
-        return String(value);
-      }
-    }
-    return String(value);
   }
 
   function selectControl(id, label, options) {
@@ -653,9 +651,9 @@
   function auditActionCell(item) {
     const cell = element("span", { className: "audit-log-action-cell" });
     cell.append(element("span", { className: "audit-log-action-icon", text: auditIcon(item.action), attributes: { "aria-hidden": "true" } }));
+    // The readable label only, never the raw action code (UI walk UI-EN-11).
     cell.append(element("span", { className: "audit-log-action-copy" }, [
       element("strong", { text: auditActionLabel(item.action) }),
-      element("small", { text: item.action || "unknown" }),
     ]));
     return cell;
   }
@@ -734,140 +732,11 @@
     });
   }
 
-  function detailRow(label, value, extra = null) {
-    const row = element("div", { className: "audit-log-detail-row" }, [
-      element("span", { text: label }),
-      element("strong", { text: value || "—" }),
-    ]);
-    if (extra) row.append(extra);
-    return row;
-  }
-
-  async function copyAuditValue(value, label) {
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(String(value || ""));
-      } else {
-        const helper = document.createElement("textarea");
-        helper.value = String(value || "");
-        helper.style.position = "fixed";
-        helper.style.opacity = "0";
-        document.body.append(helper);
-        helper.select();
-        document.execCommand("copy");
-        helper.remove();
-      }
-      toast(t("{0} copied.", label), "success");
-    } catch (_error) {
-      toast(t("{0} could not be copied.", label), "error");
-    }
-  }
-
-  function detailEntries(item) {
-    if (!item?.details || typeof item.details !== "object" || Array.isArray(item.details)) return [];
-    return Object.entries(item.details);
-  }
-
-  function renderKeyValueTab(item, predicate, emptyCopy) {
-    const entries = detailEntries(item).filter(([key]) => predicate(key));
-    if (!entries.length) {
-      return element("div", { className: "audit-log-detail-empty-card" }, [
-        element("strong", { text: t("No additional data") }),
-        element("span", { text: emptyCopy }),
-      ]);
-    }
-    return element("section", { className: "audit-log-detail-card audit-log-detail-kv" }, [
-      ...entries.map(([key, value]) => detailRow(friendlyName(key), detailValue(auditDetailShown(key, value)))),
-    ]);
-  }
-
-  function renderOverviewTab(item) {
-    const resourceCopy = item.resource_id
-      ? element("button", { className: "audit-log-copy-icon", text: "⧉", type: "button", attributes: { "aria-label": t("Copy resource ID") } })
-      : null;
-    if (resourceCopy) resourceCopy.addEventListener("click", () => copyAuditValue(item.resource_id, t("Resource ID")));
-
-    const details = item.details && typeof item.details === "object" ? item.details : {};
-    const duration = details.duration_ms ?? details.duration ?? item.duration_ms ?? "";
-    return element("div", { className: "audit-log-overview" }, [
-      element("section", { className: "audit-log-detail-card audit-log-detail-kv" }, [
-        detailRow(t("Timestamp"), formatTime(item.created_at)),
-        detailRow(t("Action"), auditActionLabel(item.action)),
-        detailRow(t("User"), auditActor(item)),
-        detailRow(t("Resource type"), auditResourceTitle(item)),
-        detailRow(t("Resource ID"), item.resource_id || t("Platform-level action"), resourceCopy),
-        detailRow(t("Outcome"), capitalize(item.outcome || "unknown")),
-        duration !== "" ? detailRow(t("Duration"), `${detailValue(duration)}${String(duration).match(/^\d+(\.\d+)?$/) ? " ms" : ""}`) : null,
-        detailRow(t("Details"), auditDetails(item)),
-      ]),
-      element("section", { className: "audit-log-detail-card audit-log-additional" }, [
-        element("strong", { text: t("Additional information") }),
-        element("div", { className: "audit-log-detail-empty-card compact" }, [
-          element("span", { text: detailEntries(item).length ? t("Use the Details, Request, and Response tabs to inspect recorded safe metadata.") : t("No additional details were recorded for this event.") }),
-        ]),
-      ]),
-    ]);
-  }
-
-  function renderDetailsTab(item) {
-    const entries = detailEntries(item);
-    if (!entries.length) {
-      return element("div", { className: "audit-log-detail-empty-card" }, [
-        element("strong", { text: t("No structured details") }),
-        element("span", { text: auditDetails(item) }),
-      ]);
-    }
-    return element("section", { className: "audit-log-detail-card audit-log-detail-kv" }, [
-      ...entries.map(([key, value]) => detailRow(friendlyName(key), detailValue(auditDetailShown(key, value)))),
-    ]);
-  }
-
-  function renderRelatedTab(item) {
-    const card = element("section", { className: "audit-log-detail-card audit-log-detail-kv" }, [
-      detailRow(t("Action"), item.action || "unknown"),
-      detailRow(t("Actor ID"), item.actor_user_id || "—"),
-      detailRow(t("Resource type"), item.resource_type || t("Platform")),
-      detailRow(t("Resource ID"), item.resource_id || "—"),
-    ]);
-    if (item.resource_id) {
-      const copy = element("button", {
-        className: "button secondary small audit-log-related-copy",
-        text: t("Copy resource ID"),
-        type: "button",
-      });
-      copy.addEventListener("click", () => copyAuditValue(item.resource_id, t("Resource ID")));
-      card.append(copy);
-    }
-    return card;
-  }
-
+  // The detail body of the active tab. audit_log_refinement.js renders every
+  // tab (#742 Test Engineer r4 L-1: one renderer, so a fix reaches the page).
   function renderActiveTab(item, container) {
-    container.replaceChildren();
-    if (activeAuditTab === "details") {
-      container.append(renderDetailsTab(item));
-      return;
-    }
-    if (activeAuditTab === "request") {
-      container.append(renderKeyValueTab(
-        item,
-        (key) => /request|method|path|endpoint|ip|user_agent|client|source|url/i.test(key),
-        t("This event did not record safe request context."),
-      ));
-      return;
-    }
-    if (activeAuditTab === "response") {
-      container.append(renderKeyValueTab(
-        item,
-        (key) => /response|status|error|retry|safe|code|result/i.test(key),
-        t("This event did not record safe response context."),
-      ));
-      return;
-    }
-    if (activeAuditTab === "related") {
-      container.append(renderRelatedTab(item));
-      return;
-    }
-    container.append(renderOverviewTab(item));
+    const body = typeof window.nowlertAuditDetailBody === "function" ? window.nowlertAuditDetailBody(item, activeAuditTab) : null;
+    container.replaceChildren(...(body ? [body] : []));
   }
 
   function renderAuditDetail(item) {
@@ -905,7 +774,6 @@
       element("span", { className: "audit-log-detail-icon", text: auditIcon(item.action), attributes: { "aria-hidden": "true" } }),
       element("div", {}, [
         element("strong", { text: auditActionLabel(item.action) }),
-        element("small", { text: item.action || "unknown" }),
       ]),
       element("div", { className: "audit-log-detail-time" }, [
         element("strong", { text: formatTime(item.created_at) }),
@@ -956,7 +824,7 @@
     const checks = Array.isArray(state.healthChecks) ? state.healthChecks : [];
     strip.hidden = checks.length === 0;
     const count = byId("audit-log-health-count");
-    if (count) count.textContent = (checks.length === 1 ? t("1 check") : t("{0} checks", formatNumber(checks.length)));
+    if (count) count.textContent = countText("{0} check|{0} checks", checks.length);
   }
 
   function renderAuditWorkbench() {

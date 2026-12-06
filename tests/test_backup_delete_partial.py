@@ -583,7 +583,8 @@ def test_a_failed_sweep_is_logged_and_shown_in_health(platform_api, monkeypatch,
     hint = next(check for check in checks if check["key"] == "restore_leftovers")
     assert hint["status"] == "warning"
     assert hint["detail_parts"][0] == {
-        "message": "{0} leftover item(s) of an earlier restore could not be removed and may hold old secret files",
+        "message": "{0} leftover item of an earlier restore could not be removed and may hold old secret files"
+        "|{0} leftover items of an earlier restore could not be removed and may hold old secret files",
         "values": ["1"],
     }
     assert str(leftover) not in json.dumps(hint)

@@ -62,7 +62,7 @@ test("the whole WebUI formats numbers through formatNumber, never toLocale*() wi
   }
   assert.deepEqual(offenders, []);
   // The Delivery history and Audit log pagers, and the Routing Flow metrics.
-  assert.match(read("qa_patch.js"), /t\(" of \{0\} · \{1\} items", formatNumber\(totalPages\), formatNumber\(total\)\)/);
+  assert.match(read("qa_patch.js"), /tPlural\("of \{0\} · \{1\} item\|of \{0\} · \{1\} items", total, formatNumber\(totalPages\), formatNumber\(total\)\)/);
   assert.match(read("routing_flow.js"), /function metricText\(value\) \{ return value === null \|\| value === undefined \? "—" : formatNumber\(value\); \}/);
 });
 
@@ -92,7 +92,7 @@ test("the Routing Flow filter Reduction uses formatPercent", () => {
 //   code, route number, input limit), listed in CODE_VALUES.
 // So a new count cannot slip through under a new name.
 // A whole argument that is one call of a text helper.
-const TEXT_HELPERS = /^(?:formatTime|relativeTime|ageText|sourceName|friendlyName|capitalize|serverText|uiErrorMessage|inputLabel|emailProviderLabel|filterFieldLabel|policyFieldLabel|policyValueTexts|auditActionLabel|auditDetailValue|detailValue|destinationTestDetail|bucketLabel|rangeLabel|routeLabel|shortAuditId|sourceInputType)\(/;
+const TEXT_HELPERS = /^(?:auditDetailLabel|countText|tPlural|outputTypeName|formatTime|relativeTime|ageText|sourceName|friendlyName|capitalize|serverText|uiErrorMessage|inputLabel|emailProviderLabel|filterFieldLabel|policyFieldLabel|policyValueTexts|auditActionLabel|auditDetailValue|detailValue|destinationTestDetail|bucketLabel|rangeLabel|routeLabel|shortAuditId|sourceInputType)\(/;
 // A value whose name says it is text: the name must END the expression, so
 // name.length or label.size is not text (#728 review rereview3).
 const TEXT_NAMES = /(?:^|\.|\?\.)(?:name|label|labels\[\w+\]|username|time|text|textContent|detail|message|reference|source|severity|status|action|shown|unit|input|input_type|outputName|savedAt|nextRun|available|value|key|topic_name|target_name|credential_source|check_error|age|subject|sender|running|address|checked_at)$/;
@@ -246,7 +246,8 @@ test("every number in a translated string is formatted, or is a listed code valu
   assert.equal(acceptedArgument("t(\"x\") + count"), false);
   assert.equal(acceptedArgument("formatTime(at) + count"), false);
   // The Delivery history heading next to the pager.
-  assert.match(read("destination_overview_acceptance.js"), /t\("\{0\} events", formatNumber\(total\)\)/);
+  // countText formats its count (Gate 2 walk L-5).
+  assert.match(read("destination_overview_acceptance.js"), /countText\("\{0\} event\|\{0\} events", total\)/);
 });
 
 

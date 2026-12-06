@@ -68,14 +68,15 @@ def normalize_output_settings(
     return normalized
 
 
-def validate_public_https_url(value, field: str) -> str:
-    """Validate the structural, credential-free part of an outbound URL."""
+def https_url_problem(value) -> str | None:
+    """What is wrong with an outbound URL: "invalid", "credentials" (not a
+    credential-free HTTPS URL), "length", or None."""
 
     text = str(value or "").strip()
     try:
         parsed = urlsplit(text)
-    except ValueError as error:
-        raise ValueError(f"{field} must be a valid HTTPS URL") from error
+    except ValueError:
+        return "invalid"
     if (
         parsed.scheme.casefold() != "https"
         or not parsed.hostname
@@ -83,20 +84,34 @@ def validate_public_https_url(value, field: str) -> str:
         or parsed.password is not None
         or parsed.fragment
     ):
-        raise ValueError(f"{field} must be a credential-free HTTPS URL")
+        return "credentials"
     if len(text) > 2048:
+        return "length"
+    return None
+
+
+def validate_public_https_url(value, field: str) -> str:
+    """Validate the structural, credential-free part of an outbound URL.
+
+    field names the value as an identifier (a configuration path such as
+    "outputs.discord.ops.webhook"), which stays as it is in every language;
+    a field the user sees gets whole sentences of its own (Gate 2 walk L-2).
+    """
+
+    problem = https_url_problem(value)
+    if problem == "invalid":
+        raise ValueError(f"{field} must be a valid HTTPS URL")
+    if problem == "credentials":
+        raise ValueError(f"{field} must be a credential-free HTTPS URL")
+    if problem == "length":
         raise ValueError(f"{field} must not exceed 2048 characters")
-    return text
+    return str(value or "").strip()
 
 
 SLACK_WEBHOOK_HOSTS = frozenset({"hooks.slack.com", "hooks.slack-gov.com"})
 
-URL_SECRET_OUTPUT_TYPES = {
-    "discord": ("Discord webhook URL", "for example one that starts with https://discord.com/api/webhooks/"),
-    "teams": ("Teams webhook URL", "for example the HTTP POST URL of the Teams workflow"),
-    "slack": ("Slack webhook URL", "for example one that starts with https://hooks.slack.com/services/"),
-    "webhook": ("Webhook URL", "for example https://hooks.example.com/nowlert"),
-}
+# The output types that keep their target address in the credential.
+URL_SECRET_OUTPUT_TYPES = frozenset({"discord", "teams", "slack", "webhook"})
 
 
 def validate_destination_secret_url(output_type, secret) -> None:
@@ -113,7 +128,6 @@ def validate_destination_secret_url(output_type, secret) -> None:
     kind = str(output_type or "").strip().casefold()
     if kind not in URL_SECRET_OUTPUT_TYPES:
         return
-    label, example = URL_SECRET_OUTPUT_TYPES[kind]
     candidate = secret
     if isinstance(candidate, bytes):
         candidate = candidate.decode("utf-8", "replace")
@@ -138,9 +152,26 @@ def validate_destination_secret_url(output_type, secret) -> None:
     except ValueError:
         valid = False
     if not valid:
+        # Whole sentences, named as the form names the field, so every
+        # language translates all of it (Gate 2 walk L-2).
+        if kind == "discord":
+            raise ValueError(
+                "Webhook URL must be a complete https:// address without a user name "
+                "or password, for example one that starts with https://discord.com/api/webhooks/."
+            )
+        if kind == "teams":
+            raise ValueError(
+                "Webhook URL must be a complete https:// address without a user name "
+                "or password, for example the HTTP POST URL of the Teams workflow."
+            )
+        if kind == "slack":
+            raise ValueError(
+                "Slack webhook URL must be a complete https:// address without a user name "
+                "or password, for example one that starts with https://hooks.slack.com/services/."
+            )
         raise ValueError(
-            f"{label} must be a complete https:// address without a user name "
-            f"or password, {example}."
+            "Webhook URL must be a complete https:// address without a user name "
+            "or password, for example https://hooks.example.com/nowlert."
         )
     # Slack delivery only posts to Slack's own webhook hosts
     # (outputs/platform.SlackPlatformAdapter); refuse any other host here so
@@ -157,7 +188,14 @@ def _nowlert_mobile(settings, _complete):
     style = str(settings.get("message_style", "classic") or "").strip().casefold()
     if style not in {"modern", "classic"}:
         raise ValueError("The Mobile message style must be modern or classic.")
-    base_url = validate_public_https_url(settings.get("base_url"), "Mobile base URL")
+    problem = https_url_problem(settings.get("base_url"))
+    if problem == "invalid":
+        raise ValueError("The Mobile base URL must be a valid HTTPS URL.")
+    if problem == "credentials":
+        raise ValueError("The Mobile base URL must be an HTTPS URL without a user name or password.")
+    if problem == "length":
+        raise ValueError("The Mobile base URL must not be longer than 2048 characters.")
+    base_url = str(settings.get("base_url") or "").strip()
     parsed = urlsplit(base_url)
     if parsed.query or parsed.path not in {"", "/"}:
         raise ValueError("Mobile base URL must be an HTTPS origin without a path or query")

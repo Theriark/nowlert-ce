@@ -479,6 +479,8 @@ class PlatformAPI(BasePlatformAPI):
             secret_actor = Actor(target.destination.owner_user_id, "user")
             if target.secret_id:
                 self.secrets.rotate(secret_actor, target.secret_id, secret_value)
+                # Never the value or a hash of it (#742 review r4 F1).
+                self.destinations._audit(actor, "destination.secret", destination_id, "success", {"rotated": True})
             else:
                 secret = self.secrets.create(
                     secret_actor,
@@ -498,6 +500,10 @@ class PlatformAPI(BasePlatformAPI):
                 next_settings=next_settings,
                 enabled=enabled,
                 shared=shared,
+                # An automatic withdrawal is recorded below, with its reason.
+                private_network_audit=not approval_withdrawn,
+                # A new credential is always recorded (#742 review r4 F1).
+                credential_changed=secret_value is not None,
             )
 
         if approval_withdrawn:
@@ -552,6 +558,8 @@ class PlatformAPI(BasePlatformAPI):
         next_settings,
         enabled,
         shared,
+        private_network_audit=True,
+        credential_changed=False,
     ):
         """Update an authorized Destination without applying retired Route ownership rules."""
 
@@ -565,6 +573,19 @@ class PlatformAPI(BasePlatformAPI):
             )
         display, normalized = normalized_name(next_name, "destination name")
         encoded_settings = self.destinations._settings(next_type, next_settings)
+        # A save that changes nothing writes and records nothing (#742 Test
+        # Engineer L-1).
+        stored = self.destinations._record(destination.id)
+        if (
+            not credential_changed
+            and str(stored["name"]) == display
+            and str(stored["name_normalized"]) == normalized
+            and str(stored["output_type"]) == next_type
+            and str(stored["settings_json"]) == encoded_settings
+            and bool(stored["shared"]) == bool(shared)
+            and bool(stored["enabled"]) == bool(enabled)
+        ):
+            return self.destinations.get(actor, destination.id)
         now = int(time.time())
         try:
             with self.database.transaction() as connection:
@@ -599,6 +620,14 @@ class PlatformAPI(BasePlatformAPI):
             "success",
             {"output_type": updated.output_type, "shared": updated.shared},
         )
+        # Approving or withdrawing in the editor is recorded as the dedicated
+        # endpoint records it (Gate 2 walk M-1).
+        if private_network_audit:
+            self.destinations._audit_private_network_change(
+                actor,
+                destination.id,
+                self.destinations.private_network_allowed(destination.settings),
+            )
         return updated
 
     def _resource_endpoint(self, method, path, payload, actor):

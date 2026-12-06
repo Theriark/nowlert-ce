@@ -9,13 +9,6 @@
     slack: "/ui/icons/routing-slack.svg",
     teams: "/ui/icons/routing-teams.svg",
   };
-  const DESTINATION_SUBTITLE_NAMES = {
-    nowlert_mobile: t("Nowlert Mobile"),
-    discord: t("Discord"),
-    slack: t("Slack"),
-    teams: t("Teams"),
-    webhook: t("Webhook"),
-  };
   const TRANSIENT_DESTINATION_TEST_ERRORS = new Set(["destination_unavailable"]);
   const privateDestinationMetadata = new Map();
   let privateMetadataLoaded = false;
@@ -330,9 +323,9 @@
     const subtitle = heading?.querySelector("small");
     if (!subtitle) return;
 
-    const provider = DESTINATION_SUBTITLE_NAMES[type]
-      || (typeof OUTPUT_NAMES === "object" && OUTPUT_NAMES[type])
-      || String(type || t("Destination"));
+    // The name the Destinations page gives a type everywhere ("Generic
+    // webhook"; #742 Test Engineer L-2).
+    const provider = type ? outputTypeName(type) : t("Destination");
     const rawChannel = destinationChannel(item).replace(/^#+/, "");
     let channel = rawChannel;
     if (rawChannel && CHANNEL_DESTINATION_TYPES.has(type)) channel = `#${rawChannel}`;
@@ -615,7 +608,7 @@
 
     const count = panel.querySelectorAll(".settings-resource-card").length;
     const signature = String(count);
-    const expectedCount = (count === 1 ? t("1 integration") : t("{0} integrations", formatNumber(count)));
+    const expectedCount = countText("{0} integration|{0} integrations", count);
     if (
       heading.dataset.referenceHeading === signature
       && heading.querySelector(".integration-behavior-heading-copy h3")

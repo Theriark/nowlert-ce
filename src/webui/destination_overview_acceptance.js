@@ -207,7 +207,7 @@
         ["label_severity", options.severity_values, capitalize],
         ["label_outcome", options.outcomes, capitalize],
         ["label_status", options.statuses, capitalize],
-        ["label_output_type", Object.keys(OUTPUT_NAMES), friendlyName],
+        ["label_output_type", Object.keys(OUTPUT_NAMES), outputTypeName],
         // The message of an error code (Test Engineer L-1 on #740).
         ["label_error_code", Object.keys(ERROR_CODE_MESSAGES), (code) => ERROR_CODE_MESSAGES[code]],
       ]),
@@ -669,7 +669,7 @@
       element("strong", { text: t("Transport information") }),
       detailItem(t("Input"), String(item.input_type || sourceInputType(item.source) || "—").toUpperCase()),
       detailItem(t("Destination"), destination?.name || shortId(item.destination_id)),
-      detailItem(t("Destination type"), destination ? friendlyName(destination.output_type) : t("Configured destination")),
+      detailItem(t("Destination type"), destination ? outputTypeName(destination.output_type) : t("Configured destination")),
       detailItem(t("Response"), item.response_status ? t("HTTP {0}", item.response_status) : "—"),
       detailItem(t("Error"), deliveryErrorText(item, t("None"))),
     ]);
@@ -755,7 +755,7 @@
       ? Number(qaDeliveryPagination.total ?? state.deliveries.length)
       : state.deliveries.length;
     const totalLabel = byId("delivery-history-total");
-    if (totalLabel) totalLabel.textContent = (total === 1 ? t("1 event") : t("{0} events", formatNumber(total)));
+    if (totalLabel) totalLabel.textContent = countText("{0} event|{0} events", total);
 
     renderRows(items);
     renderDetail(items.find((item) => deliveryId(item) === selectedDeliveryId));

@@ -13,23 +13,278 @@ deletes when an administrator removes their owner.
 
 from __future__ import annotations
 
+import hashlib
 import json
+import queue
 import re
+import socket
+import threading
+import time
 from urllib.parse import urlsplit
 
 from api.access_acceptance import PlatformAPI as AcceptancePlatformAPI
 from api.response import APIResponse
-from storage.destinations import PRIVATE_NETWORK_CHOICE
-from outputs.platform_common import secret_url
+from storage.destinations import PRIVATE_NETWORK_CHOICE, PRIVATE_NETWORK_TARGET_NAMESPACE
+from outputs.platform_common import public_address, secret_url
 from storage.ownership import Actor
 from storage.validation import ConflictError
 from logger import log
+
+
+# Guards the first creation of each API instance's judging state.
+_PRIVATE_TARGET_SETUP = threading.Lock()
 
 
 class PlatformAPI(AcceptancePlatformAPI):
     """Permit bounded admin operations without exposing private configuration."""
 
     _PRIVATE_NETWORK = re.compile(r"/api/v2/destinations/([0-9a-f]{32})/private-network")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Every path that approves or withdraws private-network delivery
+        # records the target as this endpoint does (Gate 2 walk M-1).
+        self.destinations.private_network_target = self._private_network_target
+
+    # Where the judged delivery target of each destination is kept: one
+    # settings record per destination, {"target": fingerprint of host:port,
+    # "private": true, false or null, "at": time}. #742 review F1: the list
+    # only reads it, never resolves a host.
+    _PRIVATE_TARGET_NAMESPACE = PRIVATE_NETWORK_TARGET_NAMESPACE
+    # A lookup may take this long; a slower one counts as unknown (null).
+    _PRIVATE_TARGET_LOOKUP_SECONDS = 3.0
+    # An unknown result is tried again after this long, in the background.
+    _PRIVATE_TARGET_RETRY_SECONDS = 300
+    # At most this many lookups run at once (a lookup stuck on a dead name
+    # server keeps its slot until it returns); one worker feeds them
+    # (#742 review r2 L1).
+    _PRIVATE_TARGET_LOOKUPS = 2
+
+    def _destinations_endpoint(self, method, payload, actor):
+        """The destination list, with each destination's private-network
+        state where the caller may see it (Ruben's admin Approve button):
+        allow_private_network and private_network_target (whether the saved
+        target resolves to a non-public address, judged as
+        validate_outbound_url judges it, or null while that is not known).
+        Never the URL, host or port. An administrator gets them for every
+        destination listed, also other users' private ones; another user
+        only for their own. A created destination's target is judged at
+        once."""
+
+        response = super()._destinations_endpoint(method, payload, actor)
+        if not isinstance(response.payload, dict) or response.status >= 300:
+            return response
+        if method == "POST":
+            created = response.payload.get("destination")
+            if isinstance(created, dict) and created.get("id"):
+                self._judge_private_target(str(created["id"]))
+            return response
+        if method != "GET":
+            return response
+        for key in ("destinations", "private_resources"):
+            for item in response.payload.get(key) or ():
+                if not isinstance(item, dict) or not item.get("id"):
+                    continue
+                if not actor.is_admin and str(item.get("owner_user_id") or "") != actor.user_id:
+                    continue
+                try:
+                    row = self.destination_access.destination_row(str(item["id"]))
+                except KeyError:
+                    continue
+                item["allow_private_network"] = self._stored_private_network(row)
+                item["private_network_target"] = self._known_private_target(row)
+        return response
+
+    @staticmethod
+    def _target_fingerprint(destination_id: str, target: str) -> str:
+        # SHA-256 of the destination and its target: no per-installation
+        # secret exists to key an HMAC with (#742 review r2 note 3); the
+        # destination ID keeps two destinations with one target apart.
+        text = f"{destination_id}\n{str(target).casefold()}"
+        return hashlib.sha256(text.encode("utf-8")).hexdigest()[:32]
+
+    def _known_private_target(self, row):
+        """The stored judgement of a destination's target: True, False or
+        None. None while it is not known for the target the destination has
+        now (never judged, judged for an earlier target, or the lookup
+        failed); then it is judged again in the background, never here."""
+
+        target = self._private_network_target(row)
+        if not target:
+            return None
+        destination_id = str(row["id"])
+        with self.database.connect() as connection:
+            record = connection.execute(
+                "SELECT value_json FROM settings_records WHERE namespace = ? AND setting_key = ?",
+                (self._PRIVATE_TARGET_NAMESPACE, destination_id),
+            ).fetchone()
+        stored = {}
+        if record is not None:
+            try:
+                stored = json.loads(str(record["value_json"])) or {}
+            except (TypeError, ValueError):
+                stored = {}
+        if not isinstance(stored, dict) or stored.get("target") != self._target_fingerprint(destination_id, target):
+            self._judge_private_target_later(destination_id)
+            return None
+        private = stored.get("private")
+        if private is None:
+            if time.time() - float(stored.get("at") or 0) >= self._PRIVATE_TARGET_RETRY_SECONDS:
+                self._judge_private_target_later(destination_id)
+            return None
+        return bool(private)
+
+    def _judge_private_target(self, destination_id: str) -> None:
+        """Resolve a destination's saved target (bounded in time) and store
+        whether it is a non-public address: after a save, a Send test or an
+        import, never during a list."""
+
+        try:
+            row = self.destination_access.destination_row(destination_id)
+        except KeyError:
+            return
+        target = self._private_network_target(row)
+        if not target:
+            return
+        host, _separator, port = target.rpartition(":")
+        if not host or not port.isdigit():
+            host, port = target, "443"
+        private = self._resolve_private(host.strip("[]"), int(port))
+        value = json.dumps(
+            {"target": self._target_fingerprint(destination_id, target), "private": private, "at": int(time.time())},
+            sort_keys=True,
+        )
+        # Written only while the destination still exists: one deleted
+        # during the lookup leaves no record behind (#742 review note 2).
+        with self.database.transaction() as connection:
+            connection.execute(
+                """
+                INSERT INTO settings_records(namespace, setting_key, value_json, updated_at)
+                SELECT ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM destinations WHERE id = ?)
+                ON CONFLICT(namespace, setting_key) DO UPDATE SET
+                    value_json = excluded.value_json,
+                    updated_at = excluded.updated_at
+                """,
+                (self._PRIVATE_TARGET_NAMESPACE, destination_id, value, int(time.time()), destination_id),
+            )
+
+    def _private_target_state(self) -> dict:
+        """The worker queue, the lookup slots and the IDs waiting, shared by
+        every judgement of this API instance."""
+
+        state = self.__dict__.get("_private_target_shared")
+        if state is None:
+            with _PRIVATE_TARGET_SETUP:
+                state = self.__dict__.get("_private_target_shared")
+                if state is None:
+                    state = {
+                        "queue": queue.Queue(),
+                        "pending": set(),
+                        "lock": threading.Lock(),
+                        "slots": threading.BoundedSemaphore(self._PRIVATE_TARGET_LOOKUPS),
+                        "worker": None,
+                    }
+                    self.__dict__["_private_target_shared"] = state
+        return state
+
+    def _resolve_private(self, host: str, port: int):
+        """True when the host resolves to an address delivery may reach only
+        with private-network approval (public_address, as
+        validate_outbound_url uses it), False when every address is public,
+        None when it cannot be resolved in time. The lookup takes one of the
+        shared slots and runs in its own thread, so a dead name server
+        delays the caller by at most _PRIVATE_TARGET_LOOKUP_SECONDS and
+        never holds more than _PRIVATE_TARGET_LOOKUPS threads."""
+
+        # A reserved name that never resolves (RFC 6761) needs no lookup.
+        if host.casefold().rstrip(".").endswith(".invalid"):
+            return None
+        slots = self._private_target_state()["slots"]
+        deadline = time.monotonic() + self._PRIVATE_TARGET_LOOKUP_SECONDS
+        if not slots.acquire(timeout=self._PRIVATE_TARGET_LOOKUP_SECONDS):
+            return None
+        result = {}
+
+        def lookup():
+            try:
+                result["addresses"] = {
+                    item[4][0] for item in socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+                }
+            except (OSError, ValueError, UnicodeError):
+                result["addresses"] = None
+            finally:
+                slots.release()
+
+        worker = threading.Thread(target=lookup, name="nowlert-private-target-lookup", daemon=True)
+        worker.start()
+        worker.join(max(0.0, deadline - time.monotonic()))
+        addresses = result.get("addresses")
+        if not addresses:
+            return None
+        return any(not public_address(address) for address in addresses)
+
+    def _judge_private_target_later(self, destination_id: str) -> None:
+        """Queue a destination for the background worker (once while it
+        waits); the one worker judges them one after another."""
+
+        state = self._private_target_state()
+        with state["lock"]:
+            if destination_id in state["pending"]:
+                return
+            state["pending"].add(destination_id)
+            state["queue"].put(destination_id)
+            worker = state["worker"]
+            if worker is None or not worker.is_alive():
+                worker = threading.Thread(
+                    target=self._private_target_worker, name="nowlert-private-target-worker", daemon=True,
+                )
+                state["worker"] = worker
+                worker.start()
+
+    def _private_target_worker(self) -> None:
+        state = self._private_target_state()
+        while True:
+            try:
+                destination_id = state["queue"].get(timeout=30)
+            except queue.Empty:
+                with state["lock"]:
+                    if state["queue"].empty():
+                        state["worker"] = None
+                        return
+                continue
+            try:
+                self._judge_private_target(destination_id)
+            except Exception:  # noqa: BLE001 - the list shows null until it works
+                pass
+            finally:
+                with state["lock"]:
+                    state["pending"].discard(destination_id)
+
+    def _forget_private_targets(self) -> None:
+        """Drop the stored judgement of every destination that no longer
+        exists (a deleted destination, or one deleted with its owner)."""
+
+        with self.database.transaction() as connection:
+            connection.execute(
+                "DELETE FROM settings_records WHERE namespace = ? "
+                "AND setting_key NOT IN (SELECT id FROM destinations)",
+                (self._PRIVATE_TARGET_NAMESPACE,),
+            )
+
+    def _portability_import(self, method, payload, actor):
+        """After an import, judge the imported destinations' targets in the
+        background (#742 review r2 note 1: only those)."""
+
+        with self.database.connect() as connection:
+            before = {str(row["id"]) for row in connection.execute("SELECT id FROM destinations")}
+        response = super()._portability_import(method, payload, actor)
+        if response.status < 300:
+            with self.database.connect() as connection:
+                after = [str(row["id"]) for row in connection.execute("SELECT id FROM destinations")]
+            for destination_id in after:
+                if destination_id not in before:
+                    self._judge_private_target_later(destination_id)
+        return response
 
     def _resource_endpoint(self, method, path, payload, actor):
         match = self._PRIVATE_NETWORK.fullmatch(path)
@@ -191,9 +446,27 @@ class PlatformAPI(AcceptancePlatformAPI):
             and user_id != actor.user_id
         ):
             self._purge_unreferenced_secrets(actor, user_id)
-        return super()._user_resource(method, payload, actor, user_id, action)
+        response = super()._user_resource(method, payload, actor, user_id, action)
+        if method == "DELETE" and action is None and response.status < 300:
+            # The deleted user's destinations take their judgements along.
+            self._forget_private_targets()
+        return response
 
     def _destination_resource(self, method, payload, actor, destination_id, action):
+        response = self._destination_resource_checked(method, payload, actor, destination_id, action)
+        # A saved destination's target is judged at once; a Send test has
+        # resolved it anyway, so it is judged again in the background.
+        if response.status < 300:
+            if method == "PATCH" and action is None:
+                self._judge_private_target(destination_id)
+            elif action == "test":
+                self._judge_private_target_later(destination_id)
+            elif method == "DELETE" and action is None:
+                # #742 review r2 note 2: its judgement goes with it.
+                self._forget_private_targets()
+        return response
+
+    def _destination_resource_checked(self, method, payload, actor, destination_id, action):
         # A test delivery really sends to the destination. Sharing lets other
         # users select a destination, not send tests through someone else's.
         if (

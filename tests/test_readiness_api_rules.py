@@ -86,9 +86,10 @@ def test_webhook_url_is_validated_when_it_is_changed(platform_api):
     assert renamed.status == 200
 
 
+# Named as the destination form names the field (Gate 2 walk L-2).
 CHAT_URL_LABELS = {
-    "discord": "Discord webhook URL",
-    "teams": "Teams webhook URL",
+    "discord": "Webhook URL",
+    "teams": "Webhook URL",
     "slack": "Slack webhook URL",
 }
 
@@ -166,7 +167,8 @@ def test_url_is_validated_when_a_destination_changes_to_a_chat_type(platform_api
     )
 
     assert rejected.status == 400
-    assert rejected.payload["error"].startswith("Discord webhook URL must be")
+    assert rejected.payload["error"].startswith("Webhook URL must be")
+    assert "https://discord.com/api/webhooks/" in rejected.payload["error"]
     assert current.payload["destination"]["output_type"] == "webhook"
 
 
@@ -175,7 +177,7 @@ def test_url_validation_ignores_types_without_a_url():
 
     validate_destination_secret_url("email", {"password": "not-a-url"})
     validate_destination_secret_url("nowlert_mobile", {"api_token": "not-a-url"})
-    with pytest.raises(ValueError, match="^Teams webhook URL must be"):
+    with pytest.raises(ValueError, match="^Webhook URL must be .* Teams workflow"):
         validate_destination_secret_url("TEAMS", b'{"url": "ftp://example.com/hook"}')
 
 
@@ -341,3 +343,30 @@ def test_routes_name_their_owner_for_the_route_picker(platform_api):
 
     mine = [item for item in listed.payload["actual_routes"] if item["name"] == "Owner named route"]
     assert mine and mine[0]["owner_username"] == "administrator"
+
+
+def test_url_errors_are_whole_catalogued_sentences_in_every_language():
+    # Gate 2 walk L-2: the message was a template with the field label and an
+    # English example inserted, so German showed "Webhook URL ... for example".
+    # Each is now one sentence, translated in full in every catalogue.
+    import json
+    from pathlib import Path
+
+    from outputs.settings import validate_destination_secret_url
+
+    root = Path(__file__).resolve().parents[1] / "src" / "webui" / "i18n"
+    messages = []
+    for output_type in ("discord", "teams", "slack", "webhook"):
+        with pytest.raises(ValueError) as error:
+            validate_destination_secret_url(output_type, {"url": "http://user:pw@example.com/hook"})
+        messages.append(str(error.value))
+    german = json.loads((root / "de.json").read_text(encoding="utf-8"))
+    assert german[messages[3]].startswith("Die Webhook-URL ")
+    assert "for example" not in german[messages[3]]
+    for path in sorted(root.glob("*.json")):
+        if path.name == "source.json":
+            continue
+        catalogue = json.loads(path.read_text(encoding="utf-8"))
+        for message in messages:
+            assert catalogue.get(message), (path.name, message)
+            assert "for example" not in catalogue[message], (path.name, message)

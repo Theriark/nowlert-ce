@@ -4,6 +4,22 @@
 
 ### Fixed
 
+- Gate 2 walk (backend): approving or withdrawing private-network delivery
+  in the destination editor, on creation, by import or by configuration is
+  recorded in the Audit log as an approval or withdrawal with its details,
+  as the dedicated action is; saving a destination records route and
+  filtering changes only when they change. Destination URL errors are
+  translated in full and name the field as the form does. A destination
+  type has one name everywhere ("Generic webhook"), also in search, and the
+  generic fallback sources read "Generic SMTP" and "Generic HTTP". Server
+  messages read as translated sentences, import errors with their item
+  ("Destination 1: ..."). Counted messages use each language's plural forms
+  ("1 destination", "5 miejsc docelowych"; no "(s)"). The delete
+  confirmation says that routes stop delivering to a deleted destination and
+  its history is kept. The Audit log shows action labels only, never raw
+  codes. A mailbox whose folder scan the provider refuses is no longer shown
+  Healthy. The dashboard counts audit issues as the Audit log does, and a
+  healthy database check reads "Integrity check passed".
 - Narrow windows and long languages (older layout findings): at 390 px in
   German the Preview dialog's output heading puts JSON and Copy on their own
   row instead of running past the dialog, the destination editor's Routing

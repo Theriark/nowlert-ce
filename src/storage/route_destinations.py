@@ -96,9 +96,17 @@ class RouteDestinationStore:
             route_ids,
         )
         destination_id = str(destination["id"])
-        previous = self.route_ids_for_destination(actor, destination_id)
         now = int(self.clock())
         with self.database.transaction() as connection:
+            # The links as stored, compared with the ones written: like with
+            # like (#742 Test Engineer L-1). route_ids_for_destination gives
+            # the selector's representative routes, not the stored ones.
+            previous = tuple(
+                str(row["route_id"]) for row in connection.execute(
+                    "SELECT route_id FROM route_destinations WHERE destination_id = ?",
+                    (destination_id,),
+                )
+            )
             connection.execute(
                 "DELETE FROM route_destinations WHERE destination_id = ?",
                 (destination_id,),
@@ -131,6 +139,9 @@ class RouteDestinationStore:
                     )
         added = [item for item in normalized if item not in previous]
         removed = [item for item in previous if item not in normalized]
+        # A save that keeps the same routes records nothing (Gate 2 walk L-1).
+        if not added and not removed:
+            return normalized
         self._audit(
             actor,
             "destination.routes_update",

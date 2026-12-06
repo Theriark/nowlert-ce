@@ -20,6 +20,11 @@ from storage.validation import normalized_identifier
 _SENSITIVE_KEY = re.compile(
     r"(?i)(authorization|cookie|password|secret|token|webhook|api[_-]?key)"
 )
+# Details whose name looks sensitive but that only count or flag credentials
+# (a recovery snapshot's number of credential files, whether an export held
+# credentials, how many legacy tokens a migration imported). A number or
+# yes/no is kept; any other value is withheld.
+_CREDENTIAL_COUNT_KEYS = frozenset({"secret_files", "secrets_exported", "tokens_imported"})
 
 
 # The stored values a search can match by their shown label (SRCH-I18N-1):
@@ -27,6 +32,16 @@ _SENSITIVE_KEY = re.compile(
 # reason and a destination type are read from their own detail key, so a
 # label never matches the stored target of a private-network event (#739).
 # CASE, because SQLite may evaluate json_extract before json_valid.
+_AUDIT_CODE = (
+    "(CASE WHEN json_valid(details_json)"
+    " THEN lower(COALESCE(json_extract(details_json, '$.code'),"
+    " json_extract(details_json, '$.error_code'))) END)"
+)
+# A failed mailbox authorization records "oauth_<provider code>", shown as
+# one message: for it the WebUI sends this fixed marker, matched as a prefix
+# (#742 review r8 L1). Every other label_code value is an exact match.
+AUDIT_CODE_PREFIXES = {"oauth_*": "oauth\\_%"}
+
 AUDIT_LABEL_FIELDS = {
     "label_action": "lower(action) IN ({})",
     "label_outcome": "lower(outcome) IN ({})",
@@ -39,6 +54,36 @@ AUDIT_LABEL_FIELDS = {
     "label_output_type": (
         "(CASE WHEN json_valid(details_json)"
         " THEN lower(json_extract(details_json, '$.output_type')) END) IN ({})"
+    ),
+    # The fixed values the Audit details show by name (#742 review r7 L2).
+    "label_role": (
+        "(CASE WHEN json_valid(details_json)"
+        " THEN lower(json_extract(details_json, '$.role')) END) IN ({})"
+    ),
+    "label_kind": (
+        "(CASE WHEN json_valid(details_json)"
+        " THEN lower(json_extract(details_json, '$.kind')) END) IN ({})"
+    ),
+    "label_type": (
+        "(CASE WHEN json_valid(details_json)"
+        " THEN lower(json_extract(details_json, '$.type')) END) IN ({})"
+    ),
+    "label_code": _AUDIT_CODE + " IN ({})",
+    "label_source": (
+        "(CASE WHEN json_valid(details_json)"
+        " THEN lower(json_extract(details_json, '$.source')) END) IN ({})"
+    ),
+    "label_namespace": (
+        "(CASE WHEN json_valid(details_json)"
+        " THEN lower(json_extract(details_json, '$.namespace')) END) IN ({})"
+    ),
+    "label_provider": (
+        "(CASE WHEN json_valid(details_json)"
+        " THEN lower(json_extract(details_json, '$.provider')) END) IN ({})"
+    ),
+    "label_key": (
+        "(CASE WHEN json_valid(details_json)"
+        " THEN lower(json_extract(details_json, '$.key')) END) IN ({})"
     ),
 }
 
@@ -226,6 +271,11 @@ class AuditEventStore:
             # field only, never with a private-network target.
             for key, field in AUDIT_LABEL_FIELDS.items():
                 values = [str(value).lower() for value in filters.get(key) or ()]
+                if key == "label_code":
+                    for marker in sorted({value for value in values if value in AUDIT_CODE_PREFIXES}):
+                        matches.append(_AUDIT_CODE + " LIKE ? ESCAPE '\\'")
+                        parameters.append(AUDIT_CODE_PREFIXES[marker])
+                    values = [value for value in values if value not in AUDIT_CODE_PREFIXES]
                 if values:
                     matches.append(field.format(", ".join("?" for _ in values)))
                     parameters.extend(values)
@@ -275,7 +325,9 @@ class AuditEventStore:
         safe = {}
         for key, value in list(details.items())[:32]:
             label = str(key)[:64]
-            if _SENSITIVE_KEY.search(label):
+            if label in _CREDENTIAL_COUNT_KEYS and isinstance(value, (bool, int)):
+                safe[label] = value
+            elif _SENSITIVE_KEY.search(label):
                 safe[label] = "<redacted>"
             elif isinstance(value, bool) or value is None:
                 safe[label] = value

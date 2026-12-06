@@ -552,7 +552,8 @@ class PlatformPortabilityService:
                     )
                     continue
                 try:
-                    validate_public_https_url(value, f"{output_type} webhook")
+                    # The v1 configuration path, as the other errors here.
+                    validate_public_https_url(value, f"outputs.{output_type}.{target}.webhook")
                     display, normalized = normalized_name(
                         f"Imported {output_type} {target}",
                         "destination name",

@@ -22,6 +22,13 @@ function evaluate(ctx, expression) {
   return vm.runInContext(`${ctx.securitySource}\n${expression}`, ctx);
 }
 
+// A server message is shown as a sentence (Gate 2 walk L-4): a first word
+// of lower-case letters gets a capital and a closing full stop is added.
+const sentence = (text) => {
+  const capitalized = /^\p{Ll}[\p{Ll}'’-]*(?=[\s,:;]|$)/u.test(text) ? text[0].toUpperCase() + text.slice(1) : text;
+  return /[.!?…。！？]["'”’»)]*$/u.test(capitalized) ? capitalized : `${capitalized}.`;
+};
+
 test('UI error boundary hides arbitrary exceptions and server failures but retains validation', () => {
   const cases = [
     ["new Error('database password=secret')", 'Try again.'],
@@ -36,7 +43,7 @@ test('UI error boundary hides arbitrary exceptions and server failures but retai
     ["new APIError(400, 'Invalid https://admin:private@mail.example/')", 'Invalid https://<redacted>@mail.example/'],
   ];
   for (const [error, expected] of cases) {
-    assert.equal(evaluate(context(), `uiErrorMessage(${error}, 'Try again.');`), expected);
+    assert.equal(evaluate(context(), `uiErrorMessage(${error}, 'Try again.');`), sentence(expected));
   }
 });
 
@@ -54,7 +61,7 @@ test('quoted credential values redact escaped quotes and unclosed tails while re
     ['password must contain 12 characters; retry=3', 'password must contain 12 characters; retry=3'],
   ];
   for (const [message, expected] of cases) {
-    assert.equal(evaluate(context(), `uiErrorMessage(new APIError(400, ${JSON.stringify(message)}));`), expected);
+    assert.equal(evaluate(context(), `uiErrorMessage(new APIError(400, ${JSON.stringify(message)}));`), sentence(expected));
   }
 });
 
