@@ -826,7 +826,7 @@
     const card = element("section", { className: "audit-log-detail-card audit-log-detail-kv" }, [
       detailRow(t("Action"), auditActionLabel(item.action)),
       detailRow(t("Actor ID"), item.actor_user_id || "—"),
-      detailRow(t("Resource type"), item.resource_type || t("Platform")),
+      detailRow(t("Resource type"), auditResourceTitle(item)),
       detailRow(t("Resource ID"), item.resource_id || "—"),
     ]);
     if (item.resource_id) {

@@ -20,6 +20,10 @@ from storage.validation import normalized_identifier
 _SENSITIVE_KEY = re.compile(
     r"(?i)(authorization|cookie|password|secret|token|webhook|api[_-]?key)"
 )
+# Details whose name looks sensitive but that only count or flag credentials
+# (a recovery snapshot's number of credential files, whether an export held
+# credentials). A number or yes/no is kept; any other value is withheld.
+_CREDENTIAL_COUNT_KEYS = frozenset({"secret_files", "secrets_exported"})
 
 
 # The stored values a search can match by their shown label (SRCH-I18N-1):
@@ -275,7 +279,9 @@ class AuditEventStore:
         safe = {}
         for key, value in list(details.items())[:32]:
             label = str(key)[:64]
-            if _SENSITIVE_KEY.search(label):
+            if label in _CREDENTIAL_COUNT_KEYS and isinstance(value, (bool, int)):
+                safe[label] = value
+            elif _SENSITIVE_KEY.search(label):
                 safe[label] = "<redacted>"
             elif isinstance(value, bool) or value is None:
                 safe[label] = value

@@ -91,3 +91,44 @@ logger_module.log = logging.getLogger(
 )
 
 sys.modules["logger"] = logger_module
+
+
+# #742 review r6: every detail key an audit event really records needs a
+# catalogued label (AUDIT_DETAIL_LABELS in src/webui/app.js). The keys of
+# every event Nowlert's own code writes during the run are collected; a key
+# without a label fails the run at its end. Events a test writes itself
+# (with made-up keys) are left out.
+_RECORDED_AUDIT_KEYS: dict[str, str] = {}
+
+
+def pytest_configure(config):
+    import storage.audit_events as audit_events
+
+    original = audit_events.AuditEventStore.__dict__["_safe_details"].__func__
+
+    def collecting(cls, details):
+        safe = original(cls, details)
+        caller = sys._getframe(2).f_code.co_filename
+        if str(SRC) in caller and isinstance(safe, dict):
+            for key in safe:
+                _RECORDED_AUDIT_KEYS.setdefault(str(key), caller)
+        return safe
+
+    audit_events.AuditEventStore._safe_details = classmethod(collecting)
+
+
+def pytest_sessionfinish(session, exitstatus):
+    import re
+
+    if not _RECORDED_AUDIT_KEYS:
+        return
+    app = (SRC / "webui" / "app.js").read_text(encoding="utf-8")
+    block = re.search(r"const AUDIT_DETAIL_LABELS = \{(.*?)\n\};", app, re.S)
+    labels = set(re.findall(r"^\s*([a-z0-9_]+): t\(", block.group(1), re.M)) if block else set()
+    missing = {key: caller for key, caller in _RECORDED_AUDIT_KEYS.items() if key not in labels}
+    if missing:
+        sys.stderr.write(
+            "\nAudit detail keys recorded without a label in AUDIT_DETAIL_LABELS:\n"
+            + "".join(f"  {key} (from {caller})\n" for key, caller in sorted(missing.items()))
+        )
+        session.exitstatus = 1

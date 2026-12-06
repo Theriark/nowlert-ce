@@ -3390,41 +3390,66 @@ const AUDIT_DETAIL_LABELS = {
   active_content_blocked: t("Active content blocked"),
   added_route_ids: t("Added routes"),
   allow_rules: t("Allow rules"),
+  application_version: t("Application version"),
   archived: t("Archived"),
   attachments: t("Attachments"),
+  attempts: t("Attempts"),
+  audit_deleted: t("Audit events deleted"),
   authority: t("Configuration authority"),
   backup_id: t("Backup"),
+  backup_runs_deleted: t("Backup runs deleted"),
   block_rules: t("Block rules"),
+  bypass_quiet_window: t("Quiet window bypassed"),
+  can_edit_destination: t("Can edit destination"),
+  can_manage_filters: t("Can manage filters"),
   category: t("Category"),
   changed: t("Changed"),
   checks: t("Checks"),
   classification: t("Classification"),
   code: t("Code"),
+  completed_at: t("Completed"),
   condition_field: t("Condition field"),
+  config_included: t("Configuration included"),
   config_restored: t("Configuration restored"),
   configuration_backup: t("Configuration backup"),
   configured: t("Credential set"),
   connection_updated: t("Connection updated"),
+  created: t("New messages"),
+  created_at: t("Created"),
+  cursor_changed: t("Sync position changed"),
+  delivered: t("Delivered"),
+  deliveries_deleted: t("Deliveries deleted"),
   destination: t("Destination"),
   destination_ids: t("Destinations"),
   destination_name: t("Destination"),
   destinations: t("Destinations"),
   destinations_created: t("Destinations created"),
+  duplicates: t("Duplicates"),
   duration_ms: t("Duration"),
+  email_messages_deleted: t("Email messages deleted"),
+  email_processing_deleted: t("Email processing records deleted"),
+  email_raw_content_deleted: t("Raw email content deleted"),
   enabled: t("Enabled"),
   error_code: t("Error code"),
   external_path: t("External path"),
+  failed: t("Failed"),
   filters: t("Filters"),
   filters_created: t("Filters created"),
   group_id: t("Group"),
+  id: t("ID"),
   input: t("Input"),
   key: t("Key"),
   kind: t("Kind"),
+  last_sync_at: t("Last synchronization"),
+  mailbox_id: t("Mailbox"),
   match_mode: t("Match mode"),
   matched: t("Matched"),
+  matched_conditions: t("Matched conditions"),
+  matched_routes: t("Matched routes"),
   message_id: t("Message"),
   name: t("Name"),
   namespace: t("Namespace"),
+  observed: t("Messages seen"),
   outcome: t("Outcome"),
   output_type: t("Destination type"),
   owner: t("Owner"),
@@ -3438,14 +3463,18 @@ const AUDIT_DETAIL_LABELS = {
   reason: t("Reason"),
   remaining: t("Remaining"),
   remote_content_blocked: t("Remote content blocked"),
+  removed: t("Credential removed"),
   removed_route_ids: t("Removed routes"),
   replay: t("Replay"),
   request_client: t("Client address"),
   request_method: t("Request method"),
   request_path: t("Request path"),
+  request_user_agent: t("Browser"),
   response_status: t("HTTP status"),
   restart_required: t("Restart required"),
   result_recorded: t("Result recorded"),
+  resulting_classification: t("Resulting classification"),
+  resulting_severity: t("Resulting severity"),
   retryable: t("Retryable"),
   role: t("Role"),
   rotated: t("Credential replaced"),
@@ -3454,17 +3483,22 @@ const AUDIT_DETAIL_LABELS = {
   rule_id: t("Rule"),
   safe_error: t("Error"),
   safety_backup_id: t("Safety backup"),
+  schema_version: t("Schema version"),
+  secret_files: t("Secret files"),
   secrets_exported: t("Secrets exported"),
+  sessions_deleted: t("Sessions deleted"),
   sessions_revoked: t("Sessions revoked"),
   settings_imported: t("Settings imported"),
   settings_redacted: t("Settings redacted"),
   shared: t("Shared"),
+  size_bytes: t("Size"),
   source: t("Source"),
   state_backup: t("State backup"),
   status: t("Status"),
   target: t("Target"),
   target_id: t("Target"),
   tokens_imported: t("Tokens imported"),
+  transport: t("Transport"),
   type: t("Type"),
   user_id: t("User"),
   username: t("Username"),
@@ -3478,18 +3512,92 @@ function auditDetailLabel(key) {
 }
 
 // Detail values that are words of Nowlert's vocabulary, not the user's data.
-const AUDIT_VOCABULARY_KEYS = new Set(["outcome", "status", "classification", "kind", "previous_action"]);
+const AUDIT_VOCABULARY_KEYS = new Set(["outcome", "status", "classification", "previous_action", "resulting_classification", "resulting_severity"]);
+
+// Readable names of the fixed values some details record (#742 Test
+// Engineer r3 L-4): a raw value is never shown when Nowlert has a name for it.
+const AUDIT_VALUE_LABELS = {
+  // Event API token roles (src/storage/api_tokens.py) and user roles.
+  role: { admin: t("Administrator"), application: t("Application"), user: t("User") },
+  // The import formats (ImportPlan.kind in src/storage/portability.py).
+  kind: { portable: t("Portable configuration"), v1_yaml: t("YAML configuration (version 1)") },
+  // Backup destination types: "Local" is a word, NFS and SMB protocol names.
+  type: { local: t("Local"), nfs: "NFS", smb: "SMB" },
+  // Why an email was not delivered or a destination was not used.
+  reason: {
+    already_processed: t("Already processed"),
+    classification_ignore: t("Matched an Ignore rule"),
+    destination_disabled: t("Destination disabled"),
+    message_content_unavailable: t("Message content unavailable"),
+    no_matching_route: t("No route to a destination"),
+    no_matching_rule: t("No matching rule"),
+    processing_exception: t("Processing error"),
+    quiet_window: t("Suppressed by the quiet window"),
+    // A private-network approval withdrawn because the target moved.
+    target_changed: t("Delivery target changed"),
+  },
+  // A changed setting (SettingsStore.validate in src/storage/settings.py).
+  namespace: { platform: t("Platform"), integration: t("Integration settings") },
+  key: { regional: t("Regional settings"), backups: t("Scheduled backups"), housekeeping: t("Housekeeping") },
+};
+
+// Readable messages for the mailbox connection codes the server records
+// (MailboxConnectionError in src/inputs/email_mailboxes.py).
+const MAILBOX_ERROR_MESSAGES = {
+  authentication_required: t("The mailbox must be authorized again."),
+  credentials_invalid: t("The mail provider rejected the mailbox credentials."),
+  credentials_missing: t("The mailbox credentials are missing."),
+  mailbox_sync_failed: t("The mailbox could not synchronize."),
+  mailbox_unavailable: t("The mailbox is not available."),
+  provider_message_missing: t("The mail provider no longer has the message."),
+  provider_not_configured: t("The mail provider is not configured."),
+  provider_request_failed: t("The mail provider rejected the request."),
+  provider_response_invalid: t("The mail provider returned a response Nowlert could not read."),
+  provider_unreachable: t("The mail provider could not be reached."),
+  sync_cursor_expired: t("The mailbox synchronization position expired."),
+  sync_cursor_invalid: t("The mailbox synchronization position is invalid."),
+  tls_failed: t("The secure connection to the mail provider failed."),
+};
+
+// The message of an error code a detail records: a delivery code, a mailbox
+// code, or a failed mailbox authorization ("oauth_<provider code>").
+function auditCodeMessage(code) {
+  if (Object.hasOwn(MAILBOX_ERROR_MESSAGES, code)) return MAILBOX_ERROR_MESSAGES[code];
+  if (code.startsWith("oauth_")) return t("Mailbox authorization failed.");
+  return errorCodeMessage(code);
+}
 
 function auditDetailShown(key, value) {
+  // A value the audit log withheld when it was written.
+  if (value === "<redacted>") return t("Withheld");
   if (AUDIT_VOCABULARY_KEYS.has(key) && typeof value === "string" && value) return capitalize(value);
+  // A time the server records (created_at, completed_at, last_sync_at).
+  if (/_at$/.test(String(key)) && Number(value) > 0) return formatTime(value);
+  if (key === "size_bytes" && typeof value === "number") return formatBytes(value);
+  // How many credential files a recovery snapshot holds (an older snapshot
+  // without the count records -1).
+  if (key === "secret_files" && typeof value === "number") return value < 0 ? t("Unknown") : formatNumber(value);
   if (key === "safe_error" && typeof value === "string" && value) {
     return serverText(value, t("This detail has no translation; it is written to the browser console."));
   }
+  if (typeof value === "string" && Object.hasOwn(AUDIT_VALUE_LABELS, key) && Object.hasOwn(AUDIT_VALUE_LABELS[key], value)) {
+    return AUDIT_VALUE_LABELS[key][value];
+  }
+  if (key === "key" && typeof value === "string" && Object.hasOwn(INTEGRATION_SETTING_LABELS, value)) {
+    return INTEGRATION_SETTING_LABELS[value];
+  }
   // A reason the server words (catalogued), for example why a private-
-  // network approval was withdrawn (#739 review L1); other text as it is.
+  // network approval was withdrawn (#739 review L1).
   if (key === "reason" && typeof value === "string" && translatable(value)) {
     return t(value);
   }
+  if ((key === "code" || key === "error_code") && typeof value === "string" && value) return auditCodeMessage(value);
+  // A route's source by its integration name; "*" is every source.
+  if (key === "source" && typeof value === "string" && value) return value === "*" ? t("All sources") : sourceName(value);
+  // Route IDs mean nothing to a reader: how many routes changed.
+  if (/^(added|removed)_route_ids$/.test(String(key)) && Array.isArray(value)) return countText("{0} route|{0} routes", value.length);
+  // Import warnings are long sentences cut short when recorded: their number.
+  if (key === "warnings" && Array.isArray(value)) return countText("{0} warning|{0} warnings", value.length);
   // A destination type by its name, as Delivery history shows it, so a
   // search for the name finds it (SRCH-I18N-1).
   if (key === "output_type" && typeof value === "string" && Object.hasOwn(OUTPUT_NAMES, value)) {

@@ -165,9 +165,9 @@ def test_a_configuration_sync_records_credential_changes(platform_api):  # noqa:
     service._sync_secret(actor, destination["id"], "Synthetic webhook", "webhook", None)
 
     added = _events(platform_api, destination["id"])[before:]
-    assert [(action, details.get("configured"), details.get("rotated")) for action, details in added] == [
-        ("destination.secret", True, None),
-        ("destination.secret", None, True),
-        ("destination.secret", False, None),
+    assert [(action, details.get("configured"), details.get("rotated"), details.get("removed")) for action, details in added] == [
+        ("destination.secret", True, None, None),
+        ("destination.secret", None, True, None),
+        ("destination.secret", None, None, True),
     ]
     assert "first-value" not in repr(added) and "second-value" not in repr(added)

@@ -3070,6 +3070,54 @@ for (const language of SEARCH_LANGUAGES) {
   });
 }
 
+// #742 Test Engineer r3 L-1 and L-4: an Audit detail never shows a raw
+// value: times, sizes and counts are formatted, fixed values have their
+// translated names, route IDs and warnings are counted.
+for (const language of SEARCH_LANGUAGES) {
+  test(`audit detail values are readable in ${language}`, {timeout: 120000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const catalogue = searchCatalogue(language);
+    const label = (text) => catalogue[text] || text;
+    const page = await webuiLows(binary, language, {});
+    let shown;
+    try {
+      await page.open("dashboard", "true");
+      shown = await page.evaluate(`(() => Object.fromEntries([
+        ["role", "application"], ["role", "admin"], ["reason", "destination_disabled"], ["reason", "target_changed"],
+        ["code", "provider_unreachable"], ["code", "oauth_access_denied"], ["type", "local"], ["kind", "portable"],
+        ["kind", "v1_yaml"], ["key", "regional"], ["key", "home_assistant"], ["namespace", "integration"],
+        ["source", "*"], ["source", "home_assistant"], ["added_route_ids", ["r-1", "r-2"]], ["warnings", ["w"]],
+        ["secret_files", 2], ["secret_files", "<redacted>"], ["size_bytes", 2048], ["completed_at", 1767225600],
+      ].map(([key, value]) => [key + "=" + JSON.stringify(value), String(auditDetailShown(key, value))])))()`);
+    } finally {
+      await page.close();
+    }
+    assert.equal(shown['role="application"'], label("Application"));
+    assert.equal(shown['role="admin"'], label("Administrator"));
+    assert.equal(shown['reason="destination_disabled"'], label("Destination disabled"));
+    assert.equal(shown['reason="target_changed"'], label("Delivery target changed"));
+    assert.equal(shown['code="provider_unreachable"'], label("The mail provider could not be reached."));
+    assert.equal(shown['code="oauth_access_denied"'], label("Mailbox authorization failed."));
+    assert.equal(shown['type="local"'], label("Local"));
+    assert.equal(shown['kind="portable"'], label("Portable configuration"));
+    assert.equal(shown['kind="v1_yaml"'], label("YAML configuration (version 1)"));
+    assert.equal(shown['key="regional"'], label("Regional settings"));
+    assert.equal(shown['key="home_assistant"'], label("Home Assistant"));
+    assert.equal(shown['namespace="integration"'], label("Integration settings"));
+    assert.equal(shown['source="*"'], label("All sources"));
+    assert.equal(shown['secret_files="<redacted>"'], label("Withheld"));
+    assert.equal(shown["secret_files=2"], "2");
+    for (const [entry, text] of Object.entries(shown)) {
+      assert.doesNotMatch(text, /[a-z]+_[a-z_]+|<redacted>|^\d{6,}$|^\[|^r-1/, `${entry} shows ${text}`);
+    }
+    assert.match(shown['added_route_ids=["r-1","r-2"]'], /2/);
+    assert.match(shown['warnings=["w"]'], /1/);
+    assert.match(shown["size_bytes=2048"], /2[.,]0/);
+    assert.notEqual(shown["completed_at=1767225600"], "1767225600");
+  });
+}
+
 // Gate 2 walk L-4 and UI walk UI-EN-26: a server message is shown as a
 // translated sentence, never as the raw lower-case phrase; an import error
 // keeps its numbered item, translated, and its own message as a sentence.

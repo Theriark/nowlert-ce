@@ -1223,7 +1223,7 @@ class UnifiedConfigurationService:
                         (destination_id,),
                     )
                 self.secrets.delete(actor, secret_id)
-                self._secret_event(actor, destination_id, {"configured": False})
+                self._secret_event(actor, destination_id, {"removed": True})
             return
         payload = self._secret_payload(value)
         if secret_id:
