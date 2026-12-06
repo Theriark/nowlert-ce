@@ -49,7 +49,9 @@
   the profile chip and restart dialog say "Administrator" like Account and
   Users (L-4). Member since and the session line on Account are drawn again
   once the regional settings have loaded, so they no longer show English
-  months in other languages (L-6).
+  months in other languages (L-6). A long profile menu label ("Nowlert neu
+  starten", "Redémarrer Nowlert", "Uruchom ponownie Nowlert") wraps
+  between words inside the menu instead of running past its right edge.
 - Gate 2 UI walk, layout: the Audit log list fits its panel in every
   language (German, French and Polish rows had a fixed minimum width, so the
   action was cut to a few letters and time, user and resource disappeared);

@@ -911,3 +911,19 @@ html:not([lang^="en"]) #view-destinations .destination-reference-card .resource-
   outline: 2px solid #f2c644 !important;
   outline-offset: 3px !important;
 }
+
+/* Profile menu (Delivery, after #743): the menu stays as wide as the
+   sidebar (which clips anything wider), so a long label wraps onto a second
+   line inside its row instead of running past the menu's edge ("Nowlert neu
+   starten", "Uruchom ponownie Nowlert"). */
+.profile-menu-popover#profile-menu-popover { max-width: calc(100vw - 32px); padding: 0.35rem; }
+.profile-menu-popover#profile-menu-popover .profile-menu-item { gap: 0.45rem; grid-template-columns: 1rem minmax(0, 1fr); min-width: 0; padding-left: 0.55rem; padding-right: 0.55rem; }
+.profile-menu-popover#profile-menu-popover .profile-menu-icon { min-width: 1rem; }
+.profile-menu-popover#profile-menu-popover .profile-menu-label,
+.profile-menu-popover#profile-menu-popover #platform-restart .profile-menu-label {
+  flex: 1 1 auto;
+  hyphens: auto;
+  min-width: 0;
+  overflow-wrap: break-word;
+  white-space: normal;
+}

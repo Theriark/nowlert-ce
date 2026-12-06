@@ -6070,3 +6070,68 @@ for (const language of ["de-DE", "fr-FR"]) {
     assert.deepEqual(found.english, []);
   });
 }
+
+// Profile menu overflow (Delivery, after #743): the menu fits its longest
+// item ("Nowlert neu starten" ran past its right edge in German), and stays
+// inside the viewport, on a laptop and in the phone drawer.
+for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL"]) {
+  test(`the profile menu fits its items in ${language}`, {timeout: 180000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const page = await webuiLows(binary, language);
+    const problems = [];
+    const measured = {};
+    try {
+      await page.open("dashboard", "document.querySelector('#profile-menu-popover [data-action=\"logout\"] .profile-menu-label') && !document.getElementById('platform-restart').hidden");
+      for (const width of [1440, 390]) {
+        await gate2Width(page, width);
+        const found = await page.evaluate(`(async () => {
+          const popover = document.getElementById("profile-menu-popover");
+          if (!popover.hidden) document.getElementById("profile-menu-button").click();
+          await new Promise((r) => setTimeout(r, 200));
+          const chip = document.getElementById("profile-menu-button");
+          if (!chip.getClientRects().length || chip.getBoundingClientRect().width === 0 || getComputedStyle(document.querySelector(".sidebar")).visibility === "hidden" || chip.getBoundingClientRect().right <= 0) {
+            document.getElementById("mobile-menu").click();
+            await new Promise((r) => setTimeout(r, 400));
+          }
+          chip.click();
+          await new Promise((r) => setTimeout(r, 300));
+          const box = popover.getBoundingClientRect();
+          const items = [...popover.querySelectorAll("[role=menuitem]")].filter((item) => item.getClientRects().length).map((item) => {
+            const label = item.querySelector(".profile-menu-label") || item;
+            const range = document.createRange();
+            range.selectNodeContents(label);
+            const text = range.getBoundingClientRect();
+            const row = item.getBoundingClientRect();
+            const lineHeight = parseFloat(getComputedStyle(label).lineHeight) || parseFloat(getComputedStyle(label).fontSize) * 1.2;
+            const lines = Math.round(label.getBoundingClientRect().height / lineHeight);
+            return {label: label.textContent.trim(), right: Math.round(Math.max(text.right, row.right)), left: Math.round(Math.min(text.left, row.left)), overflow: item.scrollWidth - item.clientWidth, lines, words: label.textContent.trim().split(/\\s+/).length};
+          });
+          // The visible box: the menu cut by every ancestor that clips.
+          let clipLeft = 0, clipRight = innerWidth;
+          for (let node = popover.parentElement; node && node !== document.documentElement; node = node.parentElement) {
+            if (/hidden|clip|auto|scroll/.test(getComputedStyle(node).overflowX)) { const r = node.getBoundingClientRect(); clipLeft = Math.max(clipLeft, r.left); clipRight = Math.min(clipRight, r.right); }
+          }
+          const result = {menu: {left: Math.round(box.left), right: Math.round(box.right), width: Math.round(box.width)}, clip: {left: Math.round(clipLeft), right: Math.round(clipRight)}, viewport: innerWidth, items};
+          return result;
+        })()`);
+        await gate2Shot(page, `profile-menu-fit-${language}-${width}`);
+        await page.evaluate(`document.getElementById("profile-menu-button").click(); if (typeof setNavDrawer === "function") setNavDrawer(false);`);
+        measured[width] = found;
+        if (found.items.length < 3) problems.push(`${width}px: only ${found.items.length} items`);
+        if (found.menu.left < 0 || found.menu.right > found.viewport) problems.push(`${width}px: menu ${found.menu.left}–${found.menu.right} outside the ${found.viewport}px viewport`);
+        if (found.menu.left < found.clip.left - 1 || found.menu.right > found.clip.right + 1) problems.push(`${width}px: menu ${found.menu.left}–${found.menu.right} is cut at ${found.clip.left}–${found.clip.right}`);
+        for (const item of found.items) {
+          if (item.right > found.menu.right + 1 || item.left < found.menu.left - 1) problems.push(`${width}px: "${item.label}" ends at ${item.right}, menu at ${found.menu.right}`);
+          if (item.overflow > 1) problems.push(`${width}px: "${item.label}" overflows its row by ${item.overflow}px`);
+          if (item.lines > item.words) problems.push(`${width}px: "${item.label}" splits a word over ${item.lines} lines`);
+        }
+      }
+      if (process.env.PROFILE_MENU_MEASURE) console.log(`MEASURE ${language} ${JSON.stringify(measured)}`);
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.deepEqual(problems, []);
+  });
+}
