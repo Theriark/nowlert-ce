@@ -4,6 +4,26 @@
 
 ### Fixed
 
+- Gate 2 re-walk (6 Dec 2026): delete and rotate confirmations name their
+  item: the destination, the destination filter, the Event API token (rotate,
+  revoke and delete) and the recovery snapshot, by its date (Test Engineer
+  L-2, RW-EN-08, RW-DE-04). Routing Flow **Recent Deliveries** is a list of
+  cards at 900 px and narrower instead of a table scrolling sideways (L-1,
+  RW-EN-04), and a filter card's destination name wraps, with a tooltip
+  (RW-EN-09). On phones the Backups status box no longer flips back to a
+  half-width box when the header updates (UI-EN-53). An unapproved
+  private-network card has a "Private-network target · approval needed" chip
+  and a secondary Approve (RW-EN-02). The Mailboxes Private pill, Filtering
+  cards and Email Alerts group buttons have room (UI-EN-26, RW-EN-05,
+  RW-PL-01, RW-EN-10); the page header's second row follows one rule at 768
+  and 390 (RW-EN-06); an empty Delivery history hides **Bottom** (RW-EN-03);
+  the Dashboard legend lines up (RW-DE-01); a clamped Audit health detail has
+  a tooltip and opens in full (RW-DE-03); the drawer no longer offers
+  "Collapse navigation" (RW-DE-05, RW-FR-03, RW-PL-03); Delivery history fits
+  a phone in French and Polish (RW-FR-01, -02, RW-PL-02); German Settings ›
+  Updates lines up at 390 (L-3); the host alias example is translated ("z. B.
+  Webserver 01", RW-DE-02); and key events on the document no longer throw
+  (RW-EN-07).
 - Routing Flow and Dashboard (Gate 2 UI-EN-16, -17, -18, -21, -43, -45,
   UI-DE-09, -10, -17, -18, -20, UI-FR-07, UI-PL-05): fallback routes are named
   by their input ("Fallback (HTTP)"); the filter card text is at least 11 px

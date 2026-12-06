@@ -169,6 +169,10 @@ received event that reaches several destinations is still one source receipt.
 Fallback routes are named by their input, for example **Fallback (HTTP)**. At
 640 px and narrower Routing Flow is a list grouped under **Integration
 routes**, **Active filters** and **Destinations**, without the zoom controls.
+At 900 px and narrower **Recent Deliveries** is a list of cards (time,
+integration, destination, status and attempt as labelled lines) instead of a
+table that scrolls sideways. A filter card's destination name wraps instead of
+being cut, and its tooltip gives the whole name.
 
 ![Routing Flow (development, administrator, 1440 px)](images/v27.0.0-rc.1/routing-flow-live-admin-1440.png)
 
@@ -326,7 +330,8 @@ In the WebUI, an administrator editing their own email destination sees an
 **Allow private-network target** checkbox; saving with it ticked approves the
 current SMTP server for private-network delivery, and clearing it withdraws the
 approval. For a generic webhook or email destination that another account
-owns, the administrator's card has **Approve private network** when its
+owns, the administrator's card has **Approve private network** (a secondary
+button) with a **Private-network target · approval needed** chip when its
 target is on a private network and not approved, and **Withdraw private
 network** with a **Private network approved** badge once approved. The
 destination list says which applies (`allow_private_network` and
@@ -477,10 +482,11 @@ keeps the severity word its event carried, except that Info and Informational
 read **Information**, as in the filter and the details.
 
 The page opens on the last 7 days. When nothing falls in the chosen range, the
-list says so and offers **Show all dates**, and the pager is hidden. On phones
-(560 px and narrower) the source, severity, outcome and date filters fold
-behind a **Filters** button whose badge counts the active ones; the search
-stays visible. When the details show under the list, **Back to list** returns
+list says so and offers **Show all dates**, and the pager and **Bottom** are
+hidden. On phones (560 px and narrower) the source, severity, outcome and date
+filters fold behind a **Filters** button whose badge counts the active ones;
+the search stays visible, with the short placeholder **Search deliveries** (the
+fields it searches are in its tooltip). When the details show under the list, **Back to list** returns
 to the selected event; the details title wraps and the time stays whole.
 
 The search finds what the rows show in the language you use as well as the

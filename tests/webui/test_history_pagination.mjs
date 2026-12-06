@@ -96,7 +96,9 @@ for (const view of ['deliveries', 'audit']) {
     const context = {...ENGLISH_I18N, document: {
       getElementById: () => null,
       querySelector: selector => selector === `[data-qa-bottom="${pagerId}"]` ? bottom : null,
-    }};
+    },
+    // page_headers.js looks up section nodes, moved or not, with this helper.
+    sectionNode: (scope, selector) => scope?.querySelector(selector) || null};
     vm.runInNewContext(source.slice(start, end), context);
     assert.ok(context.normalActionNodes(view, section).includes(bottom));
   });
