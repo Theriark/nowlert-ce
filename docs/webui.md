@@ -169,7 +169,8 @@ received event that reaches several destinations is still one source receipt.
 Fallback routes are named by their input, for example **Fallback (HTTP)**. At
 640 px and narrower Routing Flow is a list grouped under **Integration
 routes**, **Active filters** and **Destinations**, without the zoom controls.
-At 900 px and narrower **Recent Deliveries** is a list of cards (time,
+Whenever its panel is too narrow for the table (with the sidebar shown, up
+to about 1100 px), **Recent Deliveries** is a list of cards (time,
 integration, destination, status and attempt as labelled lines) instead of a
 table that scrolls sideways. A filter card's destination name wraps instead of
 being cut, and its tooltip gives the whole name.

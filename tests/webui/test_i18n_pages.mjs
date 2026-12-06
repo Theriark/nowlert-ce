@@ -6903,3 +6903,144 @@ for (const language of ["de-DE", "en-GB"]) {
     }
   });
 }
+
+// #745 test (Test Engineer, 7 Dec 2026): edge widths. These sweep the width
+// range in steps of 10-40px, including the sidebar and phone breakpoints, so
+// the next edge width cannot slip between fixed test points. One page load
+// per language, then resize.
+async function gate2Sweep(page, width, height = 900) {
+  await page.browser.send("Emulation.setDeviceMetricsOverride", {width, height, deviceScaleFactor: 1, mobile: width < 500}, page.sessionId);
+  await sleep(250);
+}
+const GATE2_SWEEP = [1440, 1400, 1360, 1320, 1280, 1240, 1200, 1181, 1160, 1120, 1101, 1100, 1090, 1075, 1060, 1040, 1024, 1010, 990, 970, 950, 930, 910, 901, 900, 880, 860, 840, 820, 800, 781, 780, 768, 740, 720, 700, 680, 660, 640, 620, 600, 580, 561, 560, 540, 520, 500, 480, 460, 440, 420, 400, 390];
+
+// N-1: Routing Flow Recent Deliveries never scrolls sideways at any width
+// (it did at 901-1075px, where the sidebar leaves the panel too narrow for
+// the table). The cards follow the panel's width, not the viewport's.
+for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL"]) {
+  test(`Routing Flow Recent Deliveries never scroll sideways, 390-1440px, in ${language} (#745 test N-1)`, {timeout: 300000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const page = await webuiLows(binary, language);
+    const problems = [];
+    try {
+      await page.open("routing-flow", "document.querySelector('#rf-history-body tr')");
+      for (const width of GATE2_SWEEP) {
+        await gate2Sweep(page, width);
+        const found = await page.evaluate(`(() => {
+          const scroll = document.querySelector("#view-routing-flow .rf-table-scroll");
+          const box = scroll.getBoundingClientRect();
+          const outside = [...document.querySelectorAll("#rf-history-body td")].filter((cell) => { const r = cell.getBoundingClientRect(); return r.width && (r.left < box.left - 1 || r.right > box.right + 1); }).length;
+          return {overflow: scroll.scrollWidth - scroll.clientWidth, outside};
+        })()`);
+        if (found.overflow > 0 || found.outside) problems.push(`${width}px: overflow ${found.overflow}px, ${found.outside} cells off-screen`);
+        if (width === 1024) {
+          await page.evaluate(`document.querySelector("#view-routing-flow .rf-history").scrollIntoView({block: "start"})`);
+          await gate2Shot(page, `n-1-routing-flow-${language}-1024`);
+        }
+      }
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.deepEqual(problems, []);
+  });
+}
+
+// N-2: the Delivery history list title takes one line at every width, and its
+// count sits beside it or wholly under it, never overlapping it (fr and pl
+// wrapped both at 561-690 and 781-880px).
+for (const language of ["fr-FR", "pl-PL"]) {
+  test(`the Delivery history list title takes one line, 390-1440px, in ${language} (#745 test N-2)`, {timeout: 300000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const page = await webuiLows(binary, language);
+    const problems = [];
+    try {
+      await page.open("deliveries", "document.getElementById('delivery-history-total')");
+      for (const width of GATE2_SWEEP) {
+        await gate2Sweep(page, width, width < 500 ? 844 : 900);
+        const found = await page.evaluate(`(() => {
+          const count = document.getElementById("delivery-history-total");
+          const title = count.parentElement.querySelector("strong");
+          const lines = (node) => Math.round(node.getBoundingClientRect().height / (parseFloat(getComputedStyle(node).lineHeight) || parseFloat(getComputedStyle(node).fontSize) * 1.2));
+          const a = title.getBoundingClientRect(), b = count.getBoundingClientRect();
+          const overlap = !(b.left >= a.right - 0.5 || b.right <= a.left + 0.5 || b.top >= a.bottom - 0.5 || b.bottom <= a.top + 0.5);
+          const beside = Math.abs(b.top - a.top) < a.height && b.left >= a.right - 0.5;
+          const under = b.top >= a.bottom - 0.5;
+          const heading = count.closest(".delivery-history-list-heading").getBoundingClientRect();
+          return {title: lines(title), count: lines(count), overlap, placed: beside || under, inside: a.right <= heading.right + 1 && b.right <= heading.right + 1};
+        })()`);
+        if (found.title !== 1 || found.count !== 1 || found.overlap || !found.placed || !found.inside) problems.push(`${width}px: ${JSON.stringify(found)}`);
+        if (width === 600) await gate2Shot(page, `n-2-deliveries-${language}-600`);
+      }
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.deepEqual(problems, []);
+  });
+}
+
+// N-3: the Dashboard chart legend values line up within each row however many
+// lines a label takes ("Nouvelle tentative planifiée" takes three at 390).
+for (const language of ["en-GB", "de-DE", "fr-FR"]) {
+  test(`the Dashboard legend values line up at every width in ${language} (#745 test N-3)`, {timeout: 300000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const page = await webuiLows(binary, language);
+    const problems = [];
+    try {
+      await page.open("dashboard", "document.querySelector('.ops-chart-summary .ops-summary-label')");
+      for (const width of [1440, 1359, 1280, 1181, 1100, 1024, 900, 820, 768, 700, 640, 560, 480, 420, 390]) {
+        await gate2Sweep(page, width, width < 500 ? 844 : 900);
+        const rows = await page.evaluate(`(() => {
+          const rows = new Map();
+          for (const item of document.querySelectorAll(".ops-chart-summary > .ops-summary-metric")) {
+            const top = Math.round(item.getBoundingClientRect().top);
+            const value = item.querySelector(":scope > strong").getBoundingClientRect();
+            if (!rows.has(top)) rows.set(top, []);
+            rows.get(top).push(Math.round(value.top));
+          }
+          return [...rows.values()];
+        })()`);
+        for (const values of rows) if (Math.max(...values) - Math.min(...values) > 1) problems.push(`${width}px: values at ${values.join("/")}`);
+        if (width === 390) {
+          await page.evaluate(`document.querySelector(".ops-chart-summary").scrollIntoView({block: "center"})`);
+          await gate2Shot(page, `n-3-dashboard-${language}-390`);
+        }
+      }
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.deepEqual(problems, []);
+  });
+}
+
+// #745 test, RW-EN-07 note: a click on the document itself (not on an
+// element) throws in no click listener, including the async handleClick.
+test("a click on the document throws nothing (#745 test, click guards)", {timeout: 120000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const page = await webuiLows(binary, "en-GB");
+  let thrown;
+  try {
+    await page.open("dashboard", "document.querySelector('.ops-chart-summary')");
+    thrown = await page.evaluate(`(async () => {
+      const errors = [];
+      const onError = (event) => errors.push(String(event.message));
+      const onRejection = (event) => errors.push(String(event.reason?.message || event.reason));
+      window.addEventListener("error", onError);
+      window.addEventListener("unhandledrejection", onRejection);
+      document.dispatchEvent(new MouseEvent("click", {bubbles: true}));
+      await new Promise((r) => setTimeout(r, 300));
+      window.removeEventListener("error", onError);
+      window.removeEventListener("unhandledrejection", onRejection);
+      return errors;
+    })()`);
+  } finally {
+    await page.close();
+  }
+  assert.deepEqual(thrown, []);
+});

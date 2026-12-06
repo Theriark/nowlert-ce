@@ -986,11 +986,14 @@ html:not([lang^="en"]) #view-destinations .destination-reference-card .resource-
   width: auto !important;
 }
 
-/* RW-EN-04 / Test Engineer L-1 (QA card NCE-151): at 900px and narrower the
-   Routing Flow Recent Deliveries table is a list of cards, like the other
-   tables, instead of a 540-760px table scrolling sideways in its box. The
-   labels are CSS content, translated at runtime like the other card rows. */
-@media (max-width: 900px) {
+/* RW-EN-04 / Test Engineer L-1 (QA card NCE-151), #745 test N-1: the Routing
+   Flow Recent Deliveries table becomes a list of cards whenever its panel is
+   narrower than the table needs (about 760px), whatever the viewport: with
+   the sidebar shown up to 1100px, a viewport rule left 901-1075px scrolling
+   sideways. The labels are CSS content, translated at runtime like the
+   other card rows. */
+#view-routing-flow .rf-history { container: rf-history / inline-size; }
+@container rf-history (max-width: 860px) {
   #view-routing-flow#view-routing-flow .rf-table-scroll { overflow-x: visible !important; }
   #view-routing-flow#view-routing-flow .rf-history table { min-width: 0 !important; width: 100% !important; }
   #view-routing-flow#view-routing-flow .rf-history thead { display: none !important; }
@@ -1060,15 +1063,16 @@ html:not([lang^="en"]) #view-destinations .destination-reference-card .resource-
 }
 
 /* RW-DE-01: the delivery chart legend. In equal 126px columns "Wiederholung
-   geplant" took two lines and the row stood uneven. Wide enough, each item
-   takes the width its label needs on one line, spread across the row;
-   narrower, every label keeps room for two lines, so the values still line
-   up on one row. */
-#view-dashboard .ops-chart-summary { align-items: start !important; }
-#view-dashboard .ops-chart-summary .ops-summary-metric { align-content: start; display: grid; grid-template-rows: minmax(2.7em, auto) auto; }
+   geplant" took two lines and the row stood uneven. Every item stretches to
+   its row and keeps its value on the bottom line, so the values line up
+   however many lines a label takes (#745 test N-3: "Nouvelle tentative
+   planifiée" takes three lines at 390); wide enough, each label takes one
+   line, spread across the row. */
+#view-dashboard .ops-chart-summary { align-items: stretch !important; }
+#view-dashboard .ops-chart-summary .ops-summary-metric { display: grid; grid-template-rows: 1fr auto; row-gap: 4px; }
 #view-dashboard .ops-chart-summary .ops-summary-label { align-self: start; }
+#view-dashboard .ops-chart-summary .ops-summary-metric > strong { align-self: end; }
 @media (min-width: 1360px) {
-  #view-dashboard .ops-chart-summary .ops-summary-metric { grid-template-rows: auto auto; }
   #view-dashboard .ops-chart-summary {
     column-gap: 14px;
     grid-template-columns: repeat(5, max-content) !important;
@@ -1094,11 +1098,22 @@ html:not([lang^="en"]) #view-destinations .destination-reference-card .resource-
 @media (max-width: 420px) {
   .topbar.page-command-bar .page-command-copy > #page-title { font-size: 1.3rem !important; }
 }
-@media (max-width: 560px) {
-  #view-deliveries :has(> #delivery-history-total) { align-items: baseline; column-gap: 10px; flex-wrap: wrap; row-gap: 2px; }
-  #view-deliveries :has(> #delivery-history-total) > strong { flex: 0 1 auto; min-width: 0; }
-  #view-deliveries #delivery-history-total { flex: 0 0 auto; white-space: nowrap; }
+/* At every width (#745 test N-2: fr and pl wrapped at 561-690 and
+   781-880px): the list title stays on one line, the count sits beside it or
+   moves under it whole, and the sort select takes the next row when the
+   heading is too narrow for all three. */
+#view-deliveries .delivery-history-list-heading { flex-wrap: wrap; row-gap: 8px; }
+#view-deliveries :has(> #delivery-history-total) {
+  align-items: baseline;
+  column-gap: 10px;
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  min-width: min-content;
+  row-gap: 2px;
 }
+#view-deliveries :has(> #delivery-history-total) > strong { flex: 0 0 auto; white-space: nowrap; }
+#view-deliveries #delivery-history-total { flex: 0 0 auto; white-space: nowrap; }
 
 /* Test Engineer L-3: Settings › Updates on phones. The heading and "Nach
    Updates suchen" no longer share a row too narrow for both (the heading's

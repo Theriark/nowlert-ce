@@ -600,6 +600,8 @@
   }
 
   document.addEventListener("click", event => {
+    // A click can target the document itself (Gate 2 re-walk RW-EN-07, #745 test).
+    if (!(event.target instanceof Element)) return;
     const coreAction = event.target.closest("[data-filter-action]");
     if (coreAction?.dataset.filterAction === "manage-destination") {
       activeDestinationId = coreAction.dataset.filterId || "";

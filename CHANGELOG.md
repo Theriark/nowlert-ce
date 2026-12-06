@@ -8,8 +8,8 @@
   item: the destination, the destination filter, the Event API token (rotate,
   revoke and delete) and the recovery snapshot, by its date (Test Engineer
   L-2, RW-EN-08, RW-DE-04). Routing Flow **Recent Deliveries** is a list of
-  cards at 900 px and narrower instead of a table scrolling sideways (L-1,
-  RW-EN-04), and a filter card's destination name wraps, with a tooltip
+  cards whenever its panel is too narrow for the table, instead of a table
+  scrolling sideways (L-1, RW-EN-04), and a filter card's destination name wraps, with a tooltip
   (RW-EN-09). On phones the Backups status box no longer flips back to a
   half-width box when the header updates (UI-EN-53). An unapproved
   private-network card has a "Private-network target · approval needed" chip

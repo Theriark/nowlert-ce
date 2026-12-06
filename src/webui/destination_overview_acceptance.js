@@ -316,6 +316,8 @@
   }
 
   document.addEventListener("click", (event) => {
+    // A click can target the document itself (Gate 2 re-walk RW-EN-07, #745 test).
+    if (!(event.target instanceof Element)) return;
     const target = event.target.closest("[data-action]");
     if (!target) return;
     const action = target.dataset.action;

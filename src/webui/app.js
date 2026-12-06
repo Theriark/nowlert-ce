@@ -6562,6 +6562,12 @@ async function copySecret() {
 }
 
 async function handleClick(event) {
+  // A click can target the document itself; it is outside every menu
+  // (Gate 2 re-walk RW-EN-07, #745 test).
+  if (!(event.target instanceof Element)) {
+    closeProfileMenu();
+    return;
+  }
   const target = event.target.closest("button");
   if (!target) {
     if (!event.target.closest(".profile-menu")) closeProfileMenu();
