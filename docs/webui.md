@@ -595,10 +595,11 @@ Deletion is protected by server-side account/ownership safety checks and is
 audited. The last enabled administrator cannot be removed through a path that
 would leave the platform without administrative access.
 
-A user's **Status** is a switch labelled **Enabled**: on or off shows as its
-colour and the side of its knob, and screen readers announce it as
-"Enabled: <name>, switch, on" or "off". The name stays the same and contains
-the visible label. A confirmation asks first.
+A user's **Status** is a switch that shows only its knob and colour, with the
+state word (**Enabled** or **Disabled**) beside it as plain text. Screen
+readers announce it as "Account enabled: <name>, switch, on" or "off": the
+name stays the same and the state comes from the switch itself, so the word
+beside it is not read twice. A confirmation asks first.
 
 **Recent activity** at the top of the page lists the latest account events
 (sign-ins, sign-outs and user changes) with the account name, the readable

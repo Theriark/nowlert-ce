@@ -39,9 +39,10 @@
   is translated, and the value "test" reads "Test event". Integration
   settings no longer say "Database". The sign-in page sends no Filtering
   request and fits a phone without empty scrolling, and signing out clears
-  the page from the address. The Users status badge is a switch labelled
-  "Enabled" (named "Enabled: <name>", on or off shown by colour and knob, with
-  a focus ring; the confirmation stays), and the Backups destination column reads "Mount
+  the page from the address. The Users status badge is a switch: a knob
+  and colour with the state word ("Enabled" / "Disabled") beside it, named
+  "Account enabled: <name>" whatever the state, with a focus ring; the
+  confirmation stays, and the Backups destination column reads "Mount
   host". On phones the page header's second row starts
   at the left edge; the Event API tokens heading sits in its panel; German
   destination cards put their four actions in two rows; and several German

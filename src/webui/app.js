@@ -3805,22 +3805,30 @@ function renderUsers() {
       element("td", {}, element("div", { className: "user-cell" }, [avatarElement(item), element("div", {}, [element("strong", { text: item.username }), element("small", { text: self ? t("Current account") : item.id.slice(0, 8) })])])),
       element("td", { text: item.role === "admin" ? t("Administrator") : t("User") }),
       element("td", { text: formatTime(item.last_login_at) }),
-      // A switch (Gate 2 UI-DE-19): its name is the setting and stays the
-      // same ("Enabled: alice"), so it always contains the visible label
-      // (WCAG 2.5.3); the state is aria-checked, the colour and the knob's
-      // side. One expression drives all three (#744 review L1, note 2).
-      element("td", {}, element("button", {
-        className: `badge status-button user-status-switch ${enabled ? "success" : "danger"}`,
-        text: t("Enabled"),
-        type: "button",
-        disabled: self,
-        attributes: {
-          role: "switch",
-          "aria-checked": String(enabled),
-          "aria-label": t("Enabled: {0}", item.username),
-        },
-        dataset: { action: "toggle-user", id: item.id },
-      })),
+      // A switch (Gate 2 UI-DE-19; Delivery after #744 review L1): it shows
+      // only its knob and colour, and its name is fixed ("Account enabled:
+      // alice") while aria-checked carries the state. The state word beside
+      // it ("Enabled" / "Disabled") is plain text for sighted users only; it
+      // is never the switch's label, and it is hidden from screen readers,
+      // which already hear on or off. One expression drives all of it.
+      element("td", {}, element("div", { className: "user-status-cell" }, [
+        element("button", {
+          className: `badge status-button user-status-switch ${enabled ? "success" : "danger"}`,
+          type: "button",
+          disabled: self,
+          attributes: {
+            role: "switch",
+            "aria-checked": String(enabled),
+            "aria-label": t("Account enabled: {0}", item.username),
+          },
+          dataset: { action: "toggle-user", id: item.id },
+        }),
+        element("span", {
+          className: `user-status-text ${enabled ? "is-enabled" : "is-disabled"}`,
+          text: enabled ? t("Enabled") : t("Disabled"),
+          attributes: { "aria-hidden": "true" },
+        }),
+      ])),
       element("td", {}, actions),
     ]));
   }

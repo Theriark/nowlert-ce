@@ -5943,7 +5943,8 @@ for (const language of ["en-GB", "de-DE"]) {
         const row = node.closest("tr");
         const user = state.users.find((item) => item.id === node.dataset.id);
         const knob = getComputedStyle(node, "::before");
-        return {role: node.getAttribute("role"), checked: node.getAttribute("aria-checked"), enabled: user.enabled !== false, name: gate2Name(node), text: node.textContent.trim(), username: user.username, tone: node.classList.contains("success") ? "success" : node.classList.contains("danger") ? "danger" : "", knob: knob.content !== "none" && parseFloat(knob.width) > 0 ? getComputedStyle(node).getPropertyValue("--switch-knob").trim() || "72%" : ""};
+        const word = node.parentElement.querySelector(".user-status-text");
+        return {role: node.getAttribute("role"), checked: node.getAttribute("aria-checked"), enabled: user.enabled !== false, name: gate2Name(node), text: node.textContent.trim(), username: user.username, tone: node.classList.contains("success") ? "success" : node.classList.contains("danger") ? "danger" : "", knob: knob.content !== "none" && parseFloat(knob.width) > 0 ? getComputedStyle(node).getPropertyValue("--switch-knob").trim() || "72%" : "", beside: word?.textContent.trim() || "", besideVisible: Boolean(word?.getClientRects().length), besideHidden: word?.getAttribute("aria-hidden"), labelledby: node.getAttribute("aria-labelledby"), describedby: node.getAttribute("aria-describedby")};
       })`);
       await page.evaluate(`document.querySelector('#view-users [data-action="toggle-user"]:not([disabled])').focus()`);
       await gate2Key(page, "Tab");
@@ -5971,12 +5972,18 @@ for (const language of ["en-GB", "de-DE"]) {
     for (const item of seen.switches) {
       assert.equal(item.role, "switch");
       assert.equal(item.checked, String(item.enabled));
-      // #744 review L1: one fixed name that names the setting and contains
-      // the visible label (WCAG 2.5.3); the state is aria-checked, the
-      // colour and the knob's side.
-      assert.equal(item.text, tr("Enabled"));
-      assert.equal(item.name, tr("Enabled: {0}").replace("{0}", item.username));
-      assert.ok(item.name.includes(item.text), `${item.name} contains ${item.text}`);
+      // Delivery's design after #744 review L1: the switch shows no word,
+      // only its knob and colour; its fixed name is "Account enabled:
+      // <name>" and aria-checked carries the state. The state word beside
+      // it changes with the state and is never the switch's label.
+      assert.equal(item.text, "", "no text inside the switch");
+      assert.equal(item.name, tr("Account enabled: {0}").replace("{0}", item.username));
+      assert.equal(item.beside, tr(item.enabled ? "Enabled" : "Disabled"));
+      assert.equal(item.besideVisible, true);
+      assert.equal(item.besideHidden, "true");
+      assert.equal(item.labelledby, null);
+      assert.equal(item.describedby, null);
+      assert.ok(!item.name.includes(tr("Disabled")), item.name);
       assert.equal(item.tone, item.enabled ? "success" : "danger");
       assert.equal(item.knob, item.enabled ? "72%" : "28%");
     }
@@ -6314,3 +6321,64 @@ test("the German operational badge wraps only between words at 390 (#744 TE L-3)
   assert.deepEqual(seen.split, []);
   assert.equal(seen.inside, true, "the badge stays inside its card");
 });
+
+// Delivery's Users switch (after #744 review L1): for an enabled and a
+// disabled user, at 1440 and 390. The switch has no text, its fixed name is
+// "Account enabled: <name>" whatever the state, aria-checked gives the
+// state, and the state word beside it ("Enabled" / "Disabled") is plain text
+// that never names the switch.
+for (const language of ["en-GB", "de-DE"]) {
+  test(`the Users switch has a fixed name and the state word beside it in ${language} (#744 Delivery)`, {timeout: 180000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const catalogue = language === "en-GB" ? {} : JSON.parse(readFileSync(join(WEBUI, "i18n", "de.json"), "utf8"));
+    const tr = (key) => catalogue[key] || key;
+    const transform = (pathname, body) => {
+      if (pathname === "/api/v2/users") body.users = body.users.map((item, index) => index === 2 ? {...item, enabled: false} : item);
+      return body;
+    };
+    const page = await webuiLows(binary, language, {transform});
+    const seen = {};
+    try {
+      await page.open("users", "document.querySelector('#view-users [data-action=\"toggle-user\"]:not([disabled])')");
+      await page.evaluate(GATE2_NAME);
+      for (const width of [1440, 390]) {
+        await gate2Width(page, width, width < 500 ? 844 : 900);
+        seen[width] = await page.evaluate(`(() => {
+          const read = (node) => {
+            const user = state.users.find((item) => item.id === node.dataset.id);
+            const word = node.parentElement.querySelector(".user-status-text");
+            const box = node.getBoundingClientRect();
+            return {username: user.username, enabled: user.enabled !== false, name: gate2Name(node), checked: node.getAttribute("aria-checked"), text: node.textContent, beside: word?.textContent.trim() || "", besideVisible: Boolean(word?.getClientRects().length), inside: node.contains(word), labelledby: node.getAttribute("aria-labelledby"), describedby: node.getAttribute("aria-describedby"), visible: box.width >= 24 && box.height >= 24};
+          };
+          const switches = [...document.querySelectorAll('#view-users [data-action="toggle-user"]:not([disabled])')].filter((node) => node.getClientRects().length);
+          return {enabled: read(switches.find((node) => node.getAttribute("aria-checked") === "true")), disabled: read(switches.find((node) => node.getAttribute("aria-checked") === "false"))};
+        })()`);
+        await page.evaluate(`document.querySelector('#view-users [data-action="toggle-user"][aria-checked="false"]').closest("tr").scrollIntoView({block: "center"})`);
+        await gate2Shot(page, `users-switch-${language}-${width}`);
+      }
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    for (const width of [1440, 390]) {
+      for (const state of ["enabled", "disabled"]) {
+        const item = seen[width][state];
+        const where = `${width}px, ${state}`;
+        assert.equal(item.enabled, state === "enabled", where);
+        assert.equal(item.checked, String(state === "enabled"), where);
+        assert.equal(item.text, "", `${where}: no text inside the switch`);
+        assert.equal(item.name, tr("Account enabled: {0}").replace("{0}", item.username), where);
+        assert.equal(item.beside, tr(state === "enabled" ? "Enabled" : "Disabled"), where);
+        assert.equal(item.besideVisible, true, where);
+        assert.equal(item.inside, false, `${where}: the state word is outside the switch`);
+        assert.equal(item.labelledby, null, where);
+        assert.equal(item.describedby, null, where);
+        assert.equal(item.visible, true, `${where}: at least 24 px`);
+      }
+      // The name never comes from the state word: it is the same template
+      // for both states, and the disabled user's name does not say Disabled.
+      assert.ok(!seen[width].disabled.name.includes(tr("Disabled")), seen[width].disabled.name);
+    }
+  });
+}
