@@ -5980,3 +5980,93 @@ for (const language of ["en-GB", "de-DE"]) {
     assert.equal(seen.cardLabel, JSON.stringify(tr("Mount host")));
   });
 }
+
+// #743 Test Engineer L-3: the profile menu's icons are aria-hidden SVGs, not
+// text glyphs a screen reader or a font fallback would show.
+test("profile menu icons are aria-hidden SVGs (#743 TE L-3)", {timeout: 120000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const page = await webuiLows(binary, "de-DE");
+  let found;
+  try {
+    await page.open("dashboard", "document.querySelector('#profile-menu-popover [data-action=\"logout\"] .profile-menu-label')");
+    found = await page.evaluate(`(async () => {
+      document.getElementById("profile-menu-button").click();
+      await new Promise((r) => setTimeout(r, 300));
+      return [...document.querySelectorAll("#profile-menu-popover [role=menuitem]")].filter((item) => item.getClientRects().length).map((item) => {
+        const icon = item.querySelector(".profile-menu-icon");
+        return {
+          label: item.querySelector(".profile-menu-label")?.textContent,
+          text: item.textContent.trim(),
+          svg: Boolean(icon?.querySelector("svg path")),
+          hidden: icon?.getAttribute("aria-hidden"),
+        };
+      });
+    })()`);
+    await gate2Shot(page, "profile-menu-icons-de-DE-1440");
+    assert.deepEqual(page.errors, []);
+  } finally {
+    await page.close();
+  }
+  assert.ok(found.length >= 2, JSON.stringify(found));
+  for (const item of found) {
+    assert.equal(item.svg, true, `${item.label}: no SVG icon`);
+    assert.equal(item.hidden, "true", `${item.label}: icon not aria-hidden`);
+    assert.equal(item.text, item.label, `${item.label}: text glyph "${item.text}"`);
+  }
+  assert.deepEqual(found.map((item) => item.label).filter((label) => label === "Sicherheit" || label === "Abmelden").length, 2);
+});
+
+// #743 Test Engineer L-4: Users shows 20 per page (it was 6), and the
+// profile chip names the role "Administrator" as the Account page does.
+test("Users shows 20 per page and the role is Administrator (#743 TE L-4)", {timeout: 120000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const transform = (pathname, body) => {
+    if (pathname !== "/api/v2/users") return body;
+    const seed = body.users;
+    body.users = Array.from({length: 12}, (_, index) => ({...seed[index % seed.length], id: `u${String(index).padStart(31, "0")}`, username: `user${index + 1}`}));
+    return body;
+  };
+  const page = await webuiLows(binary, "en-GB", {transform});
+  let found;
+  try {
+    await page.open("users", "document.getElementById('reference-users-range') && /12/.test(document.getElementById('reference-users-range').textContent)");
+    found = await page.evaluate(`({
+      rows: document.querySelectorAll("#user-table tr[data-user-id]:not([hidden])").length,
+      range: document.getElementById("reference-users-range").textContent,
+      pages: document.querySelectorAll("#reference-users-pages button").length,
+      chip: document.getElementById("profile-role").textContent,
+      account: document.getElementById("account-role").textContent,
+    })`);
+    assert.deepEqual(page.errors, []);
+  } finally {
+    await page.close();
+  }
+  assert.deepEqual(found, {rows: 12, range: "Showing 1–12 of 12 users", pages: 1, chip: "Administrator", account: "Administrator"});
+});
+
+// #743 Test Engineer L-6: Account dates (Member since, the session line) use
+// the installation's language once the regional settings have loaded.
+for (const language of ["de-DE", "fr-FR"]) {
+  test(`Account dates are in the installation language in ${language} (#743 TE L-6)`, {timeout: 120000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const page = await webuiLows(binary, language);
+    let found;
+    try {
+      await page.open("account", "state.preferencesLoaded && document.getElementById('reference-account-member-value')");
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      found = await page.evaluate(`(() => {
+        const english = /\\b\\d{2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec) \\d{4}\\b/;
+        const texts = ["reference-account-member-value", "account-session"].map((id) => document.getElementById(id)?.textContent || "");
+        return {texts, english: texts.filter((text) => english.test(text))};
+      })()`);
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.ok(found.texts.every(Boolean), JSON.stringify(found.texts));
+    assert.deepEqual(found.english, []);
+  });
+}

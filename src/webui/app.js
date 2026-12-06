@@ -1333,7 +1333,7 @@ function showApp(session) {
   for (const id of ["profile-name", "account-name"]) byId(id).textContent = name;
 
   const profileRole = byId("profile-role");
-  profileRole.textContent = admin ? t("Admin") : t("User");
+  profileRole.textContent = admin ? t("Administrator") : t("User");
   delete profileRole.dataset.i18nSource;
 
   const accountRole = byId("account-role");
@@ -1905,6 +1905,10 @@ async function loadWorkspace() {
     state.externalBackupErrors = [];
   }
   state.workspaceLoadedAt = Date.now();
+  // The session line was drawn at sign-in, before the regional settings
+  // arrived; draw it again in the installation's language and time zone
+  // (#743 Test Engineer L-6).
+  renderSessionExpiryLabel();
   document.dispatchEvent(new CustomEvent("nowlert:workspace-loaded", {
     detail: {
       loadedAt: state.workspaceLoadedAt,
@@ -4667,7 +4671,7 @@ function updateRestartDialogContext() {
   if (count) count.textContent = `${String(reason?.value || "").length}/500`;
   if (actor) {
     actor.textContent = state.user?.role === "admin"
-      ? t("Admin")
+      ? t("Administrator")
       : (state.user?.username || t("User"));
   }
   if (environment) environment.textContent = restartEnvironmentLabel();

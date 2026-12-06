@@ -608,10 +608,12 @@ them again whenever the Users page opens and whenever the user list changes,
 so a user created, disabled, enabled, reset or deleted on the page shows at
 once.
 
-The table's **Role** column reads **Administrator** or **User**. The sidebar
-profile chip uses the same authoritative account role as access control, so
-administrator accounts display **Admin** and regular accounts display
-**User**.
+The table's **Role** column reads **Administrator** or **User** and shows 20
+users per page. The sidebar profile chip uses the same authoritative account
+role as access control, so administrator accounts display **Administrator**
+and regular accounts display **User**, as on Account. The profile menu's
+icons are drawn as SVGs that screen readers skip. On Account, **Member
+since** and the session line use the installation's language and time zone.
 
 ![Users filtered by search to the two neutral test accounts (development, administrator, 1440 px); record identifier masked](images/v27.0.0-rc.1/users-search-admin-1440.png)
 

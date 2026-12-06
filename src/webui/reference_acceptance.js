@@ -2,7 +2,7 @@
 
 /* Reference-screen acceptance layer. API behavior remains owned by the existing WebUI. */
 (() => {
-  const USER_PAGE_SIZE = 6;
+  const USER_PAGE_SIZE = 20;
   const TOKEN_PAGE_SIZE = 6;
   const PREVIEW_DEFAULT_SEVERITIES = ["critical", "warning", "info"];
   const PREVIEW_MAX_CONCURRENT_REQUESTS = 4;
@@ -1389,4 +1389,7 @@ function ensurePreviewReferenceLayout() {
   document.addEventListener("DOMContentLoaded", scheduleSync, { once: true });
   scheduleSync();
   document.addEventListener("nowlert:account-updated", syncAccountReference);
+  // Member since is formatted with the regional settings, which arrive with
+  // the workspace, after the first sync (#743 Test Engineer L-6).
+  document.addEventListener("nowlert:workspace-loaded", syncAccountReference);
 })();

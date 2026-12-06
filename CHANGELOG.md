@@ -43,7 +43,13 @@
   at the left edge; the Event API tokens heading sits in its panel; German
   destination cards put their four actions in two rows; and several German
   texts are corrected ("Zustand · Prüfung", "JSON-Import prüfen",
-  "Sicherheitskopie", the token help's word order).
+  "Sicherheitskopie", the token help's word order). The profile menu
+  draws its icons as hidden SVGs instead of the text glyphs ◇ and ↪
+  (#743 Test Engineer L-3). Users shows 20 users per page instead of 6, and
+  the profile chip and restart dialog say "Administrator" like Account and
+  Users (L-4). Member since and the session line on Account are drawn again
+  once the regional settings have loaded, so they no longer show English
+  months in other languages (L-6).
 - Gate 2 UI walk, layout: the Audit log list fits its panel in every
   language (German, French and Polish rows had a fixed minimum width, so the
   action was cut to a few letters and time, user and resource disappeared);
