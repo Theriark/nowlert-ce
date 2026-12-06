@@ -189,9 +189,10 @@ class FakeIMAP:
         self.logged_in = True
         return "OK", [b"logged in"]
 
-    def list(self, reference="", pattern="*"):
+    def list(self, reference='""', pattern="*"):
         assert self.logged_in is True
-        assert reference == ""
+        # imaplib sends arguments as they are: the empty reference is quoted.
+        assert reference == '""'
         assert pattern == "%"
         return "OK", [
             b'(\\HasNoChildren) "/" "INBOX"',

@@ -905,7 +905,11 @@ class IMAPMailboxProvider:
     ) -> tuple[MailboxFolder, ...]:
         client = self._connect(mailbox, credentials)
         try:
-            status, data = client.list("", "%")
+            # imaplib sends arguments as they are: the empty reference must
+            # be quoted, or the command reads "LIST  %", which strict servers
+            # (Gmail among them) refuse as BAD while sync still works (UI
+            # walk UI-EN-13).
+            status, data = client.list('""', "%")
             if str(status).upper() != "OK":
                 raise MailboxConnectionError(
                     "provider_request_failed",

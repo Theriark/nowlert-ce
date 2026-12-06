@@ -4954,6 +4954,56 @@ test("Users > Recent activity follows changes made on the page (Test Engineer L-
   assert.ok(seen.afterReopen.some((text) => /User · Delete/.test(text)), seen.afterReopen.join(" | "));
 });
 
+// Final re-walk: Users > Recent activity names an actor without a username
+// as the Audit list does (RW-EN-01); the historical Notice actions and an
+// action without a catalogued label read translated (TE L-4); a refused
+// folder scan gives its reason and a next step (UI-EN-13).
+for (const language of ["en-GB", "de-DE"]) {
+  test(`re-walk: actor names, action labels and folder scan errors in ${language}`, {timeout: 180000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const catalogue = language === "en-GB" ? {} : JSON.parse(readFileSync(join(WEBUI, "i18n", "de.json"), "utf8"));
+    const tr = (key) => catalogue[key] || key;
+    const base = STUB["/api/v2/audit-events/page/1/size/50?category=account"].body;
+    const now = Math.floor(Date.now() / 1000);
+    const handle = (request, url, response) => {
+      if (url.pathname !== "/api/v2/audit-events/page/1/size/50" || url.searchParams.get("category") !== "account") return false;
+      response.writeHead(200, {"Content-Type": "application/json"});
+      response.end(JSON.stringify({...base, audit_events: [
+        {id: 991, action: "session.login", resource_type: "session", outcome: "success", created_at: now},
+        {id: 992, actor_user_id: "a1b2c3d4e5f6", action: "session.logout", resource_type: "session", outcome: "success", created_at: now - 1},
+      ]}));
+      return true;
+    };
+    const page = await webuiLows(binary, language, {handle});
+    let rows;
+    let labels;
+    try {
+      await page.open("users", "document.querySelector('#reference-users-recent-list .reference-users-recent-row')");
+      rows = await page.evaluate(`[...document.querySelectorAll("#reference-users-recent-list .reference-users-recent-row strong")].map((node) => node.textContent)`);
+      labels = await page.evaluate(`(() => ({
+        create: auditActionLabel("notice.create"),
+        dismiss: auditActionLabel("notice.dismiss"),
+        parts: auditActionLabel("destination.dismiss"),
+        scan: emailFolderScanErrorText(new APIError(502, "", "/api/v2/email-mailboxes/x/folders", "provider_request_failed")),
+        tls: emailFolderScanErrorText(new APIError(502, "", "/api/v2/email-mailboxes/x/folders", "tls_failed")),
+      }))()`);
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    // The panel shows the latest two events.
+    assert.deepEqual(rows, [tr("System"), tr("User {0}").replace("{0}", "a1b2c3d4")]);
+    assert.ok(!rows.includes(tr("Account")), rows.join(" | "));
+    assert.equal(labels.create, tr("Notice · Create"));
+    assert.equal(labels.dismiss, tr("Notice · Dismiss"));
+    // No catalogued label for the whole action: its parts, translated.
+    assert.equal(labels.parts, `${tr("Destination")} · ${tr("Dismiss")}`);
+    assert.equal(labels.scan, tr("{0} {1}").replace("{0}", tr("The mail provider rejected the request.")).replace("{1}", tr("Check the connection settings, then scan the folders again. Until then the mailbox keeps its saved folder.")));
+    assert.ok(labels.tls.includes(tr("Check the security setting and the port, then scan the folders again.")), labels.tls);
+  });
+}
+
 // UI-EN-19: a Filtering row counts in the words of the filter's integration
 // list ("Filter on" / "Filter off").
 for (const language of ["en-GB", "de-DE"]) {

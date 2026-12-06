@@ -291,3 +291,14 @@ def test_no_labelled_detail_is_stored_withheld():
     )
     assert not withheld, f"add to _CREDENTIAL_COUNT_KEYS if a count: {withheld}"
     assert "tokens_imported" in keys
+
+
+def test_historical_and_part_action_labels_are_translated():
+    # Final re-walk L-4: the removed Notices feature's actions stay in older
+    # audit logs; they and every action part are catalogued in every language.
+    extractor = _source("tools/i18n_extract.mjs")
+    assert '"notice.create", "notice.dismiss"' in extractor
+    words = {"Notice · Create", "Notice · Dismiss", "Notice", "Create", "Dismiss", "Destination"}
+    for code, catalogue in CATALOGUES.items():
+        untranslated = sorted(word for word in words if not catalogue.get(word))
+        assert not untranslated, (code, untranslated)

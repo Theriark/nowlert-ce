@@ -3352,7 +3352,15 @@ function auditActionLabel(value) {
     .filter(Boolean)
     .map((part) => AUDIT_ACTION_PARTS[part] || capitalizeText(part));
 
-  return parts.length ? t(parts.join(" · ")) : t("Unknown action");
+  if (!parts.length) return t("Unknown action");
+  // An action without a catalogued label (from an older or newer release)
+  // shows its parts translated; tools/i18n_extract.mjs catalogues each part.
+  // Only an exact entry counts: a pattern such as "Destination · {0}" would
+  // fill in the untranslated part.
+  const label = parts.join(" · ");
+  const catalogue = typeof I18N_CATALOGUE === "undefined" ? null : I18N_CATALOGUE;
+  const catalogued = !catalogue || catalogue.exact.has(i18nKey(label));
+  return catalogued ? t(label) : parts.map((part) => t(part)).join(" · ");
 }
 
 // Readable, translated names of the resource types the Audit log records.

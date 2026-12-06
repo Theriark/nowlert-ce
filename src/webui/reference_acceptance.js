@@ -855,7 +855,9 @@ function ensurePreviewReferenceLayout() {
     for (const item of events) {
       const row = ref("div", "reference-users-recent-row");
       row.append(ref("span", "reference-users-recent-dot"));
-      row.append(ref("strong", "", item.username || item.actor_username || item.user || item.actor || t("Account")));
+      // The actor as the Audit list names it: the username, the short user
+      // ID, "Unauthenticated" or "System" (re-walk RW-EN-01).
+      row.append(ref("strong", "", item.username || auditActorLabel(item)));
       row.append(ref("span", "", item.action && typeof auditActionLabel === "function" ? auditActionLabel(item.action) : String(item.action || t("Activity")).replaceAll(".", " · ")));
       row.append(ref("time", "", typeof formatTime === "function" ? formatTime(item.created_at || item.timestamp || item.time) : ""));
       list.append(row);

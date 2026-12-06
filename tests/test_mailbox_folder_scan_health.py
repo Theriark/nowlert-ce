@@ -60,3 +60,26 @@ def test_a_working_folder_scan_keeps_the_mailbox_healthy(tmp_path):
 
     assert folders["folders"][0]["id"] == "INBOX"
     assert service.store.get_mailbox(actor, mailbox.id).connection_state == "healthy"
+
+
+class StrictListIMAP(FakeIMAP):
+    """A server that, like Gmail, refuses a LIST whose empty reference is not
+    quoted: imaplib sends the arguments as they are, so "" became "LIST  %"."""
+
+    def list(self, reference='""', pattern="*"):
+        import imaplib
+
+        if reference != '""':
+            raise imaplib.IMAP4.error("LIST command error: BAD [b'Could not parse command']")
+        return super().list(reference, pattern)
+
+
+def test_the_folder_scan_sends_a_quoted_empty_reference(tmp_path):
+    # Re-walk UI-EN-13: the saved IMAP connection synchronized (Healthy) while
+    # every folder scan failed with 502, because the reference was unquoted.
+    service, actor, mailbox = _mailbox(tmp_path, StrictListIMAP)
+
+    folders = service.list_mailbox_folders(actor, mailbox.id)
+
+    assert folders["folders"][0]["id"] == "INBOX"
+    assert service.store.get_mailbox(actor, mailbox.id).connection_state == "healthy"

@@ -294,6 +294,15 @@ function auditLabel(action) {
 }
 // Actions whose code is built at run time.
 const DYNAMIC_AUDIT_ACTIONS = ["portability.portable.apply", "portability.v1_yaml.apply"];
+// Actions no longer written but still in older audit logs: the removed
+// Notices feature (#214) recorded notice.create and notice.dismiss.
+export const HISTORICAL_AUDIT_ACTIONS = ["notice.create", "notice.dismiss"];
+// Each part of an action label alone ("Notice", "Dismiss"): auditActionLabel
+// in app.js shows the parts translated when the whole label has no
+// translation (an action from an older or newer release).
+function auditLabelParts(action) {
+  return auditLabel(action).split(" · ");
+}
 export function auditActionLabels() {
   const labels = new Set();
   const walk = (directory) => {
@@ -305,12 +314,16 @@ export function auditActionLabels() {
         for (const match of code.matchAll(new RegExp(`["'](?:${AUDIT_PREFIXES})(?:\\.[a-z_-]+){1,3}["']`, "g"))) {
           const action = match[0].slice(1, -1);
           labels.add(auditLabel(action));
+          for (const part of auditLabelParts(action)) labels.add(part);
         }
       }
     }
   };
   walk(join(ROOT, "src"));
-  for (const action of DYNAMIC_AUDIT_ACTIONS) labels.add(auditLabel(action));
+  for (const action of [...DYNAMIC_AUDIT_ACTIONS, ...HISTORICAL_AUDIT_ACTIONS]) {
+    labels.add(auditLabel(action));
+    for (const part of auditLabelParts(action)) labels.add(part);
+  }
   return [...labels];
 }
 
