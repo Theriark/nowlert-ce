@@ -303,8 +303,10 @@ export const HISTORICAL_AUDIT_ACTIONS = ["notice.create", "notice.dismiss"];
 function auditLabelParts(action) {
   return auditLabel(action).split(" · ");
 }
-export function auditActionLabels() {
-  const labels = new Set();
+// Every audit action code Nowlert records: the literal codes in src/ plus the
+// run-time and historical ones.
+export function auditActions() {
+  const actions = new Set();
   const walk = (directory) => {
     for (const entry of readdirSync(directory, {withFileTypes: true})) {
       const path = join(directory, entry.name);
@@ -312,15 +314,19 @@ export function auditActionLabels() {
       else if (entry.name.endsWith(".py")) {
         const code = readFileSync(path, "utf8");
         for (const match of code.matchAll(new RegExp(`["'](?:${AUDIT_PREFIXES})(?:\\.[a-z_-]+){1,3}["']`, "g"))) {
-          const action = match[0].slice(1, -1);
-          labels.add(auditLabel(action));
-          for (const part of auditLabelParts(action)) labels.add(part);
+          actions.add(match[0].slice(1, -1));
         }
       }
     }
   };
   walk(join(ROOT, "src"));
-  for (const action of [...DYNAMIC_AUDIT_ACTIONS, ...HISTORICAL_AUDIT_ACTIONS]) {
+  for (const action of [...DYNAMIC_AUDIT_ACTIONS, ...HISTORICAL_AUDIT_ACTIONS]) actions.add(action);
+  return [...actions];
+}
+
+export function auditActionLabels() {
+  const labels = new Set();
+  for (const action of auditActions()) {
     labels.add(auditLabel(action));
     for (const part of auditLabelParts(action)) labels.add(part);
   }

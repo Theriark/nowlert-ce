@@ -9,7 +9,7 @@
 //   the backup destination) and, in zh, "Message" (an email under Email).
 // - An action part ("Create") reads the same in every label, and equals its
 //   generic translation, which the label fallback of auditActionLabel uses.
-//   Noun-style languages (pl, fr, cs, fi, it, ro, ru, tr, uk) name actions
+//   Noun-style languages (el, pl, fr, cs, fi, it, ro, ru, tr, uk) name actions
 //   with nouns ("Utworzenie"); their words shared with a button ("Delete",
 //   "Usuń") keep the button's verb, so there the label noun is checked for
 //   consistency only.
@@ -26,7 +26,7 @@ const LANGUAGES = readdirSync(I18N).filter((name) => name.endsWith(".json") && n
 const catalogue = (code) => JSON.parse(readFileSync(join(I18N, `${code}.json`), "utf8"));
 const LABELS = auditActionLabels().filter((label) => label.includes(" · "));
 
-export const NOUN_STYLE = new Set(["pl", "fr", "cs", "fi", "it", "ro", "ru", "tr", "uk"]);
+export const NOUN_STYLE = new Set(["el", "pl", "fr", "cs", "fi", "it", "ro", "ru", "tr", "uk"]);
 // Action words that are also UI buttons (verbs in every language).
 const BUTTON_WORDS = new Set([
   "Approve private network", "Change severity", "Clear", "Delete", "Disable", "Duplicate", "Enable", "Ignore",
@@ -34,6 +34,30 @@ const BUTTON_WORDS = new Set([
   "Test", "Withdraw private network",
 ]);
 const CONTEXT_RESOURCES = {Target: () => true, Message: (code) => code === "zh"};
+
+// #746 Test Engineer H-1: in the verb-style languages with verb forms every
+// action word that is a verb in English is a verb ("Eksportér", not "Eksport").
+// The generic part and every label use it; a noun slipping in fails here.
+const VERB_STYLE_ACTIONS = {
+  da: {"Apply": "Anvend", "Check": "Tjek", "Complete": "Fuldfør", "Create": "Opret", "Dismiss": "Afvis", "Export": "Eksportér", "Import": "Importér", "Login": "Log ind", "Logout": "Log ud", "Mirror": "Spejl", "Process": "Behandl", "Promote": "Forfrem", "Rename": "Omdøb", "Run": "Kør", "Setup": "Konfigurér", "Share": "Del", "Start": "Start", "Submit": "Indsend", "Suppress": "Undertryk", "Sync": "Synkroniser", "Update": "Opdater"},
+  de: {"Apply": "Anwenden", "Check": "Prüfen", "Complete": "Abschließen", "Create": "Erstellen", "Dismiss": "Ausblenden", "Export": "Exportieren", "Import": "Importieren", "Login": "Anmelden", "Logout": "Abmelden", "Mirror": "Spiegeln", "Process": "Verarbeiten", "Promote": "Hochstufen", "Rename": "Umbenennen", "Run": "Ausführen", "Setup": "Einrichten", "Share": "Teilen", "Start": "Starten", "Submit": "Übermitteln", "Suppress": "Unterdrücken", "Sync": "Synchronisieren", "Update": "Aktualisieren"},
+  es: {"Apply": "Aplicar", "Check": "Comprobar", "Complete": "Completar", "Create": "Crear", "Dismiss": "Descartar", "Export": "Exportar", "Import": "Importar", "Login": "Iniciar sesión", "Logout": "Cerrar sesión", "Mirror": "Replicar", "Process": "Procesar", "Promote": "Promover", "Rename": "Cambiar nombre", "Run": "Ejecutar", "Setup": "Configurar", "Share": "Compartir", "Start": "Iniciar", "Submit": "Enviar", "Suppress": "Suprimir", "Sync": "Sincronizar", "Update": "Actualizar"},
+  nb: {"Apply": "Bruk", "Check": "Sjekk", "Complete": "Fullfør", "Create": "Opprett", "Dismiss": "Avvis", "Export": "Eksporter", "Import": "Importer", "Login": "Logg på", "Logout": "Logg av", "Mirror": "Speil", "Process": "Behandle", "Promote": "Forfrem", "Rename": "Gi nytt navn", "Run": "Kjør", "Setup": "Sett opp", "Share": "Del", "Start": "Start", "Submit": "Send inn", "Suppress": "Undertrykk", "Sync": "Synkroniser", "Update": "Oppdater"},
+  nl: {"Apply": "Toepassen", "Check": "Controleren", "Complete": "Voltooien", "Create": "Aanmaken", "Dismiss": "Sluiten", "Export": "Exporteren", "Import": "Importeren", "Login": "Aanmelden", "Logout": "Afmelden", "Mirror": "Spiegelen", "Process": "Verwerken", "Promote": "Doorzetten", "Rename": "Hernoemen", "Run": "Uitvoeren", "Setup": "Instellen", "Share": "Delen", "Start": "Starten", "Submit": "Indienen", "Suppress": "Onderdrukken", "Sync": "Synchroniseren", "Update": "Bijwerken"},
+  pt: {"Apply": "Aplicar", "Check": "Verificar", "Complete": "Concluir", "Create": "Criar", "Dismiss": "Dispensar", "Export": "Exportar", "Import": "Importar", "Login": "Iniciar sessão", "Logout": "Terminar sessão", "Mirror": "Espelhar", "Process": "Processar", "Promote": "Promover", "Rename": "Mudar o nome", "Run": "Executar", "Setup": "Configurar", "Share": "Partilhar", "Start": "Iniciar", "Submit": "Enviar", "Suppress": "Suprimir", "Sync": "Sincronizar", "Update": "Atualizar"},
+  sv: {"Apply": "Tillämpa", "Check": "Kontrollera", "Complete": "Slutför", "Create": "Skapa", "Dismiss": "Avfärda", "Export": "Exportera", "Import": "Importera", "Login": "Logga in", "Logout": "Logga ut", "Mirror": "Spegla", "Process": "Behandla", "Promote": "Befordra", "Rename": "Byt namn", "Run": "Kör", "Setup": "Konfigurera", "Share": "Dela", "Start": "Starta", "Submit": "Skicka", "Suppress": "Undertryck", "Sync": "Synkronisera", "Update": "Uppdatera"},
+};
+
+for (const [code, expected] of Object.entries(VERB_STYLE_ACTIONS)) {
+  test(`the ${code} action words are verbs`, () => {
+    const words = catalogue(code);
+    for (const [part, verb] of Object.entries(expected)) assert.equal(words[part], verb, `${code} ${part}`);
+    for (const label of LABELS) {
+      const part = label.split(" · ").at(-1);
+      if (Object.hasOwn(expected, part)) assert.equal(words[label].split(" · ").at(-1), expected[part], `${code} ${label}`);
+    }
+  });
+}
 
 test("the audit action labels are many and every part is catalogued", () => {
   assert.ok(LABELS.length >= 100, String(LABELS.length));

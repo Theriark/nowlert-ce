@@ -1205,3 +1205,12 @@ html:not([lang^="en"]) #view-destinations .destination-reference-card .resource-
 #view-routing-flow #rf-metrics .rf-metric { min-width: 0; }
 #view-routing-flow #rf-metrics .rf-metric > div { flex: 1 1 auto; min-width: 0; }
 #view-routing-flow #rf-metrics .rf-metric :is(span, small) { hyphens: auto; overflow-wrap: break-word; }
+
+/* #746 Test Engineer H-2: a long word in an audit action label
+   ("Wiederherstellungscodes", "Säkerhetskopiering") wrapped only where it
+   had no other break and could leave the action cell at 1440px, running
+   into the user column. The label takes the cell's remaining width and
+   breaks a word that is too long for it, hyphenated where the language
+   allows. */
+#view-audit#view-audit .audit-log-action-copy { flex: 1 1 0; min-width: 0; }
+#view-audit#view-audit .audit-log-action-copy strong { hyphens: auto; overflow-wrap: anywhere; }

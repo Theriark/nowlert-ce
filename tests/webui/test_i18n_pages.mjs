@@ -27,6 +27,8 @@ import {tmpdir} from "node:os";
 import {extname, join} from "node:path";
 import {fileURLToPath} from "node:url";
 
+import {auditActions} from "../../tools/i18n_extract.mjs";
+
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const WEBUI = join(ROOT, "src", "webui");
 const STUB = JSON.parse(readFileSync(join(ROOT, "tests", "webui", "fixtures", "i18n-stub.json"), "utf8"));
@@ -3441,6 +3443,65 @@ for (const language of SEARCH_LANGUAGES) {
     assert.ok(!/\bimap\b/.test(mailbox.details.text), mailbox.details.text);
     assert.ok(!housekeeping.details.text.includes("daily:"), housekeeping.details.text);
     assert.ok(housekeeping.details.text.includes(label("Daily run on {0}").split("{0}")[0].trim()), housekeeping.details.text);
+  });
+}
+
+// #746 Test Engineer H-2: every audit action label stays inside its column.
+// Long Swedish and German words ("Wiederherstellungscodes") wrap inside the
+// action cell instead of running into the user column, at 1440, 768 and 390.
+for (const language of ["sv-SE", "de-DE"]) {
+  test(`every audit action label stays in its column in ${language} (#746 H-2)`, {timeout: 240000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const now = Math.floor(Date.now() / 1000);
+    const actions = auditActions().sort();
+    const events = actions.map((action, index) => ({
+      id: 9000 + index, actor_username: "administrator", action, resource_type: "destination",
+      resource_id: "r".repeat(32), outcome: "success", created_at: now - index, details: {},
+    }));
+    const handle = (request, url, response) => {
+      if (request.method !== "GET" || !url.pathname.startsWith("/api/v2/audit-events/page")) return false;
+      response.writeHead(200, {"Content-Type": "application/json"});
+      response.end(JSON.stringify({audit_events: events, pagination: {page: 1, page_size: 500, total: events.length, total_pages: 1},
+        filter_options: {actions, outcomes: ["success"]}}));
+      return true;
+    };
+    const page = await webuiLows(binary, language, {handle});
+    const problems = [];
+    try {
+      await page.open("audit", `document.querySelectorAll(".audit-log-row").length === ${actions.length}`);
+      for (const width of [1440, 768, 390]) {
+        await gate2Sweep(page, width);
+        await sleep(300);
+        const found = await page.evaluate(`(() => {
+          const out = [];
+          for (const row of document.querySelectorAll("#view-audit .audit-log-row")) {
+            const cell = row.querySelector(".audit-log-action-cell");
+            const box = cell.getBoundingClientRect();
+            const label = cell.querySelector("strong");
+            const range = document.createRange();
+            range.selectNodeContents(label);
+            const right = Math.max(...[...range.getClientRects()].map((rect) => rect.right));
+            if (right > box.right + 0.5) out.push(label.textContent + " leaves its cell by " + Math.round(right - box.right) + "px");
+            // The next column on the same line starts after the action cell.
+            for (const other of row.children) {
+              if (other === cell || !other.getClientRects().length) continue;
+              const next = other.getBoundingClientRect();
+              const sameLine = next.top < box.bottom - 1 && next.bottom > box.top + 1;
+              if (sameLine && next.left > box.left && Math.min(right, box.right) > next.left + 0.5) {
+                out.push(label.textContent + " runs into " + (other.className || other.tagName));
+              }
+            }
+          }
+          return out;
+        })()`);
+        for (const item of found) problems.push(`${width}px: ${item}`);
+      }
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.deepEqual(problems, []);
   });
 }
 
