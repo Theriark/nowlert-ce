@@ -99,3 +99,19 @@ def test_the_cap_keeps_the_actor_then_the_request_then_the_details(platform_api)
     assert stored["request_user_agent"] == "Browser 1"
     # 2 actor keys and 4 request keys leave room for the first 26 fields.
     assert sorted(key for key in stored if key.startswith("field_")) == [f"field_{index:02d}" for index in range(26)]
+
+
+def test_request_keys_are_reserved_even_outside_a_request(platform_api):  # noqa: F811
+    # #746 review r3 note 2: a caller's details cannot set a request key even
+    # when no request context is present (a background job).
+    import json
+
+    from storage.audit_events import AUDIT_REQUEST_KEYS, AuditEventStore
+
+    store = AuditEventStore(platform_api["database"])
+    event_id = store.write(None, "housekeeping.run", "platform_state", None, "success",
+                           {key: "spoofed" for key in AUDIT_REQUEST_KEYS} | {"deliveries_deleted": 1})
+    with platform_api["database"].connect() as connection:
+        stored = json.loads(connection.execute("SELECT details_json FROM audit_events WHERE id = ?", (event_id,)).fetchone()[0])
+    assert stored == {"deliveries_deleted": 1}
+    assert AUDIT_REQUEST_KEYS == {"request_method", "request_path", "request_client", "request_user_agent"}

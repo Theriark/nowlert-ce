@@ -29,6 +29,10 @@ _CREDENTIAL_COUNT_KEYS = frozenset({"secret_files", "secrets_exported", "tokens_
 
 # The actor kept in every event's details (AuditEventStore.write).
 AUDIT_ACTOR_KEYS = frozenset({"actor_user_id", "actor_username"})
+# The request context of an API request (request_scope). Reserved whether or
+# not a request sets each one: a caller's details never use these keys
+# (#746 review r3 note 2).
+AUDIT_REQUEST_KEYS = frozenset({"request_method", "request_path", "request_client", "request_user_agent"})
 
 
 # The stored values a search can match by their shown label (SRCH-I18N-1):
@@ -187,7 +191,7 @@ class AuditEventStore:
                 actor_snapshot["actor_user_id"] = str(actor.user_id)
                 if row is not None and row["username"]:
                     actor_snapshot["actor_username"] = str(row["username"])
-            reserved = AUDIT_ACTOR_KEYS | set(request_context)
+            reserved = AUDIT_ACTOR_KEYS | AUDIT_REQUEST_KEYS
             safe_details = self._safe_details({
                 **actor_snapshot,
                 **request_context,

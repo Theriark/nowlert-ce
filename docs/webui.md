@@ -552,10 +552,10 @@ matches the stored target of a private-network event.
 
 Each event keeps the user who made the change, as their user ID and username
 at that time. When that account is deleted, its events stay in the Audit log
-for the Audit log retention period (Housekeeping) and are shown as
-"Deleted user (username)", in the list, the Overview and the Related tab.
-Events written before this release show "Deleted user" for a sign-in or
-sign-out and "System" otherwise. A refused sign-in, which has no user, shows
+for the Audit log retention period (Housekeeping), or indefinitely while that
+retention is off, and are shown as "Deleted user (username)", in the list,
+the Overview and the Related tab. Events written before this release show
+"Deleted user" for a sign-in, sign-out or MFA step and "System" otherwise. A refused sign-in, which has no user, shows
 "Unauthenticated".
 
 The page shows the health checks, the filterable event list and the details of
@@ -602,7 +602,8 @@ Administrators can:
 - reset another user's password; and
 - permanently delete an eligible user after explicit confirmation. The
   account is removed, but the Audit log keeps the deleted user's username on
-  their past events for the Audit log retention period (see Audit log).
+  their past events for the Audit log retention period, or indefinitely while
+  that retention is off (see Audit log).
 
 The list and the account counts update as soon as a create, enable, disable
 or delete request succeeds; the background reload that follows only reconciles

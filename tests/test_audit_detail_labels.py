@@ -323,3 +323,18 @@ def test_an_action_part_reads_as_in_the_full_action_labels():
                 assert catalogue[part] == catalogue[full].split(" · ")[1], (code, part)
         assert catalogue["Notice · Create"] == f"{catalogue['Notice']} · {catalogue['Create']}", code
     assert CATALOGUES["pt"]["Notice · Create"] == "Aviso informativo · Criar"
+
+
+def test_reviewed_action_words():
+    # #746 Test Engineer G-4 and review r3 note 1: German actions use the verb
+    # ("Prüfen"), Health is not confused with State, and the reviewed picks.
+    de, pl, ja, zh = (CATALOGUES[code] for code in ("de", "pl", "ja", "zh"))
+    assert de["Health · Check"] == "Systemzustand · Prüfen"
+    assert de["Check"] == "Prüfen" and de["Health"] != de["State"]
+    assert de["Routing authority"] == "Routing-Zuständigkeit"
+    assert pl["Routing authority"] == "Nadrzędność routingu" and pl["Suppress"] == "Wyciszenie"
+    assert ja["Routing authority"] == "ルーティングの管理元" and ja["Setup"] == "セットアップ"
+    assert zh["Health"] == "运行状况"
+    # A full label uses the same word as its part.
+    for code, catalogue in CATALOGUES.items():
+        assert catalogue["Configuration · Routing authority"].split(" · ")[1] == catalogue["Routing authority"], code

@@ -116,7 +116,9 @@ Every audit event keeps its actor in its details (`actor_user_id` and
 `actor_username`, written by the server; a request cannot set them). Deleting
 a user clears the event's `actor_user_id` field, but these details stay, so
 the Audit log keeps the deleted user's username until the event expires under
-the Audit log retention set in Housekeeping.
+the Audit log retention set in Housekeeping, or indefinitely while that
+retention is off. Events written before the actor was kept show "Deleted
+user" for a sign-in, sign-out or MFA step and "System" otherwise.
 
 ### Integrations, preferences, and operations
 

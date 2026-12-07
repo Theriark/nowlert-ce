@@ -1183,8 +1183,24 @@ html:not([lang^="en"]) #view-destinations .destination-reference-card .resource-
    now places as many cards per row as fit at least 13rem each, the text
    block shrinks with its card, and a word too long for the card breaks only
    as a last resort. */
-#view-routing-flow #rf-metrics.rf-metrics {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)) !important;
+/* #746 Test Engineer G-3: never one card alone on a row. The section's width
+   picks a balanced layout, each card at least 12rem: five in a row, else
+   3 + 2 (three cards over two on a six-column grid), else 2 + 2 with the
+   fifth across both columns, else one column. */
+#view-routing-flow { container: rf-page / inline-size; }
+#view-routing-flow #rf-metrics.rf-metrics { grid-template-columns: minmax(0, 1fr) !important; }
+@container rf-page (min-width: 25rem) {
+  #view-routing-flow #rf-metrics.rf-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  #view-routing-flow #rf-metrics .rf-metric:nth-child(5) { grid-column: 1 / -1; }
+}
+@container rf-page (min-width: 38rem) {
+  #view-routing-flow #rf-metrics.rf-metrics { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; }
+  #view-routing-flow #rf-metrics .rf-metric:nth-child(-n + 3) { grid-column: span 2; }
+  #view-routing-flow #rf-metrics .rf-metric:nth-child(n + 4) { grid-column: span 3; }
+}
+@container rf-page (min-width: 63rem) {
+  #view-routing-flow #rf-metrics.rf-metrics { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
+  #view-routing-flow #rf-metrics .rf-metric:nth-child(n) { grid-column: auto; }
 }
 #view-routing-flow #rf-metrics .rf-metric { min-width: 0; }
 #view-routing-flow #rf-metrics .rf-metric > div { flex: 1 1 auto; min-width: 0; }

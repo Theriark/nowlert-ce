@@ -7089,7 +7089,8 @@ for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL"]) {
 // #746 Test Engineer G-1: the Routing Flow metric cards keep every word of
 // their labels inside the card, and the page never scrolls sideways, at
 // every width from 390 to 1440px (de and pl were cut at 810-930px and ran
-// into the border up to about 1110px).
+// into the border up to about 1110px). No card is alone on its row unless it
+// spans the grid, and from 1280px all five share one row (#746 G-3).
 for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL"]) {
   test(`Routing Flow metric cards fit their labels, 390-1440px, in ${language} (#746 G-1)`, {timeout: 600000}, async (t) => {
     const binary = needChrome(t);
@@ -7113,9 +7114,22 @@ for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL"]) {
               }
             }
           }
-          return {cut: [...new Set(cut)], page: document.documentElement.scrollWidth - document.documentElement.clientWidth};
+          // #746 G-3: the cards per row, and whether a card alone on its row
+          // spans the whole grid (2 + 2 with the fifth across, or one column).
+          const grid = document.querySelector("#rf-metrics").getBoundingClientRect();
+          const rows = new Map();
+          for (const card of document.querySelectorAll("#rf-metrics .rf-metric")) {
+            const box = card.getBoundingClientRect();
+            const top = Math.round(box.top);
+            rows.set(top, [...(rows.get(top) || []), box.width]);
+          }
+          const counts = [...rows.values()].map((widths) => widths.length);
+          const lone = [...rows.values()].filter((widths) => widths.length === 1 && widths[0] < grid.width - 2).length;
+          return {cut: [...new Set(cut)], page: document.documentElement.scrollWidth - document.documentElement.clientWidth, counts, lone};
         })()`);
         if (found.cut.length) problems.push(`${width}px: cut ${found.cut.join(", ")}`);
+        if (found.lone) problems.push(`${width}px: a card alone on its row (${found.counts.join("+")})`);
+        if (width >= 1280 && found.counts.length !== 1) problems.push(`${width}px: five cards in ${found.counts.join("+")}, not one row`);
         if (found.page > 0) problems.push(`${width}px: the page scrolls sideways by ${found.page}px`);
         if (width === 820 || width === 1100) await gate2Shot(page, `g-1-routing-flow-metrics-${language}-${width}`);
       }
