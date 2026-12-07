@@ -823,6 +823,6 @@ transport security, state location, and WebUI publication. See
 
 ## Current persistent schema
 
-Current development uses database schema **19** and
+Current development uses database schema **20** and
 `platform_database_v1`. Take a verified recovery snapshot before an upgrade
 and keep an off-host copy until acceptance passes.

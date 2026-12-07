@@ -3526,6 +3526,56 @@ for (const language of AUDIT_LIST_LANGUAGES) {
   });
 }
 
+// NCE-134: while a page of audit events loads, the previous rows stay and a
+// "Refreshing…" status says so; it goes when the page arrives.
+for (const language of ["en-GB", "de-DE"]) {
+  test(`the Audit list says it is refreshing while a page loads in ${language} (NCE-134)`, {timeout: 120000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const catalogue = searchCatalogue(language);
+    const now = Math.floor(Date.now() / 1000);
+    const events = ["destination.update", "health.check"].map((action, index) => ({
+      id: 700 + index, actor_username: "administrator", action, resource_type: "destination",
+      resource_id: "d".repeat(32), outcome: "success", created_at: now - index, details: {},
+    }));
+    let delay = 0;
+    const handle = (request, url, response) => {
+      if (request.method !== "GET" || !url.pathname.startsWith("/api/v2/audit-events/page")) return false;
+      setTimeout(() => {
+        response.writeHead(200, {"Content-Type": "application/json"});
+        response.end(JSON.stringify({audit_events: events, pagination: {page: 1, page_size: 25, total: 2, total_pages: 1},
+          filter_options: {actions: events.map((item) => item.action), outcomes: ["success"]}}));
+      }, delay);
+      return true;
+    };
+    const page = await webuiLows(binary, language, {handle});
+    const read = `(() => { const node = document.getElementById("audit-log-refreshing"); return {
+      shown: Boolean(node && !node.hidden && node.getClientRects().length), text: node?.textContent || "",
+      busy: document.getElementById("audit-log-list")?.getAttribute("aria-busy"),
+      rows: document.querySelectorAll(".audit-log-row").length }; })()`;
+    let idle;
+    let loading;
+    let after;
+    try {
+      await page.open("audit", `document.querySelectorAll(".audit-log-row").length === 2`);
+      idle = await page.evaluate(read);
+      delay = 2500;
+      await page.evaluate(`void qaLoadAuditPage(1)`);
+      await sleep(800);
+      loading = await page.evaluate(read);
+      await sleep(3000);
+      after = await page.evaluate(read);
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    const refreshing = catalogue["Refreshing…"] || "Refreshing…";
+    assert.deepEqual({shown: idle.shown, busy: idle.busy}, {shown: false, busy: "false"});
+    assert.deepEqual(loading, {shown: true, text: refreshing, busy: "true", rows: 2});
+    assert.deepEqual({shown: after.shown, busy: after.busy, rows: after.rows}, {shown: false, busy: "false", rows: 2});
+  });
+}
+
 // UI walk UI-EN-30: the dashboard counts audit issues as the Audit log does
 // (failed and warning events of the last seven days, /audit-events/summary),
 // in its System Health row and its Workspace Summary card alike.

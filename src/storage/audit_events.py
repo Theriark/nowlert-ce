@@ -242,13 +242,38 @@ class AuditEventStore:
         return int(row[0] or 0)
 
     def filter_options(self, actor: Actor) -> dict:
+        # Served by the action, outcome and resource_type indexes, or for a
+        # user who is not an administrator by the actor index (schema 20,
+        # NCE-134). Sorted here, so SQLite need not pick an index for the
+        # order over the one that bounds the rows.
         where, parameters = self._query_where(actor, {})
+
+        def distinct(connection, field):
+            if where == "1":
+                # Every event is visible: step from one value to the next
+                # through the field's index (one lookup per distinct value)
+                # instead of reading the whole index.
+                rows = connection.execute(
+                    f"""
+                    WITH RECURSIVE value(item) AS (
+                        SELECT MIN({field}) FROM audit_events WHERE {field} > ''
+                        UNION ALL
+                        SELECT (SELECT MIN({field}) FROM audit_events WHERE {field} > value.item)
+                        FROM value WHERE value.item IS NOT NULL
+                    )
+                    SELECT item FROM value WHERE item IS NOT NULL
+                    """
+                )
+            else:
+                rows = connection.execute(
+                    f"SELECT DISTINCT {field} FROM audit_events WHERE {where} AND {field} != ''",
+                    parameters,
+                )
+            return sorted(row[0] for row in rows)
+
         with self.database.connect() as connection:
             return {
-                key: [row[0] for row in connection.execute(
-                    f"SELECT DISTINCT {field} FROM audit_events WHERE {where} AND {field} != '' ORDER BY {field}",
-                    parameters,
-                )]
+                key: distinct(connection, field)
                 for key, field in (
                     ("actions", "action"), ("outcomes", "outcome"),
                     # So the WebUI can find the resource types whose label
@@ -323,6 +348,13 @@ class AuditEventStore:
         previous_start = now - 14 * 86400
         where, parameters = self._visibility(actor)
         with self.database.connect() as connection:
+            # The total is one count; the two windows read only the last 14
+            # days through the (created_at, outcome) index, or the actor's
+            # (actor_user_id, created_at) one (schema 20, NCE-134), instead
+            # of grouping every event.
+            total = int(connection.execute(
+                f"SELECT COUNT(*) FROM audit_events WHERE {where}", parameters,
+            ).fetchone()[0] or 0)
             rows = connection.execute(
                 f"""
                 SELECT CASE
@@ -335,15 +367,16 @@ class AuditEventStore:
                     WHEN lower(outcome) IN ('failed','failure','error','denied','invalid') THEN 'failed'
                     ELSE 'other' END AS bucket,
                     COUNT(*) AS count
-                FROM audit_events WHERE {where} GROUP BY period, bucket
+                FROM audit_events
+                WHERE {where} AND created_at >= ? AND created_at < ?
+                GROUP BY period, bucket
                 """,
-                (current_start, now + 1, previous_start, current_start, *parameters),
+                (current_start, now + 1, previous_start, current_start, *parameters, previous_start, now + 1),
             ).fetchall()
-        result = {"total": 0, "current": dict.fromkeys(("success", "warning", "failed", "other"), 0),
+        result = {"total": total, "current": dict.fromkeys(("success", "warning", "failed", "other"), 0),
                   "previous": dict.fromkeys(("success", "warning", "failed", "other"), 0)}
         for row in rows:
             count = int(row["count"])
-            result["total"] += count
             if row["period"] in {"current", "previous"}:
                 result[row["period"]][row["bucket"]] = count
         return result

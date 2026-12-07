@@ -45,9 +45,9 @@ snapshot in full.
 Normal metadata operations do not return secret values or secret filesystem
 paths.
 
-## Schema 19
+## Schema 20
 
-Current development uses database schema **19**.
+Current development uses database schema **20**.
 
 The current schema covers:
 
@@ -76,6 +76,12 @@ timestamps.
 Schema 19 clears `allow_private_network` on every destination whose owner is
 not an administrator, because earlier builds let such an owner turn it on; an
 administrator approves the destination again.
+
+Schema 20 adds indexes to the Audit log (action, outcome, resource type,
+time with outcome, and actor with time), so the Audit log page and its
+seven-day summary no longer scan every event (NCE-134). Nothing else
+changes; building the indexes on a large log (about 900,000 events) takes
+about 11 seconds once, during the upgrade.
 
 A database created by a newer unsupported schema is rejected instead of being
 silently downgraded. Recovery restore can stage and migrate an older supported
@@ -295,7 +301,7 @@ backup policy.
 
 ## Upgrade and rollback
 
-The upgrade to schema 19 migrates older supported snapshots without inventing
+The upgrade to schema 20 migrates older supported snapshots without inventing
 historical source identities. An older application build cannot open the
 upgraded database; rollback requires its compatible pre-upgrade database backup
 and matching secret files.

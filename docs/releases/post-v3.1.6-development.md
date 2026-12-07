@@ -15,16 +15,16 @@ note as the current release material.
 
 ## Compatibility
 
-- Database schema: **19**. v3.1.6 shipped schema 9; migrations 10 to 19 run
+- Database schema: **20**. v3.1.6 shipped schema 9; migrations 10 to 20 run
   automatically on first start of a development image: remove notices,
   destination filtering, independent routes and destination assignments,
   history housekeeping runs, account MFA and routing flow telemetry, Email
   Alerts foundation, email mailbox sharing, one-time MFA recovery codes,
-  source receipt identity, and clearing unapproved private-network
-  destinations (an administrator re-approves them).
+  source receipt identity, clearing unapproved private-network
+  destinations (an administrator re-approves them), and Audit log indexes.
 - Configuration model: **`platform_database_v1`**, unchanged.
 - Persistent state path: **`/nowlert/state`**, unchanged.
-- A database migrated to schema 19 cannot be used by a v3.1.6 image. Take a
+- A database migrated to schema 20 cannot be used by a v3.1.6 image. Take a
   verified recovery snapshot before upgrading a v3.1.6 installation and keep an
   off-host copy until acceptance passes.
 

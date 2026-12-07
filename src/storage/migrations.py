@@ -810,6 +810,21 @@ MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
             """,
         ),
     ),
+    (
+        20,
+        "audit log indexes",
+        (
+            # NCE-134: the Audit log page and its seven-day summary read
+            # these indexes instead of scanning every event (1.4-1.5 s each
+            # at about 900k events). Building them on such a log takes about
+            # 11 s once, at the upgrade; IF NOT EXISTS keeps a rerun harmless.
+            "CREATE INDEX IF NOT EXISTS audit_events_action ON audit_events(action)",
+            "CREATE INDEX IF NOT EXISTS audit_events_outcome ON audit_events(outcome)",
+            "CREATE INDEX IF NOT EXISTS audit_events_resource_type ON audit_events(resource_type)",
+            "CREATE INDEX IF NOT EXISTS audit_events_created_outcome ON audit_events(created_at, outcome)",
+            "CREATE INDEX IF NOT EXISTS audit_events_actor_created ON audit_events(actor_user_id, created_at)",
+        ),
+    ),
 )
 
 LATEST_SCHEMA_VERSION = MIGRATIONS[-1][0]

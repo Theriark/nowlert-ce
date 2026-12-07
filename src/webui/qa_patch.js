@@ -606,9 +606,17 @@ async function qaFetchAuditPage(page) {
   const requestedUser = state.user?.id;
   const requestedSession = state.sessionGeneration;
   const query = qaQueryString(window.nowlertAuditQuery?.() || {});
-  const response = await request(
-    `/audit-events/page/${Math.max(1, Number(page || 1))}/size/${qaAuditPageSize}${query ? `?${query}` : ""}`,
-  );
+  // The rows on screen stay until the new page arrives; the list says it is
+  // refreshing meanwhile (NCE-134).
+  window.nowlertAuditRefreshing?.(true);
+  let response;
+  try {
+    response = await request(
+      `/audit-events/page/${Math.max(1, Number(page || 1))}/size/${qaAuditPageSize}${query ? `?${query}` : ""}`,
+    );
+  } finally {
+    window.nowlertAuditRefreshing?.(false);
+  }
   return requestId === qaAuditRequestId && requestedUser === state.user?.id && requestedSession === state.sessionGeneration
     ? qaApplyAuditPage(response) : null;
 }

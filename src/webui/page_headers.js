@@ -342,6 +342,14 @@
     }
     return [...sources];
   }
+  // Audit page requests in flight (qaFetchAuditPage in qa_patch.js).
+  let auditRefreshCount = 0;
+  window.nowlertAuditRefreshing = (loading) => {
+    auditRefreshCount = Math.max(0, auditRefreshCount + (loading ? 1 : -1));
+    const indicator = byId("audit-log-refreshing");
+    if (indicator) indicator.hidden = !auditRefreshCount;
+    byId("audit-log-list")?.setAttribute("aria-busy", auditRefreshCount ? "true" : "false");
+  };
   window.nowlertAuditQuery = () => {
     const search = String(byId("audit-search")?.value || "").trim();
     const options = state.auditFilterOptions || {};
@@ -548,9 +556,18 @@
       element("span", { text: t("Outcome") }),
       element("span", { text: "" }),
     ]);
+    // While a page of events loads, the rows on screen are the previous
+    // ones: a status says so (NCE-134).
+    const refreshing = element("div", {
+      className: "audit-log-refreshing",
+      text: t("Refreshing…"),
+      attributes: { id: "audit-log-refreshing", role: "status", "aria-live": "polite" },
+    });
+    refreshing.hidden = !auditRefreshCount;
     const listScroll = element("div", { className: "audit-log-list-scroll" });
     const list = element("div", { className: "audit-log-list", attributes: { id: "audit-log-list" } });
-    listScroll.append(list);
+    list.setAttribute("aria-busy", auditRefreshCount ? "true" : "false");
+    listScroll.append(refreshing, list);
     const listFooter = element("div", {
       className: "audit-log-list-footer",
       attributes: { id: "audit-log-list-footer" },

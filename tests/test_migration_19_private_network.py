@@ -62,7 +62,7 @@ def test_migration_19_clears_private_network_on_non_admin_destinations(tmp_path,
             )
             connection.execute("UPDATE destinations SET updated_at = 1000")
 
-    assert database.migrate() == 19
+    assert database.migrate() == 20
 
     assert _settings(database, admin_owned.id)["allow_private_network"] is True
     cleared = _settings(database, user_owned.id)
@@ -83,7 +83,7 @@ def test_migration_19_clears_private_network_on_non_admin_destinations(tmp_path,
 
     # Running migrations again is a no-op: nothing re-cleared, nothing changed.
     snapshot = {item.id: _settings(database, item.id) for item in (admin_owned, user_owned, user_plain, user_email)}
-    assert database.migrate() == 19
+    assert database.migrate() == 20
     assert {item: _settings(database, item) for item in snapshot} == snapshot
     with database.connect() as connection:
         assert connection.execute(
