@@ -916,7 +916,7 @@
  "Destination · Share": "Ziel · Teilen",
  "Destination · Test": "Ziel · Testen",
  "Destination · Update": "Ziel · Aktualisieren",
- "Destination · Withdraw private network": "Ziel · Freigabe für privates Netzwerk zurückziehen",
+ "Destination · Withdraw private network": "Ziel · Privates Netzwerk zurückziehen",
  "Destination {0}": "Ziel {0}",
  "destination {0}: route {1} requires an owned or shared destination": "Ziel {0}: Route {1} erfordert ein Ziel, das dem Eigentümer der Route gehört oder geteilt ist",
  "destination {0}: route reference {1} does not exist": "Ziel {0}: Der Routenverweis {1} existiert nicht",

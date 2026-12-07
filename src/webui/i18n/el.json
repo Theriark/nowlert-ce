@@ -916,7 +916,7 @@
  "Destination · Share": "Προορισμός · Κοινή χρήση",
  "Destination · Test": "Προορισμός · Δοκιμή",
  "Destination · Update": "Προορισμός · Ενημέρωση",
- "Destination · Withdraw private network": "Προορισμός · Ανάκληση έγκρισης ιδιωτικού δικτύου",
+ "Destination · Withdraw private network": "Προορισμός · Ανάκληση ιδιωτικού δικτύου",
  "Destination {0}": "Προορισμός {0}",
  "destination {0}: route {1} requires an owned or shared destination": "Προορισμός {0}: η διαδρομή {1} απαιτεί προορισμό που ανήκει στον κάτοχο της διαδρομής ή είναι κοινόχρηστος",
  "destination {0}: route reference {1} does not exist": "Προορισμός {0}: η αναφορά διαδρομής {1} δεν υπάρχει",
