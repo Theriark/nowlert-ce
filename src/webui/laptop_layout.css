@@ -1121,8 +1121,9 @@ html:not([lang^="en"]) #view-destinations .destination-reference-card .resource-
 }
 
 /* RW-DE-03: a clamped health check detail opens in full on click or Enter;
-   its whole text is also the tooltip. */
-#view-audit .audit-health-card-copy small.audit-health-card-detail { cursor: pointer; }
+   its whole text is also the tooltip. Only a detail cut short is a button
+   (#745 review note 1). */
+#view-audit .audit-health-card-copy small.audit-health-card-detail[role="button"] { cursor: pointer; }
 #view-audit .audit-health-card-copy small.audit-health-card-detail[aria-expanded="true"] {
   -webkit-line-clamp: unset !important;
   display: block !important;

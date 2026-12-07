@@ -1450,6 +1450,63 @@ test("Send test shows a pending state while the server answers", {timeout: 12000
   assert.deepEqual(page.errors, [], "no script errors");
 });
 
+// #745 review note 1: a health check detail is a button (Tab stop,
+// aria-expanded, tooltip) only when its two-line clamp cuts it short; a short
+// detail is plain text. Checked after layout and again after a resize.
+test("only a clamped health detail is a button", {timeout: 180000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const long = "missing: " + Array.from({length: 40}, (_value, index) => `Destination ${index + 1}`).join(", ");
+  const handle = (request, url, response) => {
+    if (request.method !== "GET" || url.pathname !== "/api/v2/health-checks") return false;
+    const body = structuredClone(STUB["/api/v2/health-checks"].body);
+    body.checks[0].detail = "available";
+    delete body.checks[0].detail_parts;
+    const credentials = body.checks.find((check) => check.key === "destination_credentials");
+    Object.assign(credentials, {status: "error", detail: long, detail_parts: [{message: "missing: {0}", values: [long.slice(9)]}]});
+    response.writeHead(200, {"Content-Type": "application/json"});
+    response.end(JSON.stringify(body));
+    return true;
+  };
+  const page = await webuiLows(binary, "en-GB", {handle});
+  const read = `[...document.querySelectorAll("#view-audit .audit-health-card-detail")].map((node) => ({
+    text: node.textContent.trim().slice(0, 40), role: node.getAttribute("role"), tabindex: node.getAttribute("tabindex"),
+    expanded: node.getAttribute("aria-expanded"), title: node.getAttribute("title"),
+  }))`;
+  let first;
+  let opened;
+  let resized;
+  try {
+    await page.open("audit", "document.querySelector('.audit-health-card.is-error')");
+    await sleep(600);
+    first = await page.evaluate(read);
+    opened = await page.evaluate(`(() => {
+      const detail = document.querySelector("#view-audit .audit-health-card.is-error .audit-health-card-detail");
+      detail.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true}));
+      const short = [...document.querySelectorAll("#view-audit .audit-health-card-detail")].find((node) => node.textContent.trim() === "available");
+      short.click();
+      return {long: detail.getAttribute("aria-expanded"), short: short.getAttribute("aria-expanded")};
+    })()`);
+    await page.browser.send("Emulation.setDeviceMetricsOverride", {width: 390, height: 900, deviceScaleFactor: 1, mobile: true}, page.sessionId);
+    await sleep(800);
+    resized = await page.evaluate(read);
+    assert.deepEqual(page.errors, []);
+  } finally {
+    await page.close();
+  }
+  const short = first.find((item) => item.text === "available");
+  const clamped = first.find((item) => item.text.startsWith("missing"));
+  assert.deepEqual(short, {text: "available", role: null, tabindex: null, expanded: null, title: null});
+  assert.equal(clamped.role, "button");
+  assert.equal(clamped.tabindex, "0");
+  assert.equal(clamped.expanded, "false");
+  assert.ok(clamped.title.startsWith("missing"), clamped.title);
+  assert.deepEqual(opened, {long: "true", short: null});
+  // Still a short plain detail after the resize; the opened one stays open.
+  assert.equal(resized.find((item) => item.text === "available").role, null);
+  assert.equal(resized.find((item) => item.text.startsWith("missing")).expanded, "true");
+});
+
 // Test Engineer retest of 5c233d3: the Audit page showed a health snapshot
 // from browser storage and never asked the server again, and Run checks was
 // not visible at 1440 px.
