@@ -129,3 +129,15 @@ test("Promote turns an email into an alert, and nb actions are imperatives (#746
   assert.equal(nb["Reprocess"], "Behandl på nytt");
   assert.equal(nb["Email · Message · Reprocess"].split(" · ").at(-1), "Behandl på nytt");
 });
+
+test("an email made an alert is never called promoted in rank in da, nb, sv (#747 test F-2)", () => {
+  const words = {da: ["alarm", /forfrem/i], nb: ["varsel", /forfrem/i], sv: ["larm", /befordr/i]};
+  for (const [code, [alert, rank]] of Object.entries(words)) {
+    const catalogue = JSON.parse(readFileSync(join(I18N, `${code}.json`), "utf8"));
+    for (const key of ["Promote", "Promoted", "The email was promoted, but destination delivery failed.",
+      "The email was promoted, but no Email Alerts route is assigned to a destination."]) {
+      assert.ok(catalogue[key].includes(alert), `${code} ${key}: ${catalogue[key]}`);
+      assert.doesNotMatch(catalogue[key], rank, `${code} ${key}`);
+    }
+  }
+});
