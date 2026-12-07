@@ -302,3 +302,11 @@ def test_historical_and_part_action_labels_are_translated():
     for code, catalogue in CATALOGUES.items():
         untranslated = sorted(word for word in words if not catalogue.get(word))
         assert not untranslated, (code, untranslated)
+
+
+def test_a_notice_action_names_the_notice_as_the_resource_column_does():
+    # #746 Test Engineer F-3: ja said お知らせ in the action and 通知 in the
+    # resource column of the same row. Every language uses one term.
+    for code, catalogue in CATALOGUES.items():
+        for key in ("Notice · Create", "Notice · Dismiss"):
+            assert catalogue[key].split(" · ")[0] == catalogue["Notice"], (code, key)

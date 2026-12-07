@@ -120,7 +120,11 @@ def test_recent_deliveries_keep_phone_cards_without_container_queries():
     css = (ROOT / "src" / "webui" / "laptop_layout.css").read_text(encoding="utf-8")
     start = css.index("@supports not (container-type: inline-size) {")
     block = css[start:css.index("\n}\n", start)]
-    assert "@media (max-width: 560px) {" in block
+    # The container query's switch (panel under 860px) as a viewport width,
+    # covering the earlier 900px rule (#746).
+    width = int(re.search(r"@media \(max-width: (\d+)px\) \{", block).group(1))
+    assert width >= 900
+    assert width == 860 + 252
     for rule in (
         ".rf-history thead { display: none !important; }",
         ".rf-history :is(tbody, tr, td) { display: block !important; }",

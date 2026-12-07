@@ -1054,10 +1054,22 @@ class IMAPMailboxProvider:
                         "tls_failed",
                         "IMAP STARTTLS negotiation failed",
                     )
-            status, _data = client.login(
-                credentials["username"],
-                credentials["password"],
-            )
+            try:
+                status, _data = client.login(
+                    credentials["username"],
+                    credentials["password"],
+                )
+            except imaplib.IMAP4.abort:
+                # The connection broke: the server is unreachable.
+                raise
+            except imaplib.IMAP4.error as error:
+                # imaplib raises on a LOGIN or AUTHENTICATE answered NO or
+                # BAD: the server refused the username or password, it is
+                # not unreachable (#746 Test Engineer F-1).
+                raise MailboxConnectionError(
+                    "authentication_required",
+                    "IMAP authentication failed",
+                ) from error
             if str(status).upper() != "OK":
                 raise MailboxConnectionError(
                     "authentication_required",

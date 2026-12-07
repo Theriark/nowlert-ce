@@ -3418,6 +3418,14 @@ function auditActorLabel(item) {
     return t("Unauthenticated");
   }
 
+  // Deleting a user clears the actor of their events (ON DELETE SET NULL).
+  // A sign-in, sign-out or MFA step, or an event whose details kept its
+  // actor, was a user's: it is not a system event (#746 Test Engineer F-2).
+  const details = item.details && typeof item.details === "object" ? item.details : {};
+  if (String(item.action || "").startsWith("session.") || details.actor_user_id || details.actor_username) {
+    return t("Deleted user");
+  }
+
   return t("System");
 }
 

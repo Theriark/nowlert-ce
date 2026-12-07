@@ -1027,11 +1027,15 @@ html:not([lang^="en"]) #view-destinations .destination-reference-card .resource-
   #view-routing-flow#view-routing-flow .rf-history-identity > span { min-width: 0; overflow-wrap: anywhere; }
 }
 
-/* #745 review r2 note 1: browsers without container queries (Safari before
-   16, Firefox before 110) keep the phone cards of the earlier viewport rule.
-   Their labels are translated where the browser can adopt a style sheet. */
+/* #745 review r2 note 1, #746: browsers without container queries (Safari
+   before 16, Firefox before 110) get the cards by viewport width instead.
+   With the sidebar the panel is about 252px narrower than the viewport, so
+   it is under the container query's 860px up to a 1112px viewport (below
+   800px, without the sidebar, it is narrower still): the same switch, and
+   the earlier rule's 900px range included. Their labels are translated where
+   the browser can adopt a style sheet. */
 @supports not (container-type: inline-size) {
-  @media (max-width: 560px) {
+  @media (max-width: 1112px) {
     #view-routing-flow#view-routing-flow .rf-table-scroll { overflow-x: visible !important; }
     #view-routing-flow#view-routing-flow .rf-history table { min-width: 0 !important; width: 100% !important; }
     #view-routing-flow#view-routing-flow .rf-history thead { display: none !important; }

@@ -5039,6 +5039,12 @@ for (const language of ["en-GB", "de-DE"]) {
       await page.open("users", "document.querySelector('#reference-users-recent-list .reference-users-recent-row')");
       rows = await page.evaluate(`[...document.querySelectorAll("#reference-users-recent-list .reference-users-recent-row strong")].map((node) => node.textContent)`);
       labels = await page.evaluate(`(() => ({
+        imapAuth: emailFolderScanErrorText(new APIError(409, "IMAP authentication failed", "/api/v2/email-mailboxes/x/folders", "authentication_required"), "imap"),
+        imapCard: emailMailboxErrorReason("authentication_required", "imap", "fallback"),
+        gmailAuth: emailFolderScanErrorText(new APIError(409, "", "/api/v2/email-mailboxes/x/folders", "authentication_required"), "gmail"),
+        system: auditActorLabel({action: "housekeeping.run", outcome: "success"}),
+        denied: auditActorLabel({action: "session.login", outcome: "denied"}),
+        keptActor: auditActorLabel({action: "destination.update", outcome: "success", details: {actor_user_id: "gone"}}),
         create: auditActionLabel("notice.create"),
         dismiss: auditActionLabel("notice.dismiss"),
         parts: auditActionLabel("destination.dismiss"),
@@ -5049,8 +5055,17 @@ for (const language of ["en-GB", "de-DE"]) {
     } finally {
       await page.close();
     }
-    // The panel shows the latest two events.
-    assert.deepEqual(rows, [tr("System"), tr("User {0}").replace("{0}", "a1b2c3d4")]);
+    // The panel shows the latest two events. A sign-in without an actor was a
+    // user deleted since (#746 Test Engineer F-2).
+    assert.deepEqual(rows, [tr("Deleted user"), tr("User {0}").replace("{0}", "a1b2c3d4")]);
+    // #746 Test Engineer F-1: a refused IMAP sign-in asks for the password,
+    // in the dialog and on the card alike; an OAuth mailbox is reconnected.
+    assert.equal(labels.imapCard, tr("The mail server rejected the IMAP username or password."));
+    assert.equal(labels.imapAuth, tr("{0} {1}").replace("{0}", labels.imapCard).replace("{1}", tr("Enter the IMAP username and password again, then scan the folders again.")));
+    assert.ok(labels.gmailAuth.includes(tr("Reconnect the mailbox, then scan the folders again.")), labels.gmailAuth);
+    assert.equal(labels.system, tr("System"));
+    assert.equal(labels.denied, tr("Unauthenticated"));
+    assert.equal(labels.keptActor, tr("Deleted user"));
     assert.ok(!rows.includes(tr("Account")), rows.join(" | "));
     assert.equal(labels.create, tr("Notice · Create"));
     assert.equal(labels.dismiss, tr("Notice · Dismiss"));
