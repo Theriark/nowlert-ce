@@ -39,6 +39,12 @@
           collect(rule.cssRules, (text) => wrap(`@container ${condition} { ${text} }`));
           continue;
         }
+        // The phone card fallback for browsers without container queries
+        // (#745 review r2 note 1).
+        if (rule.cssRules && typeof CSSSupportsRule === "function" && rule instanceof CSSSupportsRule) {
+          collect(rule.cssRules, (text) => wrap(`@supports ${rule.conditionText} { ${text} }`));
+          continue;
+        }
         const match = rule.style?.content?.match(/^"(.*)"$/);
         if (!match || !translatable(match[1])) continue;
         rules.push(wrap(`${rule.selectorText} { content: ${JSON.stringify(t(match[1]))}; }`));

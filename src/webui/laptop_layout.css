@@ -1027,6 +1027,45 @@ html:not([lang^="en"]) #view-destinations .destination-reference-card .resource-
   #view-routing-flow#view-routing-flow .rf-history-identity > span { min-width: 0; overflow-wrap: anywhere; }
 }
 
+/* #745 review r2 note 1: browsers without container queries (Safari before
+   16, Firefox before 110) keep the phone cards of the earlier viewport rule.
+   Their labels are translated where the browser can adopt a style sheet. */
+@supports not (container-type: inline-size) {
+  @media (max-width: 560px) {
+    #view-routing-flow#view-routing-flow .rf-table-scroll { overflow-x: visible !important; }
+    #view-routing-flow#view-routing-flow .rf-history table { min-width: 0 !important; width: 100% !important; }
+    #view-routing-flow#view-routing-flow .rf-history thead { display: none !important; }
+    #view-routing-flow#view-routing-flow .rf-history :is(tbody, tr, td) { display: block !important; }
+    #view-routing-flow#view-routing-flow .rf-history tbody > tr {
+      border-top: 1px solid #29414e;
+      display: grid !important;
+      gap: 8px 14px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      padding: 10px 2px;
+    }
+    #view-routing-flow#view-routing-flow .rf-history tbody > tr:first-child { border-top: 0; }
+    #view-routing-flow#view-routing-flow .rf-history td { border-top: 0 !important; min-width: 0; padding: 0 !important; }
+    #view-routing-flow#view-routing-flow .rf-history td:nth-child(2),
+    #view-routing-flow#view-routing-flow .rf-history td:nth-child(3) { grid-column: 1 / -1; }
+    #view-routing-flow#view-routing-flow .rf-history td::before {
+      color: #95a0ac;
+      display: block;
+      font-size: 0.66rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      margin-bottom: 3px;
+      text-transform: uppercase;
+    }
+    #view-routing-flow#view-routing-flow .rf-history td:nth-child(1)::before { content: "Time"; }
+    #view-routing-flow#view-routing-flow .rf-history td:nth-child(2)::before { content: "Integration"; }
+    #view-routing-flow#view-routing-flow .rf-history td:nth-child(3)::before { content: "Destination"; }
+    #view-routing-flow#view-routing-flow .rf-history td:nth-child(4)::before { content: "Status"; }
+    #view-routing-flow#view-routing-flow .rf-history td:nth-child(5)::before { content: "Attempt"; }
+    #view-routing-flow#view-routing-flow .rf-history-identity { max-width: 100%; min-width: 0; }
+    #view-routing-flow#view-routing-flow .rf-history-identity > span { min-width: 0; overflow-wrap: anywhere; }
+  }
+}
+
 /* RW-EN-05: Filtering cards keep 16px inner side padding like the other
    cards (4px let the logos touch the card's edge at 768). RW-PL-01: a long
    name or label breaks inside the card instead of widening the list by a
