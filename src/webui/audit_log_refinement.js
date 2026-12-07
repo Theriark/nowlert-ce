@@ -319,7 +319,11 @@
   function relatedBody(item) {
     const rows = [
       detailRow(t("Event ID"), item?.id ?? item?.audit_id ?? "—"),
-      detailRow(t("Actor ID"), item.actor_user_id || "—"),
+      // A deleted user's event kept its actor's ID: shown with "Deleted user
+      // (name)" under it, as the Overview names them (#746).
+      detailRow(t("Actor ID"), item.actor_user_id || item.details?.actor_user_id || "—", {
+        secondary: !item.actor_user_id && item.details?.actor_user_id ? auditActorLabel(item) : "",
+      }),
       detailRow(t("Resource type"), auditResourceTitle(item)),
       detailRow(t("Resource ID"), item.resource_id || "—", {
         copyValue: item.resource_id || "",

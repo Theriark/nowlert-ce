@@ -3376,6 +3376,10 @@ for (const language of SEARCH_LANGUAGES) {
       {action: "destination.routes_update", resource_type: "destination",
         details: {added_route_ids: ["r-a"], removed_route_ids: ["r-b", "r-gone"]},
         route_names: {"r-a": "Disk alerts", "r-b": "Nightly backups"}},
+      // #746: a deleted user's event kept its actor; the Related tab shows
+      // the kept ID with the name, as the Overview does.
+      {action: "destination.update", resource_type: "destination", actor_username: null, actor_user_id: null,
+        details: {actor_user_id: "f".repeat(32), actor_username: "leaver", name: "Lab"}},
     ].map((item, index) => ({
       id: 800 + index, actor_username: "administrator", resource_id: "r".repeat(32), outcome: "success",
       created_at: now - index, ...item,
@@ -3391,8 +3395,8 @@ for (const language of SEARCH_LANGUAGES) {
     const shown = [];
     let stored;
     try {
-      await page.open("audit", `document.querySelectorAll(".audit-log-row").length === 4`);
-      for (let index = 0; index < 4; index += 1) {
+      await page.open("audit", `document.querySelectorAll(".audit-log-row").length === 5`);
+      for (let index = 0; index < 5; index += 1) {
         const tabs = {};
         for (const tab of ["related", "details"]) {
           tabs[tab] = await page.evaluate(`(async () => {
@@ -3418,7 +3422,10 @@ for (const language of SEARCH_LANGUAGES) {
     } finally {
       await page.close();
     }
-    const [route, mailbox, housekeeping, routesUpdate] = shown;
+    const [route, mailbox, housekeeping, routesUpdate, leaver] = shown;
+    assert.ok(leaver.related.text.includes("f".repeat(32)), leaver.related.text);
+    assert.ok(leaver.related.text.includes(label("Deleted user ({0})").replace("{0}", "leaver")), leaver.related.text);
+    assert.ok(!leaver.details.text.includes("leaver"), leaver.details.text);
     assert.deepEqual(routesUpdate.details.list, ["Disk alerts", "Nightly backups", "r-gone"]);
     assert.deepEqual(stored, ["Stored route", "gone-1"]);
     assert.ok(route.related.text.includes(label("Route")), route.related.text);
@@ -7070,6 +7077,47 @@ for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL"]) {
           await page.evaluate(`document.querySelector("#view-routing-flow .rf-history").scrollIntoView({block: "start"})`);
           await gate2Shot(page, `n-1-routing-flow-${language}-1024`);
         }
+      }
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.deepEqual(problems, []);
+  });
+}
+
+// #746 Test Engineer G-1: the Routing Flow metric cards keep every word of
+// their labels inside the card, and the page never scrolls sideways, at
+// every width from 390 to 1440px (de and pl were cut at 810-930px and ran
+// into the border up to about 1110px).
+for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL"]) {
+  test(`Routing Flow metric cards fit their labels, 390-1440px, in ${language} (#746 G-1)`, {timeout: 600000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const page = await webuiLows(binary, language);
+    const problems = [];
+    try {
+      await page.open("routing-flow", "document.querySelector('#rf-metrics .rf-metric')");
+      for (let width = 390; width <= 1440; width += 10) {
+        await gate2Sweep(page, width);
+        const found = await page.evaluate(`(() => {
+          const cut = [];
+          for (const card of document.querySelectorAll("#rf-metrics .rf-metric")) {
+            const box = card.getBoundingClientRect();
+            const right = box.right - parseFloat(getComputedStyle(card).borderRightWidth);
+            for (const leaf of card.querySelectorAll("strong, span:not(.rf-dot), small")) {
+              const range = document.createRange();
+              range.selectNodeContents(leaf);
+              for (const rect of range.getClientRects()) {
+                if (rect.width && rect.right > right + 0.5) cut.push(leaf.textContent.trim());
+              }
+            }
+          }
+          return {cut: [...new Set(cut)], page: document.documentElement.scrollWidth - document.documentElement.clientWidth};
+        })()`);
+        if (found.cut.length) problems.push(`${width}px: cut ${found.cut.join(", ")}`);
+        if (found.page > 0) problems.push(`${width}px: the page scrolls sideways by ${found.page}px`);
+        if (width === 820 || width === 1100) await gate2Shot(page, `g-1-routing-flow-metrics-${language}-${width}`);
       }
       assert.deepEqual(page.errors, []);
     } finally {

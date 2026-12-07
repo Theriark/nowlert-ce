@@ -175,8 +175,10 @@ class AuditEventStore:
         with self.database.transaction() as connection:
             # The actor as it was, kept in the event: deleting a user clears
             # actor_user_id (ON DELETE SET NULL), and the event still names
-            # who did it (#746, deleted users). First, so the 32-key cap never
-            # drops it; a caller's details cannot set these keys.
+            # who did it (#746, deleted users). The 32-key cap keeps the first
+            # keys: the actor, then the request context, then the caller's
+            # details (#746 review r2 note 1); a caller's details cannot set
+            # the actor or request keys.
             actor_snapshot = {}
             if actor is not None and actor.user_id:
                 row = connection.execute(
@@ -185,13 +187,14 @@ class AuditEventStore:
                 actor_snapshot["actor_user_id"] = str(actor.user_id)
                 if row is not None and row["username"]:
                     actor_snapshot["actor_username"] = str(row["username"])
+            reserved = AUDIT_ACTOR_KEYS | set(request_context)
             safe_details = self._safe_details({
                 **actor_snapshot,
+                **request_context,
                 **{
                     key: value for key, value in supplied_details.items()
-                    if str(key) not in AUDIT_ACTOR_KEYS
+                    if str(key) not in reserved
                 },
-                **request_context,
             })
             cursor = connection.execute(
                 """

@@ -75,3 +75,27 @@ def test_the_kept_actor_cannot_be_set_by_a_caller_and_is_never_withheld(platform
     with platform_api["database"].connect() as connection:
         system = json.loads(connection.execute("SELECT details_json FROM audit_events WHERE id = ?", (system_id,)).fetchone()[0])
     assert not set(system) & AUDIT_ACTOR_KEYS
+
+
+def test_the_cap_keeps_the_actor_then_the_request_then_the_details(platform_api):  # noqa: F811
+    # #746 review r2 note 1: 32 keys are kept; the actor and the request
+    # context come first, so a long details object cannot push them out, and
+    # a caller's details cannot overwrite them.
+    import json
+
+    from storage.audit_events import AuditEventStore
+
+    store = AuditEventStore(platform_api["database"])
+    supplied = {f"field_{index:02d}": index for index in range(40)}
+    supplied["request_path"] = "/spoofed"
+    with store.request_scope(method="PATCH", path="/api/v2/destinations/x", client="127.0.0.1", user_agent="Browser 1"):
+        event_id = store.write(platform_api["owner"].actor, "destination.update", "destination", "d-1", "success", supplied)
+    with platform_api["database"].connect() as connection:
+        stored = json.loads(connection.execute("SELECT details_json FROM audit_events WHERE id = ?", (event_id,)).fetchone()[0])
+
+    assert len(stored) == 32
+    assert stored["actor_username"] == "owner-user"
+    assert stored["request_path"] == "/api/v2/destinations/x"
+    assert stored["request_user_agent"] == "Browser 1"
+    # 2 actor keys and 4 request keys leave room for the first 26 fields.
+    assert sorted(key for key in stored if key.startswith("field_")) == [f"field_{index:02d}" for index in range(26)]

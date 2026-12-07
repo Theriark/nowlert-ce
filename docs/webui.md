@@ -550,6 +550,14 @@ labels, as in Delivery history) are applied on the server before paging, and
 it uses the same pagination contract as Delivery history. The search never
 matches the stored target of a private-network event.
 
+Each event keeps the user who made the change, as their user ID and username
+at that time. When that account is deleted, its events stay in the Audit log
+for the Audit log retention period (Housekeeping) and are shown as
+"Deleted user (username)", in the list, the Overview and the Related tab.
+Events written before this release show "Deleted user" for a sign-in or
+sign-out and "System" otherwise. A refused sign-in, which has no user, shows
+"Unauthenticated".
+
 The page shows the health checks, the filterable event list and the details of
 the selected event. Each time the page is opened it runs the health checks
 again; until they answer, the last run saved in the browser is shown with a
@@ -592,7 +600,9 @@ Administrators can:
 - create regular or administrator accounts;
 - enable/disable accounts;
 - reset another user's password; and
-- permanently delete an eligible user after explicit confirmation.
+- permanently delete an eligible user after explicit confirmation. The
+  account is removed, but the Audit log keeps the deleted user's username on
+  their past events for the Audit log retention period (see Audit log).
 
 The list and the account counts update as soon as a create, enable, disable
 or delete request succeeds; the background reload that follows only reconciles

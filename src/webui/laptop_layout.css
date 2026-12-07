@@ -1175,3 +1175,17 @@ html:not([lang^="en"]) #view-destinations .destination-reference-card .resource-
 @media (max-width: 1180px) {
   #view-settings#view-settings#view-settings .reference-update-version-card:first-child { margin-left: 0 !important; }
 }
+
+/* #746 Test Engineer G-1: the Routing Flow metric cards were five fixed
+   columns down to 800px, and their text could not shrink inside the flex
+   card, so German and Polish labels were cut at 810-930px (and the page
+   scrolled sideways) and ran into the border up to about 1110px. The grid
+   now places as many cards per row as fit at least 13rem each, the text
+   block shrinks with its card, and a word too long for the card breaks only
+   as a last resort. */
+#view-routing-flow #rf-metrics.rf-metrics {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)) !important;
+}
+#view-routing-flow #rf-metrics .rf-metric { min-width: 0; }
+#view-routing-flow #rf-metrics .rf-metric > div { flex: 1 1 auto; min-width: 0; }
+#view-routing-flow #rf-metrics .rf-metric :is(span, small) { hyphens: auto; overflow-wrap: break-word; }

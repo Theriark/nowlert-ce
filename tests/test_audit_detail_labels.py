@@ -311,3 +311,15 @@ def test_a_notice_action_names_the_notice_as_the_resource_column_does():
     for code, catalogue in CATALOGUES.items():
         for key in ("Notice · Create", "Notice · Dismiss"):
             assert catalogue[key].split(" · ")[0] == catalogue["Notice"], (code, key)
+
+
+def test_an_action_part_reads_as_in_the_full_action_labels():
+    # #746 Test Engineer G-2: pt said "Criação" (a noun) for the part
+    # "Create" and in "Notice · Create", where every other pt action says
+    # "Criar". A part shown alone reads as it does inside the full labels.
+    for code, catalogue in CATALOGUES.items():
+        for part, full in (("Create", "Destination · Create"), ("Update", "Destination · Update"), ("Run", "Backup · Run")):
+            if full in catalogue and len(catalogue[full].split(" · ")) == 2:
+                assert catalogue[part] == catalogue[full].split(" · ")[1], (code, part)
+        assert catalogue["Notice · Create"] == f"{catalogue['Notice']} · {catalogue['Create']}", code
+    assert CATALOGUES["pt"]["Notice · Create"] == "Aviso informativo · Criar"
