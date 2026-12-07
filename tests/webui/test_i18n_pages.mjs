@@ -3576,6 +3576,69 @@ for (const language of ["en-GB", "de-DE"]) {
   });
 }
 
+// #746 review r7: one event with a 60-character unbroken username and an
+// equally long details.destination widens no column at 1440px, and nothing
+// leaves its cell or the detail panel.
+test("a 60-character username widens no Audit column (#746 review r7)", {timeout: 120000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const long = "u".repeat(60);
+  const now = Math.floor(Date.now() / 1000);
+  const events = [
+    {id: 1, actor_username: "administrator", action: "destination.update", details: {}},
+    {id: 2, actor_username: long, action: "destination.update", details: {destination: "d".repeat(60)}},
+    {id: 3, actor_username: "administrator", action: "health.check", details: {}},
+  ].map((item, index) => ({resource_type: "destination", resource_id: "r".repeat(32), outcome: "success", created_at: now - index, ...item}));
+  const handle = (request, url, response) => {
+    if (request.method !== "GET" || !url.pathname.startsWith("/api/v2/audit-events/page")) return false;
+    response.writeHead(200, {"Content-Type": "application/json"});
+    response.end(JSON.stringify({audit_events: events, pagination: {page: 1, page_size: 25, total: 3, total_pages: 1},
+      filter_options: {actions: ["destination.update", "health.check"], outcomes: ["success"]}}));
+    return true;
+  };
+  const page = await webuiLows(binary, "en-GB", {handle});
+  let found;
+  try {
+    await page.open("audit", `document.querySelectorAll(".audit-log-row").length === 3`);
+    await gate2Sweep(page, 1440);
+    await sleep(300);
+    found = await page.evaluate(`(async () => {
+      const rows = [...document.querySelectorAll("#view-audit .audit-log-row")];
+      const edges = (row) => [...row.children].filter((cell) => cell.getClientRects().length).map((cell) => {
+        const box = cell.getBoundingClientRect();
+        return [Math.round(box.left), Math.round(box.right)];
+      });
+      const out = [];
+      const longRow = rows.find((row) => row.textContent.includes("${long}"));
+      const normal = rows.find((row) => row !== longRow);
+      if (JSON.stringify(edges(longRow)) !== JSON.stringify(edges(normal))) out.push("columns differ: " + JSON.stringify(edges(longRow)) + " vs " + JSON.stringify(edges(normal)));
+      for (const cell of longRow.children) {
+        const box = cell.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(cell);
+        for (const rect of range.getClientRects()) if (rect.width && rect.right > box.right + 0.5) out.push("text leaves " + cell.className);
+      }
+      longRow.click();
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      document.querySelector('#view-audit .audit-log-detail-tabs button[data-tab="details"]')?.click();
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      const panel = document.getElementById("audit-log-detail");
+      if (panel.scrollWidth > panel.clientWidth + 1) out.push("detail panel scrolls sideways by " + (panel.scrollWidth - panel.clientWidth));
+      for (const node of panel.querySelectorAll("strong, span, small")) {
+        const box = panel.getBoundingClientRect();
+        const rect = node.getBoundingClientRect();
+        if (rect.width && rect.right > box.right + 0.5) out.push((node.textContent || "").slice(0, 20) + " leaves the detail panel");
+      }
+      return {out, showsDestination: panel.textContent.includes("${"d".repeat(60)}")};
+    })()`);
+    assert.deepEqual(page.errors, []);
+  } finally {
+    await page.close();
+  }
+  assert.deepEqual(found.out, []);
+  assert.ok(found.showsDestination);
+});
+
 // UI walk UI-EN-30: the dashboard counts audit issues as the Audit log does
 // (failed and warning events of the last seven days, /audit-events/summary),
 // in its System Health row and its Workspace Summary card alike.
