@@ -342,13 +342,35 @@
     }
     return [...sources];
   }
-  // Audit page requests in flight (qaFetchAuditPage in qa_patch.js).
+  // Audit page requests in flight (qaFetchAuditPage in qa_patch.js). The
+  // status is always in the page (a live region must exist before it
+  // speaks) and says "Refreshing…" only when a load takes longer than
+  // AUDIT_REFRESH_DELAY_MS, so a search typed key by key is not announced
+  // on every request (#747 review note 1).
+  const AUDIT_REFRESH_DELAY_MS = 300;
   let auditRefreshCount = 0;
+  let auditRefreshShown = false;
+  let auditRefreshTimer = 0;
+  function syncAuditRefreshing() {
+    const indicator = byId("audit-log-refreshing");
+    if (indicator) {
+      indicator.classList.toggle("is-active", auditRefreshShown);
+      indicator.textContent = auditRefreshShown ? t("Refreshing…") : "";
+    }
+    byId("audit-log-list")?.setAttribute("aria-busy", auditRefreshShown ? "true" : "false");
+  }
   window.nowlertAuditRefreshing = (loading) => {
     auditRefreshCount = Math.max(0, auditRefreshCount + (loading ? 1 : -1));
-    const indicator = byId("audit-log-refreshing");
-    if (indicator) indicator.hidden = !auditRefreshCount;
-    byId("audit-log-list")?.setAttribute("aria-busy", auditRefreshCount ? "true" : "false");
+    window.clearTimeout(auditRefreshTimer);
+    if (auditRefreshCount) {
+      auditRefreshTimer = window.setTimeout(() => {
+        auditRefreshShown = auditRefreshCount > 0;
+        syncAuditRefreshing();
+      }, AUDIT_REFRESH_DELAY_MS);
+    } else {
+      auditRefreshShown = false;
+      syncAuditRefreshing();
+    }
   };
   window.nowlertAuditQuery = () => {
     const search = String(byId("audit-search")?.value || "").trim();
@@ -559,14 +581,13 @@
     // While a page of events loads, the rows on screen are the previous
     // ones: a status says so (NCE-134).
     const refreshing = element("div", {
-      className: "audit-log-refreshing",
-      text: t("Refreshing…"),
+      className: `audit-log-refreshing${auditRefreshShown ? " is-active" : ""}`,
+      text: auditRefreshShown ? t("Refreshing…") : "",
       attributes: { id: "audit-log-refreshing", role: "status", "aria-live": "polite" },
     });
-    refreshing.hidden = !auditRefreshCount;
     const listScroll = element("div", { className: "audit-log-list-scroll" });
     const list = element("div", { className: "audit-log-list", attributes: { id: "audit-log-list" } });
-    list.setAttribute("aria-busy", auditRefreshCount ? "true" : "false");
+    list.setAttribute("aria-busy", auditRefreshShown ? "true" : "false");
     listScroll.append(refreshing, list);
     const listFooter = element("div", {
       className: "audit-log-list-footer",

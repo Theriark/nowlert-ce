@@ -3527,7 +3527,9 @@ for (const language of AUDIT_LIST_LANGUAGES) {
 }
 
 // NCE-134: while a page of audit events loads, the previous rows stay and a
-// "Refreshing…" status says so; it goes when the page arrives.
+// "Refreshing…" status says so; it goes when the page arrives. The status is
+// always in the page (#747 review note 1), empty and visually hidden when
+// idle, and a load shorter than 300 ms never shows or announces it.
 for (const language of ["en-GB", "de-DE"]) {
   test(`the Audit list says it is refreshing while a page loads in ${language} (NCE-134)`, {timeout: 120000}, async (t) => {
     const binary = needChrome(t);
@@ -3549,16 +3551,31 @@ for (const language of ["en-GB", "de-DE"]) {
       return true;
     };
     const page = await webuiLows(binary, language, {handle});
-    const read = `(() => { const node = document.getElementById("audit-log-refreshing"); return {
-      shown: Boolean(node && !node.hidden && node.getClientRects().length), text: node?.textContent || "",
+    const read = `(() => { const node = document.getElementById("audit-log-refreshing"); const box = node?.getBoundingClientRect();
+      return {
+      present: Boolean(node), live: node?.getAttribute("aria-live") || "",
+      shown: Boolean(node && box.width > 2 && box.height > 2), text: node?.textContent || "",
       busy: document.getElementById("audit-log-list")?.getAttribute("aria-busy"),
       rows: document.querySelectorAll(".audit-log-row").length }; })()`;
     let idle;
+    let quick;
     let loading;
     let after;
     try {
       await page.open("audit", `document.querySelectorAll(".audit-log-row").length === 2`);
       idle = await page.evaluate(read);
+      // A load under 300 ms: never shown, never announced.
+      delay = 50;
+      quick = await page.evaluate(`(async () => {
+        const seen = [];
+        const node = document.getElementById("audit-log-refreshing");
+        const watcher = new MutationObserver(() => seen.push(node.textContent));
+        watcher.observe(node, {childList: true, characterData: true, subtree: true});
+        await qaLoadAuditPage(1);
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        watcher.disconnect();
+        return seen.filter(Boolean);
+      })()`);
       delay = 2500;
       await page.evaluate(`void qaLoadAuditPage(1)`);
       await sleep(800);
@@ -3570,9 +3587,10 @@ for (const language of ["en-GB", "de-DE"]) {
       await page.close();
     }
     const refreshing = catalogue["Refreshing…"] || "Refreshing…";
-    assert.deepEqual({shown: idle.shown, busy: idle.busy}, {shown: false, busy: "false"});
-    assert.deepEqual(loading, {shown: true, text: refreshing, busy: "true", rows: 2});
-    assert.deepEqual({shown: after.shown, busy: after.busy, rows: after.rows}, {shown: false, busy: "false", rows: 2});
+    assert.deepEqual(idle, {present: true, live: "polite", shown: false, text: "", busy: "false", rows: 2});
+    assert.deepEqual(quick, []);
+    assert.deepEqual(loading, {present: true, live: "polite", shown: true, text: refreshing, busy: "true", rows: 2});
+    assert.deepEqual(after, {present: true, live: "polite", shown: false, text: "", busy: "false", rows: 2});
   });
 }
 

@@ -304,6 +304,76 @@ class AccessControlledAuditEventStore(AuditEventStore):
             )
         )""", (*cls.PRIVATE_NETWORK_ACTIONS, actor.user_id)
 
+    # Only destination and destination filter events can be hidden from an
+    # administrator; every other event is visible. Counting all events,
+    # minus the destination ones, plus the visible destination ones reads
+    # the indexes for the first two and applies the per-row rule only to the
+    # destination events (NCE-134).
+    DESTINATION_EVENTS = "resource_type IN ('destination', 'destination_filter')"
+
+    @classmethod
+    def _visible_parts(cls, actor: Actor) -> list[tuple[str, tuple, int]]:
+        if not actor.is_admin:
+            return super()._visible_parts(actor)
+        visibility, parameters = cls._visibility(actor)
+        return [
+            ("1", (), 1),
+            (cls.DESTINATION_EVENTS, (), -1),
+            (f"{cls.DESTINATION_EVENTS} AND {visibility}", tuple(parameters), 1),
+        ]
+
+    # The same rule as _visibility, for destination events grouped by the
+    # only columns it reads: resource type, resource ID, actor and whether
+    # the action is a private-network one. Applied once per group instead of
+    # once per event (a test keeps the two identical).
+    @classmethod
+    def _visible_group_rule(cls, actor: Actor) -> tuple[str, tuple]:
+        return """(
+            grouped.private_network
+            OR EXISTS (
+                SELECT 1 FROM destinations AS d WHERE d.id = grouped.resource_id
+                AND (d.owner_user_id = ? OR d.shared = 1)
+            )
+            OR (
+                NOT EXISTS (SELECT 1 FROM destinations AS d WHERE d.id = grouped.resource_id)
+                AND NOT EXISTS (
+                    SELECT 1 FROM users AS u WHERE u.id = grouped.actor_user_id AND u.role = 'user'
+                )
+            )
+        )""", (actor.user_id,)
+
+    def _count_visible(self, connection, actor: Actor, where: str, parameters) -> int:
+        # A filtered count (a time range, a search) reads its rows through
+        # the filter's index and the parts of _visible_parts; only the
+        # unfiltered count, every event, is counted per group.
+        if not actor.is_admin or where != "1":
+            return super()._count_visible(connection, actor, where, parameters)
+        # All matching events, minus the destination ones, plus the visible
+        # destination ones; both destination counts come from one pass over
+        # the (resource_type, resource_id, actor_user_id, action) index, the
+        # rule applied once per group.
+        everything = int(connection.execute(
+            f"SELECT COUNT(*) FROM audit_events WHERE {where}", parameters,
+        ).fetchone()[0] or 0)
+        rule, rule_parameters = self._visible_group_rule(actor)
+        destination, visible = connection.execute(
+            f"""
+            SELECT COALESCE(SUM(grouped.events), 0),
+                   COALESCE(SUM(CASE WHEN {rule} THEN grouped.events ELSE 0 END), 0)
+            FROM (
+                SELECT resource_type, resource_id, actor_user_id,
+                    (resource_type = 'destination' AND action IN (?, ?)) AS private_network,
+                    COUNT(*) AS events
+                FROM audit_events
+                WHERE {self.DESTINATION_EVENTS} AND {where}
+                -- The index's own order, so the groups stream from it.
+                GROUP BY resource_type, resource_id, actor_user_id, action
+            ) AS grouped
+            """,
+            (*rule_parameters, *self.PRIVATE_NETWORK_ACTIONS, *parameters),
+        ).fetchone()
+        return everything - int(destination) + int(visible)
+
 
 class AccessControlledDestinationStore(DestinationStore):
     """Destination store that hides private user resources from administrators."""

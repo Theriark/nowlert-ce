@@ -233,27 +233,61 @@ class AuditEventStore:
             ).fetchall()
         return [self._event(row) for row in rows]
 
+    # The visible events as signed parts whose counts add up to the visible
+    # count (NCE-134): a store whose visibility is a costly per-row rule can
+    # count most rows through an index and apply the rule to the rest.
+    @classmethod
+    def _visible_parts(cls, actor: Actor) -> list[tuple[str, tuple, int]]:
+        visibility, parameters = cls._visibility(actor)
+        return [(visibility, tuple(parameters), 1)]
+
+    # The visible events as parts that together cover them (for EXISTS).
+    @classmethod
+    def _visible_exists_parts(cls, actor: Actor) -> list[tuple[str, tuple]]:
+        visibility, parameters = cls._visibility(actor)
+        return [(visibility, tuple(parameters))]
+
     def count_visible(self, actor: Actor, **filters) -> int:
-        where, parameters = self._query_where(actor, filters)
+        where, parameters = self._filter_where(filters)
         with self.database.connect() as connection:
+            return self._count_visible(connection, actor, where, parameters)
+
+    def _count_visible(self, connection, actor: Actor, where: str, parameters) -> int:
+        """The visible events matching where (a filter clause)."""
+        total = 0
+        for clause, part_parameters, sign in self._visible_parts(actor):
             row = connection.execute(
-                f"SELECT COUNT(*) FROM audit_events WHERE {where}", parameters,
+                f"SELECT COUNT(*) FROM audit_events WHERE ({clause}) AND {where}",
+                (*part_parameters, *parameters),
             ).fetchone()
-        return int(row[0] or 0)
+            total += sign * int(row[0] or 0)
+        return total
 
     def filter_options(self, actor: Actor) -> dict:
-        # Served by the action, outcome and resource_type indexes, or for a
-        # user who is not an administrator by the actor index (schema 20,
-        # NCE-134). Sorted here, so SQLite need not pick an index for the
-        # order over the one that bounds the rows.
-        where, parameters = self._query_where(actor, {})
-
-        def distinct(connection, field):
-            if where == "1":
-                # Every event is visible: step from one value to the next
-                # through the field's index (one lookup per distinct value)
-                # instead of reading the whole index.
-                rows = connection.execute(
+        fields = (
+            ("actions", "action"), ("outcomes", "outcome"),
+            # So the WebUI can find the resource types whose label matches
+            # a search (SRCH-I18N-1).
+            ("resource_types", "resource_type"),
+        )
+        with self.database.connect() as connection:
+            if not actor.is_admin:
+                # A user's own events, through the actor index (schema 20).
+                where, parameters = self._query_where(actor, {})
+                return {
+                    key: sorted(row[0] for row in connection.execute(
+                        f"SELECT DISTINCT {field} FROM audit_events WHERE {where} AND {field} != ''",
+                        parameters,
+                    ))
+                    for key, field in fields
+                }
+            parts = self._visible_exists_parts(actor)
+            options = {}
+            for key, field in fields:
+                # Step from one value to the next through the field's index
+                # (one lookup per distinct value, schema 20, NCE-134), then
+                # keep a value only when a visible event has it.
+                values = [row[0] for row in connection.execute(
                     f"""
                     WITH RECURSIVE value(item) AS (
                         SELECT MIN({field}) FROM audit_events WHERE {field} > ''
@@ -263,30 +297,33 @@ class AuditEventStore:
                     )
                     SELECT item FROM value WHERE item IS NOT NULL
                     """
-                )
-            else:
-                rows = connection.execute(
-                    f"SELECT DISTINCT {field} FROM audit_events WHERE {where} AND {field} != ''",
-                    parameters,
-                )
-            return sorted(row[0] for row in rows)
-
-        with self.database.connect() as connection:
-            return {
-                key: distinct(connection, field)
-                for key, field in (
-                    ("actions", "action"), ("outcomes", "outcome"),
-                    # So the WebUI can find the resource types whose label
-                    # matches a search (SRCH-I18N-1).
-                    ("resource_types", "resource_type"),
-                )
-            }
+                )]
+                if parts != [("1", ())]:
+                    values = [
+                        value for value in values
+                        if any(
+                            connection.execute(
+                                f"SELECT 1 FROM audit_events WHERE {field} = ? AND ({clause}) LIMIT 1",
+                                (value, *part_parameters),
+                            ).fetchone()
+                            for clause, part_parameters in parts
+                        )
+                    ]
+                options[key] = sorted(values)
+            return options
 
     @classmethod
     def _query_where(cls, actor: Actor, filters: dict) -> tuple[str, list]:
         visibility, visibility_parameters = cls._visibility(actor)
-        clauses = [visibility]
-        parameters = list(visibility_parameters)
+        where, parameters = cls._filter_where(filters)
+        return f"({visibility}) AND {where}", [*visibility_parameters, *parameters]
+
+    @classmethod
+    def _filter_where(cls, filters: dict) -> tuple[str, list]:
+        """The filters of a query (action, outcome, range, search), without
+        the visibility clause."""
+        clauses = ["1"]
+        parameters: list = []
         for field in ("action", "outcome"):
             if filters.get(field):
                 clauses.append(f"{field} = ?")
@@ -346,39 +383,36 @@ class AuditEventStore:
         now = int(self.clock())
         current_start = now - 7 * 86400
         previous_start = now - 14 * 86400
-        where, parameters = self._visibility(actor)
-        with self.database.connect() as connection:
-            # The total is one count; the two windows read only the last 14
-            # days through the (created_at, outcome) index, or the actor's
-            # (actor_user_id, created_at) one (schema 20, NCE-134), instead
-            # of grouping every event.
-            total = int(connection.execute(
-                f"SELECT COUNT(*) FROM audit_events WHERE {where}", parameters,
-            ).fetchone()[0] or 0)
-            rows = connection.execute(
-                f"""
-                SELECT CASE
-                    WHEN created_at >= ? AND created_at < ? THEN 'current'
-                    WHEN created_at >= ? AND created_at < ? THEN 'previous'
-                    ELSE 'outside' END AS period,
-                    CASE
-                    WHEN lower(outcome) IN ('success','ok','healthy','delivered','accepted','completed') THEN 'success'
-                    WHEN lower(outcome) IN ('warning','warn','pending','retrying') THEN 'warning'
-                    WHEN lower(outcome) IN ('failed','failure','error','denied','invalid') THEN 'failed'
-                    ELSE 'other' END AS bucket,
-                    COUNT(*) AS count
-                FROM audit_events
-                WHERE {where} AND created_at >= ? AND created_at < ?
-                GROUP BY period, bucket
-                """,
-                (current_start, now + 1, previous_start, current_start, *parameters, previous_start, now + 1),
-            ).fetchall()
-        result = {"total": total, "current": dict.fromkeys(("success", "warning", "failed", "other"), 0),
+        result = {"total": 0, "current": dict.fromkeys(("success", "warning", "failed", "other"), 0),
                   "previous": dict.fromkeys(("success", "warning", "failed", "other"), 0)}
-        for row in rows:
-            count = int(row["count"])
-            if row["period"] in {"current", "previous"}:
-                result[row["period"]][row["bucket"]] = count
+        with self.database.connect() as connection:
+            # Per visible part, the total is one count and the two windows
+            # read only the last 14 days through the (created_at, outcome) or
+            # (resource_type, created_at, outcome) index (schema 20, NCE-134),
+            # instead of grouping every event.
+            result["total"] = self._count_visible(connection, actor, "1", [])
+            for clause, parameters, sign in self._visible_parts(actor):
+                rows = connection.execute(
+                    f"""
+                    SELECT CASE
+                        WHEN created_at >= ? AND created_at < ? THEN 'current'
+                        WHEN created_at >= ? AND created_at < ? THEN 'previous'
+                        ELSE 'outside' END AS period,
+                        CASE
+                        WHEN lower(outcome) IN ('success','ok','healthy','delivered','accepted','completed') THEN 'success'
+                        WHEN lower(outcome) IN ('warning','warn','pending','retrying') THEN 'warning'
+                        WHEN lower(outcome) IN ('failed','failure','error','denied','invalid') THEN 'failed'
+                        ELSE 'other' END AS bucket,
+                        COUNT(*) AS count
+                    FROM audit_events
+                    WHERE ({clause}) AND created_at >= ? AND created_at < ?
+                    GROUP BY period, bucket
+                    """,
+                    (current_start, now + 1, previous_start, current_start, *parameters, previous_start, now + 1),
+                ).fetchall()
+                for row in rows:
+                    if row["period"] in {"current", "previous"}:
+                        result[row["period"]][row["bucket"]] += sign * int(row["count"])
         return result
 
     @classmethod

@@ -77,11 +77,12 @@ Schema 19 clears `allow_private_network` on every destination whose owner is
 not an administrator, because earlier builds let such an owner turn it on; an
 administrator approves the destination again.
 
-Schema 20 adds indexes to the Audit log (action, outcome, resource type,
-time with outcome, and actor with time), so the Audit log page and its
-seven-day summary no longer scan every event (NCE-134). Nothing else
-changes; building the indexes on a large log (about 900,000 events) takes
-about 11 seconds once, during the upgrade.
+Schema 20 adds indexes to the Audit log (action, outcome, resource type
+with time and outcome, time with outcome, and actor with time) and drops the
+time-only index they make redundant, so the Audit log page and its seven-day
+summary no longer scan every event (NCE-134). Nothing else changes; building
+the indexes on a large log (about 900,000 events) takes seconds once, during
+the upgrade.
 
 A database created by a newer unsupported schema is rejected instead of being
 silently downgraded. Recovery restore can stage and migrate an older supported

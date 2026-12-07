@@ -816,13 +816,17 @@ MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
         (
             # NCE-134: the Audit log page and its seven-day summary read
             # these indexes instead of scanning every event (1.4-1.5 s each
-            # at about 900k events). Building them on such a log takes about
-            # 11 s once, at the upgrade; IF NOT EXISTS keeps a rerun harmless.
+            # at about 900k events). Building them on such a log takes
+            # seconds once, at the upgrade; IF NOT EXISTS and IF EXISTS keep
+            # a rerun harmless. (created_at, outcome) replaces the
+            # created_at-only index of schema 1.
             "CREATE INDEX IF NOT EXISTS audit_events_action ON audit_events(action)",
             "CREATE INDEX IF NOT EXISTS audit_events_outcome ON audit_events(outcome)",
-            "CREATE INDEX IF NOT EXISTS audit_events_resource_type ON audit_events(resource_type)",
+            "CREATE INDEX IF NOT EXISTS audit_events_resource_created ON audit_events(resource_type, created_at, outcome)",
+            "CREATE INDEX IF NOT EXISTS audit_events_resource_actor ON audit_events(resource_type, resource_id, actor_user_id, action)",
             "CREATE INDEX IF NOT EXISTS audit_events_created_outcome ON audit_events(created_at, outcome)",
             "CREATE INDEX IF NOT EXISTS audit_events_actor_created ON audit_events(actor_user_id, created_at)",
+            "DROP INDEX IF EXISTS audit_events_created_at",
         ),
     ),
 )
