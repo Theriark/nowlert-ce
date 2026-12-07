@@ -5045,6 +5045,8 @@ for (const language of ["en-GB", "de-DE"]) {
         system: auditActorLabel({action: "housekeeping.run", outcome: "success"}),
         denied: auditActorLabel({action: "session.login", outcome: "denied"}),
         keptActor: auditActorLabel({action: "destination.update", outcome: "success", details: {actor_user_id: "gone"}}),
+        keptName: auditActorLabel({action: "destination.update", outcome: "success", details: {actor_user_id: "gone", actor_username: "owner-user"}}),
+        detailsText: auditDetailsText({actor_user_id: "gone", actor_username: "owner-user", name: "Lab"}),
         create: auditActionLabel("notice.create"),
         dismiss: auditActionLabel("notice.dismiss"),
         parts: auditActionLabel("destination.dismiss"),
@@ -5066,6 +5068,10 @@ for (const language of ["en-GB", "de-DE"]) {
     assert.equal(labels.system, tr("System"));
     assert.equal(labels.denied, tr("Unauthenticated"));
     assert.equal(labels.keptActor, tr("Deleted user"));
+    // #746: an event kept its actor's name, shown after the user is deleted;
+    // the kept actor is not repeated among the details.
+    assert.equal(labels.keptName, tr("Deleted user ({0})").replace("{0}", "owner-user"));
+    assert.ok(!labels.detailsText.includes("owner-user") && labels.detailsText.includes("Lab"), labels.detailsText);
     assert.ok(!rows.includes(tr("Account")), rows.join(" | "));
     assert.equal(labels.create, tr("Notice · Create"));
     assert.equal(labels.dismiss, tr("Notice · Dismiss"));

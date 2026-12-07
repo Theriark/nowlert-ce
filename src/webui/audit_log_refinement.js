@@ -103,8 +103,9 @@
     if (!item?.details || typeof item.details !== "object" || Array.isArray(item.details)) {
       return [];
     }
-    return Object.entries(item.details).filter(([, value]) => (
-      value !== undefined && value !== null && value !== ""
+    // The kept actor is the event's user (Overview), not one of its details.
+    return Object.entries(item.details).filter(([key, value]) => (
+      value !== undefined && value !== null && value !== "" && !AUDIT_ACTOR_DETAIL_KEYS.has(key)
     ));
   }
 

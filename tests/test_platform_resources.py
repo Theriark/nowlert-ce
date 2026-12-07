@@ -362,7 +362,14 @@ def test_audit_events_are_scoped_and_sensitive_details_are_redacted(platform):
     owner_events = audit.list_visible(owner.actor)
     other_events = audit.list_visible(another.actor)
     admin_events = audit.list_visible(platform["admin"].actor)
-    assert owner_events[0].details == {"note": "safe", "token": "<redacted>"}
+    # The actor kept in every event (#746), then the event's own details.
+    from storage.audit_events import AUDIT_ACTOR_KEYS
+
+    kept = {key: value for key, value in owner_events[0].details.items() if key in AUDIT_ACTOR_KEYS}
+    assert kept["actor_user_id"]
+    assert {key: value for key, value in owner_events[0].details.items() if key not in AUDIT_ACTOR_KEYS} == {
+        "note": "safe", "token": "<redacted>",
+    }
     assert all(item.actor_user_id == owner.id for item in owner_events)
     assert other_events == []
     assert len(admin_events) >= len(owner_events)

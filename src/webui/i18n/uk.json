@@ -849,6 +849,7 @@
  "Delete this rule?": "Видалити це правило?",
  "Delete user": "Видалити користувача",
  "Deleted user": "Видалений користувач",
+ "Deleted user ({0})": "Видалений користувач ({0})",
  "Deletion is permanent. Routes that use this destination stop delivering to it; its delivery history is kept.": "Видалення остаточне. Маршрути, що використовують це призначення, перестануть доставляти до нього; історію доставлення буде збережено.",
  "Deliver routed alerts to this destination": "Доставляти маршрутизовані сповіщення в це призначення",
  "Delivered": "Доставлено",

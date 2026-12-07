@@ -849,6 +849,7 @@
  "Delete this rule?": "Διαγραφή αυτού του κανόνα;",
  "Delete user": "Διαγραφή χρήστη",
  "Deleted user": "Διαγραμμένος χρήστης",
+ "Deleted user ({0})": "Διαγραμμένος χρήστης ({0})",
  "Deletion is permanent. Routes that use this destination stop delivering to it; its delivery history is kept.": "Η διαγραφή είναι οριστική. Οι διαδρομές που χρησιμοποιούν αυτόν τον προορισμό σταματούν να παραδίδουν σε αυτόν· το ιστορικό παραδόσεών του διατηρείται.",
  "Deliver routed alerts to this destination": "Παράδοση δρομολογημένων ειδοποιήσεων σε αυτόν τον προορισμό",
  "Delivered": "Παραδόθηκε",

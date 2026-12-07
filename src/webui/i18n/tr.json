@@ -849,6 +849,7 @@
  "Delete this rule?": "Bu kural silinsin mi?",
  "Delete user": "Kullanıcıyı sil",
  "Deleted user": "Silinmiş kullanıcı",
+ "Deleted user ({0})": "Silinmiş kullanıcı ({0})",
  "Deletion is permanent. Routes that use this destination stop delivering to it; its delivery history is kept.": "Silme işlemi kalıcıdır. Bu hedefi kullanan rotalar ona teslimat yapmayı bırakır; teslimat geçmişi korunur.",
  "Deliver routed alerts to this destination": "Yönlendirilen uyarıları bu hedefe teslim et",
  "Delivered": "Teslim edildi",

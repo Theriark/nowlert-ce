@@ -849,6 +849,7 @@
  "Delete this rule?": "Poistetaanko tämä sääntö?",
  "Delete user": "Poista käyttäjä",
  "Deleted user": "Poistettu käyttäjä",
+ "Deleted user ({0})": "Poistettu käyttäjä ({0})",
  "Deletion is permanent. Routes that use this destination stop delivering to it; its delivery history is kept.": "Poistaminen on pysyvää. Tätä kohdetta käyttävät reitit lakkaavat toimittamasta siihen; sen toimitushistoria säilyy.",
  "Deliver routed alerts to this destination": "Toimita reititetyt hälytykset tähän kohteeseen",
  "Delivered": "Toimitettu",

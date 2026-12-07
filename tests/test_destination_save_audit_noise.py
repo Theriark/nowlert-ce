@@ -130,7 +130,8 @@ def test_a_new_credential_alone_is_always_recorded(platform_api):  # noqa: F811
     assert [action for action, _details in added] == ["destination.secret", "destination.update"]
     # Only that it rotated (plus the request context every event carries).
     details = {key: value for key, value in added[0][1].items() if not key.startswith("request_")}
-    assert details == {"rotated": True}
+    # Without the actor every event keeps (#746).
+    assert {key: value for key, value in details.items() if not key.startswith("actor_")} == {"rotated": True}
     text = repr(added)
     assert new_url not in text and "rotated-target" not in text
     assert hashlib.sha256(new_url.encode()).hexdigest() not in text

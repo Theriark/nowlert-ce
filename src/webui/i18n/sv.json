@@ -849,6 +849,7 @@
  "Delete this rule?": "Ta bort den här regeln?",
  "Delete user": "Ta bort användare",
  "Deleted user": "Borttagen användare",
+ "Deleted user ({0})": "Borttagen användare ({0})",
  "Deletion is permanent. Routes that use this destination stop delivering to it; its delivery history is kept.": "Borttagningen är permanent. Vägar som använder det här målet slutar leverera till det; dess leveranshistorik behålls.",
  "Deliver routed alerts to this destination": "Leverera routade larm till den här destinationen",
  "Delivered": "Levererad",

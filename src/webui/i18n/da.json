@@ -849,6 +849,7 @@
  "Delete this rule?": "Slet denne regel?",
  "Delete user": "Slet bruger",
  "Deleted user": "Slettet bruger",
+ "Deleted user ({0})": "Slettet bruger ({0})",
  "Deletion is permanent. Routes that use this destination stop delivering to it; its delivery history is kept.": "Sletning er permanent. Ruter, der bruger denne destination, holder op med at levere til den; dens leveringshistorik bevares.",
  "Deliver routed alerts to this destination": "Lever dirigerede alarmer til denne destination",
  "Delivered": "Leveret",

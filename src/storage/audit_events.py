@@ -27,6 +27,10 @@ _SENSITIVE_KEY = re.compile(
 _CREDENTIAL_COUNT_KEYS = frozenset({"secret_files", "secrets_exported", "tokens_imported"})
 
 
+# The actor kept in every event's details (AuditEventStore.write).
+AUDIT_ACTOR_KEYS = frozenset({"actor_user_id", "actor_username"})
+
+
 # The stored values a search can match by their shown label (SRCH-I18N-1):
 # the query key the WebUI sends and the SQL that matches its values. A
 # reason and a destination type are read from their own detail key, so a
@@ -167,9 +171,28 @@ class AuditEventStore:
         if not isinstance(supplied_details, dict):
             raise ValueError("audit details must be an object")
         request_context = self._request_context.get() or {}
-        safe_details = self._safe_details({**supplied_details, **request_context})
         now = int(self.clock())
         with self.database.transaction() as connection:
+            # The actor as it was, kept in the event: deleting a user clears
+            # actor_user_id (ON DELETE SET NULL), and the event still names
+            # who did it (#746, deleted users). First, so the 32-key cap never
+            # drops it; a caller's details cannot set these keys.
+            actor_snapshot = {}
+            if actor is not None and actor.user_id:
+                row = connection.execute(
+                    "SELECT username FROM users WHERE id = ?", (actor.user_id,)
+                ).fetchone()
+                actor_snapshot["actor_user_id"] = str(actor.user_id)
+                if row is not None and row["username"]:
+                    actor_snapshot["actor_username"] = str(row["username"])
+            safe_details = self._safe_details({
+                **actor_snapshot,
+                **{
+                    key: value for key, value in supplied_details.items()
+                    if str(key) not in AUDIT_ACTOR_KEYS
+                },
+                **request_context,
+            })
             cursor = connection.execute(
                 """
                 INSERT INTO audit_events(

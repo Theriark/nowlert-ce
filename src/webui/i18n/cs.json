@@ -849,6 +849,7 @@
  "Delete this rule?": "Smazat toto pravidlo?",
  "Delete user": "Smazat uživatele",
  "Deleted user": "Smazaný uživatel",
+ "Deleted user ({0})": "Smazaný uživatel ({0})",
  "Deletion is permanent. Routes that use this destination stop delivering to it; its delivery history is kept.": "Smazání je trvalé. Trasy, které tento cíl používají, do něj přestanou doručovat; jeho historie doručení zůstane zachována.",
  "Deliver routed alerts to this destination": "Doručovat směrovaná upozornění do tohoto cíle",
  "Delivered": "Doručeno",

@@ -849,6 +849,7 @@
  "Delete this rule?": "Deze regel verwijderen?",
  "Delete user": "Gebruiker verwijderen",
  "Deleted user": "Verwijderde gebruiker",
+ "Deleted user ({0})": "Verwijderde gebruiker ({0})",
  "Deletion is permanent. Routes that use this destination stop delivering to it; its delivery history is kept.": "Verwijderen is definitief. Routes die deze bestemming gebruiken, bezorgen er niet meer naartoe; de bezorggeschiedenis blijft bewaard.",
  "Deliver routed alerts to this destination": "Gerouteerde waarschuwingen naar deze bestemming afleveren",
  "Delivered": "Afgeleverd",

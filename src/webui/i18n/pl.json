@@ -849,6 +849,7 @@
  "Delete this rule?": "Usunąć tę regułę?",
  "Delete user": "Usuń użytkownika",
  "Deleted user": "Usunięty użytkownik",
+ "Deleted user ({0})": "Usunięty użytkownik ({0})",
  "Deletion is permanent. Routes that use this destination stop delivering to it; its delivery history is kept.": "Usunięcie jest trwałe. Trasy, które używają tego miejsca docelowego, przestaną do niego dostarczać; jego historia dostarczania zostanie zachowana.",
  "Deliver routed alerts to this destination": "Dostarczaj kierowane alerty do tego miejsca docelowego",
  "Delivered": "Dostarczono",

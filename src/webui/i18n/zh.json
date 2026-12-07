@@ -849,6 +849,7 @@
  "Delete this rule?": "要删除此规则吗？",
  "Delete user": "删除用户",
  "Deleted user": "已删除的用户",
+ "Deleted user ({0})": "已删除的用户（{0}）",
  "Deletion is permanent. Routes that use this destination stop delivering to it; its delivery history is kept.": "删除后无法恢复。使用此目标的路由将停止向其投递；其投递历史会保留。",
  "Deliver routed alerts to this destination": "将路由的告警投递到此目标",
  "Delivered": "已投递",

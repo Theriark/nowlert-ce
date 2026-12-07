@@ -24,9 +24,10 @@ CATALOGUES = {
 }
 # Calls that write an audit event, directly or through a wrapper.
 AUDIT_CALL = re.compile(r"(?:\baudit\.write|\bself\._audit|\bself\._secret_event|\bdestinations\._audit)\(")
-# Keys added outside the calls: the request context (storage/audit_events.py)
-# and the names the API puts on private-network events (api/platform.py).
-EXTRA_KEYS = {"request_client", "request_method", "request_path", "request_user_agent", "destination", "owner"}
+# Keys added outside the calls: the request context and the actor kept in
+# every event (storage/audit_events.py), and the names the API puts on
+# private-network events (api/platform.py).
+EXTRA_KEYS = {"request_client", "request_method", "request_path", "request_user_agent", "destination", "owner", "actor_user_id", "actor_username"}
 
 
 def _source(path):

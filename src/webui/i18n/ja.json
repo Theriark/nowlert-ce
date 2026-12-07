@@ -849,6 +849,7 @@
  "Delete this rule?": "このルールを削除しますか？",
  "Delete user": "ユーザーを削除",
  "Deleted user": "削除されたユーザー",
+ "Deleted user ({0})": "削除されたユーザー ({0})",
  "Deletion is permanent. Routes that use this destination stop delivering to it; its delivery history is kept.": "削除は元に戻せません。この配信先を使うルートはこの配信先への配信を停止します。配信履歴は保持されます。",
  "Deliver routed alerts to this destination": "ルーティングされたアラートをこの送信先に配信",
  "Delivered": "配信済み",
