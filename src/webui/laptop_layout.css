@@ -1213,4 +1213,28 @@ html:not([lang^="en"]) #view-destinations .destination-reference-card .resource-
    breaks a word that is too long for it, hyphenated where the language
    allows. */
 #view-audit#view-audit .audit-log-action-copy { flex: 1 1 0; min-width: 0; }
-#view-audit#view-audit .audit-log-action-copy strong { hyphens: auto; overflow-wrap: anywhere; }
+
+/* #746 Test Engineer I-1: every Audit list cell wraps inside its own column
+   in all 19 languages ("Sähköpostihälytykset", "Overdraagbaarheid" ran
+   into the status badge at 1440px). A word breaks inside its cell,
+   hyphenated where the language allows; an ID or a username may break
+   anywhere. From 1381px the action, resource and outcome columns are at
+   least as wide as their longest word, so a label word never breaks there;
+   the time and user columns share the rest. */
+#view-audit#view-audit#view-audit .audit-log-row > * :is(strong, small),
+#view-audit#view-audit#view-audit .audit-log-row > :is(.audit-log-time, .badge) {
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+#view-audit#view-audit#view-audit .audit-log-row > .badge { white-space: normal; text-overflow: clip; }
+@media (min-width: 1381px) {
+  #view-audit#view-audit#view-audit .audit-log-columns,
+  #view-audit#view-audit#view-audit .audit-log-row {
+    grid-template-columns: minmax(0, 0.7fr) minmax(min-content, 1.32fr) minmax(0, 0.72fr) minmax(min-content, 1fr) minmax(min-content, 0.6fr) !important;
+  }
+  #view-audit#view-audit#view-audit .audit-log-row > :is(.audit-log-action-cell, .audit-log-resource-cell) strong,
+  #view-audit#view-audit#view-audit .audit-log-row > .badge {
+    hyphens: manual;
+    overflow-wrap: break-word;
+  }
+}

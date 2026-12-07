@@ -3446,54 +3446,75 @@ for (const language of SEARCH_LANGUAGES) {
   });
 }
 
-// #746 Test Engineer H-2: every audit action label stays inside its column.
-// Long Swedish and German words ("Wiederherstellungscodes") wrap inside the
-// action cell instead of running into the user column, at 1440, 768 and 390.
-for (const language of ["sv-SE", "de-DE"]) {
-  test(`every audit action label stays in its column in ${language} (#746 H-2)`, {timeout: 240000}, async (t) => {
+// #746 Test Engineer H-2 and I-1: every Audit list cell stays inside its own
+// column. All 100 actions and every resource type are shown in all 19
+// languages at 1440, 768 and 390px; long words ("Wiederherstellungscodes",
+// "Sähköpostihälytykset", "Overdraagbaarheid") wrap inside their cell and
+// never run into the next column.
+const AUDIT_LIST_LANGUAGES = ["en-GB", "cs-CZ", "da-DK", "de-DE", "el-GR", "es-ES", "fi-FI", "fr-FR", "it-IT", "ja-JP",
+  "nb-NO", "nl-NL", "pl-PL", "pt-PT", "ro-RO", "ru-RU", "sv-SE", "tr-TR", "uk-UA", "zh-CN"];
+const AUDIT_RESOURCE_TYPES = ["api_token", "application", "backup", "backup_target", "configuration", "destination",
+  "destination_filter", "email_group", "email_mailbox", "email_message", "email_rule", "event", "filter", "input",
+  "integration", "platform", "platform_state", "route", "secret", "session", "settings", "state_backup", "token", "user"];
+for (const language of AUDIT_LIST_LANGUAGES) {
+  test(`every Audit list cell stays in its column in ${language} (#746 H-2, I-1)`, {timeout: 240000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
     const now = Math.floor(Date.now() / 1000);
     const actions = auditActions().sort();
-    const events = actions.map((action, index) => ({
-      id: 9000 + index, actor_username: "administrator", action, resource_type: "destination",
-      resource_id: "r".repeat(32), outcome: "success", created_at: now - index, details: {},
+    const count = Math.max(actions.length, AUDIT_RESOURCE_TYPES.length);
+    const events = Array.from({length: count}, (_value, index) => ({
+      id: 9000 + index, actor_username: "administrator", action: actions[index % actions.length],
+      resource_type: AUDIT_RESOURCE_TYPES[index % AUDIT_RESOURCE_TYPES.length],
+      resource_id: "r".repeat(32), outcome: ["success", "failed", "warning", "denied"][index % 4], created_at: now - index, details: {},
     }));
     const handle = (request, url, response) => {
       if (request.method !== "GET" || !url.pathname.startsWith("/api/v2/audit-events/page")) return false;
       response.writeHead(200, {"Content-Type": "application/json"});
       response.end(JSON.stringify({audit_events: events, pagination: {page: 1, page_size: 500, total: events.length, total_pages: 1},
-        filter_options: {actions, outcomes: ["success"]}}));
+        filter_options: {actions, outcomes: ["success", "failed", "warning", "denied"], resource_types: AUDIT_RESOURCE_TYPES}}));
       return true;
     };
     const page = await webuiLows(binary, language, {handle});
     const problems = [];
     try {
-      await page.open("audit", `document.querySelectorAll(".audit-log-row").length === ${actions.length}`);
+      await page.open("audit", `document.querySelectorAll(".audit-log-row").length === ${events.length}`);
       for (const width of [1440, 768, 390]) {
         await gate2Sweep(page, width);
         await sleep(300);
         const found = await page.evaluate(`(() => {
           const out = [];
           for (const row of document.querySelectorAll("#view-audit .audit-log-row")) {
-            const cell = row.querySelector(".audit-log-action-cell");
-            const box = cell.getBoundingClientRect();
-            const label = cell.querySelector("strong");
-            const range = document.createRange();
-            range.selectNodeContents(label);
-            const right = Math.max(...[...range.getClientRects()].map((rect) => rect.right));
-            if (right > box.right + 0.5) out.push(label.textContent + " leaves its cell by " + Math.round(right - box.right) + "px");
-            // The next column on the same line starts after the action cell.
-            for (const other of row.children) {
-              if (other === cell || !other.getClientRects().length) continue;
-              const next = other.getBoundingClientRect();
-              const sameLine = next.top < box.bottom - 1 && next.bottom > box.top + 1;
-              if (sameLine && next.left > box.left && Math.min(right, box.right) > next.left + 0.5) {
-                out.push(label.textContent + " runs into " + (other.className || other.tagName));
+            const cells = [...row.children].filter((cell) => cell.getClientRects().length);
+            const boxes = cells.map((cell) => cell.getBoundingClientRect());
+            // The columns fit the list: no cell is pushed past the row.
+            const edge = row.getBoundingClientRect().right;
+            cells.forEach((cell, index) => {
+              const box = boxes[index];
+              if (box.right > edge + 0.5) out.push((cell.textContent.trim() || cell.className) + " is past the list's edge");
+              const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+              while (walker.nextNode()) {
+                const node = walker.currentNode;
+                if (!node.textContent.trim()) continue;
+                const range = document.createRange();
+                range.selectNodeContents(node);
+                for (const rect of range.getClientRects()) {
+                  if (rect.width && (rect.right > box.right + 0.5 || rect.left < box.left - 0.5)) {
+                    out.push(node.textContent.trim() + " leaves its cell (" + (cell.className || cell.tagName) + ")");
+                  }
+                }
               }
-            }
+              // No two cells on the same line overlap.
+              boxes.forEach((other, otherIndex) => {
+                if (otherIndex <= index) return;
+                const sameLine = other.top < box.bottom - 1 && other.bottom > box.top + 1;
+                if (sameLine && other.left < box.right - 0.5 && other.right > box.left + 0.5) {
+                  out.push((cell.textContent.trim() || cell.className) + " overlaps " + (cells[otherIndex].textContent.trim() || cells[otherIndex].className));
+                }
+              });
+            });
           }
-          return out;
+          return [...new Set(out)];
         })()`);
         for (const item of found) problems.push(`${width}px: ${item}`);
       }
