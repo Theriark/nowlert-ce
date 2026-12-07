@@ -91,4 +91,5 @@ def test_migration_19_clears_private_network_on_non_admin_destinations(tmp_path,
         ).fetchone()[0] == 1
     with database.connect() as connection:
         names = [row[0] for row in connection.execute("SELECT name FROM schema_migrations ORDER BY version")]
-    assert names[-1] == "clear unapproved private-network destinations"
+    # Migration 19 is recorded by its name; later migrations follow it.
+    assert names[18] == "clear unapproved private-network destinations"

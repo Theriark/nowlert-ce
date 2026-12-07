@@ -144,7 +144,7 @@ requirements.
 v3.1.6 was a release-automation maintenance patch. Its release notes describe
 that published snapshot; development changes are not stable-release claims.
 
-Current development uses database schema **19** with `platform_database_v1`.
+Current development uses database schema **20** with `platform_database_v1`.
 See the [current configuration contract](docs/current-configuration-model.md)
 for migration and backup guidance before upgrading.
 

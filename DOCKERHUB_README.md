@@ -46,7 +46,7 @@ Development builds and release candidates report version 27.0.0.
 v3.1.6 was a release-automation maintenance patch. These highlights describe
 the published release, not newer development changes.
 
-Current development uses database schema **19** with `platform_database_v1`.
+Current development uses database schema **20** with `platform_database_v1`.
 Read the current configuration and migration guide before upgrading development
 images; this does not claim that development changes have been published.
 
