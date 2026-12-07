@@ -41,6 +41,9 @@ function profileMenuContext(role) {
     'platform-menu': {hidden: true},
   };
   const context = {
+    // handleClick ignores a target that is not an element; the fake buttons
+    // stand in for elements (anything with closest()).
+    Element: class { static [Symbol.hasInstance](value) { return typeof value?.closest === 'function'; } },
     state: {user: {id: 'qa', role}},
     byId: id => nodes[id] || null,
     installHeaderMenu() {},

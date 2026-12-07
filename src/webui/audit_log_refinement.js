@@ -718,7 +718,20 @@
           make("small"),
           make("span", "audit-health-card-status", capitalize(check.status)),
         );
-        copy.querySelector("small").append(...healthDetailParts(check));
+        const detail = copy.querySelector("small");
+        detail.append(...healthDetailParts(check));
+        // The detail is clamped to two lines: its whole text is the
+        // tooltip, and a click or Enter shows it all (Gate 2 re-walk RW-DE-03).
+        detail.title = detail.textContent.trim();
+        detail.classList.add("audit-health-card-detail");
+        detail.tabIndex = 0;
+        detail.setAttribute("role", "button");
+        detail.setAttribute("aria-expanded", "false");
+        const toggleDetail = () => detail.setAttribute("aria-expanded", String(detail.getAttribute("aria-expanded") !== "true"));
+        detail.addEventListener("click", toggleDetail);
+        detail.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" || event.key === " ") { event.preventDefault(); toggleDetail(); }
+        });
         card.append(icon, copy);
         // Acknowledge an interrupted restore here, administrators only (item 413).
         const settle = healthCheckActionButton(check);
@@ -907,7 +920,7 @@
   }
 
   document.addEventListener("click", (event) => {
-    const run = event.target.closest("[data-audit-health-run]");
+    const run = event.target instanceof Element ? event.target.closest("[data-audit-health-run]") : null;
     if (run && !run.disabled) {
       run.disabled = true;
       Promise.resolve(resourceAction("run-health-checks", ""))
@@ -915,7 +928,7 @@
         .finally(() => { run.disabled = false; });
       return;
     }
-    if (event.target.closest(
+    if (event.target instanceof Element && event.target.closest(
       "#view-audit .audit-log-row, #view-audit .audit-log-detail-tabs button, #view-audit #audit-log-time-sort, #view-audit #audit-log-clear-filters, #view-audit .audit-log-detail-close, [data-action='run-health-checks']",
     )) {
       scheduleRefine();
@@ -923,8 +936,11 @@
   }, true);
 
   document.addEventListener("keydown", (event) => {
+    // A key event can target the document itself (no closest()), for
+    // example a scripted Escape (Gate 2 re-walk RW-EN-07).
     if (
-      event.target.closest("#view-audit .audit-log-row")
+      event.target instanceof Element
+      && event.target.closest("#view-audit .audit-log-row")
       && (event.key === "Enter" || event.key === " ")
     ) {
       scheduleRefine();
@@ -932,7 +948,7 @@
   }, true);
 
   document.addEventListener("change", (event) => {
-    if (event.target.closest("#view-audit .audit-log-filters")) scheduleRefine();
+    if (event.target instanceof Element && event.target.closest("#view-audit .audit-log-filters")) scheduleRefine();
   }, true);
 
   document.addEventListener("input", (event) => {

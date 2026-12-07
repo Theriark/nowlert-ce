@@ -66,3 +66,13 @@ test("restore confirmations start with a capital letter in every language (#744 
   }
   assert.deepEqual(problems, []);
 });
+
+// Gate 2 re-walk RW-DE-02: the host alias example is a name the user gives,
+// so it is translated ("z. B. Webserver 01"); values integrations send stay
+// as they are sent.
+test("the host alias placeholder example is translated (re-walk RW-DE-02)", () => {
+  assert.equal(catalogue("de")["Web server 01"], "Webserver 01");
+  const filtering = readFileSync(fileURLToPath(new URL("../../src/webui/filtering.js", import.meta.url)), "utf8");
+  assert.match(filtering, /field\.key === "host_alias" \? t\("Web server 01"\)/);
+  assert.equal(`${catalogue("de")["e.g. {0}"]}`.replace("{0}", catalogue("de")["Web server 01"]), "z. B. Webserver 01");
+});

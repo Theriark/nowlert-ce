@@ -6382,3 +6382,669 @@ for (const language of ["en-GB", "de-DE"]) {
     }
   });
 }
+
+// ---------------------------------------------------------------------------
+// Gate 2 re-walk (6 Dec 2026): Frontend Developer's RW-* and open UI-EN items,
+// and Test Engineer's L-1 to L-3. Each test saves its screenshots as
+// <id>-<lang>-<width>.png when I18N_PAGES_SHOTS is set.
+
+// UI-EN-53: the header sync moved the Backups status box into the page header,
+// and the next sync no longer found it in its section and put it back, so the
+// box flipped between the header and a half-width, two-line spot. However
+// often the header syncs, it stays in the header, one compact full-width row.
+for (const language of ["en-GB", "de-DE"]) {
+  test(`the Backups status box stays a full-width row at 390 in ${language} (re-walk UI-EN-53)`, {timeout: 120000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const page = await webuiLows(binary, language);
+    const seen = [];
+    try {
+      await gate2Width(page, 390, 844);
+      await page.open("backups", "document.querySelector('.backup-heading-status')");
+      for (let round = 0; round < 4; round += 1) {
+        await page.evaluate(`navigate("dashboard")`);
+        await sleep(300);
+        await page.evaluate(`navigate("backups")`);
+        await sleep(500);
+        seen.push(await page.evaluate(`(() => { const box = document.querySelector(".backup-heading-status"); const r = box.getBoundingClientRect(); return {inHeader: Boolean(box.closest(".topbar")), width: Math.round(r.width), height: Math.round(r.height), direction: getComputedStyle(box).flexDirection}; })()`));
+      }
+      await gate2Shot(page, `ui-en-53-backups-${language}-390`);
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    for (const item of seen) {
+      assert.equal(item.inHeader, true, JSON.stringify(seen));
+      assert.ok(item.width >= 340, JSON.stringify(seen));
+      assert.ok(item.height <= 90, JSON.stringify(seen));
+      assert.equal(item.direction, "row", JSON.stringify(seen));
+    }
+  });
+}
+
+// UI-EN-26: the Mailboxes Private/Shared pill keeps its text away from its
+// border.
+test("the mailbox Private pill has room around its text (re-walk UI-EN-26)", {timeout: 120000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const page = await webuiLows(binary, "en-GB");
+  let pills;
+  try {
+    await page.open("email-alerts", "(document.querySelector('[data-email-tab=\"mailboxes\"]')?.click(), document.querySelector('.email-mailbox-sharing-control .destination-sharing-label'))");
+    pills = await page.evaluate(`[...document.querySelectorAll(".email-mailbox-sharing-control")].filter((node) => node.getClientRects().length).map((node) => { const box = node.getBoundingClientRect(); const range = document.createRange(); range.selectNodeContents(node.querySelector(".destination-sharing-label")); const text = range.getBoundingClientRect(); const icon = node.querySelector("svg, img, .destination-sharing-icon")?.getBoundingClientRect() || text; return {right: Math.round(box.right - text.right), left: Math.round(Math.min(icon.left, text.left) - box.left)}; })`);
+    await page.evaluate(`document.querySelector(".email-mailbox-sharing-control").scrollIntoView({block: "center"})`);
+    await gate2Shot(page, "ui-en-26-mailboxes-en-GB-1440");
+    assert.deepEqual(page.errors, []);
+  } finally {
+    await page.close();
+  }
+  assert.ok(pills.length > 0);
+  for (const pill of pills) assert.ok(pill.right >= 8 && pill.left >= 8, JSON.stringify(pills));
+});
+
+// RW-EN-02: an unapproved private-network card says why it needs approval,
+// and Approve is a secondary button, not a yellow primary one.
+for (const language of ["en-GB", "de-DE"]) {
+  test(`an unapproved private-network card has an approval-needed chip and a secondary Approve in ${language} (re-walk RW-EN-02)`, {timeout: 180000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const catalogue = language === "en-GB" ? {} : JSON.parse(readFileSync(join(WEBUI, "i18n", "de.json"), "utf8"));
+    const tr = (key) => catalogue[key] || key;
+    const server = {requests: [], puts: [], approved: {}, unknown: new Set(), target: {}, removed: new Set()};
+    const page = await webuiLows(binary, language, {handle: gate2PrivateNetworkServer(server), transform: gate2PrivateNetworkList(server)});
+    const card = GATE2_PN_CARD(GATE2_PN_PENDING);
+    let seen;
+    try {
+      await page.open("destinations", "document.querySelector('[data-private-network-action=\"approve\"]')");
+      await sleep(600);
+      for (const width of [1440, 390]) {
+        await gate2Width(page, width);
+        await page.evaluate(`${card}.scrollIntoView({block: "center"})`);
+        await gate2Shot(page, `rw-en-02-private-network-${language}-${width}`);
+      }
+      seen = await page.evaluate(`(() => { const node = ${card}; const button = node.querySelector("[data-private-network-action]"); const chip = node.querySelector(".private-network-pending"); return {chip: chip?.textContent.trim() || "", visible: Boolean(chip?.getClientRects().length), primary: button.classList.contains("primary"), secondary: button.classList.contains("secondary"), approvedBadge: Boolean(node.querySelector(".private-network-state"))}; })()`);
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.deepEqual(seen, {chip: tr("Private-network target · approval needed"), visible: true, primary: false, secondary: true, approvedBadge: false});
+  });
+}
+
+// RW-EN-03: an empty Delivery history has no "Bottom" jump.
+test("an empty Delivery history hides the Bottom jump (re-walk RW-EN-03)", {timeout: 120000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const page = await webuiLows(binary, "en-GB", {handle: gate2EmptyWeek});
+  let seen;
+  try {
+    await page.open("deliveries", "document.querySelector('#delivery-list .delivery-history-empty')");
+    await sleep(500);
+    seen = await page.evaluate(`[...document.querySelectorAll('[data-qa-bottom="delivery-pagination"]')].map((node) => node.getClientRects().length > 0)`);
+    await gate2Shot(page, "rw-en-03-deliveries-en-GB-1440");
+    await page.evaluate(`document.querySelector('#delivery-list .delivery-history-empty button')?.click()`);
+    await sleep(800);
+    seen.push(...await page.evaluate(`[...document.querySelectorAll('[data-qa-bottom="delivery-pagination"]')].map((node) => node.getClientRects().length > 0 ? "shown with rows" : "hidden with rows")`));
+    assert.deepEqual(page.errors, []);
+  } finally {
+    await page.close();
+  }
+  assert.deepEqual(seen, [false, "shown with rows"]);
+});
+
+// RW-EN-04 / Test Engineer L-1 (NCE-151): Routing Flow Recent Deliveries at
+// 768 and 390 is a list of cards with labelled values, nothing off-screen.
+for (const language of ["en-GB", "de-DE"]) {
+  test(`Routing Flow Recent Deliveries are cards at 768 and 390 in ${language} (re-walk RW-EN-04, TE L-1)`, {timeout: 180000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const catalogue = language === "en-GB" ? {} : JSON.parse(readFileSync(join(WEBUI, "i18n", "de.json"), "utf8"));
+    const tr = (key) => catalogue[key] || key;
+    const page = await webuiLows(binary, language);
+    const seen = {};
+    try {
+      await page.open("routing-flow", "document.querySelector('#rf-history-body tr')");
+      for (const width of [768, 390]) {
+        await gate2Width(page, width);
+        seen[width] = await page.evaluate(`(() => {
+          const scroll = document.querySelector("#view-routing-flow .rf-table-scroll");
+          const box = scroll.getBoundingClientRect();
+          const cells = [...document.querySelectorAll("#rf-history-body td")];
+          return {
+            scroll: scroll.scrollWidth - scroll.clientWidth,
+            outside: cells.filter((cell) => { const r = cell.getBoundingClientRect(); return r.left < box.left - 1 || r.right > box.right + 1; }).length,
+            labels: [...document.querySelectorAll("#rf-history-body tr:first-child td")].map((cell) => getComputedStyle(cell, "::before").content.replace(/^"|"$/g, "")),
+            head: Boolean(document.querySelector("#view-routing-flow .rf-history thead").getClientRects().length),
+          };
+        })()`);
+        await page.evaluate(`document.querySelector("#view-routing-flow .rf-history").scrollIntoView({block: "start"})`);
+        await gate2Shot(page, `rw-en-04-routing-flow-${language}-${width}`);
+      }
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    for (const width of [768, 390]) {
+      assert.equal(seen[width].scroll, 0, `${width}px scrolls sideways`);
+      assert.equal(seen[width].outside, 0, `${width}px: cells off-screen`);
+      assert.equal(seen[width].head, false);
+      assert.deepEqual(seen[width].labels, ["Time", "Integration", "Destination", "Status", "Attempt"].map(tr), `${width}px labels`);
+    }
+  });
+}
+
+// RW-EN-05: Filtering cards have 16px inner padding at 768 and 390.
+// RW-PL-01: with long names the cards do not scroll sideways at 390.
+for (const language of ["en-GB", "pl-PL"]) {
+  test(`Filtering cards keep their padding and fit at 768 and 390 in ${language} (re-walk RW-EN-05, RW-PL-01)`, {timeout: 180000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const long = "Centrum-powiadomień-infrastruktury-produkcyjnej-Warszawa-01";
+    const transform = (pathname, body) => {
+      if (pathname === "/api/v2/filters/overview" || pathname === "/api/v2/filters") {
+        for (const item of body.filters || []) item.destination_name = `${item.destination_name} ${long}`;
+      }
+      if (pathname === "/api/v2/destinations") {
+        for (const item of [...(body.destinations || []), ...(body.private_resources || [])].slice(0, 2)) item.name = `${item.name} ${long}`;
+      }
+      return body;
+    };
+    const page = await webuiLows(binary, language, {transform});
+    const seen = {};
+    try {
+      await page.open("filtering", "document.querySelector('#view-filtering table.filtering-table tbody tr')");
+      for (const width of [768, 390]) {
+        await gate2Width(page, width);
+        seen[width] = await page.evaluate(`(() => {
+          const scroll = document.querySelector("#view-filtering .table-scroll");
+          const rows = [...document.querySelectorAll("#view-filtering table.filtering-table tbody > tr:not(.filtering-expanded-row)")].filter((row) => row.getClientRects().length);
+          const insets = rows.map((row) => { const logo = row.querySelector("img, .output-icon-fallback, svg"); return logo ? Math.round(logo.getBoundingClientRect().left - row.getBoundingClientRect().left) : 99; });
+          return {scroll: scroll.scrollWidth - scroll.clientWidth, inset: Math.min(...insets)};
+        })()`);
+        await gate2Shot(page, `rw-en-05-filtering-${language}-${width}`);
+      }
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    for (const width of [768, 390]) {
+      assert.ok(seen[width].scroll <= 0, `${width}px scrolls sideways by ${seen[width].scroll}px`);
+      assert.ok(seen[width].inset >= 14, `${width}px: logo ${seen[width].inset}px from the card edge`);
+    }
+  });
+}
+
+// RW-EN-06: wherever the menu button shows (768 and 390), the header's second
+// row starts at the page's left edge, under the menu button.
+test("the header's second row starts under the menu button at 768 and 390 (re-walk RW-EN-06)", {timeout: 120000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const page = await webuiLows(binary, "en-GB");
+  const seen = {};
+  try {
+    await page.open("users", "document.querySelector('.topbar .page-command-actions [data-action=\"new-user\"]')");
+    for (const width of [768, 390]) {
+      await gate2Width(page, width);
+      seen[width] = await page.evaluate(`(() => ({menu: Math.round(document.getElementById("mobile-menu").getBoundingClientRect().left), action: Math.round(document.querySelector('.topbar .page-command-actions [data-action="new-user"]').getBoundingClientRect().left)}))()`);
+      await gate2Shot(page, `rw-en-06-users-en-GB-${width}`);
+    }
+    assert.deepEqual(page.errors, []);
+  } finally {
+    await page.close();
+  }
+  for (const width of [768, 390]) assert.equal(seen[width].action, seen[width].menu, `${width}px: ${JSON.stringify(seen[width])}`);
+});
+
+// RW-EN-07: a key event on the document itself (a scripted Escape) throws
+// nothing in the Audit log script.
+test("a key event on the document throws nothing (re-walk RW-EN-07)", {timeout: 120000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const page = await webuiLows(binary, "en-GB");
+  let thrown;
+  try {
+    await page.open("audit", "document.querySelector('#view-audit .audit-log-row')");
+    thrown = await page.evaluate(`(() => { const errors = []; const handler = (event) => errors.push(String(event.message)); window.addEventListener("error", handler); for (const key of ["Escape", "Enter", " "]) document.dispatchEvent(new KeyboardEvent("keydown", {key, bubbles: true})); document.dispatchEvent(new Event("change", {bubbles: true})); document.dispatchEvent(new Event("input", {bubbles: true})); window.removeEventListener("error", handler); return errors; })()`);
+    await sleep(200);
+    assert.deepEqual(page.errors.filter((error) => /closest is not a function/.test(error)), []);
+  } finally {
+    await page.close();
+  }
+  assert.deepEqual(thrown, []);
+});
+
+// Test Engineer L-2 / RW-EN-08 / RW-DE-04: every delete and rotate
+// confirmation names its item: destination, destination filter, Event API
+// token rotate and delete, and recovery snapshot (by its date).
+for (const language of ["en-GB", "de-DE"]) {
+  test(`delete and rotate confirmations name their item in ${language} (re-walk TE L-2, RW-EN-08)`, {timeout: 240000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const catalogue = language === "en-GB" ? {} : JSON.parse(readFileSync(join(WEBUI, "i18n", "de.json"), "utf8"));
+    const tr = (key, value) => (catalogue[key] || key).replace("{0}", value);
+    const transform = (pathname, body) => {
+      if (pathname === "/api/v2/tokens") body.tokens = [{id: "7c1d5a3e9b8f4a2c8e6d0b1a2f3c4d5e", name: "Grafana webhook token", version: 2, enabled: true, management: "api", source_scopes: ["grafana"], created_at: 1795000000, last_used_at: null, rate_limit_per_minute: 60}];
+      // One destination the administrator owns, so its card offers Delete.
+      if (pathname === "/api/v2/destinations" && body.destinations?.[0]) body.destinations[0] = {...body.destinations[0], owned: true};
+      // One destination filter the administrator manages, so it offers Delete.
+      if (pathname === "/api/v2/filters" && body.filters?.[0]) body.filters[0] = {...body.filters[0], destination_name: "Ops Discord", can_manage_filters: true, owned: true};
+      return body;
+    };
+    const page = await webuiLows(binary, language, {transform});
+    const seen = {};
+    const confirmTitle = `(async () => { await new Promise((r) => setTimeout(r, 400)); const title = document.getElementById("confirm-title").textContent.trim(); document.getElementById("confirm-cancel").click(); return title; })()`;
+    try {
+      await page.open("destinations", "document.querySelector('[data-action=\"delete-destination\"]')");
+      await sleep(800);
+      seen.destination = await page.evaluate(`(() => { const button = document.querySelector('[data-action="delete-destination"]'); window.__name = [...state.destinations, ...(state.privateDestinations || [])].find((item) => item.id === button.dataset.id).name; button.click(); return window.__name; })()`);
+      seen.destinationTitle = await page.evaluate(confirmTitle);
+      await page.open("filtering", "document.querySelector('[data-filter-action=\"delete-destination-filter\"]')");
+      await sleep(1200);
+      seen.filter = "Ops Discord";
+      await page.evaluate(`document.querySelector('[data-filter-action="delete-destination-filter"]').click()`);
+      seen.filterTitle = await page.evaluate(confirmTitle);
+      await page.open("account", "document.querySelector('[data-action=\"rotate-token\"]')");
+      await page.evaluate(`document.querySelector('[data-action="rotate-token"]').click()`);
+      seen.rotateTitle = await page.evaluate(confirmTitle);
+      await page.evaluate(`document.querySelector('[data-action="delete-token"]').click()`);
+      seen.tokenDeleteTitle = await page.evaluate(confirmTitle);
+      await page.open("backups", "document.querySelector('[data-action=\"delete-backup\"]')");
+      seen.snapshot = await page.evaluate(`(() => { const button = document.querySelector('[data-action="delete-backup"]'); const item = state.backups.find((entry) => entry.id === button.dataset.id); button.click(); return formatTime(item.created_at); })()`);
+      seen.snapshotTitle = await page.evaluate(confirmTitle);
+      await page.open("destinations", "document.querySelector('[data-action=\"delete-destination\"]')");
+      await page.evaluate(`document.querySelector('[data-action="delete-destination"]').click()`);
+      await sleep(400);
+      await gate2Shot(page, `te-l-2-delete-destination-${language}-1440`);
+      await page.evaluate(`document.getElementById("confirm-cancel").click()`);
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.equal(seen.destinationTitle, tr("Delete destination “{0}”?", seen.destination));
+    assert.equal(seen.filterTitle, tr("Delete the filter for “{0}”?", seen.filter));
+    assert.equal(seen.rotateTitle, tr("Rotate Event API token “{0}”?", "Grafana webhook token"));
+    assert.equal(seen.tokenDeleteTitle, tr("Delete Event API token “{0}”?", "Grafana webhook token"));
+    assert.equal(seen.snapshotTitle, tr("Delete the recovery snapshot of {0}?", seen.snapshot));
+  });
+}
+
+// RW-EN-09: the Routing Flow filter card's destination name is never cut at
+// 768; it wraps and has a tooltip.
+test("the Routing Flow filter card shows the whole destination name at 768 (re-walk RW-EN-09)", {timeout: 120000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const transform = (pathname, body) => {
+    body = gate2RoutingFlow(pathname, body);
+    if (pathname.startsWith("/api/v2/routing-flow/")) {
+      const filter = body.filters[0];
+      const destination = body.destinations.find((item) => item.id === filter.destination_id);
+      if (destination) destination.name = "CE Development - Discord operations notifications";
+    }
+    return body;
+  };
+  const page = await webuiLows(binary, "en-GB", {transform});
+  let seen;
+  try {
+    await page.open("routing-flow", "document.querySelector('.rf-filter-card .rf-filter-card-destination')");
+    await gate2Width(page, 768);
+    seen = await page.evaluate(`[...document.querySelectorAll(".rf-filter-card-destination")].filter((node) => node.getClientRects().length).map((node) => { const name = node.querySelector(".rf-filter-card-destination-name") || node.lastElementChild; return {cut: name.scrollWidth - name.clientWidth, tooltip: node.title === name.textContent, text: name.textContent}; })`);
+    await page.evaluate(`document.querySelector(".rf-filter-card-destination").scrollIntoView({block: "center"})`);
+    await gate2Shot(page, "rw-en-09-routing-flow-en-GB-768");
+    assert.deepEqual(page.errors, []);
+  } finally {
+    await page.close();
+  }
+  assert.ok(seen.length > 0);
+  for (const item of seen) {
+    assert.ok(item.cut <= 0, JSON.stringify(item));
+    assert.equal(item.tooltip, true, JSON.stringify(item));
+  }
+});
+
+// RW-EN-10: Email Alerts group card buttons are not squeezed into 74px slots
+// at 1440: each one has room for its icon and word.
+for (const language of ["en-GB", "de-DE"]) {
+  test(`Email Alerts group card buttons have room at 1440 in ${language} (re-walk RW-EN-10)`, {timeout: 120000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const page = await webuiLows(binary, language);
+    let seen;
+    try {
+      await page.open("email-alerts", "(document.querySelector('[data-email-tab=\"groups\"]')?.click(), document.querySelector('.email-group-card .email-group-action'))");
+      seen = await page.evaluate(`[...document.querySelectorAll(".email-group-card")].slice(0, 2).flatMap((card) => [...card.querySelectorAll(".email-group-action")].map((button) => { const range = document.createRange(); range.selectNodeContents(button); const content = range.getBoundingClientRect(); return {text: button.textContent.trim(), width: Math.round(button.getBoundingClientRect().width), spare: Math.round(button.getBoundingClientRect().width - content.width), overflow: button.scrollWidth - button.clientWidth}; }))`);
+      await page.evaluate(`document.querySelector(".email-group-card").scrollIntoView({block: "center"})`);
+      await gate2Shot(page, `rw-en-10-groups-${language}-1440`);
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.ok(seen.length >= 3);
+    for (const item of seen) {
+      assert.ok(item.width >= 90, JSON.stringify(item));
+      assert.ok(item.spare >= 20 && item.overflow <= 0, JSON.stringify(item));
+    }
+  });
+}
+
+// RW-DE-01: the delivery chart legend keeps each label on one line at 1440
+// and 1181, inside its panel.
+for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL", "ru-RU"]) {
+  test(`the Dashboard chart legend labels take one line in ${language} (re-walk RW-DE-01)`, {timeout: 120000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const page = await webuiLows(binary, language);
+    const seen = {};
+    try {
+      await page.open("dashboard", "document.querySelector('.ops-chart-summary .ops-summary-label')");
+      for (const width of [1440, 1181]) {
+        await gate2Width(page, width);
+        seen[width] = await page.evaluate(`(() => { const row = document.querySelector(".ops-chart-summary"); const box = row.getBoundingClientRect(); const labels = [...row.querySelectorAll(".ops-summary-label")]; return {lines: labels.map((label) => { const lh = parseFloat(getComputedStyle(label).lineHeight) || parseFloat(getComputedStyle(label).fontSize) * 1.25; return Math.round(label.getBoundingClientRect().height / lh); }), tops: new Set([...row.children].map((item) => Math.round(item.getBoundingClientRect().top))).size, values: new Set([...row.querySelectorAll(".ops-summary-metric > strong")].map((value) => Math.round(value.getBoundingClientRect().top))).size, inside: [...row.children].every((item) => item.getBoundingClientRect().right <= box.right + 1)}; })()`);
+        if (width === 1440) {
+          await page.evaluate(`document.querySelector(".ops-chart-summary").scrollIntoView({block: "center"})`);
+          await gate2Shot(page, `rw-de-01-dashboard-${language}-1440`);
+        }
+      }
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    // At 1440 every label takes one line and the items stand on one even row.
+    // At 1181 the legend may take two rows, but in each row the values line
+    // up however many lines a label takes; all inside the panel.
+    assert.ok(seen[1440].lines.every((lines) => lines === 1), `1440px: ${JSON.stringify(seen[1440])}`);
+    assert.equal(seen[1440].tops, 1, `1440px: items on one row ${JSON.stringify(seen[1440])}`);
+    for (const width of [1440, 1181]) {
+      assert.equal(seen[width].values, seen[width].tops, `${width}px: values line up in each row ${JSON.stringify(seen[width])}`);
+      assert.equal(seen[width].inside, true, `${width}px: ${JSON.stringify(seen[width])}`);
+    }
+  });
+}
+
+// RW-DE-03: a clamped Audit health detail has its whole text as a tooltip and
+// opens in full on click and on Enter.
+test("clamped Audit health details have a tooltip and expand (re-walk RW-DE-03)", {timeout: 120000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const long = "NFS backup destination nas-backup-01 could not be written: permission denied on /mnt/backups/nowlert while creating the snapshot staging folder; check the export options.";
+  const transform = (pathname, body) => {
+    if (pathname === "/api/v2/health-checks") body.checks = (body.checks || []).map((check, index) => index === 0 ? {...check, status: "warning", detail: long, detail_parts: undefined} : check);
+    return body;
+  };
+  const page = await webuiLows(binary, "de-DE", {transform});
+  let seen;
+  try {
+    await page.open("audit", "document.querySelector('#view-audit .audit-health-card-copy small')");
+    await sleep(500);
+    seen = await page.evaluate(`(async () => {
+      const detail = [...document.querySelectorAll("#view-audit .audit-health-card-copy small")].find((node) => node.scrollHeight > node.clientHeight + 1);
+      if (!detail) return {clamped: false};
+      const before = detail.getBoundingClientRect().height;
+      const tooltip = detail.title === detail.textContent.trim();
+      detail.click();
+      await new Promise((r) => setTimeout(r, 100));
+      const open = detail.getBoundingClientRect().height;
+      const full = detail.scrollHeight <= detail.clientHeight + 1;
+      detail.focus();
+      detail.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true}));
+      await new Promise((r) => setTimeout(r, 100));
+      return {clamped: true, tooltip, grew: open > before, full, closedAgain: detail.getBoundingClientRect().height <= before + 1, role: detail.getAttribute("role"), focusable: detail.tabIndex === 0};
+    })()`);
+    await page.evaluate(`document.querySelector("#view-audit .audit-health-card").scrollIntoView({block: "center"})`);
+    await gate2Shot(page, "rw-de-03-audit-de-DE-1440");
+    assert.deepEqual(page.errors, []);
+  } finally {
+    await page.close();
+  }
+  assert.deepEqual(seen, {clamped: true, tooltip: true, grew: true, full: true, closedAgain: true, role: "button", focusable: true});
+});
+
+// RW-DE-05 / RW-FR-03 / RW-PL-03: in the drawer the owl is no "Collapse
+// navigation" control (it does nothing there); at desktop width it still is.
+for (const language of ["de-DE", "fr-FR", "pl-PL"]) {
+  test(`the drawer exposes no Collapse navigation control in ${language} (re-walk RW-DE-05, RW-FR-03, RW-PL-03)`, {timeout: 120000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const page = await webuiLows(binary, language);
+    const seen = {};
+    try {
+      await page.open("dashboard", "document.getElementById('sidebar-collapse-button')");
+      await gate2Width(page, 1440);
+      seen.desktop = await page.evaluate(`(() => { const b = document.getElementById("sidebar-collapse-button"); return {inert: b.inert || Boolean(b.closest("[inert]")), visible: b.getClientRects().length > 0}; })()`);
+      await gate2Width(page, 390);
+      await page.evaluate(`document.getElementById("mobile-menu").click()`);
+      await sleep(400);
+      seen.drawer = await page.evaluate(`(() => { const b = document.getElementById("sidebar-collapse-button"); const focusable = [...document.querySelectorAll(".sidebar button, .sidebar a[href]")].filter((n) => n.getClientRects().length && !n.closest("[inert]") && !n.inert); return {inert: b.inert || Boolean(b.closest("[inert]")), visible: b.getClientRects().length > 0, inTabOrder: focusable.includes(b), open: document.getElementById("app-shell").classList.contains("nav-open")}; })()`);
+      await gate2Shot(page, `rw-de-05-mobile-nav-${language}-390`);
+      await page.evaluate(`document.getElementById("mobile-menu-close").click()`);
+      await sleep(300);
+      seen.closed = await page.evaluate(`document.getElementById("sidebar-collapse-button").inert`);
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.deepEqual(seen.desktop, {inert: false, visible: true});
+    assert.deepEqual(seen.drawer, {inert: true, visible: true, inTabOrder: false, open: true});
+    assert.equal(seen.closed, false);
+  });
+}
+
+// RW-FR-01 / RW-PL-02: the Delivery history search placeholder fits its field
+// at 390; the full description is the tooltip. RW-FR-02: the page title and
+// the list title each take one line at 390 in French.
+for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL"]) {
+  test(`Delivery history on a phone: search placeholder and titles fit in ${language} (re-walk RW-FR-01, RW-PL-02, RW-FR-02)`, {timeout: 120000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const catalogue = language === "en-GB" ? {} : JSON.parse(readFileSync(join(WEBUI, "i18n", `${language.slice(0, 2)}.json`), "utf8"));
+    const tr = (key) => catalogue[key] || key;
+    const page = await webuiLows(binary, language);
+    let seen;
+    try {
+      await gate2Width(page, 390, 844);
+      await page.open("deliveries", "document.getElementById('delivery-history-total')");
+      await sleep(400);
+      seen = await page.evaluate(`(() => {
+        const search = document.getElementById("delivery-search");
+        const style = getComputedStyle(search);
+        const context = document.createElement("canvas").getContext("2d");
+        context.font = style.fontStyle + " " + style.fontWeight + " " + style.fontSize + " " + style.fontFamily;
+        const lines = (node) => Math.round(node.getBoundingClientRect().height / (parseFloat(getComputedStyle(node).lineHeight) || parseFloat(getComputedStyle(node).fontSize) * 1.2));
+        const listTitle = document.getElementById("delivery-history-total").parentElement.querySelector("strong");
+        return {need: Math.round(context.measureText(search.placeholder).width * 1.05), room: Math.round(search.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)), title: search.title, pageTitle: lines(document.getElementById("page-title")), listTitle: lines(listTitle)};
+      })()`);
+      await gate2Shot(page, `rw-fr-01-deliveries-${language}-390`);
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.ok(seen.need <= seen.room, JSON.stringify(seen));
+    assert.equal(seen.title, tr("Search source, title, message..."));
+    assert.equal(seen.pageTitle, 1, JSON.stringify(seen));
+    assert.equal(seen.listTitle, 1, JSON.stringify(seen));
+  });
+}
+
+// Test Engineer L-3: German Settings at 390: the Updates heading has room
+// and is not pressed against "Nach Updates suchen", and the two version
+// cards line up.
+for (const language of ["de-DE", "en-GB"]) {
+  test(`Settings › Updates lines up at 390 and 768 in ${language} (re-walk TE L-3)`, {timeout: 120000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const page = await webuiLows(binary, language);
+    const seen = {};
+    try {
+      await page.open("settings", "document.querySelector('.reference-update-version-card')");
+      for (const width of [768, 390]) {
+        await gate2Width(page, width);
+        seen[width] = await page.evaluate(`(() => {
+          const copy = document.querySelector(".reference-update-heading-copy");
+          const heading = copy.querySelector("h2, h3");
+          const range = document.createRange();
+          range.selectNodeContents(heading);
+          const text = range.getBoundingClientRect();
+          const button = copy.closest(".section-toolbar").querySelector("button");
+          const b = button.getBoundingClientRect();
+          const cards = [...document.querySelectorAll(".reference-update-version-card")].map((card) => Math.round(card.getBoundingClientRect().left));
+          const apart = b.top >= text.bottom - 1 || b.left >= text.right + 8;
+          return {fits: text.right <= heading.getBoundingClientRect().right + 1, apart, cards};
+        })()`);
+        await page.evaluate(`document.querySelector(".reference-updates-card").scrollIntoView({block: "start"})`);
+        await gate2Shot(page, `te-l-3-settings-${language}-${width}`);
+      }
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    for (const width of [768, 390]) {
+      assert.equal(seen[width].fits, true, `${width}px heading text inside its box ${JSON.stringify(seen[width])}`);
+      assert.equal(seen[width].apart, true, `${width}px heading against the button ${JSON.stringify(seen[width])}`);
+      assert.equal(new Set(seen[width].cards).size, 1, `${width}px cards ${JSON.stringify(seen[width].cards)}`);
+    }
+  });
+}
+
+// #745 test (Test Engineer, 7 Dec 2026): edge widths. These sweep the width
+// range in steps of 10-40px, including the sidebar and phone breakpoints, so
+// the next edge width cannot slip between fixed test points. One page load
+// per language, then resize.
+async function gate2Sweep(page, width, height = 900) {
+  await page.browser.send("Emulation.setDeviceMetricsOverride", {width, height, deviceScaleFactor: 1, mobile: width < 500}, page.sessionId);
+  await sleep(250);
+}
+const GATE2_SWEEP = [1440, 1400, 1360, 1320, 1280, 1240, 1200, 1181, 1160, 1120, 1101, 1100, 1090, 1075, 1060, 1040, 1024, 1010, 990, 970, 950, 930, 910, 901, 900, 880, 860, 840, 820, 800, 781, 780, 768, 740, 720, 700, 680, 660, 640, 620, 600, 580, 561, 560, 540, 520, 500, 480, 460, 440, 420, 400, 390];
+
+// N-1: Routing Flow Recent Deliveries never scrolls sideways at any width
+// (it did at 901-1075px, where the sidebar leaves the panel too narrow for
+// the table). The cards follow the panel's width, not the viewport's.
+for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL"]) {
+  test(`Routing Flow Recent Deliveries never scroll sideways, 390-1440px, in ${language} (#745 test N-1)`, {timeout: 300000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const page = await webuiLows(binary, language);
+    const problems = [];
+    try {
+      await page.open("routing-flow", "document.querySelector('#rf-history-body tr')");
+      for (const width of GATE2_SWEEP) {
+        await gate2Sweep(page, width);
+        const found = await page.evaluate(`(() => {
+          const scroll = document.querySelector("#view-routing-flow .rf-table-scroll");
+          const box = scroll.getBoundingClientRect();
+          const outside = [...document.querySelectorAll("#rf-history-body td")].filter((cell) => { const r = cell.getBoundingClientRect(); return r.width && (r.left < box.left - 1 || r.right > box.right + 1); }).length;
+          const cards = !document.querySelector("#view-routing-flow .rf-history thead").getClientRects().length;
+          const label = getComputedStyle(document.querySelector("#rf-history-body td"), "::before").content.replace(/^"|"$/g, "");
+          return {overflow: scroll.scrollWidth - scroll.clientWidth, outside, cards, label};
+        })()`);
+        if (found.overflow > 0 || found.outside) problems.push(`${width}px: overflow ${found.overflow}px, ${found.outside} cells off-screen`);
+        // As cards, the time line is labelled in the page's language.
+        if (found.cards && found.label !== GATE2_CATALOGUE(language)["Time"]) problems.push(`${width}px: card label "${found.label}"`);
+        if (width === 1024) {
+          await page.evaluate(`document.querySelector("#view-routing-flow .rf-history").scrollIntoView({block: "start"})`);
+          await gate2Shot(page, `n-1-routing-flow-${language}-1024`);
+        }
+      }
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.deepEqual(problems, []);
+  });
+}
+
+// N-2: the Delivery history list title takes one line at every width, and its
+// count sits beside it or wholly under it, never overlapping it (fr and pl
+// wrapped both at 561-690 and 781-880px).
+for (const language of ["fr-FR", "pl-PL"]) {
+  test(`the Delivery history list title takes one line, 390-1440px, in ${language} (#745 test N-2)`, {timeout: 300000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const page = await webuiLows(binary, language);
+    const problems = [];
+    try {
+      await page.open("deliveries", "document.getElementById('delivery-history-total')");
+      for (const width of GATE2_SWEEP) {
+        await gate2Sweep(page, width, width < 500 ? 844 : 900);
+        const found = await page.evaluate(`(() => {
+          const count = document.getElementById("delivery-history-total");
+          const title = count.parentElement.querySelector("strong");
+          const lines = (node) => Math.round(node.getBoundingClientRect().height / (parseFloat(getComputedStyle(node).lineHeight) || parseFloat(getComputedStyle(node).fontSize) * 1.2));
+          const a = title.getBoundingClientRect(), b = count.getBoundingClientRect();
+          const overlap = !(b.left >= a.right - 0.5 || b.right <= a.left + 0.5 || b.top >= a.bottom - 0.5 || b.bottom <= a.top + 0.5);
+          const beside = Math.abs(b.top - a.top) < a.height && b.left >= a.right - 0.5;
+          const under = b.top >= a.bottom - 0.5;
+          const heading = count.closest(".delivery-history-list-heading").getBoundingClientRect();
+          return {title: lines(title), count: lines(count), overlap, placed: beside || under, inside: a.right <= heading.right + 1 && b.right <= heading.right + 1};
+        })()`);
+        if (found.title !== 1 || found.count !== 1 || found.overlap || !found.placed || !found.inside) problems.push(`${width}px: ${JSON.stringify(found)}`);
+        if (width === 600) await gate2Shot(page, `n-2-deliveries-${language}-600`);
+      }
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.deepEqual(problems, []);
+  });
+}
+
+// N-3: the Dashboard chart legend values line up within each row however many
+// lines a label takes ("Nouvelle tentative planifiée" takes three at 390).
+for (const language of ["en-GB", "de-DE", "fr-FR"]) {
+  test(`the Dashboard legend values line up at every width in ${language} (#745 test N-3)`, {timeout: 300000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const page = await webuiLows(binary, language);
+    const problems = [];
+    try {
+      await page.open("dashboard", "document.querySelector('.ops-chart-summary .ops-summary-label')");
+      for (const width of [1440, 1359, 1280, 1181, 1100, 1024, 900, 820, 768, 700, 640, 560, 480, 420, 390]) {
+        await gate2Sweep(page, width, width < 500 ? 844 : 900);
+        const rows = await page.evaluate(`(() => {
+          const rows = new Map();
+          for (const item of document.querySelectorAll(".ops-chart-summary > .ops-summary-metric")) {
+            const top = Math.round(item.getBoundingClientRect().top);
+            const value = item.querySelector(":scope > strong").getBoundingClientRect();
+            if (!rows.has(top)) rows.set(top, []);
+            rows.get(top).push(Math.round(value.top));
+          }
+          return [...rows.values()];
+        })()`);
+        for (const values of rows) if (Math.max(...values) - Math.min(...values) > 1) problems.push(`${width}px: values at ${values.join("/")}`);
+        if (width === 390) {
+          await page.evaluate(`document.querySelector(".ops-chart-summary").scrollIntoView({block: "center"})`);
+          await gate2Shot(page, `n-3-dashboard-${language}-390`);
+        }
+      }
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.deepEqual(problems, []);
+  });
+}
+
+// #745 test, RW-EN-07 note: a click on the document itself (not on an
+// element) throws in no click listener, including the async handleClick.
+test("a click on the document throws nothing (#745 test, click guards)", {timeout: 120000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const page = await webuiLows(binary, "en-GB");
+  let thrown;
+  try {
+    await page.open("dashboard", "document.querySelector('.ops-chart-summary')");
+    thrown = await page.evaluate(`(async () => {
+      const errors = [];
+      const onError = (event) => errors.push(String(event.message));
+      const onRejection = (event) => errors.push(String(event.reason?.message || event.reason));
+      window.addEventListener("error", onError);
+      window.addEventListener("unhandledrejection", onRejection);
+      document.dispatchEvent(new MouseEvent("click", {bubbles: true}));
+      await new Promise((r) => setTimeout(r, 300));
+      window.removeEventListener("error", onError);
+      window.removeEventListener("unhandledrejection", onRejection);
+      return errors;
+    })()`);
+  } finally {
+    await page.close();
+  }
+  assert.deepEqual(thrown, []);
+});

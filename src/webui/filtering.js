@@ -788,7 +788,10 @@
 
   function fieldPlaceholder(field) {
     if (field.placeholder) return t(field.placeholder);
-    const value = FIELD_EXAMPLES[field.key];
+    // A name the user gives (a host alias) is an example in the reader's
+    // language; values an integration sends stay as they are sent (Gate 2
+    // re-walk RW-DE-02: "z. B. Webserver 01").
+    const value = field.key === "host_alias" ? t("Web server 01") : FIELD_EXAMPLES[field.key];
     return value ? t("e.g. {0}", value) : "";
   }
 
@@ -967,8 +970,11 @@
   async function deleteDestinationFilter(destinationId) {
     const policy = overviewPolicy(destinationId);
     if (!policyCanManage(policy)) return;
+    // Named, like the other delete confirmations (Gate 2 re-walk, Test
+    // Engineer L-2).
+    const name = policy?.destination_name || "";
     const accepted = await confirmAction(
-      t("Delete destination filter?"),
+      name ? t("Delete the filter for “{0}”?", name) : t("Delete destination filter?"),
       t("Every saved integration filter for this destination will be cleared. Routing is not changed."),
       t("Delete filter"),
     );
@@ -1015,6 +1021,8 @@
 
   function bindFilteringEvents() {
     document.addEventListener("click", (event) => {
+      // A click can target the document itself (Gate 2 re-walk RW-EN-07, #745 test).
+      if (!(event.target instanceof Element)) return;
       const overviewToggle = event.target.closest("button[data-filter-overview-toggle]");
       if (overviewToggle) {
         event.preventDefault();
@@ -1027,6 +1035,8 @@
       handleFilterAction(button).catch((error) => toast(uiErrorMessage(error, t("The filtering action failed.")), "error"));
     });
     document.addEventListener("change", (event) => {
+      // A change event can target the document itself (RW-EN-07).
+      if (!(event.target instanceof Element)) return;
       const operator = event.target.closest("select[data-filter-operator]");
       if (operator) filteringState.operators.set(operator.dataset.filterOperator, operator.value);
       const toggle = event.target.closest("input[data-filter-toggle]");

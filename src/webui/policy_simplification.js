@@ -444,6 +444,8 @@
   }
 
   document.addEventListener("click", (event) => {
+    // A click can target the document itself (Gate 2 re-walk RW-EN-07, #745 test).
+    if (!(event.target instanceof Element)) return;
     const button = event.target.closest("[data-filter-action]");
     if (!button) return;
     const action = button.dataset.filterAction;
@@ -504,6 +506,7 @@
   }, true);
 
   document.addEventListener("change", (event) => {
+    if (!(event.target instanceof Element)) return;
     const toggle = event.target.closest('input[data-filter-toggle-context="list"]');
     if (!toggle) return;
     const source = toggle.dataset.filterToggle || "";

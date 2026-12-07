@@ -346,6 +346,8 @@
       await checkForUpdates({ manual: true });
     });
     document.addEventListener("click", (event) => {
+      // A click can target the document itself (Gate 2 re-walk RW-EN-07, #745 test).
+      if (!(event.target instanceof Element)) return;
       if (!event.target.closest("#platform-menu")) closeMenu();
     });
     document.addEventListener("keydown", (event) => {

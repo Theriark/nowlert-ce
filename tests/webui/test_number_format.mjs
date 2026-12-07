@@ -92,7 +92,7 @@ test("the Routing Flow filter Reduction uses formatPercent", () => {
 //   code, route number, input limit), listed in CODE_VALUES.
 // So a new count cannot slip through under a new name.
 // A whole argument that is one call of a text helper.
-const TEXT_HELPERS = /^(?:auditDetailLabel|countText|tPlural|outputTypeName|formatTime|relativeTime|ageText|sourceName|friendlyName|capitalize|serverText|uiErrorMessage|inputLabel|emailProviderLabel|filterFieldLabel|policyFieldLabel|policyValueTexts|auditActionLabel|auditDetailValue|detailValue|destinationTestDetail|bucketLabel|rangeLabel|routeLabel|shortAuditId|sourceInputType|backupSnapshotName|routeTitle)\(/;
+const TEXT_HELPERS = /^(?:auditDetailLabel|countText|tPlural|outputTypeName|formatTime|relativeTime|ageText|sourceName|friendlyName|capitalize|serverText|uiErrorMessage|inputLabel|emailProviderLabel|filterFieldLabel|policyFieldLabel|policyValueTexts|auditActionLabel|auditDetailValue|detailValue|destinationTestDetail|bucketLabel|rangeLabel|routeLabel|shortAuditId|sourceInputType|backupSnapshotName|recoverySnapshotTime|routeTitle)\(/;
 // A value whose name says it is text: the name must END the expression, so
 // name.length or label.size is not text (#728 review rereview3).
 const TEXT_NAMES = /(?:^|\.|\?\.)(?:name|label|labels\[\w+\]|username|time|text|textContent|detail|message|reference|source|severity|status|action|shown|unit|input|input_type|outputName|savedAt|nextRun|available|value|key|topic_name|target_name|credential_source|check_error|age|subject|sender|running|address|checked_at)$/;
