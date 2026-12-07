@@ -103,8 +103,9 @@
     if (!item?.details || typeof item.details !== "object" || Array.isArray(item.details)) {
       return [];
     }
-    return Object.entries(item.details).filter(([, value]) => (
-      value !== undefined && value !== null && value !== ""
+    // The kept actor is the event's user (Overview), not one of its details.
+    return Object.entries(item.details).filter(([key, value]) => (
+      value !== undefined && value !== null && value !== "" && !AUDIT_ACTOR_DETAIL_KEYS.has(key)
     ));
   }
 
@@ -318,7 +319,11 @@
   function relatedBody(item) {
     const rows = [
       detailRow(t("Event ID"), item?.id ?? item?.audit_id ?? "—"),
-      detailRow(t("Actor ID"), item.actor_user_id || "—"),
+      // A deleted user's event kept its actor's ID: shown with "Deleted user
+      // (name)" under it, as the Overview names them (#746).
+      detailRow(t("Actor ID"), item.actor_user_id || item.details?.actor_user_id || "—", {
+        secondary: !item.actor_user_id && item.details?.actor_user_id ? auditActorLabel(item) : "",
+      }),
       detailRow(t("Resource type"), auditResourceTitle(item)),
       detailRow(t("Resource ID"), item.resource_id || "—", {
         copyValue: item.resource_id || "",
@@ -668,6 +673,36 @@
     return "×";
   }
 
+  // A health detail cut short by its two-line clamp is a button that opens
+  // it in full, with the whole text as its tooltip; one that fits is plain
+  // text: no Tab stop, no "collapsed" state, no tooltip repeating it
+  // (#745 review note 1). An opened detail stays a button until closed.
+  function syncClampedHealthDetails() {
+    for (const detail of document.querySelectorAll("#view-audit .audit-health-card-detail")) {
+      if (detail.getAttribute("aria-expanded") === "true") continue;
+      if (detail.scrollHeight > detail.clientHeight + 1) {
+        detail.setAttribute("role", "button");
+        detail.tabIndex = 0;
+        detail.setAttribute("aria-expanded", "false");
+        detail.title = detail.textContent.trim();
+      } else {
+        detail.removeAttribute("role");
+        detail.removeAttribute("tabindex");
+        detail.removeAttribute("aria-expanded");
+        detail.removeAttribute("title");
+      }
+    }
+  }
+  let healthDetailResizeQueued = false;
+  window.addEventListener("resize", () => {
+    if (healthDetailResizeQueued) return;
+    healthDetailResizeQueued = true;
+    window.requestAnimationFrame(() => {
+      healthDetailResizeQueued = false;
+      syncClampedHealthDetails();
+    });
+  });
+
   function renderHealthDashboard() {
     const strip = document.getElementById("audit-log-health-strip");
     if (!strip) return;
@@ -720,17 +755,20 @@
         );
         const detail = copy.querySelector("small");
         detail.append(...healthDetailParts(check));
-        // The detail is clamped to two lines: its whole text is the
-        // tooltip, and a click or Enter shows it all (Gate 2 re-walk RW-DE-03).
-        detail.title = detail.textContent.trim();
+        // The detail is clamped to two lines. Only a detail that is cut
+        // short becomes a button (Gate 2 re-walk RW-DE-03, #745 review note 1):
+        // syncClampedHealthDetails decides after layout and on resize.
         detail.classList.add("audit-health-card-detail");
-        detail.tabIndex = 0;
-        detail.setAttribute("role", "button");
-        detail.setAttribute("aria-expanded", "false");
-        const toggleDetail = () => detail.setAttribute("aria-expanded", String(detail.getAttribute("aria-expanded") !== "true"));
+        const toggleDetail = () => {
+          if (detail.getAttribute("role") !== "button") return;
+          detail.setAttribute("aria-expanded", String(detail.getAttribute("aria-expanded") !== "true"));
+        };
         detail.addEventListener("click", toggleDetail);
         detail.addEventListener("keydown", (event) => {
-          if (event.key === "Enter" || event.key === " ") { event.preventDefault(); toggleDetail(); }
+          if (detail.getAttribute("role") === "button" && (event.key === "Enter" || event.key === " ")) {
+            event.preventDefault();
+            toggleDetail();
+          }
         });
         card.append(icon, copy);
         // Acknowledge an interrupted restore here, administrators only (item 413).
@@ -751,6 +789,7 @@
       cards.append(loading);
     }
     checksPanel.append(cards);
+    window.requestAnimationFrame(syncClampedHealthDetails);
 
     const latest = make("section", "audit-health-latest-panel");
     latest.append(make("strong", "audit-health-latest-title", t("Latest health check run")));

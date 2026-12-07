@@ -27,6 +27,8 @@ import {tmpdir} from "node:os";
 import {extname, join} from "node:path";
 import {fileURLToPath} from "node:url";
 
+import {auditActions} from "../../tools/i18n_extract.mjs";
+
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const WEBUI = join(ROOT, "src", "webui");
 const STUB = JSON.parse(readFileSync(join(ROOT, "tests", "webui", "fixtures", "i18n-stub.json"), "utf8"));
@@ -1448,6 +1450,63 @@ test("Send test shows a pending state while the server answers", {timeout: 12000
   assert.deepEqual(during, {text: catalogue["Sending…"], disabled: true, busy: "true"});
   assert.deepEqual(after, before);
   assert.deepEqual(page.errors, [], "no script errors");
+});
+
+// #745 review note 1: a health check detail is a button (Tab stop,
+// aria-expanded, tooltip) only when its two-line clamp cuts it short; a short
+// detail is plain text. Checked after layout and again after a resize.
+test("only a clamped health detail is a button", {timeout: 180000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const long = "missing: " + Array.from({length: 40}, (_value, index) => `Destination ${index + 1}`).join(", ");
+  const handle = (request, url, response) => {
+    if (request.method !== "GET" || url.pathname !== "/api/v2/health-checks") return false;
+    const body = structuredClone(STUB["/api/v2/health-checks"].body);
+    body.checks[0].detail = "available";
+    delete body.checks[0].detail_parts;
+    const credentials = body.checks.find((check) => check.key === "destination_credentials");
+    Object.assign(credentials, {status: "error", detail: long, detail_parts: [{message: "missing: {0}", values: [long.slice(9)]}]});
+    response.writeHead(200, {"Content-Type": "application/json"});
+    response.end(JSON.stringify(body));
+    return true;
+  };
+  const page = await webuiLows(binary, "en-GB", {handle});
+  const read = `[...document.querySelectorAll("#view-audit .audit-health-card-detail")].map((node) => ({
+    text: node.textContent.trim().slice(0, 40), role: node.getAttribute("role"), tabindex: node.getAttribute("tabindex"),
+    expanded: node.getAttribute("aria-expanded"), title: node.getAttribute("title"),
+  }))`;
+  let first;
+  let opened;
+  let resized;
+  try {
+    await page.open("audit", "document.querySelector('.audit-health-card.is-error')");
+    await sleep(600);
+    first = await page.evaluate(read);
+    opened = await page.evaluate(`(() => {
+      const detail = document.querySelector("#view-audit .audit-health-card.is-error .audit-health-card-detail");
+      detail.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true}));
+      const short = [...document.querySelectorAll("#view-audit .audit-health-card-detail")].find((node) => node.textContent.trim() === "available");
+      short.click();
+      return {long: detail.getAttribute("aria-expanded"), short: short.getAttribute("aria-expanded")};
+    })()`);
+    await page.browser.send("Emulation.setDeviceMetricsOverride", {width: 390, height: 900, deviceScaleFactor: 1, mobile: true}, page.sessionId);
+    await sleep(800);
+    resized = await page.evaluate(read);
+    assert.deepEqual(page.errors, []);
+  } finally {
+    await page.close();
+  }
+  const short = first.find((item) => item.text === "available");
+  const clamped = first.find((item) => item.text.startsWith("missing"));
+  assert.deepEqual(short, {text: "available", role: null, tabindex: null, expanded: null, title: null});
+  assert.equal(clamped.role, "button");
+  assert.equal(clamped.tabindex, "0");
+  assert.equal(clamped.expanded, "false");
+  assert.ok(clamped.title.startsWith("missing"), clamped.title);
+  assert.deepEqual(opened, {long: "true", short: null});
+  // Still a short plain detail after the resize; the opened one stays open.
+  assert.equal(resized.find((item) => item.text === "available").role, null);
+  assert.equal(resized.find((item) => item.text.startsWith("missing")).expanded, "true");
 });
 
 // Test Engineer retest of 5c233d3: the Audit page showed a health snapshot
@@ -3319,6 +3378,10 @@ for (const language of SEARCH_LANGUAGES) {
       {action: "destination.routes_update", resource_type: "destination",
         details: {added_route_ids: ["r-a"], removed_route_ids: ["r-b", "r-gone"]},
         route_names: {"r-a": "Disk alerts", "r-b": "Nightly backups"}},
+      // #746: a deleted user's event kept its actor; the Related tab shows
+      // the kept ID with the name, as the Overview does.
+      {action: "destination.update", resource_type: "destination", actor_username: null, actor_user_id: null,
+        details: {actor_user_id: "f".repeat(32), actor_username: "leaver", name: "Lab"}},
     ].map((item, index) => ({
       id: 800 + index, actor_username: "administrator", resource_id: "r".repeat(32), outcome: "success",
       created_at: now - index, ...item,
@@ -3334,8 +3397,8 @@ for (const language of SEARCH_LANGUAGES) {
     const shown = [];
     let stored;
     try {
-      await page.open("audit", `document.querySelectorAll(".audit-log-row").length === 4`);
-      for (let index = 0; index < 4; index += 1) {
+      await page.open("audit", `document.querySelectorAll(".audit-log-row").length === 5`);
+      for (let index = 0; index < 5; index += 1) {
         const tabs = {};
         for (const tab of ["related", "details"]) {
           tabs[tab] = await page.evaluate(`(async () => {
@@ -3361,7 +3424,10 @@ for (const language of SEARCH_LANGUAGES) {
     } finally {
       await page.close();
     }
-    const [route, mailbox, housekeeping, routesUpdate] = shown;
+    const [route, mailbox, housekeeping, routesUpdate, leaver] = shown;
+    assert.ok(leaver.related.text.includes("f".repeat(32)), leaver.related.text);
+    assert.ok(leaver.related.text.includes(label("Deleted user ({0})").replace("{0}", "leaver")), leaver.related.text);
+    assert.ok(!leaver.details.text.includes("leaver"), leaver.details.text);
     assert.deepEqual(routesUpdate.details.list, ["Disk alerts", "Nightly backups", "r-gone"]);
     assert.deepEqual(stored, ["Stored route", "gone-1"]);
     assert.ok(route.related.text.includes(label("Route")), route.related.text);
@@ -3377,6 +3443,86 @@ for (const language of SEARCH_LANGUAGES) {
     assert.ok(!/\bimap\b/.test(mailbox.details.text), mailbox.details.text);
     assert.ok(!housekeeping.details.text.includes("daily:"), housekeeping.details.text);
     assert.ok(housekeeping.details.text.includes(label("Daily run on {0}").split("{0}")[0].trim()), housekeeping.details.text);
+  });
+}
+
+// #746 Test Engineer H-2 and I-1: every Audit list cell stays inside its own
+// column. All 100 actions and every resource type are shown in all 19
+// languages at 1440, 768 and 390px; long words ("Wiederherstellungscodes",
+// "Sähköpostihälytykset", "Overdraagbaarheid") wrap inside their cell and
+// never run into the next column.
+const AUDIT_LIST_LANGUAGES = ["en-GB", "cs-CZ", "da-DK", "de-DE", "el-GR", "es-ES", "fi-FI", "fr-FR", "it-IT", "ja-JP",
+  "nb-NO", "nl-NL", "pl-PL", "pt-PT", "ro-RO", "ru-RU", "sv-SE", "tr-TR", "uk-UA", "zh-CN"];
+const AUDIT_RESOURCE_TYPES = ["api_token", "application", "backup", "backup_target", "configuration", "destination",
+  "destination_filter", "email_group", "email_mailbox", "email_message", "email_rule", "event", "filter", "input",
+  "integration", "platform", "platform_state", "route", "secret", "session", "settings", "state_backup", "token", "user"];
+for (const language of AUDIT_LIST_LANGUAGES) {
+  test(`every Audit list cell stays in its column in ${language} (#746 H-2, I-1)`, {timeout: 240000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const now = Math.floor(Date.now() / 1000);
+    const actions = auditActions().sort();
+    const count = Math.max(actions.length, AUDIT_RESOURCE_TYPES.length);
+    const events = Array.from({length: count}, (_value, index) => ({
+      id: 9000 + index, actor_username: "administrator", action: actions[index % actions.length],
+      resource_type: AUDIT_RESOURCE_TYPES[index % AUDIT_RESOURCE_TYPES.length],
+      resource_id: "r".repeat(32), outcome: ["success", "failed", "warning", "denied"][index % 4], created_at: now - index, details: {},
+    }));
+    const handle = (request, url, response) => {
+      if (request.method !== "GET" || !url.pathname.startsWith("/api/v2/audit-events/page")) return false;
+      response.writeHead(200, {"Content-Type": "application/json"});
+      response.end(JSON.stringify({audit_events: events, pagination: {page: 1, page_size: 500, total: events.length, total_pages: 1},
+        filter_options: {actions, outcomes: ["success", "failed", "warning", "denied"], resource_types: AUDIT_RESOURCE_TYPES}}));
+      return true;
+    };
+    const page = await webuiLows(binary, language, {handle});
+    const problems = [];
+    try {
+      await page.open("audit", `document.querySelectorAll(".audit-log-row").length === ${events.length}`);
+      for (const width of [1440, 768, 390]) {
+        await gate2Sweep(page, width);
+        await sleep(300);
+        const found = await page.evaluate(`(() => {
+          const out = [];
+          for (const row of document.querySelectorAll("#view-audit .audit-log-row")) {
+            const cells = [...row.children].filter((cell) => cell.getClientRects().length);
+            const boxes = cells.map((cell) => cell.getBoundingClientRect());
+            // The columns fit the list: no cell is pushed past the row.
+            const edge = row.getBoundingClientRect().right;
+            cells.forEach((cell, index) => {
+              const box = boxes[index];
+              if (box.right > edge + 0.5) out.push((cell.textContent.trim() || cell.className) + " is past the list's edge");
+              const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+              while (walker.nextNode()) {
+                const node = walker.currentNode;
+                if (!node.textContent.trim()) continue;
+                const range = document.createRange();
+                range.selectNodeContents(node);
+                for (const rect of range.getClientRects()) {
+                  if (rect.width && (rect.right > box.right + 0.5 || rect.left < box.left - 0.5)) {
+                    out.push(node.textContent.trim() + " leaves its cell (" + (cell.className || cell.tagName) + ")");
+                  }
+                }
+              }
+              // No two cells on the same line overlap.
+              boxes.forEach((other, otherIndex) => {
+                if (otherIndex <= index) return;
+                const sameLine = other.top < box.bottom - 1 && other.bottom > box.top + 1;
+                if (sameLine && other.left < box.right - 0.5 && other.right > box.left + 0.5) {
+                  out.push((cell.textContent.trim() || cell.className) + " overlaps " + (cells[otherIndex].textContent.trim() || cells[otherIndex].className));
+                }
+              });
+            });
+          }
+          return [...new Set(out)];
+        })()`);
+        for (const item of found) problems.push(`${width}px: ${item}`);
+      }
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.deepEqual(problems, []);
   });
 }
 
@@ -4953,6 +5099,77 @@ test("Users > Recent activity follows changes made on the page (Test Engineer L-
   assert.ok(seen.afterChange.some((text) => /User · Disable/.test(text)), seen.afterChange.join(" | "));
   assert.ok(seen.afterReopen.some((text) => /User · Delete/.test(text)), seen.afterReopen.join(" | "));
 });
+
+// Final re-walk: Users > Recent activity names an actor without a username
+// as the Audit list does (RW-EN-01); the historical Notice actions and an
+// action without a catalogued label read translated (TE L-4); a refused
+// folder scan gives its reason and a next step (UI-EN-13).
+for (const language of ["en-GB", "de-DE"]) {
+  test(`re-walk: actor names, action labels and folder scan errors in ${language}`, {timeout: 180000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const catalogue = language === "en-GB" ? {} : JSON.parse(readFileSync(join(WEBUI, "i18n", "de.json"), "utf8"));
+    const tr = (key) => catalogue[key] || key;
+    const base = STUB["/api/v2/audit-events/page/1/size/50?category=account"].body;
+    const now = Math.floor(Date.now() / 1000);
+    const handle = (request, url, response) => {
+      if (url.pathname !== "/api/v2/audit-events/page/1/size/50" || url.searchParams.get("category") !== "account") return false;
+      response.writeHead(200, {"Content-Type": "application/json"});
+      response.end(JSON.stringify({...base, audit_events: [
+        {id: 991, action: "session.login", resource_type: "session", outcome: "success", created_at: now},
+        {id: 992, actor_user_id: "a1b2c3d4e5f6", action: "session.logout", resource_type: "session", outcome: "success", created_at: now - 1},
+      ]}));
+      return true;
+    };
+    const page = await webuiLows(binary, language, {handle});
+    let rows;
+    let labels;
+    try {
+      await page.open("users", "document.querySelector('#reference-users-recent-list .reference-users-recent-row')");
+      rows = await page.evaluate(`[...document.querySelectorAll("#reference-users-recent-list .reference-users-recent-row strong")].map((node) => node.textContent)`);
+      labels = await page.evaluate(`(() => ({
+        imapAuth: emailFolderScanErrorText(new APIError(409, "IMAP authentication failed", "/api/v2/email-mailboxes/x/folders", "authentication_required"), "imap"),
+        imapCard: emailMailboxErrorReason("authentication_required", "imap", "fallback"),
+        gmailAuth: emailFolderScanErrorText(new APIError(409, "", "/api/v2/email-mailboxes/x/folders", "authentication_required"), "gmail"),
+        system: auditActorLabel({action: "housekeeping.run", outcome: "success"}),
+        denied: auditActorLabel({action: "session.login", outcome: "denied"}),
+        keptActor: auditActorLabel({action: "destination.update", outcome: "success", details: {actor_user_id: "gone"}}),
+        keptName: auditActorLabel({action: "destination.update", outcome: "success", details: {actor_user_id: "gone", actor_username: "owner-user"}}),
+        detailsText: auditDetailsText({actor_user_id: "gone", actor_username: "owner-user", name: "Lab"}),
+        create: auditActionLabel("notice.create"),
+        dismiss: auditActionLabel("notice.dismiss"),
+        parts: auditActionLabel("destination.dismiss"),
+        scan: emailFolderScanErrorText(new APIError(502, "", "/api/v2/email-mailboxes/x/folders", "provider_request_failed")),
+        tls: emailFolderScanErrorText(new APIError(502, "", "/api/v2/email-mailboxes/x/folders", "tls_failed")),
+      }))()`);
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    // The panel shows the latest two events. A sign-in without an actor was a
+    // user deleted since (#746 Test Engineer F-2).
+    assert.deepEqual(rows, [tr("Deleted user"), tr("User {0}").replace("{0}", "a1b2c3d4")]);
+    // #746 Test Engineer F-1: a refused IMAP sign-in asks for the password,
+    // in the dialog and on the card alike; an OAuth mailbox is reconnected.
+    assert.equal(labels.imapCard, tr("The mail server rejected the IMAP username or password."));
+    assert.equal(labels.imapAuth, tr("{0} {1}").replace("{0}", labels.imapCard).replace("{1}", tr("Enter the IMAP username and password again, then scan the folders again.")));
+    assert.ok(labels.gmailAuth.includes(tr("Reconnect the mailbox, then scan the folders again.")), labels.gmailAuth);
+    assert.equal(labels.system, tr("System"));
+    assert.equal(labels.denied, tr("Unauthenticated"));
+    assert.equal(labels.keptActor, tr("Deleted user"));
+    // #746: an event kept its actor's name, shown after the user is deleted;
+    // the kept actor is not repeated among the details.
+    assert.equal(labels.keptName, tr("Deleted user ({0})").replace("{0}", "owner-user"));
+    assert.ok(!labels.detailsText.includes("owner-user") && labels.detailsText.includes("Lab"), labels.detailsText);
+    assert.ok(!rows.includes(tr("Account")), rows.join(" | "));
+    assert.equal(labels.create, tr("Notice · Create"));
+    assert.equal(labels.dismiss, tr("Notice · Dismiss"));
+    // No catalogued label for the whole action: its parts, translated.
+    assert.equal(labels.parts, `${tr("Destination")} · ${tr("Dismiss")}`);
+    assert.equal(labels.scan, tr("{0} {1}").replace("{0}", tr("The mail provider rejected the request.")).replace("{1}", tr("Check the connection settings, then scan the folders again. Until then the mailbox keeps its saved folder.")));
+    assert.ok(labels.tls.includes(tr("Check the security setting and the port, then scan the folders again.")), labels.tls);
+  });
+}
 
 // UI-EN-19: a Filtering row counts in the words of the filter's integration
 // list ("Filter on" / "Filter off").
@@ -6942,6 +7159,61 @@ for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL"]) {
           await page.evaluate(`document.querySelector("#view-routing-flow .rf-history").scrollIntoView({block: "start"})`);
           await gate2Shot(page, `n-1-routing-flow-${language}-1024`);
         }
+      }
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.deepEqual(problems, []);
+  });
+}
+
+// #746 Test Engineer G-1: the Routing Flow metric cards keep every word of
+// their labels inside the card, and the page never scrolls sideways, at
+// every width from 390 to 1440px (de and pl were cut at 810-930px and ran
+// into the border up to about 1110px). No card is alone on its row unless it
+// spans the grid, and from 1280px all five share one row (#746 G-3).
+for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL"]) {
+  test(`Routing Flow metric cards fit their labels, 390-1440px, in ${language} (#746 G-1)`, {timeout: 600000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const page = await webuiLows(binary, language);
+    const problems = [];
+    try {
+      await page.open("routing-flow", "document.querySelector('#rf-metrics .rf-metric')");
+      for (let width = 390; width <= 1440; width += 10) {
+        await gate2Sweep(page, width);
+        const found = await page.evaluate(`(() => {
+          const cut = [];
+          for (const card of document.querySelectorAll("#rf-metrics .rf-metric")) {
+            const box = card.getBoundingClientRect();
+            const right = box.right - parseFloat(getComputedStyle(card).borderRightWidth);
+            for (const leaf of card.querySelectorAll("strong, span:not(.rf-dot), small")) {
+              const range = document.createRange();
+              range.selectNodeContents(leaf);
+              for (const rect of range.getClientRects()) {
+                if (rect.width && rect.right > right + 0.5) cut.push(leaf.textContent.trim());
+              }
+            }
+          }
+          // #746 G-3: the cards per row, and whether a card alone on its row
+          // spans the whole grid (2 + 2 with the fifth across, or one column).
+          const grid = document.querySelector("#rf-metrics").getBoundingClientRect();
+          const rows = new Map();
+          for (const card of document.querySelectorAll("#rf-metrics .rf-metric")) {
+            const box = card.getBoundingClientRect();
+            const top = Math.round(box.top);
+            rows.set(top, [...(rows.get(top) || []), box.width]);
+          }
+          const counts = [...rows.values()].map((widths) => widths.length);
+          const lone = [...rows.values()].filter((widths) => widths.length === 1 && widths[0] < grid.width - 2).length;
+          return {cut: [...new Set(cut)], page: document.documentElement.scrollWidth - document.documentElement.clientWidth, counts, lone};
+        })()`);
+        if (found.cut.length) problems.push(`${width}px: cut ${found.cut.join(", ")}`);
+        if (found.lone) problems.push(`${width}px: a card alone on its row (${found.counts.join("+")})`);
+        if (width >= 1280 && found.counts.length !== 1) problems.push(`${width}px: five cards in ${found.counts.join("+")}, not one row`);
+        if (found.page > 0) problems.push(`${width}px: the page scrolls sideways by ${found.page}px`);
+        if (width === 820 || width === 1100) await gate2Shot(page, `g-1-routing-flow-metrics-${language}-${width}`);
       }
       assert.deepEqual(page.errors, []);
     } finally {

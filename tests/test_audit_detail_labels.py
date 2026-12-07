@@ -24,9 +24,10 @@ CATALOGUES = {
 }
 # Calls that write an audit event, directly or through a wrapper.
 AUDIT_CALL = re.compile(r"(?:\baudit\.write|\bself\._audit|\bself\._secret_event|\bdestinations\._audit)\(")
-# Keys added outside the calls: the request context (storage/audit_events.py)
-# and the names the API puts on private-network events (api/platform.py).
-EXTRA_KEYS = {"request_client", "request_method", "request_path", "request_user_agent", "destination", "owner"}
+# Keys added outside the calls: the request context and the actor kept in
+# every event (storage/audit_events.py), and the names the API puts on
+# private-network events (api/platform.py).
+EXTRA_KEYS = {"request_client", "request_method", "request_path", "request_user_agent", "destination", "owner", "actor_user_id", "actor_username"}
 
 
 def _source(path):
@@ -291,3 +292,49 @@ def test_no_labelled_detail_is_stored_withheld():
     )
     assert not withheld, f"add to _CREDENTIAL_COUNT_KEYS if a count: {withheld}"
     assert "tokens_imported" in keys
+
+
+def test_historical_and_part_action_labels_are_translated():
+    # Final re-walk L-4: the removed Notices feature's actions stay in older
+    # audit logs; they and every action part are catalogued in every language.
+    extractor = _source("tools/i18n_extract.mjs")
+    assert '"notice.create", "notice.dismiss"' in extractor
+    words = {"Notice · Create", "Notice · Dismiss", "Notice", "Create", "Dismiss", "Destination"}
+    for code, catalogue in CATALOGUES.items():
+        untranslated = sorted(word for word in words if not catalogue.get(word))
+        assert not untranslated, (code, untranslated)
+
+
+def test_a_notice_action_names_the_notice_as_the_resource_column_does():
+    # #746 Test Engineer F-3: ja said お知らせ in the action and 通知 in the
+    # resource column of the same row. Every language uses one term.
+    for code, catalogue in CATALOGUES.items():
+        for key in ("Notice · Create", "Notice · Dismiss"):
+            assert catalogue[key].split(" · ")[0] == catalogue["Notice"], (code, key)
+
+
+def test_an_action_part_reads_as_in_the_full_action_labels():
+    # #746 Test Engineer G-2: pt said "Criação" (a noun) for the part
+    # "Create" and in "Notice · Create", where every other pt action says
+    # "Criar". A part shown alone reads as it does inside the full labels.
+    for code, catalogue in CATALOGUES.items():
+        for part, full in (("Create", "Destination · Create"), ("Update", "Destination · Update"), ("Run", "Backup · Run")):
+            if full in catalogue and len(catalogue[full].split(" · ")) == 2:
+                assert catalogue[part] == catalogue[full].split(" · ")[1], (code, part)
+        assert catalogue["Notice · Create"] == f"{catalogue['Notice']} · {catalogue['Create']}", code
+    assert CATALOGUES["pt"]["Notice · Create"] == "Aviso informativo · Criar"
+
+
+def test_reviewed_action_words():
+    # #746 Test Engineer G-4 and review r3 note 1: German actions use the verb
+    # ("Prüfen"), Health is not confused with State, and the reviewed picks.
+    de, pl, ja, zh = (CATALOGUES[code] for code in ("de", "pl", "ja", "zh"))
+    assert de["Health · Check"] == "Systemzustand · Prüfen"
+    assert de["Check"] == "Prüfen" and de["Health"] != de["State"]
+    assert de["Routing authority"] == "Routing-Zuständigkeit"
+    assert pl["Routing authority"] == "Nadrzędność routingu" and pl["Suppress"] == "Wyciszenie"
+    assert ja["Routing authority"] == "ルーティングの管理元" and ja["Setup"] == "セットアップ"
+    assert zh["Health"] == "运行状况"
+    # A full label uses the same word as its part.
+    for code, catalogue in CATALOGUES.items():
+        assert catalogue["Configuration · Routing authority"].split(" · ")[1] == catalogue["Routing authority"], code

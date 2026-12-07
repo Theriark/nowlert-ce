@@ -112,3 +112,26 @@ def test_phone_menu_gets_the_sidebar_styles_that_only_desktop_media_queries_gave
     # The desktop rules these copy are still desktop-only, which is why the phone block is needed.
     styles = re.sub(r"\s+", " ", (ROOT / "src/webui/styles.css").read_text(encoding="utf-8"))
     assert re.search(r"@media \(min-width: 761px\) \{[^@]*\.nav-icon svg \{[^}]*fill: none", styles)
+
+
+def test_recent_deliveries_keep_phone_cards_without_container_queries():
+    # #745 review r2 note 1: Safari before 16 and Firefox before 110 have no
+    # container queries; there the earlier phone card rules still apply.
+    css = (ROOT / "src" / "webui" / "laptop_layout.css").read_text(encoding="utf-8")
+    start = css.index("@supports not (container-type: inline-size) {")
+    block = css[start:css.index("\n}\n", start)]
+    # The container query's switch (panel under 860px) as a viewport width,
+    # covering the earlier 900px rule (#746).
+    width = int(re.search(r"@media \(max-width: (\d+)px\) \{", block).group(1))
+    assert width >= 900
+    assert width == 860 + 252
+    for rule in (
+        ".rf-history thead { display: none !important; }",
+        ".rf-history :is(tbody, tr, td) { display: block !important; }",
+        '.rf-history td:nth-child(1)::before { content: "Time"; }',
+        '.rf-history td:nth-child(5)::before { content: "Attempt"; }',
+    ):
+        assert rule in block, rule
+    # Its labels are translated like the container query's (i18n.js).
+    script = (ROOT / "src" / "webui" / "i18n.js").read_text(encoding="utf-8")
+    assert "rule instanceof CSSSupportsRule" in script

@@ -294,8 +294,19 @@ function auditLabel(action) {
 }
 // Actions whose code is built at run time.
 const DYNAMIC_AUDIT_ACTIONS = ["portability.portable.apply", "portability.v1_yaml.apply"];
-export function auditActionLabels() {
-  const labels = new Set();
+// Actions no longer written but still in older audit logs: the removed
+// Notices feature (#214) recorded notice.create and notice.dismiss.
+export const HISTORICAL_AUDIT_ACTIONS = ["notice.create", "notice.dismiss"];
+// Each part of an action label alone ("Notice", "Dismiss"): auditActionLabel
+// in app.js shows the parts translated when the whole label has no
+// translation (an action from an older or newer release).
+function auditLabelParts(action) {
+  return auditLabel(action).split(" · ");
+}
+// Every audit action code Nowlert records: the literal codes in src/ plus the
+// run-time and historical ones.
+export function auditActions() {
+  const actions = new Set();
   const walk = (directory) => {
     for (const entry of readdirSync(directory, {withFileTypes: true})) {
       const path = join(directory, entry.name);
@@ -303,14 +314,22 @@ export function auditActionLabels() {
       else if (entry.name.endsWith(".py")) {
         const code = readFileSync(path, "utf8");
         for (const match of code.matchAll(new RegExp(`["'](?:${AUDIT_PREFIXES})(?:\\.[a-z_-]+){1,3}["']`, "g"))) {
-          const action = match[0].slice(1, -1);
-          labels.add(auditLabel(action));
+          actions.add(match[0].slice(1, -1));
         }
       }
     }
   };
   walk(join(ROOT, "src"));
-  for (const action of DYNAMIC_AUDIT_ACTIONS) labels.add(auditLabel(action));
+  for (const action of [...DYNAMIC_AUDIT_ACTIONS, ...HISTORICAL_AUDIT_ACTIONS]) actions.add(action);
+  return [...actions];
+}
+
+export function auditActionLabels() {
+  const labels = new Set();
+  for (const action of auditActions()) {
+    labels.add(auditLabel(action));
+    for (const part of auditLabelParts(action)) labels.add(part);
+  }
   return [...labels];
 }
 

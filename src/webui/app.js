@@ -3352,7 +3352,15 @@ function auditActionLabel(value) {
     .filter(Boolean)
     .map((part) => AUDIT_ACTION_PARTS[part] || capitalizeText(part));
 
-  return parts.length ? t(parts.join(" · ")) : t("Unknown action");
+  if (!parts.length) return t("Unknown action");
+  // An action without a catalogued label (from an older or newer release)
+  // shows its parts translated; tools/i18n_extract.mjs catalogues each part.
+  // Only an exact entry counts: a pattern such as "Destination · {0}" would
+  // fill in the untranslated part.
+  const label = parts.join(" · ");
+  const catalogue = typeof I18N_CATALOGUE === "undefined" ? null : I18N_CATALOGUE;
+  const catalogued = !catalogue || catalogue.exact.has(i18nKey(label));
+  return catalogued ? t(label) : parts.map((part) => t(part)).join(" · ");
 }
 
 // Readable, translated names of the resource types the Audit log records.
@@ -3408,6 +3416,19 @@ function auditActorLabel(item) {
 
   if (item.action === "session.login" && item.outcome !== "success") {
     return t("Unauthenticated");
+  }
+
+  // Deleting a user clears the actor of their events (ON DELETE SET NULL).
+  // An event kept its actor's name since #746: "Deleted user (name)". An
+  // older one is a user's when it is a sign-in, sign-out or MFA step: it is
+  // not a system event (#746 Test Engineer F-2).
+  const details = item.details && typeof item.details === "object" ? item.details : {};
+  if (details.actor_username) {
+    const username = String(details.actor_username);
+    return t("Deleted user ({0})", username);
+  }
+  if (String(item.action || "").startsWith("session.") || details.actor_user_id) {
+    return t("Deleted user");
   }
 
   return t("System");
@@ -3535,6 +3556,9 @@ const AUDIT_DETAIL_LABELS = {
   type: t("Type"),
   user_id: t("User"),
   username: t("Username"),
+  // The actor kept in each event (AUDIT_ACTOR_KEYS in audit_events.py).
+  actor_user_id: t("User"),
+  actor_username: t("Username"),
   version: t("Version"),
   warnings: t("Warnings"),
   xo_routes_migrated: t("Xen Orchestra routes migrated"),
@@ -3698,10 +3722,14 @@ function auditDetailValue(value) {
   return String(value);
 }
 
+// The actor kept in an event's details is shown as its user, not again
+// among the details.
+const AUDIT_ACTOR_DETAIL_KEYS = new Set(["actor_user_id", "actor_username"]);
+
 function auditDetailsText(details) {
   if (!details || typeof details !== "object") return t("No additional details");
 
-  const entries = Object.entries(details);
+  const entries = Object.entries(details).filter(([key]) => !AUDIT_ACTOR_DETAIL_KEYS.has(key));
   if (!entries.length) return t("No additional details");
 
   return entries

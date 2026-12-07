@@ -1027,6 +1027,49 @@ html:not([lang^="en"]) #view-destinations .destination-reference-card .resource-
   #view-routing-flow#view-routing-flow .rf-history-identity > span { min-width: 0; overflow-wrap: anywhere; }
 }
 
+/* #745 review r2 note 1, #746: browsers without container queries (Safari
+   before 16, Firefox before 110) get the cards by viewport width instead.
+   With the sidebar the panel is about 252px narrower than the viewport, so
+   it is under the container query's 860px up to a 1112px viewport (below
+   800px, without the sidebar, it is narrower still): the same switch, and
+   the earlier rule's 900px range included. Their labels are translated where
+   the browser can adopt a style sheet. */
+@supports not (container-type: inline-size) {
+  @media (max-width: 1112px) {
+    #view-routing-flow#view-routing-flow .rf-table-scroll { overflow-x: visible !important; }
+    #view-routing-flow#view-routing-flow .rf-history table { min-width: 0 !important; width: 100% !important; }
+    #view-routing-flow#view-routing-flow .rf-history thead { display: none !important; }
+    #view-routing-flow#view-routing-flow .rf-history :is(tbody, tr, td) { display: block !important; }
+    #view-routing-flow#view-routing-flow .rf-history tbody > tr {
+      border-top: 1px solid #29414e;
+      display: grid !important;
+      gap: 8px 14px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      padding: 10px 2px;
+    }
+    #view-routing-flow#view-routing-flow .rf-history tbody > tr:first-child { border-top: 0; }
+    #view-routing-flow#view-routing-flow .rf-history td { border-top: 0 !important; min-width: 0; padding: 0 !important; }
+    #view-routing-flow#view-routing-flow .rf-history td:nth-child(2),
+    #view-routing-flow#view-routing-flow .rf-history td:nth-child(3) { grid-column: 1 / -1; }
+    #view-routing-flow#view-routing-flow .rf-history td::before {
+      color: #95a0ac;
+      display: block;
+      font-size: 0.66rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      margin-bottom: 3px;
+      text-transform: uppercase;
+    }
+    #view-routing-flow#view-routing-flow .rf-history td:nth-child(1)::before { content: "Time"; }
+    #view-routing-flow#view-routing-flow .rf-history td:nth-child(2)::before { content: "Integration"; }
+    #view-routing-flow#view-routing-flow .rf-history td:nth-child(3)::before { content: "Destination"; }
+    #view-routing-flow#view-routing-flow .rf-history td:nth-child(4)::before { content: "Status"; }
+    #view-routing-flow#view-routing-flow .rf-history td:nth-child(5)::before { content: "Attempt"; }
+    #view-routing-flow#view-routing-flow .rf-history-identity { max-width: 100%; min-width: 0; }
+    #view-routing-flow#view-routing-flow .rf-history-identity > span { min-width: 0; overflow-wrap: anywhere; }
+  }
+}
+
 /* RW-EN-05: Filtering cards keep 16px inner side padding like the other
    cards (4px let the logos touch the card's edge at 768). RW-PL-01: a long
    name or label breaks inside the card instead of widening the list by a
@@ -1082,8 +1125,9 @@ html:not([lang^="en"]) #view-destinations .destination-reference-card .resource-
 }
 
 /* RW-DE-03: a clamped health check detail opens in full on click or Enter;
-   its whole text is also the tooltip. */
-#view-audit .audit-health-card-copy small.audit-health-card-detail { cursor: pointer; }
+   its whole text is also the tooltip. Only a detail cut short is a button
+   (#745 review note 1). */
+#view-audit .audit-health-card-copy small.audit-health-card-detail[role="button"] { cursor: pointer; }
 #view-audit .audit-health-card-copy small.audit-health-card-detail[aria-expanded="true"] {
   -webkit-line-clamp: unset !important;
   display: block !important;
@@ -1130,4 +1174,67 @@ html:not([lang^="en"]) #view-destinations .destination-reference-card .resource-
 }
 @media (max-width: 1180px) {
   #view-settings#view-settings#view-settings .reference-update-version-card:first-child { margin-left: 0 !important; }
+}
+
+/* #746 Test Engineer G-1: the Routing Flow metric cards were five fixed
+   columns down to 800px, and their text could not shrink inside the flex
+   card, so German and Polish labels were cut at 810-930px (and the page
+   scrolled sideways) and ran into the border up to about 1110px. The grid
+   now places as many cards per row as fit at least 13rem each, the text
+   block shrinks with its card, and a word too long for the card breaks only
+   as a last resort. */
+/* #746 Test Engineer G-3: never one card alone on a row. The section's width
+   picks a balanced layout, each card at least 12rem: five in a row, else
+   3 + 2 (three cards over two on a six-column grid), else 2 + 2 with the
+   fifth across both columns, else one column. */
+#view-routing-flow { container: rf-page / inline-size; }
+#view-routing-flow #rf-metrics.rf-metrics { grid-template-columns: minmax(0, 1fr) !important; }
+@container rf-page (min-width: 25rem) {
+  #view-routing-flow #rf-metrics.rf-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  #view-routing-flow #rf-metrics .rf-metric:nth-child(5) { grid-column: 1 / -1; }
+}
+@container rf-page (min-width: 38rem) {
+  #view-routing-flow #rf-metrics.rf-metrics { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; }
+  #view-routing-flow #rf-metrics .rf-metric:nth-child(-n + 3) { grid-column: span 2; }
+  #view-routing-flow #rf-metrics .rf-metric:nth-child(n + 4) { grid-column: span 3; }
+}
+@container rf-page (min-width: 63rem) {
+  #view-routing-flow #rf-metrics.rf-metrics { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
+  #view-routing-flow #rf-metrics .rf-metric:nth-child(n) { grid-column: auto; }
+}
+#view-routing-flow #rf-metrics .rf-metric { min-width: 0; }
+#view-routing-flow #rf-metrics .rf-metric > div { flex: 1 1 auto; min-width: 0; }
+#view-routing-flow #rf-metrics .rf-metric :is(span, small) { hyphens: auto; overflow-wrap: break-word; }
+
+/* #746 Test Engineer H-2: a long word in an audit action label
+   ("Wiederherstellungscodes", "Säkerhetskopiering") wrapped only where it
+   had no other break and could leave the action cell at 1440px, running
+   into the user column. The label takes the cell's remaining width and
+   breaks a word that is too long for it, hyphenated where the language
+   allows. */
+#view-audit#view-audit .audit-log-action-copy { flex: 1 1 0; min-width: 0; }
+
+/* #746 Test Engineer I-1: every Audit list cell wraps inside its own column
+   in all 19 languages ("Sähköpostihälytykset", "Overdraagbaarheid" ran
+   into the status badge at 1440px). A word breaks inside its cell,
+   hyphenated where the language allows; an ID or a username may break
+   anywhere. From 1381px the action, resource and outcome columns are at
+   least as wide as their longest word, so a label word never breaks there;
+   the time and user columns share the rest. */
+#view-audit#view-audit#view-audit .audit-log-row > * :is(strong, small),
+#view-audit#view-audit#view-audit .audit-log-row > :is(.audit-log-time, .badge) {
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+#view-audit#view-audit#view-audit .audit-log-row > .badge { white-space: normal; text-overflow: clip; }
+@media (min-width: 1381px) {
+  #view-audit#view-audit#view-audit .audit-log-columns,
+  #view-audit#view-audit#view-audit .audit-log-row {
+    grid-template-columns: minmax(0, 0.7fr) minmax(min-content, 1.32fr) minmax(0, 0.72fr) minmax(min-content, 1fr) minmax(min-content, 0.6fr) !important;
+  }
+  #view-audit#view-audit#view-audit .audit-log-row > :is(.audit-log-action-cell, .audit-log-resource-cell) strong,
+  #view-audit#view-audit#view-audit .audit-log-row > .badge {
+    hyphens: manual;
+    overflow-wrap: break-word;
+  }
 }

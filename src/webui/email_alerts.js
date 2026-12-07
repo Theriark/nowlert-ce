@@ -911,7 +911,14 @@ function emailRenderMailboxCards() {
     }
 
     const error = mailbox.last_error_safe
-      ? element("p", { className: "email-safe-error", text: serverText(mailbox.last_error_safe, t("This mailbox cannot synchronize.")) })
+      ? element("p", {
+        className: "email-safe-error",
+        text: emailMailboxErrorReason(
+          String(mailbox.last_error_code || ""),
+          mailbox.provider,
+          serverText(mailbox.last_error_safe, t("This mailbox cannot synchronize.")),
+        ),
+      })
       : null;
 
     container.append(
@@ -1939,6 +1946,48 @@ function emailMailboxImapScanPayload() {
   return body;
 }
 
+// Why a mailbox cannot connect, by the code the server reports. An IMAP
+// server refusing the sign-in wants the password, not a new authorization
+// (#746 Test Engineer F-1); the card and the folder scan say the same.
+function emailMailboxErrorReason(code, provider, fallback) {
+  if (code === "authentication_required" && provider === "imap") {
+    return t("The mail server rejected the IMAP username or password.");
+  }
+  return Object.hasOwn(MAILBOX_ERROR_MESSAGES, code) ? MAILBOX_ERROR_MESSAGES[code] : fallback;
+}
+
+// What to do after a refused folder scan, by the code the server reports.
+const EMAIL_FOLDER_SCAN_NEXT_STEPS = {
+  authentication_required: t("Reconnect the mailbox, then scan the folders again."),
+  imap_authentication_required: t("Enter the IMAP username and password again, then scan the folders again."),
+  credentials_invalid: t("Enter the mailbox credentials again or reconnect the mailbox, then scan the folders again."),
+  credentials_missing: t("Enter the mailbox credentials again or reconnect the mailbox, then scan the folders again."),
+  tls_failed: t("Check the security setting and the port, then scan the folders again."),
+  provider_unreachable: t("Check the server name and the port, and that Nowlert can reach the server, then scan the folders again."),
+};
+
+// A refused folder scan: the catalogued reason for its code and the next
+// step (UI walk UI-EN-13); the mailbox keeps synchronizing its saved folder.
+function emailFolderScanErrorText(error, provider = "") {
+  const code = error instanceof APIError ? String(error.code || "") : "";
+  // The reason, then the next step.
+  const message = emailMailboxErrorReason(code, provider, uiErrorMessage(error, t("Mailbox folders could not be scanned.")));
+  const step = code === "authentication_required" && provider === "imap" ? "imap_authentication_required" : code;
+  const detail = EMAIL_FOLDER_SCAN_NEXT_STEPS[step]
+    || t("Check the connection settings, then scan the folders again. Until then the mailbox keeps its saved folder.");
+  return t("{0} {1}", message, detail);
+}
+
+async function emailRefreshMailboxCards() {
+  try {
+    const value = await request("/email-mailboxes");
+    emailAlertsState.mailboxes = value.mailboxes || [];
+    emailRenderMailboxes();
+  } catch (_error) {
+    // The cards refresh with the next load.
+  }
+}
+
 async function emailScanMailboxFolders({ manual = true } = {}) {
   const form = byId("email-mailbox-form");
   const mailboxId = form?.dataset.mailboxId || "";
@@ -1972,8 +2021,11 @@ async function emailScanMailboxFolders({ manual = true } = {}) {
   } catch (error) {
     emailResetMailboxFolderOptions(t("Folder scan unavailable"));
     const formError = byId("email-mailbox-error");
-    formError.textContent = uiErrorMessage(error, t("Mailbox folders could not be scanned."));
+    formError.textContent = emailFolderScanErrorText(error, provider);
     formError.hidden = false;
+    // A scan of the saved connection records its failure on the mailbox:
+    // its card shows it now, not after the next reload (UI walk UI-EN-13).
+    if (!(provider === "imap" && manual)) void emailRefreshMailboxCards();
   } finally {
     if (scan) scan.disabled = false;
   }

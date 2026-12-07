@@ -10,8 +10,9 @@ const catalogue = (code) => JSON.parse(readFileSync(join(I18N, `${code}.json`), 
 
 test("German wording of the Gate 2 walk (UI-DE-07, -13, -14, -15)", () => {
   const de = catalogue("de");
-  // UI-DE-07: a noun, like the other action labels.
-  assert.equal(de["Health · Check"], "Zustand · Prüfung");
+  // UI-DE-07, then #746 Test Engineer G-4: the verb, like the other German
+  // actions ("Ziel · Erstellen"), and Health not confused with State.
+  assert.equal(de["Health · Check"], "Systemzustand · Prüfen");
   // UI-DE-13: fits its button on one line.
   assert.equal(de["Preview JSON import"], "JSON-Import prüfen");
   // UI-DE-14: the verb no longer has to follow the path that comes after it.

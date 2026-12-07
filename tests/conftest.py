@@ -101,6 +101,10 @@ sys.modules["logger"] = logger_module
 # without a label fails the run at its end. Events a test writes itself
 # (with made-up keys) are left out.
 _RECORDED_AUDIT_KEYS: dict[str, str] = {}
+# Re-walk L-4: every action Nowlert's own code records must show a
+# catalogued label, or at least catalogued parts (auditActionLabel in
+# src/webui/app.js shows the parts translated).
+_RECORDED_AUDIT_ACTIONS: dict[str, str] = {}
 
 
 def pytest_configure(config):
@@ -110,7 +114,11 @@ def pytest_configure(config):
 
     def collecting(cls, details):
         safe = original(cls, details)
-        caller = sys._getframe(2).f_code.co_filename
+        # The code that called write (past write and recording_write below).
+        frame = sys._getframe(1)
+        while frame and (frame.f_code.co_filename.endswith("audit_events.py") or frame.f_code.co_filename == __file__):
+            frame = frame.f_back
+        caller = frame.f_code.co_filename if frame else ""
         if str(SRC) in caller and isinstance(safe, dict):
             for key in safe:
                 _RECORDED_AUDIT_KEYS.setdefault(str(key), caller)
@@ -118,10 +126,52 @@ def pytest_configure(config):
 
     audit_events.AuditEventStore._safe_details = classmethod(collecting)
 
+    original_write = audit_events.AuditEventStore.write
+
+    def recording_write(self, actor, action, *args, **kwargs):
+        caller = sys._getframe(1).f_code.co_filename
+        if str(SRC) in caller:
+            _RECORDED_AUDIT_ACTIONS.setdefault(str(action), caller)
+        return original_write(self, actor, action, *args, **kwargs)
+
+    audit_events.AuditEventStore.write = recording_write
+
+
+# The label auditActionLabel() in src/webui/app.js and auditLabel() in
+# tools/i18n_extract.mjs make of an action.
+_AUDIT_ACTION_PARTS = {"secret": "Credential", "oauth": "OAuth"}
+
+
+def _audit_action_label(action):
+    parts = []
+    for part in str(action).split("."):
+        text = _AUDIT_ACTION_PARTS.get(part) or part.replace("_", " ")
+        parts.append(text[:1].upper() + text[1:])
+    return " · ".join(parts)
+
+
+def _unlabelled_actions():
+    import json
+
+    source = set(json.loads((SRC / "webui" / "i18n" / "source.json").read_text(encoding="utf-8")))
+    unlabelled = {}
+    for action, caller in _RECORDED_AUDIT_ACTIONS.items():
+        label = _audit_action_label(action)
+        if label not in source and not all(part in source for part in label.split(" · ")):
+            unlabelled[action] = caller
+    return unlabelled
+
 
 def pytest_sessionfinish(session, exitstatus):
     import re
 
+    unlabelled = _unlabelled_actions()
+    if unlabelled:
+        sys.stderr.write(
+            "\nAudit actions recorded without a catalogued label or parts (tools/i18n_extract.mjs):\n"
+            + "".join(f"  {action} (from {caller})\n" for action, caller in sorted(unlabelled.items()))
+        )
+        session.exitstatus = 1
     if not _RECORDED_AUDIT_KEYS:
         # A full run (no file arguments, no -k or -m) always records events;
         # nothing recorded means the recorder no longer sees them (#742
