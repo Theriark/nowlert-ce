@@ -3847,6 +3847,46 @@ test("the Dashboard and the Audit log share one summary request (#747 F-3)", {ti
   assert.deepEqual(counts, {destinations: 0, dashboard: 1, audit: 1});
 });
 
+// #747 review r4 note 2: after a saved change the Dashboard paints the fresh
+// audit totals, never the ones from before the change.
+test("the Dashboard never paints audit totals from before a change (#747 r4)", {timeout: 120000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  let failed = 1;
+  const handle = (request, url, response) => {
+    if (request.method === "PATCH" && url.pathname.startsWith("/api/v2/destinations/")) {
+      response.writeHead(200, {"Content-Type": "application/json"});
+      response.end(JSON.stringify({destination: {id: "d".repeat(32)}}));
+      return true;
+    }
+    if (url.pathname === "/api/v2/audit-events/summary") {
+      response.writeHead(200, {"Content-Type": "application/json"});
+      response.end(JSON.stringify({summary: {total: 9, current: {success: 0, warning: 0, failed, other: 0},
+        previous: {success: 0, warning: 0, failed: 0, other: 0}, newest_id: 1}}));
+      return true;
+    }
+    return false;
+  };
+  const page = await webuiLows(binary, "en-GB", {handle});
+  const read = `document.getElementById("ops-config-audit")?.textContent || ""`;
+  const seen = {};
+  try {
+    await page.open("dashboard", `document.getElementById("ops-config-audit")?.textContent === "1"`);
+    seen.before = await page.evaluate(read);
+    failed = 5;
+    await page.evaluate(`(async () => { navigate("destinations"); await request("/destinations/${"d".repeat(32)}", {method: "PATCH", body: {name: "Lab"}}); navigate("dashboard"); })()`);
+    seen.firstPaint = await page.evaluate(read);
+    await sleep(1500);
+    seen.after = await page.evaluate(read);
+    assert.deepEqual(page.errors, []);
+  } finally {
+    await page.close();
+  }
+  assert.equal(seen.before, "1");
+  assert.notEqual(seen.firstPaint, "1", JSON.stringify(seen));
+  assert.equal(seen.after, "5", JSON.stringify(seen));
+});
+
 // UI walk UI-EN-30: the dashboard counts audit issues as the Audit log does
 // (failed and warning events of the last seven days, /audit-events/summary),
 // in its System Health row and its Workspace Summary card alike.

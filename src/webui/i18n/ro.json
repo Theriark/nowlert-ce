@@ -576,6 +576,7 @@
  "Check the security setting and the port, then scan the folders again.": "Verificați setarea de securitate și portul, apoi scanați din nou folderele.",
  "Check the server name and the port, and that Nowlert can reach the server, then scan the folders again.": "Verificați numele serverului și portul, precum și dacă Nowlert poate ajunge la server, apoi scanați din nou folderele.",
  "Check this box to continue.": "Bifează această casetă pentru a continua.",
+ "checked later: the database was busy": "se verifică mai târziu: baza de date era ocupată",
  "Checking": "Se verifică",
  "Checking configured backup destinations…": "Se verifică destinațiile configurate pentru copii de siguranță…",
  "Checking destinations": "Se verifică destinațiile",

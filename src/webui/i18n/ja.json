@@ -576,6 +576,7 @@
  "Check the security setting and the port, then scan the folders again.": "セキュリティ設定とポートを確認してから、フォルダーを再度スキャンしてください。",
  "Check the server name and the port, and that Nowlert can reach the server, then scan the folders again.": "サーバー名とポート、および Nowlert がサーバーに到達できることを確認してから、フォルダーを再度スキャンしてください。",
  "Check this box to continue.": "続行するにはこのボックスをオンにしてください。",
+ "checked later: the database was busy": "後で確認します: データベースがビジーでした",
  "Checking": "確認中",
  "Checking configured backup destinations…": "設定済みのバックアップ先を確認しています…",
  "Checking destinations": "送信先を確認中",

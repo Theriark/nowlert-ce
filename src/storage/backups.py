@@ -101,9 +101,11 @@ _UNCERTAIN_JOURNAL = re.compile(
 # Database path -> what the startup recovery did; shown by Health.
 _RESTORE_RECOVERY: dict[str, dict] = {}
 _CONFIG_LEFTOVER = re.compile(r"^\.(?:rollback-config|restore-config)-[0-9a-f]{32}\.yaml$")
-# An external restore stages its copy before it takes maintenance(), so this
-# one is swept only at startup, when no request runs.
-_STAGE_LEFTOVER = re.compile(r"^\.external-restore-[0-9a-f]{32}$")
+# An external restore stages its copy before it takes maintenance(), and a
+# backup checks its copy after releasing it (#747), so these are swept only
+# at startup, when no request runs: an external restore's staging copy and
+# an unfinished backup's folder (#747 review r4 note 1).
+_STAGE_LEFTOVER = re.compile(r"^\.(?:external-restore|create)-[0-9a-f]{32}$")
 # Database path -> how many leftovers the last sweep could not remove; shown
 # by Health.
 _UNSWEPT_LEFTOVERS: dict[str, int] = {}
@@ -754,8 +756,11 @@ class StateBackupStore:
         # database copy, about 40 s at 900,000 audit events) and publishing it
         # happen after it is released: they read only the copy.
         with self.database.maintenance(), self._lock:
+            # One clock reading names the backup and dates its manifest, both
+            # at the moment the state is copied (#747 review r4 L2).
+            created_at = int(self.clock())
             stamp = datetime.fromtimestamp(
-                self.clock(),
+                created_at,
                 timezone.utc,
             ).strftime("%Y%m%dT%H%M%SZ")
             backup_id = f"state-{stamp}-{uuid.uuid4().hex[:8]}"
@@ -815,7 +820,7 @@ class StateBackupStore:
             manifest = {
                 "schema": BACKUP_SCHEMA,
                 "id": backup_id,
-                "created_at": int(self.clock()),
+                "created_at": created_at,
                 "application_version": VERSION,
                 "database_schema": copied_schema,
                 "secret_files": secret_count,

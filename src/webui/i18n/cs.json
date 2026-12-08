@@ -576,6 +576,7 @@
  "Check the security setting and the port, then scan the folders again.": "Zkontrolujte nastavení zabezpečení a port a poté složky prohledejte znovu.",
  "Check the server name and the port, and that Nowlert can reach the server, then scan the folders again.": "Zkontrolujte název serveru a port a to, zda Nowlert může server kontaktovat, a poté složky prohledejte znovu.",
  "Check this box to continue.": "Chcete-li pokračovat, zaškrtněte toto políčko.",
+ "checked later: the database was busy": "zkontrolováno později: databáze byla zaneprázdněná",
  "Checking": "Probíhá kontrola",
  "Checking configured backup destinations…": "Kontrola nakonfigurovaných cílů zálohování…",
  "Checking destinations": "Kontrola cílů",

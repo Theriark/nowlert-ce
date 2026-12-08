@@ -576,6 +576,7 @@
  "Check the security setting and the port, then scan the folders again.": "Ελέγξτε τη ρύθμιση ασφαλείας και τη θύρα και, στη συνέχεια, σαρώστε ξανά τους φακέλους.",
  "Check the server name and the port, and that Nowlert can reach the server, then scan the folders again.": "Ελέγξτε το όνομα διακομιστή και τη θύρα, καθώς και ότι το Nowlert μπορεί να φτάσει τον διακομιστή, και, στη συνέχεια, σαρώστε ξανά τους φακέλους.",
  "Check this box to continue.": "Επιλέξτε αυτό το πλαίσιο για να συνεχίσετε.",
+ "checked later: the database was busy": "θα ελεγχθεί αργότερα: η βάση δεδομένων ήταν απασχολημένη",
  "Checking": "Έλεγχος",
  "Checking configured backup destinations…": "Έλεγχος ρυθμισμένων προορισμών αντιγράφων ασφαλείας…",
  "Checking destinations": "Έλεγχος προορισμών",

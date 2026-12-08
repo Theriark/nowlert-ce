@@ -576,6 +576,7 @@
  "Check the security setting and the port, then scan the folders again.": "Перевірте параметр безпеки та порт, потім знову проскануйте папки.",
  "Check the server name and the port, and that Nowlert can reach the server, then scan the folders again.": "Перевірте ім’я сервера та порт, а також доступність сервера для Nowlert, потім знову проскануйте папки.",
  "Check this box to continue.": "Позначте цей прапорець, щоб продовжити.",
+ "checked later: the database was busy": "буде перевірено пізніше: база даних була зайнята",
  "Checking": "Перевірка",
  "Checking configured backup destinations…": "Перевірка налаштованих призначень резервних копій…",
  "Checking destinations": "Перевірка призначень",

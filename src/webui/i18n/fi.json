@@ -576,6 +576,7 @@
  "Check the security setting and the port, then scan the folders again.": "Tarkista suojausasetus ja portti ja hae kansiot sitten uudelleen.",
  "Check the server name and the port, and that Nowlert can reach the server, then scan the folders again.": "Tarkista palvelimen nimi ja portti sekä se, että Nowlert saa yhteyden palvelimeen, ja hae kansiot sitten uudelleen.",
  "Check this box to continue.": "Jatka valitsemalla tämä ruutu.",
+ "checked later: the database was busy": "tarkistetaan myöhemmin: tietokanta oli varattu",
  "Checking": "Tarkistetaan",
  "Checking configured backup destinations…": "Tarkistetaan määritettyjä varmuuskopiokohteita…",
  "Checking destinations": "Tarkistetaan kohteita",

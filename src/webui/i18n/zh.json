@@ -576,6 +576,7 @@
  "Check the security setting and the port, then scan the folders again.": "请检查安全设置和端口，然后重新扫描文件夹。",
  "Check the server name and the port, and that Nowlert can reach the server, then scan the folders again.": "请检查服务器名称和端口，并确认 Nowlert 能够访问该服务器，然后重新扫描文件夹。",
  "Check this box to continue.": "请勾选此框以继续。",
+ "checked later: the database was busy": "稍后检查：数据库繁忙",
  "Checking": "正在检查",
  "Checking configured backup destinations…": "正在检查已配置的备份目标…",
  "Checking destinations": "正在检查目标",

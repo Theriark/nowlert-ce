@@ -576,6 +576,7 @@
  "Check the security setting and the port, then scan the folders again.": "Güvenlik ayarını ve bağlantı noktasını denetleyin, ardından klasörleri yeniden tarayın.",
  "Check the server name and the port, and that Nowlert can reach the server, then scan the folders again.": "Sunucu adını ve bağlantı noktasını, ayrıca Nowlert'in sunucuya erişebildiğini denetleyin, ardından klasörleri yeniden tarayın.",
  "Check this box to continue.": "Devam etmek için bu kutuyu işaretleyin.",
+ "checked later: the database was busy": "daha sonra denetlenecek: veritabanı meşguldü",
  "Checking": "Denetleniyor",
  "Checking configured backup destinations…": "Yapılandırılmış yedekleme hedefleri denetleniyor…",
  "Checking destinations": "Hedefler denetleniyor",

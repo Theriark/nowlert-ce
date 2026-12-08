@@ -576,6 +576,7 @@
  "Check the security setting and the port, then scan the folders again.": "Controleer de beveiligingsinstelling en de poort en scan de mappen daarna opnieuw.",
  "Check the server name and the port, and that Nowlert can reach the server, then scan the folders again.": "Controleer de servernaam en de poort, en of Nowlert de server kan bereiken, en scan de mappen daarna opnieuw.",
  "Check this box to continue.": "Vink dit vakje aan om door te gaan.",
+ "checked later: the database was busy": "later gecontroleerd: de database was bezet",
  "Checking": "Controleren",
  "Checking configured backup destinations…": "Geconfigureerde back-upbestemmingen controleren…",
  "Checking destinations": "Bestemmingen controleren",

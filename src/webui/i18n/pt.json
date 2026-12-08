@@ -576,6 +576,7 @@
  "Check the security setting and the port, then scan the folders again.": "Verifique a definição de segurança e a porta e, em seguida, analise novamente as pastas.",
  "Check the server name and the port, and that Nowlert can reach the server, then scan the folders again.": "Verifique o nome do servidor e a porta, e se o Nowlert consegue chegar ao servidor, e, em seguida, analise novamente as pastas.",
  "Check this box to continue.": "Marque esta caixa para continuar.",
+ "checked later: the database was busy": "verificado mais tarde: a base de dados estava ocupada",
  "Checking": "A verificar",
  "Checking configured backup destinations…": "A verificar os destinos de cópias de segurança configurados…",
  "Checking destinations": "A verificar destinos",

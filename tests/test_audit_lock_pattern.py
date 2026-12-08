@@ -164,6 +164,7 @@ def test_the_health_integrity_check_gives_way_to_a_waiting_writer(tmp_path):
     database.migrate()
     bench.seed(database, 2_000, now=int(time.time()), destinations=30)
     service = HealthCheckService(database, None)
+    service.INTEGRITY_RETRY_SECONDS = 3600  # no background retry in this test
     # A check that runs far longer than the writer may wait, while holding
     # the read lock (it reads the audit log once per step).
     service.INTEGRITY_SQL = (
@@ -190,9 +191,63 @@ def test_the_health_integrity_check_gives_way_to_a_waiting_writer(tmp_path):
         thread.start()
     for thread in threads:
         thread.join(120)
-    assert timings["result"] is None, timings  # deferred, not a result
+    assert timings["result"] is health_module._CHECK_BUSY, timings  # deferred, not a result
     assert timings["writer"] < service.INTEGRITY_WRITER_WAIT_SECONDS + 3, timings
     # A reader right after is not stuck either.
     begun = time.monotonic()
     store.summary_visible(ADMIN)
     assert time.monotonic() - begun < 5
+
+
+LONG_CHECK = (
+    "WITH RECURSIVE step(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM step WHERE n < 50000000) "
+    "SELECT COUNT(*) FROM step WHERE (SELECT COUNT(*) FROM audit_events WHERE id = step.n % 2000) >= 0"
+)
+
+
+def test_a_busy_database_check_is_neutral_and_completes_later(tmp_path):
+    # #747 review r4 L1: a check that gave way to a writer is not a warning
+    # ("checked later: the database was busy"), and it completes in the
+    # background once the database is quiet.
+    from storage import health as health_module
+    from storage.health import HealthCheckService
+
+    database = Database(tmp_path / "nowlert.db")
+    database.migrate()
+    bench.seed(database, 2_000, now=int(time.time()), destinations=30)
+    service = HealthCheckService(database, None)
+    service.INTEGRITY_SQL = LONG_CHECK
+    service.INTEGRITY_RETRY_SECONDS = 2
+    health_module._INTEGRITY_CACHE.pop(str(database.path), None)
+    held = threading.Event()
+
+    def writer():
+        with database.transaction() as connection:
+            connection.execute("INSERT INTO audit_events(action, resource_type, outcome, details_json, created_at)"
+                               " VALUES ('settings.update', 'settings', 'success', '{}', 1)")
+            held.set()
+            time.sleep(3)  # a writer held for 3 s
+
+    thread = threading.Thread(target=writer)
+    checks = {}
+
+    def check():
+        held.wait(5)
+        checks["first"] = service._database()
+        # From here a check is quick: the retry runs it once the writer ended.
+        service.INTEGRITY_SQL = "PRAGMA quick_check"
+
+    checker = threading.Thread(target=check)
+    thread.start()
+    checker.start()
+    checker.join(60)
+    thread.join(60)
+    first = checks["first"]
+    assert first["status"] == "healthy", first
+    assert first["detail"] == "checked later: the database was busy", first
+    # The database is quiet now: the background retry completes the check.
+    deadline = time.monotonic() + 10
+    while time.monotonic() < deadline and str(database.path) not in health_module._INTEGRITY_CACHE:
+        time.sleep(0.1)
+    assert health_module._INTEGRITY_CACHE[str(database.path)][1] == "ok"
+    assert service._database()["detail"] == "Integrity check passed"
