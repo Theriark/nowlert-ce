@@ -17,6 +17,18 @@
 
 ### Fixed
 
+- Restart during a backup (#747): the scheduled backups, housekeeping and
+  mailbox synchronization keep running when an attempt fails (for example
+  "database is locked"); the error is logged and the job is tried again,
+  waiting longer after each failure in a row. A scheduled backup interrupted
+  by a restart runs again (at most twice per period) instead of keeping the
+  period's slot. Housekeeping deletes in smaller steps and lets a waiting
+  change go first between them, so a large cleanup no longer makes other
+  changes wait until "database is locked". An Audit or Delivery history page
+  that cannot be loaded says why when the reason is known (Nowlert is busy,
+  or did not answer in time). After a restore Nowlert exits on purpose and
+  is started again by the container's restart policy: keep `restart:
+  unless-stopped`.
 - Gate 2 re-walk (6 Dec 2026): delete and rotate confirmations name their
   item: the destination, the destination filter, the Event API token (rotate,
   revoke and delete) and the recovery snapshot, by its date (Test Engineer

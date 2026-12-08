@@ -651,7 +651,9 @@ def test_audit_pagination_error_does_not_expose_request_details():
     handler_end = script.index("\n}\n", handler_start) + 3
     handler = script[handler_start:handler_end]
 
-    assert 'toast(t("Audit page could not be loaded."), "error");' in handler
+    # The catalogued server reason or the timeout passes through the
+    # shared, redacting helper; anything else gets the fixed sentence.
+    assert 'toast(uiErrorMessage(error, t("Audit page could not be loaded.")), "error");' in handler
     assert "error.message" not in handler
     assert "error.stack" not in handler
 

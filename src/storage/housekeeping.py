@@ -18,7 +18,7 @@ from storage.settings import (
 )
 
 
-_BATCH_SIZE = 5000
+_BATCH_SIZE = 500
 _SESSION_GRACE_SECONDS = 7 * 24 * 60 * 60
 
 
@@ -275,6 +275,8 @@ class HousekeepingService:
             total += deleted
             if deleted < _BATCH_SIZE:
                 return total
+            # Other writers first, then the next batch (#747 r4 H-1).
+            self.database.yield_to_writers()
 
     def _delete_sessions(self, cutoff: int) -> int:
         total = 0
@@ -299,6 +301,7 @@ class HousekeepingService:
             total += deleted
             if deleted < _BATCH_SIZE:
                 return total
+            self.database.yield_to_writers()
 
     def _finish(self, period: str, outcome: str, removed: dict) -> None:
         with self.database.transaction() as connection:

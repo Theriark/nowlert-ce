@@ -754,6 +754,10 @@ function serverText(message, fallback) {
 }
 
 function uiErrorMessage(error, fallback = t("The request could not be completed.")) {
+  // No answer at all: APIError keeps a public message only for a 4xx
+  // answer, so these two are named by their code (#747 Test Engineer r4 L-1).
+  if (error instanceof APIError && error.code === "timeout") return t("Nowlert did not answer in time. Try again.");
+  if (error instanceof APIError && error.code === "network_error") return t("Nowlert is not reachable.");
   const message = error instanceof APIError && error.publicMessage ? error.publicMessage : "";
   return serverText(message, fallback);
 }

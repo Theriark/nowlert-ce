@@ -630,8 +630,8 @@ async function qaLoadDeliveryPage(page) {
     qaOriginalRenderDeliveries();
     qaMountPager("view-deliveries", "delivery-pagination", qaDeliveryPagination, qaLoadDeliveryPage);
     qaSaveWorkspaceCache();
-  } catch {
-    toast(t("Delivery history page could not be loaded."), "error");
+  } catch (error) {
+    toast(uiErrorMessage(error, t("Delivery history page could not be loaded.")), "error");
   }
 }
 
@@ -641,8 +641,10 @@ async function qaLoadAuditPage(page) {
     qaOriginalRenderAudit();
     qaMountPager("view-audit", "audit-pagination", qaAuditPagination, qaLoadAuditPage);
     qaSaveWorkspaceCache();
-  } catch {
-    toast(t("Audit page could not be loaded."), "error");
+  } catch (error) {
+    // The server's catalogued reason or the timeout, not only "could not be
+    // loaded" (#747 Test Engineer r4 L-1).
+    toast(uiErrorMessage(error, t("Audit page could not be loaded.")), "error");
   }
 }
 

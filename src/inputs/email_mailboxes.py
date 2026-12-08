@@ -35,6 +35,7 @@ from email_security import build_email_preview
 from inputs.microsoft_certificate import certificate_material, client_authentication
 from logger import log
 from storage.audit_events import AuditEventStore
+from storage.background import keep_running
 from storage.database import Database
 from storage.email_alerts import EmailAlertStore, EmailMailbox, EmailMessage
 from storage.ownership import Actor
@@ -2388,9 +2389,13 @@ class MailboxSyncScheduler:
         self._thread = None
 
     def _run(self) -> None:
-        self.service.sync_ready_mailboxes()
-        while not self._stop.wait(self.interval_seconds):
-            self.service.sync_ready_mailboxes()
+        keep_running(
+            "Mailbox synchronization",
+            self._stop,
+            self.interval_seconds,
+            self.service.sync_ready_mailboxes,
+            first_delay=0,
+        )
 
 
 def _encode_credential(value: dict) -> str:

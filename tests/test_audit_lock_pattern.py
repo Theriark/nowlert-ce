@@ -22,6 +22,9 @@ import threading
 import time
 from pathlib import Path
 
+import pytest
+
+from storage.audit_events import AuditEventStore
 from storage.database import DEFAULT_BUSY_TIMEOUT_SECONDS, Database
 from storage.destination_access import AccessControlledAuditEventStore
 from storage.ownership import Actor
@@ -106,34 +109,39 @@ def test_a_long_reader_a_pending_writer_and_new_readers_all_complete(tmp_path):
 
 
 def test_an_all_time_search_lets_a_writer_in_between_windows(tmp_path):
+    # Deterministic (#747 Test Engineer r4 L-2): a write is made exactly
+    # between two windows of a search, by a connection that waits at most
+    # one second. It commits only if the search holds no lock there; while
+    # a window is read it could not (the control at the end).
     database = Database(tmp_path / "nowlert.db")
     database.migrate()
-    bench.seed(database, 120_000, now=int(time.time()), destinations=30)
-    store = AccessControlledAuditEventStore(database)
+    bench.seed(database, 12_000, now=int(time.time()), destinations=30)
+    writer = AuditEventStore(Database(database.path, timeout_seconds=1.0))
+    written = []
+
+    def write_between():
+        written.append(writer.write(ADMIN, "settings.update", "settings", None, "success", {}))
+
+    class Hooked(AccessControlledAuditEventStore):
+        def _windows(self, connection, filters, descending):
+            for index, window in enumerate(super()._windows(connection, filters, descending)):
+                if index:
+                    write_between()
+                yield window
+
+    store = Hooked(database)
     store.SEARCH_WINDOW = 5_000
-    started = threading.Event()
-    timings = {}
+    assert store.count_visible(ADMIN, search="no such text anywhere") == 0
+    assert store.list_visible(ADMIN, 25, 0, search="no such text anywhere") == []
+    # Three windows each: two writes per search, every one committed.
+    assert len(written) == 4
 
-    def search():
-        started.set()
-        begun = time.monotonic()
-        store.count_visible(ADMIN, search="no such text anywhere")
-        timings["search"] = time.monotonic() - begun
-
-    def write():
-        started.wait(5)
-        time.sleep(0.05)
-        begun = time.monotonic()
-        store.write(ADMIN, "settings.update", "settings", None, "success", {"namespace": "platform"})
-        timings["writer"] = time.monotonic() - begun
-
-    threads = [threading.Thread(target=search), threading.Thread(target=write)]
-    for thread in threads:
-        thread.start()
-    for thread in threads:
-        thread.join(60)
-    # The writer waited for one window at most, not for the whole search.
-    assert timings["writer"] < timings["search"] / 3, timings
+    # The control: the same write while a read is under way fails.
+    with database.connect() as connection:
+        cursor = connection.execute("SELECT id FROM audit_events")
+        cursor.fetchone()
+        with pytest.raises(sqlite3.OperationalError, match="locked"):
+            write_between()
 
 
 def test_windowed_search_answers_exactly_as_one_statement(tmp_path):

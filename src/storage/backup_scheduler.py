@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import sqlite3
 import threading
 import time
@@ -10,6 +11,7 @@ import uuid
 from datetime import datetime
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from storage.background import keep_running
 from storage.backups import StateBackupStore
 from storage.backup_targets import BackupTargetStore
 from storage.ownership import Actor
@@ -22,6 +24,11 @@ from storage.ownership import Actor
 _ACTIVE_RUNS: set[str] = set()
 _ACTIVE_RUNS_LOCK = threading.Lock()
 INTERRUPTED_OUTCOME = "interrupted"
+# How often one period's scheduled backup is started again after a restart
+# interrupted it.
+INTERRUPTED_RETRIES = 2
+
+log = logging.getLogger("nowlert")
 
 
 class BackupScheduler:
@@ -47,8 +54,18 @@ class BackupScheduler:
         if self._thread is not None:
             return
         # Nothing runs yet in this process: every open run row is left over
-        # from before a crash or restart.
-        self.close_interrupted_runs()
+        # from before a crash or restart. If the database is busy now, the
+        # loop does it on its first tick instead of the start failing (#747
+        # r4 H-1).
+        try:
+            self.close_interrupted_runs()
+            self._closed_interrupted = True
+        except Exception as error:
+            self._closed_interrupted = False
+            log.error(
+                "Scheduled backups could not close interrupted runs yet (%s)",
+                type(error).__name__,
+            )
         self._thread = threading.Thread(
             target=self._run,
             name="nowlert-backups",
@@ -102,6 +119,7 @@ class BackupScheduler:
             # backup never takes it for a stale row.
             with self.database.connect(), _ACTIVE_RUNS_LOCK:
                 with self.database.transaction() as connection:
+                    self._free_interrupted_slot(connection, period)
                     connection.execute(
                         "INSERT INTO backup_schedule_runs(period_key, started_at) VALUES (?, ?)",
                         (period, started_at),
@@ -189,8 +207,13 @@ class BackupScheduler:
         return dict(row) if row is not None else None
 
     def _run(self) -> None:
-        while not self._stop.wait(self.interval):
-            self.run_due()
+        keep_running("Scheduled backups", self._stop, self.interval, self._tick)
+
+    def _tick(self) -> None:
+        if not getattr(self, "_closed_interrupted", True):
+            self.close_interrupted_runs()
+            self._closed_interrupted = True
+        self.run_due()
 
     def _administrator(self) -> Actor | None:
         with self.database.connect() as connection:
@@ -233,6 +256,34 @@ class BackupScheduler:
                 ]
                 self._mark_interrupted(connection, open_runs)
         return len(open_runs)
+
+    def _free_interrupted_slot(self, connection, period: str) -> None:
+        """A scheduled run that a restart interrupted did not make this
+        period's backup: its row is kept under another key, so the backup
+        runs again now (#747 Test Engineer r4 H-1). At most
+        INTERRUPTED_RETRIES times, so a backup that itself brings the
+        process down does not run at every start."""
+
+        row = connection.execute(
+            "SELECT outcome FROM backup_schedule_runs WHERE period_key = ?",
+            (period,),
+        ).fetchone()
+        if row is None or row["outcome"] != INTERRUPTED_OUTCOME:
+            return
+        prefix = f"{period}:interrupted:"
+        retried = connection.execute(
+            """
+            SELECT COUNT(*) FROM backup_schedule_runs
+            WHERE substr(period_key, 1, ?) = ?
+            """,
+            (len(prefix), prefix),
+        ).fetchone()[0]
+        if int(retried) >= INTERRUPTED_RETRIES:
+            return
+        connection.execute(
+            "UPDATE backup_schedule_runs SET period_key = ? WHERE period_key = ?",
+            (f"{prefix}{uuid.uuid4().hex[:12]}", period),
+        )
 
     def _mark_interrupted(self, connection, periods) -> None:
         for period in periods:

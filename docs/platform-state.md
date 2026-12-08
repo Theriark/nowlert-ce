@@ -227,6 +227,11 @@ A restore:
 8. revokes browser sessions; and
 9. restarts the live service so restored bootstrap configuration is active.
 
+The restart is the Nowlert process exiting on purpose; the container is then
+started again by its restart policy. Run Nowlert with `restart:
+unless-stopped` (as in `docker-compose.yml` and `compose.production.yaml`) or
+an equivalent policy; without one, Nowlert stays stopped after a restore.
+
 A restore keeps the previous database, secrets and `config.yaml` beside the
 live ones (`.rollback-*`) until it has finished, and stages in `.restore-*`.
 Before it moves the first live file, a restore writes `.restore-journal.json`
@@ -290,7 +295,14 @@ succeeds; check the permissions of the state folder.
 Only one backup runs at a time. A manual backup answers "another backup is
 already running" while a scheduled or manual backup is in progress. A backup
 cut short by a crash or restart is closed as **interrupted** when Nowlert
-starts and when the next backup starts, so it never blocks later backups.
+starts and when the next backup starts, so it never blocks later backups. A
+scheduled backup that was interrupted runs again at the next scheduler tick
+(at most twice per period; each interrupted run stays in the history), and
+the unfinished copy it left in the backup folder (`.create-*`) is removed at
+startup. The background jobs (scheduled backups, housekeeping, mailbox
+synchronization) keep running when one attempt fails, for example on
+"database is locked": the error is logged and the job is tried again,
+waiting longer after each failure in a row (up to five minutes).
 Nowlert tracks running backups in its own process, so run **one Nowlert
 process per state directory**: a second process sharing the same state could
 close the first one's running backup as interrupted.

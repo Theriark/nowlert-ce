@@ -331,6 +331,18 @@ class Database:
             with self._writers_lock:
                 self._writers.pop(token, None)
 
+    def yield_to_writers(self, limit_seconds: float = 2.0) -> None:
+        """Between the transactions of a long job (housekeeping deletes in
+        batches), let any writer that is waiting go first. SQLite's busy
+        wait is not fair: a loop that begins its next transaction at once
+        can keep another writer waiting past the busy timeout ("database is
+        locked" at 30 s, #747 Test Engineer r4 H-1). Waits at most
+        limit_seconds."""
+
+        deadline = time.monotonic() + limit_seconds
+        while self.writer_waiting_seconds() > 0 and time.monotonic() < deadline:
+            time.sleep(0.01)
+
     def writer_waiting_seconds(self) -> float:
         """How long the oldest write transaction in progress has run (0 when
         none): a writer stuck behind a long read shows here."""

@@ -3594,6 +3594,59 @@ for (const language of ["en-GB", "de-DE"]) {
   });
 }
 
+// #747 Test Engineer r4 L-1: a page of audit events that cannot be loaded
+// says why when the reason is known (the database stayed busy, Nowlert did
+// not answer in time), in the reader's language; any other failure keeps
+// "Audit page could not be loaded.".
+for (const language of ["en-GB", "de-DE"]) {
+  test(`an Audit page error says why in ${language} (#747 r4 L-1)`, {timeout: 120000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const catalogue = searchCatalogue(language);
+    const say = (text) => catalogue[text] || text;
+    let answer = "ok";
+    const handle = (request, url, response) => {
+      if (request.method !== "GET" || !url.pathname.startsWith("/api/v2/audit-events/page") || answer === "ok") return false;
+      if (answer === "busy") {
+        response.writeHead(503, {"Content-Type": "application/json", "Retry-After": "1"});
+        response.end(JSON.stringify({error: "database is busy", code: "database_busy"}));
+      } else {
+        response.writeHead(500, {"Content-Type": "application/json"});
+        response.end(JSON.stringify({error: "internal detail /srv/state/nowlert.db", code: "internal_error"}));
+      }
+      return true;
+    };
+    const page = await webuiLows(binary, language, {handle});
+    const shown = (setup) => page.evaluate(`(async () => {
+      document.querySelectorAll("#toast-region .toast").forEach((node) => node.remove());
+      ${setup}
+      await qaLoadAuditPage(1);
+      return [...document.querySelectorAll("#toast-region .toast")].map((node) => node.textContent.trim());
+    })()`);
+    let busy;
+    let timeout;
+    let other;
+    try {
+      await page.open("audit", `document.getElementById("audit-log-list") !== null`);
+      answer = "busy";
+      busy = await shown("");
+      answer = "other";
+      other = await shown("");
+      answer = "ok";
+      // The 60-second timeout itself, without waiting for it.
+      timeout = await shown(`const real = qaFetchAuditPage;
+        qaFetchAuditPage = async () => { qaFetchAuditPage = real; throw new APIError(0, "", "/audit-events/page", "timeout"); };`);
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.deepEqual(busy, [say("Nowlert is busy right now. Try again in a moment.")]);
+    assert.deepEqual(timeout, [say("Nowlert did not answer in time. Try again.")]);
+    assert.deepEqual(other, [say("Audit page could not be loaded.")]);
+    if (language === "de-DE") assert.notEqual(busy[0], "Nowlert is busy right now. Try again in a moment.");
+  });
+}
+
 // #746 review r7: one event with a 60-character unbroken username and an
 // equally long details.destination widens no column at 1440px, and nothing
 // leaves its cell or the detail panel.
