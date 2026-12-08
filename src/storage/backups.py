@@ -748,6 +748,11 @@ class StateBackupStore:
         protected: set[str] | None = None,
     ) -> StateBackup:
         self._require_admin(actor)
+        # #747: maintenance() blocks every other connection, so it is held
+        # only while the database, the secrets and the configuration are
+        # copied together. Checking the copy (an integrity check of the whole
+        # database copy, about 40 s at 900,000 audit events) and publishing it
+        # happen after it is released: they read only the copy.
         with self.database.maintenance(), self._lock:
             stamp = datetime.fromtimestamp(
                 self.clock(),
@@ -760,10 +765,10 @@ class StateBackupStore:
             os.chmod(temporary, 0o700)
             try:
                 database_target = temporary / "nowlert.db"
-                self._snapshot_database(database_target)
+                self._snapshot_database(database_target, validate=False)
                 secret_target = temporary / "secrets"
                 secret_target.mkdir(mode=0o700)
-                files = {"nowlert.db": self._digest(database_target)}
+                files: dict[str, str] = {}
                 secret_count = 0
                 if self.secret_directory.exists():
                     if self.secret_directory.is_symlink():
@@ -800,26 +805,33 @@ class StateBackupStore:
                     self._copy_config(self.config_path, config_target)
                     files["config/config.yaml"] = self._digest(config_target)
                     config_included = True
-
-                manifest = {
-                    "schema": BACKUP_SCHEMA,
-                    "id": backup_id,
-                    "created_at": int(self.clock()),
-                    "application_version": VERSION,
-                    "database_schema": self.database.schema_version,
-                    "secret_files": secret_count,
-                    "config_included": config_included,
-                    "files": files,
-                }
-                self._write_manifest(temporary / "manifest.json", manifest)
-                os.replace(temporary, final)
-                backup = self._validate(final)
-                self._trim({backup_id, *(protected or set())})
-                self._record_verified(final, backup)
             except Exception:
                 shutil.rmtree(temporary, ignore_errors=True)
                 self._audit(actor, "state.backup.create", "failed")
                 raise
+        try:
+            copied_schema = self._validate_database(database_target, require_latest=True)
+            files = {"nowlert.db": self._digest(database_target), **files}
+            manifest = {
+                "schema": BACKUP_SCHEMA,
+                "id": backup_id,
+                "created_at": int(self.clock()),
+                "application_version": VERSION,
+                "database_schema": copied_schema,
+                "secret_files": secret_count,
+                "config_included": config_included,
+                "files": files,
+            }
+            self._write_manifest(temporary / "manifest.json", manifest)
+            with self._lock:
+                os.replace(temporary, final)
+                backup = self._validate(final)
+                self._trim({backup_id, *(protected or set())})
+                self._record_verified(final, backup)
+        except Exception:
+            shutil.rmtree(temporary, ignore_errors=True)
+            self._audit(actor, "state.backup.create", "failed")
+            raise
         self._audit(actor, "state.backup.create", "success", backup.public())
         return backup
 
@@ -1544,7 +1556,7 @@ class StateBackupStore:
             application_version=str(manifest.get("application_version") or ""),
         )
 
-    def _snapshot_database(self, target: Path) -> None:
+    def _snapshot_database(self, target: Path, *, validate: bool = True) -> None:
         with self.database.connect() as source:
             destination = sqlite3.connect(target, timeout=DEFAULT_BUSY_TIMEOUT_SECONDS)
             try:
@@ -1553,7 +1565,8 @@ class StateBackupStore:
             finally:
                 destination.close()
         os.chmod(target, 0o600)
-        self._validate_database(target, require_latest=True)
+        if validate:
+            self._validate_database(target, require_latest=True)
 
     @staticmethod
     def _validate_database(path: Path, *, require_latest: bool = False) -> int:

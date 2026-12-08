@@ -37,6 +37,12 @@ class HealthCheckService:
     INTEGRITY_CACHE_SECONDS = 600
     INTEGRITY_SQL = "PRAGMA quick_check"
     INTEGRITY_PROGRESS_STEPS = 10_000
+    # #747: it also gives way to a writer that has waited this long. In
+    # SQLite's rollback journal a writer waiting for the check to end makes
+    # every new reader wait behind it; on a large cold database the check
+    # runs for tens of seconds, which pushed the Audit log past the 30 s busy
+    # timeout after a restart.
+    INTEGRITY_WRITER_WAIT_SECONDS = 2.0
 
     def __init__(self, database, configuration_sync, *, clock=time.time):
         self.database = database
@@ -183,7 +189,10 @@ class HealthCheckService:
         try:
             with self.database.connect() as connection:
                 connection.set_progress_handler(
-                    lambda: 1 if self.database.maintenance_waiting() else 0,
+                    lambda: 1 if (
+                        self.database.maintenance_waiting()
+                        or self.database.writer_waiting_seconds() > self.INTEGRITY_WRITER_WAIT_SECONDS
+                    ) else 0,
                     self.INTEGRITY_PROGRESS_STEPS,
                 )
                 try:

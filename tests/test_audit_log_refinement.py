@@ -31,7 +31,9 @@ def test_audit_log_refinement_matches_selected_interaction_contract():
     assert "audit-refine-list" in script
 
     assert "fetchAuditAnalytics" in script
-    assert 'request("/audit-events/summary")' in script
+    # The summary request is shared with the Dashboard (#747 F-3).
+    assert "loadAuditSummary(" in script
+    assert 'request("/audit-events/summary")' in (ROOT / "src" / "webui" / "app.js").read_text(encoding="utf-8")
     assert "/audit-events/page/${page}/size/500" not in script
     assert "vs. previous 7 days" in script
     assert "Last 7 days" in script

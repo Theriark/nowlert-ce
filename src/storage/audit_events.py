@@ -424,6 +424,18 @@ class AuditEventStore:
     def _visibility(actor: Actor) -> tuple[str, tuple]:
         return ("1", ()) if actor.is_admin else ("actor_user_id = ?", (actor.user_id,))
 
+    def newest_visible_id(self, actor: Actor) -> int:
+        """The newest event the actor may see (0 when there is none): never
+        a hint of events the actor cannot see. Read newest first, so it
+        usually stops at the first event."""
+
+        visibility, parameters = self._visibility(actor)
+        with self.database.connect() as connection:
+            row = connection.execute(
+                f"SELECT id FROM audit_events WHERE {visibility} ORDER BY id DESC LIMIT 1", parameters,
+            ).fetchone()
+        return int(row[0]) if row else 0
+
     def summary_visible(self, actor: Actor) -> dict:
         """Return fixed-size all-time totals and two adjacent seven-day windows."""
         now = int(self.clock())

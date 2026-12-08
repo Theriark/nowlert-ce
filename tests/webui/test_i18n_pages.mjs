@@ -3744,6 +3744,109 @@ test("opening the Audit log requests the page and the summary once each (#747)",
   assert.ok(seen.filter((item) => item === "/api/v2/health-checks").length <= 1, seen.join("\n"));
 });
 
+// #747 review r3 L1: the Audit summary is kept briefly, but never past a
+// saved change or past a newer event in the list.
+test("a saved change and a newer event each refetch the Audit summary once (#747 review r3)", {timeout: 120000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const now = Math.floor(Date.now() / 1000);
+  let newestInSummary = 802;
+  let topEvent = 802;
+  const summaries = [];
+  const handle = (request, url, response) => {
+    if (request.method === "PATCH" && url.pathname.startsWith("/api/v2/destinations/")) {
+      response.writeHead(200, {"Content-Type": "application/json"});
+      response.end(JSON.stringify({destination: {id: "d".repeat(32), name: "Lab"}}));
+      return true;
+    }
+    if (url.pathname === "/api/v2/audit-events/summary") {
+      summaries.push(Date.now());
+      response.writeHead(200, {"Content-Type": "application/json"});
+      response.end(JSON.stringify({summary: {total: 3, current: {success: 3, warning: 0, failed: 0, other: 0},
+        previous: {success: 0, warning: 0, failed: 0, other: 0}, newest_id: newestInSummary}}));
+      return true;
+    }
+    if (url.pathname.startsWith("/api/v2/audit-events/page")) {
+      const events = [topEvent, 801, 800].map((id) => ({id, actor_username: "administrator", action: "destination.update",
+        resource_type: "destination", resource_id: "d".repeat(32), outcome: "success", created_at: now - (900 - id), details: {}}));
+      response.writeHead(200, {"Content-Type": "application/json"});
+      response.end(JSON.stringify({audit_events: events, pagination: {page: 1, page_size: 25, total: 3, total_pages: 1},
+        filter_options: {actions: ["destination.update"], outcomes: ["success"]}}));
+      return true;
+    }
+    return false;
+  };
+  const page = await webuiLows(binary, "en-GB", {handle});
+  const counts = {};
+  try {
+    await page.open("audit", "document.querySelector('.audit-log-row')");
+    await sleep(1500);
+    counts.opened = summaries.length;
+    // A saved change elsewhere (the destination editor's PATCH).
+    await page.evaluate(`(async () => { navigate("destinations"); await request("/destinations/${"d".repeat(32)}", {method: "PATCH", body: {name: "Lab"}}); })()`);
+    await sleep(500);
+    await page.evaluate(`navigate("audit")`);
+    await sleep(1500);
+    counts.afterChange = summaries.length;
+    // Back again without a change: the kept summary is used.
+    await page.evaluate(`navigate("destinations")`);
+    await sleep(300);
+    await page.evaluate(`navigate("audit")`);
+    await sleep(1500);
+    counts.again = summaries.length;
+    // Another user's new event: the list shows an event newer than the
+    // summary counted, so the summary is fetched once more, then kept.
+    topEvent = 803;
+    await page.evaluate(`qaLoadAuditPage(1)`);
+    await sleep(1500);
+    counts.newerEvent = summaries.length;
+    newestInSummary = 803;
+    await page.evaluate(`navigate("destinations")`);
+    await sleep(300);
+    await page.evaluate(`navigate("audit")`);
+    await sleep(1500);
+    counts.settled = summaries.length;
+    assert.deepEqual(page.errors, []);
+  } finally {
+    await page.close();
+  }
+  assert.equal(counts.opened, 1, JSON.stringify(counts));
+  assert.equal(counts.afterChange, 2, JSON.stringify(counts));
+  assert.equal(counts.again, 2, JSON.stringify(counts));
+  assert.equal(counts.newerEvent, 3, JSON.stringify(counts));
+  assert.ok(counts.settled <= 4, JSON.stringify(counts));
+});
+
+// #747 test r3 F-3: the Dashboard feed and the Audit log share one summary
+// request. A page that shows no summary asks for none; the Dashboard asks
+// once; the Audit log opened after it uses the same summary.
+test("the Dashboard and the Audit log share one summary request (#747 F-3)", {timeout: 120000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const summaries = [];
+  const handle = (request, url) => {
+    if (url.pathname === "/api/v2/audit-events/summary") summaries.push(Date.now());
+    return false;
+  };
+  const page = await webuiLows(binary, "en-GB", {handle});
+  const counts = {};
+  try {
+    await page.open("destinations", "document.querySelector('#view-destinations')");
+    await sleep(1500);
+    counts.destinations = summaries.length;
+    await page.evaluate(`navigate("dashboard")`);
+    await sleep(1500);
+    counts.dashboard = summaries.length;
+    await page.evaluate(`navigate("audit")`);
+    await sleep(1500);
+    counts.audit = summaries.length;
+    assert.deepEqual(page.errors, []);
+  } finally {
+    await page.close();
+  }
+  assert.deepEqual(counts, {destinations: 0, dashboard: 1, audit: 1});
+});
+
 // UI walk UI-EN-30: the dashboard counts audit issues as the Audit log does
 // (failed and warning events of the last seven days, /audit-events/summary),
 // in its System Health row and its Workspace Summary card alike.

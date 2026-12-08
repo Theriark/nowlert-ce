@@ -2031,6 +2031,7 @@
  "Nowlert connects directly to the IMAP/IMAPS server with the username and password or app password below. Folder selection is available after the mailbox is connected.": "Nowlert 使用下方的用户名和密码（或应用专用密码）直接连接到 IMAP/IMAPS 服务器。连接邮箱后即可选择文件夹。",
  "Nowlert could not complete this request.": "Nowlert 无法完成此请求。",
  "Nowlert could not start": "Nowlert 无法启动",
+ "Nowlert did not answer in time. Try again.": "Nowlert 未及时响应。请重试。",
  "Nowlert health": "Nowlert 健康状况",
  "Nowlert is busy right now. Try again in a moment.": "Nowlert 当前繁忙。请稍后重试。",
  "Nowlert is loading the latest operational health state.": "Nowlert 正在加载最新的运行健康状态。",

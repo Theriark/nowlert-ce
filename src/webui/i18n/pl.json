@@ -2031,6 +2031,7 @@
  "Nowlert connects directly to the IMAP/IMAPS server with the username and password or app password below. Folder selection is available after the mailbox is connected.": "Nowlert łączy się bezpośrednio z serwerem IMAP/IMAPS przy użyciu poniższej nazwy użytkownika i hasła lub hasła aplikacji. Wybór folderu będzie dostępny po połączeniu skrzynki pocztowej.",
  "Nowlert could not complete this request.": "Nowlert nie mógł ukończyć tego żądania.",
  "Nowlert could not start": "Nie udało się uruchomić Nowlert",
+ "Nowlert did not answer in time. Try again.": "Nowlert nie odpowiedział na czas. Spróbuj ponownie.",
  "Nowlert health": "Kondycja Nowlert",
  "Nowlert is busy right now. Try again in a moment.": "Nowlert jest teraz zajęty. Spróbuj ponownie za chwilę.",
  "Nowlert is loading the latest operational health state.": "Nowlert ładuje najnowszy stan kondycji operacyjnej.",

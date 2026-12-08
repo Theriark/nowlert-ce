@@ -2246,7 +2246,10 @@ class PlatformAPI:
     def _audit_summary_endpoint(self, method, actor) -> APIResponse:
         if method != "GET":
             return self._method_not_allowed("GET")
-        return APIResponse(200, {"summary": self._audit_read_store().summary_visible(actor)})
+        store = self._audit_read_store()
+        # The newest event ID the summary counted: the WebUI fetches it again
+        # once its list shows a newer event (#747 review r3 L1).
+        return APIResponse(200, {"summary": {**store.summary_visible(actor), "newest_id": store.newest_visible_id(actor)}})
 
     def _audit_endpoint(self, method, actor) -> APIResponse:
         if method != "GET":

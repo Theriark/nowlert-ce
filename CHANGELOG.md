@@ -4,13 +4,14 @@
 
 ### Changed
 
-- Audit log (NCE-134): with about 900,000 audit events the Audit log opens
-  in about a second instead of several (each request about 0.1-0.35 s, the
-  page's requests together about 0.4 s), and it asks for the page and the
-  summary once each. Searching within the default seven-day window is fast;
-  an all-time search over a very large log takes a few seconds, shows
-  **Refreshing…** over the previous rows meanwhile, and no longer keeps other
-  requests waiting. Database schema 20 adds the Audit log indexes this needs:
+- Audit log (NCE-134): with about 900,000 audit events, opening the Audit
+  log stays under about a second instead of several, and the page, the
+  Dashboard and the Audit log ask for the summary once between them.
+  Searching within the default seven-day window is fast; an all-time search
+  over a very large log can take ten seconds or more, shows **Refreshing…**
+  over the previous rows meanwhile, and no longer keeps other requests
+  waiting. After a restart the health check's database check gives way to a
+  waiting change, so pages no longer stall behind it. Database schema 20 adds the Audit log indexes this needs:
   about 160-180 MB more at 900,000 audit events, built once at the upgrade
   in about 6-8 seconds.
 

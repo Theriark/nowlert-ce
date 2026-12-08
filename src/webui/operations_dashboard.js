@@ -819,12 +819,15 @@
   // The first render comes from the workspace load, before any dashboard
   // refresh: fetch the audit summary once and draw again with it.
   function ensureAuditSummary() {
+    // Only for the Dashboard itself, through the summary the Audit log
+    // shares (loadAuditSummary in app.js, #747 test F-3).
+    if (state.currentView !== DASHBOARD_VIEW) return;
     if ((auditSummary && auditSummaryUser === state.user?.id) || auditSummaryRequest || !state.user) return;
     const requestedUser = state.user.id;
-    auditSummaryRequest = request("/audit-events/summary", { dashboardFeed: true })
-      .then((response) => {
+    auditSummaryRequest = loadAuditSummary()
+      .then((summary) => {
         if (requestedUser !== state.user?.id) return;
-        auditSummary = response?.summary || null;
+        auditSummary = summary || null;
         auditSummaryUser = requestedUser;
         if (auditSummary && state.currentView === DASHBOARD_VIEW) renderOperationsDashboard();
       })
@@ -872,7 +875,7 @@
         request("/deliveries", { dashboardFeed: true }),
         request("/filters", { dashboardFeed: true }),
         request("/audit-events/page/1/size/25", { dashboardFeed: true }),
-        request("/audit-events/summary", { dashboardFeed: true }),
+        loadAuditSummary().then((summary) => ({ summary })),
       ]);
 
       if (generation !== state.sessionGeneration || requestedUser !== state.user?.id) return;

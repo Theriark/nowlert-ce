@@ -219,3 +219,21 @@ def test_every_opening_api_call_at_full_size(tmp_path):
     opening = {name: value for name, value in timings.items() if name not in searches}
     assert max(opening.values()) < 1000, timings
     assert max(searches.values()) < 15_000, timings
+
+
+@pytest.mark.parametrize(("store_class", "actor"), CASES, ids=IDS)
+def test_the_newest_id_is_the_newest_visible_event(database, store_class, actor):
+    # #747 review r3 L1: the summary says which event it counted last; it is
+    # never an event the actor cannot see.
+    store = store_class(database, clock=lambda: NOW)
+    with database.transaction() as connection:
+        # The newest event of all is about the owner's private destination.
+        newest = connection.execute(
+            "INSERT INTO audit_events(actor_user_id, action, resource_type, resource_id, outcome, details_json, created_at)"
+            " VALUES (?, 'only.private', 'destination', ?, 'success', '{}', ?)", (bench.OWNER_ID, PRIVATE, NOW)).lastrowid
+    with database.connect() as connection:
+        rows = _visible(store, connection, actor)
+    assert store.newest_visible_id(actor) == max((row["id"] for row in rows), default=0)
+    if store_class is AccessControlledAuditEventStore:
+        # The administrator does not see it, the user sees nothing.
+        assert store.newest_visible_id(actor) != newest

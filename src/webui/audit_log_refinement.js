@@ -449,6 +449,9 @@
     if (!Number.isFinite(loadedAt) || loadedAt <= 0) return null;
     return {
       loadedAt,
+      // The newest event ID the summary counted (#747 review r3 L1); null
+      // when unknown (a copy saved before it was recorded).
+      newestId: value.newestId == null ? null : number(value.newestId),
       total: number(value.total),
       current: {
         success: number(current.success),
@@ -486,6 +489,26 @@
     } catch (_error) {
       // Analytics first-paint cache is optional.
     }
+  }
+
+  // The cached summary and its sessionStorage copy go when a change is saved
+  // (any successful request other than a read) or when the list shows an
+  // event newer than the summary counted (#747 review r3 L1).
+  function forgetAuditAnalytics() {
+    auditAnalytics = null;
+    const key = auditAnalyticsStorageKey();
+    if (!key) return;
+    try {
+      window.sessionStorage.removeItem(key);
+    } catch (_error) {
+      // Analytics first-paint cache is optional.
+    }
+  }
+  window.addEventListener("nowlert:changed", forgetAuditAnalytics);
+
+  function newestListedAuditId() {
+    const ids = (Array.isArray(state?.audit) ? state.audit : []).map((item) => Number(item?.id || 0));
+    return ids.length ? Math.max(...ids) : 0;
   }
 
   function restoreAuditAnalytics() {
@@ -537,14 +560,15 @@
       !force
       && auditAnalytics
       && now - auditAnalytics.loadedAt < ANALYTICS_TTL_MS
+      && (auditAnalytics.newestId == null || newestListedAuditId() <= auditAnalytics.newestId)
     ) {
       applyAuditAnalytics();
       return auditAnalytics;
     }
 
     analyticsPromise = (async () => {
-      const response = await request("/audit-events/summary");
-      const summary = response?.summary;
+      // Shared with the Dashboard (loadAuditSummary in app.js, #747 F-3).
+      const summary = await loadAuditSummary({ force, newestListedId: newestListedAuditId() });
       const metrics = [summary?.total, ...["current", "previous"].flatMap(period =>
         ["success", "warning", "failed", "other"].map(key => summary?.[period]?.[key]))];
       if (!metrics.every(value => typeof value === "number" && Number.isFinite(value) && value >= 0)) {
@@ -552,6 +576,7 @@
       }
       auditAnalytics = {
         loadedAt: Date.now(),
+        newestId: summary.newest_id == null ? null : Number(summary.newest_id),
         total: summary.total,
         current: summary.current,
         previous: summary.previous,

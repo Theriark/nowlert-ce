@@ -771,6 +771,45 @@ function resourceErrorMessage(error) {
 
 const inflightGets = new Map();
 
+const REQUEST_TIMEOUT_MS = 60_000;
+
+// The Audit summary (/audit-events/summary), shared by the Audit log and the
+// Dashboard (#747 test F-3): one request in flight at a time, kept for
+// AUDIT_SUMMARY_TTL_MS, dropped when a change is saved (nowlert:changed) and
+// fetched again when a listed event is newer than the summary counted.
+const AUDIT_SUMMARY_TTL_MS = 60_000;
+const auditSummaryShared = { user: null, loadedAt: 0, value: null, pending: null, pendingUser: null };
+if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+  window.addEventListener("nowlert:changed", () => { auditSummaryShared.value = null; });
+}
+function loadAuditSummary({ force = false, newestListedId = 0 } = {}) {
+  const user = state.user?.id || null;
+  const cached = auditSummaryShared.value;
+  const fresh = cached
+    && auditSummaryShared.user === user
+    && Date.now() - auditSummaryShared.loadedAt < AUDIT_SUMMARY_TTL_MS
+    && (cached.newest_id == null || Number(newestListedId || 0) <= Number(cached.newest_id));
+  if (!force && fresh) return Promise.resolve(structuredClone(cached));
+  if (!force && auditSummaryShared.pending && auditSummaryShared.pendingUser === user) {
+    return auditSummaryShared.pending.then((value) => (value ? structuredClone(value) : value));
+  }
+  const pending = request("/audit-events/summary").then((response) => {
+    const value = response?.summary || null;
+    if (auditSummaryShared.pending === pending && value) {
+      Object.assign(auditSummaryShared, { user, loadedAt: Date.now(), value });
+    }
+    return value;
+  }).finally(() => {
+    if (auditSummaryShared.pending === pending) {
+      auditSummaryShared.pending = null;
+      auditSummaryShared.pendingUser = null;
+    }
+  });
+  auditSummaryShared.pending = pending;
+  auditSummaryShared.pendingUser = user;
+  return pending.then((value) => (value ? structuredClone(value) : value));
+}
+
 async function request(path, options = {}) {
   // Several panels load the same data when a page opens; plain GETs that are
   // already in flight share one call and each caller gets its own copy.
@@ -798,6 +837,13 @@ async function sendRequest(path, options = {}) {
     const csrf = state.csrf;
     if (csrf) headers["X-CSRF-Token"] = csrf;
   }
+  // A read gives up after REQUEST_TIMEOUT_MS, so a request that never
+  // answers cannot leave every later identical read (they share one call,
+  // request() above) waiting with it (#747). It is far above any read's
+  // normal time, an all-time Audit search on a very large log included.
+  // Changes (backups, restores) have no limit.
+  const abort = method === "GET" && typeof AbortController === "function" ? new AbortController() : null;
+  const timer = abort ? setTimeout(() => abort.abort(), REQUEST_TIMEOUT_MS) : null;
   let response;
   try {
     response = await fetch(`${API}${path}`, {
@@ -806,9 +852,15 @@ async function sendRequest(path, options = {}) {
       body,
       credentials: "same-origin",
       cache: "no-store",
+      ...(abort ? { signal: abort.signal } : {}),
     });
   } catch (_error) {
+    if (abort?.signal.aborted) {
+      throw new APIError(0, t("Nowlert did not answer in time. Try again."), path, "timeout");
+    }
     throw new APIError(0, "Nowlert is not reachable.", path, "network_error");
+  } finally {
+    if (timer) clearTimeout(timer);
   }
   const raw = await response.text();
   let payload = null;
@@ -852,6 +904,11 @@ async function sendRequest(path, options = {}) {
       }
     }
     throw error;
+  }
+  // A change went through: pages that keep a short-lived copy of server
+  // totals (the Audit summary, #747 review r3 L1) drop it.
+  if (!SAFE_METHODS.has(method) && typeof window !== "undefined" && typeof window.dispatchEvent === "function") {
+    window.dispatchEvent(new CustomEvent("nowlert:changed", { detail: { path, method } }));
   }
   return payload;
 }

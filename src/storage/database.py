@@ -6,6 +6,7 @@ import os
 import sqlite3
 import stat
 import threading
+import time
 
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -58,6 +59,12 @@ class Database:
         self._maintenance_owner: int | None = None
         self._maintenance_depth = 0
         self._maintenance_waiters = 0
+        # Write transactions in progress, by when each began (#747): a long
+        # read such as the health integrity check gives way to a writer that
+        # has waited too long, so no reader queues behind that writer past
+        # the busy timeout.
+        self._writers: dict[object, float] = {}
+        self._writers_lock = threading.Lock()
         self._path_lock = threading.RLock()
         self._shared = threading.local()
 
@@ -308,14 +315,29 @@ class Database:
     def transaction(self):
         """Yield a write transaction that commits or rolls back as one unit."""
 
-        with self._open() as connection:
-            connection.execute("BEGIN IMMEDIATE")
-            try:
-                yield connection
-                connection.commit()
-            except Exception:
-                connection.rollback()
-                raise
+        token = object()
+        with self._writers_lock:
+            self._writers[token] = time.monotonic()
+        try:
+            with self._open() as connection:
+                connection.execute("BEGIN IMMEDIATE")
+                try:
+                    yield connection
+                    connection.commit()
+                except Exception:
+                    connection.rollback()
+                    raise
+        finally:
+            with self._writers_lock:
+                self._writers.pop(token, None)
+
+    def writer_waiting_seconds(self) -> float:
+        """How long the oldest write transaction in progress has run (0 when
+        none): a writer stuck behind a long read shows here."""
+
+        with self._writers_lock:
+            oldest = min(self._writers.values(), default=None)
+        return 0.0 if oldest is None else time.monotonic() - oldest
 
     @property
     def schema_version(self) -> int:

@@ -150,3 +150,49 @@ def test_windowed_search_answers_exactly_as_one_statement(tmp_path):
         for offset in (0, 25, 900):
             assert [item.id for item in windowed.list_visible(ADMIN, 25, offset, **filters)] == \
                 [item.id for item in whole.list_visible(ADMIN, 25, offset, **filters)], (filters, offset)
+
+
+def test_the_health_integrity_check_gives_way_to_a_waiting_writer(tmp_path):
+    # The cold-start stall: a long integrity check holds the read lock, a
+    # writer waits to commit, and every new reader waits behind it. The
+    # check now stops once a writer has waited INTEGRITY_WRITER_WAIT_SECONDS
+    # and reports "deferred"; the writer and the readers go on.
+    from storage import health as health_module
+    from storage.health import HealthCheckService
+
+    database = Database(tmp_path / "nowlert.db")
+    database.migrate()
+    bench.seed(database, 2_000, now=int(time.time()), destinations=30)
+    service = HealthCheckService(database, None)
+    # A check that runs far longer than the writer may wait, while holding
+    # the read lock (it reads the audit log once per step).
+    service.INTEGRITY_SQL = (
+        "WITH RECURSIVE step(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM step WHERE n < 50000000) "
+        "SELECT COUNT(*) FROM step WHERE (SELECT COUNT(*) FROM audit_events WHERE id = step.n % 2000) >= 0"
+    )
+    health_module._INTEGRITY_CACHE.pop(str(database.path), None)
+    store = AccessControlledAuditEventStore(database)
+    timings = {}
+
+    def check():
+        begun = time.monotonic()
+        timings["result"] = service._integrity_result()
+        timings["check"] = time.monotonic() - begun
+
+    def write():
+        time.sleep(0.3)
+        begun = time.monotonic()
+        store.write(ADMIN, "settings.update", "settings", None, "success", {"namespace": "platform"})
+        timings["writer"] = time.monotonic() - begun
+
+    threads = [threading.Thread(target=check), threading.Thread(target=write)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(120)
+    assert timings["result"] is None, timings  # deferred, not a result
+    assert timings["writer"] < service.INTEGRITY_WRITER_WAIT_SECONDS + 3, timings
+    # A reader right after is not stuck either.
+    begun = time.monotonic()
+    store.summary_visible(ADMIN)
+    assert time.monotonic() - begun < 5
