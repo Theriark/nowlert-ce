@@ -55,9 +55,20 @@ STEP_MAX_STATEMENT_SECONDS = 0.5
 # readers out (Test Engineer r6: steps grown toward 20,000 rowids over
 # cheap ranges deleted thousands of rows at once, and their commits held the
 # database for 30 s and more).
-STEP_MAX_DELETE_ROWS = 100
+STEP_MAX_DELETE_ROWS = 20
 # A step longer than this, DELETE and commit together, is logged.
 STEP_LOG_SECONDS = 1.0
+# The longest a step's commit waits for readers to finish. While a commit
+# waits for its exclusive lock, SQLite keeps new readers out (the rollback
+# journal's pending lock), so every request queues behind it: a step whose
+# commit cannot start within this time is rolled back, which lets the
+# readers go on at once, and done again after its pause (Test Engineer r7:
+# 100-row commits took 1.4-6.7 s on a quiet host).
+STEP_COMMIT_WAIT_SECONDS = 0.1
+
+
+class _ReadersBusy(Exception):
+    """A step's commit did not get the database within STEP_COMMIT_WAIT_SECONDS."""
 STEP_PAUSE_FACTOR = 3.0
 STEP_CACHE_KIB = 32 * 1024
 # The most the cleanup writes to disk per second, on average: a step's
@@ -101,6 +112,7 @@ class HousekeepingService:
         self.monotonic = time.monotonic
         self._budget_left = float("inf")
         self._run_ends = float("inf")
+        self._gave_way = 0
         self._unfinished = False
 
     def settings(self) -> dict:
@@ -406,6 +418,29 @@ class HousekeepingService:
             (cutoff, cutoff, cutoff),
         )
 
+    def _commit(self, connection) -> tuple[float, float]:
+        """Commit the step without SQLite's busy wait: try again every few
+        milliseconds for at most STEP_COMMIT_WAIT_SECONDS while readers hold
+        the database, then give way (_ReadersBusy; the caller's transaction
+        rolls back). Returns how long it waited and how long the commit
+        itself (the writing) took."""
+
+        connection.execute("PRAGMA busy_timeout = 0")
+        began = time.monotonic()
+        while True:
+            attempt = time.monotonic()
+            try:
+                connection.execute("COMMIT")
+            except sqlite3.OperationalError as error:
+                text = str(error).casefold()
+                if "locked" not in text and "busy" not in text:
+                    raise
+                if attempt - began >= STEP_COMMIT_WAIT_SECONDS:
+                    raise _ReadersBusy(attempt - began) from None
+                time.sleep(0.005)
+                continue
+            return attempt - began, time.monotonic() - attempt
+
     def _journal_bytes(self) -> int:
         """The size of the open transaction's rollback journal (0 when it
         cannot be read)."""
@@ -481,6 +516,17 @@ class HousekeepingService:
                     # page the step changed; the commit writes them to the
                     # database file as well.
                     written = 2 * self._journal_bytes()
+                    waited, wrote = self._commit(connection)
+            except _ReadersBusy as busy:
+                took = self.monotonic() - started
+                self._budget_left -= took
+                self._gave_way += 1
+                log.info(
+                    "Housekeeping step on %s gave way to readers after %.2f s; done again after a pause",
+                    table, busy.args[0],
+                )
+                self.sleep(max(STEP_MIN_PAUSE_SECONDS, took * STEP_PAUSE_FACTOR))
+                continue
             except sqlite3.OperationalError as error:
                 if "interrupt" not in str(error).casefold():
                     raise
@@ -504,8 +550,9 @@ class HousekeepingService:
             position = last
             if took > STEP_LOG_SECONDS:
                 log.warning(
-                    "Housekeeping step on %s took %.1f s (delete %.2f s, commit %.2f s, %d rows)",
-                    table, took, statement, took - statement, deleted,
+                    "Housekeeping step on %s took %.1f s (delete %.2f s, commit %.2f s:"
+                    " %.2f s waiting for readers, %.2f s writing; %d rows)",
+                    table, took, statement, took - statement, waited, wrote, deleted,
                 )
             if deleted:
                 # Grows only after a step that deleted rows: an empty or

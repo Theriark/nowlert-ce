@@ -199,6 +199,7 @@ def test_a_step_that_runs_too_long_is_rolled_back_and_done_smaller(tmp_path, mon
     database, admin = _state(tmp_path, monkeypatch, old=40, recent=0)
     for name, value in (("STEP_FIRST_ROWIDS", 40), ("STEP_MIN_ROWIDS", 10), ("STEP_MAX_ROWIDS", 40)):
         monkeypatch.setattr(housekeeping_module, name, value)
+    monkeypatch.setattr(housekeeping_module, "STEP_MAX_DELETE_ROWS", 40)
     monkeypatch.setattr(housekeeping_module, "STEP_MAX_STATEMENT_SECONDS", -1.0)  # every guarded step is too long
     service = _paced(_service(database), 0.01)
     pauses = []
@@ -320,7 +321,7 @@ def test_a_slow_step_is_logged(tmp_path, monkeypatch):
 
     service._delete_before("audit_events", "created_at", NOW - 90 * 86400)
 
-    assert warnings and warnings[0].startswith("Housekeeping step on audit_events took 3.0 s (delete 1.50 s, commit 1.50 s,")
+    assert warnings and warnings[0].startswith("Housekeeping step on audit_events took 3.0 s (delete 1.50 s, commit 1.50 s:")
 
 
 def test_the_backlog_is_counted_at_most_once_in_a_while(tmp_path, monkeypatch):
@@ -339,3 +340,40 @@ def test_the_backlog_is_counted_at_most_once_in_a_while(tmp_path, monkeypatch):
 
     service.run(admin.actor)
     assert service.status()["cleanup"]["rows_left"] == _old_audit(database) < first
+
+
+def test_a_commit_gives_way_to_a_reader_instead_of_making_requests_queue(tmp_path, monkeypatch):
+    # Test Engineer r7: a step's commit waited 9.8 s for a reader, and
+    # every new request queued behind it. The commit now waits at most
+    # STEP_COMMIT_WAIT_SECONDS, rolls the step back (new readers go on), and
+    # does it again after its pause, once the reader is done.
+    import sqlite3
+    import threading
+    import time
+
+    database, admin = _state(tmp_path, monkeypatch, old=20, recent=0)
+    service = _service(database)
+    pauses = []
+    reader = sqlite3.connect(database.path, check_same_thread=False)
+    cursor = reader.execute("SELECT id FROM audit_events")
+    cursor.fetchone()  # holds a shared lock until the cursor is done
+
+    def release():
+        time.sleep(0.6)
+        cursor.fetchall()
+        reader.close()
+
+    def pause(seconds):
+        pauses.append(seconds)
+        time.sleep(0.05)
+
+    service.sleep = pause
+    threading.Thread(target=release).start()
+    started = time.monotonic()
+    removed = service._delete_before("audit_events", "created_at", NOW - 90 * 86400)
+
+    assert removed >= 20 and _old_audit(database) == 0
+    assert service._gave_way >= 1
+    # A new reader was never kept out for long: each attempt ended within
+    # about STEP_COMMIT_WAIT_SECONDS.
+    assert time.monotonic() - started < 5
