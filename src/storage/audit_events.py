@@ -219,6 +219,35 @@ class AuditEventStore:
             )
         return int(cursor.lastrowid)
 
+    # A free-text search reads every event in its range (instr over the
+    # details); at about 900k events that is a few seconds. It runs as one
+    # short statement per window of this many event IDs, so the database's
+    # shared lock is released between windows: a writer waiting to commit
+    # gets in, and no request waits behind a search for longer than one
+    # window (NCE-134; the rollback journal blocks new readers while a
+    # writer waits).
+    SEARCH_WINDOW = 25_000
+
+    def _windows(self, connection, filters: dict, descending: bool):
+        """The (first, last) ID windows a search reads, in reading order;
+        one window covering everything when nothing is searched."""
+
+        if not filters.get("search"):
+            return [(None, None)]
+        low, high = connection.execute("SELECT MIN(id), MAX(id) FROM audit_events").fetchone()
+        if low is None:
+            return []
+        windows = [(start, min(start + self.SEARCH_WINDOW - 1, high))
+                   for start in range(int(low), int(high) + 1, self.SEARCH_WINDOW)]
+        return list(reversed(windows)) if descending else windows
+
+    @staticmethod
+    def _within(where: str, parameters, window):
+        first, last = window
+        if first is None:
+            return where, list(parameters)
+        return f"{where} AND id BETWEEN ? AND ?", [*parameters, first, last]
+
     def list_visible(
         self, actor: Actor, limit: int = 100, offset: int = 0, **filters
     ) -> list[AuditEvent]:
@@ -227,11 +256,25 @@ class AuditEventStore:
         where, parameters = self._query_where(actor, filters)
         direction = "ASC" if filters.get("sort") == "oldest" else "DESC"
         with self.database.connect() as connection:
-            rows = connection.execute(
-                f"SELECT * FROM audit_events WHERE {where} ORDER BY id {direction} LIMIT ? OFFSET ?",
-                (*parameters, bounded, bounded_offset),
-            ).fetchall()
-        return [self._event(row) for row in rows]
+            if not filters.get("search"):
+                rows = connection.execute(
+                    f"SELECT * FROM audit_events WHERE {where} ORDER BY id {direction} LIMIT ? OFFSET ?",
+                    (*parameters, bounded, bounded_offset),
+                ).fetchall()
+                return [self._event(row) for row in rows]
+            # A search: window by window, in the page's order, until the page
+            # and the events before it are found.
+            wanted = bounded_offset + bounded
+            rows: list = []
+            for window in self._windows(connection, filters, direction == "DESC"):
+                clause, values = self._within(where, parameters, window)
+                rows.extend(connection.execute(
+                    f"SELECT * FROM audit_events WHERE {clause} ORDER BY id {direction} LIMIT ?",
+                    (*values, wanted - len(rows)),
+                ).fetchall())
+                if len(rows) >= wanted:
+                    break
+        return [self._event(row) for row in rows[bounded_offset:wanted]]
 
     # The visible events as signed parts whose counts add up to the visible
     # count (NCE-134): a store whose visibility is a costly per-row rule can
@@ -250,7 +293,10 @@ class AuditEventStore:
     def count_visible(self, actor: Actor, **filters) -> int:
         where, parameters = self._filter_where(filters)
         with self.database.connect() as connection:
-            return self._count_visible(connection, actor, where, parameters)
+            return sum(
+                self._count_visible(connection, actor, *self._within(where, parameters, window))
+                for window in self._windows(connection, filters, False)
+            )
 
     def _count_visible(self, connection, actor: Actor, where: str, parameters) -> int:
         """The visible events matching where (a filter clause)."""

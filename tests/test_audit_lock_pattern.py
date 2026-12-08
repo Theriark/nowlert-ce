@@ -1,0 +1,152 @@
+"""#747, the operator's decision on the 503 "database is locked" after a
+cold restart, without WAL. SQLite runs in rollback-journal mode: while a
+reader holds the shared lock, a writer waits to commit, and every new reader
+waits behind that writer, for at most the busy timeout (30 s, #738). A long
+cold read could push new readers past it.
+
+- Every connection waits the busy timeout (tests/test_database_busy.py, from
+  #738, shows a page load waiting out a 6 s commit and succeeding).
+- The cold-start pattern (a long reader, then a pending writer, then the
+  Audit log's opening calls) completes.
+- An all-time search, the one query that reads every event, releases the
+  lock between windows of events, so a writer never waits for the whole
+  search and no reader behind it does either.
+"""
+
+from __future__ import annotations
+
+import re
+import sqlite3
+import sys
+import threading
+import time
+from pathlib import Path
+
+from storage.database import DEFAULT_BUSY_TIMEOUT_SECONDS, Database
+from storage.destination_access import AccessControlledAuditEventStore
+from storage.ownership import Actor
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+import bench_audit_log as bench  # noqa: E402
+
+ADMIN = Actor(bench.ADMIN_ID, "admin")
+
+
+def test_every_connection_waits_the_busy_timeout(tmp_path):
+    database = Database(tmp_path / "nowlert.db")
+    database.migrate()
+    with database.connect() as connection:
+        assert connection.execute("PRAGMA busy_timeout").fetchone()[0] == int(DEFAULT_BUSY_TIMEOUT_SECONDS * 1000)
+    # Background and scheduler work uses Database too; the few direct
+    # connections (backups, restore, migration copies) pass a timeout.
+    for path in (ROOT / "src").rglob("*.py"):
+        for match in re.finditer(r"sqlite3\.connect\((?:[^()]|\([^()]*\))*\)", path.read_text(encoding="utf-8")):
+            assert "timeout" in match.group(0), f"{path.relative_to(ROOT)}: {match.group(0)}"
+
+
+def _hold_shared(path, seconds, held):
+    connection = sqlite3.connect(path, timeout=5, isolation_level=None)
+    try:
+        connection.execute("BEGIN")
+        connection.execute("SELECT COUNT(*) FROM audit_events").fetchone()
+        held.set()
+        time.sleep(seconds)
+        connection.execute("COMMIT")
+    finally:
+        connection.close()
+
+
+def test_a_long_reader_a_pending_writer_and_new_readers_all_complete(tmp_path):
+    database = Database(tmp_path / "nowlert.db", timeout_seconds=5)
+    database.migrate()
+    bench.seed(database, 20_000, now=int(time.time()), destinations=30)
+    store = AccessControlledAuditEventStore(database)
+    held = threading.Event()
+    reader = threading.Thread(target=_hold_shared, args=(database.path, 1.5, held))
+    reader.start()
+    assert held.wait(5)
+    errors = []
+    written = threading.Event()
+
+    def write():
+        try:
+            store.write(ADMIN, "settings.update", "settings", None, "success", {"namespace": "platform"})
+            written.set()
+        except Exception as error:  # noqa: BLE001 - reported below
+            errors.append(f"writer: {error}")
+
+    writer = threading.Thread(target=write)
+    writer.start()
+    time.sleep(0.3)  # the writer now waits for the reader (pending lock)
+    week = {"since": int(time.time()) - 7 * 86400}
+    calls = {
+        "page": lambda: (store.list_visible(ADMIN, 25, 0, **week), store.count_visible(ADMIN, **week)),
+        "summary": lambda: store.summary_visible(ADMIN),
+        "options": lambda: store.filter_options(ADMIN),
+        "account": lambda: store.count_visible(ADMIN, category="account"),
+        "search": lambda: store.count_visible(ADMIN, search="lab"),
+    }
+
+    def run(name, call):
+        try:
+            call()
+        except Exception as error:  # noqa: BLE001 - reported below
+            errors.append(f"{name}: {error}")
+
+    readers = [threading.Thread(target=run, args=item) for item in calls.items()]
+    started = time.monotonic()
+    for thread in readers:
+        thread.start()
+    for thread in (reader, writer, *readers):
+        thread.join(15)
+    assert errors == []
+    assert written.is_set()
+    assert time.monotonic() - started < database.timeout_seconds
+
+
+def test_an_all_time_search_lets_a_writer_in_between_windows(tmp_path):
+    database = Database(tmp_path / "nowlert.db")
+    database.migrate()
+    bench.seed(database, 120_000, now=int(time.time()), destinations=30)
+    store = AccessControlledAuditEventStore(database)
+    store.SEARCH_WINDOW = 5_000
+    started = threading.Event()
+    timings = {}
+
+    def search():
+        started.set()
+        begun = time.monotonic()
+        store.count_visible(ADMIN, search="no such text anywhere")
+        timings["search"] = time.monotonic() - begun
+
+    def write():
+        started.wait(5)
+        time.sleep(0.05)
+        begun = time.monotonic()
+        store.write(ADMIN, "settings.update", "settings", None, "success", {"namespace": "platform"})
+        timings["writer"] = time.monotonic() - begun
+
+    threads = [threading.Thread(target=search), threading.Thread(target=write)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(60)
+    # The writer waited for one window at most, not for the whole search.
+    assert timings["writer"] < timings["search"] / 3, timings
+
+
+def test_windowed_search_answers_exactly_as_one_statement(tmp_path):
+    database = Database(tmp_path / "nowlert.db")
+    database.migrate()
+    bench.seed(database, 6_000, now=int(time.time()), destinations=30)
+    windowed = AccessControlledAuditEventStore(database)
+    windowed.SEARCH_WINDOW = 700
+    whole = AccessControlledAuditEventStore(database)
+    whole.SEARCH_WINDOW = 10_000_000
+    for filters in ({"search": "lab 1"}, {"search": "destination", "sort": "oldest"},
+                    {"search": "zzz", "label_action": ["health.check"]}):
+        assert windowed.count_visible(ADMIN, **filters) == whole.count_visible(ADMIN, **filters)
+        for offset in (0, 25, 900):
+            assert [item.id for item in windowed.list_visible(ADMIN, 25, offset, **filters)] == \
+                [item.id for item in whole.list_visible(ADMIN, 25, offset, **filters)], (filters, offset)

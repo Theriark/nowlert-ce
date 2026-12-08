@@ -212,4 +212,10 @@ def test_every_opening_api_call_at_full_size(tmp_path):
     events = int(os.environ["NOWLERT_AUDIT_BENCH"])
     timings = bench.run_api(events, str(tmp_path))
     print({name: round(value) for name, value in timings.items()})
-    assert max(timings.values()) < 1000, timings
+    # Every opening call under a second; an all-time search a few seconds,
+    # far below the 30 s busy timeout, and a write during it waits for one
+    # window only.
+    searches = {name: value for name, value in timings.items() if name.startswith("search")}
+    opening = {name: value for name, value in timings.items() if name not in searches}
+    assert max(opening.values()) < 1000, timings
+    assert max(searches.values()) < 15_000, timings

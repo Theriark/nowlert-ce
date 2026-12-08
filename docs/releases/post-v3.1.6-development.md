@@ -24,6 +24,10 @@ note as the current release material.
   destinations (an administrator re-approves them), and Audit log indexes.
 - Configuration model: **`platform_database_v1`**, unchanged.
 - Persistent state path: **`/nowlert/state`**, unchanged.
+- Schema 20 adds Audit log indexes (NCE-134): about 160-180 MB more at
+  900,000 audit events, built once during the upgrade in about 6-8 seconds
+  (proportionally less on smaller logs). Allow for the space on the state
+  volume and in recovery snapshots.
 - A database migrated to schema 20 cannot be used by a v3.1.6 image. Take a
   verified recovery snapshot before upgrading a v3.1.6 installation and keep an
   off-host copy until acceptance passes.

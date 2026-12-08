@@ -3657,6 +3657,93 @@ test("a 60-character username widens no Audit column (#746 review r7)", {timeout
   assert.ok(found.showsDestination);
 });
 
+// #747, the operator's decision on all-time search: a search over a very
+// large log takes a few seconds. For all of it the page shows "Refreshing…"
+// over the previous rows (dimmed), never an empty state or stale rows
+// without the status, and the results replace them when they arrive.
+for (const language of ["en-GB", "de-DE"]) {
+  test(`a slow Audit search keeps the rows and shows Refreshing… until it answers in ${language} (#747)`, {timeout: 120000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const catalogue = searchCatalogue(language);
+    const now = Math.floor(Date.now() / 1000);
+    const event = (id, action) => ({id, actor_username: "administrator", action, resource_type: "destination",
+      resource_id: "d".repeat(32), outcome: "success", created_at: now - id, details: {}});
+    const handle = (request, url, response) => {
+      if (request.method !== "GET" || !url.pathname.startsWith("/api/v2/audit-events/page")) return false;
+      const searching = Boolean(url.searchParams.get("search"));
+      const events = searching ? [event(9, "health.check")] : [event(1, "destination.update"), event(2, "destination.create")];
+      setTimeout(() => {
+        response.writeHead(200, {"Content-Type": "application/json"});
+        response.end(JSON.stringify({audit_events: events, pagination: {page: 1, page_size: 25, total: events.length, total_pages: 1},
+          filter_options: {actions: ["destination.update", "destination.create", "health.check"], outcomes: ["success"]}}));
+      }, searching ? 4000 : 0);
+      return true;
+    };
+    const page = await webuiLows(binary, language, {handle});
+    const read = `(() => ({
+      rows: document.querySelectorAll("#view-audit .audit-log-row").length,
+      empty: Boolean(document.querySelector("#view-audit .audit-log-empty")),
+      status: document.getElementById("audit-log-refreshing")?.textContent || "",
+      busy: document.getElementById("audit-log-list")?.getAttribute("aria-busy"),
+    }))()`;
+    const seen = [];
+    let after;
+    try {
+      await page.open("audit", `document.querySelectorAll(".audit-log-row").length === 2`);
+      await page.evaluate(`(() => {
+        const input = document.getElementById("audit-search");
+        input.value = "health";
+        input.dispatchEvent(new Event("input", {bubbles: true}));
+      })()`);
+      // Sampled every 250 ms while the search runs (300 ms debounce + 4 s).
+      for (let index = 0; index < 14; index += 1) {
+        await sleep(250);
+        seen.push(await page.evaluate(read));
+      }
+      await sleep(1500);
+      after = await page.evaluate(read);
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    const refreshing = catalogue["Refreshing…"] || "Refreshing…";
+    for (const [index, sample] of seen.entries()) {
+      assert.equal(sample.empty, false, `sample ${index}: an empty state while searching`);
+      assert.equal(sample.rows, 2, `sample ${index}: the previous rows stay until the answer`);
+      // After the debounce and the 300 ms delay the status shows, and stays.
+      if (index >= 3) assert.deepEqual({status: sample.status, busy: sample.busy}, {status: refreshing, busy: "true"}, `sample ${index}`);
+    }
+    assert.deepEqual(after, {rows: 1, empty: false, status: "", busy: "false"});
+  });
+}
+
+// #747 test r2: opening the Audit log asked for the seven-day page twice and
+// the summary three times. It asks once each; the automatic health check on
+// open does not reload them (Run checks still does).
+test("opening the Audit log requests the page and the summary once each (#747)", {timeout: 120000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const seen = [];
+  const handle = (request, url) => {
+    if (url.pathname.startsWith("/api/v2/audit-events") || url.pathname === "/api/v2/health-checks") seen.push(url.pathname + url.search);
+    return false;
+  };
+  const page = await webuiLows(binary, "en-GB", {handle});
+  try {
+    await page.open("audit", "document.querySelector('.audit-log-row')");
+    await sleep(3000);
+    assert.deepEqual(page.errors, []);
+  } finally {
+    await page.close();
+  }
+  const pages = seen.filter((item) => item.startsWith("/api/v2/audit-events/page/") && !item.includes("category=account"));
+  const summaries = seen.filter((item) => item === "/api/v2/audit-events/summary");
+  assert.equal(pages.length, 1, seen.join("\n"));
+  assert.equal(summaries.length, 1, seen.join("\n"));
+  assert.ok(seen.filter((item) => item === "/api/v2/health-checks").length <= 1, seen.join("\n"));
+});
+
 // UI walk UI-EN-30: the dashboard counts audit issues as the Audit log does
 // (failed and warning events of the last seven days, /audit-events/summary),
 // in its System Health row and its Workspace Summary card alike.

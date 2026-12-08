@@ -362,7 +362,7 @@ class Database:
                 f"nowlert-schema-{current}-before-{target}-{stamp}-{position}.db"
             )
             position += 1
-        backup = sqlite3.connect(destination)
+        backup = sqlite3.connect(destination, timeout=self.timeout_seconds)
         try:
             connection.backup(backup)
         finally:

@@ -550,6 +550,12 @@ labels, as in Delivery history) are applied on the server before paging, and
 it uses the same pagination contract as Delivery history. The search never
 matches the stored target of a private-network event.
 
+The Audit log opens quickly also with a very large log (about 0.2-0.4 s per
+request at 900,000 events). Searching within the default seven-day window is
+fast; an all-time search over a very large log takes a few seconds, during
+which the list keeps the previous rows and shows **Refreshing…** until the
+results arrive.
+
 Each event keeps the user who made the change, as their user ID and username
 at that time. When that account is deleted, its events stay in the Audit log
 for the Audit log retention period (Housekeeping), or indefinitely while that

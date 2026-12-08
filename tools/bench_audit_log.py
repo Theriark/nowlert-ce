@@ -135,6 +135,7 @@ API_CALLS = {
     "page (30 days, oldest first)": ("page", 25, "range=30d&sort=oldest"),
     "account activity (Users)": ("page", 50, "category=account"),
     "summary": ("summary", None, ""),
+    "search 'lab.example' (all time)": ("page", 25, "range=all&sort=newest&search=lab.example"),
 }
 OPENING = ("page (7 days)", "page (all time)", "account activity (Users)", "summary", "page (30 days, oldest first)")
 
@@ -222,6 +223,32 @@ def run_api(events: int, directory: str | None = None, *, repeat: int = 2) -> di
         timings["the five opening calls in parallel"] = (time.perf_counter() - started) * 1000
         if errors:
             raise AssertionError(errors)
+
+        # A write while an all-time search runs: it waits for one window of
+        # the search at most, not the whole search (the lock is released
+        # between windows).
+        searching = threading.Event()
+        waits = {}
+
+        def search():
+            searching.set()
+            started = time.perf_counter()
+            call("search 'lab.example' (all time)")
+            waits["search"] = (time.perf_counter() - started) * 1000
+
+        def write():
+            searching.wait(5)
+            time.sleep(0.2)
+            started = time.perf_counter()
+            api.audit.write(admin, "settings.update", "settings", None, "success", {"namespace": "platform"})
+            waits["write"] = (time.perf_counter() - started) * 1000
+
+        threads = [threading.Thread(target=search), threading.Thread(target=write)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        timings["a write during an all-time search waits"] = waits["write"]
         return timings
 
 

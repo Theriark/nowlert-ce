@@ -527,15 +527,16 @@
       await inflight;
       if (!force) return auditAnalytics;
     }
+    // The summary is the all-time and seven-day totals; the page's total is
+    // its own range (seven days by default), so the two never match and
+    // were refetched on every render (#747 test, 3 summaries on open). The
+    // summary is kept for ANALYTICS_TTL_MS, or refreshed with force after
+    // Run checks; a request in flight is shared (above).
     const now = Date.now();
-    const knownTotal = typeof qaAuditPagination !== "undefined"
-      ? Number(qaAuditPagination.total || 0)
-      : 0;
     if (
       !force
       && auditAnalytics
       && now - auditAnalytics.loadedAt < ANALYTICS_TTL_MS
-      && (!knownTotal || knownTotal === auditAnalytics.total)
     ) {
       applyAuditAnalytics();
       return auditAnalytics;
@@ -559,6 +560,10 @@
       applyAuditAnalytics();
       return auditAnalytics;
     })().catch((_error) => {
+      // Without a summary, the total shown is the page's own.
+      const knownTotal = typeof qaAuditPagination !== "undefined"
+        ? Number(qaAuditPagination.total || 0)
+        : 0;
       const totalNode = document.getElementById("audit-log-total-count");
       if (totalNode && knownTotal) totalNode.textContent = formatNumber(knownTotal);
       return null;
@@ -876,8 +881,10 @@
       persistHealthSnapshot(snapshot);
       healthPromise = null;
       renderHealthDashboard();
-      await refreshAuditPageAfterHealth();
-      await fetchAuditAnalytics(true);
+      // The automatic run when the page opens does not load the page and
+      // the summary again (they were requested twice and three times on
+      // open, #747 test); its "Health · Check" event shows with the next
+      // refresh. Run checks still reloads both (resourceAction below).
       return snapshot;
     }).catch((_error) => {
       healthFreshness = "failed";

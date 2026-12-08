@@ -21,7 +21,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from storage.audit_events import AuditEventStore
-from storage.database import Database, DatabaseBusy
+from storage.database import DEFAULT_BUSY_TIMEOUT_SECONDS, Database, DatabaseBusy
 from storage.health import forget_integrity_result
 from storage.migrations import LATEST_SCHEMA_VERSION
 from storage.ownership import Actor
@@ -1079,7 +1079,7 @@ class StateBackupStore:
 
     @staticmethod
     def _revoke_sessions(database: Path) -> None:
-        connection = sqlite3.connect(database, isolation_level=None)
+        connection = sqlite3.connect(database, timeout=DEFAULT_BUSY_TIMEOUT_SECONDS, isolation_level=None)
         try:
             connection.execute("BEGIN IMMEDIATE")
             connection.execute("DELETE FROM sessions")
@@ -1546,7 +1546,7 @@ class StateBackupStore:
 
     def _snapshot_database(self, target: Path) -> None:
         with self.database.connect() as source:
-            destination = sqlite3.connect(target)
+            destination = sqlite3.connect(target, timeout=DEFAULT_BUSY_TIMEOUT_SECONDS)
             try:
                 source.backup(destination)
                 destination.commit()
@@ -1557,7 +1557,7 @@ class StateBackupStore:
 
     @staticmethod
     def _validate_database(path: Path, *, require_latest: bool = False) -> int:
-        connection = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+        connection = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=DEFAULT_BUSY_TIMEOUT_SECONDS)
         try:
             integrity = str(connection.execute("PRAGMA integrity_check").fetchone()[0])
             version = int(connection.execute("PRAGMA user_version").fetchone()[0])
