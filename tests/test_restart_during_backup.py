@@ -15,6 +15,7 @@ import time
 from datetime import datetime, timezone
 
 import pytest
+import requests
 
 from inputs.email_mailboxes import MailboxSyncScheduler
 from storage import backup_scheduler as scheduler_module
@@ -251,7 +252,8 @@ def test_messages_from_other_errors_are_not_logged(monkeypatch):
 
 
 def test_housekeeping_lets_a_waiting_writer_in_between_batches(tmp_path, monkeypatch):
-    monkeypatch.setattr(housekeeping_module, "_BATCH_SIZE", 10)
+    for name in ("STEP_FIRST_ROWIDS", "STEP_MIN_ROWIDS", "STEP_MAX_ROWIDS"):
+        monkeypatch.setattr(housekeeping_module, name, 10)
     now = int(time.time())
     database = Database(tmp_path / "state" / "nowlert.db")
     database.migrate()
@@ -288,8 +290,79 @@ def test_housekeeping_lets_a_waiting_writer_in_between_batches(tmp_path, monkeyp
     removed = service._delete_before("audit_events", "created_at", now - 365 * 86400)
 
     assert removed == 45
-    assert len(yields) == 4
+    assert len(yields) == 5
     assert yields[0] is True
+
+
+def test_housekeeping_deletes_in_short_steps_with_a_pause_after_each(tmp_path, monkeypatch):
+    # #747 Test Engineer r5 H-2: old and recent events mixed in rowid order
+    # (as when created_at does not follow insertion); only the old ones go,
+    # a range of rowids per transaction, each followed by a pause at least
+    # as long as the step.
+    for name, value in (("STEP_FIRST_ROWIDS", 7), ("STEP_MIN_ROWIDS", 7), ("STEP_MAX_ROWIDS", 7)):
+        monkeypatch.setattr(housekeeping_module, name, value)
+    now = int(time.time())
+    database = Database(tmp_path / "state" / "nowlert.db")
+    database.migrate()
+    ages = [(index * 37) % 500 for index in range(100)]
+    with database.transaction() as connection:
+        connection.executemany(
+            "INSERT INTO audit_events(action, resource_type, outcome, details_json, created_at)"
+            " VALUES ('settings.update', 'settings', 'success', '{}', ?)",
+            [(now - age * 86400,) for age in ages],
+        )
+    service = HousekeepingService(database, clock=lambda: now)
+    pauses, transactions = [], []
+    service.sleep = pauses.append
+    real_transaction = database.transaction
+
+    def counted():
+        transactions.append(1)
+        return real_transaction()
+
+    monkeypatch.setattr(database, "transaction", counted)
+    removed = service._delete_before("audit_events", "created_at", now - 90 * 86400)
+
+    assert removed == sum(1 for age in ages if age > 90)
+    with database.connect() as connection:
+        left = [row[0] for row in connection.execute("SELECT created_at FROM audit_events")]
+    assert sorted(left) == sorted(now - age * 86400 for age in ages if age <= 90)
+    assert len(transactions) == 15  # 100 rowids, 7 per step
+    assert len(pauses) == 15 and min(pauses) >= housekeeping_module.STEP_MIN_PAUSE_SECONDS
+
+
+def test_a_slow_step_is_followed_by_a_longer_pause(tmp_path, monkeypatch):
+    # The pause is STEP_PAUSE_FACTOR times the whole step, commit included:
+    # on a slow disk the cleanup slows down with it.
+    now = int(time.time())
+    database = Database(tmp_path / "state" / "nowlert.db")
+    database.migrate()
+    with database.transaction() as connection:
+        connection.execute(
+            "INSERT INTO audit_events(action, resource_type, outcome, details_json, created_at)"
+            " VALUES ('settings.update', 'settings', 'success', '{}', ?)",
+            (now - 400 * 86400,),
+        )
+    service = HousekeepingService(database, clock=lambda: now)
+    pauses = []
+    service.sleep = pauses.append
+    ticks = iter([100.0, 100.01, 100.4])  # statement 10 ms, step with commit 400 ms
+    service.monotonic = lambda: next(ticks)
+    monkeypatch.setattr(database, "yield_to_writers", lambda *args, **kwargs: None)
+
+    assert service._delete_before("audit_events", "created_at", now - 90 * 86400) == 1
+    assert pauses == [pytest.approx(0.4 * housekeeping_module.STEP_PAUSE_FACTOR)]
+
+
+def test_the_step_size_follows_the_time_a_step_took():
+    from storage.housekeeping import STEP_MAX_ROWIDS, STEP_MIN_ROWIDS, STEP_TARGET_SECONDS, next_step_size
+
+    assert next_step_size(1000, STEP_TARGET_SECONDS) == 1000
+    assert next_step_size(1000, STEP_TARGET_SECONDS * 2) == 500
+    assert next_step_size(1000, 5.0) == 250  # at most a quarter as large
+    assert next_step_size(1000, 0.0) == 2000  # at most twice as large
+    assert next_step_size(STEP_MAX_ROWIDS, 0.0) == STEP_MAX_ROWIDS
+    assert next_step_size(STEP_MIN_ROWIDS, 5.0) == STEP_MIN_ROWIDS
 
 
 def test_yield_to_writers_returns_at_once_without_writers_and_waits_for_one(tmp_path):
@@ -315,3 +388,42 @@ def test_yield_to_writers_returns_at_once_without_writers_and_waits_for_one(tmp_
     waited = time.monotonic() - started
     thread.join(5)
     assert 0.05 <= waited < 1.5
+
+
+def test_a_remote_error_logs_only_its_type(monkeypatch):
+    # #747 Code Reviewer r5 note 1: a requests error is an OSError too, and
+    # its message can carry the URL or the server's answer.
+    recorded = RecordingLog()
+    monkeypatch.setattr(background, "log", recorded)
+    stop, calls = threading.Event(), []
+
+    def step():
+        calls.append(1)
+        if len(calls) == 1:
+            raise requests.ConnectionError("https://user:throwaway-test-value@mail.example.invalid/token?code=x")
+        stop.set()
+
+    background.keep_running("Mailbox synchronization", stop, 0.01, step, first_delay=0)
+
+    assert recorded.errors == ["Mailbox synchronization failed (ConnectionError); trying again in 0 s"]
+
+
+def test_restoring_a_scheduled_backup_does_not_start_another(state, monkeypatch):
+    # #747 Code Reviewer r5 note 3: the backup copies the database while its
+    # own run row is open; restored, that row is closed as the run that made
+    # this backup, so the next start finds nothing interrupted to run again.
+    database, admin, configuration = state
+    scheduler = BackupScheduler(database, configuration, clock=lambda: INSTANT)
+    made = scheduler.run_due(INSTANT)
+    assert made is not None and made["outcome"] == "success"
+
+    scheduler.store.restore(admin.actor, made["backup_id"], made["backup_id"])
+
+    runs = _runs(database)
+    assert runs[PERIOD]["outcome"] == "success"
+    assert runs[PERIOD]["backup_id"] == made["backup_id"]
+    assert runs[PERIOD]["completed_at"] is not None
+    monkeypatch.setattr(scheduler_module, "_ACTIVE_RUNS", set())
+    after = BackupScheduler(database, configuration, clock=lambda: INSTANT)
+    assert after.close_interrupted_runs() == 0
+    assert after.run_due(INSTANT) is None

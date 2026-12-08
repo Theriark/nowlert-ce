@@ -178,6 +178,15 @@ completed run; if Nowlert was offline at the configured time it catches up once
 later that day. Cleanup runs in bounded batches and records its own result
 without storing secret material.
 
+Cleanup never holds the database for long: it deletes a short range of rows
+at a time (each step about 50 ms, in its own transaction) and then pauses for
+three times as long as the step took, commit included, so the rest of
+Nowlert has the database and the disk at least three quarters of the time.
+A large backlog, for example after shortening a retention period on a big
+installation, is therefore removed slowly. On a slow disk a cleanup of
+several hundred thousand events can take an hour or more, during which
+requests may still be slower than usual.
+
 ## Trusted recovery CLI
 
 Normal first-run setup and account management use the WebUI/API. A host-trusted

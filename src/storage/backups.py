@@ -1105,6 +1105,28 @@ class StateBackupStore:
             connection.close()
 
     @staticmethod
+    def _close_backup_runs(database: Path, backup_id: str, now: int) -> None:
+        """A backup copies the database while its own run row is still open.
+        Restored as it is, that row would look interrupted at the next start
+        and the scheduled backup would run again at once (#747 Code Reviewer
+        r5 note 3). The run did make this backup, so it is closed as such."""
+
+        connection = sqlite3.connect(database, timeout=DEFAULT_BUSY_TIMEOUT_SECONDS, isolation_level=None)
+        try:
+            connection.execute("BEGIN IMMEDIATE")
+            connection.execute(
+                """
+                UPDATE backup_schedule_runs
+                SET completed_at = ?, outcome = 'success', backup_id = ?
+                WHERE completed_at IS NULL
+                """,
+                (now, backup_id),
+            )
+            connection.execute("COMMIT")
+        finally:
+            connection.close()
+
+    @staticmethod
     def _finish_journal(path: Path) -> None:
         """Close the journal: rename it (atomic, synced), so a later start
         never replays it, even if removing it fails. Marks both the commit
@@ -1164,6 +1186,7 @@ class StateBackupStore:
             # P-9): after the swap nothing writes to nowlert.db before the
             # commit, so a crash there leaves no hot journal on it.
             self._revoke_sessions(staged_database)
+            self._close_backup_runs(staged_database, str(backup_id), int(self.clock()))
             self._validate_database(staged_database, require_latest=True)
             # Its last write is done: on disk before it can become live.
             _sync_file(staged_database)

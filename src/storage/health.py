@@ -163,11 +163,20 @@ class HealthCheckService:
             )
         if result is _CHECK_BUSY:
             # Gave way to a waiting change: not a fault. The last passed
-            # result of the day stands; otherwise it is checked later.
+            # result of the day stands; without one nothing has been
+            # checked, so it is not shown as healthy either: a warning that
+            # says when, like a check in progress (#747 Code Reviewer r5
+            # note 2).
             kept = _INTEGRITY_CACHE.get(str(self.database.path))
             if kept is not None and kept[1] == "ok" and self.clock() - kept[0] < self.INTEGRITY_KEEP_SECONDS:
                 return self._check("database", True, "SQLite integrity", "Integrity check passed")
-            return self._check("database", True, "SQLite integrity", "checked later: the database was busy")
+            return self._check(
+                "database",
+                False,
+                "SQLite integrity",
+                "checked later: the database was busy",
+                warning=True,
+            )
         if result is None:
             # Gave way to a backup, restore or credential change, and no
             # result from the last 10 minutes is known.

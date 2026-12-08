@@ -22,9 +22,10 @@
   "database is locked"); the error is logged and the job is tried again,
   waiting longer after each failure in a row. A scheduled backup interrupted
   by a restart runs again (at most twice per period) instead of keeping the
-  period's slot. Housekeeping deletes in smaller steps and lets a waiting
-  change go first between them, so a large cleanup no longer makes other
-  changes wait until "database is locked". An Audit or Delivery history page
+  period's slot. Housekeeping deletes a short range of rows at a time and
+  pauses three times as long as each step, so a large cleanup (after
+  shortening a retention period) no longer blocks Nowlert for minutes or
+  answers "database is locked"; such a cleanup takes longer instead. An Audit or Delivery history page
   that cannot be loaded says why when the reason is known (Nowlert is busy,
   or did not answer in time). After a restore Nowlert exits on purpose and
   is started again by the container's restart policy: keep `restart:

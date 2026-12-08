@@ -18,8 +18,33 @@ from storage.settings import (
 )
 
 
-_BATCH_SIZE = 500
 _SESSION_GRACE_SECONDS = 7 * 24 * 60 * 60
+
+# Deleting history must never hold up the application (#747 Test Engineer
+# r5 H-2). Without WAL, a write transaction keeps other writers out, and its
+# commit keeps readers out, so the deletes run as short steps: each one a
+# range of rowids in rowid order, sized so that its DELETE takes about
+# STEP_TARGET_SECONDS (the size adapts to the last step), followed by a
+# pause of STEP_PAUSE_FACTOR times the whole step with its commit, so that
+# the cleanup has the database (and the disk) at most a quarter of the
+# time while a large backlog is removed. Larger steps write less per row
+# but keep readers out for longer at each commit; on a slow disk, 50 ms
+# steps kept requests under a second where 250 ms steps did not (#747).
+STEP_TARGET_SECONDS = 0.05
+STEP_FIRST_ROWIDS = 200
+STEP_MIN_ROWIDS = 10
+STEP_MAX_ROWIDS = 20_000
+STEP_MIN_PAUSE_SECONDS = 0.02
+STEP_PAUSE_FACTOR = 3.0
+STEP_CACHE_KIB = 32 * 1024
+
+
+def next_step_size(size: int, took: float) -> int:
+    """The next step's range of rowids: toward STEP_TARGET_SECONDS, at most
+    twice or a quarter of the last one, within the step bounds."""
+
+    wanted = size * STEP_TARGET_SECONDS / max(took, 0.001)
+    return int(min(STEP_MAX_ROWIDS, max(STEP_MIN_ROWIDS, size / 4, min(size * 2, wanted))))
 
 
 class HousekeepingService:
@@ -30,6 +55,8 @@ class HousekeepingService:
         self.audit = audit or AuditEventStore(database)
         self.settings_store = settings or SettingsStore(database, audit=self.audit)
         self.clock = clock
+        self.sleep = time.sleep
+        self.monotonic = time.monotonic
 
     def settings(self) -> dict:
         values, _error = self.settings_store.get_safe(
@@ -256,52 +283,61 @@ class HousekeepingService:
         if column not in {"created_at", "started_at", "stored_at"}:
             raise ValueError("unsupported housekeeping timestamp")
         suffix = f" AND {extra}" if extra else ""
-        total = 0
-        while True:
-            with self.database.transaction() as connection:
-                cursor = connection.execute(
-                    f"""
-                    DELETE FROM {table}
-                    WHERE rowid IN (
-                        SELECT rowid FROM {table}
-                        WHERE {column} < ?{suffix}
-                        ORDER BY {column}
-                        LIMIT ?
-                    )
-                    """,
-                    (int(cutoff), _BATCH_SIZE),
-                )
-                deleted = max(0, int(cursor.rowcount))
-            total += deleted
-            if deleted < _BATCH_SIZE:
-                return total
-            # Other writers first, then the next batch (#747 r4 H-1).
-            self.database.yield_to_writers()
+        return self._delete_in_steps(table, f"{column} < ?{suffix}", (int(cutoff),))
 
     def _delete_sessions(self, cutoff: int) -> int:
+        return self._delete_in_steps(
+            "sessions",
+            "(expires_at < ? OR idle_expires_at < ?"
+            " OR (revoked_at IS NOT NULL AND revoked_at < ?))",
+            (cutoff, cutoff, cutoff),
+        )
+
+    def _delete_in_steps(self, table: str, condition: str, parameters: tuple) -> int:
+        """Delete the rows of table matching condition, a range of rowids at
+        a time in rowid order (see STEP_TARGET_SECONDS). Each step is its own
+        short transaction; the only read outside them is the rowid bounds,
+        answered from the table's b-tree ends."""
+
+        with self.database.connect() as connection:
+            low, high = connection.execute(
+                f"SELECT MIN(rowid), MAX(rowid) FROM {table}"
+            ).fetchone()
+        if low is None:
+            return 0
         total = 0
-        while True:
+        size = STEP_FIRST_ROWIDS
+        position = int(low) - 1
+        while position < int(high):
+            last = min(position + size, int(high))
             with self.database.transaction() as connection:
+                # Timed from when the step has the lock: waiting for other
+                # writers is not the step's own length.
+                started = self.monotonic()
+                # Room for every page the step changes, so it never spills
+                # to the database file (and keeps readers out) before its
+                # commit.
+                connection.execute(f"PRAGMA cache_size = {-STEP_CACHE_KIB}")
                 cursor = connection.execute(
-                    """
-                    DELETE FROM sessions
-                    WHERE rowid IN (
-                        SELECT rowid FROM sessions
-                        WHERE (
-                            expires_at < ?
-                            OR idle_expires_at < ?
-                            OR (revoked_at IS NOT NULL AND revoked_at < ?)
-                        )
-                        LIMIT ?
-                    )
-                    """,
-                    (cutoff, cutoff, cutoff, _BATCH_SIZE),
+                    f"DELETE FROM {table} WHERE rowid > ? AND rowid <= ? AND {condition}",
+                    (position, last, *parameters),
                 )
                 deleted = max(0, int(cursor.rowcount))
+                statement = self.monotonic() - started
+            # With the commit: its syncs to disk cost about the same for
+            # any step, so the size follows the statement alone (sized by
+            # the whole step, steps shrink to a few rows each and a large
+            # backlog takes hours), and the pause follows the whole step.
+            took = self.monotonic() - started
             total += deleted
-            if deleted < _BATCH_SIZE:
-                return total
-            self.database.yield_to_writers()
+            position = last
+            size = next_step_size(size, statement)
+            if deleted:
+                # A waiting writer goes first; then a pause as long as the
+                # step, so readers and writers always get their turn.
+                self.database.yield_to_writers()
+                self.sleep(max(STEP_MIN_PAUSE_SECONDS, took * STEP_PAUSE_FACTOR))
+        return total
 
     def _finish(self, period: str, outcome: str, removed: dict) -> None:
         with self.database.transaction() as connection:

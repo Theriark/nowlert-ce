@@ -11,6 +11,16 @@ from typing import Callable
 
 log = logging.getLogger("nowlert")
 
+try:
+    from requests import RequestException
+except ImportError:  # pragma: no cover - requests is a dependency
+    RequestException = ()
+
+# A remote call's error is an OSError too, and its message can carry the
+# URL or the server's answer: only its type is logged (#747 Code Reviewer
+# r5 note 1).
+_REMOTE_ERRORS = (RequestException,) if RequestException else ()
+
 # The longest wait between attempts after repeated failures.
 MAX_BACKOFF_SECONDS = 300
 
@@ -46,6 +56,7 @@ def keep_running(
             detail = (
                 f": {str(error)[:200]}"
                 if isinstance(error, (sqlite3.Error, OSError))
+                and not isinstance(error, _REMOTE_ERRORS)
                 else ""
             )
             log.error(

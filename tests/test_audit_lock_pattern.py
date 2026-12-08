@@ -214,9 +214,10 @@ LONG_CHECK = (
 
 
 def test_a_busy_database_check_is_neutral_and_completes_later(tmp_path):
-    # #747 review r4 L1: a check that gave way to a writer is not a warning
+    # #747 review r4 L1: a check that gave way to a writer is not an error
     # ("checked later: the database was busy"), and it completes in the
-    # background once the database is quiet.
+    # background once the database is quiet. With no passed check in the
+    # last 24 hours it is a warning, not healthy (review r5 note 2).
     from storage import health as health_module
     from storage.health import HealthCheckService
 
@@ -251,7 +252,7 @@ def test_a_busy_database_check_is_neutral_and_completes_later(tmp_path):
     checker.join(60)
     thread.join(60)
     first = checks["first"]
-    assert first["status"] == "healthy", first
+    assert first["status"] == "warning", first
     assert first["detail"] == "checked later: the database was busy", first
     # The database is quiet now: the background retry completes the check.
     deadline = time.monotonic() + 10
@@ -259,3 +260,28 @@ def test_a_busy_database_check_is_neutral_and_completes_later(tmp_path):
         time.sleep(0.1)
     assert health_module._INTEGRITY_CACHE[str(database.path)][1] == "ok"
     assert service._database()["detail"] == "Integrity check passed"
+
+
+def test_a_busy_check_is_healthy_only_with_a_pass_in_the_last_day(tmp_path, monkeypatch):
+    # #747 review r5 note 2.
+    from storage import health as health_module
+    from storage.health import HealthCheckService
+
+    database = Database(tmp_path / "nowlert.db")
+    database.migrate()
+    now = 1_800_000_000
+    service = HealthCheckService(database, None, clock=lambda: now)
+    monkeypatch.setattr(service, "_integrity_result", lambda: health_module._CHECK_BUSY)
+    key = str(database.path)
+    try:
+        health_module._INTEGRITY_CACHE[key] = (now - 3600, "ok")
+        assert service._database()["status"] == "healthy"
+        health_module._INTEGRITY_CACHE[key] = (now - 86_401, "ok")
+        old = service._database()
+        assert (old["status"], old["detail"]) == ("warning", "checked later: the database was busy")
+        health_module._INTEGRITY_CACHE[key] = (now - 60, "*** in database main ***")
+        assert service._database()["status"] == "warning"
+        health_module._INTEGRITY_CACHE.pop(key)
+        assert service._database()["status"] == "warning"
+    finally:
+        health_module._INTEGRITY_CACHE.pop(key, None)
