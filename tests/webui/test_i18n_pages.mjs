@@ -3688,6 +3688,55 @@ for (const language of ["en-GB", "de-DE"]) {
   });
 }
 
+// Test Engineer r7 L-3 on #747: a housekeeping run that used its budget is
+// "partial" in the Audit log, in the list and in the details alike, with its
+// own badge, in the reader's language.
+for (const language of ["en-GB", "de-DE"]) {
+  test(`a partial housekeeping run is shown as partial in ${language} (#747 r7 L-3)`, {timeout: 120000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const catalogue = searchCatalogue(language);
+    const now = Math.floor(Date.now() / 1000);
+    const events = [{
+      id: 901, actor_username: null, action: "housekeeping.run", resource_type: "platform", resource_id: null,
+      outcome: "partial", created_at: now - 60,
+      details: {period: "continue:2026-12-09T03:1", outcome: "partial", audit_deleted: 10021},
+    }];
+    const handle = (request, url, response) => {
+      if (request.method !== "GET" || !url.pathname.startsWith("/api/v2/audit-events/page")) return false;
+      response.writeHead(200, {"Content-Type": "application/json"});
+      response.end(JSON.stringify({audit_events: events, pagination: {page: 1, page_size: 25, total: 1, total_pages: 1},
+        filter_options: {actions: ["housekeeping.run"], outcomes: ["partial"]}}));
+      return true;
+    };
+    const page = await webuiLows(binary, language, {handle});
+    let row;
+    let detail;
+    try {
+      await page.open("audit", `document.querySelectorAll(".audit-log-row").length === 1`);
+      row = await page.evaluate(`(() => { const node = document.querySelector(".audit-log-row .badge");
+        return {text: node?.textContent.trim(), partial: node?.classList.contains("partial")}; })()`);
+      await page.evaluate(`document.querySelector(".audit-log-row").click()`);
+      detail = await page.evaluate(`(async () => {
+        for (let tries = 0; tries < 100; tries += 1) {
+          const node = document.querySelector("#view-audit .audit-refine-tone.partial");
+          if (node) return node.textContent.trim();
+          await new Promise((resolve) => setTimeout(resolve, 50));
+        }
+        return null;
+      })()`);
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    const partial = catalogue["Partial"] || "Partial";
+    assert.equal(row.partial, true, JSON.stringify(row));
+    assert.equal(row.text.toLowerCase(), partial.toLowerCase());
+    assert.equal(detail.toLowerCase(), partial.toLowerCase());
+    if (language === "de-DE") assert.equal(partial, "Teilweise");
+  });
+}
+
 // #746 review r7: one event with a 60-character unbroken username and an
 // equally long details.destination widens no column at 1440px, and nothing
 // leaves its cell or the detail panel.

@@ -490,7 +490,7 @@ const STATUS_LABELS = [
   t("Error"), t("Expired"), t("Failed"), t("Failure"), t("Filtered"), t("Firing"), t("Healthy"), t("High"), t("Ignore"), t("Ignored"), t("Info"),
   t("Information"), t("Invalid"), t("Low"), t("Lowest"), t("Normal"), t("Ok"), t("Pending"), t("Processed"), t("Promoted"), t("Queued"),
   t("Rate limited"), t("Reprocessed"), t("Resolved"), t("Retry scheduled"), t("Running"), t("Skipped"), t("Success"), t("Suppressed"),
-  t("Unauthorized"), t("Unknown"), t("Unspecified"), t("Urgent"), t("Warning"),
+  t("Unauthorized"), t("Unknown"), t("Unspecified"), t("Urgent"), t("Warning"), t("Partial"),
   // The rest of the integration catalogue's severity and status vocabulary
   // (src/integrations/catalog.py route_filters); a test checks every value.
   t("Action required"), t("Alert"), t("Alert handler"), t("Caution"), t("Cleared"), t("Confirmed"), t("Debug"),
@@ -3872,7 +3872,8 @@ function renderAudit() {
         {},
         badge(
           capitalize(item.outcome || "unknown"),
-          item.outcome === "success" ? "success" : "danger",
+          // A housekeeping run that goes on in the next run (#747 r7 L-3).
+          item.outcome === "success" ? "success" : item.outcome === "partial" ? "partial" : "danger",
         ),
       ),
       element(
@@ -4456,7 +4457,10 @@ function renderHousekeepingRecentRuns(status) {
 
   for (const run of recentRuns) {
     const success = String(run.outcome || "").toLowerCase() === "success";
-    const outcome = success ? t("Completed successfully") : capitalize(run.outcome || "completed");
+    const partial = String(run.outcome || "").toLowerCase() === "partial";
+    const outcome = success
+      ? t("Completed successfully")
+      : partial ? t("Partly done: continues in the next run") : capitalize(run.outcome || "completed");
     const removed = t(
       "Removed {0}, {1} and {2}.",
       countText("{0} delivery record|{0} delivery records", run.deliveries_deleted),
@@ -4464,11 +4468,11 @@ function renderHousekeepingRecentRuns(status) {
       countText("{0} backup run record|{0} backup run records", run.backup_runs_deleted)
     );
     container.append(element("div", {
-      className: `housekeeping-run-item ${success ? "is-success" : "is-warning"}`,
+      className: `housekeeping-run-item ${success ? "is-success" : partial ? "is-partial" : "is-warning"}`,
     }, [
       element("span", {
         className: "housekeeping-run-icon",
-        text: success ? "✓" : "!",
+        text: success ? "✓" : partial ? "…" : "!",
         attributes: { "aria-hidden": "true" },
       }),
       element("span", { className: "housekeeping-run-copy" }, [

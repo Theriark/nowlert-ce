@@ -135,7 +135,7 @@ class BackupScheduler:
             if actor is None:
                 self._finish(period, "skipped_no_administrator", None, None)
                 return {"period": period, "outcome": "skipped_no_administrator"}
-            backup = self.store.create(actor)
+            backup = self.store.create(actor, run_period=period)
             external_path = None
             target_id = str(values.get("target_id") or "")
             if target_id:
@@ -181,7 +181,7 @@ class BackupScheduler:
                 )
             _ACTIVE_RUNS.add(period)
         try:
-            backup = self.store.create(actor)
+            backup = self.store.create(actor, run_period=period)
             external_path = None
             selected = str(target_id or "")
             if selected:

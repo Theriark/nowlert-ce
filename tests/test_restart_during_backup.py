@@ -461,3 +461,42 @@ def test_a_restore_closes_only_the_run_that_made_the_backup(tmp_path):
         assert runs[open_run]["completed_at"] is None, open_run
     assert runs["manual:named"]["backup_id"] == "state-other"
     assert (runs["daily:done"]["backup_id"], runs["daily:done"]["completed_at"]) == ("state-old", 60)
+
+
+def test_a_restore_closes_the_run_its_manifest_names(state, monkeypatch):
+    # #747 Code Reviewer r7 note 1: a manual backup's manifest names its run,
+    # and restoring it closes exactly that run, even when another open run
+    # started later but before the backup was created.
+    database, admin, configuration = state
+    scheduler = BackupScheduler(database, configuration, clock=lambda: INSTANT)
+    made = scheduler.run_now(admin.actor)
+    backup = scheduler.store._validate(scheduler.store.backup_directory / made["backup_id"])
+    assert backup.run_period == made["period"] and backup.run_period.startswith("manual:")
+
+    path = database.path.parent / "staged.db"
+    staged = Database(path)
+    staged.migrate()
+    with staged.transaction() as connection:
+        connection.executemany(
+            "INSERT INTO backup_schedule_runs(period_key, started_at) VALUES (?, ?)",
+            [(made["period"], 100), ("daily:other", 140)],
+        )
+
+    StateBackupStore._close_backup_runs(path, made["backup_id"], 150, 999, run_period=backup.run_period)
+
+    runs = _runs(staged)
+    assert (runs[made["period"]]["outcome"], runs[made["period"]]["backup_id"]) == ("success", made["backup_id"])
+    assert runs["daily:other"]["completed_at"] is None
+
+
+def test_a_manifest_run_period_must_look_like_one(state):
+    # A hand-edited manifest cannot name an arbitrary run.
+    database, admin, configuration = state
+    scheduler = BackupScheduler(database, configuration, clock=lambda: INSTANT)
+    made = scheduler.run_now(admin.actor)
+    directory = scheduler.store.backup_directory / made["backup_id"]
+    import json
+    manifest = json.loads((directory / "manifest.json").read_text())
+    manifest["run_period"] = "x' OR 1=1 --"
+    (directory / "manifest.json").write_text(json.dumps(manifest))
+    assert scheduler.store._validate(directory, verify_contents=False).run_period == ""

@@ -827,6 +827,15 @@ MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
             "CREATE INDEX IF NOT EXISTS audit_events_created_outcome ON audit_events(created_at, outcome)",
             "CREATE INDEX IF NOT EXISTS audit_events_actor_created ON audit_events(actor_user_id, created_at)",
             "DROP INDEX IF EXISTS audit_events_created_at",
+            # Housekeeping finds and counts the records past their retention
+            # through these (#747 Code Reviewer r7 note 2): without them, its
+            # rowid bounds and the backlog count Settings shows read every
+            # row of a large history table.
+            "CREATE INDEX IF NOT EXISTS delivery_attempts_created ON delivery_attempts(created_at)",
+            "CREATE INDEX IF NOT EXISTS backup_schedule_runs_started ON backup_schedule_runs(started_at)",
+            "CREATE INDEX IF NOT EXISTS email_message_contents_stored ON email_message_contents(stored_at)",
+            "CREATE INDEX IF NOT EXISTS email_processing_history_created ON email_processing_history(created_at)",
+            "CREATE INDEX IF NOT EXISTS email_messages_created ON email_messages(created_at)",
         ),
     ),
 )

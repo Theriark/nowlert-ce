@@ -3265,5 +3265,6 @@
  "Zoom out": "Уменьшить",
  "Housekeeping is removing old records": "Очистка удаляет старые записи",
  "{0} record is older than your retention periods and is still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.|{0} records are older than your retention periods and are still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.": "Записей старше срока хранения, которые ещё удаляются: {0}. Чтобы Nowlert оставался отзывчивым, это происходит короткими шагами в следующих запусках и после сокращения срока хранения может занять часы или дни.|Записей старше срока хранения, которые ещё удаляются: {0}. Чтобы Nowlert оставался отзывчивым, это происходит короткими шагами в следующих запусках и после сокращения срока хранения может занять часы или дни.|Записей старше срока хранения, которые ещё удаляются: {0}. Чтобы Nowlert оставался отзывчивым, это происходит короткими шагами в следующих запусках и после сокращения срока хранения может занять часы или дни.",
- "Continued run on {0}": "Продолженный запуск {0}"
+ "Continued run on {0}": "Продолженный запуск {0}",
+ "Partly done: continues in the next run": "Выполнено частично: продолжится при следующем запуске"
 }

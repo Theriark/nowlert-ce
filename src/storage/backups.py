@@ -86,6 +86,9 @@ _ROLLBACK_CONFIG = re.compile(r"^\.rollback-config-[0-9a-f]{32}\.yaml$")
 # file, removed when the swap has finished or was rolled back. Found at
 # startup, it means the process stopped mid-swap (PR #734 review L1).
 _RESTORE_JOURNAL = ".restore-journal.json"
+# A backup run's period key, as the scheduler writes it (daily:2026-12-08,
+# weekly:2026-W49, monthly:2026-12, manual:<hex>).
+_RUN_PERIOD = re.compile(r"(?:daily|weekly|monthly|manual):[A-Za-z0-9-]{1,40}")
 # The commit point of a restore: the journal renamed (atomic). A committed
 # journal is never undone, even if removing it fails (PR #734 re-review 5 L2).
 _RESTORE_JOURNAL_DONE = ".restore-journal.done"
@@ -522,6 +525,9 @@ class StateBackup:
     size_bytes: int
     config_included: bool = False
     application_version: str = ""
+    # The backup run (backup_schedule_runs.period_key) that made it, when a
+    # scheduled or manual run did (#747 Code Reviewer r7 note 1).
+    run_period: str = ""
 
     def public(self) -> dict:
         return {
@@ -748,6 +754,7 @@ class StateBackupStore:
         actor: Actor,
         *,
         protected: set[str] | None = None,
+        run_period: str | None = None,
     ) -> StateBackup:
         self._require_admin(actor)
         # #747: maintenance() blocks every other connection, so it is held
@@ -827,6 +834,9 @@ class StateBackupStore:
                 "config_included": config_included,
                 "files": files,
             }
+            if run_period and _RUN_PERIOD.fullmatch(str(run_period)):
+                # A restore of this backup closes exactly this run.
+                manifest["run_period"] = str(run_period)
             self._write_manifest(temporary / "manifest.json", manifest)
             with self._lock:
                 os.replace(temporary, final)
@@ -1105,18 +1115,32 @@ class StateBackupStore:
             connection.close()
 
     @staticmethod
-    def _close_backup_runs(database: Path, backup_id: str, created_at: int, now: int) -> None:
+    def _close_backup_runs(
+        database: Path, backup_id: str, created_at: int, now: int, *, run_period: str = "",
+    ) -> None:
         """A backup copies the database while its own run row is still open.
         Restored as it is, that row would look interrupted at the next start
         and the scheduled backup would run again at once (#747 Code Reviewer
-        r5 note 3). The run that made this backup is closed as such: the
-        open run, without a backup yet, that started last before the backup
-        was created (review r6 note 2). Any other open row stays for the
-        next start to close as interrupted."""
+        r5 note 3). The run that made this backup is closed as such: the run
+        its manifest names (review r7 note 1); for a backup from before
+        that, the open run without a backup yet that started last before
+        the backup was created (review r6 note 2). Any other open row stays
+        for the next start to close as interrupted."""
 
         connection = sqlite3.connect(database, timeout=DEFAULT_BUSY_TIMEOUT_SECONDS, isolation_level=None)
         try:
             connection.execute("BEGIN IMMEDIATE")
+            if run_period:
+                connection.execute(
+                    """
+                    UPDATE backup_schedule_runs
+                    SET completed_at = ?, outcome = 'success', backup_id = ?
+                    WHERE period_key = ? AND completed_at IS NULL
+                    """,
+                    (now, backup_id, run_period),
+                )
+                connection.execute("COMMIT")
+                return
             connection.execute(
                 """
                 UPDATE backup_schedule_runs
@@ -1196,7 +1220,10 @@ class StateBackupStore:
             # P-9): after the swap nothing writes to nowlert.db before the
             # commit, so a crash there leaves no hot journal on it.
             self._revoke_sessions(staged_database)
-            self._close_backup_runs(staged_database, str(backup_id), int(backup.created_at), int(self.clock()))
+            self._close_backup_runs(
+                staged_database, str(backup_id), int(backup.created_at), int(self.clock()),
+                run_period=backup.run_period,
+            )
             self._validate_database(staged_database, require_latest=True)
             # Its last write is done: on disk before it can become live.
             _sync_file(staged_database)
@@ -1592,6 +1619,12 @@ class StateBackupStore:
             size_bytes=size,
             config_included=config_included,
             application_version=str(manifest.get("application_version") or ""),
+            run_period=(
+                str(manifest.get("run_period"))
+                if isinstance(manifest.get("run_period"), str)
+                and _RUN_PERIOD.fullmatch(manifest["run_period"])
+                else ""
+            ),
         )
 
     def _snapshot_database(self, target: Path, *, validate: bool = True) -> None:

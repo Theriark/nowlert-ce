@@ -1191,6 +1191,12 @@ h3 {
   color: var(--warning);
 }
 
+.badge.partial {
+  background: rgba(110, 168, 254, 0.1);
+  border-color: rgba(110, 168, 254, 0.18);
+  color: #6ea8fe;
+}
+
 .badge.danger {
   background: rgba(255, 124, 136, 0.1);
   border-color: rgba(255, 124, 136, 0.16);

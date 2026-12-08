@@ -426,6 +426,8 @@
 
   function auditTone(value) {
     const normalized = String(value || "").toLowerCase();
+    // A housekeeping run that goes on in the next run (#747 r7 L-3).
+    if (normalized === "partial") return "partial";
     if (["failure", "failed", "error", "danger", "critical"].includes(normalized)) return "danger";
     if (["warning", "warn", "pending", "retrying"].includes(normalized)) return "warning";
     if (["success", "ok", "healthy", "delivered"].includes(normalized)) return "success";

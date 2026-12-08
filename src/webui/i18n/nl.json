@@ -3265,5 +3265,6 @@
  "Zoom out": "Uitzoomen",
  "Housekeeping is removing old records": "Opschonen verwijdert oude records",
  "{0} record is older than your retention periods and is still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.|{0} records are older than your retention periods and are still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.": "{0} record is ouder dan uw bewaartermijnen en wordt nog verwijderd. Om Nowlert snel te houden gebeurt dit in korte stappen tijdens de volgende uitvoeringen, wat na het verkorten van een bewaartermijn uren of dagen kan duren.|{0} records zijn ouder dan uw bewaartermijnen en worden nog verwijderd. Om Nowlert snel te houden gebeurt dit in korte stappen tijdens de volgende uitvoeringen, wat na het verkorten van een bewaartermijn uren of dagen kan duren.",
- "Continued run on {0}": "Voortgezette uitvoering op {0}"
+ "Continued run on {0}": "Voortgezette uitvoering op {0}",
+ "Partly done: continues in the next run": "Gedeeltelijk gedaan: gaat verder bij de volgende uitvoering"
 }

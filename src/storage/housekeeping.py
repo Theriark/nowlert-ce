@@ -123,6 +123,8 @@ class HousekeepingService:
 
     def update_settings(self, actor, values: dict) -> dict:
         record = self.settings_store.set(actor, "platform", "housekeeping", values)
+        # A changed retention changes what is left to remove: count again.
+        _CLEANUP_COUNTS.pop(str(self.database.path), None)
         return record.value
 
     def status(self) -> dict:
@@ -371,12 +373,15 @@ class HousekeepingService:
             **removed,
             "completed_at": int(self.clock()),
         }
+        # The outcome is "partial" when the run used its budget with records
+        # left, so the Audit log's outcome and its details agree: Test
+        # Engineer r7 L-3.
         self.audit.write(
             actor,
             "housekeeping.run",
             "platform",
             None,
-            "success",
+            outcome,
             result,
         )
         return result

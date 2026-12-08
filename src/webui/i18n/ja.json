@@ -3265,5 +3265,6 @@
  "Zoom out": "縮小",
  "Housekeeping is removing old records": "ハウスキーピングで古いレコードを削除中",
  "{0} record is older than your retention periods and is still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.|{0} records are older than your retention periods and are still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.": "保持期間を過ぎた {0} 件のレコードを削除中です。 Nowlert の応答性を保つため、次回以降の実行で少しずつ削除します。保持期間を短くした後は、数時間から数日かかることがあります。",
- "Continued run on {0}": "{0} の継続実行"
+ "Continued run on {0}": "{0} の継続実行",
+ "Partly done: continues in the next run": "一部完了: 次回の実行で続行します"
 }

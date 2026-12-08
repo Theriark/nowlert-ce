@@ -377,3 +377,50 @@ def test_a_commit_gives_way_to_a_reader_instead_of_making_requests_queue(tmp_pat
     # A new reader was never kept out for long: each attempt ended within
     # about STEP_COMMIT_WAIT_SECONDS.
     assert time.monotonic() - started < 5
+
+
+def test_housekeeping_reads_every_history_table_through_its_time_index(tmp_path):
+    # #747 Code Reviewer r7 note 2: the rowid bounds of the records past
+    # their retention, and the backlog count Settings shows, use an index on
+    # the table's timestamp instead of reading every row.
+    database = Database(tmp_path / "state" / "nowlert.db")
+    database.migrate()
+    with database.connect() as connection:
+        for _setting, table, column, extra in HousekeepingService._RETAINED:
+            for sql in (
+                f"SELECT MIN(rowid), MAX(rowid) FROM {table} WHERE {column} < ?{extra}",
+                f"SELECT COUNT(*) FROM {table} WHERE {column} < ?{extra}",
+            ):
+                plan = " | ".join(row[-1] for row in connection.execute("EXPLAIN QUERY PLAN " + sql, (NOW,)))
+                assert "USING" in plan and "INDEX" in plan and f"({column}<?)" in plan, (table, plan)
+
+
+def test_a_partial_run_is_audited_as_partial(tmp_path, monkeypatch):
+    # Test Engineer r7 L-3: the Audit log's outcome and its details agree.
+    database, admin = _state(tmp_path, monkeypatch)
+    monkeypatch.setattr(housekeeping_module, "RUN_BUDGET_SECONDS", 1.0)
+    service = _paced(_service(database), 1.0)
+
+    result = service.run(admin.actor)
+
+    assert result["outcome"] == PARTIAL_OUTCOME
+    with database.connect() as connection:
+        row = connection.execute(
+            "SELECT outcome, details_json FROM audit_events WHERE action = 'housekeeping.run'"
+            " ORDER BY id DESC LIMIT 1"
+        ).fetchone()
+    assert row["outcome"] == "partial" and '"outcome":"partial"' in row["details_json"]
+
+
+def test_saving_the_settings_counts_the_backlog_again(tmp_path, monkeypatch):
+    # After a retention change Settings shows the new backlog at once, not
+    # the count kept from before.
+    database, admin = _state(tmp_path, monkeypatch, old=30, recent=10)
+    monkeypatch.setattr(housekeeping_module, "_CLEANUP_COUNTS", {})
+    service = _service(database)
+    before = service.status()["cleanup"]["rows_left"]
+    assert before >= 30
+
+    service.update_settings(admin.actor, {**service.settings(), "audit_history_days": 0})
+
+    assert service.status()["cleanup"]["rows_left"] < before
