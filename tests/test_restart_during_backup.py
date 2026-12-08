@@ -500,3 +500,34 @@ def test_a_manifest_run_period_must_look_like_one(state):
     manifest["run_period"] = "x' OR 1=1 --"
     (directory / "manifest.json").write_text(json.dumps(manifest))
     assert scheduler.store._validate(directory, verify_contents=False).run_period == ""
+
+
+def test_a_snapshot_no_run_made_closes_no_run(state):
+    # #747 Code Reviewer r8 L2: a snapshot from the Backups page (no run)
+    # records an empty run_period, and restoring it closes no run, even a
+    # scheduled run that was open when the snapshot was copied.
+    database, admin, _configuration = state
+    with database.transaction() as connection:
+        connection.execute(
+            "INSERT INTO backup_schedule_runs(period_key, started_at) VALUES (?, ?)",
+            (PERIOD, int(INSTANT) - 60),
+        )
+    store = StateBackupStore(database)
+    snapshot = store.create(admin.actor)
+    assert store._validate(store.backup_directory / snapshot.id).run_period == ""
+
+    store.restore(admin.actor, snapshot.id, snapshot.id)
+
+    assert _runs(database)[PERIOD]["completed_at"] is None  # the next start closes it as interrupted
+
+
+def test_a_backup_from_before_run_periods_still_gets_the_old_rule(state):
+    database, admin, _configuration = state
+    store = StateBackupStore(database)
+    snapshot = store.create(admin.actor)
+    import json
+    manifest_path = store.backup_directory / snapshot.id / "manifest.json"
+    manifest = json.loads(manifest_path.read_text())
+    del manifest["run_period"]
+    manifest_path.write_text(json.dumps(manifest))
+    assert store._validate(store.backup_directory / snapshot.id, verify_contents=False).run_period is None

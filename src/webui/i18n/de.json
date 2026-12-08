@@ -3266,5 +3266,6 @@
  "Housekeeping is removing old records": "Die Bereinigung entfernt alte Datensätze",
  "{0} record is older than your retention periods and is still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.|{0} records are older than your retention periods and are still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.": "{0} Datensatz ist älter als Ihre Aufbewahrungsdauer und wird noch entfernt. Damit Nowlert reaktionsschnell bleibt, geschieht das in kurzen Schritten über die nächsten Läufe; nach dem Verkürzen einer Aufbewahrungsdauer kann das Stunden oder Tage dauern.|{0} Datensätze sind älter als Ihre Aufbewahrungsdauer und werden noch entfernt. Damit Nowlert reaktionsschnell bleibt, geschieht das in kurzen Schritten über die nächsten Läufe; nach dem Verkürzen einer Aufbewahrungsdauer kann das Stunden oder Tage dauern.",
  "Continued run on {0}": "Fortgesetzte Ausführung am {0}",
- "Partly done: continues in the next run": "Teilweise erledigt: wird in der nächsten Ausführung fortgesetzt"
+ "Partly done: continues in the next run": "Teilweise erledigt: wird in der nächsten Ausführung fortgesetzt",
+ "Steps redone after giving way to readers": "Nach Vorrang für Lesezugriffe wiederholte Schritte"
 }

@@ -141,11 +141,11 @@ def test_receipt_identity_survives_schema17_backup_upgrade_and_restore(tmp_path,
                                (admin.id, "legacy-route", "legacy-destination", "grafana", 1, int(time.time())))
         backups = backup_module.StateBackupStore(database)
         backup = backups.create(admin.actor)
-    assert database.migrate() == 20
+    assert database.migrate() == 21
     assert delivery_snapshot(database, admin.actor, 0)["metrics"]["received"] is None
     backups.restore(admin.actor, backup.id, backup.id)
-    assert database.schema_version == 20
-    assert database.migrate() == 20
+    assert database.schema_version == 21
+    assert database.migrate() == 21
     with database.connect() as connection:
         assert connection.execute("SELECT source_event_id FROM routing_flow_events").fetchone()[0] is None
         assert "source_event_id" in {row[1] for row in connection.execute("PRAGMA table_info(delivery_attempts)")}

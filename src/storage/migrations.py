@@ -817,15 +817,28 @@ MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
             # NCE-134: the Audit log page and its seven-day summary read
             # these indexes instead of scanning every event (1.4-1.5 s each
             # at about 900k events). Building them on such a log takes
-            # seconds once, at the upgrade; IF NOT EXISTS and IF EXISTS keep
-            # a rerun harmless. (created_at, outcome) replaces the
-            # created_at-only index of schema 1.
+            # seconds once, at the upgrade; IF NOT EXISTS keeps a rerun
+            # harmless. These are the statements schema 20 was first
+            # published with; later changes are schema 21, so every copy
+            # that already applied 20 gets them too (#747 review r8 L1).
             "CREATE INDEX IF NOT EXISTS audit_events_action ON audit_events(action)",
             "CREATE INDEX IF NOT EXISTS audit_events_outcome ON audit_events(outcome)",
-            "CREATE INDEX IF NOT EXISTS audit_events_resource_created ON audit_events(resource_type, created_at, outcome)",
-            "CREATE INDEX IF NOT EXISTS audit_events_resource_actor ON audit_events(resource_type, resource_id, actor_user_id, action)",
+            "CREATE INDEX IF NOT EXISTS audit_events_resource_type ON audit_events(resource_type)",
             "CREATE INDEX IF NOT EXISTS audit_events_created_outcome ON audit_events(created_at, outcome)",
             "CREATE INDEX IF NOT EXISTS audit_events_actor_created ON audit_events(actor_user_id, created_at)",
+        ),
+    ),
+    (
+        21,
+        "audit log and history time indexes",
+        (
+            # NCE-134 review r2: (resource_type, created_at, outcome) and
+            # (resource_type, resource_id, actor_user_id, action) replace
+            # the resource_type-only index, and (created_at, outcome) makes
+            # the created_at-only index of schema 1 redundant.
+            "CREATE INDEX IF NOT EXISTS audit_events_resource_created ON audit_events(resource_type, created_at, outcome)",
+            "CREATE INDEX IF NOT EXISTS audit_events_resource_actor ON audit_events(resource_type, resource_id, actor_user_id, action)",
+            "DROP INDEX IF EXISTS audit_events_resource_type",
             "DROP INDEX IF EXISTS audit_events_created_at",
             # Housekeeping finds and counts the records past their retention
             # through these (#747 Code Reviewer r7 note 2): without them, its

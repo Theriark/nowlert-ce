@@ -75,7 +75,7 @@ Private state snapshots preserve database resources and owner-scoped secrets.
 Portable exports intentionally omit passwords, Event API token values, and
 destination credentials.
 
-Current development uses database schema **20**. Supported older databases are
+Current development uses database schema **21**. Supported older databases are
 migrated transactionally; take a verified snapshot before upgrading.
 Historical rollback notes for older schema transitions remain in their original
 release/acceptance files.

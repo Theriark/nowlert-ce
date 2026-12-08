@@ -172,8 +172,9 @@
 
   function outcomeTone(item) {
     const outcome = normalizedDetailKey(item?.outcome);
-    // A housekeeping run that goes on in the next run (#747 r7 L-3).
-    if (outcome === "partial") return "partial";
+    // A housekeeping run that goes on in the next run (#747 r7 L-3); any
+    // other "partial" (a restore stopped partway) is a warning (r8 L3).
+    if (outcome === "partial") return item?.action === "housekeeping.run" ? "partial" : "warning";
     if (FAILED_OUTCOMES.has(outcome)) return "danger";
     if (WARNING_OUTCOMES.has(outcome)) return "warning";
     if (SUCCESS_OUTCOMES.has(outcome)) return "success";

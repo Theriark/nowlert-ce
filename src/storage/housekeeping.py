@@ -65,6 +65,13 @@ STEP_LOG_SECONDS = 1.0
 # readers go on at once, and done again after its pause (Test Engineer r7:
 # 100-row commits took 1.4-6.7 s on a quiet host).
 STEP_COMMIT_WAIT_SECONDS = 0.1
+# But the cleanup must go on (#747 Code Reviewer r8 F1): after this many
+# give-ways in a row, each next commit waits twice as long (0.2, 0.4, 0.8 s)
+# up to STEP_COMMIT_MAX_WAIT_SECONDS, until a step is committed. While a
+# commit waits, new readers wait too, so it ends once the readers already
+# running are done, within the bar.
+STEP_GIVE_WAY_LIMIT = 5
+STEP_COMMIT_MAX_WAIT_SECONDS = 1.0
 
 
 class _ReadersBusy(Exception):
@@ -113,6 +120,7 @@ class HousekeepingService:
         self._budget_left = float("inf")
         self._run_ends = float("inf")
         self._gave_way = 0
+        self._gave_way_in_a_row = 0
         self._unfinished = False
 
     def settings(self) -> dict:
@@ -296,6 +304,8 @@ class HousekeepingService:
         self._budget_left = RUN_BUDGET_SECONDS
         self._run_ends = self.monotonic() + RUN_MAX_SECONDS
         self._unfinished = False
+        self._gave_way = 0
+        self._gave_way_in_a_row = 0
         removed = {
             "deliveries_deleted": 0,
             "audit_deleted": 0,
@@ -371,6 +381,9 @@ class HousekeepingService:
             "period": period,
             "outcome": outcome,
             **removed,
+            # How many steps rolled back for readers and were done again: a
+            # run that removed little shows why (#747 review r8 F1).
+            "steps_given_way": int(self._gave_way),
             "completed_at": int(self.clock()),
         }
         # The outcome is "partial" when the run used its budget with records
@@ -423,10 +436,18 @@ class HousekeepingService:
             (cutoff, cutoff, cutoff),
         )
 
-    def _commit(self, connection) -> tuple[float, float]:
+    def _commit_wait(self) -> float:
+        """How long the next commit may wait for readers."""
+
+        beyond = self._gave_way_in_a_row - STEP_GIVE_WAY_LIMIT + 1
+        if beyond <= 0:
+            return STEP_COMMIT_WAIT_SECONDS
+        return min(STEP_COMMIT_MAX_WAIT_SECONDS, STEP_COMMIT_WAIT_SECONDS * 2 ** beyond)
+
+    def _commit(self, connection, wait: float = STEP_COMMIT_WAIT_SECONDS) -> tuple[float, float]:
         """Commit the step without SQLite's busy wait: try again every few
-        milliseconds for at most STEP_COMMIT_WAIT_SECONDS while readers hold
-        the database, then give way (_ReadersBusy; the caller's transaction
+        milliseconds for at most wait seconds while readers hold the
+        database, then give way (_ReadersBusy; the caller's transaction
         rolls back). Returns how long it waited and how long the commit
         itself (the writing) took."""
 
@@ -440,7 +461,7 @@ class HousekeepingService:
                 text = str(error).casefold()
                 if "locked" not in text and "busy" not in text:
                     raise
-                if attempt - began >= STEP_COMMIT_WAIT_SECONDS:
+                if attempt - began >= wait:
                     raise _ReadersBusy(attempt - began) from None
                 time.sleep(0.005)
                 continue
@@ -521,16 +542,24 @@ class HousekeepingService:
                     # page the step changed; the commit writes them to the
                     # database file as well.
                     written = 2 * self._journal_bytes()
-                    waited, wrote = self._commit(connection)
+                    waited, wrote = self._commit(connection, self._commit_wait())
             except _ReadersBusy as busy:
                 took = self.monotonic() - started
                 self._budget_left -= took
                 self._gave_way += 1
+                self._gave_way_in_a_row += 1
                 log.info(
                     "Housekeeping step on %s gave way to readers after %.2f s; done again after a pause",
                     table, busy.args[0],
                 )
-                self.sleep(max(STEP_MIN_PAUSE_SECONDS, took * STEP_PAUSE_FACTOR))
+                # Done again smaller, so a rolled-back step wastes less, and
+                # paced by the write cap too: its journal was written.
+                size = max(STEP_MIN_ROWIDS, size // 4)
+                self.sleep(max(
+                    STEP_MIN_PAUSE_SECONDS,
+                    took * STEP_PAUSE_FACTOR,
+                    written / STEP_MAX_WRITE_BYTES_PER_SECOND,
+                ))
                 continue
             except sqlite3.OperationalError as error:
                 if "interrupt" not in str(error).casefold():
@@ -551,6 +580,7 @@ class HousekeepingService:
             # backlog takes hours), and the pause follows the whole step.
             took = self.monotonic() - started
             self._budget_left -= took
+            self._gave_way_in_a_row = 0
             total += deleted
             position = last
             if took > STEP_LOG_SECONDS:

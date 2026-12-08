@@ -424,3 +424,54 @@ def test_saving_the_settings_counts_the_backlog_again(tmp_path, monkeypatch):
     service.update_settings(admin.actor, {**service.settings(), "audit_history_days": 0})
 
     assert service.status()["cleanup"]["rows_left"] < before
+
+
+def test_always_active_readers_still_let_a_run_delete(tmp_path, monkeypatch):
+    # #747 Code Reviewer r8 F1: with a reader always active (each holds the
+    # database for 0.3 s, longer than a commit gives way after), the
+    # commits give way at first, then wait longer and longer (0.2, 0.4 s)
+    # until one goes through: the run still deletes, and says how often it
+    # gave way.
+    import sqlite3
+    import threading
+    import time
+
+    database, admin = _state(tmp_path, monkeypatch, old=60, recent=0)
+    monkeypatch.setattr(housekeeping_module, "RUN_MAX_SECONDS", 30.0)
+    service = _service(database)
+    service.sleep = lambda seconds: time.sleep(0.01)
+    stop = threading.Event()
+
+    def reader(offset):
+        connection = sqlite3.connect(database.path, timeout=10)
+        time.sleep(offset)
+        while not stop.is_set():
+            cursor = connection.execute("SELECT id FROM audit_events")
+            cursor.fetchone()
+            time.sleep(0.3)
+            cursor.close()
+        connection.close()
+
+    threads = [threading.Thread(target=reader, args=(offset,)) for offset in (0.0, 0.15)]
+    for thread in threads:
+        thread.start()
+    time.sleep(0.2)
+    try:
+        result = service.run(admin.actor)
+    finally:
+        stop.set()
+        for thread in threads:
+            thread.join(5)
+
+    assert result["audit_deleted"] >= 10
+    assert result["steps_given_way"] >= 1
+
+
+def test_the_commit_wait_grows_after_five_give_ways_in_a_row(tmp_path):
+    database = Database(tmp_path / "state" / "nowlert.db")
+    service = HousekeepingService(database)
+    waits = []
+    for in_a_row in range(10):
+        service._gave_way_in_a_row = in_a_row
+        waits.append(service._commit_wait())
+    assert waits == [0.1, 0.1, 0.1, 0.1, 0.1, 0.2, 0.4, 0.8, 1.0, 1.0]

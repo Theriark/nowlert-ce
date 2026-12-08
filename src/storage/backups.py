@@ -525,9 +525,10 @@ class StateBackup:
     size_bytes: int
     config_included: bool = False
     application_version: str = ""
-    # The backup run (backup_schedule_runs.period_key) that made it, when a
-    # scheduled or manual run did (#747 Code Reviewer r7 note 1).
-    run_period: str = ""
+    # The backup run (backup_schedule_runs.period_key) that made it (#747
+    # Code Reviewer r7 note 1): "" when no run did (a snapshot from the
+    # Backups page), None for a backup from before manifests recorded it.
+    run_period: str | None = None
 
     def public(self) -> dict:
         return {
@@ -834,9 +835,11 @@ class StateBackupStore:
                 "config_included": config_included,
                 "files": files,
             }
-            if run_period and _RUN_PERIOD.fullmatch(str(run_period)):
-                # A restore of this backup closes exactly this run.
-                manifest["run_period"] = str(run_period)
+            # Always recorded, empty when no run made it: a restore of this
+            # backup closes exactly this run, or none (review r8 L2).
+            manifest["run_period"] = (
+                str(run_period) if run_period and _RUN_PERIOD.fullmatch(str(run_period)) else ""
+            )
             self._write_manifest(temporary / "manifest.json", manifest)
             with self._lock:
                 os.replace(temporary, final)
@@ -1116,20 +1119,25 @@ class StateBackupStore:
 
     @staticmethod
     def _close_backup_runs(
-        database: Path, backup_id: str, created_at: int, now: int, *, run_period: str = "",
+        database: Path, backup_id: str, created_at: int, now: int, *, run_period: str | None = None,
     ) -> None:
         """A backup copies the database while its own run row is still open.
         Restored as it is, that row would look interrupted at the next start
         and the scheduled backup would run again at once (#747 Code Reviewer
         r5 note 3). The run that made this backup is closed as such: the run
-        its manifest names (review r7 note 1); for a backup from before
-        that, the open run without a backup yet that started last before
-        the backup was created (review r6 note 2). Any other open row stays
-        for the next start to close as interrupted."""
+        its manifest names (review r7 note 1), or none when the manifest says
+        no run made it (review r8 L2). Only for a backup from before
+        manifests recorded it, the open run without a backup yet that
+        started last before the backup was created (review r6 note 2). Any
+        other open row stays for the next start to close as interrupted."""
 
         connection = sqlite3.connect(database, timeout=DEFAULT_BUSY_TIMEOUT_SECONDS, isolation_level=None)
         try:
             connection.execute("BEGIN IMMEDIATE")
+            if run_period == "":
+                # A snapshot no run made: no run is closed.
+                connection.execute("COMMIT")
+                return
             if run_period:
                 connection.execute(
                     """
@@ -1620,9 +1628,9 @@ class StateBackupStore:
             config_included=config_included,
             application_version=str(manifest.get("application_version") or ""),
             run_period=(
-                str(manifest.get("run_period"))
-                if isinstance(manifest.get("run_period"), str)
-                and _RUN_PERIOD.fullmatch(manifest["run_period"])
+                None if "run_period" not in manifest
+                else manifest["run_period"]
+                if isinstance(manifest["run_period"], str) and _RUN_PERIOD.fullmatch(manifest["run_period"])
                 else ""
             ),
         )

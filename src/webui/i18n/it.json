@@ -3266,5 +3266,6 @@
  "Housekeeping is removing old records": "La manutenzione sta rimuovendo i record vecchi",
  "{0} record is older than your retention periods and is still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.|{0} records are older than your retention periods and are still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.": "{0} record è più vecchio dei periodi di conservazione e viene ancora rimosso. Per mantenere Nowlert reattivo, avviene in brevi passaggi nelle prossime esecuzioni, il che può richiedere ore o giorni dopo aver accorciato un periodo di conservazione.|{0} record sono più vecchi dei periodi di conservazione e vengono ancora rimossi. Per mantenere Nowlert reattivo, avviene in brevi passaggi nelle prossime esecuzioni, il che può richiedere ore o giorni dopo aver accorciato un periodo di conservazione.",
  "Continued run on {0}": "Esecuzione proseguita del {0}",
- "Partly done: continues in the next run": "Completata in parte: prosegue nella prossima esecuzione"
+ "Partly done: continues in the next run": "Completata in parte: prosegue nella prossima esecuzione",
+ "Steps redone after giving way to readers": "Passaggi ripetuti dopo aver dato precedenza alle letture"
 }

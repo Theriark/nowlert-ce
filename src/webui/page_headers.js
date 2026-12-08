@@ -424,10 +424,11 @@
     );
   }
 
-  function auditTone(value) {
+  function auditTone(value, action = "") {
     const normalized = String(value || "").toLowerCase();
-    // A housekeeping run that goes on in the next run (#747 r7 L-3).
-    if (normalized === "partial") return "partial";
+    // A housekeeping run that goes on in the next run (#747 r7 L-3); any
+    // other "partial" (a restore stopped partway) is a warning (r8 L3).
+    if (normalized === "partial") return action === "housekeeping.run" ? "partial" : "warning";
     if (["failure", "failed", "error", "danger", "critical"].includes(normalized)) return "danger";
     if (["warning", "warn", "pending", "retrying"].includes(normalized)) return "warning";
     if (["success", "ok", "healthy", "delivered"].includes(normalized)) return "success";
@@ -683,7 +684,7 @@
     const items = state.audit || [];
     const counts = { success: 0, warning: 0, danger: 0 };
     for (const item of items) {
-      const tone = auditTone(item.outcome);
+      const tone = auditTone(item.outcome, item.action);
       if (tone in counts) counts[tone] += 1;
     }
     const total = typeof qaAuditPagination !== "undefined"
@@ -754,7 +755,7 @@
               : item.resource_id ? shortAuditId(item.resource_id, String(item.resource_id).startsWith("platform:") ? 32 : 16) : t("Platform-level action"),
           }),
         ]),
-        badge(capitalize(item.outcome || "unknown"), auditTone(item.outcome)),
+        badge(capitalize(item.outcome || "unknown"), auditTone(item.outcome, item.action)),
       );
       const more = element("button", {
         className: "audit-log-row-more",
@@ -821,7 +822,7 @@
       selectedAuditKey = "";
       renderAuditWorkbench();
     });
-    header.append(badge(capitalize(item.outcome || "unknown"), auditTone(item.outcome)), close);
+    header.append(badge(capitalize(item.outcome || "unknown"), auditTone(item.outcome, item.action)), close);
 
     const identity = element("section", { className: "audit-log-detail-identity" }, [
       element("span", { className: "audit-log-detail-icon", text: auditIcon(item.action), attributes: { "aria-hidden": "true" } }),

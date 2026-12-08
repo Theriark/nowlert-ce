@@ -3544,6 +3544,7 @@ const AUDIT_DETAIL_LABELS = {
   email_messages_deleted: t("Email messages deleted"),
   email_processing_deleted: t("Email processing records deleted"),
   email_raw_content_deleted: t("Raw email content deleted"),
+  steps_given_way: t("Steps redone after giving way to readers"),
   enabled: t("Enabled"),
   error_code: t("Error code"),
   external_path: t("External path"),
@@ -3872,8 +3873,11 @@ function renderAudit() {
         {},
         badge(
           capitalize(item.outcome || "unknown"),
-          // A housekeeping run that goes on in the next run (#747 r7 L-3).
-          item.outcome === "success" ? "success" : item.outcome === "partial" ? "partial" : "danger",
+          // A housekeeping run that goes on in the next run (#747 r7 L-3);
+          // any other "partial" (a restore stopped partway) stays a fault
+          // (review r8 L3).
+          item.outcome === "success" ? "success"
+            : item.outcome === "partial" && item.action === "housekeeping.run" ? "partial" : "danger",
         ),
       ),
       element(

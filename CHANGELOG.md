@@ -11,7 +11,7 @@
   over a very large log can take ten seconds or more, shows **Refreshing…**
   over the previous rows meanwhile, and no longer keeps other requests
   waiting. After a restart the health check's database check gives way to a
-  waiting change, so pages no longer stall behind it. Database schema 20 adds the Audit log indexes this needs:
+  waiting change, so pages no longer stall behind it. Database schemas 20 and 21 add the Audit log and history time indexes this needs:
   about 160-180 MB more at 900,000 audit events, built once at the upgrade
   in about 6-8 seconds.
 

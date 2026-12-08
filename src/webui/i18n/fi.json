@@ -3266,5 +3266,6 @@
  "Housekeeping is removing old records": "Ylläpito poistaa vanhoja tietueita",
  "{0} record is older than your retention periods and is still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.|{0} records are older than your retention periods and are still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.": "{0} tietue on säilytysaikoja vanhempi, ja sitä poistetaan vielä. Jotta Nowlert pysyy nopeana, tämä tehdään lyhyinä vaiheina seuraavien ajojen aikana, mikä voi säilytysajan lyhentämisen jälkeen kestää tunteja tai päiviä.|{0} tietuetta on säilytysaikoja vanhempia, ja niitä poistetaan vielä. Jotta Nowlert pysyy nopeana, tämä tehdään lyhyinä vaiheina seuraavien ajojen aikana, mikä voi säilytysajan lyhentämisen jälkeen kestää tunteja tai päiviä.",
  "Continued run on {0}": "Jatkettu ajo {0}",
- "Partly done: continues in the next run": "Osittain tehty: jatkuu seuraavassa ajossa"
+ "Partly done: continues in the next run": "Osittain tehty: jatkuu seuraavassa ajossa",
+ "Steps redone after giving way to readers": "Lukijoille väistyneet ja uudelleen tehdyt vaiheet"
 }

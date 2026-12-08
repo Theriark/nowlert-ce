@@ -3266,5 +3266,6 @@
  "Housekeeping is removing old records": "Porządkowanie usuwa stare rekordy",
  "{0} record is older than your retention periods and is still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.|{0} records are older than your retention periods and are still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.": "Rekordy starsze niż okres przechowywania, które są jeszcze usuwane: {0}. Aby Nowlert działał płynnie, odbywa się to małymi krokami w kolejnych uruchomieniach, co po skróceniu okresu przechowywania może potrwać godziny lub dni.|Rekordy starsze niż okres przechowywania, które są jeszcze usuwane: {0}. Aby Nowlert działał płynnie, odbywa się to małymi krokami w kolejnych uruchomieniach, co po skróceniu okresu przechowywania może potrwać godziny lub dni.|Rekordy starsze niż okres przechowywania, które są jeszcze usuwane: {0}. Aby Nowlert działał płynnie, odbywa się to małymi krokami w kolejnych uruchomieniach, co po skróceniu okresu przechowywania może potrwać godziny lub dni.",
  "Continued run on {0}": "Kontynuowane uruchomienie {0}",
- "Partly done: continues in the next run": "Wykonano częściowo: kontynuacja w następnym uruchomieniu"
+ "Partly done: continues in the next run": "Wykonano częściowo: kontynuacja w następnym uruchomieniu",
+ "Steps redone after giving way to readers": "Kroki powtórzone po ustąpieniu odczytom"
 }

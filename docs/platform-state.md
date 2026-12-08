@@ -45,9 +45,9 @@ snapshot in full.
 Normal metadata operations do not return secret values or secret filesystem
 paths.
 
-## Schema 20
+## Schema 21
 
-Current development uses database schema **20**.
+Current development uses database schema **21**.
 
 The current schema covers:
 
@@ -77,10 +77,13 @@ Schema 19 clears `allow_private_network` on every destination whose owner is
 not an administrator, because earlier builds let such an owner turn it on; an
 administrator approves the destination again.
 
-Schema 20 adds indexes to the Audit log (action, outcome, resource type
-with time and outcome, time with outcome, and actor with time) and drops the
-time-only index they make redundant, so the Audit log page and its seven-day
-summary no longer scan every event (NCE-134). Nothing else changes; building
+Schemas 20 and 21 add indexes to the Audit log (action, outcome, resource
+type with time and outcome, resource with actor and action, time with
+outcome, and actor with time) and drop the indexes they make redundant, so
+the Audit log page and its seven-day summary no longer scan every event
+(NCE-134). Schema 21 also indexes the time of the delivery, backup run and
+email history tables, so housekeeping finds and counts the records past
+their retention without reading every row. Nothing else changes; building
 the indexes on a large log (about 900,000 events) takes seconds once, during
 the upgrade.
 
@@ -183,8 +186,10 @@ at a time (each step about 50 ms, in its own transaction, and never more
 than half a second), then pauses. The pause is at least three times as long
 as the step, and long enough that the cleanup writes no more than about
 512 KB per second to disk on average, so the rest of Nowlert keeps its share
-of the database and the disk even on a slow disk. A run ends after ten
-minutes. If old records are left, for example after you shorten a retention
+of the database and the disk even on a slow disk. A step that would make
+requests wait for it steps back and is done again shortly after; if that
+keeps happening, it waits a little longer each time (at most a second), so
+the cleanup always goes on. A run ends after ten minutes. If old records are left, for example after you shorten a retention
 period on a large installation, the cleanup goes on by itself: another run
 every 15 minutes, at any time of day, until they are all removed. Removing
 several hundred thousand events this way can take many hours, or days on a
@@ -329,7 +334,7 @@ backup policy.
 
 ## Upgrade and rollback
 
-The upgrade to schema 20 migrates older supported snapshots without inventing
+The upgrade to schema 21 migrates older supported snapshots without inventing
 historical source identities. An older application build cannot open the
 upgraded database; rollback requires its compatible pre-upgrade database backup
 and matching secret files.

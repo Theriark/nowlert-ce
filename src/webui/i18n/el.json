@@ -3266,5 +3266,6 @@
  "Housekeeping is removing old records": "Η συντήρηση αφαιρεί παλιές εγγραφές",
  "{0} record is older than your retention periods and is still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.|{0} records are older than your retention periods and are still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.": "{0} εγγραφή είναι παλαιότερη από τις περιόδους διατήρησης και αφαιρείται ακόμη. Για να παραμένει το Nowlert γρήγορο, αυτό γίνεται σε μικρά βήματα στις επόμενες εκτελέσεις και μπορεί να διαρκέσει ώρες ή ημέρες μετά τη μείωση μιας περιόδου διατήρησης.|{0} εγγραφές είναι παλαιότερες από τις περιόδους διατήρησης και αφαιρούνται ακόμη. Για να παραμένει το Nowlert γρήγορο, αυτό γίνεται σε μικρά βήματα στις επόμενες εκτελέσεις και μπορεί να διαρκέσει ώρες ή ημέρες μετά τη μείωση μιας περιόδου διατήρησης.",
  "Continued run on {0}": "Συνεχιζόμενη εκτέλεση στις {0}",
- "Partly done: continues in the next run": "Ολοκληρώθηκε εν μέρει: συνεχίζεται στην επόμενη εκτέλεση"
+ "Partly done: continues in the next run": "Ολοκληρώθηκε εν μέρει: συνεχίζεται στην επόμενη εκτέλεση",
+ "Steps redone after giving way to readers": "Βήματα που επαναλήφθηκαν αφού παραχώρησαν σειρά σε αναγνώσεις"
 }

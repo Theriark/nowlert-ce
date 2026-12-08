@@ -3701,21 +3701,27 @@ for (const language of ["en-GB", "de-DE"]) {
       id: 901, actor_username: null, action: "housekeeping.run", resource_type: "platform", resource_id: null,
       outcome: "partial", created_at: now - 60,
       details: {period: "continue:2026-12-09T03:1", outcome: "partial", audit_deleted: 10021},
+    }, {
+      // Review r8 L3: any other "partial" (a restore stopped partway) is
+      // not the neutral housekeeping tone.
+      id: 900, actor_username: "administrator", action: "state.backup.restore_acknowledged", resource_type: "platform",
+      resource_id: null, outcome: "partial", created_at: now - 120, details: {},
     }];
     const handle = (request, url, response) => {
       if (request.method !== "GET" || !url.pathname.startsWith("/api/v2/audit-events/page")) return false;
       response.writeHead(200, {"Content-Type": "application/json"});
       response.end(JSON.stringify({audit_events: events, pagination: {page: 1, page_size: 25, total: 1, total_pages: 1},
-        filter_options: {actions: ["housekeeping.run"], outcomes: ["partial"]}}));
+        filter_options: {actions: ["housekeeping.run", "state.backup.restore_acknowledged"], outcomes: ["partial"]}}));
       return true;
     };
     const page = await webuiLows(binary, language, {handle});
     let row;
+    let other;
     let detail;
     try {
-      await page.open("audit", `document.querySelectorAll(".audit-log-row").length === 1`);
-      row = await page.evaluate(`(() => { const node = document.querySelector(".audit-log-row .badge");
-        return {text: node?.textContent.trim(), partial: node?.classList.contains("partial")}; })()`);
+      await page.open("audit", `document.querySelectorAll(".audit-log-row").length === 2`);
+      [row, other] = await page.evaluate(`[...document.querySelectorAll(".audit-log-row .badge")].map((node) =>
+        ({text: node.textContent.trim(), partial: node.classList.contains("partial"), warning: node.classList.contains("warning")}))`);
       await page.evaluate(`document.querySelector(".audit-log-row").click()`);
       detail = await page.evaluate(`(async () => {
         for (let tries = 0; tries < 100; tries += 1) {
@@ -3731,6 +3737,7 @@ for (const language of ["en-GB", "de-DE"]) {
     }
     const partial = catalogue["Partial"] || "Partial";
     assert.equal(row.partial, true, JSON.stringify(row));
+    assert.deepEqual([other.partial, other.warning], [false, true], JSON.stringify(other));
     assert.equal(row.text.toLowerCase(), partial.toLowerCase());
     assert.equal(detail.toLowerCase(), partial.toLowerCase());
     if (language === "de-DE") assert.equal(partial, "Teilweise");
