@@ -160,3 +160,182 @@ def test_no_continuation_after_a_complete_run(tmp_path, monkeypatch):
 
     assert scheduler.run_due(now=NOW)["outcome"] == "success"
     assert scheduler.run_due(now=NOW + 15 * 60) is None
+
+
+def test_a_step_that_wrote_much_pauses_long_enough_to_cap_the_write_rate(tmp_path, monkeypatch):
+    # Review of 054b90b: on a slow disk the paced steps alone still filled
+    # it after a few minutes. A step's writes (twice its journal) are
+    # followed by a pause that keeps the average under the cap.
+    database, admin = _state(tmp_path, monkeypatch, old=5, recent=0)
+    service = _paced(_service(database), 0.01)
+    pauses = []
+    service.sleep = pauses.append
+    monkeypatch.setattr(service, "_journal_bytes", lambda: 1024 * 1024)
+
+    service.run(admin.actor)
+
+    cap = housekeeping_module.STEP_MAX_WRITE_BYTES_PER_SECOND
+    assert pauses and min(pauses) >= 2 * 1024 * 1024 / cap
+
+
+def test_the_journal_is_read_inside_the_step(tmp_path, monkeypatch):
+    # The real journal of a step: present before its commit, with the
+    # changed pages in it.
+    database, admin = _state(tmp_path, monkeypatch, old=5, recent=0)
+    service = _paced(_service(database), 0.01)
+    seen = []
+    real = service._journal_bytes
+    monkeypatch.setattr(service, "_journal_bytes", lambda: seen.append(real()) or seen[-1])
+
+    service.run(admin.actor)
+
+    assert seen and max(seen) > 0
+
+
+def test_a_step_that_runs_too_long_is_rolled_back_and_done_smaller(tmp_path, monkeypatch):
+    # A step's DELETE that has to read its pages from a slow disk is stopped
+    # after STEP_MAX_STATEMENT_SECONDS, rolled back, and done again in a
+    # quarter of the range; nothing is lost and nothing is deleted twice.
+    database, admin = _state(tmp_path, monkeypatch, old=40, recent=0)
+    for name, value in (("STEP_FIRST_ROWIDS", 40), ("STEP_MIN_ROWIDS", 10), ("STEP_MAX_ROWIDS", 40)):
+        monkeypatch.setattr(housekeeping_module, name, value)
+    monkeypatch.setattr(housekeeping_module, "STEP_MAX_STATEMENT_SECONDS", -1.0)  # every guarded step is too long
+    service = _paced(_service(database), 0.01)
+    pauses = []
+    service.sleep = pauses.append
+    interrupted = []
+    real_transaction = database.transaction
+
+    from contextlib import contextmanager
+
+    @contextmanager
+    def watched():
+        try:
+            with real_transaction() as connection:
+                yield connection
+        except Exception as error:
+            interrupted.append(str(error))
+            raise
+
+    monkeypatch.setattr(database, "transaction", watched)
+
+    result = service.run(admin.actor)
+
+    # The 40-rowid step was stopped; steps of 10 (the smallest, unguarded)
+    # deleted everything.
+    assert interrupted and all("interrupt" in text for text in interrupted)
+    assert result["outcome"] == "success"
+    assert _old_audit(database) == 0
+    assert result["audit_deleted"] >= 40
+
+
+def test_a_run_also_ends_after_its_time_in_all(tmp_path, monkeypatch):
+    # With the write cap the pauses dominate on a slow disk: a run stops
+    # after RUN_MAX_SECONDS in all, although little of its deleting budget
+    # is used.
+    database, admin = _state(tmp_path, monkeypatch, old=60, recent=0)
+    monkeypatch.setattr(housekeeping_module, "RUN_MAX_SECONDS", 5.0)
+    service = _service(database)
+    clock = {"now": 0.0}
+
+    def monotonic():
+        clock["now"] += 0.001
+        return clock["now"]
+
+    def sleep(seconds):
+        clock["now"] += 2.0  # every pause takes 2 s
+
+    service.monotonic = monotonic
+    service.sleep = sleep
+
+    result = service.run(admin.actor)
+
+    assert result["outcome"] == PARTIAL_OUTCOME
+    assert 0 < _old_audit(database) < 60
+
+
+def test_a_step_deletes_at_most_its_row_cap(tmp_path, monkeypatch):
+    # Test Engineer r6: a step may cover a wide range of rowids, but it
+    # deletes at most STEP_MAX_DELETE_ROWS, so no commit writes thousands
+    # of rows' pages at once.
+    database, admin = _state(tmp_path, monkeypatch, old=40, recent=0)
+    for name, value in (("STEP_FIRST_ROWIDS", 1000), ("STEP_MIN_ROWIDS", 1000), ("STEP_MAX_ROWIDS", 1000)):
+        monkeypatch.setattr(housekeeping_module, name, value)
+    monkeypatch.setattr(housekeeping_module, "STEP_MAX_DELETE_ROWS", 6)
+    service = _paced(_service(database), 0.01)
+    removed_per_step = []
+    real_transaction = database.transaction
+
+    from contextlib import contextmanager
+
+    @contextmanager
+    def counted():
+        with real_transaction() as connection:
+            before = connection.total_changes
+            yield connection
+            removed_per_step.append(connection.total_changes - before)
+
+    monkeypatch.setattr(database, "transaction", counted)
+    service.run(admin.actor)
+
+    assert _old_audit(database) == 0
+    deleting = [count for count in removed_per_step if count]
+    assert max(deleting) <= 6 + 1  # the run's own bookkeeping rows are single writes
+    assert sum(1 for count in deleting if count == 6) >= 6
+
+
+def test_an_empty_step_does_not_grow_the_next(tmp_path, monkeypatch):
+    # Test Engineer r6: never grow the step after empty or cheap ranges.
+    database, admin = _state(tmp_path, monkeypatch, old=3, recent=0)
+    # 400 recent rows between two old ones.
+    with database.transaction() as connection:
+        connection.executemany(
+            "INSERT INTO audit_events(action, resource_type, outcome, details_json, created_at)"
+            " VALUES ('settings.update', 'settings', 'success', '{}', ?)",
+            [(NOW - 86400,)] * 400 + [(NOW - 200 * 86400,)],
+        )
+    seen = []
+    real = housekeeping_module.next_step_size
+    monkeypatch.setattr(housekeeping_module, "next_step_size", lambda size, took: seen.append(size) or real(size, took))
+    service = _paced(_service(database), 0.0001)
+
+    service.run(admin.actor)
+
+    assert _old_audit(database) == 0
+    # Sized again only after the steps that deleted something (the first
+    # and the last), never after the 40 empty ones in between.
+    assert len(seen) <= 3
+
+
+def test_a_slow_step_is_logged(tmp_path, monkeypatch):
+    database, admin = _state(tmp_path, monkeypatch, old=5, recent=0)
+    warnings = []
+
+    class Recording:
+        def warning(self, message, *args):
+            warnings.append(message % args)
+
+    monkeypatch.setattr(housekeeping_module, "log", Recording())
+    service = _paced(_service(database), 3.0)  # every step "takes" 3 s
+
+    service._delete_before("audit_events", "created_at", NOW - 90 * 86400)
+
+    assert warnings and warnings[0].startswith("Housekeeping step on audit_events took 3.0 s (delete 1.50 s, commit 1.50 s,")
+
+
+def test_the_backlog_is_counted_at_most_once_in_a_while(tmp_path, monkeypatch):
+    # Counting a large backlog reads its whole index range, and commits wait
+    # for that read: status() keeps the count for CLEANUP_COUNT_SECONDS, and
+    # a finished run makes the next status count again.
+    database, admin = _state(tmp_path, monkeypatch, old=30, recent=0)
+    monkeypatch.setattr(housekeeping_module, "_CLEANUP_COUNTS", {})
+    monkeypatch.setattr(housekeeping_module, "RUN_BUDGET_SECONDS", 1.0)
+    service = _paced(_service(database), 1.0)
+
+    first = service.status()["cleanup"]["rows_left"]
+    with database.transaction() as connection:
+        connection.execute("DELETE FROM audit_events WHERE rowid IN (SELECT rowid FROM audit_events LIMIT 5)")
+    assert service.status()["cleanup"]["rows_left"] == first  # kept
+
+    service.run(admin.actor)
+    assert service.status()["cleanup"]["rows_left"] == _old_audit(database) < first

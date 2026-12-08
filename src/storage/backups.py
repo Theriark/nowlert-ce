@@ -1105,11 +1105,14 @@ class StateBackupStore:
             connection.close()
 
     @staticmethod
-    def _close_backup_runs(database: Path, backup_id: str, now: int) -> None:
+    def _close_backup_runs(database: Path, backup_id: str, created_at: int, now: int) -> None:
         """A backup copies the database while its own run row is still open.
         Restored as it is, that row would look interrupted at the next start
         and the scheduled backup would run again at once (#747 Code Reviewer
-        r5 note 3). The run did make this backup, so it is closed as such."""
+        r5 note 3). The run that made this backup is closed as such: the
+        open run, without a backup yet, that started last before the backup
+        was created (review r6 note 2). Any other open row stays for the
+        next start to close as interrupted."""
 
         connection = sqlite3.connect(database, timeout=DEFAULT_BUSY_TIMEOUT_SECONDS, isolation_level=None)
         try:
@@ -1118,9 +1121,16 @@ class StateBackupStore:
                 """
                 UPDATE backup_schedule_runs
                 SET completed_at = ?, outcome = 'success', backup_id = ?
-                WHERE completed_at IS NULL
+                WHERE rowid = (
+                    SELECT rowid FROM backup_schedule_runs
+                    WHERE completed_at IS NULL
+                      AND (backup_id IS NULL OR backup_id = '')
+                      AND started_at <= ?
+                    ORDER BY started_at DESC, rowid DESC
+                    LIMIT 1
+                )
                 """,
-                (now, backup_id),
+                (now, backup_id, created_at),
             )
             connection.execute("COMMIT")
         finally:
@@ -1186,7 +1196,7 @@ class StateBackupStore:
             # P-9): after the swap nothing writes to nowlert.db before the
             # commit, so a crash there leaves no hot journal on it.
             self._revoke_sessions(staged_database)
-            self._close_backup_runs(staged_database, str(backup_id), int(self.clock()))
+            self._close_backup_runs(staged_database, str(backup_id), int(backup.created_at), int(self.clock()))
             self._validate_database(staged_database, require_latest=True)
             # Its last write is done: on disk before it can become live.
             _sync_file(staged_database)

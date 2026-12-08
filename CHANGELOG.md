@@ -22,10 +22,11 @@
   "database is locked"); the error is logged and the job is tried again,
   waiting longer after each failure in a row. A scheduled backup interrupted
   by a restart runs again (at most twice per period) instead of keeping the
-  period's slot. Housekeeping deletes a short range of rows at a time and
-  pauses three times as long as each step, for at most two minutes per run,
-  so a large cleanup (after shortening a retention period) no longer blocks
-  Nowlert for minutes or answers "database is locked". What is left is
+  period's slot. Housekeeping deletes a short range of rows at a time,
+  pauses at least three times as long as each step and writes no more than
+  about 512 KB per second, for at most ten minutes per run, so a large
+  cleanup (after shortening a retention period) no longer blocks Nowlert or
+  answers "database is locked", even on a slow disk. What is left is
   removed by further runs every 15 minutes, and Settings › Housekeeping
   shows how many old records are still being removed. An Audit or Delivery history page
   that cannot be loaded says why when the reason is known (Nowlert is busy,

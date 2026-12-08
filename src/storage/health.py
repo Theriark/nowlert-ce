@@ -48,7 +48,7 @@ class HealthCheckService:
     # every new reader wait behind it; on a large cold database the check
     # runs for tens of seconds, which pushed the Audit log past the 30 s busy
     # timeout after a restart.
-    INTEGRITY_WRITER_WAIT_SECONDS = 2.0
+    INTEGRITY_WRITER_WAIT_SECONDS = 0.25
     # A check that gave way to a writer is tried again in the background
     # after this many seconds, up to INTEGRITY_RETRIES times, so it completes
     # once the database is quiet; meanwhile a passed result from the last

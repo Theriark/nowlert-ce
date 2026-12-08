@@ -348,7 +348,8 @@ def test_a_slow_step_is_followed_by_a_longer_pause(tmp_path, monkeypatch):
     service = HousekeepingService(database, clock=lambda: now)
     pauses = []
     service.sleep = pauses.append
-    ticks = iter([100.0, 100.01, 100.4])  # statement 10 ms, step with commit 400 ms
+    # The run-time check, then the step: statement 10 ms, with commit 400 ms.
+    ticks = iter([99.0, 100.0, 100.01, 100.4])
     service.monotonic = lambda: next(ticks)
     monkeypatch.setattr(database, "yield_to_writers", lambda *args, **kwargs: None)
 
@@ -429,3 +430,34 @@ def test_restoring_a_scheduled_backup_does_not_start_another(state, monkeypatch)
     after = BackupScheduler(database, configuration, clock=lambda: INSTANT)
     assert after.close_interrupted_runs() == 0
     assert after.run_due(INSTANT) is None
+
+
+def test_a_restore_closes_only_the_run_that_made_the_backup(tmp_path):
+    # #747 Code Reviewer r6 note 2: the open run without a backup that
+    # started last before the backup was created; a later open run, and a
+    # run that already names a backup, are left as they are.
+    path = tmp_path / "staged.db"
+    database = Database(path)
+    database.migrate()
+    with database.transaction() as connection:
+        connection.executemany(
+            "INSERT INTO backup_schedule_runs(period_key, started_at, completed_at, outcome, backup_id)"
+            " VALUES (?, ?, ?, ?, ?)",
+            [
+                ("daily:early", 90, None, None, None),
+                ("daily:maker", 100, None, None, None),
+                ("manual:named", 120, None, None, "state-other"),
+                ("manual:later", 200, None, None, None),
+                ("daily:done", 50, 60, "success", "state-old"),
+            ],
+        )
+
+    StateBackupStore._close_backup_runs(path, "state-restored", 150, 999)
+
+    runs = _runs(database)
+    assert (runs["daily:maker"]["outcome"], runs["daily:maker"]["backup_id"], runs["daily:maker"]["completed_at"]) \
+        == ("success", "state-restored", 999)
+    for open_run in ("daily:early", "manual:named", "manual:later"):
+        assert runs[open_run]["completed_at"] is None, open_run
+    assert runs["manual:named"]["backup_id"] == "state-other"
+    assert (runs["daily:done"]["backup_id"], runs["daily:done"]["completed_at"]) == ("state-old", 60)

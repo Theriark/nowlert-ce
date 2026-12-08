@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+import os
 import sqlite3
 import time
 import uuid
@@ -20,29 +22,61 @@ from storage.settings import (
 
 _SESSION_GRACE_SECONDS = 7 * 24 * 60 * 60
 
+log = logging.getLogger("nowlert")
+
+# The count of records past their retention, by database, with when it was
+# counted: counting a large backlog reads its whole index range, and every
+# write's commit waits for that read, so it is counted at most once in
+# CLEANUP_COUNT_SECONDS (Settings shows "about" that many).
+_CLEANUP_COUNTS: dict[str, tuple[float, int]] = {}
+CLEANUP_COUNT_SECONDS = 300.0
+
 # Deleting history must never hold up the application (#747 Test Engineer
 # r5 H-2). Without WAL, a write transaction keeps other writers out, and its
 # commit keeps readers out, so the deletes run as short steps: each one a
 # range of rowids in rowid order, sized so that its DELETE takes about
 # STEP_TARGET_SECONDS (the size adapts to the last step), followed by a
-# pause of STEP_PAUSE_FACTOR times the whole step with its commit, so that
-# the cleanup has the database (and the disk) at most a quarter of the
-# time while a large backlog is removed. Larger steps write less per row
+# pause of STEP_PAUSE_FACTOR times the whole step with its commit (longer
+# when the step wrote more than STEP_MAX_WRITE_BYTES_PER_SECOND allows), so
+# that the cleanup has the database at most a quarter of the time and never
+# fills the disk while a large backlog is removed. Larger steps write less per row
 # but keep readers out for longer at each commit; on a slow disk, 50 ms
 # steps kept requests under a second where 250 ms steps did not (#747).
 STEP_TARGET_SECONDS = 0.05
 STEP_FIRST_ROWIDS = 200
 STEP_MIN_ROWIDS = 10
-STEP_MAX_ROWIDS = 20_000
+STEP_MAX_ROWIDS = 5_000
 STEP_MIN_PAUSE_SECONDS = 0.02
+# The longest a step's DELETE may hold the write lock before it is stopped,
+# rolled back and done again in a smaller range.
+STEP_MAX_STATEMENT_SECONDS = 0.5
+# The most rows one step deletes, whatever its range: the commit writes
+# every page these rows touch, so this bounds how long a commit keeps
+# readers out (Test Engineer r6: steps grown toward 20,000 rowids over
+# cheap ranges deleted thousands of rows at once, and their commits held the
+# database for 30 s and more).
+STEP_MAX_DELETE_ROWS = 100
+# A step longer than this, DELETE and commit together, is logged.
+STEP_LOG_SECONDS = 1.0
 STEP_PAUSE_FACTOR = 3.0
 STEP_CACHE_KIB = 32 * 1024
+# The most the cleanup writes to disk per second, on average: a step's
+# writes (its journal, then the same pages in the database file) are
+# followed by a pause long enough to stay under it. A slow disk then never
+# fills with the cleanup's writes, so requests keep their turn at the disk
+# too (#747: at 50 % and 25 % of the time without this, a disk that takes
+# about 2 MB/s saturated after a few minutes, and requests took up to 7.5 s).
+STEP_MAX_WRITE_BYTES_PER_SECOND = 512 * 1024
 
 # One run deletes for at most this long (the steps' own time, pauses not
 # counted); what is left is removed by the next runs (operator decision on
 # #747 H-2). A shortened retention on a large installation therefore catches
 # up over hours or days, and no run holds the disk for longer than this.
 RUN_BUDGET_SECONDS = 120.0
+# And a run ends after this long in all, pauses included: with the write cap
+# a slow disk makes the pauses much longer than the steps, and the next run
+# (in the next CONTINUE_MINUTES slot) goes on.
+RUN_MAX_SECONDS = 600.0
 # The outcome of a run that used its budget before everything was removed.
 PARTIAL_OUTCOME = "partial"
 
@@ -66,6 +100,7 @@ class HousekeepingService:
         self.sleep = time.sleep
         self.monotonic = time.monotonic
         self._budget_left = float("inf")
+        self._run_ends = float("inf")
         self._unfinished = False
 
     def settings(self) -> dict:
@@ -166,6 +201,14 @@ class HousekeepingService:
         is past its retention."""
 
         now = int(self.clock())
+        key = str(self.database.path)
+        counted = _CLEANUP_COUNTS.get(key)
+        if counted is not None and time.monotonic() - counted[0] < CLEANUP_COUNT_SECONDS:
+            rows_left = counted[1]
+            return {
+                "rows_left": rows_left,
+                "in_progress": rows_left > 0 and settings.get("enabled") is True,
+            }
         rows_left = 0
         with self.database.connect() as connection:
             for setting, table, column, extra in self._RETAINED:
@@ -182,6 +225,7 @@ class HousekeepingService:
                 rows_left += int(connection.execute(
                     f"SELECT COUNT(*) FROM {table} WHERE {column} < ?{extra}", (cutoff,),
                 ).fetchone()[0] or 0)
+        _CLEANUP_COUNTS[key] = (time.monotonic(), rows_left)
         return {
             "rows_left": rows_left,
             "in_progress": rows_left > 0 and settings.get("enabled") is True,
@@ -236,6 +280,7 @@ class HousekeepingService:
 
         values = self.settings()
         self._budget_left = RUN_BUDGET_SECONDS
+        self._run_ends = self.monotonic() + RUN_MAX_SECONDS
         self._unfinished = False
         removed = {
             "deliveries_deleted": 0,
@@ -361,6 +406,15 @@ class HousekeepingService:
             (cutoff, cutoff, cutoff),
         )
 
+    def _journal_bytes(self) -> int:
+        """The size of the open transaction's rollback journal (0 when it
+        cannot be read)."""
+
+        try:
+            return os.path.getsize(f"{self.database.path}-journal")
+        except OSError:
+            return 0
+
     def _delete_in_steps(self, table: str, condition: str, parameters: tuple) -> int:
         """Delete the rows of table matching condition, a range of rowids at
         a time in rowid order (see STEP_TARGET_SECONDS). Each step is its own
@@ -381,25 +435,65 @@ class HousekeepingService:
         size = STEP_FIRST_ROWIDS
         position = int(low) - 1
         while position < int(high):
-            if self._budget_left <= 0:
-                # The run's budget is used: the next run goes on.
+            if self._budget_left <= 0 or self.monotonic() >= self._run_ends:
+                # The run's budget or time is used: the next run goes on.
                 self._unfinished = True
                 break
             last = min(position + size, int(high))
-            with self.database.transaction() as connection:
-                # Timed from when the step has the lock: waiting for other
-                # writers is not the step's own length.
-                started = self.monotonic()
-                # Room for every page the step changes, so it never spills
-                # to the database file (and keeps readers out) before its
-                # commit.
-                connection.execute(f"PRAGMA cache_size = {-STEP_CACHE_KIB}")
-                cursor = connection.execute(
-                    f"DELETE FROM {table} WHERE rowid > ? AND rowid <= ? AND {condition}",
-                    (position, last, *parameters),
-                )
-                deleted = max(0, int(cursor.rowcount))
-                statement = self.monotonic() - started
+            try:
+                with self.database.transaction() as connection:
+                    # Timed from when the step has the lock: waiting for
+                    # other writers is not the step's own length.
+                    started = self.monotonic()
+                    # Room for every page the step changes, so it never
+                    # spills to the database file (and keeps readers out)
+                    # before its commit.
+                    connection.execute(f"PRAGMA cache_size = {-STEP_CACHE_KIB}")
+                    guarded = size > STEP_MIN_ROWIDS
+                    if guarded:
+                        # A step that has to read its pages from a slow disk
+                        # can take seconds with the write lock held: it is
+                        # stopped and rolled back after
+                        # STEP_MAX_STATEMENT_SECONDS, and done again in a
+                        # quarter of the range. The smallest step always runs
+                        # to its end, so the cleanup goes on.
+                        deadline = time.monotonic() + STEP_MAX_STATEMENT_SECONDS
+                        connection.set_progress_handler(
+                            lambda: 1 if time.monotonic() > deadline else 0, 1000,
+                        )
+                    # At most STEP_MAX_DELETE_ROWS matching rows: the range
+                    # ends at the last of them.
+                    edge = connection.execute(
+                        f"SELECT rowid FROM {table} WHERE rowid > ? AND rowid <= ? AND {condition}"
+                        " ORDER BY rowid LIMIT 1 OFFSET ?",
+                        (position, last, *parameters, STEP_MAX_DELETE_ROWS - 1),
+                    ).fetchone()
+                    if edge is not None:
+                        last = int(edge[0])
+                    cursor = connection.execute(
+                        f"DELETE FROM {table} WHERE rowid > ? AND rowid <= ? AND {condition}",
+                        (position, last, *parameters),
+                    )
+                    connection.set_progress_handler(None, 0)
+                    deleted = max(0, int(cursor.rowcount))
+                    statement = self.monotonic() - started
+                    # Before the commit the journal holds a copy of every
+                    # page the step changed; the commit writes them to the
+                    # database file as well.
+                    written = 2 * self._journal_bytes()
+            except sqlite3.OperationalError as error:
+                if "interrupt" not in str(error).casefold():
+                    raise
+                took = self.monotonic() - started
+                self._budget_left -= took
+                if took > STEP_LOG_SECONDS:
+                    log.warning(
+                        "Housekeeping step on %s stopped after %.1f s; done again in a smaller range",
+                        table, took,
+                    )
+                size = max(STEP_MIN_ROWIDS, size // 4)
+                self.sleep(max(STEP_MIN_PAUSE_SECONDS, took * STEP_PAUSE_FACTOR))
+                continue
             # With the commit: its syncs to disk cost about the same for
             # any step, so the size follows the statement alone (sized by
             # the whole step, steps shrink to a few rows each and a large
@@ -408,15 +502,29 @@ class HousekeepingService:
             self._budget_left -= took
             total += deleted
             position = last
-            size = next_step_size(size, statement)
+            if took > STEP_LOG_SECONDS:
+                log.warning(
+                    "Housekeeping step on %s took %.1f s (delete %.2f s, commit %.2f s, %d rows)",
+                    table, took, statement, took - statement, deleted,
+                )
             if deleted:
-                # A waiting writer goes first; then a pause as long as the
-                # step, so readers and writers always get their turn.
+                # Grows only after a step that deleted rows: an empty or
+                # cheap range says nothing about the next one (Test
+                # Engineer r6).
+                size = next_step_size(size, statement)
+                # A waiting writer goes first; then the pause, so readers
+                # and writers always get their turn.
                 self.database.yield_to_writers()
-                self.sleep(max(STEP_MIN_PAUSE_SECONDS, took * STEP_PAUSE_FACTOR))
+                self.sleep(max(
+                    STEP_MIN_PAUSE_SECONDS,
+                    took * STEP_PAUSE_FACTOR,
+                    written / STEP_MAX_WRITE_BYTES_PER_SECOND,
+                ))
         return total
 
     def _finish(self, period: str, outcome: str, removed: dict) -> None:
+        # The next status counts what this run left.
+        _CLEANUP_COUNTS.pop(str(self.database.path), None)
         with self.database.transaction() as connection:
             connection.execute(
                 """
