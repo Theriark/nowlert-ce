@@ -3262,5 +3262,8 @@
  "Your work is still here. Sign in again to continue.": "Ваша робота збережена. Увійдіть знову, щоб продовжити.",
  "Zoom": "Масштаб",
  "Zoom in": "Збільшити",
- "Zoom out": "Зменшити"
+ "Zoom out": "Зменшити",
+ "Housekeeping is removing old records": "Очищення видаляє старі записи",
+ "{0} record is older than your retention periods and is still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.|{0} records are older than your retention periods and are still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.": "Записів, старших за термін зберігання, які ще видаляються: {0}. Щоб Nowlert залишався чутливим, це відбувається короткими кроками в наступних запусках і після скорочення терміну зберігання може тривати години або дні.|Записів, старших за термін зберігання, які ще видаляються: {0}. Щоб Nowlert залишався чутливим, це відбувається короткими кроками в наступних запусках і після скорочення терміну зберігання може тривати години або дні.|Записів, старших за термін зберігання, які ще видаляються: {0}. Щоб Nowlert залишався чутливим, це відбувається короткими кроками в наступних запусках і після скорочення терміну зберігання може тривати години або дні.",
+ "Continued run on {0}": "Продовжений запуск {0}"
 }

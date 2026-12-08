@@ -3262,5 +3262,8 @@
  "Your work is still here. Sign in again to continue.": "Munca ta este încă aici. Autentifică-te din nou pentru a continua.",
  "Zoom": "Zoom",
  "Zoom in": "Mărește",
- "Zoom out": "Micșorează"
+ "Zoom out": "Micșorează",
+ "Housekeeping is removing old records": "Întreținerea elimină înregistrări vechi",
+ "{0} record is older than your retention periods and is still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.|{0} records are older than your retention periods and are still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.": "Înregistrări mai vechi decât perioadele de păstrare care încă se elimină: {0}. Pentru ca Nowlert să rămână rapid, acest lucru se face în pași scurți pe parcursul următoarelor rulări, ceea ce poate dura ore sau zile după scurtarea unei perioade de păstrare.|Înregistrări mai vechi decât perioadele de păstrare care încă se elimină: {0}. Pentru ca Nowlert să rămână rapid, acest lucru se face în pași scurți pe parcursul următoarelor rulări, ceea ce poate dura ore sau zile după scurtarea unei perioade de păstrare.|Înregistrări mai vechi decât perioadele de păstrare care încă se elimină: {0}. Pentru ca Nowlert să rămână rapid, acest lucru se face în pași scurți pe parcursul următoarelor rulări, ceea ce poate dura ore sau zile după scurtarea unei perioade de păstrare.",
+ "Continued run on {0}": "Rulare continuată din {0}"
 }

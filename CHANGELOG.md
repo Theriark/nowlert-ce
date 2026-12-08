@@ -23,9 +23,11 @@
   waiting longer after each failure in a row. A scheduled backup interrupted
   by a restart runs again (at most twice per period) instead of keeping the
   period's slot. Housekeeping deletes a short range of rows at a time and
-  pauses three times as long as each step, so a large cleanup (after
-  shortening a retention period) no longer blocks Nowlert for minutes or
-  answers "database is locked"; such a cleanup takes longer instead. An Audit or Delivery history page
+  pauses three times as long as each step, for at most two minutes per run,
+  so a large cleanup (after shortening a retention period) no longer blocks
+  Nowlert for minutes or answers "database is locked". What is left is
+  removed by further runs every 15 minutes, and Settings › Housekeeping
+  shows how many old records are still being removed. An Audit or Delivery history page
   that cannot be loaded says why when the reason is known (Nowlert is busy,
   or did not answer in time). After a restore Nowlert exits on purpose and
   is started again by the container's restart policy: keep `restart:

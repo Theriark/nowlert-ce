@@ -3262,5 +3262,8 @@
  "Your work is still here. Sign in again to continue.": "你的工作仍然保留。请重新登录以继续。",
  "Zoom": "缩放",
  "Zoom in": "放大",
- "Zoom out": "缩小"
+ "Zoom out": "缩小",
+ "Housekeeping is removing old records": "内务清理正在删除旧记录",
+ "{0} record is older than your retention periods and is still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.|{0} records are older than your retention periods and are still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.": "有 {0} 条记录早于保留期限，仍在删除中。 为保持 Nowlert 响应迅速，这会在接下来的运行中分小步进行；缩短保留期限后可能需要数小时或数天。",
+ "Continued run on {0}": "{0} 的继续运行"
 }

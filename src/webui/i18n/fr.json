@@ -3262,5 +3262,8 @@
  "Your work is still here. Sign in again to continue.": "Votre travail est toujours là. Reconnectez-vous pour continuer.",
  "Zoom": "Zoom",
  "Zoom in": "Zoom avant",
- "Zoom out": "Zoom arrière"
+ "Zoom out": "Zoom arrière",
+ "Housekeeping is removing old records": "Le nettoyage supprime d'anciens enregistrements",
+ "{0} record is older than your retention periods and is still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.|{0} records are older than your retention periods and are still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.": "{0} enregistrement est plus ancien que vos durées de conservation et est encore en cours de suppression. Pour que Nowlert reste réactif, cela se fait par petites étapes au fil des prochaines exécutions, ce qui peut prendre des heures ou des jours après la réduction d'une durée de conservation.|{0} enregistrements sont plus anciens que vos durées de conservation et sont encore en cours de suppression. Pour que Nowlert reste réactif, cela se fait par petites étapes au fil des prochaines exécutions, ce qui peut prendre des heures ou des jours après la réduction d'une durée de conservation.",
+ "Continued run on {0}": "Exécution poursuivie du {0}"
 }

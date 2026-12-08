@@ -182,10 +182,14 @@ Cleanup never holds the database for long: it deletes a short range of rows
 at a time (each step about 50 ms, in its own transaction) and then pauses for
 three times as long as the step took, commit included, so the rest of
 Nowlert has the database and the disk at least three quarters of the time.
-A large backlog, for example after shortening a retention period on a big
-installation, is therefore removed slowly. On a slow disk a cleanup of
-several hundred thousand events can take an hour or more, during which
-requests may still be slower than usual.
+Each run deletes for at most two minutes. If old records are left, for
+example after you shorten a retention period on a large installation, the
+cleanup goes on by itself: another short run every 15 minutes, at any time
+of day, until they are all removed. Removing several hundred thousand
+events this way can take hours, or days on a slow disk. Meanwhile
+**Settings › Housekeeping** says that old records are still being removed
+and how many are left, so retention is working even if old records are
+still listed for a while. The Audit log shows these runs as "Continued run".
 
 ## Trusted recovery CLI
 

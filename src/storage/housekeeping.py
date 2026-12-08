@@ -38,6 +38,14 @@ STEP_MIN_PAUSE_SECONDS = 0.02
 STEP_PAUSE_FACTOR = 3.0
 STEP_CACHE_KIB = 32 * 1024
 
+# One run deletes for at most this long (the steps' own time, pauses not
+# counted); what is left is removed by the next runs (operator decision on
+# #747 H-2). A shortened retention on a large installation therefore catches
+# up over hours or days, and no run holds the disk for longer than this.
+RUN_BUDGET_SECONDS = 120.0
+# The outcome of a run that used its budget before everything was removed.
+PARTIAL_OUTCOME = "partial"
+
 
 def next_step_size(size: int, took: float) -> int:
     """The next step's range of rowids: toward STEP_TARGET_SECONDS, at most
@@ -57,6 +65,8 @@ class HousekeepingService:
         self.clock = clock
         self.sleep = time.sleep
         self.monotonic = time.monotonic
+        self._budget_left = float("inf")
+        self._unfinished = False
 
     def settings(self) -> dict:
         values, _error = self.settings_store.get_safe(
@@ -93,7 +103,7 @@ class HousekeepingService:
                 """
                 SELECT * FROM housekeeping_runs
                 WHERE completed_at IS NOT NULL
-                ORDER BY completed_at DESC, started_at DESC
+                ORDER BY completed_at DESC, started_at DESC, rowid DESC
                 LIMIT 1
                 """
             ).fetchone()
@@ -134,6 +144,47 @@ class HousekeepingService:
             "last_run": dict(last) if last is not None else None,
             "recent_runs": [dict(row) for row in recent],
             "next_run_at": self._next_run_at(settings),
+            "cleanup": self._cleanup_left(settings),
+        }
+
+    # The retention each table follows: (setting, table, timestamp column,
+    # extra condition). The same rules as run().
+    _RETAINED = (
+        ("delivery_history_days", "delivery_attempts", "created_at", ""),
+        ("audit_history_days", "audit_events", "created_at", ""),
+        ("backup_run_history_days", "backup_schedule_runs", "started_at", " AND completed_at IS NOT NULL"),
+        ("email_raw_content_days", "email_message_contents", "stored_at", ""),
+        ("email_processing_history_days", "email_processing_history", "created_at", ""),
+        ("email_message_metadata_days", "email_messages", "created_at", ""),
+    )
+
+    def _cleanup_left(self, settings: dict) -> dict:
+        """How many records are older than their retention and not removed
+        yet: after a retention period is shortened on a large installation
+        the runs catch up over hours or days, and Settings says so (operator
+        decision on #747 H-2). Counted only for a table whose oldest record
+        is past its retention."""
+
+        now = int(self.clock())
+        rows_left = 0
+        with self.database.connect() as connection:
+            for setting, table, column, extra in self._RETAINED:
+                try:
+                    days = int(settings.get(setting) or 0)
+                except (TypeError, ValueError):
+                    continue
+                if days <= 0:
+                    continue
+                cutoff = now - days * 86400
+                oldest = connection.execute(f"SELECT MIN({column}) FROM {table}").fetchone()[0]
+                if oldest is None or int(oldest) >= cutoff:
+                    continue
+                rows_left += int(connection.execute(
+                    f"SELECT COUNT(*) FROM {table} WHERE {column} < ?{extra}", (cutoff,),
+                ).fetchone()[0] or 0)
+        return {
+            "rows_left": rows_left,
+            "in_progress": rows_left > 0 and settings.get("enabled") is True,
         }
 
     def _next_run_at(self, settings: dict) -> int | None:
@@ -184,6 +235,8 @@ class HousekeepingService:
             return None
 
         values = self.settings()
+        self._budget_left = RUN_BUDGET_SECONDS
+        self._unfinished = False
         removed = {
             "deliveries_deleted": 0,
             "audit_deleted": 0,
@@ -241,7 +294,8 @@ class HousekeepingService:
 
             session_cutoff = now - _SESSION_GRACE_SECONDS
             removed["sessions_deleted"] = self._delete_sessions(session_cutoff)
-            self._finish(period, "success", removed)
+            outcome = PARTIAL_OUTCOME if self._unfinished else "success"
+            self._finish(period, outcome, removed)
         except Exception:
             self._finish(period, "failed", removed)
             self.audit.write(
@@ -256,7 +310,7 @@ class HousekeepingService:
 
         result = {
             "period": period,
-            "outcome": "success",
+            "outcome": outcome,
             **removed,
             "completed_at": int(self.clock()),
         }
@@ -269,6 +323,20 @@ class HousekeepingService:
             result,
         )
         return result
+
+    def last_outcome(self) -> str | None:
+        """The outcome of the latest finished run."""
+
+        with self.database.connect() as connection:
+            row = connection.execute(
+                """
+                SELECT outcome FROM housekeeping_runs
+                WHERE completed_at IS NOT NULL
+                ORDER BY completed_at DESC, started_at DESC, rowid DESC
+                LIMIT 1
+                """
+            ).fetchone()
+        return str(row["outcome"]) if row is not None and row["outcome"] is not None else None
 
     def _delete_before(self, table: str, column: str, cutoff: int, *, extra: str = "") -> int:
         if table not in {
@@ -296,12 +364,16 @@ class HousekeepingService:
     def _delete_in_steps(self, table: str, condition: str, parameters: tuple) -> int:
         """Delete the rows of table matching condition, a range of rowids at
         a time in rowid order (see STEP_TARGET_SECONDS). Each step is its own
-        short transaction; the only read outside them is the rowid bounds,
-        answered from the table's b-tree ends."""
+        short transaction; the only read outside them is the rowid bounds of
+        the matching rows."""
 
+        # Only the rowids of rows to delete: after a backlog is gone a run
+        # does not walk the newer rows (with a budget it would never end).
+        # Read once, through the timestamp's index where there is one.
         with self.database.connect() as connection:
             low, high = connection.execute(
-                f"SELECT MIN(rowid), MAX(rowid) FROM {table}"
+                f"SELECT MIN(rowid), MAX(rowid) FROM {table} WHERE {condition}",
+                parameters,
             ).fetchone()
         if low is None:
             return 0
@@ -309,6 +381,10 @@ class HousekeepingService:
         size = STEP_FIRST_ROWIDS
         position = int(low) - 1
         while position < int(high):
+            if self._budget_left <= 0:
+                # The run's budget is used: the next run goes on.
+                self._unfinished = True
+                break
             last = min(position + size, int(high))
             with self.database.transaction() as connection:
                 # Timed from when the step has the lock: waiting for other
@@ -329,6 +405,7 @@ class HousekeepingService:
             # the whole step, steps shrink to a few rows each and a large
             # backlog takes hours), and the pause follows the whole step.
             took = self.monotonic() - started
+            self._budget_left -= took
             total += deleted
             position = last
             size = next_step_size(size, statement)

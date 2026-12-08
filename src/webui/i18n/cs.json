@@ -3262,5 +3262,8 @@
  "Your work is still here. Sign in again to continue.": "Vaše práce je stále zde. Pro pokračování se znovu přihlaste.",
  "Zoom": "Přiblížení",
  "Zoom in": "Přiblížit",
- "Zoom out": "Oddálit"
+ "Zoom out": "Oddálit",
+ "Housekeeping is removing old records": "Údržba odstraňuje staré záznamy",
+ "{0} record is older than your retention periods and is still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.|{0} records are older than your retention periods and are still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.": "Záznamy starší než doba uchování, které se ještě odstraňují: {0}. Aby Nowlert reagoval rychle, probíhá to po krátkých krocích během dalších běhů, což po zkrácení doby uchování může trvat hodiny nebo dny.|Záznamy starší než doba uchování, které se ještě odstraňují: {0}. Aby Nowlert reagoval rychle, probíhá to po krátkých krocích během dalších běhů, což po zkrácení doby uchování může trvat hodiny nebo dny.|Záznamy starší než doba uchování, které se ještě odstraňují: {0}. Aby Nowlert reagoval rychle, probíhá to po krátkých krocích během dalších běhů, což po zkrácení doby uchování může trvat hodiny nebo dny.",
+ "Continued run on {0}": "Pokračující běh {0}"
 }

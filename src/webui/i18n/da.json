@@ -3262,5 +3262,8 @@
  "Your work is still here. Sign in again to continue.": "Dit arbejde er her stadig. Log ind igen for at fortsætte.",
  "Zoom": "Zoom",
  "Zoom in": "Zoom ind",
- "Zoom out": "Zoom ud"
+ "Zoom out": "Zoom ud",
+ "Housekeeping is removing old records": "Oprydning fjerner gamle poster",
+ "{0} record is older than your retention periods and is still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.|{0} records are older than your retention periods and are still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.": "{0} post er ældre end dine opbevaringsperioder og bliver stadig fjernet. For at holde Nowlert hurtig sker det i korte trin over de næste kørsler, hvilket kan tage timer eller dage, efter at en opbevaringsperiode er gjort kortere.|{0} poster er ældre end dine opbevaringsperioder og bliver stadig fjernet. For at holde Nowlert hurtig sker det i korte trin over de næste kørsler, hvilket kan tage timer eller dage, efter at en opbevaringsperiode er gjort kortere.",
+ "Continued run on {0}": "Fortsat kørsel den {0}"
 }

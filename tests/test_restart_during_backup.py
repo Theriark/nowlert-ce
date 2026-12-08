@@ -327,8 +327,10 @@ def test_housekeeping_deletes_in_short_steps_with_a_pause_after_each(tmp_path, m
     with database.connect() as connection:
         left = [row[0] for row in connection.execute("SELECT created_at FROM audit_events")]
     assert sorted(left) == sorted(now - age * 86400 for age in ages if age <= 90)
-    assert len(transactions) == 15  # 100 rowids, 7 per step
-    assert len(pauses) == 15 and min(pauses) >= housekeeping_module.STEP_MIN_PAUSE_SECONDS
+    # Steps cover the rowids from the first to the last old event, 7 each.
+    old_rowids = [index + 1 for index, age in enumerate(ages) if age > 90]
+    assert len(transactions) == -(-(max(old_rowids) - min(old_rowids) + 1) // 7)
+    assert len(pauses) == len(transactions) and min(pauses) >= housekeeping_module.STEP_MIN_PAUSE_SECONDS
 
 
 def test_a_slow_step_is_followed_by_a_longer_pause(tmp_path, monkeypatch):

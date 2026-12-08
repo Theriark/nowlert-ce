@@ -3647,6 +3647,47 @@ for (const language of ["en-GB", "de-DE"]) {
   });
 }
 
+// Operator decision on #747 H-2: while a shortened retention is removed over
+// several runs, Settings › Housekeeping says so with how many old records are
+// left, in the reader's language; once none are left it is the usual text.
+for (const language of ["en-GB", "de-DE"]) {
+  test(`Housekeeping says old records are still being removed in ${language} (#747)`, {timeout: 120000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const catalogue = searchCatalogue(language);
+    let left = 473995;
+    const handle = (request, url, response) => {
+      if (request.method !== "GET" || url.pathname !== "/api/v2/housekeeping") return false;
+      const body = structuredClone(STUB["/api/v2/housekeeping"].body);
+      body.status.cleanup = {rows_left: left, in_progress: left > 0};
+      response.writeHead(200, {"Content-Type": "application/json"});
+      response.end(JSON.stringify(body));
+      return true;
+    };
+    const page = await webuiLows(binary, language, {handle});
+    const read = `({title: byId("housekeeping-status-title").textContent, text: byId("housekeeping-status-description").textContent})`;
+    let busy;
+    let done;
+    try {
+      await page.open("settings", `document.getElementById("housekeeping-status-title")?.textContent`);
+      busy = await page.evaluate(read);
+      left = 0;
+      done = await page.evaluate(`(async () => { const response = await request("/housekeeping"); state.housekeepingStatus = response.status; renderHousekeepingSettings(); return ${read}; })()`);
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    const say = (text) => catalogue[text] || text;
+    const number = new Intl.NumberFormat(language).format(473995);
+    assert.equal(busy.title, say("Housekeeping is removing old records"));
+    assert.ok(busy.text.includes(number), busy.text);
+    if (language === "de-DE") assert.ok(busy.text.includes("Aufbewahrungsdauer"), busy.text);
+    else assert.ok(busy.text.includes("still being removed"), busy.text);
+    assert.equal(done.title, say("Housekeeping is enabled"));
+    assert.equal(done.text, say("Automatic clean-up will run daily and remove records older than your configured retention periods."));
+  });
+}
+
 // #746 review r7: one event with a 60-character unbroken username and an
 // equally long details.destination widens no column at 1440px, and nothing
 // leaves its cell or the detail panel.

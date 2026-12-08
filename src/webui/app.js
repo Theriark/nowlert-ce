@@ -3672,6 +3672,14 @@ function auditPeriodText(value) {
     }).format(Date.UTC(Number(daily[1]), Number(daily[2]) - 1, Number(daily[3])));
     return t("Daily run on {0}", shown);
   }
+  // A run that goes on removing a large backlog (#747): its day.
+  const continued = String(value).match(/^continue:(\d{4})-(\d{2})-(\d{2})T\d{2}:\d$/);
+  if (continued) {
+    const shown = new Intl.DateTimeFormat(state.preferences.language || "en-GB", {
+      year: "numeric", month: "short", day: "2-digit", timeZone: "UTC",
+    }).format(Date.UTC(Number(continued[1]), Number(continued[2]) - 1, Number(continued[3])));
+    return t("Continued run on {0}", shown);
+  }
   if (String(value).startsWith("manual:")) return t("Manual run");
   return value;
 }
@@ -4516,11 +4524,21 @@ function renderHousekeepingSettings() {
   byId("housekeeping-status-icon").replaceChildren(
     backupSvgIcon(enabled ? "check" : "pause", "housekeeping-symbol"),
   );
-  byId("housekeeping-status-title").textContent =
-    enabled ? t("Housekeeping is enabled") : t("Housekeeping is disabled");
-  byId("housekeeping-status-description").textContent = enabled
-    ? t("Automatic clean-up will run daily and remove records older than your configured retention periods.")
-    : t("Automatic clean-up is turned off. Existing records will be kept until housekeeping is enabled again.");
+  // A shortened retention on a large installation is removed over several
+  // runs (#747): say so, with how many old records are left, so it does not
+  // look as if retention were not applied.
+  const catchingUp = enabled && status.cleanup?.in_progress === true;
+  byId("housekeeping-status-title").textContent = catchingUp
+    ? t("Housekeeping is removing old records")
+    : enabled ? t("Housekeeping is enabled") : t("Housekeeping is disabled");
+  byId("housekeeping-status-description").textContent = catchingUp
+    ? countText(
+      "{0} record is older than your retention periods and is still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.|{0} records are older than your retention periods and are still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.",
+      status.cleanup.rows_left,
+    )
+    : enabled
+      ? t("Automatic clean-up will run daily and remove records older than your configured retention periods.")
+      : t("Automatic clean-up is turned off. Existing records will be kept until housekeeping is enabled again.");
 
   const nextRun = enabled && status.next_run_at
     ? formatTime(status.next_run_at)
