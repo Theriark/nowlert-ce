@@ -300,6 +300,13 @@ Before an upgrade, keep a matched backup of:
 - the deployment definition; and
 - the currently running image reference/digest.
 
+Keep Nowlert's state volume (`/nowlert/state`) on a filesystem that no other
+heavy writer shares: not the target of other containers' data, image pulls,
+bulk copies or another application's backups. Every database commit syncs the
+database file, and on a shared filesystem that sync waits while other
+writers' data is written out; requests then wait for seconds. Nowlert's own
+state backups write their copy in small paced chunks for the same reason.
+
 Current development uses database schema **21** and migrates supported older
 state transactionally. A matched backup is required for safe rollback after
 state has changed; do not start an older image against a newer live database.

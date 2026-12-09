@@ -23,6 +23,7 @@ from pathlib import Path
 from storage.audit_events import AuditEventStore
 from storage.database import DEFAULT_BUSY_TIMEOUT_SECONDS, Database, DatabaseBusy
 from storage.health import forget_integrity_result
+from storage.paced_io import copy_paced, copy_tree_paced, flush_paced
 from storage.migrations import LATEST_SCHEMA_VERSION
 from storage.ownership import Actor
 from version import VERSION
@@ -823,6 +824,11 @@ class StateBackupStore:
                 self._audit(actor, "state.backup.create", "failed")
                 raise
         try:
+            # The copy is written to disk in small paced chunks before it is
+            # checked: left in memory, its hundreds of MB are written out at
+            # once later, and every commit waits for that meanwhile (#747
+            # operator decision, after VM-09 r8).
+            flush_paced(database_target)
             copied_schema = self._validate_database(database_target, require_latest=True)
             files = {"nowlert.db": self._digest(database_target), **files}
             manifest = {
@@ -906,10 +912,7 @@ class StateBackupStore:
         stage_root.mkdir(mode=0o700)
         os.chmod(stage_root, 0o700)
         try:
-            shutil.copytree(source, staged, symlinks=False)
-            for path in staged.rglob("*"):
-                if path.is_symlink():
-                    raise ValueError("backup copy contains a symbolic link")
+            copy_tree_paced(source, staged)
             self._validate_source(staged, backup_id, local=False)
             with self.database.maintenance(), self._lock:
                 return self._restore_from_directory(actor, staged, backup_id)
@@ -1221,7 +1224,7 @@ class StateBackupStore:
         os.chmod(stage, 0o700)
         try:
             staged_database = stage / "nowlert.db"
-            shutil.copyfile(source / "nowlert.db", staged_database)
+            copy_paced(source / "nowlert.db", staged_database)
             os.chmod(staged_database, 0o600)
             self._upgrade_database(staged_database)
             # Every write happens here, on the staged copy (Test Engineer
@@ -1539,10 +1542,7 @@ class StateBackupStore:
         if final.exists():
             return final
         try:
-            shutil.copytree(source, temporary, symlinks=False)
-            for path in temporary.rglob("*"):
-                if path.is_symlink():
-                    raise ValueError("backup copy contains a symbolic link")
+            copy_tree_paced(source, temporary)
             os.replace(temporary, final)
         except Exception:
             shutil.rmtree(temporary, ignore_errors=True)
@@ -1639,6 +1639,13 @@ class StateBackupStore:
         with self.database.connect() as source:
             destination = sqlite3.connect(target, timeout=DEFAULT_BUSY_TIMEOUT_SECONDS)
             try:
+                # The copy is a new private file, checked and written to disk
+                # (paced) once the database is released, and swept if a crash
+                # leaves it: so no journal and no sync while every connection
+                # waits for the copy (#747; at 37 MB the synced copy held
+                # them for 6.6 s).
+                destination.execute("PRAGMA journal_mode = OFF")
+                destination.execute("PRAGMA synchronous = OFF")
                 source.backup(destination)
                 destination.commit()
             finally:

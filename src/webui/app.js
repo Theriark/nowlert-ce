@@ -3874,10 +3874,10 @@ function renderAudit() {
         badge(
           capitalize(item.outcome || "unknown"),
           // A housekeeping run that goes on in the next run (#747 r7 L-3);
-          // any other "partial" (a restore stopped partway) stays a fault
-          // (review r8 L3).
+          // any other "partial" (a restore stopped partway) is a warning, as
+          // in the Audit workbench (review r8 L3, r9 note 2).
           item.outcome === "success" ? "success"
-            : item.outcome === "partial" && item.action === "housekeeping.run" ? "partial" : "danger",
+            : item.outcome === "partial" ? (item.action === "housekeeping.run" ? "partial" : "warning") : "danger",
         ),
       ),
       element(

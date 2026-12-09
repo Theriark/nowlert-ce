@@ -17,6 +17,12 @@
 
 ### Fixed
 
+- State backups no longer hold up Nowlert while they run (#747): the copy
+  of the database is taken without syncing it (about 0.1 s with every
+  connection held, instead of several seconds) and then written to disk in
+  small paced chunks, as are restore and mirror copies, so the backup's
+  hundreds of MB never make other changes and requests wait. Keep the state
+  volume on a filesystem no other heavy writer shares (docs/deployment.md).
 - Restart during a backup (#747): the scheduled backups, housekeeping and
   mailbox synchronization keep running when an attempt fails (for example
   "database is locked"); the error is logged and the job is tried again,
