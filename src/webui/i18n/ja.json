@@ -844,7 +844,6 @@
  "Delete snapshot": "スナップショットを削除",
  "Delete snapshot {0}": "スナップショット {0} を削除",
  "Delete the filter for “{0}”?": "「{0}」のフィルターを削除しますか？",
- "Delete the recovery snapshot of {0}?": "{0} のリカバリースナップショットを削除しますか？",
  "Delete this group and all rules in it?": "このグループとその中のすべてのルールを削除しますか？",
  "Delete this mailbox and its retained Email Alert data?": "このメールボックスと保持されているメールアラートのデータを削除しますか？",
  "Delete this rule?": "このルールを削除しますか？",
@@ -2953,7 +2952,6 @@
  "The SMTP server rejected the message.": "SMTP サーバーがメッセージを拒否しました。",
  "The SMTP server returned a temporary failure.": "SMTP サーバーが一時的なエラーを返しました。",
  "The SMTP server temporarily rejected every recipient.": "SMTP サーバーがすべての受信者を一時的に拒否しました。",
- "the snapshot of {0}": "{0} のスナップショット",
  "the state may have changed since": "その後、状態が変わっている可能性があります",
  "The Teams message style must be modern or classic.": "Teams のメッセージスタイルは modern または classic である必要があります。",
  "The timeout applies only to generic webhook destinations.": "タイムアウトは汎用 Webhook の送信先にのみ適用されます。",
@@ -3267,5 +3265,13 @@
  "{0} record is older than your retention periods and is still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.|{0} records are older than your retention periods and are still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.": "保持期間を過ぎた {0} 件のレコードを削除中です。 Nowlert の応答性を保つため、次回以降の実行で少しずつ削除します。保持期間を短くした後は、数時間から数日かかることがあります。",
  "Continued run on {0}": "{0} の継続実行",
  "Partly done: continues in the next run": "一部完了: 次回の実行で続行します",
- "Steps redone after giving way to readers": "読み取りに譲って再実行したステップ"
+ "Steps redone after giving way to readers": "読み取りに譲って再実行したステップ",
+ "A rule can only use a group you own. Add an Email Alert group of your own first.": "ルールは自分が所有するグループのみ使用できます。先に自分のメールアラートグループを追加してください。",
+ "Delete the recovery snapshot of {0} ({1})?": "{0} のリカバリースナップショット（{1}）を削除しますか？",
+ "Delete the safety backup of {0} ({1})?": "{0} の保護用バックアップ（{1}）を削除しますか？",
+ "No integration filter on": "有効な連携フィルターはありません",
+ "the safety backup of {0} ({1})": "{0} の保護用バックアップ（{1}）",
+ "the snapshot of {0} ({1})": "{0} のスナップショット（{1}）",
+ "Automatic (before restore)": "自動（復元前）",
+ "the importing account does not exist": "インポートするアカウントが存在しません"
 }

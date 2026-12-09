@@ -201,8 +201,11 @@
     const activeCount = integrations.filter((item) => item.filter_enabled !== false).length;
     const configuredCount = integrations.length;
     const summary = row.querySelector(".filtering-overview-header strong");
-    // filterSummaryLabel (app.js): the words of the integration list.
-    if (summary) summary.textContent = filterSummaryLabel(configuredCount, activeCount, activeCount > 0);
+    // filterSummaryLabel (app.js): the words of the integration list. Its
+    // third argument is destination filtering itself, not "some integration
+    // filter is on": a new filter saved off read "filtering disabled" beside
+    // an Active status (Gate 2 final walk L-3); it reads "filter off".
+    if (summary) summary.textContent = filterSummaryLabel(configuredCount, activeCount, policy.filtering_enabled !== false);
     const detailRow = row.nextElementSibling?.matches(".filtering-expanded-row")
       && row.nextElementSibling.dataset.filterDetailId === String(policy.destination_id)
       ? row.nextElementSibling

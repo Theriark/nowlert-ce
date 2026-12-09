@@ -844,7 +844,6 @@
  "Delete snapshot": "Snapshot verwijderen",
  "Delete snapshot {0}": "Snapshot {0} verwijderen",
  "Delete the filter for “{0}”?": "Filter voor “{0}” verwijderen?",
- "Delete the recovery snapshot of {0}?": "Herstelsnapshot van {0} verwijderen?",
  "Delete this group and all rules in it?": "Deze groep en alle regels daarin verwijderen?",
  "Delete this mailbox and its retained Email Alert data?": "Deze mailbox en de bewaarde gegevens van e-mailwaarschuwingen verwijderen?",
  "Delete this rule?": "Deze regel verwijderen?",
@@ -2953,7 +2952,6 @@
  "The SMTP server rejected the message.": "De SMTP-server heeft het bericht geweigerd.",
  "The SMTP server returned a temporary failure.": "De SMTP-server gaf een tijdelijke fout terug.",
  "The SMTP server temporarily rejected every recipient.": "De SMTP-server heeft alle ontvangers tijdelijk geweigerd.",
- "the snapshot of {0}": "de snapshot van {0}",
  "the state may have changed since": "de staat kan sindsdien zijn veranderd",
  "The Teams message style must be modern or classic.": "De Teams-berichtstijl moet modern of classic zijn.",
  "The timeout applies only to generic webhook destinations.": "De time-out geldt alleen voor generieke webhookbestemmingen.",
@@ -3267,5 +3265,13 @@
  "{0} record is older than your retention periods and is still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.|{0} records are older than your retention periods and are still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.": "{0} record is ouder dan uw bewaartermijnen en wordt nog verwijderd. Om Nowlert snel te houden gebeurt dit in korte stappen tijdens de volgende uitvoeringen, wat na het verkorten van een bewaartermijn uren of dagen kan duren.|{0} records zijn ouder dan uw bewaartermijnen en worden nog verwijderd. Om Nowlert snel te houden gebeurt dit in korte stappen tijdens de volgende uitvoeringen, wat na het verkorten van een bewaartermijn uren of dagen kan duren.",
  "Continued run on {0}": "Voortgezette uitvoering op {0}",
  "Partly done: continues in the next run": "Gedeeltelijk gedaan: gaat verder bij de volgende uitvoering",
- "Steps redone after giving way to readers": "Stappen opnieuw uitgevoerd na voorrang aan leesacties"
+ "Steps redone after giving way to readers": "Stappen opnieuw uitgevoerd na voorrang aan leesacties",
+ "A rule can only use a group you own. Add an Email Alert group of your own first.": "Een regel kan alleen een groep gebruiken die van jou is. Voeg eerst een eigen e-mailwaarschuwingsgroep toe.",
+ "Delete the recovery snapshot of {0} ({1})?": "Herstelsnapshot van {0} ({1}) verwijderen?",
+ "Delete the safety backup of {0} ({1})?": "Veiligheidsback-up van {0} ({1}) verwijderen?",
+ "No integration filter on": "Geen integratiefilter aan",
+ "the safety backup of {0} ({1})": "de veiligheidsback-up van {0} ({1})",
+ "the snapshot of {0} ({1})": "de snapshot van {0} ({1})",
+ "Automatic (before restore)": "Automatisch (vóór herstel)",
+ "the importing account does not exist": "het account dat importeert bestaat niet"
 }

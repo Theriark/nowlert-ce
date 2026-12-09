@@ -708,13 +708,26 @@ const FRIENDLY_CLIENT_MESSAGES = [
     "backup target": t("A backup destination with this name already exists. Choose another name."),
   }[match[1].toLowerCase()])],
   [/^email rule name is already configured in this group$/i, () => t("A rule with this name already exists in this group. Choose another name.")],
+  // The rule and its group belong to different users (Gate 2 final walk L-4).
+  [/^email rule and group must have the same owner$/i, () => t("A rule can only use a group you own. Add an Email Alert group of your own first.")],
 ];
+
+// The sentences friendlyClientMessage has produced, already in the reader's
+// language. APIError keeps one as its public message, and serverText sees it
+// again: it is shown as it is, not taken for an untranslated server text
+// (Gate 2 final walk L-6: a wrong password read "Die Anfrage konnte nicht
+// abgeschlossen werden." in German).
+const FRIENDLY_RESULTS = new Set();
 
 function friendlyClientMessage(message) {
   const text = typeof message === "string" ? message : "";
   for (const [pattern, render] of FRIENDLY_CLIENT_MESSAGES) {
     const match = text.match(pattern);
-    if (match) return render(match);
+    if (match) {
+      const friendly = render(match);
+      if (typeof friendly === "string" && friendly) FRIENDLY_RESULTS.add(friendly);
+      return friendly;
+    }
   }
   return text;
 }
@@ -744,6 +757,7 @@ function serverText(message, fallback) {
   if (!text) return fallback;
   const friendly = friendlyClientMessage(text);
   if (friendly !== text) return friendly;
+  if (FRIENDLY_RESULTS.has(text)) return text;
   if (!translatable(text)) {
     // i18n-extract: skip-start (console diagnostics)
     if (typeof console !== "undefined") console.warn("Nowlert: untranslated server message:", text);
@@ -4102,10 +4116,10 @@ function renderBackupRecoveryTable() {
   }
   for (const item of rows) {
     const type = String(item.backup_type || "manual").toUpperCase();
-    const typeLabel = type === "SCHEDULED" ? t("Scheduled") : t("Manual");
+    const typeLabel = backupTypeLabel(item);
     body.append(element("tr", {}, [
       element("td", {}, [element("span", { className: "backup-row-dot", text: "●" }), formatTime(item.created_at)]),
-      element("td", {}, badge(typeLabel, type === "SCHEDULED" ? "info" : "")),
+      element("td", {}, badge(typeLabel, type === "SCHEDULED" ? "info" : type === "SAFETY" ? "warning backup-safety-badge" : "")),
       element("td", {}, [element("strong", { text: item.config_included ? t("Full snapshot") : t("Legacy state-only") }), element("small", {}, backupSnapshotDetail(item))]),
       element("td", { text: formatBytes(item.size_bytes) }),
       element("td", {}, element("div", { className: "row-actions backup-row-actions" }, [
@@ -4181,11 +4195,11 @@ function renderStoredBackupTable() {
   for (const item of rows) {
     const restoreId = `${item.target_id}:${item.id}`;
     const type = String(item.backup_type || "manual").toUpperCase();
-    const typeLabel = type === "SCHEDULED" ? t("Scheduled") : t("Manual");
+    const typeLabel = backupTypeLabel(item);
     body.append(element("tr", {}, [
       element("td", {}, [element("span", { className: "backup-row-dot", text: "●" }), formatTime(item.created_at)]),
       element("td", {}, [badge(backupTargetTypeLabel(item.target_type), "info"), element("span", { className: "backup-target-name", text: ` ${item.target_name}` })]),
-      element("td", {}, badge(typeLabel, type === "SCHEDULED" ? "info" : "")),
+      element("td", {}, badge(typeLabel, type === "SCHEDULED" ? "info" : type === "SAFETY" ? "warning backup-safety-badge" : "")),
       element("td", { text: formatBytes(item.size_bytes) }),
       element("td", {}, backupRowAction("restore-external-backup", restoreId, t("Restore"), "restore", "secondary", t("Restore copy {0} from {1}", formatTime(item.created_at), item.target_name))),
     ]));
@@ -5228,9 +5242,34 @@ function recoverySnapshotTime(id) {
   return item?.created_at ? formatTime(item.created_at) : "";
 }
 
+// The last part of a snapshot ID ("0baefa0d" of
+// state-20261209T151959Z-0baefa0d): two snapshots in the same minute (a
+// restore's safety backup next to the snapshot it restored) are told apart
+// by it (Gate 2 final walk L-1).
+function backupShortId(id) {
+  const value = String(id || "");
+  return value.slice(value.lastIndexOf("-") + 1) || value;
+}
+
+function backupIsSafety(item) {
+  return String(item?.backup_type || "").toLowerCase() === "safety";
+}
+
+// Scheduled, Manual, or Automatic (before restore): the safety snapshot a
+// restore takes first is never Manual (Gate 2 final walk L-1, operator).
+function backupTypeLabel(item) {
+  const type = String(item?.backup_type || "manual").toLowerCase();
+  if (type === "scheduled") return t("Scheduled");
+  if (type === "safety") return t("Automatic (before restore)");
+  return t("Manual");
+}
+
 function backupSnapshotName(id, items) {
   const item = (items || []).find((candidate) => candidate.id === id || candidate.backup_id === id);
-  return item?.created_at ? t("the snapshot of {0}", formatTime(item.created_at)) : id;
+  if (!item?.created_at) return id;
+  return backupIsSafety(item)
+    ? t("the safety backup of {0} ({1})", formatTime(item.created_at), backupShortId(item.id || id))
+    : t("the snapshot of {0} ({1})", formatTime(item.created_at), backupShortId(item.id || id));
 }
 
 async function restoreBackup(id) {
@@ -6391,7 +6430,11 @@ async function resourceAction(action, id) {
         )
         : await confirmAction(
           // By its date, like Restore (Gate 2 re-walk, Test Engineer L-2).
-          recoverySnapshotTime(id) ? t("Delete the recovery snapshot of {0}?", recoverySnapshotTime(id)) : t("Delete recovery snapshot {0}?", id),
+          recoverySnapshotTime(id)
+            ? (backupIsSafety((state.backups || []).find((item) => item.id === id))
+              ? t("Delete the safety backup of {0} ({1})?", recoverySnapshotTime(id), backupShortId(id))
+              : t("Delete the recovery snapshot of {0} ({1})?", recoverySnapshotTime(id), backupShortId(id)))
+            : t("Delete recovery snapshot {0}?", id),
           t("This permanently deletes this local recovery snapshot. It cannot be restored after deletion."),
           t("Delete snapshot"),
         );

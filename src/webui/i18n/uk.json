@@ -844,7 +844,6 @@
  "Delete snapshot": "Видалити знімок",
  "Delete snapshot {0}": "Видалити знімок {0}",
  "Delete the filter for “{0}”?": "Видалити фільтр призначення «{0}»?",
- "Delete the recovery snapshot of {0}?": "Видалити знімок відновлення від {0}?",
  "Delete this group and all rules in it?": "Видалити цю групу та всі правила в ній?",
  "Delete this mailbox and its retained Email Alert data?": "Видалити цю поштову скриньку та збережені дані поштових сповіщень?",
  "Delete this rule?": "Видалити це правило?",
@@ -2953,7 +2952,6 @@
  "The SMTP server rejected the message.": "Сервер SMTP відхилив повідомлення.",
  "The SMTP server returned a temporary failure.": "Сервер SMTP повернув тимчасову помилку.",
  "The SMTP server temporarily rejected every recipient.": "Сервер SMTP тимчасово відхилив усіх одержувачів.",
- "the snapshot of {0}": "знімок від {0}",
  "the state may have changed since": "стан міг змінитися відтоді",
  "The Teams message style must be modern or classic.": "Стиль повідомлення Teams має бути modern або classic.",
  "The timeout applies only to generic webhook destinations.": "Тайм-аут стосується лише загальних вебхуків.",
@@ -3267,5 +3265,13 @@
  "{0} record is older than your retention periods and is still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.|{0} records are older than your retention periods and are still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.": "Записів, старших за термін зберігання, які ще видаляються: {0}. Щоб Nowlert залишався чутливим, це відбувається короткими кроками в наступних запусках і після скорочення терміну зберігання може тривати години або дні.|Записів, старших за термін зберігання, які ще видаляються: {0}. Щоб Nowlert залишався чутливим, це відбувається короткими кроками в наступних запусках і після скорочення терміну зберігання може тривати години або дні.|Записів, старших за термін зберігання, які ще видаляються: {0}. Щоб Nowlert залишався чутливим, це відбувається короткими кроками в наступних запусках і після скорочення терміну зберігання може тривати години або дні.",
  "Continued run on {0}": "Продовжений запуск {0}",
  "Partly done: continues in the next run": "Виконано частково: продовжиться під час наступного запуску",
- "Steps redone after giving way to readers": "Кроки, повторені після поступки читанню"
+ "Steps redone after giving way to readers": "Кроки, повторені після поступки читанню",
+ "A rule can only use a group you own. Add an Email Alert group of your own first.": "Правило може використовувати лише вашу групу. Спочатку додайте власну групу поштових сповіщень.",
+ "Delete the recovery snapshot of {0} ({1})?": "Видалити знімок відновлення від {0} ({1})?",
+ "Delete the safety backup of {0} ({1})?": "Видалити страхувальну резервну копію від {0} ({1})?",
+ "No integration filter on": "Немає ввімкнених фільтрів інтеграцій",
+ "the safety backup of {0} ({1})": "страхувальну резервну копію від {0} ({1})",
+ "the snapshot of {0} ({1})": "знімок від {0} ({1})",
+ "Automatic (before restore)": "Автоматично (перед відновленням)",
+ "the importing account does not exist": "обліковий запис, що імпортує, не існує"
 }
