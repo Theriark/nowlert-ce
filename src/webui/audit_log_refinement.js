@@ -172,6 +172,9 @@
 
   function outcomeTone(item) {
     const outcome = normalizedDetailKey(item?.outcome);
+    // A housekeeping run that goes on in the next run (#747 r7 L-3); any
+    // other "partial" (a restore stopped partway) is a warning (r8 L3).
+    if (outcome === "partial") return item?.action === "housekeeping.run" ? "partial" : "warning";
     if (FAILED_OUTCOMES.has(outcome)) return "danger";
     if (WARNING_OUTCOMES.has(outcome)) return "warning";
     if (SUCCESS_OUTCOMES.has(outcome)) return "success";
@@ -449,6 +452,9 @@
     if (!Number.isFinite(loadedAt) || loadedAt <= 0) return null;
     return {
       loadedAt,
+      // The newest event ID the summary counted (#747 review r3 L1); null
+      // when unknown (a copy saved before it was recorded).
+      newestId: value.newestId == null ? null : number(value.newestId),
       total: number(value.total),
       current: {
         success: number(current.success),
@@ -486,6 +492,26 @@
     } catch (_error) {
       // Analytics first-paint cache is optional.
     }
+  }
+
+  // The cached summary and its sessionStorage copy go when a change is saved
+  // (any successful request other than a read) or when the list shows an
+  // event newer than the summary counted (#747 review r3 L1).
+  function forgetAuditAnalytics() {
+    auditAnalytics = null;
+    const key = auditAnalyticsStorageKey();
+    if (!key) return;
+    try {
+      window.sessionStorage.removeItem(key);
+    } catch (_error) {
+      // Analytics first-paint cache is optional.
+    }
+  }
+  window.addEventListener("nowlert:changed", forgetAuditAnalytics);
+
+  function newestListedAuditId() {
+    const ids = (Array.isArray(state?.audit) ? state.audit : []).map((item) => Number(item?.id || 0));
+    return ids.length ? Math.max(...ids) : 0;
   }
 
   function restoreAuditAnalytics() {
@@ -527,23 +553,25 @@
       await inflight;
       if (!force) return auditAnalytics;
     }
+    // The summary is the all-time and seven-day totals; the page's total is
+    // its own range (seven days by default), so the two never match and
+    // were refetched on every render (#747 test, 3 summaries on open). The
+    // summary is kept for ANALYTICS_TTL_MS, or refreshed with force after
+    // Run checks; a request in flight is shared (above).
     const now = Date.now();
-    const knownTotal = typeof qaAuditPagination !== "undefined"
-      ? Number(qaAuditPagination.total || 0)
-      : 0;
     if (
       !force
       && auditAnalytics
       && now - auditAnalytics.loadedAt < ANALYTICS_TTL_MS
-      && (!knownTotal || knownTotal === auditAnalytics.total)
+      && (auditAnalytics.newestId == null || newestListedAuditId() <= auditAnalytics.newestId)
     ) {
       applyAuditAnalytics();
       return auditAnalytics;
     }
 
     analyticsPromise = (async () => {
-      const response = await request("/audit-events/summary");
-      const summary = response?.summary;
+      // Shared with the Dashboard (loadAuditSummary in app.js, #747 F-3).
+      const summary = await loadAuditSummary({ force, newestListedId: newestListedAuditId() });
       const metrics = [summary?.total, ...["current", "previous"].flatMap(period =>
         ["success", "warning", "failed", "other"].map(key => summary?.[period]?.[key]))];
       if (!metrics.every(value => typeof value === "number" && Number.isFinite(value) && value >= 0)) {
@@ -551,6 +579,7 @@
       }
       auditAnalytics = {
         loadedAt: Date.now(),
+        newestId: summary.newest_id == null ? null : Number(summary.newest_id),
         total: summary.total,
         current: summary.current,
         previous: summary.previous,
@@ -559,6 +588,10 @@
       applyAuditAnalytics();
       return auditAnalytics;
     })().catch((_error) => {
+      // Without a summary, the total shown is the page's own.
+      const knownTotal = typeof qaAuditPagination !== "undefined"
+        ? Number(qaAuditPagination.total || 0)
+        : 0;
       const totalNode = document.getElementById("audit-log-total-count");
       if (totalNode && knownTotal) totalNode.textContent = formatNumber(knownTotal);
       return null;
@@ -876,8 +909,10 @@
       persistHealthSnapshot(snapshot);
       healthPromise = null;
       renderHealthDashboard();
-      await refreshAuditPageAfterHealth();
-      await fetchAuditAnalytics(true);
+      // The automatic run when the page opens does not load the page and
+      // the summary again (they were requested twice and three times on
+      // open, #747 test); its "Health · Check" event shows with the next
+      // refresh. Run checks still reloads both (resourceAction below).
       return snapshot;
     }).catch((_error) => {
       healthFreshness = "failed";

@@ -550,6 +550,13 @@ labels, as in Delivery history) are applied on the server before paging, and
 it uses the same pagination contract as Delivery history. The search never
 matches the stored target of a private-network event.
 
+Opening the Audit log stays under about a second also with a very large log
+(about 900,000 events). Searching within the default seven-day window is
+fast; an all-time search over a very large log can take ten seconds or more,
+during which the list keeps the previous rows and shows **Refreshing…** until
+the results arrive. Such a search reads the log in parts, so it never makes
+other pages wait for it.
+
 Each event keeps the user who made the change, as their user ID and username
 at that time. When that account is deleted, its events stay in the Audit log
 for the Audit log retention period (Housekeeping), or indefinitely while that
@@ -823,6 +830,6 @@ transport security, state location, and WebUI publication. See
 
 ## Current persistent schema
 
-Current development uses database schema **19** and
+Current development uses database schema **21** and
 `platform_database_v1`. Take a verified recovery snapshot before an upgrade
 and keep an off-host copy until acceptance passes.

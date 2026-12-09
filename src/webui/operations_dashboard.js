@@ -45,6 +45,13 @@
   let auditSummary = null;
   // The account the summary belongs to: never show another account's counts.
   let auditSummaryUser = null;
+  // A saved change makes the Dashboard's copy old: it is dropped, so the
+  // next paint asks the shared loader (app.js), whose copy was dropped too,
+  // and never shows the old totals (#747 review r4 note 2).
+  window.addEventListener("nowlert:changed", () => {
+    auditSummary = null;
+    auditSummaryUser = null;
+  });
   let auditSummaryRequest = null;
   let refreshTimer = null;
   let clockTimer = null;
@@ -755,7 +762,10 @@
     return [
       { icon: "api", name: t("API"), detail: workspaceIssues ? countText("{0} workspace request issue|{0} workspace request issues", workspaceIssues) : t("API service is running normally"), status: workspaceIssues ? "warning" : "healthy" },
       { icon: "delivery", name: t("Deliveries"), detail: failures ? countText("{0} terminal failure in range|{0} terminal failures in range", failures) : t("Alert delivery pipeline is operational"), status: failures ? "warning" : "healthy" },
-      { icon: "audit", name: t("Audit"), detail: auditIssues ? countText("{0} recorded issue in the last 7 days|{0} recorded issues in the last 7 days", auditIssues) : t("No recorded audit issues in the last 7 days"), status: auditIssues ? "warning" : "healthy" },
+      // null: the summary is loading (#747 r4), so the status is unknown.
+      auditIssues === null
+        ? { icon: "audit", name: t("Audit"), detail: t("Loading…"), status: "unknown" }
+        : { icon: "audit", name: t("Audit"), detail: auditIssues ? countText("{0} recorded issue in the last 7 days|{0} recorded issues in the last 7 days", auditIssues) : t("No recorded audit issues in the last 7 days"), status: auditIssues ? "warning" : "healthy" },
       { icon: "storage", name: t("Storage"), detail: (storageDetail.length && storageDetail) || (storageCheck ? t("Storage check completed") : t("Waiting for the latest health check")), status: storageCheck && !storagePlaceholder ? normalizedHealthStatus(storageCheck.status) : "unknown", placeholder: storagePlaceholder },
     ];
   }
@@ -768,6 +778,9 @@
     if (current && Number.isFinite(Number(current.failed)) && Number.isFinite(Number(current.warning))) {
       return Number(current.failed) + Number(current.warning);
     }
+    // The summary is loading (after a change it was dropped): unknown for a
+    // moment, never an estimate that could look like the old total (#747 r4).
+    if (auditSummaryRequest) return null;
     return (state.audit || []).filter(item => {
       const outcome = String(item.outcome || item.status || "").toLowerCase();
       return ["error", "failed", "failure", "warning"].includes(outcome);
@@ -811,20 +824,23 @@
       "ops-config-audit": auditIssueCount(),
     };
     for (const [id, count] of Object.entries(counts)) {
-      byId(id).textContent = formatNumber(count);
-      byId(id).dataset.count = String(count);
+      byId(id).textContent = count === null ? "—" : formatNumber(count);
+      byId(id).dataset.count = count === null ? "" : String(count);
     }
   }
 
   // The first render comes from the workspace load, before any dashboard
   // refresh: fetch the audit summary once and draw again with it.
   function ensureAuditSummary() {
+    // Only for the Dashboard itself, through the summary the Audit log
+    // shares (loadAuditSummary in app.js, #747 test F-3).
+    if (state.currentView !== DASHBOARD_VIEW) return;
     if ((auditSummary && auditSummaryUser === state.user?.id) || auditSummaryRequest || !state.user) return;
     const requestedUser = state.user.id;
-    auditSummaryRequest = request("/audit-events/summary", { dashboardFeed: true })
-      .then((response) => {
+    auditSummaryRequest = loadAuditSummary()
+      .then((summary) => {
         if (requestedUser !== state.user?.id) return;
-        auditSummary = response?.summary || null;
+        auditSummary = summary || null;
         auditSummaryUser = requestedUser;
         if (auditSummary && state.currentView === DASHBOARD_VIEW) renderOperationsDashboard();
       })
@@ -872,7 +888,7 @@
         request("/deliveries", { dashboardFeed: true }),
         request("/filters", { dashboardFeed: true }),
         request("/audit-events/page/1/size/25", { dashboardFeed: true }),
-        request("/audit-events/summary", { dashboardFeed: true }),
+        loadAuditSummary().then((summary) => ({ summary })),
       ]);
 
       if (generation !== state.sessionGeneration || requestedUser !== state.user?.id) return;

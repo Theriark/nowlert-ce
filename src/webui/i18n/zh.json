@@ -576,6 +576,7 @@
  "Check the security setting and the port, then scan the folders again.": "请检查安全设置和端口，然后重新扫描文件夹。",
  "Check the server name and the port, and that Nowlert can reach the server, then scan the folders again.": "请检查服务器名称和端口，并确认 Nowlert 能够访问该服务器，然后重新扫描文件夹。",
  "Check this box to continue.": "请勾选此框以继续。",
+ "checked later: the database was busy": "稍后检查：数据库繁忙",
  "Checking": "正在检查",
  "Checking configured backup destinations…": "正在检查已配置的备份目标…",
  "Checking destinations": "正在检查目标",
@@ -2031,6 +2032,7 @@
  "Nowlert connects directly to the IMAP/IMAPS server with the username and password or app password below. Folder selection is available after the mailbox is connected.": "Nowlert 使用下方的用户名和密码（或应用专用密码）直接连接到 IMAP/IMAPS 服务器。连接邮箱后即可选择文件夹。",
  "Nowlert could not complete this request.": "Nowlert 无法完成此请求。",
  "Nowlert could not start": "Nowlert 无法启动",
+ "Nowlert did not answer in time. Try again.": "Nowlert 未及时响应。请重试。",
  "Nowlert health": "Nowlert 健康状况",
  "Nowlert is busy right now. Try again in a moment.": "Nowlert 当前繁忙。请稍后重试。",
  "Nowlert is loading the latest operational health state.": "Nowlert 正在加载最新的运行健康状态。",
@@ -2303,6 +2305,7 @@
  "Redfish transport": "Redfish 传输",
  "Reduction": "减少量",
  "reference must contain 1 to 128 characters": "引用必须包含 1 到 128 个字符",
+ "Refreshing…": "正在刷新…",
  "Regenerate recovery codes": "重新生成恢复代码",
  "Regional settings": "区域设置",
  "Regional settings saved.": "已保存区域设置。",
@@ -3259,5 +3262,10 @@
  "Your work is still here. Sign in again to continue.": "你的工作仍然保留。请重新登录以继续。",
  "Zoom": "缩放",
  "Zoom in": "放大",
- "Zoom out": "缩小"
+ "Zoom out": "缩小",
+ "Housekeeping is removing old records": "内务清理正在删除旧记录",
+ "{0} record is older than your retention periods and is still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.|{0} records are older than your retention periods and are still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.": "有 {0} 条记录早于保留期限，仍在删除中。 为保持 Nowlert 响应迅速，这会在接下来的运行中分小步进行；缩短保留期限后可能需要数小时或数天。",
+ "Continued run on {0}": "{0} 的继续运行",
+ "Partly done: continues in the next run": "部分完成：将在下次运行时继续",
+ "Steps redone after giving way to readers": "让位于读取后重做的步骤"
 }

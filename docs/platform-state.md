@@ -45,9 +45,9 @@ snapshot in full.
 Normal metadata operations do not return secret values or secret filesystem
 paths.
 
-## Schema 19
+## Schema 21
 
-Current development uses database schema **19**.
+Current development uses database schema **21**.
 
 The current schema covers:
 
@@ -76,6 +76,16 @@ timestamps.
 Schema 19 clears `allow_private_network` on every destination whose owner is
 not an administrator, because earlier builds let such an owner turn it on; an
 administrator approves the destination again.
+
+Schemas 20 and 21 add indexes to the Audit log (action, outcome, resource
+type with time and outcome, resource with actor and action, time with
+outcome, and actor with time) and drop the indexes they make redundant, so
+the Audit log page and its seven-day summary no longer scan every event
+(NCE-134). Schema 21 also indexes the time of the delivery, backup run and
+email history tables, so housekeeping finds and counts the records past
+their retention without reading every row. Nothing else changes; building
+the indexes on a large log (about 900,000 events) takes seconds once, during
+the upgrade.
 
 A database created by a newer unsupported schema is rejected instead of being
 silently downgraded. Recovery restore can stage and migrate an older supported
@@ -171,6 +181,23 @@ completed run; if Nowlert was offline at the configured time it catches up once
 later that day. Cleanup runs in bounded batches and records its own result
 without storing secret material.
 
+Cleanup never holds the database for long: it deletes a short range of rows
+at a time (each step about 50 ms, in its own transaction, and never more
+than half a second), then pauses. The pause is at least three times as long
+as the step, and long enough that the cleanup writes no more than about
+512 KB per second to disk on average, so the rest of Nowlert keeps its share
+of the database and the disk even on a slow disk. A step that would make
+requests wait for it steps back and is done again shortly after; if that
+keeps happening, it waits a little longer each time (at most a second), so
+the cleanup always goes on. A run ends after ten minutes. If old records are left, for example after you shorten a retention
+period on a large installation, the cleanup goes on by itself: another run
+every 15 minutes, at any time of day, until they are all removed. Removing
+several hundred thousand events this way can take many hours, or days on a
+slow disk. Meanwhile
+**Settings › Housekeeping** says that old records are still being removed
+and how many are left, so retention is working even if old records are
+still listed for a while. The Audit log shows these runs as "Continued run".
+
 ## Trusted recovery CLI
 
 Normal first-run setup and account management use the WebUI/API. A host-trusted
@@ -219,6 +246,11 @@ A restore:
    `config.yaml`;
 8. revokes browser sessions; and
 9. restarts the live service so restored bootstrap configuration is active.
+
+The restart is the Nowlert process exiting on purpose; the container is then
+started again by its restart policy. Run Nowlert with `restart:
+unless-stopped` (as in `docker-compose.yml` and `compose.production.yaml`) or
+an equivalent policy; without one, Nowlert stays stopped after a restore.
 
 A restore keeps the previous database, secrets and `config.yaml` beside the
 live ones (`.rollback-*`) until it has finished, and stages in `.restore-*`.
@@ -283,7 +315,14 @@ succeeds; check the permissions of the state folder.
 Only one backup runs at a time. A manual backup answers "another backup is
 already running" while a scheduled or manual backup is in progress. A backup
 cut short by a crash or restart is closed as **interrupted** when Nowlert
-starts and when the next backup starts, so it never blocks later backups.
+starts and when the next backup starts, so it never blocks later backups. A
+scheduled backup that was interrupted runs again at the next scheduler tick
+(at most twice per period; each interrupted run stays in the history), and
+the unfinished copy it left in the backup folder (`.create-*`) is removed at
+startup. The background jobs (scheduled backups, housekeeping, mailbox
+synchronization) keep running when one attempt fails, for example on
+"database is locked": the error is logged and the job is tried again,
+waiting longer after each failure in a row (up to five minutes).
 Nowlert tracks running backups in its own process, so run **one Nowlert
 process per state directory**: a second process sharing the same state could
 close the first one's running backup as interrupted.
@@ -295,7 +334,7 @@ backup policy.
 
 ## Upgrade and rollback
 
-The upgrade to schema 19 migrates older supported snapshots without inventing
+The upgrade to schema 21 migrates older supported snapshots without inventing
 historical source identities. An older application build cannot open the
 upgraded database; rollback requires its compatible pre-upgrade database backup
 and matching secret files.

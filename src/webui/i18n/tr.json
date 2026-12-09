@@ -576,6 +576,7 @@
  "Check the security setting and the port, then scan the folders again.": "Güvenlik ayarını ve bağlantı noktasını denetleyin, ardından klasörleri yeniden tarayın.",
  "Check the server name and the port, and that Nowlert can reach the server, then scan the folders again.": "Sunucu adını ve bağlantı noktasını, ayrıca Nowlert'in sunucuya erişebildiğini denetleyin, ardından klasörleri yeniden tarayın.",
  "Check this box to continue.": "Devam etmek için bu kutuyu işaretleyin.",
+ "checked later: the database was busy": "daha sonra denetlenecek: veritabanı meşguldü",
  "Checking": "Denetleniyor",
  "Checking configured backup destinations…": "Yapılandırılmış yedekleme hedefleri denetleniyor…",
  "Checking destinations": "Hedefler denetleniyor",
@@ -2031,6 +2032,7 @@
  "Nowlert connects directly to the IMAP/IMAPS server with the username and password or app password below. Folder selection is available after the mailbox is connected.": "Nowlert, aşağıdaki kullanıcı adı ve parola ya da uygulama parolasıyla doğrudan IMAP/IMAPS sunucusuna bağlanır. Klasör seçimi, posta kutusu bağlandıktan sonra kullanılabilir.",
  "Nowlert could not complete this request.": "Nowlert bu isteği tamamlayamadı.",
  "Nowlert could not start": "Nowlert başlatılamadı",
+ "Nowlert did not answer in time. Try again.": "Nowlert zamanında yanıt vermedi. Yeniden deneyin.",
  "Nowlert health": "Nowlert sağlığı",
  "Nowlert is busy right now. Try again in a moment.": "Nowlert şu anda meşgul. Birazdan yeniden deneyin.",
  "Nowlert is loading the latest operational health state.": "Nowlert en son operasyonel sağlık durumunu yüklüyor.",
@@ -2303,6 +2305,7 @@
  "Redfish transport": "Redfish aktarımı",
  "Reduction": "Azaltma",
  "reference must contain 1 to 128 characters": "başvuru 1 ile 128 karakter arasında olmalıdır",
+ "Refreshing…": "Yenileniyor…",
  "Regenerate recovery codes": "Kurtarma kodlarını yeniden oluştur",
  "Regional settings": "Bölgesel ayarlar",
  "Regional settings saved.": "Bölgesel ayarlar kaydedildi.",
@@ -3259,5 +3262,10 @@
  "Your work is still here. Sign in again to continue.": "Çalışmanız hâlâ burada. Devam etmek için yeniden oturum açın.",
  "Zoom": "Yakınlaştır",
  "Zoom in": "Yakınlaştır",
- "Zoom out": "Uzaklaştır"
+ "Zoom out": "Uzaklaştır",
+ "Housekeeping is removing old records": "Temizlik eski kayıtları kaldırıyor",
+ "{0} record is older than your retention periods and is still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.|{0} records are older than your retention periods and are still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.": "Saklama sürelerinden eski olup hâlâ kaldırılan kayıt: {0}. Nowlert'in hızlı yanıt vermesi için bu, sonraki çalıştırmalarda kısa adımlarla yapılır; bir saklama süresi kısaltıldıktan sonra saatler veya günler sürebilir.|Saklama sürelerinden eski olup hâlâ kaldırılan kayıt: {0}. Nowlert'in hızlı yanıt vermesi için bu, sonraki çalıştırmalarda kısa adımlarla yapılır; bir saklama süresi kısaltıldıktan sonra saatler veya günler sürebilir.",
+ "Continued run on {0}": "{0} devam eden çalıştırma",
+ "Partly done: continues in the next run": "Kısmen tamamlandı: sonraki çalıştırmada devam eder",
+ "Steps redone after giving way to readers": "Okumalara yol verdikten sonra yeniden yapılan adımlar"
 }

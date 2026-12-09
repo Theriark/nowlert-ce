@@ -8,8 +8,14 @@ import time
 from datetime import datetime
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from storage.housekeeping import HousekeepingService
+from storage.background import keep_running
+from storage.housekeeping import PARTIAL_OUTCOME, HousekeepingService
 from storage.settings import DEFAULT_REGIONAL_SETTINGS
+
+
+# While a large backlog is removed, a run starts at most once in each slot of
+# this many minutes.
+CONTINUE_MINUTES = 15
 
 
 class HousekeepingScheduler:
@@ -57,6 +63,12 @@ class HousekeepingScheduler:
             zone = ZoneInfo("UTC")
         timestamp = self.clock() if now is None else now
         current = datetime.fromtimestamp(timestamp, zone)
+        if self.service.last_outcome() == PARTIAL_OUTCOME:
+            # The last run used its deleting budget with records left: one
+            # more run in each CONTINUE_MINUTES slot until they are gone
+            # (operator decision on #747 H-2), at any time of day.
+            slot = current.minute // CONTINUE_MINUTES
+            return self.service.run(period_key=f"continue:{current:%Y-%m-%dT%H}:{slot}")
         hour, minute = (
             int(part) for part in str(settings.get("time") or "03:15").split(":")
         )
@@ -65,9 +77,4 @@ class HousekeepingScheduler:
         return self.service.run(period_key=f"daily:{current:%Y-%m-%d}")
 
     def _run(self) -> None:
-        while not self._stop.wait(self.interval):
-            try:
-                self.run_due()
-            except Exception:
-                # The next scheduler tick retries on a future date/manual run.
-                pass
+        keep_running("Housekeeping", self._stop, self.interval, self.run_due)

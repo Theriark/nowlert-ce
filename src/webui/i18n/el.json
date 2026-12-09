@@ -576,6 +576,7 @@
  "Check the security setting and the port, then scan the folders again.": "Ελέγξτε τη ρύθμιση ασφαλείας και τη θύρα και, στη συνέχεια, σαρώστε ξανά τους φακέλους.",
  "Check the server name and the port, and that Nowlert can reach the server, then scan the folders again.": "Ελέγξτε το όνομα διακομιστή και τη θύρα, καθώς και ότι το Nowlert μπορεί να φτάσει τον διακομιστή, και, στη συνέχεια, σαρώστε ξανά τους φακέλους.",
  "Check this box to continue.": "Επιλέξτε αυτό το πλαίσιο για να συνεχίσετε.",
+ "checked later: the database was busy": "θα ελεγχθεί αργότερα: η βάση δεδομένων ήταν απασχολημένη",
  "Checking": "Έλεγχος",
  "Checking configured backup destinations…": "Έλεγχος ρυθμισμένων προορισμών αντιγράφων ασφαλείας…",
  "Checking destinations": "Έλεγχος προορισμών",
@@ -2031,6 +2032,7 @@
  "Nowlert connects directly to the IMAP/IMAPS server with the username and password or app password below. Folder selection is available after the mailbox is connected.": "Το Nowlert συνδέεται απευθείας στον διακομιστή IMAP/IMAPS με το όνομα χρήστη και τον κωδικό πρόσβασης ή τον κωδικό εφαρμογής παρακάτω. Η επιλογή φακέλου είναι διαθέσιμη μετά τη σύνδεση του γραμματοκιβωτίου.",
  "Nowlert could not complete this request.": "Το Nowlert δεν μπόρεσε να ολοκληρώσει αυτό το αίτημα.",
  "Nowlert could not start": "Δεν ήταν δυνατή η εκκίνηση του Nowlert",
+ "Nowlert did not answer in time. Try again.": "Το Nowlert δεν απάντησε εγκαίρως. Δοκιμάστε ξανά.",
  "Nowlert health": "Υγεία του Nowlert",
  "Nowlert is busy right now. Try again in a moment.": "Το Nowlert είναι απασχολημένο αυτή τη στιγμή. Δοκιμάστε ξανά σε λίγο.",
  "Nowlert is loading the latest operational health state.": "Το Nowlert φορτώνει την πιο πρόσφατη κατάσταση λειτουργικής υγείας.",
@@ -2303,6 +2305,7 @@
  "Redfish transport": "Μεταφορά Redfish",
  "Reduction": "Μείωση",
  "reference must contain 1 to 128 characters": "Η αναφορά πρέπει να περιέχει από 1 έως 128 χαρακτήρες",
+ "Refreshing…": "Ανανέωση…",
  "Regenerate recovery codes": "Επαναδημιουργία κωδικών ανάκτησης",
  "Regional settings": "Τοπικές ρυθμίσεις",
  "Regional settings saved.": "Οι τοπικές ρυθμίσεις αποθηκεύτηκαν.",
@@ -3259,5 +3262,10 @@
  "Your work is still here. Sign in again to continue.": "Η εργασία σας είναι ακόμη εδώ. Συνδεθείτε ξανά για να συνεχίσετε.",
  "Zoom": "Μεγέθυνση",
  "Zoom in": "Μεγέθυνση",
- "Zoom out": "Σμίκρυνση"
+ "Zoom out": "Σμίκρυνση",
+ "Housekeeping is removing old records": "Η συντήρηση αφαιρεί παλιές εγγραφές",
+ "{0} record is older than your retention periods and is still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.|{0} records are older than your retention periods and are still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.": "{0} εγγραφή είναι παλαιότερη από τις περιόδους διατήρησης και αφαιρείται ακόμη. Για να παραμένει το Nowlert γρήγορο, αυτό γίνεται σε μικρά βήματα στις επόμενες εκτελέσεις και μπορεί να διαρκέσει ώρες ή ημέρες μετά τη μείωση μιας περιόδου διατήρησης.|{0} εγγραφές είναι παλαιότερες από τις περιόδους διατήρησης και αφαιρούνται ακόμη. Για να παραμένει το Nowlert γρήγορο, αυτό γίνεται σε μικρά βήματα στις επόμενες εκτελέσεις και μπορεί να διαρκέσει ώρες ή ημέρες μετά τη μείωση μιας περιόδου διατήρησης.",
+ "Continued run on {0}": "Συνεχιζόμενη εκτέλεση στις {0}",
+ "Partly done: continues in the next run": "Ολοκληρώθηκε εν μέρει: συνεχίζεται στην επόμενη εκτέλεση",
+ "Steps redone after giving way to readers": "Βήματα που επαναλήφθηκαν αφού παραχώρησαν σειρά σε αναγνώσεις"
 }

@@ -108,6 +108,8 @@ test('dashboard discards an in-flight batch after an account switch', async () =
     DASHBOARD_VIEW: 'dashboard', refreshBusy: false, refreshPending: false, refreshGeneration: 0,
     dashboardSnapshotIdentity: () => context.state.user?.id,
     request: () => new Promise(resolve => jobs.push(resolve)),
+    // The shared Audit summary (app.js, #747 F-3) is one of the batch's calls.
+    loadAuditSummary: () => new Promise(resolve => jobs.push(resolve)),
     renderOperationsDashboard: () => {painted = true;}, saveDashboardSnapshot() {},
     window: {queueMicrotask() {}},
   };

@@ -576,6 +576,7 @@
  "Check the security setting and the port, then scan the folders again.": "Sprawdź ustawienie zabezpieczeń i port, a następnie ponownie przeskanuj foldery.",
  "Check the server name and the port, and that Nowlert can reach the server, then scan the folders again.": "Sprawdź nazwę serwera i port oraz to, czy Nowlert może połączyć się z serwerem, a następnie ponownie przeskanuj foldery.",
  "Check this box to continue.": "Zaznacz to pole, aby kontynuować.",
+ "checked later: the database was busy": "sprawdzenie później: baza danych była zajęta",
  "Checking": "Sprawdzanie",
  "Checking configured backup destinations…": "Sprawdzanie skonfigurowanych miejsc docelowych kopii zapasowych…",
  "Checking destinations": "Sprawdzanie miejsc docelowych",
@@ -2031,6 +2032,7 @@
  "Nowlert connects directly to the IMAP/IMAPS server with the username and password or app password below. Folder selection is available after the mailbox is connected.": "Nowlert łączy się bezpośrednio z serwerem IMAP/IMAPS przy użyciu poniższej nazwy użytkownika i hasła lub hasła aplikacji. Wybór folderu będzie dostępny po połączeniu skrzynki pocztowej.",
  "Nowlert could not complete this request.": "Nowlert nie mógł ukończyć tego żądania.",
  "Nowlert could not start": "Nie udało się uruchomić Nowlert",
+ "Nowlert did not answer in time. Try again.": "Nowlert nie odpowiedział na czas. Spróbuj ponownie.",
  "Nowlert health": "Kondycja Nowlert",
  "Nowlert is busy right now. Try again in a moment.": "Nowlert jest teraz zajęty. Spróbuj ponownie za chwilę.",
  "Nowlert is loading the latest operational health state.": "Nowlert ładuje najnowszy stan kondycji operacyjnej.",
@@ -2303,6 +2305,7 @@
  "Redfish transport": "Transport Redfish",
  "Reduction": "Redukcja",
  "reference must contain 1 to 128 characters": "odwołanie musi zawierać od 1 do 128 znaków",
+ "Refreshing…": "Odświeżanie…",
  "Regenerate recovery codes": "Wygeneruj ponownie kody odzyskiwania",
  "Regional settings": "Ustawienia regionalne",
  "Regional settings saved.": "Zapisano ustawienia regionalne.",
@@ -3259,5 +3262,10 @@
  "Your work is still here. Sign in again to continue.": "Twoja praca nadal tu jest. Zaloguj się ponownie, aby kontynuować.",
  "Zoom": "Powiększenie",
  "Zoom in": "Powiększ",
- "Zoom out": "Pomniejsz"
+ "Zoom out": "Pomniejsz",
+ "Housekeeping is removing old records": "Porządkowanie usuwa stare rekordy",
+ "{0} record is older than your retention periods and is still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.|{0} records are older than your retention periods and are still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.": "Rekordy starsze niż okres przechowywania, które są jeszcze usuwane: {0}. Aby Nowlert działał płynnie, odbywa się to małymi krokami w kolejnych uruchomieniach, co po skróceniu okresu przechowywania może potrwać godziny lub dni.|Rekordy starsze niż okres przechowywania, które są jeszcze usuwane: {0}. Aby Nowlert działał płynnie, odbywa się to małymi krokami w kolejnych uruchomieniach, co po skróceniu okresu przechowywania może potrwać godziny lub dni.|Rekordy starsze niż okres przechowywania, które są jeszcze usuwane: {0}. Aby Nowlert działał płynnie, odbywa się to małymi krokami w kolejnych uruchomieniach, co po skróceniu okresu przechowywania może potrwać godziny lub dni.",
+ "Continued run on {0}": "Kontynuowane uruchomienie {0}",
+ "Partly done: continues in the next run": "Wykonano częściowo: kontynuacja w następnym uruchomieniu",
+ "Steps redone after giving way to readers": "Kroki powtórzone po ustąpieniu odczytom"
 }

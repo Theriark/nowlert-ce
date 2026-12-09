@@ -2,8 +2,43 @@
 
 ## Unreleased
 
+### Changed
+
+- Audit log (NCE-134): with about 900,000 audit events, opening the Audit
+  log stays under about a second instead of several, and the page, the
+  Dashboard and the Audit log ask for the summary once between them.
+  Searching within the default seven-day window is fast; an all-time search
+  over a very large log can take ten seconds or more, shows **Refreshing…**
+  over the previous rows meanwhile, and no longer keeps other requests
+  waiting. After a restart the health check's database check gives way to a
+  waiting change, so pages no longer stall behind it. Database schemas 20 and 21 add the Audit log and history time indexes this needs:
+  about 160-180 MB more at 900,000 audit events, built once at the upgrade
+  in about 6-8 seconds.
+
 ### Fixed
 
+- State backups no longer hold up Nowlert while they run (#747): the copy
+  of the database is taken without syncing it (about 0.1 s with every
+  connection held, instead of several seconds) and then written to disk in
+  small paced chunks, as are restore and mirror copies, so the backup's
+  hundreds of MB never make other changes and requests wait. Keep the state
+  volume on a filesystem no other heavy writer shares (docs/deployment.md).
+- Restart during a backup (#747): the scheduled backups, housekeeping and
+  mailbox synchronization keep running when an attempt fails (for example
+  "database is locked"); the error is logged and the job is tried again,
+  waiting longer after each failure in a row. A scheduled backup interrupted
+  by a restart runs again (at most twice per period) instead of keeping the
+  period's slot. Housekeeping deletes a short range of rows at a time,
+  pauses at least three times as long as each step and writes no more than
+  about 512 KB per second, for at most ten minutes per run, so a large
+  cleanup (after shortening a retention period) no longer blocks Nowlert or
+  answers "database is locked", even on a slow disk. What is left is
+  removed by further runs every 15 minutes, and Settings › Housekeeping
+  shows how many old records are still being removed. An Audit or Delivery history page
+  that cannot be loaded says why when the reason is known (Nowlert is busy,
+  or did not answer in time). After a restore Nowlert exits on purpose and
+  is started again by the container's restart policy: keep `restart:
+  unless-stopped`.
 - Gate 2 re-walk (6 Dec 2026): delete and rotate confirmations name their
   item: the destination, the destination filter, the Event API token (rotate,
   revoke and delete) and the recovery snapshot, by its date (Test Engineer

@@ -576,6 +576,7 @@
  "Check the security setting and the port, then scan the folders again.": "Zkontrolujte nastavení zabezpečení a port a poté složky prohledejte znovu.",
  "Check the server name and the port, and that Nowlert can reach the server, then scan the folders again.": "Zkontrolujte název serveru a port a to, zda Nowlert může server kontaktovat, a poté složky prohledejte znovu.",
  "Check this box to continue.": "Chcete-li pokračovat, zaškrtněte toto políčko.",
+ "checked later: the database was busy": "zkontrolováno později: databáze byla zaneprázdněná",
  "Checking": "Probíhá kontrola",
  "Checking configured backup destinations…": "Kontrola nakonfigurovaných cílů zálohování…",
  "Checking destinations": "Kontrola cílů",
@@ -2031,6 +2032,7 @@
  "Nowlert connects directly to the IMAP/IMAPS server with the username and password or app password below. Folder selection is available after the mailbox is connected.": "Nowlert se připojí přímo k serveru IMAP/IMAPS pomocí níže uvedeného uživatelského jména a hesla nebo hesla aplikace. Výběr složky bude dostupný po připojení schránky.",
  "Nowlert could not complete this request.": "Nowlert nemohl tento požadavek dokončit.",
  "Nowlert could not start": "Nowlert se nepodařilo spustit",
+ "Nowlert did not answer in time. Try again.": "Nowlert neodpověděl včas. Zkuste to znovu.",
  "Nowlert health": "Stav Nowlert",
  "Nowlert is busy right now. Try again in a moment.": "Nowlert je právě zaneprázdněn. Zkuste to za chvíli znovu.",
  "Nowlert is loading the latest operational health state.": "Nowlert načítá aktuální provozní stav.",
@@ -2303,6 +2305,7 @@
  "Redfish transport": "Přenos Redfish",
  "Reduction": "Snížení",
  "reference must contain 1 to 128 characters": "Odkaz musí obsahovat 1 až 128 znaků",
+ "Refreshing…": "Obnovování…",
  "Regenerate recovery codes": "Znovu vygenerovat kódy pro obnovení",
  "Regional settings": "Místní nastavení",
  "Regional settings saved.": "Místní nastavení bylo uloženo.",
@@ -3259,5 +3262,10 @@
  "Your work is still here. Sign in again to continue.": "Vaše práce je stále zde. Pro pokračování se znovu přihlaste.",
  "Zoom": "Přiblížení",
  "Zoom in": "Přiblížit",
- "Zoom out": "Oddálit"
+ "Zoom out": "Oddálit",
+ "Housekeeping is removing old records": "Údržba odstraňuje staré záznamy",
+ "{0} record is older than your retention periods and is still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.|{0} records are older than your retention periods and are still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.": "Záznamy starší než doba uchování, které se ještě odstraňují: {0}. Aby Nowlert reagoval rychle, probíhá to po krátkých krocích během dalších běhů, což po zkrácení doby uchování může trvat hodiny nebo dny.|Záznamy starší než doba uchování, které se ještě odstraňují: {0}. Aby Nowlert reagoval rychle, probíhá to po krátkých krocích během dalších běhů, což po zkrácení doby uchování může trvat hodiny nebo dny.|Záznamy starší než doba uchování, které se ještě odstraňují: {0}. Aby Nowlert reagoval rychle, probíhá to po krátkých krocích během dalších běhů, což po zkrácení doby uchování může trvat hodiny nebo dny.",
+ "Continued run on {0}": "Pokračující běh {0}",
+ "Partly done: continues in the next run": "Částečně hotovo: pokračuje v dalším běhu",
+ "Steps redone after giving way to readers": "Kroky opakované po uvolnění čtenářům"
 }

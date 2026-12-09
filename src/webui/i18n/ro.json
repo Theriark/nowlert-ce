@@ -576,6 +576,7 @@
  "Check the security setting and the port, then scan the folders again.": "Verificați setarea de securitate și portul, apoi scanați din nou folderele.",
  "Check the server name and the port, and that Nowlert can reach the server, then scan the folders again.": "Verificați numele serverului și portul, precum și dacă Nowlert poate ajunge la server, apoi scanați din nou folderele.",
  "Check this box to continue.": "Bifează această casetă pentru a continua.",
+ "checked later: the database was busy": "se verifică mai târziu: baza de date era ocupată",
  "Checking": "Se verifică",
  "Checking configured backup destinations…": "Se verifică destinațiile configurate pentru copii de siguranță…",
  "Checking destinations": "Se verifică destinațiile",
@@ -2031,6 +2032,7 @@
  "Nowlert connects directly to the IMAP/IMAPS server with the username and password or app password below. Folder selection is available after the mailbox is connected.": "Nowlert se conectează direct la serverul IMAP/IMAPS cu numele de utilizator și parola sau parola de aplicație de mai jos. Selectarea dosarului este disponibilă după conectarea căsuței poștale.",
  "Nowlert could not complete this request.": "Nowlert nu a putut finaliza această cerere.",
  "Nowlert could not start": "Nowlert nu a putut porni",
+ "Nowlert did not answer in time. Try again.": "Nowlert nu a răspuns la timp. Încercați din nou.",
  "Nowlert health": "Starea Nowlert",
  "Nowlert is busy right now. Try again in a moment.": "Nowlert este ocupat acum. Încercați din nou peste câteva momente.",
  "Nowlert is loading the latest operational health state.": "Nowlert încarcă cea mai recentă stare operațională.",
@@ -2303,6 +2305,7 @@
  "Redfish transport": "Transport Redfish",
  "Reduction": "Reducere",
  "reference must contain 1 to 128 characters": "Referința trebuie să conțină între 1 și 128 de caractere",
+ "Refreshing…": "Se reîmprospătează…",
  "Regenerate recovery codes": "Regenerează codurile de recuperare",
  "Regional settings": "Setări regionale",
  "Regional settings saved.": "Setările regionale au fost salvate.",
@@ -3259,5 +3262,10 @@
  "Your work is still here. Sign in again to continue.": "Munca ta este încă aici. Autentifică-te din nou pentru a continua.",
  "Zoom": "Zoom",
  "Zoom in": "Mărește",
- "Zoom out": "Micșorează"
+ "Zoom out": "Micșorează",
+ "Housekeeping is removing old records": "Întreținerea elimină înregistrări vechi",
+ "{0} record is older than your retention periods and is still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.|{0} records are older than your retention periods and are still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.": "Înregistrări mai vechi decât perioadele de păstrare care încă se elimină: {0}. Pentru ca Nowlert să rămână rapid, acest lucru se face în pași scurți pe parcursul următoarelor rulări, ceea ce poate dura ore sau zile după scurtarea unei perioade de păstrare.|Înregistrări mai vechi decât perioadele de păstrare care încă se elimină: {0}. Pentru ca Nowlert să rămână rapid, acest lucru se face în pași scurți pe parcursul următoarelor rulări, ceea ce poate dura ore sau zile după scurtarea unei perioade de păstrare.|Înregistrări mai vechi decât perioadele de păstrare care încă se elimină: {0}. Pentru ca Nowlert să rămână rapid, acest lucru se face în pași scurți pe parcursul următoarelor rulări, ceea ce poate dura ore sau zile după scurtarea unei perioade de păstrare.",
+ "Continued run on {0}": "Rulare continuată din {0}",
+ "Partly done: continues in the next run": "Realizată parțial: continuă la următoarea rulare",
+ "Steps redone after giving way to readers": "Pași refăcuți după ce au cedat locul citirilor"
 }

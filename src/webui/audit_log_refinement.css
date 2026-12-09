@@ -451,6 +451,7 @@
 #view-audit .audit-refine-tone.warning { color: #f0c43f; }
 #view-audit .audit-refine-tone.danger { color: #ff7474; }
 #view-audit .audit-refine-tone.information { color: #7eb4e7; }
+#view-audit .audit-refine-tone.partial { color: #6ea8fe; }
 
 #view-audit .audit-refine-copy {
   display: grid;

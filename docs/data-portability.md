@@ -185,7 +185,9 @@ restore never swaps live state directly from a network filesystem. Nowlert:
 6. atomically restores the database, managed secret store and included
    `config.yaml`;
 7. revokes browser sessions; and
-8. restarts Nowlert so restored bootstrap/runtime state is authoritative.
+8. restarts Nowlert so restored bootstrap/runtime state is authoritative: the
+   process exits and the container's restart policy starts it again, so run
+   it with `restart: unless-stopped` (as in the shipped compose files).
 
 If staging or validation fails, live state is left untouched.
 

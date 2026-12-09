@@ -99,7 +99,7 @@ other private state.
 
 ## Current schema
 
-Current development uses database schema **19** with
+Current development uses database schema **21** with
 `platform_database_v1`. Supported older state is migrated transactionally,
 including operational-history housekeeping and account MFA policy/enrollment
 metadata. This contract describes development, not a newly published release.

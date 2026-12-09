@@ -576,6 +576,7 @@
  "Check the security setting and the port, then scan the folders again.": "Controleer de beveiligingsinstelling en de poort en scan de mappen daarna opnieuw.",
  "Check the server name and the port, and that Nowlert can reach the server, then scan the folders again.": "Controleer de servernaam en de poort, en of Nowlert de server kan bereiken, en scan de mappen daarna opnieuw.",
  "Check this box to continue.": "Vink dit vakje aan om door te gaan.",
+ "checked later: the database was busy": "later gecontroleerd: de database was bezet",
  "Checking": "Controleren",
  "Checking configured backup destinations…": "Geconfigureerde back-upbestemmingen controleren…",
  "Checking destinations": "Bestemmingen controleren",
@@ -2031,6 +2032,7 @@
  "Nowlert connects directly to the IMAP/IMAPS server with the username and password or app password below. Folder selection is available after the mailbox is connected.": "Nowlert maakt rechtstreeks verbinding met de IMAP/IMAPS-server met de gebruikersnaam en het wachtwoord of app-wachtwoord hieronder. Mappen kun je kiezen nadat de mailbox is gekoppeld.",
  "Nowlert could not complete this request.": "Nowlert kon dit verzoek niet voltooien.",
  "Nowlert could not start": "Nowlert kon niet starten",
+ "Nowlert did not answer in time. Try again.": "Nowlert heeft niet op tijd geantwoord. Probeer het opnieuw.",
  "Nowlert health": "Nowlert-status",
  "Nowlert is busy right now. Try again in a moment.": "Nowlert is op dit moment bezet. Probeer het zo meteen opnieuw.",
  "Nowlert is loading the latest operational health state.": "Nowlert laadt de nieuwste operationele status.",
@@ -2303,6 +2305,7 @@
  "Redfish transport": "Redfish-transport",
  "Reduction": "Reductie",
  "reference must contain 1 to 128 characters": "referentie moet 1 tot 128 tekens bevatten",
+ "Refreshing…": "Vernieuwen…",
  "Regenerate recovery codes": "Herstelcodes opnieuw genereren",
  "Regional settings": "Regionale instellingen",
  "Regional settings saved.": "Regionale instellingen opgeslagen.",
@@ -3259,5 +3262,10 @@
  "Your work is still here. Sign in again to continue.": "Je werk is er nog. Meld je opnieuw aan om door te gaan.",
  "Zoom": "Zoomen",
  "Zoom in": "Inzoomen",
- "Zoom out": "Uitzoomen"
+ "Zoom out": "Uitzoomen",
+ "Housekeeping is removing old records": "Opschonen verwijdert oude records",
+ "{0} record is older than your retention periods and is still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.|{0} records are older than your retention periods and are still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.": "{0} record is ouder dan uw bewaartermijnen en wordt nog verwijderd. Om Nowlert snel te houden gebeurt dit in korte stappen tijdens de volgende uitvoeringen, wat na het verkorten van een bewaartermijn uren of dagen kan duren.|{0} records zijn ouder dan uw bewaartermijnen en worden nog verwijderd. Om Nowlert snel te houden gebeurt dit in korte stappen tijdens de volgende uitvoeringen, wat na het verkorten van een bewaartermijn uren of dagen kan duren.",
+ "Continued run on {0}": "Voortgezette uitvoering op {0}",
+ "Partly done: continues in the next run": "Gedeeltelijk gedaan: gaat verder bij de volgende uitvoering",
+ "Steps redone after giving way to readers": "Stappen opnieuw uitgevoerd na voorrang aan leesacties"
 }

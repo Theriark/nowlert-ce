@@ -18,6 +18,12 @@ _INTEGRITY_CACHE: dict[str, tuple[float, str]] = {}
 _INTEGRITY_LOCK = threading.Lock()
 # _integrity_result() while another request runs the check.
 _CHECK_IN_PROGRESS = object()
+# _integrity_result() when the check gave way to a writer that waited (the
+# database was busy, #747 review r4 L1): not a fault, checked again later.
+_CHECK_BUSY = object()
+# One background retry per database at a time.
+_RETRYING: set[str] = set()
+_RETRYING_LOCK = threading.Lock()
 
 
 def forget_integrity_result(database_path) -> None:
@@ -37,6 +43,20 @@ class HealthCheckService:
     INTEGRITY_CACHE_SECONDS = 600
     INTEGRITY_SQL = "PRAGMA quick_check"
     INTEGRITY_PROGRESS_STEPS = 10_000
+    # #747: it also gives way to a writer that has waited this long. In
+    # SQLite's rollback journal a writer waiting for the check to end makes
+    # every new reader wait behind it; on a large cold database the check
+    # runs for tens of seconds, which pushed the Audit log past the 30 s busy
+    # timeout after a restart.
+    INTEGRITY_WRITER_WAIT_SECONDS = 0.25
+    # A check that gave way to a writer is tried again in the background
+    # after this many seconds, up to INTEGRITY_RETRIES times, so it completes
+    # once the database is quiet; meanwhile a passed result from the last
+    # INTEGRITY_KEEP_SECONDS is still shown (#747 review r4 L1). Every backup
+    # also runs a full integrity_check on its copy.
+    INTEGRITY_RETRY_SECONDS = 30.0
+    INTEGRITY_RETRIES = 20
+    INTEGRITY_KEEP_SECONDS = 86_400
 
     def __init__(self, database, configuration_sync, *, clock=time.time):
         self.database = database
@@ -141,6 +161,22 @@ class HealthCheckService:
                 "database check deferred; showing again shortly",
                 warning=True,
             )
+        if result is _CHECK_BUSY:
+            # Gave way to a waiting change: not a fault. The last passed
+            # result of the day stands; without one nothing has been
+            # checked, so it is not shown as healthy either: a warning that
+            # says when, like a check in progress (#747 Code Reviewer r5
+            # note 2).
+            kept = _INTEGRITY_CACHE.get(str(self.database.path))
+            if kept is not None and kept[1] == "ok" and self.clock() - kept[0] < self.INTEGRITY_KEEP_SECONDS:
+                return self._check("database", True, "SQLite integrity", "Integrity check passed")
+            return self._check(
+                "database",
+                False,
+                "SQLite integrity",
+                "checked later: the database was busy",
+                warning=True,
+            )
         if result is None:
             # Gave way to a backup, restore or credential change, and no
             # result from the last 10 minutes is known.
@@ -183,7 +219,10 @@ class HealthCheckService:
         try:
             with self.database.connect() as connection:
                 connection.set_progress_handler(
-                    lambda: 1 if self.database.maintenance_waiting() else 0,
+                    lambda: 1 if (
+                        self.database.maintenance_waiting()
+                        or self.database.writer_waiting_seconds() > self.INTEGRITY_WRITER_WAIT_SECONDS
+                    ) else 0,
                     self.INTEGRITY_PROGRESS_STEPS,
                 )
                 try:
@@ -191,7 +230,10 @@ class HealthCheckService:
                 except sqlite3.OperationalError as error:
                     if "interrupt" not in str(error).casefold():
                         raise
-                    return None
+                    if self.database.maintenance_waiting():
+                        return None
+                    self._retry_later()
+                    return _CHECK_BUSY
                 finally:
                     connection.set_progress_handler(None, 0)
             result = str(row[0])
@@ -199,6 +241,32 @@ class HealthCheckService:
             return result
         finally:
             _INTEGRITY_LOCK.release()
+
+    def _retry_later(self) -> None:
+        """Run the check again in the background once the database is quiet
+        (one retry thread per database)."""
+
+        key = str(self.database.path)
+        with _RETRYING_LOCK:
+            if key in _RETRYING:
+                return
+            _RETRYING.add(key)
+
+        def retry():
+            try:
+                for _attempt in range(self.INTEGRITY_RETRIES):
+                    time.sleep(self.INTEGRITY_RETRY_SECONDS)
+                    try:
+                        result = self._integrity_result()
+                    except Exception:
+                        return
+                    if isinstance(result, str):
+                        return
+            finally:
+                with _RETRYING_LOCK:
+                    _RETRYING.discard(key)
+
+        threading.Thread(target=retry, name="nowlert-integrity-retry", daemon=True).start()
 
     def _configuration(self):
         if self.configuration_sync is None:

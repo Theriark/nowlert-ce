@@ -72,6 +72,8 @@ def test_delivery_pagination_error_does_not_expose_request_details():
     handler_end = script.index("\n}\n", handler_start) + 3
     handler = script[handler_start:handler_end]
 
-    assert 'toast(t("Delivery history page could not be loaded."), "error");' in handler
+    # A known reason (busy, timeout) passes through the shared, redacting
+    # helper (#747 r4 L-1); anything else gets the fixed sentence.
+    assert 'toast(uiErrorMessage(error, t("Delivery history page could not be loaded.")), "error");' in handler
     assert "error.message" not in handler
     assert "error.stack" not in handler

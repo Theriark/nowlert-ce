@@ -576,6 +576,7 @@
  "Check the security setting and the port, then scan the folders again.": "Tarkista suojausasetus ja portti ja hae kansiot sitten uudelleen.",
  "Check the server name and the port, and that Nowlert can reach the server, then scan the folders again.": "Tarkista palvelimen nimi ja portti sekä se, että Nowlert saa yhteyden palvelimeen, ja hae kansiot sitten uudelleen.",
  "Check this box to continue.": "Jatka valitsemalla tämä ruutu.",
+ "checked later: the database was busy": "tarkistetaan myöhemmin: tietokanta oli varattu",
  "Checking": "Tarkistetaan",
  "Checking configured backup destinations…": "Tarkistetaan määritettyjä varmuuskopiokohteita…",
  "Checking destinations": "Tarkistetaan kohteita",
@@ -2031,6 +2032,7 @@
  "Nowlert connects directly to the IMAP/IMAPS server with the username and password or app password below. Folder selection is available after the mailbox is connected.": "Nowlert muodostaa yhteyden suoraan IMAP/IMAPS-palvelimeen alla olevalla käyttäjätunnuksella ja salasanalla tai sovellussalasanalla. Kansion voi valita, kun postilaatikko on yhdistetty.",
  "Nowlert could not complete this request.": "Nowlert ei voinut suorittaa tätä pyyntöä.",
  "Nowlert could not start": "Nowlertia ei voitu käynnistää",
+ "Nowlert did not answer in time. Try again.": "Nowlert ei vastannut ajoissa. Yritä uudelleen.",
  "Nowlert health": "Nowlertin kunto",
  "Nowlert is busy right now. Try again in a moment.": "Nowlert on juuri nyt varattu. Yritä hetken kuluttua uudelleen.",
  "Nowlert is loading the latest operational health state.": "Nowlert lataa viimeisintä toiminnallista kuntotilaa.",
@@ -2303,6 +2305,7 @@
  "Redfish transport": "Redfish-siirto",
  "Reduction": "Vähennys",
  "reference must contain 1 to 128 characters": "Viitteessä on oltava 1–128 merkkiä",
+ "Refreshing…": "Päivitetään…",
  "Regenerate recovery codes": "Luo palautuskoodit uudelleen",
  "Regional settings": "Alueasetukset",
  "Regional settings saved.": "Alueasetukset tallennettu.",
@@ -3259,5 +3262,10 @@
  "Your work is still here. Sign in again to continue.": "Työsi on yhä tallessa. Jatka kirjautumalla uudelleen sisään.",
  "Zoom": "Zoomaa",
  "Zoom in": "Lähennä",
- "Zoom out": "Loitonna"
+ "Zoom out": "Loitonna",
+ "Housekeeping is removing old records": "Ylläpito poistaa vanhoja tietueita",
+ "{0} record is older than your retention periods and is still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.|{0} records are older than your retention periods and are still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.": "{0} tietue on säilytysaikoja vanhempi, ja sitä poistetaan vielä. Jotta Nowlert pysyy nopeana, tämä tehdään lyhyinä vaiheina seuraavien ajojen aikana, mikä voi säilytysajan lyhentämisen jälkeen kestää tunteja tai päiviä.|{0} tietuetta on säilytysaikoja vanhempia, ja niitä poistetaan vielä. Jotta Nowlert pysyy nopeana, tämä tehdään lyhyinä vaiheina seuraavien ajojen aikana, mikä voi säilytysajan lyhentämisen jälkeen kestää tunteja tai päiviä.",
+ "Continued run on {0}": "Jatkettu ajo {0}",
+ "Partly done: continues in the next run": "Osittain tehty: jatkuu seuraavassa ajossa",
+ "Steps redone after giving way to readers": "Lukijoille väistyneet ja uudelleen tehdyt vaiheet"
 }

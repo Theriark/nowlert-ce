@@ -342,6 +342,36 @@
     }
     return [...sources];
   }
+  // Audit page requests in flight (qaFetchAuditPage in qa_patch.js). The
+  // status is always in the page (a live region must exist before it
+  // speaks) and says "Refreshing…" only when a load takes longer than
+  // AUDIT_REFRESH_DELAY_MS, so a search typed key by key is not announced
+  // on every request (#747 review note 1).
+  const AUDIT_REFRESH_DELAY_MS = 300;
+  let auditRefreshCount = 0;
+  let auditRefreshShown = false;
+  let auditRefreshTimer = 0;
+  function syncAuditRefreshing() {
+    const indicator = byId("audit-log-refreshing");
+    if (indicator) {
+      indicator.classList.toggle("is-active", auditRefreshShown);
+      indicator.textContent = auditRefreshShown ? t("Refreshing…") : "";
+    }
+    byId("audit-log-list")?.setAttribute("aria-busy", auditRefreshShown ? "true" : "false");
+  }
+  window.nowlertAuditRefreshing = (loading) => {
+    auditRefreshCount = Math.max(0, auditRefreshCount + (loading ? 1 : -1));
+    window.clearTimeout(auditRefreshTimer);
+    if (auditRefreshCount) {
+      auditRefreshTimer = window.setTimeout(() => {
+        auditRefreshShown = auditRefreshCount > 0;
+        syncAuditRefreshing();
+      }, AUDIT_REFRESH_DELAY_MS);
+    } else {
+      auditRefreshShown = false;
+      syncAuditRefreshing();
+    }
+  };
   window.nowlertAuditQuery = () => {
     const search = String(byId("audit-search")?.value || "").trim();
     const options = state.auditFilterOptions || {};
@@ -394,8 +424,11 @@
     );
   }
 
-  function auditTone(value) {
+  function auditTone(value, action = "") {
     const normalized = String(value || "").toLowerCase();
+    // A housekeeping run that goes on in the next run (#747 r7 L-3); any
+    // other "partial" (a restore stopped partway) is a warning (r8 L3).
+    if (normalized === "partial") return action === "housekeeping.run" ? "partial" : "warning";
     if (["failure", "failed", "error", "danger", "critical"].includes(normalized)) return "danger";
     if (["warning", "warn", "pending", "retrying"].includes(normalized)) return "warning";
     if (["success", "ok", "healthy", "delivered"].includes(normalized)) return "success";
@@ -548,9 +581,17 @@
       element("span", { text: t("Outcome") }),
       element("span", { text: "" }),
     ]);
+    // While a page of events loads, the rows on screen are the previous
+    // ones: a status says so (NCE-134).
+    const refreshing = element("div", {
+      className: `audit-log-refreshing${auditRefreshShown ? " is-active" : ""}`,
+      text: auditRefreshShown ? t("Refreshing…") : "",
+      attributes: { id: "audit-log-refreshing", role: "status", "aria-live": "polite" },
+    });
     const listScroll = element("div", { className: "audit-log-list-scroll" });
     const list = element("div", { className: "audit-log-list", attributes: { id: "audit-log-list" } });
-    listScroll.append(list);
+    list.setAttribute("aria-busy", auditRefreshShown ? "true" : "false");
+    listScroll.append(refreshing, list);
     const listFooter = element("div", {
       className: "audit-log-list-footer",
       attributes: { id: "audit-log-list-footer" },
@@ -643,7 +684,7 @@
     const items = state.audit || [];
     const counts = { success: 0, warning: 0, danger: 0 };
     for (const item of items) {
-      const tone = auditTone(item.outcome);
+      const tone = auditTone(item.outcome, item.action);
       if (tone in counts) counts[tone] += 1;
     }
     const total = typeof qaAuditPagination !== "undefined"
@@ -714,7 +755,7 @@
               : item.resource_id ? shortAuditId(item.resource_id, String(item.resource_id).startsWith("platform:") ? 32 : 16) : t("Platform-level action"),
           }),
         ]),
-        badge(capitalize(item.outcome || "unknown"), auditTone(item.outcome)),
+        badge(capitalize(item.outcome || "unknown"), auditTone(item.outcome, item.action)),
       );
       const more = element("button", {
         className: "audit-log-row-more",
@@ -781,7 +822,7 @@
       selectedAuditKey = "";
       renderAuditWorkbench();
     });
-    header.append(badge(capitalize(item.outcome || "unknown"), auditTone(item.outcome)), close);
+    header.append(badge(capitalize(item.outcome || "unknown"), auditTone(item.outcome, item.action)), close);
 
     const identity = element("section", { className: "audit-log-detail-identity" }, [
       element("span", { className: "audit-log-detail-icon", text: auditIcon(item.action), attributes: { "aria-hidden": "true" } }),

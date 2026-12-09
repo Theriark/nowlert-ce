@@ -897,3 +897,33 @@
 .topbar.page-command-bar[data-page-view="routing-flow"] .page-command-actions > .rf-range {
   display: inline-flex !important;
 }
+
+/* NCE-134: the previous rows stay on screen while a page of events loads;
+   this status, pinned at the top of the list, says they are refreshing. */
+/* Idle: kept in the page (a live region must exist before it speaks) but
+   visually hidden and empty. */
+#view-audit .audit-log-refreshing:not(.is-active) {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+#view-audit .audit-log-refreshing.is-active {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  justify-self: start;
+  margin: 6px 14px 0;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(238, 184, 36, 0.14);
+  color: #f0c43f;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+#view-audit .audit-log-list[aria-busy="true"] { opacity: 0.6; transition: opacity 120ms ease; }

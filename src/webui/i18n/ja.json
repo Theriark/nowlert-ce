@@ -576,6 +576,7 @@
  "Check the security setting and the port, then scan the folders again.": "セキュリティ設定とポートを確認してから、フォルダーを再度スキャンしてください。",
  "Check the server name and the port, and that Nowlert can reach the server, then scan the folders again.": "サーバー名とポート、および Nowlert がサーバーに到達できることを確認してから、フォルダーを再度スキャンしてください。",
  "Check this box to continue.": "続行するにはこのボックスをオンにしてください。",
+ "checked later: the database was busy": "後で確認します: データベースがビジーでした",
  "Checking": "確認中",
  "Checking configured backup destinations…": "設定済みのバックアップ先を確認しています…",
  "Checking destinations": "送信先を確認中",
@@ -2031,6 +2032,7 @@
  "Nowlert connects directly to the IMAP/IMAPS server with the username and password or app password below. Folder selection is available after the mailbox is connected.": "Nowlert は以下のユーザー名とパスワード（またはアプリパスワード）で IMAP/IMAPS サーバーに直接接続します。フォルダーはメールボックスの接続後に選択できます。",
  "Nowlert could not complete this request.": "Nowlert はこのリクエストを完了できませんでした。",
  "Nowlert could not start": "Nowlert を開始できませんでした",
+ "Nowlert did not answer in time. Try again.": "Nowlert が時間内に応答しませんでした。もう一度お試しください。",
  "Nowlert health": "Nowlert のヘルス状態",
  "Nowlert is busy right now. Try again in a moment.": "Nowlert は現在処理中です。しばらくしてからもう一度お試しください。",
  "Nowlert is loading the latest operational health state.": "Nowlert は最新の運用ヘルス状態を読み込んでいます。",
@@ -2303,6 +2305,7 @@
  "Redfish transport": "Redfish 転送",
  "Reduction": "削減",
  "reference must contain 1 to 128 characters": "参照は 1～128 文字である必要があります",
+ "Refreshing…": "更新中…",
  "Regenerate recovery codes": "リカバリーコードを再生成",
  "Regional settings": "地域設定",
  "Regional settings saved.": "地域設定を保存しました。",
@@ -3259,5 +3262,10 @@
  "Your work is still here. Sign in again to continue.": "作業内容は保持されています。続行するにはもう一度サインインしてください。",
  "Zoom": "ズーム",
  "Zoom in": "拡大",
- "Zoom out": "縮小"
+ "Zoom out": "縮小",
+ "Housekeeping is removing old records": "ハウスキーピングで古いレコードを削除中",
+ "{0} record is older than your retention periods and is still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.|{0} records are older than your retention periods and are still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.": "保持期間を過ぎた {0} 件のレコードを削除中です。 Nowlert の応答性を保つため、次回以降の実行で少しずつ削除します。保持期間を短くした後は、数時間から数日かかることがあります。",
+ "Continued run on {0}": "{0} の継続実行",
+ "Partly done: continues in the next run": "一部完了: 次回の実行で続行します",
+ "Steps redone after giving way to readers": "読み取りに譲って再実行したステップ"
 }

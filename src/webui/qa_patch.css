@@ -3453,6 +3453,16 @@ textarea:focus {
   color: #efbd42;
 }
 
+/* A run that used its budget: the rest goes on in the next run (#747). */
+.housekeeping-run-item.is-partial .housekeeping-run-icon {
+  background: rgba(110, 168, 254, 0.16);
+  color: #6ea8fe;
+}
+
+.housekeeping-run-item.is-partial .housekeeping-run-outcome {
+  color: #6ea8fe;
+}
+
 .housekeeping-run-copy > small {
   color: #9aa9b5;
   font-size: 0.68rem;

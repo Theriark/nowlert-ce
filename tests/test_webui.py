@@ -651,7 +651,9 @@ def test_audit_pagination_error_does_not_expose_request_details():
     handler_end = script.index("\n}\n", handler_start) + 3
     handler = script[handler_start:handler_end]
 
-    assert 'toast(t("Audit page could not be loaded."), "error");' in handler
+    # The catalogued server reason or the timeout passes through the
+    # shared, redacting helper; anything else gets the fixed sentence.
+    assert 'toast(uiErrorMessage(error, t("Audit page could not be loaded.")), "error");' in handler
     assert "error.message" not in handler
     assert "error.stack" not in handler
 
@@ -1189,3 +1191,15 @@ def test_routing_flow_intentional_abort_does_not_flash_stale():
     assert 'if (error?.name !== "AbortError") flowLatestOk = false;' in fetch_wrapper
     assert 'catch (error) {\n      flowLatestOk = false;' not in fetch_wrapper
     assert "throw error;" in fetch_wrapper
+
+
+def test_audit_table_partial_tone_matches_the_workbench():
+    # #747 review r8 L3 / r9 note 2: the classic Audit table shows a
+    # housekeeping run's "partial" in its own tone and any other "partial"
+    # as a warning, like the Audit workbench (page_headers auditTone).
+    script = (ROOT / "src" / "webui" / "app.js").read_text(encoding="utf-8")
+    start = script.index("function renderAudit()")
+    body = script[start:script.index("\n}\n", start)]
+    assert '''item.outcome === "partial" ? (item.action === "housekeeping.run" ? "partial" : "warning") : "danger"''' in body
+    headers = (ROOT / "src" / "webui" / "page_headers.js").read_text(encoding="utf-8")
+    assert '''if (normalized === "partial") return action === "housekeeping.run" ? "partial" : "warning";''' in headers

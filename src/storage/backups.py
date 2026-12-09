@@ -21,8 +21,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from storage.audit_events import AuditEventStore
-from storage.database import Database, DatabaseBusy
+from storage.database import DEFAULT_BUSY_TIMEOUT_SECONDS, Database, DatabaseBusy
 from storage.health import forget_integrity_result
+from storage.paced_io import copy_paced, copy_tree_paced, flush_paced
 from storage.migrations import LATEST_SCHEMA_VERSION
 from storage.ownership import Actor
 from version import VERSION
@@ -86,6 +87,9 @@ _ROLLBACK_CONFIG = re.compile(r"^\.rollback-config-[0-9a-f]{32}\.yaml$")
 # file, removed when the swap has finished or was rolled back. Found at
 # startup, it means the process stopped mid-swap (PR #734 review L1).
 _RESTORE_JOURNAL = ".restore-journal.json"
+# A backup run's period key, as the scheduler writes it (daily:2026-12-08,
+# weekly:2026-W49, monthly:2026-12, manual:<hex>).
+_RUN_PERIOD = re.compile(r"(?:daily|weekly|monthly|manual):[A-Za-z0-9-]{1,40}")
 # The commit point of a restore: the journal renamed (atomic). A committed
 # journal is never undone, even if removing it fails (PR #734 re-review 5 L2).
 _RESTORE_JOURNAL_DONE = ".restore-journal.done"
@@ -101,9 +105,11 @@ _UNCERTAIN_JOURNAL = re.compile(
 # Database path -> what the startup recovery did; shown by Health.
 _RESTORE_RECOVERY: dict[str, dict] = {}
 _CONFIG_LEFTOVER = re.compile(r"^\.(?:rollback-config|restore-config)-[0-9a-f]{32}\.yaml$")
-# An external restore stages its copy before it takes maintenance(), so this
-# one is swept only at startup, when no request runs.
-_STAGE_LEFTOVER = re.compile(r"^\.external-restore-[0-9a-f]{32}$")
+# An external restore stages its copy before it takes maintenance(), and a
+# backup checks its copy after releasing it (#747), so these are swept only
+# at startup, when no request runs: an external restore's staging copy and
+# an unfinished backup's folder (#747 review r4 note 1).
+_STAGE_LEFTOVER = re.compile(r"^\.(?:external-restore|local-restore|create)-[0-9a-f]{32}$")
 # Database path -> how many leftovers the last sweep could not remove; shown
 # by Health.
 _UNSWEPT_LEFTOVERS: dict[str, int] = {}
@@ -520,6 +526,10 @@ class StateBackup:
     size_bytes: int
     config_included: bool = False
     application_version: str = ""
+    # The backup run (backup_schedule_runs.period_key) that made it (#747
+    # Code Reviewer r7 note 1): "" when no run did (a snapshot from the
+    # Backups page), None for a backup from before manifests recorded it.
+    run_period: str | None = None
 
     def public(self) -> dict:
         return {
@@ -746,11 +756,20 @@ class StateBackupStore:
         actor: Actor,
         *,
         protected: set[str] | None = None,
+        run_period: str | None = None,
     ) -> StateBackup:
         self._require_admin(actor)
+        # #747: maintenance() blocks every other connection, so it is held
+        # only while the database, the secrets and the configuration are
+        # copied together. Checking the copy (an integrity check of the whole
+        # database copy, about 40 s at 900,000 audit events) and publishing it
+        # happen after it is released: they read only the copy.
         with self.database.maintenance(), self._lock:
+            # One clock reading names the backup and dates its manifest, both
+            # at the moment the state is copied (#747 review r4 L2).
+            created_at = int(self.clock())
             stamp = datetime.fromtimestamp(
-                self.clock(),
+                created_at,
                 timezone.utc,
             ).strftime("%Y%m%dT%H%M%SZ")
             backup_id = f"state-{stamp}-{uuid.uuid4().hex[:8]}"
@@ -760,10 +779,10 @@ class StateBackupStore:
             os.chmod(temporary, 0o700)
             try:
                 database_target = temporary / "nowlert.db"
-                self._snapshot_database(database_target)
+                self._snapshot_database(database_target, validate=False)
                 secret_target = temporary / "secrets"
                 secret_target.mkdir(mode=0o700)
-                files = {"nowlert.db": self._digest(database_target)}
+                files: dict[str, str] = {}
                 secret_count = 0
                 if self.secret_directory.exists():
                     if self.secret_directory.is_symlink():
@@ -800,26 +819,54 @@ class StateBackupStore:
                     self._copy_config(self.config_path, config_target)
                     files["config/config.yaml"] = self._digest(config_target)
                     config_included = True
-
-                manifest = {
-                    "schema": BACKUP_SCHEMA,
-                    "id": backup_id,
-                    "created_at": int(self.clock()),
-                    "application_version": VERSION,
-                    "database_schema": self.database.schema_version,
-                    "secret_files": secret_count,
-                    "config_included": config_included,
-                    "files": files,
-                }
-                self._write_manifest(temporary / "manifest.json", manifest)
-                os.replace(temporary, final)
-                backup = self._validate(final)
-                self._trim({backup_id, *(protected or set())})
-                self._record_verified(final, backup)
             except Exception:
                 shutil.rmtree(temporary, ignore_errors=True)
                 self._audit(actor, "state.backup.create", "failed")
                 raise
+        try:
+            # The copy is written to disk in small paced chunks before it is
+            # checked: left in memory, its hundreds of MB are written out at
+            # once later, and every commit waits for that meanwhile (#747
+            # operator decision, after VM-09 r8).
+            # Inside a restore (its safety backup) the database is held
+            # already: no commit can wait for this copy, so no pacing.
+            flush_paced(database_target, paced=not self.database.maintenance_held())
+            # The whole backup durable before it is published (#747 review
+            # r10 note 2): secrets are synced as they are copied, the
+            # configuration and the folders here.
+            if config_included:
+                _sync_file(temporary / "config" / "config.yaml")
+                _sync_directory(temporary / "config")
+            _sync_directory(temporary / "secrets")
+            copied_schema = self._validate_database(database_target, require_latest=True)
+            files = {"nowlert.db": self._digest(database_target), **files}
+            manifest = {
+                "schema": BACKUP_SCHEMA,
+                "id": backup_id,
+                "created_at": created_at,
+                "application_version": VERSION,
+                "database_schema": copied_schema,
+                "secret_files": secret_count,
+                "config_included": config_included,
+                "files": files,
+            }
+            # Always recorded, empty when no run made it: a restore of this
+            # backup closes exactly this run, or none (review r8 L2).
+            manifest["run_period"] = (
+                str(run_period) if run_period and _RUN_PERIOD.fullmatch(str(run_period)) else ""
+            )
+            self._write_manifest(temporary / "manifest.json", manifest)
+            _sync_directory(temporary)
+            with self._lock:
+                os.replace(temporary, final)
+                _sync_directory(self.backup_directory)
+                backup = self._validate(final)
+                self._trim({backup_id, *(protected or set())})
+                self._record_verified(final, backup)
+        except Exception:
+            shutil.rmtree(temporary, ignore_errors=True)
+            self._audit(actor, "state.backup.create", "failed")
+            raise
         self._audit(actor, "state.backup.create", "success", backup.public())
         return backup
 
@@ -836,8 +883,29 @@ class StateBackupStore:
             # Like delete: a missing backup is not found, not a bad path
             # (Test Engineer O-3).
             raise KeyError("backup not found")
-        with self.database.maintenance(), self._lock:
-            return self._restore_from_directory(actor, source, backup_id)
+        # Staged (paced, checked) before the database is held, as for an
+        # external backup: only the upgrade, the checks and the swap hold it
+        # (#747 review r10 note 1). The backup cannot change meanwhile: the
+        # copy is made under _lock, which trimming and deleting take too.
+        stage_root = self.backup_directory / f".local-restore-{uuid.uuid4().hex}"
+        staged = stage_root / str(backup_id)
+        stage_root.mkdir(mode=0o700)
+        os.chmod(stage_root, 0o700)
+        try:
+            with self._lock:
+                # A damaged backup is refused before anything is copied.
+                self._validate_source(source, backup_id)
+                copy_tree_paced(source, staged)
+            validated = self._validate_source(staged, backup_id, local=False)
+            with self.database.maintenance(), self._lock:
+                return self._restore_from_directory(
+                    actor, staged, backup_id, validated=validated, move_database=True,
+                )
+        except OSError as error:
+            log.warning("Backup %s could not be read or restored: %s", backup_id, error)
+            raise ValueError(BACKUP_RESTORE_FAILED) from None
+        finally:
+            shutil.rmtree(stage_root, ignore_errors=True)
 
     def list_external(
         self,
@@ -876,13 +944,12 @@ class StateBackupStore:
         stage_root.mkdir(mode=0o700)
         os.chmod(stage_root, 0o700)
         try:
-            shutil.copytree(source, staged, symlinks=False)
-            for path in staged.rglob("*"):
-                if path.is_symlink():
-                    raise ValueError("backup copy contains a symbolic link")
-            self._validate_source(staged, backup_id, local=False)
+            copy_tree_paced(source, staged)
+            validated = self._validate_source(staged, backup_id, local=False)
             with self.database.maintenance(), self._lock:
-                return self._restore_from_directory(actor, staged, backup_id)
+                return self._restore_from_directory(
+                    actor, staged, backup_id, validated=validated, move_database=True,
+                )
         except OSError as error:
             # Copying or reading the mounted backup failed: never show the
             # container path (Test Engineer P-6).
@@ -1045,12 +1112,17 @@ class StateBackupStore:
         actor: Actor,
         source: Path,
         backup_id: str,
+        *,
+        validated: StateBackup | None = None,
+        move_database: bool = False,
     ) -> dict:
         # Before anything is staged: an earlier restore's leftovers may hold
         # old secrets (Test Engineer O-5). A failure only logs.
         self._sweep_restore_leftovers()
         try:
-            return self._restore_checked(actor, source, backup_id)
+            return self._restore_checked(
+                actor, source, backup_id, validated=validated, move_database=move_database,
+            )
         except (RestoreInterrupted, RestoreRollbackFailed):
             raise
         except OSError as error:
@@ -1079,10 +1151,61 @@ class StateBackupStore:
 
     @staticmethod
     def _revoke_sessions(database: Path) -> None:
-        connection = sqlite3.connect(database, isolation_level=None)
+        connection = sqlite3.connect(database, timeout=DEFAULT_BUSY_TIMEOUT_SECONDS, isolation_level=None)
         try:
             connection.execute("BEGIN IMMEDIATE")
             connection.execute("DELETE FROM sessions")
+            connection.execute("COMMIT")
+        finally:
+            connection.close()
+
+    @staticmethod
+    def _close_backup_runs(
+        database: Path, backup_id: str, created_at: int, now: int, *, run_period: str | None = None,
+    ) -> None:
+        """A backup copies the database while its own run row is still open.
+        Restored as it is, that row would look interrupted at the next start
+        and the scheduled backup would run again at once (#747 Code Reviewer
+        r5 note 3). The run that made this backup is closed as such: the run
+        its manifest names (review r7 note 1), or none when the manifest says
+        no run made it (review r8 L2). Only for a backup from before
+        manifests recorded it, the open run without a backup yet that
+        started last before the backup was created (review r6 note 2). Any
+        other open row stays for the next start to close as interrupted."""
+
+        connection = sqlite3.connect(database, timeout=DEFAULT_BUSY_TIMEOUT_SECONDS, isolation_level=None)
+        try:
+            connection.execute("BEGIN IMMEDIATE")
+            if run_period == "":
+                # A snapshot no run made: no run is closed.
+                connection.execute("COMMIT")
+                return
+            if run_period:
+                connection.execute(
+                    """
+                    UPDATE backup_schedule_runs
+                    SET completed_at = ?, outcome = 'success', backup_id = ?
+                    WHERE period_key = ? AND completed_at IS NULL
+                    """,
+                    (now, backup_id, run_period),
+                )
+                connection.execute("COMMIT")
+                return
+            connection.execute(
+                """
+                UPDATE backup_schedule_runs
+                SET completed_at = ?, outcome = 'success', backup_id = ?
+                WHERE rowid = (
+                    SELECT rowid FROM backup_schedule_runs
+                    WHERE completed_at IS NULL
+                      AND (backup_id IS NULL OR backup_id = '')
+                      AND started_at <= ?
+                    ORDER BY started_at DESC, rowid DESC
+                    LIMIT 1
+                )
+                """,
+                (now, backup_id, created_at),
+            )
             connection.execute("COMMIT")
         finally:
             connection.close()
@@ -1124,8 +1247,18 @@ class StateBackupStore:
             log.warning("Backup %s is damaged and was not restored: %s", backup_id, error)
             raise ValueError(BACKUP_DAMAGED) from None
 
-    def _restore_checked(self, actor: Actor, source: Path, backup_id: str) -> dict:
-        backup = self._validate_source(source, backup_id)
+    def _restore_checked(
+        self,
+        actor: Actor,
+        source: Path,
+        backup_id: str,
+        *,
+        validated: StateBackup | None = None,
+        move_database: bool = False,
+    ) -> dict:
+        # A private staged copy is checked before the database is held;
+        # checking it again here would hold every request for nothing.
+        backup = validated if validated is not None else self._validate_source(source, backup_id)
         protected = (
             {str(backup_id)}
             if (self.backup_directory / str(backup_id)).exists()
@@ -1140,13 +1273,27 @@ class StateBackupStore:
         os.chmod(stage, 0o700)
         try:
             staged_database = stage / "nowlert.db"
-            shutil.copyfile(source / "nowlert.db", staged_database)
+            if move_database:
+                # The private staged copy (made before the database was
+                # held) is moved, not copied again while it is held.
+                try:
+                    os.replace(source / "nowlert.db", staged_database)
+                except OSError as error:
+                    if error.errno != errno.EXDEV:
+                        raise
+                    copy_paced(source / "nowlert.db", staged_database, paced=False)
+            else:
+                copy_paced(source / "nowlert.db", staged_database, paced=False)
             os.chmod(staged_database, 0o600)
             self._upgrade_database(staged_database)
             # Every write happens here, on the staged copy (Test Engineer
             # P-9): after the swap nothing writes to nowlert.db before the
             # commit, so a crash there leaves no hot journal on it.
             self._revoke_sessions(staged_database)
+            self._close_backup_runs(
+                staged_database, str(backup_id), int(backup.created_at), int(self.clock()),
+                run_period=backup.run_period,
+            )
             self._validate_database(staged_database, require_latest=True)
             # Its last write is done: on disk before it can become live.
             _sync_file(staged_database)
@@ -1454,10 +1601,7 @@ class StateBackupStore:
         if final.exists():
             return final
         try:
-            shutil.copytree(source, temporary, symlinks=False)
-            for path in temporary.rglob("*"):
-                if path.is_symlink():
-                    raise ValueError("backup copy contains a symbolic link")
+            copy_tree_paced(source, temporary)
             os.replace(temporary, final)
         except Exception:
             shutil.rmtree(temporary, ignore_errors=True)
@@ -1542,22 +1686,36 @@ class StateBackupStore:
             size_bytes=size,
             config_included=config_included,
             application_version=str(manifest.get("application_version") or ""),
+            run_period=(
+                None if "run_period" not in manifest
+                else manifest["run_period"]
+                if isinstance(manifest["run_period"], str) and _RUN_PERIOD.fullmatch(manifest["run_period"])
+                else ""
+            ),
         )
 
-    def _snapshot_database(self, target: Path) -> None:
+    def _snapshot_database(self, target: Path, *, validate: bool = True) -> None:
         with self.database.connect() as source:
-            destination = sqlite3.connect(target)
+            destination = sqlite3.connect(target, timeout=DEFAULT_BUSY_TIMEOUT_SECONDS)
             try:
+                # The copy is a new private file, checked and written to disk
+                # (paced) once the database is released, and swept if a crash
+                # leaves it: so no journal and no sync while every connection
+                # waits for the copy (#747; at 37 MB the synced copy held
+                # them for 6.6 s).
+                destination.execute("PRAGMA journal_mode = OFF")
+                destination.execute("PRAGMA synchronous = OFF")
                 source.backup(destination)
                 destination.commit()
             finally:
                 destination.close()
         os.chmod(target, 0o600)
-        self._validate_database(target, require_latest=True)
+        if validate:
+            self._validate_database(target, require_latest=True)
 
     @staticmethod
     def _validate_database(path: Path, *, require_latest: bool = False) -> int:
-        connection = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+        connection = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=DEFAULT_BUSY_TIMEOUT_SECONDS)
         try:
             integrity = str(connection.execute("PRAGMA integrity_check").fetchone()[0])
             version = int(connection.execute("PRAGMA user_version").fetchone()[0])

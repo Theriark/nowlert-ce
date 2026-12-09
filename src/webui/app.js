@@ -490,7 +490,7 @@ const STATUS_LABELS = [
   t("Error"), t("Expired"), t("Failed"), t("Failure"), t("Filtered"), t("Firing"), t("Healthy"), t("High"), t("Ignore"), t("Ignored"), t("Info"),
   t("Information"), t("Invalid"), t("Low"), t("Lowest"), t("Normal"), t("Ok"), t("Pending"), t("Processed"), t("Promoted"), t("Queued"),
   t("Rate limited"), t("Reprocessed"), t("Resolved"), t("Retry scheduled"), t("Running"), t("Skipped"), t("Success"), t("Suppressed"),
-  t("Unauthorized"), t("Unknown"), t("Unspecified"), t("Urgent"), t("Warning"),
+  t("Unauthorized"), t("Unknown"), t("Unspecified"), t("Urgent"), t("Warning"), t("Partial"),
   // The rest of the integration catalogue's severity and status vocabulary
   // (src/integrations/catalog.py route_filters); a test checks every value.
   t("Action required"), t("Alert"), t("Alert handler"), t("Caution"), t("Cleared"), t("Confirmed"), t("Debug"),
@@ -754,6 +754,10 @@ function serverText(message, fallback) {
 }
 
 function uiErrorMessage(error, fallback = t("The request could not be completed.")) {
+  // No answer at all: APIError keeps a public message only for a 4xx
+  // answer, so these two are named by their code (#747 Test Engineer r4 L-1).
+  if (error instanceof APIError && error.code === "timeout") return t("Nowlert did not answer in time. Try again.");
+  if (error instanceof APIError && error.code === "network_error") return t("Nowlert is not reachable.");
   const message = error instanceof APIError && error.publicMessage ? error.publicMessage : "";
   return serverText(message, fallback);
 }
@@ -770,6 +774,45 @@ function resourceErrorMessage(error) {
 }
 
 const inflightGets = new Map();
+
+const REQUEST_TIMEOUT_MS = 60_000;
+
+// The Audit summary (/audit-events/summary), shared by the Audit log and the
+// Dashboard (#747 test F-3): one request in flight at a time, kept for
+// AUDIT_SUMMARY_TTL_MS, dropped when a change is saved (nowlert:changed) and
+// fetched again when a listed event is newer than the summary counted.
+const AUDIT_SUMMARY_TTL_MS = 60_000;
+const auditSummaryShared = { user: null, loadedAt: 0, value: null, pending: null, pendingUser: null };
+if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+  window.addEventListener("nowlert:changed", () => { auditSummaryShared.value = null; });
+}
+function loadAuditSummary({ force = false, newestListedId = 0 } = {}) {
+  const user = state.user?.id || null;
+  const cached = auditSummaryShared.value;
+  const fresh = cached
+    && auditSummaryShared.user === user
+    && Date.now() - auditSummaryShared.loadedAt < AUDIT_SUMMARY_TTL_MS
+    && (cached.newest_id == null || Number(newestListedId || 0) <= Number(cached.newest_id));
+  if (!force && fresh) return Promise.resolve(structuredClone(cached));
+  if (!force && auditSummaryShared.pending && auditSummaryShared.pendingUser === user) {
+    return auditSummaryShared.pending.then((value) => (value ? structuredClone(value) : value));
+  }
+  const pending = request("/audit-events/summary").then((response) => {
+    const value = response?.summary || null;
+    if (auditSummaryShared.pending === pending && value) {
+      Object.assign(auditSummaryShared, { user, loadedAt: Date.now(), value });
+    }
+    return value;
+  }).finally(() => {
+    if (auditSummaryShared.pending === pending) {
+      auditSummaryShared.pending = null;
+      auditSummaryShared.pendingUser = null;
+    }
+  });
+  auditSummaryShared.pending = pending;
+  auditSummaryShared.pendingUser = user;
+  return pending.then((value) => (value ? structuredClone(value) : value));
+}
 
 async function request(path, options = {}) {
   // Several panels load the same data when a page opens; plain GETs that are
@@ -798,6 +841,13 @@ async function sendRequest(path, options = {}) {
     const csrf = state.csrf;
     if (csrf) headers["X-CSRF-Token"] = csrf;
   }
+  // A read gives up after REQUEST_TIMEOUT_MS, so a request that never
+  // answers cannot leave every later identical read (they share one call,
+  // request() above) waiting with it (#747). It is far above any read's
+  // normal time, an all-time Audit search on a very large log included.
+  // Changes (backups, restores) have no limit.
+  const abort = method === "GET" && typeof AbortController === "function" ? new AbortController() : null;
+  const timer = abort ? setTimeout(() => abort.abort(), REQUEST_TIMEOUT_MS) : null;
   let response;
   try {
     response = await fetch(`${API}${path}`, {
@@ -806,9 +856,15 @@ async function sendRequest(path, options = {}) {
       body,
       credentials: "same-origin",
       cache: "no-store",
+      ...(abort ? { signal: abort.signal } : {}),
     });
   } catch (_error) {
+    if (abort?.signal.aborted) {
+      throw new APIError(0, t("Nowlert did not answer in time. Try again."), path, "timeout");
+    }
     throw new APIError(0, "Nowlert is not reachable.", path, "network_error");
+  } finally {
+    if (timer) clearTimeout(timer);
   }
   const raw = await response.text();
   let payload = null;
@@ -852,6 +908,11 @@ async function sendRequest(path, options = {}) {
       }
     }
     throw error;
+  }
+  // A change went through: pages that keep a short-lived copy of server
+  // totals (the Audit summary, #747 review r3 L1) drop it.
+  if (!SAFE_METHODS.has(method) && typeof window !== "undefined" && typeof window.dispatchEvent === "function") {
+    window.dispatchEvent(new CustomEvent("nowlert:changed", { detail: { path, method } }));
   }
   return payload;
 }
@@ -3483,6 +3544,7 @@ const AUDIT_DETAIL_LABELS = {
   email_messages_deleted: t("Email messages deleted"),
   email_processing_deleted: t("Email processing records deleted"),
   email_raw_content_deleted: t("Raw email content deleted"),
+  steps_given_way: t("Steps redone after giving way to readers"),
   enabled: t("Enabled"),
   error_code: t("Error code"),
   external_path: t("External path"),
@@ -3610,6 +3672,14 @@ function auditPeriodText(value) {
       year: "numeric", month: "short", day: "2-digit", timeZone: "UTC",
     }).format(Date.UTC(Number(daily[1]), Number(daily[2]) - 1, Number(daily[3])));
     return t("Daily run on {0}", shown);
+  }
+  // A run that goes on removing a large backlog (#747): its day.
+  const continued = String(value).match(/^continue:(\d{4})-(\d{2})-(\d{2})T\d{2}:\d$/);
+  if (continued) {
+    const shown = new Intl.DateTimeFormat(state.preferences.language || "en-GB", {
+      year: "numeric", month: "short", day: "2-digit", timeZone: "UTC",
+    }).format(Date.UTC(Number(continued[1]), Number(continued[2]) - 1, Number(continued[3])));
+    return t("Continued run on {0}", shown);
   }
   if (String(value).startsWith("manual:")) return t("Manual run");
   return value;
@@ -3803,7 +3873,11 @@ function renderAudit() {
         {},
         badge(
           capitalize(item.outcome || "unknown"),
-          item.outcome === "success" ? "success" : "danger",
+          // A housekeeping run that goes on in the next run (#747 r7 L-3);
+          // any other "partial" (a restore stopped partway) is a warning, as
+          // in the Audit workbench (review r8 L3, r9 note 2).
+          item.outcome === "success" ? "success"
+            : item.outcome === "partial" ? (item.action === "housekeeping.run" ? "partial" : "warning") : "danger",
         ),
       ),
       element(
@@ -4387,7 +4461,10 @@ function renderHousekeepingRecentRuns(status) {
 
   for (const run of recentRuns) {
     const success = String(run.outcome || "").toLowerCase() === "success";
-    const outcome = success ? t("Completed successfully") : capitalize(run.outcome || "completed");
+    const partial = String(run.outcome || "").toLowerCase() === "partial";
+    const outcome = success
+      ? t("Completed successfully")
+      : partial ? t("Partly done: continues in the next run") : capitalize(run.outcome || "completed");
     const removed = t(
       "Removed {0}, {1} and {2}.",
       countText("{0} delivery record|{0} delivery records", run.deliveries_deleted),
@@ -4395,11 +4472,11 @@ function renderHousekeepingRecentRuns(status) {
       countText("{0} backup run record|{0} backup run records", run.backup_runs_deleted)
     );
     container.append(element("div", {
-      className: `housekeeping-run-item ${success ? "is-success" : "is-warning"}`,
+      className: `housekeeping-run-item ${success ? "is-success" : partial ? "is-partial" : "is-warning"}`,
     }, [
       element("span", {
         className: "housekeeping-run-icon",
-        text: success ? "✓" : "!",
+        text: success ? "✓" : partial ? "…" : "!",
         attributes: { "aria-hidden": "true" },
       }),
       element("span", { className: "housekeeping-run-copy" }, [
@@ -4455,11 +4532,21 @@ function renderHousekeepingSettings() {
   byId("housekeeping-status-icon").replaceChildren(
     backupSvgIcon(enabled ? "check" : "pause", "housekeeping-symbol"),
   );
-  byId("housekeeping-status-title").textContent =
-    enabled ? t("Housekeeping is enabled") : t("Housekeeping is disabled");
-  byId("housekeeping-status-description").textContent = enabled
-    ? t("Automatic clean-up will run daily and remove records older than your configured retention periods.")
-    : t("Automatic clean-up is turned off. Existing records will be kept until housekeeping is enabled again.");
+  // A shortened retention on a large installation is removed over several
+  // runs (#747): say so, with how many old records are left, so it does not
+  // look as if retention were not applied.
+  const catchingUp = enabled && status.cleanup?.in_progress === true;
+  byId("housekeeping-status-title").textContent = catchingUp
+    ? t("Housekeeping is removing old records")
+    : enabled ? t("Housekeeping is enabled") : t("Housekeeping is disabled");
+  byId("housekeeping-status-description").textContent = catchingUp
+    ? countText(
+      "{0} record is older than your retention periods and is still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.|{0} records are older than your retention periods and are still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.",
+      status.cleanup.rows_left,
+    )
+    : enabled
+      ? t("Automatic clean-up will run daily and remove records older than your configured retention periods.")
+      : t("Automatic clean-up is turned off. Existing records will be kept until housekeeping is enabled again.");
 
   const nextRun = enabled && status.next_run_at
     ? formatTime(status.next_run_at)

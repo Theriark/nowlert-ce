@@ -576,6 +576,7 @@
  "Check the security setting and the port, then scan the folders again.": "Перевірте параметр безпеки та порт, потім знову проскануйте папки.",
  "Check the server name and the port, and that Nowlert can reach the server, then scan the folders again.": "Перевірте ім’я сервера та порт, а також доступність сервера для Nowlert, потім знову проскануйте папки.",
  "Check this box to continue.": "Позначте цей прапорець, щоб продовжити.",
+ "checked later: the database was busy": "буде перевірено пізніше: база даних була зайнята",
  "Checking": "Перевірка",
  "Checking configured backup destinations…": "Перевірка налаштованих призначень резервних копій…",
  "Checking destinations": "Перевірка призначень",
@@ -2031,6 +2032,7 @@
  "Nowlert connects directly to the IMAP/IMAPS server with the username and password or app password below. Folder selection is available after the mailbox is connected.": "Nowlert підключається безпосередньо до сервера IMAP/IMAPS з указаними нижче ім’ям користувача та паролем або паролем застосунку. Вибір папки стане доступним після підключення поштової скриньки.",
  "Nowlert could not complete this request.": "Nowlert не зміг виконати цей запит.",
  "Nowlert could not start": "Не вдалося запустити Nowlert",
+ "Nowlert did not answer in time. Try again.": "Nowlert не відповів вчасно. Спробуйте ще раз.",
  "Nowlert health": "Стан Nowlert",
  "Nowlert is busy right now. Try again in a moment.": "Nowlert зараз зайнятий. Спробуйте ще раз за мить.",
  "Nowlert is loading the latest operational health state.": "Nowlert завантажує останній робочий стан.",
@@ -2303,6 +2305,7 @@
  "Redfish transport": "Передавання Redfish",
  "Reduction": "Зменшення",
  "reference must contain 1 to 128 characters": "посилання має містити від 1 до 128 символів",
+ "Refreshing…": "Оновлення…",
  "Regenerate recovery codes": "Згенерувати коди відновлення повторно",
  "Regional settings": "Регіональні налаштування",
  "Regional settings saved.": "Регіональні налаштування збережено.",
@@ -3259,5 +3262,10 @@
  "Your work is still here. Sign in again to continue.": "Ваша робота збережена. Увійдіть знову, щоб продовжити.",
  "Zoom": "Масштаб",
  "Zoom in": "Збільшити",
- "Zoom out": "Зменшити"
+ "Zoom out": "Зменшити",
+ "Housekeeping is removing old records": "Очищення видаляє старі записи",
+ "{0} record is older than your retention periods and is still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.|{0} records are older than your retention periods and are still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.": "Записів, старших за термін зберігання, які ще видаляються: {0}. Щоб Nowlert залишався чутливим, це відбувається короткими кроками в наступних запусках і після скорочення терміну зберігання може тривати години або дні.|Записів, старших за термін зберігання, які ще видаляються: {0}. Щоб Nowlert залишався чутливим, це відбувається короткими кроками в наступних запусках і після скорочення терміну зберігання може тривати години або дні.|Записів, старших за термін зберігання, які ще видаляються: {0}. Щоб Nowlert залишався чутливим, це відбувається короткими кроками в наступних запусках і після скорочення терміну зберігання може тривати години або дні.",
+ "Continued run on {0}": "Продовжений запуск {0}",
+ "Partly done: continues in the next run": "Виконано частково: продовжиться під час наступного запуску",
+ "Steps redone after giving way to readers": "Кроки, повторені після поступки читанню"
 }

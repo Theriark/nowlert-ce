@@ -3526,6 +3526,517 @@ for (const language of AUDIT_LIST_LANGUAGES) {
   });
 }
 
+// NCE-134: while a page of audit events loads, the previous rows stay and a
+// "Refreshing…" status says so; it goes when the page arrives. The status is
+// always in the page (#747 review note 1), empty and visually hidden when
+// idle, and a load shorter than 300 ms never shows or announces it.
+for (const language of ["en-GB", "de-DE"]) {
+  test(`the Audit list says it is refreshing while a page loads in ${language} (NCE-134)`, {timeout: 120000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const catalogue = searchCatalogue(language);
+    const now = Math.floor(Date.now() / 1000);
+    const events = ["destination.update", "health.check"].map((action, index) => ({
+      id: 700 + index, actor_username: "administrator", action, resource_type: "destination",
+      resource_id: "d".repeat(32), outcome: "success", created_at: now - index, details: {},
+    }));
+    let delay = 0;
+    const handle = (request, url, response) => {
+      if (request.method !== "GET" || !url.pathname.startsWith("/api/v2/audit-events/page")) return false;
+      setTimeout(() => {
+        response.writeHead(200, {"Content-Type": "application/json"});
+        response.end(JSON.stringify({audit_events: events, pagination: {page: 1, page_size: 25, total: 2, total_pages: 1},
+          filter_options: {actions: events.map((item) => item.action), outcomes: ["success"]}}));
+      }, delay);
+      return true;
+    };
+    const page = await webuiLows(binary, language, {handle});
+    const read = `(() => { const node = document.getElementById("audit-log-refreshing"); const box = node?.getBoundingClientRect();
+      return {
+      present: Boolean(node), live: node?.getAttribute("aria-live") || "",
+      shown: Boolean(node && box.width > 2 && box.height > 2), text: node?.textContent || "",
+      busy: document.getElementById("audit-log-list")?.getAttribute("aria-busy"),
+      rows: document.querySelectorAll(".audit-log-row").length }; })()`;
+    let idle;
+    let quick;
+    let loading;
+    let after;
+    try {
+      await page.open("audit", `document.querySelectorAll(".audit-log-row").length === 2`);
+      idle = await page.evaluate(read);
+      // A load under 300 ms: never shown, never announced.
+      delay = 50;
+      quick = await page.evaluate(`(async () => {
+        const seen = [];
+        const node = document.getElementById("audit-log-refreshing");
+        const watcher = new MutationObserver(() => seen.push(node.textContent));
+        watcher.observe(node, {childList: true, characterData: true, subtree: true});
+        await qaLoadAuditPage(1);
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        watcher.disconnect();
+        return seen.filter(Boolean);
+      })()`);
+      delay = 2500;
+      await page.evaluate(`void qaLoadAuditPage(1)`);
+      await sleep(800);
+      loading = await page.evaluate(read);
+      await sleep(3000);
+      after = await page.evaluate(read);
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    const refreshing = catalogue["Refreshing…"] || "Refreshing…";
+    assert.deepEqual(idle, {present: true, live: "polite", shown: false, text: "", busy: "false", rows: 2});
+    assert.deepEqual(quick, []);
+    assert.deepEqual(loading, {present: true, live: "polite", shown: true, text: refreshing, busy: "true", rows: 2});
+    assert.deepEqual(after, {present: true, live: "polite", shown: false, text: "", busy: "false", rows: 2});
+  });
+}
+
+// #747 Test Engineer r4 L-1: a page of audit events that cannot be loaded
+// says why when the reason is known (the database stayed busy, Nowlert did
+// not answer in time), in the reader's language; any other failure keeps
+// "Audit page could not be loaded.".
+for (const language of ["en-GB", "de-DE"]) {
+  test(`an Audit page error says why in ${language} (#747 r4 L-1)`, {timeout: 120000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const catalogue = searchCatalogue(language);
+    const say = (text) => catalogue[text] || text;
+    let answer = "ok";
+    const handle = (request, url, response) => {
+      if (request.method !== "GET" || !url.pathname.startsWith("/api/v2/audit-events/page") || answer === "ok") return false;
+      if (answer === "busy") {
+        response.writeHead(503, {"Content-Type": "application/json", "Retry-After": "1"});
+        response.end(JSON.stringify({error: "database is busy", code: "database_busy"}));
+      } else {
+        response.writeHead(500, {"Content-Type": "application/json"});
+        response.end(JSON.stringify({error: "internal detail /srv/state/nowlert.db", code: "internal_error"}));
+      }
+      return true;
+    };
+    const page = await webuiLows(binary, language, {handle});
+    const shown = (setup) => page.evaluate(`(async () => {
+      document.querySelectorAll("#toast-region .toast").forEach((node) => node.remove());
+      ${setup}
+      await qaLoadAuditPage(1);
+      return [...document.querySelectorAll("#toast-region .toast")].map((node) => node.textContent.trim());
+    })()`);
+    let busy;
+    let timeout;
+    let other;
+    try {
+      await page.open("audit", `document.getElementById("audit-log-list") !== null`);
+      answer = "busy";
+      busy = await shown("");
+      answer = "other";
+      other = await shown("");
+      answer = "ok";
+      // The 60-second timeout itself, without waiting for it.
+      timeout = await shown(`const real = qaFetchAuditPage;
+        qaFetchAuditPage = async () => { qaFetchAuditPage = real; throw new APIError(0, "", "/audit-events/page", "timeout"); };`);
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.deepEqual(busy, [say("Nowlert is busy right now. Try again in a moment.")]);
+    assert.deepEqual(timeout, [say("Nowlert did not answer in time. Try again.")]);
+    assert.deepEqual(other, [say("Audit page could not be loaded.")]);
+    if (language === "de-DE") assert.notEqual(busy[0], "Nowlert is busy right now. Try again in a moment.");
+  });
+}
+
+// Operator decision on #747 H-2: while a shortened retention is removed over
+// several runs, Settings › Housekeeping says so with how many old records are
+// left, in the reader's language; once none are left it is the usual text.
+for (const language of ["en-GB", "de-DE"]) {
+  test(`Housekeeping says old records are still being removed in ${language} (#747)`, {timeout: 120000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const catalogue = searchCatalogue(language);
+    let left = 473995;
+    const handle = (request, url, response) => {
+      if (request.method !== "GET" || url.pathname !== "/api/v2/housekeeping") return false;
+      const body = structuredClone(STUB["/api/v2/housekeeping"].body);
+      body.status.cleanup = {rows_left: left, in_progress: left > 0};
+      response.writeHead(200, {"Content-Type": "application/json"});
+      response.end(JSON.stringify(body));
+      return true;
+    };
+    const page = await webuiLows(binary, language, {handle});
+    const read = `({title: byId("housekeeping-status-title").textContent, text: byId("housekeeping-status-description").textContent})`;
+    let busy;
+    let done;
+    try {
+      await page.open("settings", `document.getElementById("housekeeping-status-title")?.textContent`);
+      busy = await page.evaluate(read);
+      left = 0;
+      done = await page.evaluate(`(async () => { const response = await request("/housekeeping"); state.housekeepingStatus = response.status; renderHousekeepingSettings(); return ${read}; })()`);
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    const say = (text) => catalogue[text] || text;
+    const number = new Intl.NumberFormat(language).format(473995);
+    assert.equal(busy.title, say("Housekeeping is removing old records"));
+    assert.ok(busy.text.includes(number), busy.text);
+    if (language === "de-DE") assert.ok(busy.text.includes("Aufbewahrungsdauer"), busy.text);
+    else assert.ok(busy.text.includes("still being removed"), busy.text);
+    assert.equal(done.title, say("Housekeeping is enabled"));
+    assert.equal(done.text, say("Automatic clean-up will run daily and remove records older than your configured retention periods."));
+  });
+}
+
+// Test Engineer r7 L-3 on #747: a housekeeping run that used its budget is
+// "partial" in the Audit log, in the list and in the details alike, with its
+// own badge, in the reader's language.
+for (const language of ["en-GB", "de-DE"]) {
+  test(`a partial housekeeping run is shown as partial in ${language} (#747 r7 L-3)`, {timeout: 120000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const catalogue = searchCatalogue(language);
+    const now = Math.floor(Date.now() / 1000);
+    const events = [{
+      id: 901, actor_username: null, action: "housekeeping.run", resource_type: "platform", resource_id: null,
+      outcome: "partial", created_at: now - 60,
+      details: {period: "continue:2026-12-09T03:1", outcome: "partial", audit_deleted: 10021},
+    }, {
+      // Review r8 L3: any other "partial" (a restore stopped partway) is
+      // not the neutral housekeeping tone.
+      id: 900, actor_username: "administrator", action: "state.backup.restore_acknowledged", resource_type: "platform",
+      resource_id: null, outcome: "partial", created_at: now - 120, details: {},
+    }];
+    const handle = (request, url, response) => {
+      if (request.method !== "GET" || !url.pathname.startsWith("/api/v2/audit-events/page")) return false;
+      response.writeHead(200, {"Content-Type": "application/json"});
+      response.end(JSON.stringify({audit_events: events, pagination: {page: 1, page_size: 25, total: 1, total_pages: 1},
+        filter_options: {actions: ["housekeeping.run", "state.backup.restore_acknowledged"], outcomes: ["partial"]}}));
+      return true;
+    };
+    const page = await webuiLows(binary, language, {handle});
+    let row;
+    let other;
+    let detail;
+    try {
+      await page.open("audit", `document.querySelectorAll(".audit-log-row").length === 2`);
+      [row, other] = await page.evaluate(`[...document.querySelectorAll(".audit-log-row .badge")].map((node) =>
+        ({text: node.textContent.trim(), partial: node.classList.contains("partial"), warning: node.classList.contains("warning")}))`);
+      await page.evaluate(`document.querySelector(".audit-log-row").click()`);
+      detail = await page.evaluate(`(async () => {
+        for (let tries = 0; tries < 100; tries += 1) {
+          const node = document.querySelector("#view-audit .audit-refine-tone.partial");
+          if (node) return node.textContent.trim();
+          await new Promise((resolve) => setTimeout(resolve, 50));
+        }
+        return null;
+      })()`);
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    const partial = catalogue["Partial"] || "Partial";
+    assert.equal(row.partial, true, JSON.stringify(row));
+    assert.deepEqual([other.partial, other.warning], [false, true], JSON.stringify(other));
+    assert.equal(row.text.toLowerCase(), partial.toLowerCase());
+    assert.equal(detail.toLowerCase(), partial.toLowerCase());
+    if (language === "de-DE") assert.equal(partial, "Teilweise");
+  });
+}
+
+// #746 review r7: one event with a 60-character unbroken username and an
+// equally long details.destination widens no column at 1440px, and nothing
+// leaves its cell or the detail panel.
+test("a 60-character username widens no Audit column (#746 review r7)", {timeout: 120000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const long = "u".repeat(60);
+  const now = Math.floor(Date.now() / 1000);
+  const events = [
+    {id: 1, actor_username: "administrator", action: "destination.update", details: {}},
+    {id: 2, actor_username: long, action: "destination.update", details: {destination: "d".repeat(60)}},
+    {id: 3, actor_username: "administrator", action: "health.check", details: {}},
+  ].map((item, index) => ({resource_type: "destination", resource_id: "r".repeat(32), outcome: "success", created_at: now - index, ...item}));
+  const handle = (request, url, response) => {
+    if (request.method !== "GET" || !url.pathname.startsWith("/api/v2/audit-events/page")) return false;
+    response.writeHead(200, {"Content-Type": "application/json"});
+    response.end(JSON.stringify({audit_events: events, pagination: {page: 1, page_size: 25, total: 3, total_pages: 1},
+      filter_options: {actions: ["destination.update", "health.check"], outcomes: ["success"]}}));
+    return true;
+  };
+  const page = await webuiLows(binary, "en-GB", {handle});
+  let found;
+  try {
+    await page.open("audit", `document.querySelectorAll(".audit-log-row").length === 3`);
+    await gate2Sweep(page, 1440);
+    await sleep(300);
+    found = await page.evaluate(`(async () => {
+      const rows = [...document.querySelectorAll("#view-audit .audit-log-row")];
+      const edges = (row) => [...row.children].filter((cell) => cell.getClientRects().length).map((cell) => {
+        const box = cell.getBoundingClientRect();
+        return [Math.round(box.left), Math.round(box.right)];
+      });
+      const out = [];
+      const longRow = rows.find((row) => row.textContent.includes("${long}"));
+      const normal = rows.find((row) => row !== longRow);
+      if (JSON.stringify(edges(longRow)) !== JSON.stringify(edges(normal))) out.push("columns differ: " + JSON.stringify(edges(longRow)) + " vs " + JSON.stringify(edges(normal)));
+      for (const cell of longRow.children) {
+        const box = cell.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(cell);
+        for (const rect of range.getClientRects()) if (rect.width && rect.right > box.right + 0.5) out.push("text leaves " + cell.className);
+      }
+      longRow.click();
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      document.querySelector('#view-audit .audit-log-detail-tabs button[data-tab="details"]')?.click();
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      const panel = document.getElementById("audit-log-detail");
+      if (panel.scrollWidth > panel.clientWidth + 1) out.push("detail panel scrolls sideways by " + (panel.scrollWidth - panel.clientWidth));
+      for (const node of panel.querySelectorAll("strong, span, small")) {
+        const box = panel.getBoundingClientRect();
+        const rect = node.getBoundingClientRect();
+        if (rect.width && rect.right > box.right + 0.5) out.push((node.textContent || "").slice(0, 20) + " leaves the detail panel");
+      }
+      return {out, showsDestination: panel.textContent.includes("${"d".repeat(60)}")};
+    })()`);
+    assert.deepEqual(page.errors, []);
+  } finally {
+    await page.close();
+  }
+  assert.deepEqual(found.out, []);
+  assert.ok(found.showsDestination);
+});
+
+// #747, the operator's decision on all-time search: a search over a very
+// large log takes a few seconds. For all of it the page shows "Refreshing…"
+// over the previous rows (dimmed), never an empty state or stale rows
+// without the status, and the results replace them when they arrive.
+for (const language of ["en-GB", "de-DE"]) {
+  test(`a slow Audit search keeps the rows and shows Refreshing… until it answers in ${language} (#747)`, {timeout: 120000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const catalogue = searchCatalogue(language);
+    const now = Math.floor(Date.now() / 1000);
+    const event = (id, action) => ({id, actor_username: "administrator", action, resource_type: "destination",
+      resource_id: "d".repeat(32), outcome: "success", created_at: now - id, details: {}});
+    const handle = (request, url, response) => {
+      if (request.method !== "GET" || !url.pathname.startsWith("/api/v2/audit-events/page")) return false;
+      const searching = Boolean(url.searchParams.get("search"));
+      const events = searching ? [event(9, "health.check")] : [event(1, "destination.update"), event(2, "destination.create")];
+      setTimeout(() => {
+        response.writeHead(200, {"Content-Type": "application/json"});
+        response.end(JSON.stringify({audit_events: events, pagination: {page: 1, page_size: 25, total: events.length, total_pages: 1},
+          filter_options: {actions: ["destination.update", "destination.create", "health.check"], outcomes: ["success"]}}));
+      }, searching ? 4000 : 0);
+      return true;
+    };
+    const page = await webuiLows(binary, language, {handle});
+    const read = `(() => ({
+      rows: document.querySelectorAll("#view-audit .audit-log-row").length,
+      empty: Boolean(document.querySelector("#view-audit .audit-log-empty")),
+      status: document.getElementById("audit-log-refreshing")?.textContent || "",
+      busy: document.getElementById("audit-log-list")?.getAttribute("aria-busy"),
+    }))()`;
+    const seen = [];
+    let after;
+    try {
+      await page.open("audit", `document.querySelectorAll(".audit-log-row").length === 2`);
+      await page.evaluate(`(() => {
+        const input = document.getElementById("audit-search");
+        input.value = "health";
+        input.dispatchEvent(new Event("input", {bubbles: true}));
+      })()`);
+      // Sampled every 250 ms while the search runs (300 ms debounce + 4 s).
+      for (let index = 0; index < 14; index += 1) {
+        await sleep(250);
+        seen.push(await page.evaluate(read));
+      }
+      await sleep(1500);
+      after = await page.evaluate(read);
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    const refreshing = catalogue["Refreshing…"] || "Refreshing…";
+    for (const [index, sample] of seen.entries()) {
+      assert.equal(sample.empty, false, `sample ${index}: an empty state while searching`);
+      assert.equal(sample.rows, 2, `sample ${index}: the previous rows stay until the answer`);
+      // After the debounce and the 300 ms delay the status shows, and stays.
+      if (index >= 3) assert.deepEqual({status: sample.status, busy: sample.busy}, {status: refreshing, busy: "true"}, `sample ${index}`);
+    }
+    assert.deepEqual(after, {rows: 1, empty: false, status: "", busy: "false"});
+  });
+}
+
+// #747 test r2: opening the Audit log asked for the seven-day page twice and
+// the summary three times. It asks once each; the automatic health check on
+// open does not reload them (Run checks still does).
+test("opening the Audit log requests the page and the summary once each (#747)", {timeout: 120000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const seen = [];
+  const handle = (request, url) => {
+    if (url.pathname.startsWith("/api/v2/audit-events") || url.pathname === "/api/v2/health-checks") seen.push(url.pathname + url.search);
+    return false;
+  };
+  const page = await webuiLows(binary, "en-GB", {handle});
+  try {
+    await page.open("audit", "document.querySelector('.audit-log-row')");
+    await sleep(3000);
+    assert.deepEqual(page.errors, []);
+  } finally {
+    await page.close();
+  }
+  const pages = seen.filter((item) => item.startsWith("/api/v2/audit-events/page/") && !item.includes("category=account"));
+  const summaries = seen.filter((item) => item === "/api/v2/audit-events/summary");
+  assert.equal(pages.length, 1, seen.join("\n"));
+  assert.equal(summaries.length, 1, seen.join("\n"));
+  assert.ok(seen.filter((item) => item === "/api/v2/health-checks").length <= 1, seen.join("\n"));
+});
+
+// #747 review r3 L1: the Audit summary is kept briefly, but never past a
+// saved change or past a newer event in the list.
+test("a saved change and a newer event each refetch the Audit summary once (#747 review r3)", {timeout: 120000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const now = Math.floor(Date.now() / 1000);
+  let newestInSummary = 802;
+  let topEvent = 802;
+  const summaries = [];
+  const handle = (request, url, response) => {
+    if (request.method === "PATCH" && url.pathname.startsWith("/api/v2/destinations/")) {
+      response.writeHead(200, {"Content-Type": "application/json"});
+      response.end(JSON.stringify({destination: {id: "d".repeat(32), name: "Lab"}}));
+      return true;
+    }
+    if (url.pathname === "/api/v2/audit-events/summary") {
+      summaries.push(Date.now());
+      response.writeHead(200, {"Content-Type": "application/json"});
+      response.end(JSON.stringify({summary: {total: 3, current: {success: 3, warning: 0, failed: 0, other: 0},
+        previous: {success: 0, warning: 0, failed: 0, other: 0}, newest_id: newestInSummary}}));
+      return true;
+    }
+    if (url.pathname.startsWith("/api/v2/audit-events/page")) {
+      const events = [topEvent, 801, 800].map((id) => ({id, actor_username: "administrator", action: "destination.update",
+        resource_type: "destination", resource_id: "d".repeat(32), outcome: "success", created_at: now - (900 - id), details: {}}));
+      response.writeHead(200, {"Content-Type": "application/json"});
+      response.end(JSON.stringify({audit_events: events, pagination: {page: 1, page_size: 25, total: 3, total_pages: 1},
+        filter_options: {actions: ["destination.update"], outcomes: ["success"]}}));
+      return true;
+    }
+    return false;
+  };
+  const page = await webuiLows(binary, "en-GB", {handle});
+  const counts = {};
+  try {
+    await page.open("audit", "document.querySelector('.audit-log-row')");
+    await sleep(1500);
+    counts.opened = summaries.length;
+    // A saved change elsewhere (the destination editor's PATCH).
+    await page.evaluate(`(async () => { navigate("destinations"); await request("/destinations/${"d".repeat(32)}", {method: "PATCH", body: {name: "Lab"}}); })()`);
+    await sleep(500);
+    await page.evaluate(`navigate("audit")`);
+    await sleep(1500);
+    counts.afterChange = summaries.length;
+    // Back again without a change: the kept summary is used.
+    await page.evaluate(`navigate("destinations")`);
+    await sleep(300);
+    await page.evaluate(`navigate("audit")`);
+    await sleep(1500);
+    counts.again = summaries.length;
+    // Another user's new event: the list shows an event newer than the
+    // summary counted, so the summary is fetched once more, then kept.
+    topEvent = 803;
+    await page.evaluate(`qaLoadAuditPage(1)`);
+    await sleep(1500);
+    counts.newerEvent = summaries.length;
+    newestInSummary = 803;
+    await page.evaluate(`navigate("destinations")`);
+    await sleep(300);
+    await page.evaluate(`navigate("audit")`);
+    await sleep(1500);
+    counts.settled = summaries.length;
+    assert.deepEqual(page.errors, []);
+  } finally {
+    await page.close();
+  }
+  assert.equal(counts.opened, 1, JSON.stringify(counts));
+  assert.equal(counts.afterChange, 2, JSON.stringify(counts));
+  assert.equal(counts.again, 2, JSON.stringify(counts));
+  assert.equal(counts.newerEvent, 3, JSON.stringify(counts));
+  assert.ok(counts.settled <= 4, JSON.stringify(counts));
+});
+
+// #747 test r3 F-3: the Dashboard feed and the Audit log share one summary
+// request. A page that shows no summary asks for none; the Dashboard asks
+// once; the Audit log opened after it uses the same summary.
+test("the Dashboard and the Audit log share one summary request (#747 F-3)", {timeout: 120000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const summaries = [];
+  const handle = (request, url) => {
+    if (url.pathname === "/api/v2/audit-events/summary") summaries.push(Date.now());
+    return false;
+  };
+  const page = await webuiLows(binary, "en-GB", {handle});
+  const counts = {};
+  try {
+    await page.open("destinations", "document.querySelector('#view-destinations')");
+    await sleep(1500);
+    counts.destinations = summaries.length;
+    await page.evaluate(`navigate("dashboard")`);
+    await sleep(1500);
+    counts.dashboard = summaries.length;
+    await page.evaluate(`navigate("audit")`);
+    await sleep(1500);
+    counts.audit = summaries.length;
+    assert.deepEqual(page.errors, []);
+  } finally {
+    await page.close();
+  }
+  assert.deepEqual(counts, {destinations: 0, dashboard: 1, audit: 1});
+});
+
+// #747 review r4 note 2: after a saved change the Dashboard paints the fresh
+// audit totals, never the ones from before the change.
+test("the Dashboard never paints audit totals from before a change (#747 r4)", {timeout: 120000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  let failed = 1;
+  const handle = (request, url, response) => {
+    if (request.method === "PATCH" && url.pathname.startsWith("/api/v2/destinations/")) {
+      response.writeHead(200, {"Content-Type": "application/json"});
+      response.end(JSON.stringify({destination: {id: "d".repeat(32)}}));
+      return true;
+    }
+    if (url.pathname === "/api/v2/audit-events/summary") {
+      response.writeHead(200, {"Content-Type": "application/json"});
+      response.end(JSON.stringify({summary: {total: 9, current: {success: 0, warning: 0, failed, other: 0},
+        previous: {success: 0, warning: 0, failed: 0, other: 0}, newest_id: 1}}));
+      return true;
+    }
+    return false;
+  };
+  const page = await webuiLows(binary, "en-GB", {handle});
+  const read = `document.getElementById("ops-config-audit")?.textContent || ""`;
+  const seen = {};
+  try {
+    await page.open("dashboard", `document.getElementById("ops-config-audit")?.textContent === "1"`);
+    seen.before = await page.evaluate(read);
+    failed = 5;
+    await page.evaluate(`(async () => { navigate("destinations"); await request("/destinations/${"d".repeat(32)}", {method: "PATCH", body: {name: "Lab"}}); navigate("dashboard"); })()`);
+    seen.firstPaint = await page.evaluate(read);
+    await sleep(1500);
+    seen.after = await page.evaluate(read);
+    assert.deepEqual(page.errors, []);
+  } finally {
+    await page.close();
+  }
+  assert.equal(seen.before, "1");
+  assert.notEqual(seen.firstPaint, "1", JSON.stringify(seen));
+  assert.equal(seen.after, "5", JSON.stringify(seen));
+});
+
 // UI walk UI-EN-30: the dashboard counts audit issues as the Audit log does
 // (failed and warning events of the last seven days, /audit-events/summary),
 // in its System Health row and its Workspace Summary card alike.
