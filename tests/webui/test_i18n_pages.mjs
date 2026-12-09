@@ -7377,7 +7377,7 @@ for (const language of ["en-GB", "de-DE"]) {
       await page.evaluate(`document.querySelector('[data-action="delete-token"]').click()`);
       seen.tokenDeleteTitle = await page.evaluate(confirmTitle);
       await page.open("backups", "document.querySelector('[data-action=\"delete-backup\"]')");
-      seen.snapshot = await page.evaluate(`(() => { const button = document.querySelector('[data-action="delete-backup"]'); const item = state.backups.find((entry) => entry.id === button.dataset.id); button.click(); return formatTime(item.created_at); })()`);
+      seen.snapshot = await page.evaluate(`(() => { const button = document.querySelector('[data-action="delete-backup"]'); const item = state.backups.find((entry) => entry.id === button.dataset.id); button.click(); return {time: formatTime(item.created_at), id: item.id.slice(item.id.lastIndexOf("-") + 1)}; })()`);
       seen.snapshotTitle = await page.evaluate(confirmTitle);
       await page.open("destinations", "document.querySelector('[data-action=\"delete-destination\"]')");
       await page.evaluate(`document.querySelector('[data-action="delete-destination"]').click()`);
@@ -7392,7 +7392,8 @@ for (const language of ["en-GB", "de-DE"]) {
     assert.equal(seen.filterTitle, tr("Delete the filter for “{0}”?", seen.filter));
     assert.equal(seen.rotateTitle, tr("Rotate Event API token “{0}”?", "Grafana webhook token"));
     assert.equal(seen.tokenDeleteTitle, tr("Delete Event API token “{0}”?", "Grafana webhook token"));
-    assert.equal(seen.snapshotTitle, tr("Delete the recovery snapshot of {0}?", seen.snapshot));
+    // By its time and short ID since the final walk (L-1).
+    assert.equal(seen.snapshotTitle, tr("Delete the recovery snapshot of {0} ({1})?", seen.snapshot.time).replace("{1}", seen.snapshot.id));
   });
 }
 

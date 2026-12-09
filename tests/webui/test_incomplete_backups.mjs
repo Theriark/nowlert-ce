@@ -69,7 +69,7 @@ function render(state) {
     backupSvgIcon: () => element('svg'),
     document: {createTextNode: (text) => Object.assign(new FakeNode('#text'), {textContent: text})},
   });
-  for (const name of ['backupIconAction', 'backupRowAction', 'backupSnapshotDetail', 'renderBackupRecoveryTable']) {
+  for (const name of ['backupIconAction', 'backupRowAction', 'backupSnapshotDetail', 'backupTypeLabel', 'renderBackupRecoveryTable']) {
     vm.runInContext(sourceOf(name), context);
   }
   context.renderBackupRecoveryTable();
