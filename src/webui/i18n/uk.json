@@ -3273,5 +3273,6 @@
  "the safety backup of {0} ({1})": "страхувальну резервну копію від {0} ({1})",
  "the snapshot of {0} ({1})": "знімок від {0} ({1})",
  "Automatic (before restore)": "Автоматично (перед відновленням)",
- "the importing account does not exist": "обліковий запис, що імпортує, не існує"
+ "the importing account does not exist": "обліковий запис, що імпортує, не існує",
+ "{0} will be imported as {1}": "{0} буде імпортовано як {1}"
 }

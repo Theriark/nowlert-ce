@@ -3273,5 +3273,6 @@
  "the safety backup of {0} ({1})": "{0} tarihli güvenlik yedeği ({1})",
  "the snapshot of {0} ({1})": "{0} tarihli anlık görüntü ({1})",
  "Automatic (before restore)": "Otomatik (geri yüklemeden önce)",
- "the importing account does not exist": "içe aktaran hesap mevcut değil"
+ "the importing account does not exist": "içe aktaran hesap mevcut değil",
+ "{0} will be imported as {1}": "{0}, {1} olarak içe aktarılacak"
 }

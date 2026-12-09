@@ -3273,5 +3273,6 @@
  "the safety backup of {0} ({1})": "la sauvegarde de sécurité du {0} ({1})",
  "the snapshot of {0} ({1})": "l’instantané du {0} ({1})",
  "Automatic (before restore)": "Automatique (avant restauration)",
- "the importing account does not exist": "le compte qui importe n’existe pas"
+ "the importing account does not exist": "le compte qui importe n’existe pas",
+ "{0} will be imported as {1}": "{0} sera importé sous le nom {1}"
 }

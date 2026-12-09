@@ -551,7 +551,13 @@ An import belongs to the administrator who applies it: every destination
 (private ones included), its filters and every route it creates are owned by
 the importing administrator, whatever `owner` the export names. The `owner`
 field is still accepted in a document, so older exports import unchanged.
-The preview shows the importing administrator as the owner.
+The preview shows the importing administrator as the owner. Imported private
+destinations become the importing administrator's, so share or recreate the
+ones other users rely on. Names that were unique only per exported owner are
+made unique in the plan, as "<name> (<exported owner>)" and then " (2)",
+" (3)", and the preview warns "<name> will be imported as <new name>";
+routes and filters follow, since they refer to a destination by its
+reference, not its name.
 
 The three configuration-authority endpoints belonged to the transition from
 YAML to database resources. They still exist so an older client gets a clear

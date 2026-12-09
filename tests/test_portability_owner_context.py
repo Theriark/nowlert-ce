@@ -52,6 +52,9 @@ def test_an_import_belongs_to_the_administrator_who_applies_it(runtime):
     assert plan.valid, plan.errors
     assert {item["owner_id"] for item in plan.destinations} == {admin.id}
     assert {item["owner_id"] for item in plan.routes} == {admin.id}
+    # No name collides, so every destination keeps its exported name.
+    assert [item["name"] for item in plan.destinations] == [f"Imported destination {index}" for index in range(3)]
+    assert not any("will be imported as" in item for item in plan.warnings)
     result = service.apply_document(admin.actor, document, plan.fingerprint)
     assert result["destinations_created"] == result["routes_created"] == result["filters_created"] == 3
     assert counts(database) == {"destinations": 3, "routes": 3, "route_destinations": 3, "secret_records": 0, "destination_filters": 3}
@@ -115,3 +118,75 @@ def test_local_migration_resource_rollback_uses_destination_owner(runtime):
     assert not list(service.secrets.directory.glob("*.v*"))
     with database.connect() as connection:
         assert connection.execute("SELECT COUNT(*) FROM settings_records WHERE namespace LIKE 'destination_filter_%'").fetchone()[0] == 0
+
+
+def test_same_named_destinations_of_several_owners_are_renamed_and_keep_their_routes(runtime):
+    # #748 review F1: with every import owned by the importer (Q-1), the
+    # "Nowlert Mobile" of two users and the importer's own "Nowlert Mobile"
+    # would collide. The plan renames the newcomers deterministically to
+    # "<name> (<exported owner>)", says so in the preview, and each route
+    # still reaches its own destination (references are by ref).
+    database, service, admin, owner, _document = runtime
+    users = UserStore(database, password_hasher=lambda p: hash_password(p, salt=b"\x18" * 16, iterations=1000))
+    second = users.create("second", "second secure password")
+
+    def destination(ref, user, route_ref):
+        return {"ref": ref, "owner": user.username, "name": "Nowlert Mobile", "output_type": "webhook",
+                "settings": {"method": "POST"}, "shared": False, "enabled": True, "secret_required": True,
+                "route_refs": [route_ref], "filters": [], "filtering_enabled": True}
+
+    def route(ref, user, name):
+        return {"ref": ref, "owner": user.username, "name": name, "source": "grafana",
+                "input_type": "http", "priority": 50, "enabled": True}
+
+    existing = {"schema": "nowlert.platform.v2", "destinations": [destination("own", admin, "route-own")],
+                "routes": [route("route-own", admin, "Admin route")]}
+    first = service.preview_document(admin.actor, existing)
+    service.apply_document(admin.actor, existing, first.fingerprint)
+
+    document = {
+        "schema": "nowlert.platform.v2",
+        "destinations": [destination("d-owner", owner, "r-owner"), destination("d-second", second, "r-second")],
+        "routes": [route("r-owner", owner, "Owner route"), route("r-second", second, "Second route")],
+    }
+    plan = service.preview_document(admin.actor, document)
+    again = service.preview_document(admin.actor, document)
+
+    assert plan.valid, plan.errors
+    names = [item["name"] for item in plan.destinations]
+    assert names == ["Nowlert Mobile (owner)", "Nowlert Mobile (second)"]
+    assert [item["name"] for item in again.destinations] == names  # deterministic
+    assert "Nowlert Mobile will be imported as Nowlert Mobile (owner)" in plan.warnings
+    assert "Nowlert Mobile will be imported as Nowlert Mobile (second)" in plan.warnings
+
+    service.apply_document(admin.actor, document, plan.fingerprint)
+    imported = {item.name: item for item in service.destinations.list_visible(admin.actor)}
+    assert {"Nowlert Mobile", "Nowlert Mobile (owner)", "Nowlert Mobile (second)"} <= set(imported)
+    with database.connect() as connection:
+        linked = {
+            (row["destination"], row["route"])
+            for row in connection.execute(
+                "SELECT destinations.name AS destination, routes.name AS route FROM route_destinations "
+                "JOIN destinations ON destinations.id = route_destinations.destination_id "
+                "JOIN routes ON routes.id = route_destinations.route_id"
+            )
+        }
+    assert linked == {
+        ("Nowlert Mobile", "Admin route"),
+        ("Nowlert Mobile (owner)", "Owner route"),
+        ("Nowlert Mobile (second)", "Second route"),
+    }
+
+
+def test_a_renamed_name_that_is_also_taken_gets_a_number(runtime):
+    # "<name> (<owner>)" already taken: " (2)", " (3)" and so on.
+    database, service, admin, owner, _document = runtime
+    def destination(ref, name):
+        return {"ref": ref, "owner": owner.username, "name": name, "output_type": "webhook",
+                "settings": {"method": "POST"}, "shared": False, "enabled": True, "secret_required": True,
+                "route_refs": [], "filters": [], "filtering_enabled": True}
+    document = {"schema": "nowlert.platform.v2", "routes": [], "destinations": [
+        destination("a", "Ops"), destination("b", "Ops (owner)"), destination("c", "Ops"), destination("d", "Ops")]}
+    plan = service.preview_document(admin.actor, document)
+    assert plan.valid, plan.errors
+    assert [item["name"] for item in plan.destinations] == ["Ops", "Ops (owner)", "Ops (owner) (2)", "Ops (owner) (3)"]

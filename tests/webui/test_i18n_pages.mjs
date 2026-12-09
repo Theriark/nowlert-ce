@@ -8022,7 +8022,7 @@ test("the audit Target and Destination labels differ in German (final walk L-5)"
     await sleep(500);
     await page.evaluate(`[...document.querySelectorAll("#view-audit .audit-log-detail-tabs button")].find((button) => /Detail/i.test(button.textContent))?.click()`);
     await sleep(400);
-    labels = await page.evaluate(`[auditDetailLabel("target"), auditDetailLabel("destination_name"), auditDetailLabel("destination")]`);
+    labels = await page.evaluate(`[auditDetailLabel("target"), auditDetailLabel("destination_name"), auditDetailLabel("destination"), auditDetailLabel("target_id")]`);
     for (const width of [1440, 768, 390]) {
       await gate2Width(page, width, width < 500 ? 844 : 900);
       await page.evaluate(`document.querySelector("#view-audit .audit-log-detail")?.scrollIntoView({block: "start"})`);
@@ -8035,6 +8035,10 @@ test("the audit Target and Destination labels differ in German (final walk L-5)"
   assert.equal(labels[0], "Zustellziel");
   assert.equal(labels[1], "Ziel");
   assert.notEqual(labels[0], labels[1]);
+  // #748 review F2: a backup run's target_id is a backup destination, not a
+  // delivery target.
+  assert.equal(labels[3], JSON.parse(readFileSync(join(WEBUI, "i18n", "de.json"), "utf8"))["Backup destination"]);
+  assert.notEqual(labels[3], labels[0]);
 });
 
 // L-6 (NCE-135 / NCE-150): a wrong password shows the plain wrong-password

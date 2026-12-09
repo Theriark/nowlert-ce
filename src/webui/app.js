@@ -3626,7 +3626,9 @@ const AUDIT_DETAIL_LABELS = {
   state_backup: t("State backup"),
   status: t("Status"),
   target: t("Target"),
-  target_id: t("Target"),
+  // A backup run's or backup settings' target_id is a backup destination,
+  // not a delivery target (#748 review F2).
+  target_id: t("Backup destination"),
   tokens_imported: t("Tokens imported"),
   transport: t("Transport"),
   type: t("Type"),

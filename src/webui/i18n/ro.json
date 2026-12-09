@@ -3273,5 +3273,6 @@
  "the safety backup of {0} ({1})": "copia de rezervă de siguranță din {0} ({1})",
  "the snapshot of {0} ({1})": "instantaneul din {0} ({1})",
  "Automatic (before restore)": "Automat (înainte de restaurare)",
- "the importing account does not exist": "contul care importă nu există"
+ "the importing account does not exist": "contul care importă nu există",
+ "{0} will be imported as {1}": "{0} va fi importat ca {1}"
 }

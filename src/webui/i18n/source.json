@@ -128,6 +128,7 @@
  "{0} terminal failure in range|{0} terminal failures in range",
  "{0} test delivery",
  "{0} warning|{0} warnings",
+ "{0} will be imported as {1}",
  "{0} will create a high-priority Ignore rule. Continue?",
  "{0} workspace request issue|{0} workspace request issues",
  "{0}–{1}: {2} delivered, {3} failed, {4} retry",

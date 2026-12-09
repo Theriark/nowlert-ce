@@ -3273,5 +3273,6 @@
  "the safety backup of {0} ({1})": "suojavarmuuskopio {0} ({1})",
  "the snapshot of {0} ({1})": "tilannevedos {0} ({1})",
  "Automatic (before restore)": "Automaattinen (ennen palautusta)",
- "the importing account does not exist": "tuova tili ei ole olemassa"
+ "the importing account does not exist": "tuova tili ei ole olemassa",
+ "{0} will be imported as {1}": "{0} tuodaan nimellä {1}"
 }

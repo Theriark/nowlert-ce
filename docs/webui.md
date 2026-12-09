@@ -740,7 +740,10 @@ The administration UI provides:
   snapshot and the safety backup taken in the same minute are told apart; and
 - credential-free Data tools export/import for user-created configuration only;
   everything an import creates belongs to the administrator who imports it,
-  whatever owner the export names.
+  whatever owner the export names, so imported private destinations become
+  the administrator's: share or recreate the ones other users rely on. A
+  destination whose name is already taken is imported as "<name> (<exported
+  owner>)" (then " (2)", " (3)"), and the preview says so.
 
 Data tools deliberately excludes users, credentials, token material, Delivery
 history and Audit log. Housekeeping controls local history retention separately.

@@ -3273,5 +3273,6 @@
  "the safety backup of {0} ({1})": "{0} 的保护性备份（{1}）",
  "the snapshot of {0} ({1})": "{0} 的快照（{1}）",
  "Automatic (before restore)": "自动（恢复前）",
- "the importing account does not exist": "执行导入的账户不存在"
+ "the importing account does not exist": "执行导入的账户不存在",
+ "{0} will be imported as {1}": "{0} 将作为 {1} 导入"
 }

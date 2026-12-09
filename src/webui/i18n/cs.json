@@ -3273,5 +3273,6 @@
  "the safety backup of {0} ({1})": "bezpečnostní zálohu z {0} ({1})",
  "the snapshot of {0} ({1})": "snímek z {0} ({1})",
  "Automatic (before restore)": "Automatická (před obnovením)",
- "the importing account does not exist": "importující účet neexistuje"
+ "the importing account does not exist": "importující účet neexistuje",
+ "{0} will be imported as {1}": "{0} bude importován jako {1}"
 }

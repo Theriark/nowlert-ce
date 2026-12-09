@@ -396,7 +396,23 @@ class PlatformPortabilityService:
                     raise ValueError("destination reference is duplicated")
                 key = (item["owner_id"], item["name_normalized"])
                 if key in planned_destination_names:
-                    raise ValueError("destination name already exists for this owner")
+                    # Every imported destination belongs to the importer
+                    # (Q-1), so names that were unique per exported owner
+                    # can collide ("Nowlert Mobile" of two users, or one
+                    # the importer already has). The plan renames such a
+                    # destination, deterministically, and says so in the
+                    # preview (#748 review F1). References are by ref, not
+                    # by name, so routes and filters follow.
+                    original = item["name"]
+                    renamed, renamed_normalized = self._unique_import_name(
+                        original,
+                        str((raw or {}).get("owner") or "").strip() if isinstance(raw, dict) else "",
+                        item["owner_id"],
+                        planned_destination_names,
+                    )
+                    item["name"], item["name_normalized"] = renamed, renamed_normalized
+                    key = (item["owner_id"], renamed_normalized)
+                    warnings.append(f"{original} will be imported as {renamed}")
                 planned_destination_names.add(key)
                 destination_refs[item["ref"]] = item
                 destinations.append(item)
@@ -1207,6 +1223,26 @@ class PlatformPortabilityService:
     @staticmethod
     def _normalized_username(value: str) -> str:
         return unicodedata.normalize("NFKC", str(value or "")).strip().casefold()
+
+    @staticmethod
+    def _unique_import_name(name, exported_owner, owner_id, taken) -> tuple[str, str]:
+        # "<name> (<exported owner>)", then " (2)", " (3)" and so on, the
+        # first one free among the existing and the planned names. The same
+        # document over the same installation always gives the same names.
+        base = f"{name} ({exported_owner})" if exported_owner else name
+        for number in range(1, 10000):
+            candidate = base if number == 1 and base != name else f"{base} ({number})"
+            if number == 1 and base == name:
+                continue
+            try:
+                display, normalized = normalized_name(candidate, "destination name")
+            except ValueError:
+                # Too long for a name: shorten the original part only.
+                suffix = candidate[len(name):]
+                display, normalized = normalized_name(name[: 128 - len(suffix)].rstrip() + suffix, "destination name")
+            if (owner_id, normalized) not in taken:
+                return display, normalized
+        raise ValueError("destination name already exists for this owner")
 
     def _exported_owner(self, raw, users) -> dict:
         owner = str(raw.get("owner") or "").strip()

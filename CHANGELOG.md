@@ -35,7 +35,11 @@
   (private ones included), its filters and every route it creates are owned
   by the importing administrator, whatever owner the export names; before,
   they kept the exported owner, and the administrator could neither edit
-  nor delete them.
+  nor delete them. Names that were unique only per exported owner (each
+  user's "Nowlert Mobile") are imported as "<name> (<exported owner>)", then
+  " (2)", with a preview warning, instead of stopping the import (#748
+  review F1). Imported private destinations become the administrator's, so
+  share or recreate the ones other users rely on.
 - State backups no longer hold up Nowlert while they run (#747): the copy
   of the database is taken without syncing it (about 0.1 s with every
   connection held, instead of several seconds) and then written to disk in

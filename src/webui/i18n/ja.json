@@ -3273,5 +3273,6 @@
  "the safety backup of {0} ({1})": "{0} の保護用バックアップ（{1}）",
  "the snapshot of {0} ({1})": "{0} のスナップショット（{1}）",
  "Automatic (before restore)": "自動（復元前）",
- "the importing account does not exist": "インポートするアカウントが存在しません"
+ "the importing account does not exist": "インポートするアカウントが存在しません",
+ "{0} will be imported as {1}": "{0} は {1} としてインポートされます"
 }

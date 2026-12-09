@@ -215,11 +215,14 @@ def test_portable_preview_rejects_ownership_conflicts_and_duplicate_names(
 
     plan = state["portability"].preview_document(state["admin"].actor, document)
 
-    assert plan.valid is False
-    assert any("already exists" in item for item in plan.errors)
-    # Every imported item belongs to the importer (Gate 2 final walk Q-1),
-    # so a route can no longer name a destination of another owner.
+    # Every imported item belongs to the importer (Gate 2 final walk Q-1):
+    # a route can no longer name a destination of another owner, and a
+    # second destination with the same name is renamed in the plan, with a
+    # warning, instead of stopping the import (#748 review F1).
+    assert plan.valid is True, plan.errors
     assert not any("owned or shared" in item for item in plan.errors)
+    assert [item["name"] for item in plan.destinations] == ["Duplicate", "Duplicate (administrator)"]
+    assert "Duplicate will be imported as Duplicate (administrator)" in plan.warnings
     with pytest.raises(PermissionError):
         state["portability"].preview_document(state["owner"].actor, document)
 

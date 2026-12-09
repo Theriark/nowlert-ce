@@ -3273,5 +3273,6 @@
  "the safety backup of {0} ({1})": "sikkerhetskopien fra {0} ({1})",
  "the snapshot of {0} ({1})": "øyeblikksbildet fra {0} ({1})",
  "Automatic (before restore)": "Automatisk (før gjenoppretting)",
- "the importing account does not exist": "kontoen som importerer finnes ikke"
+ "the importing account does not exist": "kontoen som importerer finnes ikke",
+ "{0} will be imported as {1}": "{0} importeres som {1}"
 }
