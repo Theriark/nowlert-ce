@@ -162,13 +162,19 @@ def test_portable_import_requires_preview_fingerprint_and_disables_missing_secre
         document,
         plan.fingerprint,
     )
-    destination = state["destinations"].list_visible(state["owner"].actor)[0]
+    # An import belongs to the administrator who applies it (Gate 2 final
+    # walk Q-1), whatever owner the export names.
+    destination = next(
+        item for item in state["destinations"].list_visible(state["admin"].actor)
+        if item.name == "Imported Slack"
+    )
     route = state["routes"].list_for_owner(
-        state["owner"].actor,
-        state["owner"].id,
+        state["admin"].actor,
+        state["admin"].id,
     )[0]
 
     assert result["destinations_created"] == 1
+    assert destination.owner_user_id == state["admin"].id
     assert result["routes_created"] == 1
     assert destination.enabled is False
     assert destination.secret_configured is False
@@ -211,7 +217,9 @@ def test_portable_preview_rejects_ownership_conflicts_and_duplicate_names(
 
     assert plan.valid is False
     assert any("already exists" in item for item in plan.errors)
-    assert any("owned or shared" in item for item in plan.errors)
+    # Every imported item belongs to the importer (Gate 2 final walk Q-1),
+    # so a route can no longer name a destination of another owner.
+    assert not any("owned or shared" in item for item in plan.errors)
     with pytest.raises(PermissionError):
         state["portability"].preview_document(state["owner"].actor, document)
 
@@ -262,11 +270,14 @@ def test_portable_new_format_round_trips_destination_route_refs(platform_state):
         plan.fingerprint,
     )
     assert result["routes_created"] == 2
-    destination = state["destinations"].list_visible(state["owner"].actor)[0]
-    routes = state["routes"].list_for_owner(state["owner"].actor, state["owner"].id)
+    destination = next(
+        item for item in state["destinations"].list_visible(state["admin"].actor)
+        if item.name == "Imported webhook"
+    )
+    routes = state["routes"].list_for_owner(state["admin"].actor, state["admin"].id)
     assert {item.id for item in routes} == set(
         state["portability"].relationships.route_ids_for_destination(
-            state["owner"].actor,
+            state["admin"].actor,
             destination.id,
         )
     )

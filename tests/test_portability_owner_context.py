@@ -41,20 +41,33 @@ def counts(database):
                 for table in ("destinations", "routes", "route_destinations", "secret_records", "destination_filters")}
 
 
-def test_multi_owner_import_preserves_relationships_and_private_access(runtime):
+def test_an_import_belongs_to_the_administrator_who_applies_it(runtime):
+    # Gate 2 final walk Q-1 (operator decision): whatever owner the export
+    # names, every destination (private ones included), route and filter an
+    # import creates belongs to the administrator who imports it, so they can
+    # edit and delete it; before, it kept the exported owner and the
+    # administrator could do neither.
     database, service, admin, owner, document = runtime
     plan = service.preview_document(admin.actor, document)
     assert plan.valid, plan.errors
+    assert {item["owner_id"] for item in plan.destinations} == {admin.id}
+    assert {item["owner_id"] for item in plan.routes} == {admin.id}
     result = service.apply_document(admin.actor, document, plan.fingerprint)
     assert result["destinations_created"] == result["routes_created"] == result["filters_created"] == 3
     assert counts(database) == {"destinations": 3, "routes": 3, "route_destinations": 3, "secret_records": 0, "destination_filters": 3}
-    own = service.destinations.list_visible(owner.actor)
-    private = next(item for item in own if not item.shared)
-    assert private.enabled is False and private.secret_configured is False
-    with pytest.raises(PermissionError):
-        service.destinations.get(admin.actor, private.id)
-    with pytest.raises(PermissionError):
-        service.destinations.set_enabled(admin.actor, private.id, True)
+    with database.connect() as connection:
+        owners = {table: {row[0] for row in connection.execute(f"SELECT owner_user_id FROM {table}")}
+                  for table in ("destinations", "routes")}
+    assert owners == {"destinations": {admin.id}, "routes": {admin.id}}
+    imported = service.destinations.list_visible(admin.actor)
+    private = [item for item in imported if not item.shared]
+    assert len(private) == 2 and all(item.owner_user_id == admin.id for item in private)
+    for item in private:
+        assert item.enabled is False and item.secret_configured is False
+        assert service.destinations.get(admin.actor, item.id).id == item.id
+        service.destinations.set_enabled(admin.actor, item.id, False)
+    # The user the export named owns nothing private from it.
+    assert not [item for item in service.destinations.list_visible(owner.actor) if not item.shared]
 
 
 def test_import_remains_admin_only(runtime):

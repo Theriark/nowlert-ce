@@ -17,6 +17,25 @@
 
 ### Fixed
 
+- Gate 2 final card walk (9 Dec 2026): a restore's safety snapshot is
+  listed as **Automatic (before restore)** instead of Manual (the backup manifest records
+  it, and older ones are found from the restore's audit event), and the
+  Restore and Delete confirmations name a snapshot by its time and short ID
+  (L-1, NCE-147). The import preview's "ISSUES (206)" heading no longer
+  wraps (L-2, NCE-148). A filter saved but off reads "filter off" in the
+  Filters column, not "filtering disabled", and Status notes "No integration
+  filter on" (L-3, NCE-149). The Email Alert rule editor offers only groups
+  the rule's owner has, and says so when there is none, instead of letting
+  Save fail (L-4, NCE-144). German and Czech label an event's Target and
+  Destination differently ("Zustellziel" / "Ziel") (L-5, NCE-139). A wrong
+  password shows the plain wrong-password sentence in every language, not
+  the generic error (L-6, NCE-135/150).
+- Data tools import (Gate 2 final walk Q-1, NCE-148, operator decision): an
+  import belongs to the administrator who applies it. Every destination
+  (private ones included), its filters and every route it creates are owned
+  by the importing administrator, whatever owner the export names; before,
+  they kept the exported owner, and the administrator could neither edit
+  nor delete them.
 - State backups no longer hold up Nowlert while they run (#747): the copy
   of the database is taken without syncing it (about 0.1 s with every
   connection held, instead of several seconds) and then written to disk in

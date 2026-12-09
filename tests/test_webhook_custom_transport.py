@@ -785,7 +785,9 @@ def test_export_and_import_keep_the_pending_state(platform):
     portability.apply_document(admin, document, plan.fingerprint)
 
     for name in ("Pending webhook", "Webhook"):
-        item = next(entry for entry in platform["api"]._destinations_endpoint("GET", None, platform["owner"].actor).payload["destinations"] if entry["name"] == name)
+        # The import belongs to the administrator who applied it (Gate 2
+        # final walk Q-1).
+        item = next(entry for entry in platform["api"]._destinations_endpoint("GET", None, admin).payload["destinations"] if entry["name"] == name)
         assert item["webhook_transport"]["state"] == "pending_review", name
         assert CUSTOM_TRANSPORT_KEY not in item["settings"]
 

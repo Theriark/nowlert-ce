@@ -547,6 +547,12 @@ live state is replaced.
 | POST | `/api/v2/configuration/migration/apply` | administrator + CSRF | retired on a normal installation: answers 400 with the same message |
 | PUT | `/api/v2/configuration/routing-authority` | administrator + CSRF | retired on a normal installation: answers 400 "routing authority is fixed to database-authoritative resources" |
 
+An import belongs to the administrator who applies it: every destination
+(private ones included), its filters and every route it creates are owned by
+the importing administrator, whatever `owner` the export names. The `owner`
+field is still accepted in a document, so older exports import unchanged.
+The preview shows the importing administrator as the owner.
+
 The three configuration-authority endpoints belonged to the transition from
 YAML to database resources. They still exist so an older client gets a clear
 answer, but every current installation uses `platform_database_v1` and they
