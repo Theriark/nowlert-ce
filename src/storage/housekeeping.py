@@ -5,7 +5,10 @@ from __future__ import annotations
 import logging
 import os
 import sqlite3
+import sys
+import threading
 import time
+import traceback
 import uuid
 
 from datetime import datetime, timedelta
@@ -97,6 +100,20 @@ RUN_BUDGET_SECONDS = 120.0
 RUN_MAX_SECONDS = 600.0
 # The outcome of a run that used its budget before everything was removed.
 PARTIAL_OUTCOME = "partial"
+
+
+def _dump_threads(committing: int, started: float) -> None:
+    """DIAGNOSTIC BUILD ONLY (#747 VM-09): a commit still running after 0.5 s
+    logs what every thread of the process is doing (top frames only)."""
+
+    names = {thread.ident: thread.name for thread in threading.enumerate()}
+    lines = [f"COMMIT-DIAG commit running {time.monotonic() - started:.2f} s; threads:"]
+    for ident, frame in sys._current_frames().items():
+        stack = traceback.extract_stack(frame)[-4:]
+        where = " <- ".join(f"{os.path.basename(item.filename)}:{item.lineno} {item.name}" for item in reversed(stack))
+        mark = "*COMMITTING* " if ident == committing else ""
+        lines.append(f"  {mark}{names.get(ident, ident)}: {where}")
+    log.warning("\n".join(lines))
 
 
 def next_step_size(size: int, took: float) -> int:
@@ -452,9 +469,19 @@ class HousekeepingService:
         itself (the writing) took."""
 
         connection.execute("PRAGMA busy_timeout = 0")
+        diagnose = os.environ.get("NOWLERT_HOUSEKEEPING_COMMIT_DIAG") == "1"
+        if diagnose:
+            # DIAGNOSTIC BUILD ONLY (#747 VM-09): the journal synced on its
+            # own first, so its share shows apart from the rest.
+            journal_sync = self._sync_journal()
         began = time.monotonic()
         while True:
             attempt = time.monotonic()
+            watchdog = None
+            if diagnose:
+                watchdog = threading.Timer(0.5, _dump_threads, args=(threading.get_ident(), attempt))
+                watchdog.daemon = True
+                watchdog.start()
             try:
                 connection.execute("COMMIT")
             except sqlite3.OperationalError as error:
@@ -465,7 +492,30 @@ class HousekeepingService:
                     raise _ReadersBusy(attempt - began) from None
                 time.sleep(0.005)
                 continue
-            return attempt - began, time.monotonic() - attempt
+            finally:
+                if watchdog is not None:
+                    watchdog.cancel()
+            wrote = time.monotonic() - attempt
+            if diagnose and wrote > 0.5:
+                log.warning(
+                    "COMMIT-DIAG slow commit %.2f s (journal sync done before it %.3f s, %d journal bytes)",
+                    wrote, journal_sync, self._journal_bytes(),
+                )
+            return attempt - began, wrote
+
+    def _sync_journal(self) -> float:
+        """DIAGNOSTIC BUILD ONLY: fsync the open journal; returns seconds."""
+
+        try:
+            fd = os.open(f"{self.database.path}-journal", os.O_RDONLY)
+        except OSError:
+            return -1.0
+        try:
+            started = time.monotonic()
+            os.fsync(fd)
+            return time.monotonic() - started
+        finally:
+            os.close(fd)
 
     def _journal_bytes(self) -> int:
         """The size of the open transaction's rollback journal (0 when it
