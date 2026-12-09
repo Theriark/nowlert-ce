@@ -2754,7 +2754,25 @@ class PlatformAPI:
             raise RuntimeError("mounted configuration bridge is unavailable")
         return self.configuration_bridge
 
-    def _backup_public(self, item) -> dict:
+    def _safety_backup_ids(self) -> set[str]:
+        # Safety snapshots made before manifests recorded their purpose are
+        # named by the restore that took them (Gate 2 final walk L-1).
+        ids: set[str] = set()
+        with self.database.connect() as connection:
+            rows = connection.execute(
+                "SELECT details_json FROM audit_events WHERE action = 'state.backup.restore'",
+            ).fetchall()
+        for row in rows:
+            try:
+                details = json.loads(row["details_json"] or "{}")
+            except (TypeError, ValueError):
+                continue
+            value = details.get("safety_backup_id") if isinstance(details, dict) else None
+            if isinstance(value, str) and value:
+                ids.add(value)
+        return ids
+
+    def _backup_public(self, item, safety_ids: set[str] | None = None) -> dict:
         payload = item.public()
         with self.database.connect() as connection:
             row = connection.execute(
@@ -2767,21 +2785,25 @@ class PlatformAPI:
                 (item.id,),
             ).fetchone()
         period = str(row["period_key"]) if row is not None else ""
-        payload["backup_type"] = (
-            "scheduled"
-            if period.startswith(("daily:", "weekly:", "monthly:"))
-            else "manual"
-        )
+        if getattr(item, "purpose", "") == "safety" or item.id in (safety_ids or set()):
+            payload["backup_type"] = "safety"
+        else:
+            payload["backup_type"] = (
+                "scheduled"
+                if period.startswith(("daily:", "weekly:", "monthly:"))
+                else "manual"
+            )
         return payload
 
     def _backups_endpoint(self, method, actor) -> APIResponse:
         self._require_admin(actor)
         if method == "GET":
             backups, incomplete = self.backups.list_with_incomplete(actor)
+            safety_ids = self._safety_backup_ids()
             return APIResponse(
                 200,
                 {
-                    "backups": [self._backup_public(item) for item in backups],
+                    "backups": [self._backup_public(item, safety_ids) for item in backups],
                     # Backup folders that no longer validate (half deleted or
                     # damaged): id and time only; they can only be deleted.
                     "incomplete_backups": incomplete,
@@ -2830,11 +2852,12 @@ class PlatformAPI:
             target = self.backup_targets.get(actor, external_list_match.group(1))
             destination = self.backup_targets.ensure_ready(actor, target)
             backups = self.backups.list_external(actor, destination)
+            safety_ids = self._safety_backup_ids()
             return APIResponse(
                 200,
                 {
                     "target": target.public(),
-                    "backups": [self._backup_public(item) for item in backups],
+                    "backups": [self._backup_public(item, safety_ids) for item in backups],
                 },
             )
 
