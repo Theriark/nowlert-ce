@@ -1819,13 +1819,22 @@ function emailOpenGroup(group = null) {
   byId("email-group-name").focus();
 }
 
-function emailRefreshRuleGroupOptions(selected = "") {
+// A rule can only use a group with the same owner (the server refuses
+// anything else), so the editor offers only those: an administrator sees
+// every user's groups on the Groups tab, but a rule of their own can use
+// only their own groups (Gate 2 final walk L-4).
+function emailRuleGroups(ownerId) {
+  return emailAlertsState.groups.filter((group) => String(group.owner_user_id || "") === String(ownerId || ""));
+}
+
+function emailRefreshRuleGroupOptions(selected = "", ownerId = state.user?.id) {
   const select = byId("email-rule-group");
   select.replaceChildren();
-  for (const group of emailAlertsState.groups) {
+  const groups = emailRuleGroups(ownerId);
+  for (const group of groups) {
     select.append(emailOption(group.id, group.name));
   }
-  if (selected) select.value = selected;
+  select.value = groups.some((group) => group.id === selected) ? selected : (groups[0]?.id || "");
 }
 
 function emailAddCondition(condition = null) {
@@ -1857,13 +1866,18 @@ function emailAddCondition(condition = null) {
 
 function emailOpenRule(rule = null) {
   emailEnsureDialogs();
+  const ownerId = rule?.owner_user_id || state.user?.id;
   if (!emailAlertsState.groups.length) {
     toast(t("Add an Email Alert group before creating a rule."), "warning");
     return;
   }
+  if (!emailRuleGroups(ownerId).length) {
+    toast(t("A rule can only use a group you own. Add an Email Alert group of your own first."), "warning");
+    return;
+  }
   const form = byId("email-rule-form");
   form.dataset.ruleId = rule?.id || "";
-  emailRefreshRuleGroupOptions(rule?.group_id || emailAlertsState.groups[0].id);
+  emailRefreshRuleGroupOptions(rule?.group_id || "", ownerId);
   byId("email-rule-name").value = rule?.name || "";
   byId("email-rule-classification").value = rule?.classification || "warning";
   byId("email-rule-match-mode").value = rule?.match_mode || "all";

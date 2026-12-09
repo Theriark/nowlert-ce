@@ -844,7 +844,6 @@
  "Delete snapshot": "删除快照",
  "Delete snapshot {0}": "删除快照 {0}",
  "Delete the filter for “{0}”?": "要删除“{0}”的筛选器吗？",
- "Delete the recovery snapshot of {0}?": "要删除 {0} 的恢复快照吗？",
  "Delete this group and all rules in it?": "要删除此组及其中的所有规则吗？",
  "Delete this mailbox and its retained Email Alert data?": "要删除此邮箱及其保留的电子邮件告警数据吗？",
  "Delete this rule?": "要删除此规则吗？",
@@ -2953,7 +2952,6 @@
  "The SMTP server rejected the message.": "SMTP 服务器拒绝了该邮件。",
  "The SMTP server returned a temporary failure.": "SMTP 服务器返回了临时失败。",
  "The SMTP server temporarily rejected every recipient.": "SMTP 服务器暂时拒绝了所有收件人。",
- "the snapshot of {0}": "{0} 的快照",
  "the state may have changed since": "此后状态可能已发生变化",
  "The Teams message style must be modern or classic.": "Teams 消息样式必须为 modern 或 classic。",
  "The timeout applies only to generic webhook destinations.": "超时仅适用于通用 Webhook 目标。",
@@ -3267,5 +3265,14 @@
  "{0} record is older than your retention periods and is still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.|{0} records are older than your retention periods and are still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.": "有 {0} 条记录早于保留期限，仍在删除中。 为保持 Nowlert 响应迅速，这会在接下来的运行中分小步进行；缩短保留期限后可能需要数小时或数天。",
  "Continued run on {0}": "{0} 的继续运行",
  "Partly done: continues in the next run": "部分完成：将在下次运行时继续",
- "Steps redone after giving way to readers": "让位于读取后重做的步骤"
+ "Steps redone after giving way to readers": "让位于读取后重做的步骤",
+ "A rule can only use a group you own. Add an Email Alert group of your own first.": "规则只能使用您拥有的组。请先添加您自己的电子邮件告警组。",
+ "Delete the recovery snapshot of {0} ({1})?": "要删除 {0} 的恢复快照（{1}）吗？",
+ "Delete the safety backup of {0} ({1})?": "要删除 {0} 的保护性备份（{1}）吗？",
+ "No integration filter on": "未开启任何集成筛选器",
+ "the safety backup of {0} ({1})": "{0} 的保护性备份（{1}）",
+ "the snapshot of {0} ({1})": "{0} 的快照（{1}）",
+ "Automatic (before restore)": "自动（恢复前）",
+ "the importing account does not exist": "执行导入的账户不存在",
+ "{0} will be imported as {1}": "{0} 将作为 {1} 导入"
 }

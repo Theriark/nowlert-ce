@@ -7377,7 +7377,7 @@ for (const language of ["en-GB", "de-DE"]) {
       await page.evaluate(`document.querySelector('[data-action="delete-token"]').click()`);
       seen.tokenDeleteTitle = await page.evaluate(confirmTitle);
       await page.open("backups", "document.querySelector('[data-action=\"delete-backup\"]')");
-      seen.snapshot = await page.evaluate(`(() => { const button = document.querySelector('[data-action="delete-backup"]'); const item = state.backups.find((entry) => entry.id === button.dataset.id); button.click(); return formatTime(item.created_at); })()`);
+      seen.snapshot = await page.evaluate(`(() => { const button = document.querySelector('[data-action="delete-backup"]'); const item = state.backups.find((entry) => entry.id === button.dataset.id); button.click(); return {time: formatTime(item.created_at), id: item.id.slice(item.id.lastIndexOf("-") + 1)}; })()`);
       seen.snapshotTitle = await page.evaluate(confirmTitle);
       await page.open("destinations", "document.querySelector('[data-action=\"delete-destination\"]')");
       await page.evaluate(`document.querySelector('[data-action="delete-destination"]').click()`);
@@ -7392,7 +7392,8 @@ for (const language of ["en-GB", "de-DE"]) {
     assert.equal(seen.filterTitle, tr("Delete the filter for “{0}”?", seen.filter));
     assert.equal(seen.rotateTitle, tr("Rotate Event API token “{0}”?", "Grafana webhook token"));
     assert.equal(seen.tokenDeleteTitle, tr("Delete Event API token “{0}”?", "Grafana webhook token"));
-    assert.equal(seen.snapshotTitle, tr("Delete the recovery snapshot of {0}?", seen.snapshot));
+    // By its time and short ID since the final walk (L-1).
+    assert.equal(seen.snapshotTitle, tr("Delete the recovery snapshot of {0} ({1})?", seen.snapshot.time).replace("{1}", seen.snapshot.id));
   });
 }
 
@@ -7830,4 +7831,249 @@ test("a click on the document throws nothing (#745 test, click guards)", {timeou
     await page.close();
   }
   assert.deepEqual(thrown, []);
+});
+
+// ---------------------------------------------------------------------------
+// Gate 2 final card walk (9 Dec 2026), L-1 to L-6 and Q-2. Screenshots are
+// saved as <id>-<lang>-<width>.png when I18N_PAGES_SHOTS is set.
+
+// L-1 (NCE-147): a restore's safety backup is listed as "Safety backup", and
+// the Restore and Delete dialogs name a snapshot by its time and short ID, so
+// two snapshots of the same minute are told apart.
+const GATE2F_SAFETY = "state-20261209T151959Z-0baefa0d";
+const GATE2F_RESTORED = "state-20261209T151913Z-40e99b32";
+function gate2FinalBackups(pathname, body) {
+  if (pathname !== "/api/v2/backups") return body;
+  const seed = body.backups[0];
+  body.backups = [
+    {...seed, id: GATE2F_SAFETY, created_at: 1796829599, backup_type: "safety"},
+    {...seed, id: GATE2F_RESTORED, created_at: 1796829553, backup_type: "manual"},
+    ...body.backups.slice(1),
+  ];
+  return body;
+}
+for (const language of ["en-GB", "de-DE"]) {
+  test(`a restore's safety backup is named as one in Backups in ${language} (final walk L-1)`, {timeout: 180000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const tr = GATE2_CATALOGUE(language);
+    const page = await webuiLows(binary, language, {transform: gate2FinalBackups});
+    const seen = {};
+    try {
+      await page.open("backups", `document.querySelector('[data-action="delete-backup"][data-id="${GATE2F_SAFETY}"]')`);
+      for (const width of [1440, 768, 390]) {
+        await gate2Width(page, width, width < 500 ? 844 : 900);
+        await page.evaluate(`document.querySelector("#backup-recovery-panel, .backup-recovery-table").scrollIntoView({block: "start"})`);
+        await gate2Shot(page, `l-1-backups-${language}-${width}`);
+      }
+      await gate2Width(page, 1440);
+      seen.types = await page.evaluate(`[...document.querySelectorAll("table.backup-recovery-table tbody tr")].slice(0, 2).map((row) => row.children[1]?.textContent.trim())`);
+      const dialog = `(async () => { await new Promise((r) => setTimeout(r, 400)); const value = {title: document.getElementById("confirm-title").textContent.trim(), message: document.getElementById("confirm-message").textContent.trim()}; document.getElementById("confirm-cancel").click(); return value; })()`;
+      await page.evaluate(`document.querySelector('[data-action="delete-backup"][data-id="${GATE2F_SAFETY}"]').click()`);
+      seen.deleteSafety = await page.evaluate(dialog);
+      await page.evaluate(`document.querySelector('[data-action="delete-backup"][data-id="${GATE2F_RESTORED}"]').click()`);
+      seen.deleteRestored = await page.evaluate(dialog);
+      await page.evaluate(`document.querySelector('[data-action="restore-backup"][data-id="${GATE2F_SAFETY}"]').click()`);
+      await sleep(400);
+      await gate2Shot(page, `l-1-restore-dialog-${language}-1440`);
+      seen.restoreSafety = await page.evaluate(dialog);
+      seen.time = await page.evaluate(`formatTime(1796829599)`);
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.deepEqual(seen.types, [tr["Automatic (before restore)"], tr["Manual"]]);
+    assert.ok(seen.deleteSafety.title.includes("0baefa0d"), seen.deleteSafety.title);
+    assert.equal(seen.deleteSafety.title, tr["Delete the safety backup of {0} ({1})?"].replace("{0}", seen.time).replace("{1}", "0baefa0d"));
+    assert.ok(seen.deleteRestored.title.includes("40e99b32"), seen.deleteRestored.title);
+    assert.notEqual(seen.deleteSafety.title, seen.deleteRestored.title);
+    assert.ok(seen.restoreSafety.message.includes(tr["the safety backup of {0} ({1})"].replace("{0}", seen.time).replace("{1}", "0baefa0d")), seen.restoreSafety.message);
+  });
+}
+
+// L-2 (NCE-148): the import preview's "ISSUES (206)" heading is one unbroken
+// label at every width.
+test("the import preview Issues heading never wraps, 390-1440px (final walk L-2)", {timeout: 240000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const page = await webuiLows(binary, "en-GB");
+  const problems = [];
+  try {
+    await page.open("backups", "document.getElementById('import-dialog')");
+    await page.evaluate(`(() => { const errors = Array.from({length: 206}, (_, index) => "Destination " + (index + 1) + ": A destination with this name already exists. Choose another name."); renderImportPreview({valid: false, fingerprint: "a1b2c3d4e5f6a7b8c9d0", errors, warnings: [], summary: {}}); document.getElementById("import-dialog").showModal(); })()`);
+    for (const width of [1440, 1360, 1280, 1200, 1100, 1024, 960, 900, 820, 768, 700, 640, 560, 480, 420, 390]) {
+      await gate2Sweep(page, width, width < 500 ? 844 : 900);
+      const found = await page.evaluate(`(() => {
+        const title = document.querySelector(".reference-import-issues-panel .reference-import-panel-title");
+        const header = title.closest("header").getBoundingClientRect(), box = title.getBoundingClientRect();
+        const lineHeight = parseFloat(getComputedStyle(title).lineHeight) || parseFloat(getComputedStyle(title).fontSize) * 1.25;
+        const select = title.closest("header").querySelector("select").getBoundingClientRect();
+        return {text: title.textContent.replace(/\\s+/g, " ").trim(), lines: Math.round(box.height / lineHeight), inside: box.right <= header.right + 1 && select.right <= header.right + 1};
+      })()`);
+      if (found.lines !== 1 || !found.inside) problems.push(`${width}px: ${JSON.stringify(found)}`);
+      if ([1440, 768, 390].includes(width)) await gate2Shot(page, `l-2-import-preview-en-GB-${width}`);
+    }
+    assert.deepEqual(page.errors, []);
+  } finally {
+    await page.close();
+  }
+  assert.deepEqual(problems, []);
+});
+
+// L-3 (NCE-149): a destination filter saved but switched off: the Filters
+// column says "filter off" (not "filtering disabled", which is destination
+// filtering itself), and Status, Active for destination filtering, says that
+// no integration filter is on.
+for (const language of ["en-GB", "de-DE"]) {
+  test(`a filter saved but off reads the same in the Filters and Status columns in ${language} (final walk L-3)`, {timeout: 180000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const tr = GATE2_CATALOGUE(language);
+    const transform = (pathname, body) => {
+      if (pathname === "/api/v2/filters" && body.filters?.[0]) {
+        const policy = body.filters[0];
+        const integration = {...policy.integrations[0], configured: true, filter_enabled: false};
+        body.filters[0] = {...policy, destination_name: "QA g2 email", filtering_enabled: true, can_manage_filters: true, owned: true, configured_count: 1, active_count: 0, integrations: [integration]};
+      }
+      return body;
+    };
+    const page = await webuiLows(binary, language, {transform});
+    let seen;
+    try {
+      await page.open("filtering", "[...document.querySelectorAll('#view-filtering table.filtering-table tbody tr')].some((row) => row.textContent.includes('QA g2 email'))");
+      await sleep(1200);
+      seen = await page.evaluate(`(() => {
+        const row = [...document.querySelectorAll("#view-filtering table.filtering-table tbody > tr")].find((item) => item.textContent.includes("QA g2 email"));
+        const status = row.querySelector(".filtering-status-cell") || row.children[3];
+        return {summary: row.querySelector(".filtering-overview-header strong")?.textContent.trim(), status: status.querySelector(".filtering-status-control")?.textContent.trim(), note: status.querySelector(".filtering-status-note")?.textContent.trim() || "", expected: countText("{0} integration · filter off|{0} integrations · filters off", 1)};
+      })()`);
+      for (const width of [1440, 768, 390]) {
+        await gate2Width(page, width, width < 500 ? 844 : 900);
+        await page.evaluate(`[...document.querySelectorAll("#view-filtering table.filtering-table tbody > tr")].find((item) => item.textContent.includes("QA g2 email")).scrollIntoView({block: "center"})`);
+        await gate2Shot(page, `l-3-filtering-${language}-${width}`);
+      }
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.equal(seen.summary, seen.expected);
+    assert.equal(seen.status, tr["Active"]);
+    assert.equal(seen.note, tr["No integration filter on"]);
+  });
+}
+
+// L-4 (NCE-144): the rule editor offers only groups the rule's owner can
+// use. With none of their own, it says so instead of offering another
+// user's group that Save would refuse.
+for (const language of ["en-GB", "de-DE"]) {
+  test(`the Email Alert rule editor offers only the owner's groups in ${language} (final walk L-4)`, {timeout: 180000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const tr = GATE2_CATALOGUE(language);
+    const seen = {};
+    for (const own of [false, true]) {
+      const transform = (pathname, body) => {
+        if (pathname === "/api/v2/email-groups" && own && body.groups?.[1]) body.groups[1] = {...body.groups[1], owner_user_id: "fac6a8c8b707507a724c136584acb7ee", name: "QA g2 group"};
+        return body;
+      };
+      const page = await webuiLows(binary, language, {transform});
+      try {
+        await page.open("email-alerts", "document.querySelector('[data-email-action=\"new-rule\"]')");
+        await sleep(600);
+        await page.evaluate(`document.querySelectorAll(".toast").forEach((node) => node.remove()); document.querySelector('[data-email-action="new-rule"]').click()`);
+        await sleep(500);
+        // A refusal from the server reads as the same hint, not the raw error.
+        if (!own) seen.refused = await page.evaluate(`uiErrorMessage(new APIError(403, "email rule and group must have the same owner", "/api/v2/email-rules"))`);
+        seen[own ? "own" : "none"] = await page.evaluate(`(() => { const dialog = document.getElementById("email-rule-dialog") || document.getElementById("email-rule-form")?.closest("dialog"); const select = document.getElementById("email-rule-group"); return {open: Boolean(dialog?.open), options: select ? [...select.options].map((option) => option.textContent) : [], selected: select?.value || "", toasts: [...document.querySelectorAll(".toast")].map((node) => node.textContent.trim())}; })()`);
+        for (const width of [1440, 768, 390]) {
+          await gate2Width(page, width, width < 500 ? 844 : 900);
+          await gate2Shot(page, `l-4-email-rule-${own ? "own-group" : "no-own-group"}-${language}-${width}`);
+        }
+        assert.deepEqual(page.errors, []);
+      } finally {
+        await page.close();
+      }
+    }
+    assert.equal(seen.none.open, false, JSON.stringify(seen.none));
+    assert.ok(seen.none.toasts.some((text) => text.includes(tr["A rule can only use a group you own. Add an Email Alert group of your own first."])), JSON.stringify(seen.none));
+    assert.equal(seen.refused, tr["A rule can only use a group you own. Add an Email Alert group of your own first."]);
+    assert.equal(seen.own.open, true, JSON.stringify(seen.own));
+    assert.deepEqual(seen.own.options, ["QA g2 group"]);
+    assert.ok(seen.own.selected, JSON.stringify(seen.own));
+  });
+}
+
+// L-5 (NCE-139): an event's Target and Destination rows have distinct labels
+// in every language (German used "Ziel" for both).
+test("the audit Target and Destination labels differ in German (final walk L-5)", {timeout: 180000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const transform = (pathname, body) => {
+    if (pathname.startsWith("/api/v2/audit-events/page/") && body.audit_events?.[0]) {
+      body.audit_events[0] = {...body.audit_events[0], action: "destination.approve_private_network", resource_type: "destination", outcome: "success", details: {changed: true, target: "192.0.2.25:587", destination_name: "QA g2 private email", owner: "qa-user"}};
+    }
+    return body;
+  };
+  const page = await webuiLows(binary, "de-DE", {transform});
+  let labels;
+  try {
+    await page.open("audit", "document.querySelector('#view-audit .audit-log-row')");
+    await page.evaluate(`document.querySelector('#view-audit .audit-log-row').click()`);
+    await sleep(500);
+    await page.evaluate(`[...document.querySelectorAll("#view-audit .audit-log-detail-tabs button")].find((button) => /Detail/i.test(button.textContent))?.click()`);
+    await sleep(400);
+    labels = await page.evaluate(`[auditDetailLabel("target"), auditDetailLabel("destination_name"), auditDetailLabel("destination"), auditDetailLabel("target_id")]`);
+    for (const width of [1440, 768, 390]) {
+      await gate2Width(page, width, width < 500 ? 844 : 900);
+      await page.evaluate(`document.querySelector("#view-audit .audit-log-detail")?.scrollIntoView({block: "start"})`);
+      await gate2Shot(page, `l-5-audit-details-de-DE-${width}`);
+    }
+    assert.deepEqual(page.errors, []);
+  } finally {
+    await page.close();
+  }
+  assert.equal(labels[0], "Zustellziel");
+  assert.equal(labels[1], "Ziel");
+  assert.notEqual(labels[0], labels[1]);
+  // #748 review F2: a backup run's target_id is a backup destination, not a
+  // delivery target.
+  assert.equal(labels[3], JSON.parse(readFileSync(join(WEBUI, "i18n", "de.json"), "utf8"))["Backup destination"]);
+  assert.notEqual(labels[3], labels[0]);
+});
+
+// L-6 (NCE-135 / NCE-150): a wrong password shows the plain wrong-password
+// sentence in every language, not the generic "request could not be
+// completed" (the sentence was translated once, then rejected as an
+// untranslated server text).
+const GATE2F_LANGUAGES = ["en-GB", "cs-CZ", "da-DK", "de-DE", "el-GR", "es-ES", "fi-FI", "fr-FR", "it-IT", "ja-JP", "nb-NO", "nl-NL", "pl-PL", "pt-PT", "ro-RO", "ru-RU", "sv-SE", "tr-TR", "uk-UA", "zh-CN"];
+test("a wrong password shows the wrong-password sentence in all 20 interface languages (final walk L-6)", {timeout: 600000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const problems = [];
+  for (const language of GATE2F_LANGUAGES) {
+    const handle = (request, url, response) => {
+      if (url.pathname !== "/api/v2/session") return false;
+      response.writeHead(401, {"Content-Type": "application/json"});
+      response.end(JSON.stringify({error: request.method === "POST" ? "invalid credentials" : "authentication required"}));
+      return true;
+    };
+    const page = await webuiLows(binary, language, {handle});
+    try {
+      await page.open("dashboard", "!document.getElementById('login-view').hidden");
+      await page.evaluate(`(() => { document.getElementById("login-username").value = "nowlert-admin"; document.getElementById("login-password").value = "wrong password"; document.getElementById("login-form").requestSubmit(); })()`);
+      await sleep(700);
+      const shown = await page.evaluate(`document.getElementById("login-error").textContent.trim()`);
+      const expected = GATE2_CATALOGUE(language)["The username or password is not correct. Check both and try again."];
+      if (shown !== expected) problems.push(`${language}: "${shown}"`);
+      if (language === "de-DE" || language === "en-GB") {
+        for (const width of [1440, 768, 390]) {
+          await gate2Width(page, width, width < 500 ? 844 : 900);
+          await gate2Shot(page, `l-6-sign-in-${language}-${width}`);
+        }
+      }
+    } finally {
+      await page.close();
+    }
+  }
+  assert.deepEqual(problems, []);
 });

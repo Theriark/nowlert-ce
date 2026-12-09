@@ -370,6 +370,14 @@ class PlatformPortabilityService:
             raw_routes = []
 
         users = self._users()
+        # An import belongs to the person who imports it (Gate 2 final walk
+        # Q-1, operator decision): every destination and route it creates is
+        # owned by the importing administrator, whatever owner the export
+        # names. Before, an import kept the exported owner, so the
+        # administrator who applied it could neither edit nor delete it.
+        importer = users.get(actor.user_id)
+        if importer is None:
+            raise PermissionError("the importing account does not exist")
         existing_destinations, existing_routes = self._existing_names()
         planned_destination_names = set(existing_destinations)
         # Route names are unique across all accounts, ignoring case.
@@ -382,12 +390,29 @@ class PlatformPortabilityService:
                     raw,
                     users,
                     allow_filters=schema == PORTABLE_SCHEMA,
+                    owner_record=importer,
                 )
                 if item["ref"] in destination_refs:
                     raise ValueError("destination reference is duplicated")
                 key = (item["owner_id"], item["name_normalized"])
                 if key in planned_destination_names:
-                    raise ValueError("destination name already exists for this owner")
+                    # Every imported destination belongs to the importer
+                    # (Q-1), so names that were unique per exported owner
+                    # can collide ("Nowlert Mobile" of two users, or one
+                    # the importer already has). The plan renames such a
+                    # destination, deterministically, and says so in the
+                    # preview (#748 review F1). References are by ref, not
+                    # by name, so routes and filters follow.
+                    original = item["name"]
+                    renamed, renamed_normalized = self._unique_import_name(
+                        original,
+                        str((raw or {}).get("owner") or "").strip() if isinstance(raw, dict) else "",
+                        item["owner_id"],
+                        planned_destination_names,
+                    )
+                    item["name"], item["name_normalized"] = renamed, renamed_normalized
+                    key = (item["owner_id"], renamed_normalized)
+                    warnings.append(f"{original} will be imported as {renamed}")
                 planned_destination_names.add(key)
                 destination_refs[item["ref"]] = item
                 destinations.append(item)
@@ -430,7 +455,7 @@ class PlatformPortabilityService:
         for index, raw in enumerate(raw_routes, start=1):
             label = f"route {index}"
             try:
-                item = self._portable_route(raw, users, destination_refs, index=index)
+                item = self._portable_route(raw, users, destination_refs, index=index, owner_record=importer)
                 if item["ref"] in route_refs:
                     raise ValueError("route reference is duplicated")
                 key = item["name_normalized"]
@@ -837,7 +862,7 @@ class PlatformPortabilityService:
             }
         return result
 
-    def _portable_destination(self, raw, users, *, allow_filters: bool = False) -> dict:
+    def _portable_destination(self, raw, users, *, allow_filters: bool = False, owner_record=None) -> dict:
         if not isinstance(raw, dict):
             raise ValueError("must be an object")
         allowed = {
@@ -852,14 +877,7 @@ class PlatformPortabilityService:
         reference = str(raw.get("ref") or "").strip()
         if not reference or len(reference) > 128:
             raise ValueError("reference must contain 1 to 128 characters")
-        owner = str(raw.get("owner") or "").strip()
-        owner_normalized = self._normalized_username(owner)
-        owner_record = next(
-            (value for value in users.values() if value["normalized"] == owner_normalized),
-            None,
-        )
-        if owner_record is None:
-            raise ValueError("owner does not exist on this instance")
+        owner_record = owner_record or self._exported_owner(raw, users)
         display, normalized = normalized_name(raw.get("name"), "destination name")
         output_type = str(raw.get("output_type") or "").strip().casefold()
         raw_settings, reentry = self._redacted_settings(raw)
@@ -1096,7 +1114,7 @@ class PlatformPortabilityService:
                     (destination_id,),
                 )
 
-    def _portable_route(self, raw, users, destination_refs, *, index: int) -> dict:
+    def _portable_route(self, raw, users, destination_refs, *, index: int, owner_record=None) -> dict:
         if not isinstance(raw, dict):
             raise ValueError("must be an object")
         allowed = {
@@ -1106,14 +1124,7 @@ class PlatformPortabilityService:
         unknown = set(raw) - allowed
         if unknown:
             raise ValueError(f"unsupported field: {sorted(unknown)[0]}")
-        owner = str(raw.get("owner") or "").strip()
-        owner_normalized = self._normalized_username(owner)
-        owner_record = next(
-            (value for value in users.values() if value["normalized"] == owner_normalized),
-            None,
-        )
-        if owner_record is None:
-            raise ValueError("owner does not exist on this instance")
+        owner_record = owner_record or self._exported_owner(raw, users)
         display, normalized = normalized_name(raw.get("name"), "route name")
         reference = str(raw.get("ref") or f"legacy-route-{index}").strip()
         if not reference or len(reference) > 128:
@@ -1212,6 +1223,37 @@ class PlatformPortabilityService:
     @staticmethod
     def _normalized_username(value: str) -> str:
         return unicodedata.normalize("NFKC", str(value or "")).strip().casefold()
+
+    @staticmethod
+    def _unique_import_name(name, exported_owner, owner_id, taken) -> tuple[str, str]:
+        # "<name> (<exported owner>)", then " (2)", " (3)" and so on, the
+        # first one free among the existing and the planned names. The same
+        # document over the same installation always gives the same names.
+        base = f"{name} ({exported_owner})" if exported_owner else name
+        for number in range(1, 10000):
+            candidate = base if number == 1 and base != name else f"{base} ({number})"
+            if number == 1 and base == name:
+                continue
+            try:
+                display, normalized = normalized_name(candidate, "destination name")
+            except ValueError:
+                # Too long for a name: shorten the original part only.
+                suffix = candidate[len(name):]
+                display, normalized = normalized_name(name[: 128 - len(suffix)].rstrip() + suffix, "destination name")
+            if (owner_id, normalized) not in taken:
+                return display, normalized
+        raise ValueError("destination name already exists for this owner")
+
+    def _exported_owner(self, raw, users) -> dict:
+        owner = str(raw.get("owner") or "").strip()
+        owner_normalized = self._normalized_username(owner)
+        owner_record = next(
+            (value for value in users.values() if value["normalized"] == owner_normalized),
+            None,
+        )
+        if owner_record is None:
+            raise ValueError("owner does not exist on this instance")
+        return owner_record
 
     @staticmethod
     def _require_admin(actor: Actor) -> None:

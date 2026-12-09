@@ -844,7 +844,6 @@
  "Delete snapshot": "Usuń migawkę",
  "Delete snapshot {0}": "Usuń migawkę {0}",
  "Delete the filter for “{0}”?": "Usunąć filtr miejsca docelowego „{0}”?",
- "Delete the recovery snapshot of {0}?": "Usunąć migawkę odzyskiwania z {0}?",
  "Delete this group and all rules in it?": "Usunąć tę grupę i wszystkie jej reguły?",
  "Delete this mailbox and its retained Email Alert data?": "Usunąć tę skrzynkę pocztową i przechowywane dla niej dane alertów e-mail?",
  "Delete this rule?": "Usunąć tę regułę?",
@@ -2953,7 +2952,6 @@
  "The SMTP server rejected the message.": "Serwer SMTP odrzucił wiadomość.",
  "The SMTP server returned a temporary failure.": "Serwer SMTP zwrócił błąd tymczasowy.",
  "The SMTP server temporarily rejected every recipient.": "Serwer SMTP tymczasowo odrzucił wszystkich odbiorców.",
- "the snapshot of {0}": "migawkę z {0}",
  "the state may have changed since": "stan mógł się od tego czasu zmienić",
  "The Teams message style must be modern or classic.": "Styl wiadomości Teams musi być modern lub classic.",
  "The timeout applies only to generic webhook destinations.": "Limit czasu dotyczy tylko ogólnych webhooków.",
@@ -3267,5 +3265,14 @@
  "{0} record is older than your retention periods and is still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.|{0} records are older than your retention periods and are still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.": "Rekordy starsze niż okres przechowywania, które są jeszcze usuwane: {0}. Aby Nowlert działał płynnie, odbywa się to małymi krokami w kolejnych uruchomieniach, co po skróceniu okresu przechowywania może potrwać godziny lub dni.|Rekordy starsze niż okres przechowywania, które są jeszcze usuwane: {0}. Aby Nowlert działał płynnie, odbywa się to małymi krokami w kolejnych uruchomieniach, co po skróceniu okresu przechowywania może potrwać godziny lub dni.|Rekordy starsze niż okres przechowywania, które są jeszcze usuwane: {0}. Aby Nowlert działał płynnie, odbywa się to małymi krokami w kolejnych uruchomieniach, co po skróceniu okresu przechowywania może potrwać godziny lub dni.",
  "Continued run on {0}": "Kontynuowane uruchomienie {0}",
  "Partly done: continues in the next run": "Wykonano częściowo: kontynuacja w następnym uruchomieniu",
- "Steps redone after giving way to readers": "Kroki powtórzone po ustąpieniu odczytom"
+ "Steps redone after giving way to readers": "Kroki powtórzone po ustąpieniu odczytom",
+ "A rule can only use a group you own. Add an Email Alert group of your own first.": "Reguła może używać tylko grupy, której jesteś właścicielem. Najpierw dodaj własną grupę alertów e-mail.",
+ "Delete the recovery snapshot of {0} ({1})?": "Usunąć migawkę odzyskiwania z {0} ({1})?",
+ "Delete the safety backup of {0} ({1})?": "Usunąć kopię zabezpieczającą z {0} ({1})?",
+ "No integration filter on": "Żaden filtr integracji nie jest włączony",
+ "the safety backup of {0} ({1})": "kopię zabezpieczającą z {0} ({1})",
+ "the snapshot of {0} ({1})": "migawkę z {0} ({1})",
+ "Automatic (before restore)": "Automatyczna (przed przywróceniem)",
+ "the importing account does not exist": "konto importujące nie istnieje",
+ "{0} will be imported as {1}": "{0} zostanie zaimportowane jako {1}"
 }

@@ -530,6 +530,9 @@ class StateBackup:
     # Code Reviewer r7 note 1): "" when no run did (a snapshot from the
     # Backups page), None for a backup from before manifests recorded it.
     run_period: str | None = None
+    # "safety" for the snapshot a restore takes of the state it replaces
+    # (Gate 2 final walk L-1); "" otherwise and for older backups.
+    purpose: str = ""
 
     def public(self) -> dict:
         return {
@@ -757,6 +760,7 @@ class StateBackupStore:
         *,
         protected: set[str] | None = None,
         run_period: str | None = None,
+        purpose: str | None = None,
     ) -> StateBackup:
         self._require_admin(actor)
         # #747: maintenance() blocks every other connection, so it is held
@@ -855,6 +859,10 @@ class StateBackupStore:
             manifest["run_period"] = (
                 str(run_period) if run_period and _RUN_PERIOD.fullmatch(str(run_period)) else ""
             )
+            # The safety snapshot a restore takes first says so, so the list
+            # can tell it from the snapshot it protects (Gate 2 final L-1).
+            if purpose == "safety":
+                manifest["purpose"] = "safety"
             self._write_manifest(temporary / "manifest.json", manifest)
             _sync_directory(temporary)
             with self._lock:
@@ -1264,7 +1272,7 @@ class StateBackupStore:
             if (self.backup_directory / str(backup_id)).exists()
             else set()
         )
-        safety = self.create(actor, protected=protected)
+        safety = self.create(actor, protected=protected, purpose="safety")
         stage = self.database.path.parent / f".restore-{uuid.uuid4().hex}"
         rollback_database = self.database.path.parent / f".rollback-{uuid.uuid4().hex}.db"
         rollback_secrets = self.database.path.parent / f".rollback-secrets-{uuid.uuid4().hex}"
@@ -1692,6 +1700,7 @@ class StateBackupStore:
                 if isinstance(manifest["run_period"], str) and _RUN_PERIOD.fullmatch(manifest["run_period"])
                 else ""
             ),
+            purpose="safety" if manifest.get("purpose") == "safety" else "",
         )
 
     def _snapshot_database(self, target: Path, *, validate: bool = True) -> None:

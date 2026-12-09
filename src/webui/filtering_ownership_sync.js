@@ -308,6 +308,13 @@
         policy,
       ),
     );
+    // Destination filtering on, but no integration filter switched on: it
+    // filters nothing yet, so the status says so, as the save message does
+    // (Gate 2 final walk L-3).
+    const configuredCount = Number(policy.configured_count || policy.integrations?.length || 0);
+    if (policy.filtering_enabled && configuredCount > 0 && !Number(policy.active_count || 0)) {
+      statusCell.append(node("small", "filtering-status-note", t("No integration filter on")));
+    }
     sharingCell.replaceChildren(
       statusControl(
         policy.shared ? t("Shared") : t("Private"),

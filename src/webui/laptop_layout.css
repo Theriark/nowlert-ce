@@ -1238,3 +1238,21 @@ html:not([lang^="en"]) #view-destinations .destination-reference-card .resource-
     overflow-wrap: break-word;
   }
 }
+
+/* Gate 2 final walk (9 Dec 2026). */
+
+/* L-2 (NCE-148): the import preview's "ISSUES (206)" heading. Its title is a
+   flex box, so "ISSUES (", the count and ")" were separate items with a gap
+   between them, and wrapped apart at 1440. They stay one unbroken label at
+   every width; the filter select moves under it when the header is narrow. */
+.reference-import-issues-panel > header { flex-wrap: wrap; row-gap: 6px; }
+.reference-import-issues-panel .reference-import-panel-title {
+  display: inline-block !important;
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.reference-import-issues-panel .reference-import-panel-title > b { margin-right: 8px; }
+
+/* L-3: under an Active status, a note when no integration filter is on yet. */
+#view-filtering .filtering-status-note { color: #f0c43f; display: block; font-size: 0.7rem; font-weight: 600; margin-top: 4px; white-space: normal; }
+.reference-import-issues-panel > header select { flex: 1 1 10rem; max-width: 16rem; min-width: 0; }

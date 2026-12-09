@@ -1958,3 +1958,42 @@ def test_route_create_refuses_filter_criteria_and_accepts_an_empty_object(platfo
     assert accepted.payload["route"]["filters"] == {}
     names = [item["name"] for item in call(platform_api, "GET", "/api/v2/routes", headers=headers).payload["routes"]]
     assert names.count("Filtered route") == 1
+
+
+def test_the_restore_safety_backup_is_listed_as_a_safety_backup(platform_api, tmp_path):
+    # Gate 2 final walk L-1 (NCE-147): after a restore, the snapshot the
+    # restore took first is "safety", not "manual", so it can be told from the
+    # snapshot it protects; a safety backup from before manifests recorded
+    # its purpose is named by the restore's audit event.
+    import json as _json
+
+    headers = login(platform_api)
+    created = call(platform_api, "POST", "/api/v2/backups", {}, headers)
+    backup_id = created.payload["backup"]["id"]
+    restored = call(
+        platform_api,
+        "POST",
+        f"/api/v2/backups/{backup_id}/restore",
+        {"confirmation": backup_id},
+        headers,
+    )
+    safety_id = restored.payload["restore"]["safety_backup_id"]
+    headers = login(platform_api)
+    listed = call(platform_api, "GET", "/api/v2/backups", headers=headers)
+    types = {item["id"]: item["backup_type"] for item in listed.payload["backups"]}
+
+    assert restored.status == 200 and safety_id != backup_id
+    assert types[safety_id] == "safety"
+    assert types[backup_id] == "manual"
+
+    manifest_path = tmp_path / "state" / "backups" / safety_id / "manifest.json"
+    if not manifest_path.exists():
+        manifest_path = next(tmp_path.rglob(f"{safety_id}/manifest.json"))
+    manifest = _json.loads(manifest_path.read_text())
+    assert manifest["purpose"] == "safety"
+    del manifest["purpose"]
+    manifest_path.write_text(_json.dumps(manifest))
+    relisted = call(platform_api, "GET", "/api/v2/backups", headers=headers)
+    again = {item["id"]: item["backup_type"] for item in relisted.payload["backups"]}
+    assert again[safety_id] == "safety"
+    assert again[backup_id] == "manual"

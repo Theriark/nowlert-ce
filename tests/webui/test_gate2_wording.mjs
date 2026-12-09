@@ -58,7 +58,7 @@ test("restore confirmations start with a capital letter in every language (#744 
   const problems = [];
   for (const code of codes) {
     const cat = catalogue(code);
-    const snapshot = (cat["the snapshot of {0}"] || "the snapshot of {0}").replace("{0}", "23 Nov 2026, 07:00");
+    const snapshot = (cat["the snapshot of {0} ({1})"] || "the snapshot of {0} ({1})").replace("{0}", "23 Nov 2026, 07:00").replace("{1}", "40e99b32");
     for (const key of keys) {
       const text = cat[key].replace("{0}", snapshot).replace("{1}", "Backup target");
       const first = [...text][0];
@@ -76,4 +76,14 @@ test("the host alias placeholder example is translated (re-walk RW-DE-02)", () =
   const filtering = readFileSync(fileURLToPath(new URL("../../src/webui/filtering.js", import.meta.url)), "utf8");
   assert.match(filtering, /field\.key === "host_alias" \? t\("Web server 01"\)/);
   assert.equal(`${catalogue("de")["e.g. {0}"]}`.replace("{0}", catalogue("de")["Web server 01"]), "z. B. Webserver 01");
+});
+
+// Gate 2 final walk L-5 (NCE-139): an event's Target (the delivery target)
+// and Destination rows need distinct labels; German and Czech used one word
+// for both.
+test("Target and Destination are translated differently in every language (final walk L-5)", () => {
+  const codes = readdirSync(I18N).filter((name) => name.endsWith(".json") && name !== "source.json").map((name) => name.slice(0, -5));
+  const same = codes.filter((code) => catalogue(code)["Target"] === catalogue(code)["Destination"]);
+  assert.deepEqual(same, []);
+  assert.equal(catalogue("de")["Target"], "Zustellziel");
 });

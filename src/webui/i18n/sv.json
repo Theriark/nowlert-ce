@@ -844,7 +844,6 @@
  "Delete snapshot": "Ta bort ögonblicksbild",
  "Delete snapshot {0}": "Ta bort ögonblicksbild {0}",
  "Delete the filter for “{0}”?": "Ta bort filtret för ”{0}”?",
- "Delete the recovery snapshot of {0}?": "Ta bort återställningsögonblicksbilden från {0}?",
  "Delete this group and all rules in it?": "Ta bort den här gruppen och alla regler i den?",
  "Delete this mailbox and its retained Email Alert data?": "Ta bort den här postlådan och dess sparade e-postlarmdata?",
  "Delete this rule?": "Ta bort den här regeln?",
@@ -2953,7 +2952,6 @@
  "The SMTP server rejected the message.": "SMTP-servern avvisade meddelandet.",
  "The SMTP server returned a temporary failure.": "SMTP-servern returnerade ett tillfälligt fel.",
  "The SMTP server temporarily rejected every recipient.": "SMTP-servern avvisade tillfälligt alla mottagare.",
- "the snapshot of {0}": "ögonblicksbilden från {0}",
  "the state may have changed since": "tillståndet kan ha ändrats sedan dess",
  "The Teams message style must be modern or classic.": "Teams-meddelandestilen måste vara modern eller classic.",
  "The timeout applies only to generic webhook destinations.": "Tidsgränsen gäller bara generiska webhook-mål.",
@@ -3267,5 +3265,14 @@
  "{0} record is older than your retention periods and is still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.|{0} records are older than your retention periods and are still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.": "{0} post är äldre än dina lagringsperioder och tas fortfarande bort. För att Nowlert ska svara snabbt sker det i korta steg under de kommande körningarna, vilket kan ta timmar eller dagar efter att en lagringsperiod har kortats.|{0} poster är äldre än dina lagringsperioder och tas fortfarande bort. För att Nowlert ska svara snabbt sker det i korta steg under de kommande körningarna, vilket kan ta timmar eller dagar efter att en lagringsperiod har kortats.",
  "Continued run on {0}": "Fortsatt körning {0}",
  "Partly done: continues in the next run": "Delvis klar: fortsätter i nästa körning",
- "Steps redone after giving way to readers": "Steg som gjordes om efter att ha gett plats åt läsningar"
+ "Steps redone after giving way to readers": "Steg som gjordes om efter att ha gett plats åt läsningar",
+ "A rule can only use a group you own. Add an Email Alert group of your own first.": "En regel kan bara använda en grupp som du äger. Lägg först till en egen e-postlarmgrupp.",
+ "Delete the recovery snapshot of {0} ({1})?": "Ta bort återställningsögonblicksbilden från {0} ({1})?",
+ "Delete the safety backup of {0} ({1})?": "Ta bort skyddskopian från {0} ({1})?",
+ "No integration filter on": "Inget integrationsfilter på",
+ "the safety backup of {0} ({1})": "skyddskopian från {0} ({1})",
+ "the snapshot of {0} ({1})": "ögonblicksbilden från {0} ({1})",
+ "Automatic (before restore)": "Automatisk (före återställning)",
+ "the importing account does not exist": "det importerande kontot finns inte",
+ "{0} will be imported as {1}": "{0} importeras som {1}"
 }

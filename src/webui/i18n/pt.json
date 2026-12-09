@@ -844,7 +844,6 @@
  "Delete snapshot": "Eliminar instantâneo",
  "Delete snapshot {0}": "Eliminar o instantâneo {0}",
  "Delete the filter for “{0}”?": "Eliminar o filtro de “{0}”?",
- "Delete the recovery snapshot of {0}?": "Eliminar o instantâneo de recuperação de {0}?",
  "Delete this group and all rules in it?": "Eliminar este grupo e todas as regras que contém?",
  "Delete this mailbox and its retained Email Alert data?": "Eliminar esta caixa de correio e os respetivos dados de alertas de email guardados?",
  "Delete this rule?": "Eliminar esta regra?",
@@ -2953,7 +2952,6 @@
  "The SMTP server rejected the message.": "O servidor SMTP rejeitou a mensagem.",
  "The SMTP server returned a temporary failure.": "O servidor SMTP devolveu uma falha temporária.",
  "The SMTP server temporarily rejected every recipient.": "O servidor SMTP rejeitou temporariamente todos os destinatários.",
- "the snapshot of {0}": "o instantâneo de {0}",
  "the state may have changed since": "o estado pode ter mudado desde então",
  "The Teams message style must be modern or classic.": "O estilo da mensagem do Teams tem de ser modern ou classic.",
  "The timeout applies only to generic webhook destinations.": "O tempo limite aplica-se apenas a destinos webhook genéricos.",
@@ -3267,5 +3265,14 @@
  "{0} record is older than your retention periods and is still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.|{0} records are older than your retention periods and are still being removed. To keep Nowlert responsive this happens in short steps over the next runs, which can take hours or days after a retention period is shortened.": "{0} registo é mais antigo do que os períodos de retenção e ainda está a ser removido. Para manter o Nowlert ágil, isto acontece em passos curtos nas próximas execuções, o que pode demorar horas ou dias depois de encurtar um período de retenção.|{0} registos são mais antigos do que os períodos de retenção e ainda estão a ser removidos. Para manter o Nowlert ágil, isto acontece em passos curtos nas próximas execuções, o que pode demorar horas ou dias depois de encurtar um período de retenção.",
  "Continued run on {0}": "Execução continuada de {0}",
  "Partly done: continues in the next run": "Concluída em parte: continua na próxima execução",
- "Steps redone after giving way to readers": "Passos refeitos depois de dar prioridade a leituras"
+ "Steps redone after giving way to readers": "Passos refeitos depois de dar prioridade a leituras",
+ "A rule can only use a group you own. Add an Email Alert group of your own first.": "Uma regra só pode usar um grupo que lhe pertença. Adicione primeiro um grupo de alertas de email seu.",
+ "Delete the recovery snapshot of {0} ({1})?": "Eliminar o instantâneo de recuperação de {0} ({1})?",
+ "Delete the safety backup of {0} ({1})?": "Eliminar a cópia de segurança de proteção de {0} ({1})?",
+ "No integration filter on": "Nenhum filtro de integração ativo",
+ "the safety backup of {0} ({1})": "a cópia de segurança de proteção de {0} ({1})",
+ "the snapshot of {0} ({1})": "o instantâneo de {0} ({1})",
+ "Automatic (before restore)": "Automática (antes do restauro)",
+ "the importing account does not exist": "a conta que importa não existe",
+ "{0} will be imported as {1}": "{0} será importado como {1}"
 }

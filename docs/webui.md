@@ -734,8 +734,16 @@ The administration UI provides:
 - manual backup runs;
 - restore from either local or Local/NFS/SMB storage using local staging,
   integrity verification, a pre-restore safety snapshot and an automatic
-  service restart; and
-- credential-free Data tools export/import for user-created configuration only.
+  service restart; the safety snapshot is listed as **Automatic (before restore)**, and the
+  Restore and Delete confirmations name a snapshot by its time and the last
+  part of its ID ("the safety backup of 09 Dec 2026, 15:19 (0baefa0d)"), so a
+  snapshot and the safety backup taken in the same minute are told apart; and
+- credential-free Data tools export/import for user-created configuration only;
+  everything an import creates belongs to the administrator who imports it,
+  whatever owner the export names, so imported private destinations become
+  the administrator's: share or recreate the ones other users rely on. A
+  destination whose name is already taken is imported as "<name> (<exported
+  owner>)" (then " (2)", " (3)"), and the preview says so.
 
 Data tools deliberately excludes users, credentials, token material, Delivery
 history and Audit log. Housekeeping controls local history retention separately.
