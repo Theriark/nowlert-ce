@@ -109,7 +109,7 @@ _CONFIG_LEFTOVER = re.compile(r"^\.(?:rollback-config|restore-config)-[0-9a-f]{3
 # backup checks its copy after releasing it (#747), so these are swept only
 # at startup, when no request runs: an external restore's staging copy and
 # an unfinished backup's folder (#747 review r4 note 1).
-_STAGE_LEFTOVER = re.compile(r"^\.(?:external-restore|create)-[0-9a-f]{32}$")
+_STAGE_LEFTOVER = re.compile(r"^\.(?:external-restore|local-restore|create)-[0-9a-f]{32}$")
 # Database path -> how many leftovers the last sweep could not remove; shown
 # by Health.
 _UNSWEPT_LEFTOVERS: dict[str, int] = {}
@@ -828,7 +828,16 @@ class StateBackupStore:
             # checked: left in memory, its hundreds of MB are written out at
             # once later, and every commit waits for that meanwhile (#747
             # operator decision, after VM-09 r8).
-            flush_paced(database_target)
+            # Inside a restore (its safety backup) the database is held
+            # already: no commit can wait for this copy, so no pacing.
+            flush_paced(database_target, paced=not self.database.maintenance_held())
+            # The whole backup durable before it is published (#747 review
+            # r10 note 2): secrets are synced as they are copied, the
+            # configuration and the folders here.
+            if config_included:
+                _sync_file(temporary / "config" / "config.yaml")
+                _sync_directory(temporary / "config")
+            _sync_directory(temporary / "secrets")
             copied_schema = self._validate_database(database_target, require_latest=True)
             files = {"nowlert.db": self._digest(database_target), **files}
             manifest = {
@@ -847,8 +856,10 @@ class StateBackupStore:
                 str(run_period) if run_period and _RUN_PERIOD.fullmatch(str(run_period)) else ""
             )
             self._write_manifest(temporary / "manifest.json", manifest)
+            _sync_directory(temporary)
             with self._lock:
                 os.replace(temporary, final)
+                _sync_directory(self.backup_directory)
                 backup = self._validate(final)
                 self._trim({backup_id, *(protected or set())})
                 self._record_verified(final, backup)
@@ -872,8 +883,29 @@ class StateBackupStore:
             # Like delete: a missing backup is not found, not a bad path
             # (Test Engineer O-3).
             raise KeyError("backup not found")
-        with self.database.maintenance(), self._lock:
-            return self._restore_from_directory(actor, source, backup_id)
+        # Staged (paced, checked) before the database is held, as for an
+        # external backup: only the upgrade, the checks and the swap hold it
+        # (#747 review r10 note 1). The backup cannot change meanwhile: the
+        # copy is made under _lock, which trimming and deleting take too.
+        stage_root = self.backup_directory / f".local-restore-{uuid.uuid4().hex}"
+        staged = stage_root / str(backup_id)
+        stage_root.mkdir(mode=0o700)
+        os.chmod(stage_root, 0o700)
+        try:
+            with self._lock:
+                # A damaged backup is refused before anything is copied.
+                self._validate_source(source, backup_id)
+                copy_tree_paced(source, staged)
+            validated = self._validate_source(staged, backup_id, local=False)
+            with self.database.maintenance(), self._lock:
+                return self._restore_from_directory(
+                    actor, staged, backup_id, validated=validated, move_database=True,
+                )
+        except OSError as error:
+            log.warning("Backup %s could not be read or restored: %s", backup_id, error)
+            raise ValueError(BACKUP_RESTORE_FAILED) from None
+        finally:
+            shutil.rmtree(stage_root, ignore_errors=True)
 
     def list_external(
         self,
@@ -913,9 +945,11 @@ class StateBackupStore:
         os.chmod(stage_root, 0o700)
         try:
             copy_tree_paced(source, staged)
-            self._validate_source(staged, backup_id, local=False)
+            validated = self._validate_source(staged, backup_id, local=False)
             with self.database.maintenance(), self._lock:
-                return self._restore_from_directory(actor, staged, backup_id)
+                return self._restore_from_directory(
+                    actor, staged, backup_id, validated=validated, move_database=True,
+                )
         except OSError as error:
             # Copying or reading the mounted backup failed: never show the
             # container path (Test Engineer P-6).
@@ -1078,12 +1112,17 @@ class StateBackupStore:
         actor: Actor,
         source: Path,
         backup_id: str,
+        *,
+        validated: StateBackup | None = None,
+        move_database: bool = False,
     ) -> dict:
         # Before anything is staged: an earlier restore's leftovers may hold
         # old secrets (Test Engineer O-5). A failure only logs.
         self._sweep_restore_leftovers()
         try:
-            return self._restore_checked(actor, source, backup_id)
+            return self._restore_checked(
+                actor, source, backup_id, validated=validated, move_database=move_database,
+            )
         except (RestoreInterrupted, RestoreRollbackFailed):
             raise
         except OSError as error:
@@ -1208,8 +1247,18 @@ class StateBackupStore:
             log.warning("Backup %s is damaged and was not restored: %s", backup_id, error)
             raise ValueError(BACKUP_DAMAGED) from None
 
-    def _restore_checked(self, actor: Actor, source: Path, backup_id: str) -> dict:
-        backup = self._validate_source(source, backup_id)
+    def _restore_checked(
+        self,
+        actor: Actor,
+        source: Path,
+        backup_id: str,
+        *,
+        validated: StateBackup | None = None,
+        move_database: bool = False,
+    ) -> dict:
+        # A private staged copy is checked before the database is held;
+        # checking it again here would hold every request for nothing.
+        backup = validated if validated is not None else self._validate_source(source, backup_id)
         protected = (
             {str(backup_id)}
             if (self.backup_directory / str(backup_id)).exists()
@@ -1224,7 +1273,17 @@ class StateBackupStore:
         os.chmod(stage, 0o700)
         try:
             staged_database = stage / "nowlert.db"
-            copy_paced(source / "nowlert.db", staged_database)
+            if move_database:
+                # The private staged copy (made before the database was
+                # held) is moved, not copied again while it is held.
+                try:
+                    os.replace(source / "nowlert.db", staged_database)
+                except OSError as error:
+                    if error.errno != errno.EXDEV:
+                        raise
+                    copy_paced(source / "nowlert.db", staged_database, paced=False)
+            else:
+                copy_paced(source / "nowlert.db", staged_database, paced=False)
             os.chmod(staged_database, 0o600)
             self._upgrade_database(staged_database)
             # Every write happens here, on the staged copy (Test Engineer

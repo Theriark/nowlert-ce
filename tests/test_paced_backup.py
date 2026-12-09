@@ -94,11 +94,14 @@ def test_a_backup_writes_its_database_copy_paced(state, monkeypatch):
     database, admin = state
     flushed = []
     real = backups_module.flush_paced
-    monkeypatch.setattr(backups_module, "flush_paced", lambda path: (flushed.append(path.name), real(path)))
+    monkeypatch.setattr(
+        backups_module, "flush_paced",
+        lambda path, **options: (flushed.append((path.name, options)), real(path, **options)),
+    )
 
     backup = StateBackupStore(database).create(admin.actor)
 
-    assert flushed == ["nowlert.db"]
+    assert flushed == [("nowlert.db", {"paced": True})]
     assert backup.id
 
 
@@ -174,3 +177,101 @@ def test_a_slow_chunk_is_followed_by_a_longer_pause(tmp_path, monkeypatch):
     paced_io.flush_paced(path)
 
     assert pauses == [pytest.approx(0.5 * paced_io.PAUSE_FACTOR)] * 2
+
+
+def test_without_sync_file_range_or_fdatasync_the_copy_is_still_synced(tmp_path, monkeypatch):
+    # #747 review r10 L1: macOS and Windows have neither; fsync is used.
+    monkeypatch.setattr(paced_io, "_sync_file_range", None)
+    monkeypatch.delattr(os, "fdatasync", raising=False)
+    monkeypatch.setattr(paced_io, "sleep", lambda seconds: None)
+    synced = []
+    real_fsync = os.fsync
+    monkeypatch.setattr(os, "fsync", lambda descriptor: (synced.append(descriptor), real_fsync(descriptor)))
+    source = tmp_path / "source.bin"
+    payload = os.urandom(3 * 1024 * 1024 + 17)
+    source.write_bytes(payload)
+
+    paced_io.copy_paced(source, tmp_path / "copy.bin")
+    paced_io.flush_paced(tmp_path / "copy.bin")
+
+    assert (tmp_path / "copy.bin").read_bytes() == payload
+    assert len(synced) >= 4  # a sync per chunk and at the end, each time
+
+
+def test_a_backup_inside_a_restore_is_not_paced(state, monkeypatch):
+    # The safety backup a restore makes runs while the database is held:
+    # no commit can wait for its copy, so it is synced at once.
+    database, admin = state
+    seen = []
+    real = backups_module.flush_paced
+    monkeypatch.setattr(
+        backups_module, "flush_paced",
+        lambda path, **options: (seen.append(options["paced"]), real(path, **options)),
+    )
+    store = StateBackupStore(database)
+    with database.maintenance():
+        store.create(admin.actor)
+    assert seen == [False]
+
+
+def test_a_new_backup_is_durable_before_it_is_published(state, tmp_path, monkeypatch):
+    # #747 review r10 note 2: the configuration file and every folder are
+    # synced before os.replace publishes the backup (secrets are synced as
+    # they are copied).
+    database, admin = state
+    config = tmp_path / "config.yaml"
+    config.write_text("presentation: {}\n")
+    synced_files, synced_folders = [], []
+    real_file, real_folder = backups_module._sync_file, backups_module._sync_directory
+    monkeypatch.setattr(backups_module, "_sync_file", lambda path: (synced_files.append(path.name), real_file(path)))
+    monkeypatch.setattr(
+        backups_module, "_sync_directory",
+        lambda path, **options: (synced_folders.append(path.name), real_folder(path, **options)),
+    )
+    store = StateBackupStore(database, config_path=config)
+
+    backup = store.create(admin.actor)
+
+    assert "config.yaml" in synced_files
+    assert {"config", "secrets", store.backup_directory.name} <= set(synced_folders)
+    assert any(name.startswith(".create-") for name in synced_folders)
+    assert backup.config_included
+
+
+def test_a_local_restore_copies_before_it_holds_the_database(state, monkeypatch):
+    # #747 review r10 note 1: as for an external backup, the paced copy into
+    # the stage and its check run before maintenance(); under it the staged
+    # database is moved, not copied or checked again.
+    database, admin = state
+    store = StateBackupStore(database)
+    backup = store.create(admin.actor)
+    events = []
+    real_tree = backups_module.copy_tree_paced
+    real_copy = backups_module.copy_paced
+
+    def tree(source, destination):
+        events.append(("copy_tree_paced", database.maintenance_held()))
+        real_tree(source, destination)
+
+    def copy(source, destination, **options):
+        events.append(("copy_paced", database.maintenance_held()))
+        real_copy(source, destination, **options)
+
+    real_validate = store._validate_source
+
+    def validate(*args, **options):
+        events.append(("validate", database.maintenance_held()))
+        return real_validate(*args, **options)
+
+    monkeypatch.setattr(backups_module, "copy_tree_paced", tree)
+    monkeypatch.setattr(backups_module, "copy_paced", copy)
+    monkeypatch.setattr(store, "_validate_source", validate)
+
+    store.restore(admin.actor, backup.id, backup.id)
+
+    assert ("copy_tree_paced", False) in events
+    # Nothing copied or checked again while the database is held, apart
+    # from the safety backup's own work.
+    assert ("copy_paced", True) not in events
+    assert ("validate", True) not in events
+    assert not any(path.name.startswith(".local-restore-") for path in store.backup_directory.iterdir())

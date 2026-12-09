@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import ctypes
 import ctypes.util
+import errno
 import os
 import stat
 import time
@@ -33,7 +34,8 @@ PAUSE_FACTOR = 2.0
 
 # sync_file_range(2): write one range of a file to disk and wait for it,
 # without the filesystem journal commit an fsync forces. Linux only; other
-# systems sync the file as a whole (fdatasync).
+# systems sync the file as a whole (fdatasync where Python has it, fsync on
+# macOS and Windows: #747 review r10 L1).
 _SYNC_FILE_RANGE_WAIT_BEFORE = 1
 _SYNC_FILE_RANGE_WRITE = 2
 _SYNC_FILE_RANGE_WAIT_AFTER = 4
@@ -60,7 +62,7 @@ def _flush_range(descriptor: int, offset: int, length: int) -> None:
         flags = _SYNC_FILE_RANGE_WAIT_BEFORE | _SYNC_FILE_RANGE_WRITE | _SYNC_FILE_RANGE_WAIT_AFTER
         if _sync_file_range(descriptor, offset, length, flags) == 0:
             return
-    os.fdatasync(descriptor)
+    getattr(os, "fdatasync", os.fsync)(descriptor)
 
 
 def _pace(started: float, written: int, chunk_seconds: float = 0.0) -> float:
@@ -76,15 +78,17 @@ def _pace(started: float, written: int, chunk_seconds: float = 0.0) -> float:
     return 0.0
 
 
-def flush_paced(path: Path) -> None:
+def flush_paced(path: Path, *, paced: bool = True) -> None:
     """Write a file already in memory to disk chunk by chunk at the paced
-    rate, then sync it (data and size) as a whole."""
+    rate, then sync it (data and size) as a whole. With paced False (the
+    caller holds the database for itself, so no commit can wait for it),
+    only the final sync."""
 
     descriptor = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
     try:
         size = os.fstat(descriptor).st_size
         started = monotonic()
-        for offset in range(0, size, CHUNK_BYTES):
+        for offset in (range(0, size, CHUNK_BYTES) if paced else ()):
             chunk_started = monotonic()
             _flush_range(descriptor, offset, CHUNK_BYTES)
             _pace(started, min(size, offset + CHUNK_BYTES), monotonic() - chunk_started)
@@ -93,9 +97,10 @@ def flush_paced(path: Path) -> None:
         os.close(descriptor)
 
 
-def copy_paced(source: Path, destination: Path, *, mode: int = 0o600) -> None:
+def copy_paced(source: Path, destination: Path, *, mode: int = 0o600, paced: bool = True) -> None:
     """Copy a regular file chunk by chunk, each chunk written to disk before
-    the next, at the paced rate. The destination must not exist yet."""
+    the next, at the paced rate. The destination must not exist yet. With
+    paced False, one sync at the end (see flush_paced)."""
 
     source_descriptor = os.open(source, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
     try:
@@ -118,9 +123,11 @@ def copy_paced(source: Path, destination: Path, *, mode: int = 0o600) -> None:
                 while view:
                     done = os.write(target, view)
                     view = view[done:]
-                _flush_range(target, written, len(chunk))
+                if paced:
+                    _flush_range(target, written, len(chunk))
                 written += len(chunk)
-                _pace(started, written, monotonic() - chunk_started)
+                if paced:
+                    _pace(started, written, monotonic() - chunk_started)
             os.fsync(target)
         finally:
             os.close(target)
@@ -154,3 +161,21 @@ def copy_tree_paced(source: Path, destination: Path) -> None:
             copy_paced(item, target)
         else:
             raise ValueError(_UNSUPPORTED_FILE)
+    sync_directory(destination)
+
+
+def sync_directory(path: Path) -> None:
+    """Make a folder's entries durable; a filesystem that cannot sync a
+    folder (EINVAL and the like) is accepted."""
+
+    try:
+        descriptor = os.open(path, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
+    except OSError:
+        return
+    try:
+        os.fsync(descriptor)
+    except OSError as error:
+        if error.errno not in (errno.EINVAL, errno.ENOTSUP, errno.EBADF, errno.EACCES):
+            raise
+    finally:
+        os.close(descriptor)

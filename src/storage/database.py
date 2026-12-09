@@ -152,6 +152,12 @@ class Database:
                 self._shared.connection = None
                 self._shared.cache = None
 
+    def maintenance_held(self) -> bool:
+        """Whether this thread holds maintenance() (no other connection is
+        open meanwhile)."""
+
+        return self._maintenance_owner == threading.get_ident()
+
     def maintenance_waiting(self) -> bool:
         """True while a maintenance() call waits for connections to close
         (or runs): long reads should give way."""
