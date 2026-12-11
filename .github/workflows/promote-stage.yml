@@ -47,11 +47,12 @@ jobs:
       CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
       DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
       IMAGE_REPOSITORY: ghcr.io/theriark/nowlert-ce
-      CE_DEVELOPMENT_APPLICATION_ID: ivj7Ixgw2cP29g6riR2AH
-      # Environment base URLs are repository variables, not part of the source.
+      CE_DEVELOPMENT_APPLICATION_ID: ${{ vars.CE_DEVELOPMENT_APPLICATION_ID }}
+      # Environment base URLs and application IDs are repository variables, not
+      # part of the source.
       CE_DEVELOPMENT_URL: ${{ vars.CE_DEVELOPMENT_URL }}
       CE_DEVELOPMENT_HEALTH_URL: ${{ vars.CE_DEVELOPMENT_URL }}/api/health
-      CE_STAGE_APPLICATION_ID: x9zOew6dmrn-jmcnFbllk
+      CE_STAGE_APPLICATION_ID: ${{ vars.CE_STAGE_APPLICATION_ID }}
       CE_STAGE_URL: ${{ vars.CE_STAGE_URL }}
       CE_STAGE_HEALTH_URL: ${{ vars.CE_STAGE_URL }}/api/health
 
@@ -70,9 +71,15 @@ jobs:
             echo "::error::Stage promotion must be launched from development; received ${GITHUB_REF}"
             exit 1
           }
-          for name in DOKPLOY_URL DOKPLOY_API_KEY CF_ACCESS_CLIENT_ID CF_ACCESS_CLIENT_SECRET CE_DEVELOPMENT_URL CE_STAGE_URL; do
+          for name in DOKPLOY_URL DOKPLOY_API_KEY CF_ACCESS_CLIENT_ID CF_ACCESS_CLIENT_SECRET CE_DEVELOPMENT_URL CE_STAGE_URL CE_DEVELOPMENT_APPLICATION_ID CE_STAGE_APPLICATION_ID; do
             [[ -n "${!name}" ]] || {
               echo "::error::${name} is missing"
+              exit 1
+            }
+          done
+          for name in CE_DEVELOPMENT_URL CE_STAGE_URL; do
+            [[ "${!name}" != */ ]] || {
+              echo "::error::Repository variable ${name} must not end with a slash"
               exit 1
             }
           done

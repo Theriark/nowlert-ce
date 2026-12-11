@@ -92,7 +92,12 @@ def test_all_dokploy_workflows_use_shared_cloudflare_machine_auth_secrets():
 def test_development_ci_targets_vm09_and_flattened_hostname():
     workflow = WORKFLOWS["development"].read_text(encoding="utf-8")
 
-    assert "DOKPLOY_CE_DEVELOPMENT_APPLICATION_ID: ivj7Ixgw2cP29g6riR2AH" in workflow
+    assert (
+        "DOKPLOY_CE_DEVELOPMENT_APPLICATION_ID: ${{ vars.CE_DEVELOPMENT_APPLICATION_ID }}"
+        in workflow
+    )
+    assert "ivj7Ixgw2cP29g6riR2AH" not in workflow
+    assert '"${CE_DEVELOPMENT_URL}" != */' in workflow
     # The environment URL is a repository variable, never hard-coded.
     assert "CE_DEVELOPMENT_URL: ${{ vars.CE_DEVELOPMENT_URL }}" in workflow
     assert '--health-url "${CE_DEVELOPMENT_URL}/api/health"' in workflow
