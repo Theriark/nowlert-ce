@@ -341,6 +341,41 @@ const state = {
   integrationSettingsBaseline: "",
 };
 
+// The per-account fields of state and their values before anyone signed
+// in. resetAccountState() puts them back on sign-out and before a sign-in,
+// so one account never sees another's data in the same tab. The view, the
+// interface preferences and the delivery range are the browser's, not the
+// account's, and stay.
+const ACCOUNT_STATE_KEEP = new Set([
+  "sessionGeneration", "currentView", "historyRange", "auditPageSize", "preferences", "confirmResolve",
+]);
+const INITIAL_ACCOUNT_STATE = structuredClone(Object.fromEntries(
+  Object.entries(state).filter(([key]) => !ACCOUNT_STATE_KEEP.has(key) && key !== "avatarEditor"),
+));
+// Set later by the pages that load them; not in the initializer above.
+const ACCOUNT_STATE_EXTRA = [
+  "actualRoutes", "deliveryFilterOptions", "preferencesLoaded", "healthChecksLoaded", "auditFilterOptions",
+  "auditHealthSnapshot",
+];
+
+function resetAccountState() {
+  for (const [key, value] of Object.entries(INITIAL_ACCOUNT_STATE)) state[key] = structuredClone(value);
+  for (const key of ACCOUNT_STATE_EXTRA) delete state[key];
+  state.actualRoutes = [];
+  state.deliveryFilterOptions = {};
+  state.avatarEditor = { image: null, scale: 1, x: 0, y: 0, dragging: false, pointerX: 0, pointerY: 0 };
+  // Reads still in flight answer their old callers only.
+  inflightGets.clear();
+  Object.assign(auditSummaryShared, { user: null, loadedAt: 0, value: null, pending: null, pendingUser: null });
+  destinationTestsPending.clear();
+  destinationStateSyncPromise = null;
+  // Each page drops what it keeps of the account (its cached lists, loaded
+  // flags, selections, filters and in-flight loads).
+  if (typeof document !== "undefined" && typeof document.dispatchEvent === "function") {
+    document.dispatchEvent(new CustomEvent("nowlert:account-reset"));
+  }
+}
+
 const SESSION_IDLE_WARNING_MS = 5 * 60 * 1000;
 const SESSION_KEEPALIVE_MIN_INTERVAL_MS = 5 * 60 * 1000;
 const SESSION_ACTIVITY_DEBOUNCE_MS = 750;
@@ -468,6 +503,21 @@ function healthDetailTexts(check) {
       .map((part) => serverDetailPart(part.message, Array.isArray(part.values) ? part.values : []));
   }
   return String(check?.detail ?? "").split("; ").filter(Boolean).map((text) => serverDetailPart(text));
+}
+
+// The names of the restore checks, by their key: the server sends a fixed
+// English name, and the page shows the catalogued one whatever it says.
+const HEALTH_CHECK_NAMES = {
+  interrupted_restore: t("Interrupted restore"),
+  restore_leftovers: t("Restore leftovers"),
+};
+
+// A health check's name in the page's language: by key for the checks
+// above, otherwise the server's catalogued name.
+function healthCheckName(check) {
+  const key = String(check?.key || "");
+  if (Object.hasOwn(HEALTH_CHECK_NAMES, key)) return HEALTH_CHECK_NAMES[key];
+  return check?.name ? t(check.name) : friendlyName(key);
 }
 
 // A health check's detail, one translated part per line.
@@ -836,7 +886,10 @@ async function request(path, options = {}) {
   if (!plainGet) return sendRequest(path, options);
   let pending = inflightGets.get(path);
   if (!pending) {
-    pending = sendRequest(path, options).finally(() => inflightGets.delete(path));
+    pending = sendRequest(path, options).finally(() => {
+      // An account change may have dropped it and started another.
+      if (inflightGets.get(path) === pending) inflightGets.delete(path);
+    });
     inflightGets.set(path, pending);
   }
   const payload = await pending;
@@ -1328,14 +1381,9 @@ function noteSessionActivity() {
 function expireSession(options = {}) {
   state.sessionGeneration += 1;
   closeMfaDialog();
-  state.user = null;
-  state.csrf = "";
-  state.actualRoutes = [];
-  state.deliveryFilterOptions = {};
-  state.sessionExpiresAt = null;
-  state.sessionIdleExpiresAt = null;
-  state.lastSessionKeepaliveAt = 0;
-  state.workspaceLoadedAt = 0;
+  // Every account's data goes with the session (user, csrf, the session
+  // times, the loaded lists), here and in each page.
+  resetAccountState();
   window.clearTimeout(sessionActivityTimer);
   sessionActivityTimer = null;
   const warning = byId("session-warning");
@@ -1543,6 +1591,8 @@ async function login(event) {
     });
     if (mfaField) mfaField.hidden = true;
     if (byId("login-otp")) byId("login-otp").value = "";
+    // Nothing of an earlier account in this tab is shown to this one.
+    resetAccountState();
     showApp(session);
     await loadWorkspace();
   } catch (error) {
@@ -4410,7 +4460,7 @@ function renderHealthChecks() {
   for (const item of state.healthChecks) {
     container.append(element("div", { className: "health-check" }, [
       element("span", { className: `health-indicator ${item.status}`, text: item.status === "healthy" ? "✓" : "!" }),
-      element("div", {}, [element("strong", { text: t(item.name) }), element("small", {}, healthDetailParts(item))]),
+      element("div", {}, [element("strong", { text: healthCheckName(item) }), element("small", {}, healthDetailParts(item))]),
       badge(capitalize(item.status), item.status === "healthy" ? "success" : item.status === "warning" ? "warning" : "danger"),
       healthCheckActionButton(item),
     ]));
@@ -4826,16 +4876,19 @@ async function restartPlatform(event) {
     return;
   }
   clearError("restart-error");
+  const before = await readHealthMarker();
   try {
     await request("/reboot", {
       method: "POST",
       body: { reason: byId("restart-reason").value.trim() },
     });
-    byId("restart-dialog").close();
-    toast(t("Restart accepted. Nowlert will be briefly unavailable."), "success");
   } catch (error) {
     showError("restart-error", error);
+    return;
   }
+  byId("restart-dialog").close();
+  // The session survives a restart: the page comes back signed in.
+  await waitForRestart(before, t("Restart accepted. Nowlert will be briefly unavailable."));
 }
 
 function updateAvatarSaveState(available) {
@@ -5012,11 +5065,30 @@ async function selectedFile(id) {
   return file.text();
 }
 
+// What an import creates. summary.routes counts only the routes it creates:
+// a built-in route that already exists here is marked existing: true, is
+// used as it is and counted in summary.routes_existing.
 function importPreviewCount(preview, key) {
   const summaryValue = Number(preview?.summary?.[key]);
   if (Number.isFinite(summaryValue)) return summaryValue;
   const items = preview?.[key];
-  return Array.isArray(items) ? items.length : 0;
+  return Array.isArray(items) ? items.filter((item) => item?.existing !== true).length : 0;
+}
+
+// The routes of an import that already exist here (0 for a server that does
+// not report them).
+function importPreviewExistingRoutes(preview) {
+  const summaryValue = Number(preview?.summary?.routes_existing);
+  if (Number.isFinite(summaryValue)) return Math.max(0, summaryValue);
+  const items = preview?.routes;
+  return Array.isArray(items) ? items.filter((item) => item?.existing === true).length : 0;
+}
+
+// " N routes already exist here …" after the preview summary, or "".
+function importExistingRoutesNote(count) {
+  return count > 0
+    ? ` ${countText("{0} route already exists here and is used, not copied.|{0} routes already exist here and are used, not copied.", count)}`
+    : "";
 }
 
 function importPreviewIssues(preview) {
@@ -5172,10 +5244,15 @@ async function previewImport(kind, portableFileId = "portable-file") {
     byId("import-title").textContent = local
       ? t("Mounted configuration takeover")
       : portable ? t("Import user configuration") : t("v1.x YAML migration preview");
+    const destinationCount = importPreviewCount(response.preview, "destinations");
+    const routeCount = importPreviewCount(response.preview, "routes");
+    const existingRoutes = importExistingRoutesNote(importPreviewExistingRoutes(response.preview));
+    // The existing routes, then for a takeover what applying it does.
+    const detail = existingRoutes + (local ? t(" Applying this creates state and configuration backups, imports credentials server-side, and activates WebUI routing.") : "");
     byId("import-summary").textContent = response.preview.valid
       ? portable
-        ? t("Validated Nowlert export: {0} and {1} are ready to import.", countText("{0} destination|{0} destinations", response.preview.summary.destinations), countText("{0} route|{0} routes", response.preview.summary.routes))
-        : t("{0} and {1} are ready.{2}", countText("{0} destination|{0} destinations", response.preview.summary.destinations), countText("{0} route|{0} routes", response.preview.summary.routes), local ? t(" Applying this creates state and configuration backups, imports credentials server-side, and activates WebUI routing.") : "")
+        ? t("Validated Nowlert export: {0} and {1} are ready to import.", countText("{0} destination|{0} destinations", destinationCount), countText("{0} route|{0} routes", routeCount)) + existingRoutes
+        : t("{0} and {1} are ready.{2}", countText("{0} destination|{0} destinations", destinationCount), countText("{0} route|{0} routes", routeCount), detail)
       : countText(
         "Preview completed. {0} issue must be resolved before this document can be applied.|Preview completed. {0} issues must be resolved before this document can be applied.",
         Array.isArray(response.preview.errors) ? response.preview.errors.length : 0,
@@ -5216,9 +5293,13 @@ async function applyImport() {
     const migrationFile = byId("migration-file");
     if (migrationFile) migrationFile.value = "";
     await loadWorkspace();
-    toast(pending.kind === "local_yaml"
+    // routes_created counts only new routes; routes_matched the built-in
+    // routes that already existed and were used as they are.
+    const matched = Math.max(0, Number(result.routes_matched) || 0);
+    const matchedNote = matched ? ` ${countText("{0} existing route was used, not copied.|{0} existing routes were used, not copied.", matched)}` : "";
+    toast((pending.kind === "local_yaml"
       ? t("Activated {0} and {1}.", countText("{0} destination|{0} destinations", result.destinations_created), countText("{0} route|{0} routes", result.routes_created))
-      : t("Imported {0} and {1}.", countText("{0} destination|{0} destinations", result.destinations_created), countText("{0} route|{0} routes", result.routes_created)));
+      : t("Imported {0} and {1}.", countText("{0} destination|{0} destinations", result.destinations_created), countText("{0} route|{0} routes", result.routes_created))) + matchedNote);
   } catch (error) {
     showError("import-error", error);
   }
@@ -5274,6 +5355,143 @@ function backupSnapshotName(id, items) {
     : t("the snapshot of {0} ({1})", formatTime(item.created_at), backupShortId(item.id || id));
 }
 
+// After a restore or a restart, Nowlert stops and starts again. The page
+// shows a Restarting screen and reloads only once GET /api/health answers
+// from the new process: never on a 5xx page of the proxy in front of it.
+const RESTART_POLL_INTERVAL_MS = 1000;
+const RESTART_WAIT_LIMIT_MS = 120_000;
+
+// GET /api/health as { status, body }: status 0 when Nowlert could not be
+// reached, body null when the answer is not JSON.
+async function fetchHealth() {
+  try {
+    const response = await fetch("/api/health", {
+      headers: { Accept: "application/json" },
+      credentials: "same-origin",
+      cache: "no-store",
+    });
+    let body = null;
+    try {
+      body = await response.json();
+    } catch (_error) {
+      body = null;
+    }
+    return { status: response.status, body };
+  } catch (_error) {
+    return { status: 0, body: null };
+  }
+}
+
+// What the running process says about itself before the restart is asked
+// for: its boot_id (new on every start) and its uptime. Null when it did not
+// answer.
+async function readHealthMarker() {
+  const { status, body } = await fetchHealth();
+  if (status !== 200 || !body || typeof body !== "object") return null;
+  const uptime = Number(body.uptime_seconds);
+  return {
+    bootId: typeof body.boot_id === "string" ? body.boot_id : "",
+    uptime: body.uptime_seconds !== undefined && Number.isFinite(uptime) ? uptime : null,
+  };
+}
+
+// The one check of whether a health answer comes from the new process: a
+// 200 with status "ok" and another boot_id than before. Without a boot_id
+// (an older server), an uptime below the one read before. Anything else
+// (502, 503, 504, a 404 while the v1 API is off, a network error, the same
+// boot_id) means: not yet.
+function healthShowsNewProcess(before, status, body) {
+  if (status !== 200 || !body || typeof body !== "object" || body.status !== "ok") return false;
+  if (!before) return false;
+  const bootId = typeof body.boot_id === "string" ? body.boot_id : "";
+  if (bootId && before.bootId) return bootId !== before.bootId;
+  const uptime = Number(body.uptime_seconds);
+  return before.uptime !== null && body.uptime_seconds !== undefined && Number.isFinite(uptime) && uptime < before.uptime;
+}
+
+// The Restarting screen over everything else: announced as a status, the
+// rest of the page inert, so nothing else can be done while Nowlert is away.
+function showRestartScreen(message) {
+  for (const id of ["app-shell", "bootstrap-view", "login-view", "boot-error-view"]) {
+    const view = byId(id);
+    if (view) {
+      view.hidden = true;
+      view.inert = true;
+    }
+  }
+  for (const dialog of document.querySelectorAll("dialog[open]")) dialog.close();
+  let screen = byId("restart-view");
+  if (!screen) {
+    const reload = element("button", {
+      className: "button primary restart-reload",
+      type: "button",
+      text: t("Reload"),
+    });
+    reload.hidden = true;
+    reload.addEventListener("click", () => window.location.reload());
+    screen = element("section", {
+      className: "login-view boot-error-view restart-view",
+      attributes: { id: "restart-view", "aria-labelledby": "restart-title" },
+    }, [
+      element("div", { className: "login-card boot-error-card restart-card" }, [
+        element("h1", { text: t("Restarting…"), attributes: { id: "restart-title" } }),
+        element("p", { className: "restart-message", attributes: { role: "status", "aria-live": "polite" } }),
+        element("p", { className: "restart-failure", attributes: { role: "alert" } }),
+        reload,
+      ]),
+    ]);
+    document.body.append(screen);
+  }
+  screen.querySelector(".restart-message").textContent = message
+    ? `${message} ${t("This page reloads by itself as soon as Nowlert answers again.")}`
+    : t("This page reloads by itself as soon as Nowlert answers again.");
+  screen.querySelector(".restart-message").hidden = false;
+  screen.querySelector(".restart-failure").textContent = "";
+  screen.querySelector(".restart-failure").hidden = true;
+  screen.querySelector(".restart-reload").hidden = true;
+  screen.setAttribute("aria-busy", "true");
+  screen.hidden = false;
+  return screen;
+}
+
+// Nowlert did not come back in time: say so, and offer Reload.
+function showRestartTimeout() {
+  const screen = byId("restart-view") || showRestartScreen("");
+  screen.setAttribute("aria-busy", "false");
+  // It no longer reloads by itself.
+  screen.querySelector(".restart-message").hidden = true;
+  const failure = screen.querySelector(".restart-failure");
+  failure.textContent = t("Nowlert has not answered for 2 minutes. Check that the service is running, then reload the page.");
+  failure.hidden = false;
+  const reload = screen.querySelector(".restart-reload");
+  reload.hidden = false;
+  reload.focus();
+}
+
+// Shows the Restarting screen, asks GET /api/health about once a second and
+// reloads the page once it answers from the new process (true). After about
+// two minutes it stops and offers Reload (false). options lets a test pass
+// its own clock, wait and reload.
+async function waitForRestart(before, message, options = {}) {
+  const now = options.now || (() => Date.now());
+  const wait = options.wait || ((ms) => new Promise((resolve) => window.setTimeout(resolve, ms)));
+  const reload = options.reload || (() => window.location.reload());
+  const interval = options.interval ?? RESTART_POLL_INTERVAL_MS;
+  const limit = options.limit ?? RESTART_WAIT_LIMIT_MS;
+  showRestartScreen(message);
+  const started = now();
+  while (now() - started < limit) {
+    await wait(interval);
+    const { status, body } = await fetchHealth();
+    if (healthShowsNewProcess(before, status, body)) {
+      reload();
+      return true;
+    }
+  }
+  showRestartTimeout();
+  return false;
+}
+
 async function restoreBackup(id) {
   const accepted = await confirmAction(
     t("Restore this recovery snapshot?"),
@@ -5281,13 +5499,13 @@ async function restoreBackup(id) {
     t("Restore and restart"),
   );
   if (!accepted) return;
+  const before = await readHealthMarker();
   await request(`/backups/${id}/restore`, {
     method: "POST",
     body: { confirmation: id },
   });
   expireSession();
-  toast(t("Recovery snapshot restored. Nowlert is restarting."), "success");
-  window.setTimeout(() => window.location.reload(), 3500);
+  await waitForRestart(before, t("Recovery snapshot restored. Nowlert is restarting."));
 }
 
 async function restoreExternalBackup(targetId, backupId) {
@@ -5300,13 +5518,13 @@ async function restoreExternalBackup(targetId, backupId) {
     t("Restore and restart"),
   );
   if (!accepted) return;
+  const before = await readHealthMarker();
   await request(`/backup-targets/${targetId}/backups/${backupId}/restore`, {
     method: "POST",
     body: { confirmation: backupId },
   });
   expireSession();
-  toast(t("Stored recovery snapshot restored. Nowlert is restarting."), "success");
-  window.setTimeout(() => window.location.reload(), 3500);
+  await waitForRestart(before, t("Stored recovery snapshot restored. Nowlert is restarting."));
 }
 
 async function setRoutingAuthority(authority) {
@@ -6289,9 +6507,12 @@ async function resourceAction(action, id) {
       const response = await request("/health-checks");
       state.healthChecks = response.checks;
       state.healthChecksLoaded = true;
+      renderHealthChecks();
+      // The Dashboard rows follow the new checks even if the audit events
+      // below cannot be loaded.
+      document.dispatchEvent(new CustomEvent("nowlert:health-checks-updated"));
       const audit = await request("/audit-events");
       state.audit = audit.audit_events;
-      renderHealthChecks();
       renderAudit();
       toast(t("Health checks completed."));
       return;
@@ -6599,13 +6820,15 @@ async function logout() {
     await request("/session", { method: "DELETE" });
   } catch (_error) {
   }
-  expireSession({ preserveCache: false });
   // A sign-out leaves the sign-in page, not the last view: the address no
   // longer ends in #account (Gate 2 UI-EN-48). A session that expires keeps
-  // the view, so signing in again returns to it.
+  // the view, so signing in again returns to it. The address is cleared
+  // first, so the pages' reset does not read the old view or tab from it.
   if (window.location.hash || window.location.search) {
     window.history.replaceState(null, "", window.location.pathname);
   }
+  expireSession({ preserveCache: false });
+  state.currentView = "dashboard";
 }
 
 function toggleProfileMenu() {

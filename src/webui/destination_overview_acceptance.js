@@ -3,6 +3,11 @@
 (() => {
   const privateDestinations = new Map();
   let refreshTimer = 0;
+  document.addEventListener("nowlert:account-reset", () => {
+    privateDestinations.clear();
+    window.clearTimeout(refreshTimer);
+    refreshTimer = 0;
+  });
 
   function privateItem(id) {
     const key = String(id || "");
@@ -378,6 +383,13 @@
     sort: "newest",
   };
   const DEFAULT_RANGE = "7d";
+  // Another account starts with no delivery selected and the default filters.
+  document.addEventListener("nowlert:account-reset", () => {
+    selectedDeliveryId = "";
+    Object.assign(filters, {source: "", severity: "", outcome: "", range: DEFAULT_RANGE, sort: "newest"});
+    const search = byId("delivery-search");
+    if (search) search.value = "";
+  });
   window.nowlertDeliveryQuery = () => {
     const search = String(byId("delivery-search")?.value || "").trim();
     const options = state.deliveryFilterOptions || {};

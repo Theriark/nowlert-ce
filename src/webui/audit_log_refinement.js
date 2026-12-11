@@ -73,6 +73,14 @@
   // "stored": only the run saved in browser storage is shown, while the
   // current checks load; "failed": loading them failed.
   let healthFreshness = "stored";
+  // Another account: its audit totals and health run are loaded afresh.
+  document.addEventListener("nowlert:account-reset", () => {
+    auditAnalytics = null;
+    analyticsPromise = null;
+    healthPromise = null;
+    initialHealthAttempted = false;
+    healthFreshness = "stored";
+  });
 
   function make(tag, className = "", text = "") {
     const node = document.createElement(tag);
@@ -782,7 +790,7 @@
         const icon = make("span", "audit-health-card-icon", healthCheckIcon(check.status));
         const copy = make("span", "audit-health-card-copy");
         copy.append(
-          make("strong", "", t(check.name)),
+          make("strong", "", healthCheckName(check)),
           make("small"),
           make("span", "audit-health-card-status", capitalize(check.status)),
         );

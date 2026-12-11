@@ -13,6 +13,10 @@
   let reorderingIntegrations = false;
   let privateDestinationMetadata = [];
   let privateDestinationMetadataSignature = "";
+  document.addEventListener("nowlert:account-reset", () => {
+    privateDestinationMetadata = [];
+    privateDestinationMetadataSignature = "";
+  });
 
   function sourceFromRow(row) {
     return row.querySelector('input[data-filter-toggle]')?.dataset.filterToggle || "";

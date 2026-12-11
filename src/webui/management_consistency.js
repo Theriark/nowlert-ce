@@ -15,6 +15,11 @@
   let privateMetadataLoading = false;
   let scheduled = false;
   let userActionHome = null;
+  document.addEventListener("nowlert:account-reset", () => {
+    privateDestinationMetadata.clear();
+    privateMetadataLoaded = false;
+    privateMetadataLoading = false;
+  });
 
   function span(className = "", text = "") {
     const node = document.createElement("span");

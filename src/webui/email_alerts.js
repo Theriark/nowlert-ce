@@ -36,7 +36,37 @@ const emailAlertsState = {
   mailboxes: [],
   providers: {},
   activity: { messages: [], processing: [] },
+  // Raised when the account changes: a load started before it is dropped.
+  generation: 0,
 };
+
+// Sign-out and sign-in: nothing of the previous account's rules, groups,
+// mailboxes or activity stays, and the next visit loads them again.
+function emailResetAccount() {
+  Object.assign(emailAlertsState, {
+    // The tab the address asks for (none after a sign-out).
+    tab: emailInitialTab(),
+    loading: false,
+    loadingTabs: new Set(),
+    loadedTabs: new Set(),
+    pendingResources: new Map(),
+    loaded: false,
+    activityRefreshing: false,
+    activityNeedsRender: false,
+    activityFilter: "all",
+    activitySearch: "",
+    activityLimit: 50,
+    overview: null,
+    groups: [],
+    rules: [],
+    mailboxes: [],
+    providers: {},
+    activity: { messages: [], processing: [] },
+    generation: emailAlertsState.generation + 1,
+  });
+  byId("email-alerts-root")?.replaceChildren();
+}
+document.addEventListener("nowlert:account-reset", emailResetAccount);
 
 const EMAIL_CLASSIFICATIONS = [
   ["urgent", t("Urgent")],
@@ -271,13 +301,14 @@ async function emailLoad(force = false) {
     providers: ["/email-mailbox-providers", (value) => { emailAlertsState.providers = value.providers || {}; }],
     activity: ["/email-activity", (value) => { emailAlertsState.activity = value || { messages: [], processing: [] }; }],
   };
+  const generation = emailAlertsState.generation;
   const loadResource = (name) => {
     if (!emailAlertsState.pendingResources.has(name)) {
       const [path] = resources[name];
       const pending = (name === "providers"
         ? request("/email-mailbox-providers")
         : request(path)).finally(() => {
-        emailAlertsState.pendingResources.delete(name);
+        if (emailAlertsState.pendingResources.get(name) === pending) emailAlertsState.pendingResources.delete(name);
       });
       emailAlertsState.pendingResources.set(name, pending);
     }
@@ -292,20 +323,25 @@ async function emailLoad(force = false) {
   try {
     const names = resourcesByTab[tab] || resourcesByTab.rules;
     const values = await Promise.all(names.map(loadResource));
+    // Another account signed in meanwhile: these are not its data.
+    if (generation !== emailAlertsState.generation) return;
     names.forEach((name, index) => resources[name][1](values[index]));
     emailAlertsState.loadedTabs.add(tab);
     emailAlertsState.loaded = true;
     if (emailAlertsState.tab === tab) emailRender();
   } catch (error) {
+    if (generation !== emailAlertsState.generation) return;
     const box = byId("email-alerts-error");
     box.textContent = error instanceof APIError && error.status === 429
       ? t("Email Alerts is temporarily rate limited after repeated refreshes. Wait up to one minute, then refresh once.")
       : uiErrorMessage(error, t("Email Alerts could not be loaded."));
     box.hidden = false;
   } finally {
-    emailAlertsState.loadingTabs.delete(tab);
-    emailAlertsState.loading = emailAlertsState.loadingTabs.size > 0;
-    byId("email-alerts-loading").hidden = !emailAlertsState.loading;
+    if (generation === emailAlertsState.generation) {
+      emailAlertsState.loadingTabs.delete(tab);
+      emailAlertsState.loading = emailAlertsState.loadingTabs.size > 0;
+      byId("email-alerts-loading").hidden = !emailAlertsState.loading;
+    }
   }
 }
 
@@ -320,8 +356,10 @@ async function emailRefreshActivity() {
   ) return;
 
   emailAlertsState.activityRefreshing = true;
+  const generation = emailAlertsState.generation;
   try {
     const activity = await request("/email-activity");
+    if (generation !== emailAlertsState.generation) return;
     const latestActivity = activity || { messages: [], processing: [] };
     const changed = JSON.stringify(latestActivity) !== JSON.stringify(emailAlertsState.activity);
     emailAlertsState.activity = latestActivity;
@@ -336,7 +374,7 @@ async function emailRefreshActivity() {
   } catch (_error) {
     // Keep the last successful Activity data visible during transient API errors.
   } finally {
-    emailAlertsState.activityRefreshing = false;
+    if (generation === emailAlertsState.generation) emailAlertsState.activityRefreshing = false;
   }
 }
 
@@ -1993,8 +2031,10 @@ function emailFolderScanErrorText(error, provider = "") {
 }
 
 async function emailRefreshMailboxCards() {
+  const generation = emailAlertsState.generation;
   try {
     const value = await request("/email-mailboxes");
+    if (generation !== emailAlertsState.generation) return;
     emailAlertsState.mailboxes = value.mailboxes || [];
     emailRenderMailboxes();
   } catch (_error) {

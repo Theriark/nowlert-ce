@@ -351,6 +351,12 @@
   let auditRefreshCount = 0;
   let auditRefreshShown = false;
   let auditRefreshTimer = 0;
+  // Another account: no audit event stays selected and the filters reset.
+  document.addEventListener("nowlert:account-reset", () => {
+    selectedAuditKey = "";
+    activeAuditTab = "overview";
+    Object.assign(filters, {action: "", outcome: "", range: "7d", sort: "newest"});
+  });
   function syncAuditRefreshing() {
     const indicator = byId("audit-log-refreshing");
     if (indicator) {

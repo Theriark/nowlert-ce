@@ -33,6 +33,10 @@
 
   let filterDestinationId = "";
   let integrationListScrollTop = 0;
+  document.addEventListener("nowlert:account-reset", () => {
+    filterDestinationId = "";
+    integrationListScrollTop = 0;
+  });
 
   function span(text, cls = "") {
     const node = document.createElement("span");

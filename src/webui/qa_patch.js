@@ -109,6 +109,16 @@ let qaDeliveryRequestId = 0;
 let qaAuditRequestId = 0;
 let qaDeliveryPagination = { page: 1, page_size: qaDeliveryPageSize, total: 0, total_pages: 1 };
 let qaAuditPagination = { page: 1, page_size: QA_PAGE_SIZE, total: 0, total_pages: 1 };
+// Another account: Delivery history and the Audit log start on their first
+// page, and pages still loading for the previous account are dropped.
+document.addEventListener("nowlert:account-reset", () => {
+  qaDeliveryPage = 1;
+  qaAuditPage = 1;
+  qaDeliveryRequestId += 1;
+  qaAuditRequestId += 1;
+  qaDeliveryPagination = { page: 1, page_size: qaDeliveryPageSize, total: 0, total_pages: 1 };
+  qaAuditPagination = { page: 1, page_size: QA_PAGE_SIZE, total: 0, total_pages: 1 };
+});
 
 const QA_WORKSPACE_CACHE_KEY = "nowlert.workspace-cache.v2";
 const QA_BACKUP_OVERVIEW_CACHE_KEY = "nowlert.backup-overview.v1";

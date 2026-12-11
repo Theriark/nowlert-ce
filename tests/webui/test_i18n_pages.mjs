@@ -8179,3 +8179,518 @@ for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL"]) {
     assert.deepEqual(problems, []);
   });
 }
+
+// A restore shows a Restarting screen until Nowlert answers from its new
+// process: the screen is a status, the page behind it is inert, 502 and 503
+// answers are waited out, and the page reloads once, only after GET
+// /api/health gives another boot_id. When Nowlert does not come back, the
+// screen says so and offers Reload.
+for (const language of ["en-GB", "de-DE"]) {
+  test(`a restore waits on a Restarting screen and reloads once Nowlert is back in ${language}`, {timeout: 240000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const tr = backlogCatalogue(language);
+    const health = [];
+    let restored = false;
+    let afterRestore = 0;
+    const handle = (request, url, response) => {
+      if (url.pathname === "/api/health") {
+        let status = 200;
+        let body = {status: "ok", version: "27.0.0", uptime_seconds: 5000, boot_id: "a".repeat(32)};
+        if (restored) {
+          afterRestore += 1;
+          // The old process for one answer, then the proxy, then the new one.
+          if (afterRestore === 1) body.uptime_seconds = 5001;
+          else if (afterRestore <= 5) { status = afterRestore === 3 ? 503 : 502; body = null; }
+          else body = {status: "ok", version: "27.0.0", uptime_seconds: 1, boot_id: "b".repeat(32)};
+        }
+        health.push(status);
+        response.writeHead(status, {"Content-Type": body ? "application/json" : "text/html"});
+        response.end(body ? JSON.stringify(body) : "<html><body>502 Bad Gateway</body></html>");
+        return true;
+      }
+      if (request.method === "POST" && /^\/api\/v2\/backups\/[^/]+\/restore$/.test(url.pathname)) {
+        restored = true;
+        response.writeHead(200, {"Content-Type": "application/json"});
+        response.end(JSON.stringify({restore: {restart_scheduled: true}}));
+        return true;
+      }
+      return false;
+    };
+    const page = await webuiLows(binary, language, {handle});
+    let waiting;
+    let timedOut;
+    let reloaded = false;
+    let answersUntilReload = [];
+    try {
+      await page.open("backups", "document.querySelector('#backup-recovery-table [data-action=\"restore-backup\"]')");
+      await page.evaluate(`window.__beforeReload = true; document.querySelector('#backup-recovery-table [data-action="restore-backup"]').click()`);
+      await sleep(500);
+      await page.evaluate(`document.getElementById("confirm-accept").click()`);
+      for (let tries = 0; tries < 20 && !restored; tries += 1) await sleep(100);
+      await sleep(400);
+      waiting = await page.evaluate(`(() => {
+        const screen = document.getElementById("restart-view");
+        const status = screen?.querySelector('[role="status"]');
+        return {
+          shown: Boolean(screen && !screen.hidden && screen.getClientRects().length),
+          title: screen?.querySelector("h1")?.textContent || "",
+          status: status?.textContent || "",
+          live: status?.getAttribute("aria-live") || "",
+          shellHidden: document.getElementById("app-shell").hidden,
+          shellInert: document.getElementById("app-shell").inert,
+          loginInert: document.getElementById("login-view").inert,
+          reloadShown: Boolean(screen?.querySelector(".restart-reload:not([hidden])")),
+        };
+      })()`);
+      for (const width of BACKLOG_SHOT_WIDTHS) {
+        await backlogWidth(page, width);
+        await backlogShot(page, `restart-waiting-${language}-${width}`);
+      }
+      for (let tries = 0; tries < 100; tries += 1) {
+        await sleep(200);
+        const marker = await page.evaluate("window.__beforeReload === true").catch(() => true);
+        if (!marker) { reloaded = true; break; }
+      }
+      await sleep(1500);
+      answersUntilReload = [...health];
+      // Nowlert never comes back (the same process answers): the same
+      // screen, with Reload.
+      timedOut = await page.evaluate(`(async () => {
+        const done = await waitForRestart({bootId: "b".repeat(32), uptime: 1}, "", {interval: 50, limit: 400});
+        const screen = document.getElementById("restart-view");
+        const reload = screen.querySelector(".restart-reload");
+        return {done, failure: screen.querySelector('[role="alert"]').textContent, reload: reload.hidden ? "" : reload.textContent, focused: document.activeElement === reload};
+      })()`);
+      for (const width of BACKLOG_SHOT_WIDTHS) {
+        await backlogWidth(page, width);
+        await backlogShot(page, `restart-timeout-${language}-${width}`);
+      }
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.equal(waiting.shown, true, JSON.stringify(waiting));
+    assert.equal(waiting.title, tr["Restarting…"]);
+    assert.ok(waiting.status.includes(tr["This page reloads by itself as soon as Nowlert answers again."]), waiting.status);
+    assert.equal(waiting.live, "polite");
+    assert.equal(waiting.shellHidden, true);
+    assert.equal(waiting.shellInert, true);
+    assert.equal(waiting.loginInert, true);
+    assert.equal(waiting.reloadShown, false);
+    assert.equal(reloaded, true, `health answers: ${health.join(", ")}`);
+    // The marker before the restore, the old process, the proxy, then the
+    // new process once: the reload follows it, never a 5xx.
+    assert.deepEqual(answersUntilReload, [200, 200, 502, 503, 502, 502, 200]);
+    assert.equal(timedOut.done, false);
+    assert.equal(timedOut.failure, tr["Nowlert has not answered for 2 minutes. Check that the service is running, then reload the page."]);
+    assert.equal(timedOut.reload, tr["Reload"]);
+    assert.equal(timedOut.focused, true);
+  });
+}
+
+// Signing out and in as another account in the same tab shows only the new
+// account's data: Email Alerts (rules, groups, mailboxes, activity) and
+// Destinations are read again for it, and nothing of the previous account
+// stays on the page, in either direction.
+const ACCOUNT_SWITCH_USERS = {
+  "nowlert-admin": {id: "fac6a8c8b707507a724c136584acb7ee", role: "admin", tag: "Admin"},
+  "operator-two": {id: "0d16bed75221c5fbe25c8b6ccec2f2b7", role: "user", tag: "Operator"},
+};
+function accountSwitchServer() {
+  let current = "nowlert-admin";
+  const requests = [];
+  const json = (response, status, body) => {
+    response.writeHead(status, {"Content-Type": "application/json"});
+    response.end(JSON.stringify(body));
+  };
+  const session = () => {
+    const now = Math.floor(Date.now() / 1000);
+    const user = ACCOUNT_SWITCH_USERS[current];
+    return {...STUB["/api/v2/session"].body, user: {...STUB["/api/v2/session"].body.user, id: user.id, username: current, role: user.role}, expires_at: now + 86400, idle_expires_at: now + 3600};
+  };
+  const mine = (items, label) => items.map((item, index) => ({...item, owner_user_id: ACCOUNT_SWITCH_USERS[current].id, owner_username: current, name: `${ACCOUNT_SWITCH_USERS[current].tag} ${label} ${index + 1}`}));
+  const handle = (request, url, response) => {
+    if (!url.pathname.startsWith("/api/v2/")) return false;
+    requests.push(`${request.method} ${url.pathname} ${current || "-"}`);
+    if (url.pathname === "/api/v2/session") {
+      if (request.method === "DELETE") { current = null; json(response, 200, {}); return true; }
+      if (request.method === "POST") {
+        let raw = "";
+        request.on("data", (chunk) => { raw += chunk; });
+        request.on("end", () => {
+          current = JSON.parse(raw || "{}").username;
+          json(response, 200, session());
+        });
+        return true;
+      }
+      if (!current) { json(response, 401, {error: "authentication required"}); return true; }
+      json(response, 200, session());
+      return true;
+    }
+    if (!current && request.method === "GET" && url.pathname !== "/api/v2/bootstrap" && url.pathname !== "/api/v2/preferences") {
+      json(response, 401, {error: "authentication required"});
+      return true;
+    }
+    if (request.method !== "GET") return false;
+    const tag = ACCOUNT_SWITCH_USERS[current]?.tag;
+    if (url.pathname === "/api/v2/email-rules") { json(response, 200, {rules: mine(STUB["/api/v2/email-rules"].body.rules, "rule")}); return true; }
+    if (url.pathname === "/api/v2/email-groups") {
+      const groups = mine(STUB["/api/v2/email-groups"].body.groups, "group");
+      json(response, 200, {...STUB["/api/v2/email-groups"].body, groups});
+      return true;
+    }
+    if (url.pathname === "/api/v2/email-mailboxes") {
+      const mailboxes = mine(STUB["/api/v2/email-mailboxes"].body.mailboxes, "mailbox");
+      json(response, 200, {...STUB["/api/v2/email-mailboxes"].body, mailboxes});
+      return true;
+    }
+    if (url.pathname === "/api/v2/email-activity") {
+      const body = structuredClone(STUB["/api/v2/email-activity"].body);
+      body.messages = (body.messages || []).map((item, index) => ({...item, owner_user_id: ACCOUNT_SWITCH_USERS[current].id, subject: `${tag} message ${index + 1}`}));
+      json(response, 200, body);
+      return true;
+    }
+    if (url.pathname === "/api/v2/destinations") {
+      json(response, 200, {...STUB["/api/v2/destinations"].body, destinations: mine(STUB["/api/v2/destinations"].body.destinations, "destination"), private_resources: []});
+      return true;
+    }
+    return false;
+  };
+  return {handle, requests, signedIn: () => current};
+}
+
+for (const language of ["en-GB", "de-DE"]) {
+  test(`switching accounts in one tab shows only the new account's Email Alerts and destinations in ${language}`, {timeout: 300000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const server = accountSwitchServer();
+    const page = await webuiLows(binary, language, {handle: server.handle});
+    const seen = [];
+    // Each Email Alerts tab and Destinations, as the page shows them.
+    const look = async (who) => {
+      const result = {who};
+      for (const tab of ["rules", "groups", "mailboxes", "activity"]) {
+        await page.evaluate(`navigate("email-alerts"); emailSetTab(${JSON.stringify(tab)})`);
+        for (let tries = 0; tries < 40; tries += 1) {
+          await sleep(150);
+          const done = await page.evaluate(`Boolean(emailAlertsState.loadedTabs.has(${JSON.stringify(tab)}) && !emailAlertsState.loading)`);
+          if (done) break;
+        }
+        await sleep(400);
+        result[tab] = await page.evaluate(`document.getElementById("email-alerts-root").innerText`);
+        if (tab === "rules") {
+          for (const width of BACKLOG_SHOT_WIDTHS) {
+            await backlogWidth(page, width);
+            await backlogShot(page, `account-switch-${who}-email-${language}-${width}`);
+          }
+          await backlogWidth(page, 1440);
+        }
+      }
+      await page.evaluate(`navigate("destinations")`);
+      await sleep(1200);
+      result.destinations = await page.evaluate(`document.getElementById("view-destinations").innerText`);
+      seen.push(result);
+    };
+    const signIn = async (username) => {
+      await page.evaluate(`(() => { document.getElementById("login-username").value = ${JSON.stringify(username)}; document.getElementById("login-password").value = "a password"; document.getElementById("login-form").requestSubmit(); })()`);
+      for (let tries = 0; tries < 60; tries += 1) {
+        await sleep(200);
+        if (await page.evaluate(`Boolean(state.user && state.user.username === ${JSON.stringify(username)} && state.workspaceLoadedAt)`)) break;
+      }
+      await sleep(800);
+    };
+    const signOut = async () => {
+      await page.evaluate(`logout()`);
+      for (let tries = 0; tries < 40; tries += 1) {
+        await sleep(150);
+        if (await page.evaluate(`!document.getElementById("login-view").hidden`)) break;
+      }
+    };
+    try {
+      await page.open("email-alerts", "document.querySelector('#email-alerts-root')");
+      await look("admin");
+      await signOut();
+      await signIn("operator-two");
+      await look("user");
+      await signOut();
+      await signIn("nowlert-admin");
+      await look("admin-again");
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    const [admin, user, adminAgain] = seen;
+    for (const [view, word] of [["rules", "rule"], ["groups", "group"], ["mailboxes", "mailbox"], ["activity", "message"], ["destinations", "destination"]]) {
+      assert.match(admin[view], new RegExp(`Admin ${word} 1`), `admin ${view}`);
+      assert.match(user[view], new RegExp(`Operator ${word} 1`), `user ${view}`);
+      assert.doesNotMatch(user[view], /Admin (rule|group|mailbox|message|destination) \d/, `user ${view} shows the admin's data: ${user[view].slice(0, 300)}`);
+      assert.match(adminAgain[view], new RegExp(`Admin ${word} 1`), `admin again ${view}`);
+      assert.doesNotMatch(adminAgain[view], /Operator (rule|group|mailbox|message|destination) \d/, `admin again ${view}`);
+    }
+  });
+}
+
+// An import whose built-in route already exists here: the preview counts
+// only the routes it creates (summary.routes) and says how many existing
+// ones it uses (summary.routes_existing, routes marked existing: true); the
+// result says how many it created and how many it matched (routes_matched).
+for (const language of ["en-GB", "de-DE"]) {
+  test(`an import preview and result count created and existing routes apart in ${language}`, {timeout: 180000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const tr = backlogCatalogue(language);
+    const posts = [];
+    const preview = {
+      valid: true,
+      fingerprint: "f".repeat(64),
+      destinations: [{ref: "d1", owner: "nowlert-admin", name: "Imported webhook", output_type: "webhook", shared: false, enabled: true, secret_present: true, secret_required: true, settings_reentry: [], route_refs: ["r1", "r2", "r3"], filtering_enabled: true, filters: 0}],
+      routes: [
+        {ref: "r1", owner: "nowlert-admin", name: "Grafana", source: "grafana", input_type: "webhook", enabled: true, existing: true},
+        {ref: "r2", owner: "nowlert-admin", name: "Proxmox", source: "proxmox", input_type: "email", enabled: true},
+        {ref: "r3", owner: "nowlert-admin", name: "Synology", source: "synology", input_type: "email", enabled: true},
+      ],
+      warnings: [],
+      errors: [],
+      summary: {destinations: 1, routes: 2, routes_existing: 1, filters: 0},
+    };
+    const handle = (request, url, response) => {
+      if (request.method !== "POST" || !url.pathname.startsWith("/api/v2/portability/")) return false;
+      posts.push(url.pathname);
+      response.writeHead(200, {"Content-Type": "application/json"});
+      response.end(JSON.stringify(url.pathname.endsWith("/preview")
+        ? {preview}
+        : {import: {destinations_created: 1, routes_created: 2, routes_matched: 1}}));
+      return true;
+    };
+    const page = await webuiLows(binary, language, {handle});
+    let shown;
+    let toasts;
+    try {
+      await page.open("backups", "document.getElementById('backup-portable-file') || document.getElementById('portable-file')");
+      shown = await page.evaluate(`(async () => {
+        const input = document.getElementById("portable-file");
+        const transfer = new DataTransfer();
+        transfer.items.add(new File([JSON.stringify({schema: "nowlert.portable", version: 1})], "export.json", {type: "application/json"}));
+        input.files = transfer.files;
+        await previewImport("portable");
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        return {summary: document.getElementById("import-summary").textContent, routes: document.getElementById("import-metric-routes").textContent, open: document.getElementById("import-dialog").open};
+      })()`);
+      for (const width of BACKLOG_SHOT_WIDTHS) {
+        await backlogWidth(page, width);
+        await backlogShot(page, `import-existing-routes-${language}-${width}`);
+      }
+      await backlogWidth(page, 1440);
+      toasts = await page.evaluate(`(async () => {
+        document.querySelectorAll(".toast").forEach((node) => node.remove());
+        const applying = applyImport();
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        document.getElementById("confirm-accept").click();
+        await applying;
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        return [...document.querySelectorAll(".toast")].map((node) => node.textContent.trim());
+      })()`);
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    const plural = (key, count) => {
+      const forms = tr[key].split("|");
+      const index = new Intl.PluralRules(language).select(count) === "one" ? 0 : forms.length - 1;
+      return forms[index].replace("{0}", new Intl.NumberFormat(language).format(count));
+    };
+    assert.equal(shown.open, true);
+    assert.equal(shown.routes, "2");
+    assert.ok(shown.summary.includes(plural("{0} route|{0} routes", 2)), shown.summary);
+    assert.ok(shown.summary.includes(plural("{0} route already exists here and is used, not copied.|{0} routes already exist here and are used, not copied.", 1)), shown.summary);
+    assert.deepEqual(posts, ["/api/v2/portability/preview", "/api/v2/portability/import"]);
+    assert.ok(toasts.some((text) => text.includes(plural("{0} existing route was used, not copied.|{0} existing routes were used, not copied.", 1))), JSON.stringify(toasts));
+  });
+}
+
+// An interrupted restore on the Dashboard's System Health, for every
+// signed-in user: its catalogued name (by key, whatever name the server
+// sends), its status and every detail part translated with the values as
+// they are, the plural form for several restores, and Acknowledge for an
+// administrator only. Acknowledge's answers: 200 removes the row, 404 says
+// there is nothing left and refreshes, 500 acknowledge_incomplete keeps the
+// warning and says so.
+const SAFETY_ID = "state-20261204T000001Z-bbbbbbbb";
+function interruptedRestoreCheck(outcome, count = 1) {
+  if (outcome === "recovered") {
+    return {key: "interrupted_restore", name: "Interrupted restore", status: "warning", detail: "ignored",
+      detail_parts: [{message: "a restore was interrupted", values: []}, {message: "the previous state was put back", values: []}, {message: "safety snapshot {0}", values: [SAFETY_ID]}]};
+  }
+  if (outcome === "failed") {
+    return {key: "interrupted_restore", name: "Interrupted restore", status: "error", detail: "ignored",
+      detail_parts: [{message: "a restore was interrupted", values: []}, {message: "the previous state could not be put back", values: []}, {message: "restore the latest safety snapshot {0}", values: [SAFETY_ID]}]};
+  }
+  return {key: "interrupted_restore", name: "Interrupted restore", status: "warning", detail: "ignored",
+    detail_parts: [
+      count > 1 ? {message: "{0} interrupted restores", values: [String(count)]} : {message: "a restore was interrupted", values: []},
+      {message: "the state may have changed since", values: []},
+      {message: "check it, or restore the latest safety snapshot {0}", values: [SAFETY_ID]},
+    ],
+    action: "acknowledge_uncertain_restore"};
+}
+async function restoreHealthPage(binary, language, role, checks, acknowledge = null) {
+  const state = {checks: structuredClone(checks), posts: 0};
+  const handle = (request, url, response) => {
+    if (url.pathname === "/api/v2/backups/uncertain-restore/acknowledge" && request.method === "POST") {
+      state.posts += 1;
+      const [status, body] = acknowledge ? acknowledge(state) : [200, {acknowledgement: {acknowledged: true}}];
+      response.writeHead(status, {"Content-Type": "application/json"});
+      response.end(JSON.stringify(body));
+      return true;
+    }
+    if (url.pathname === "/api/v2/health-checks" && request.method === "GET") {
+      const body = structuredClone(STUB["/api/v2/health-checks"].body);
+      body.checks.push(...state.checks);
+      response.writeHead(200, {"Content-Type": "application/json"});
+      response.end(JSON.stringify(body));
+      return true;
+    }
+    return false;
+  };
+  const transform = (pathname, body) => {
+    if (pathname === "/api/v2/session" && body?.user) body.user.role = role;
+    return body;
+  };
+  const page = await webuiLows(binary, language, {handle, transform});
+  await page.open("dashboard", "document.querySelector('#dashboard-system-health .ops-health-row.is-restore-check')");
+  return {page, state};
+}
+const RESTORE_ROW = `(() => {
+  const row = document.querySelector('#dashboard-system-health .ops-health-row[data-health-key="interrupted_restore"]');
+  if (!row) return null;
+  return {
+    name: row.querySelector(".ops-health-copy strong").textContent,
+    parts: [...row.querySelectorAll(".ui-detail-part")].map((node) => node.textContent),
+    status: row.querySelector(".ops-health-status").textContent.trim(),
+    button: row.querySelector('[data-action="acknowledge-uncertain-restore"]')?.textContent || null,
+    first: row === document.querySelector("#dashboard-system-health .ops-health-row"),
+    details: !document.getElementById("ops-health-details").hidden,
+    cut: [...row.querySelectorAll(".ui-detail-part")].some((node) => node.scrollWidth > node.clientWidth + 1),
+  };
+})()`;
+
+for (const language of ["en-GB", "de-DE"]) {
+  test(`the Dashboard shows an interrupted restore to administrators and users in ${language}`, {timeout: 240000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const tr = backlogCatalogue(language);
+    const seen = {};
+    for (const role of ["admin", "user"]) {
+      const {page} = await restoreHealthPage(binary, language, role, [{...interruptedRestoreCheck("uncertain"), name: "Some other English name"}]);
+      try {
+        seen[role] = await page.evaluate(RESTORE_ROW);
+        for (const width of BACKLOG_SHOT_WIDTHS) {
+          await backlogWidth(page, width);
+          await page.evaluate(`document.querySelector('#dashboard-system-health [data-health-key="interrupted_restore"]').scrollIntoView({block: "center"})`);
+          await backlogShot(page, `restore-health-${role}-${language}-${width}`);
+          const row = await page.evaluate(RESTORE_ROW);
+          assert.equal(row.cut, false, `${role} ${width}px`);
+        }
+        assert.deepEqual(page.errors, []);
+      } finally {
+        await page.close();
+      }
+    }
+    const parts = [tr["a restore was interrupted"], tr["the state may have changed since"], tr["check it, or restore the latest safety snapshot {0}"].replace("{0}", SAFETY_ID)];
+    for (const role of ["admin", "user"]) {
+      assert.equal(seen[role].name, tr["Interrupted restore"], role);
+      assert.deepEqual(seen[role].parts, parts, role);
+      assert.equal(seen[role].status, tr["Warning"], role);
+      assert.equal(seen[role].first, true, role);
+    }
+    assert.equal(seen.admin.button, tr["Acknowledge"]);
+    assert.equal(seen.admin.details, true);
+    assert.equal(seen.user.button, null, "no Acknowledge for a user");
+    assert.equal(seen.user.details, false, "no Details link to the administrators' Audit log");
+  });
+}
+
+test("restore health rows translate every outcome, the plural and restore leftovers in de-DE", {timeout: 180000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const tr = backlogCatalogue("de-DE");
+  const leftovers = {key: "restore_leftovers", name: "Restore leftovers", status: "warning", detail: "ignored", detail_parts: [
+    {message: "{0} leftover item of an earlier restore could not be removed and may hold old secret files|{0} leftover items of an earlier restore could not be removed and may hold old secret files", values: ["2"]},
+    {message: "check the permissions of the state folder", values: []},
+  ]};
+  const rows = {};
+  for (const [name, checks] of [["several", [interruptedRestoreCheck("uncertain", 3)]], ["recovered", [interruptedRestoreCheck("recovered")]], ["failed", [interruptedRestoreCheck("failed"), leftovers]]]) {
+    const {page} = await restoreHealthPage(binary, "de-DE", "user", checks);
+    try {
+      rows[name] = await page.evaluate(`[...document.querySelectorAll("#dashboard-system-health .ops-health-row.is-restore-check")].map((row) => ({key: row.dataset.healthKey, name: row.querySelector("strong").textContent, parts: [...row.querySelectorAll(".ui-detail-part")].map((node) => node.textContent), status: row.querySelector(".ops-health-status").textContent.trim()}))`);
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+  }
+  assert.equal(rows.several[0].parts[0], tr["{0} interrupted restores"].replace("{0}", "3"));
+  assert.deepEqual(rows.recovered[0].parts, [tr["a restore was interrupted"], tr["the previous state was put back"], tr["safety snapshot {0}"].replace("{0}", SAFETY_ID)]);
+  assert.equal(rows.recovered[0].status, tr["Warning"]);
+  assert.deepEqual(rows.failed[0].parts, [tr["a restore was interrupted"], tr["the previous state could not be put back"], tr["restore the latest safety snapshot {0}"].replace("{0}", SAFETY_ID)]);
+  assert.equal(rows.failed[0].status, tr["Error"]);
+  assert.equal(rows.failed[1].key, "restore_leftovers");
+  assert.equal(rows.failed[1].name, tr["Restore leftovers"]);
+  const forms = tr["{0} leftover item of an earlier restore could not be removed and may hold old secret files|{0} leftover items of an earlier restore could not be removed and may hold old secret files"].split("|");
+  assert.equal(rows.failed[1].parts[0], forms[forms.length - 1].replace("{0}", "2"));
+  for (const row of [...rows.several, ...rows.recovered, ...rows.failed]) {
+    for (const part of row.parts) assert.doesNotMatch(part, /^(a restore|the |check |restore the|safety snapshot)/, `untranslated: ${part}`);
+  }
+});
+
+for (const language of ["en-GB", "de-DE"]) {
+  test(`Acknowledge on the Dashboard handles 200, 404 and an incomplete acknowledgement in ${language}`, {timeout: 240000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const tr = backlogCatalogue(language);
+    const results = {};
+    const answers = {
+      ok: (state) => { state.checks = []; return [200, {acknowledgement: {acknowledged: true}}]; },
+      gone: (state) => { state.checks = []; return [404, {error: "There is no interrupted restore to acknowledge.", code: "resource_not_found", path: "/api/v2/backups/uncertain-restore/acknowledge"}]; },
+      incomplete: () => [500, {error: "Not every interrupted restore could be acknowledged. Try again.", code: "acknowledge_incomplete"}],
+    };
+    for (const [name, answer] of Object.entries(answers)) {
+      const {page, state} = await restoreHealthPage(binary, language, "admin", [interruptedRestoreCheck("uncertain")], answer);
+      try {
+        results[name] = await page.evaluate(`(async () => {
+          document.querySelectorAll(".toast").forEach((node) => node.remove());
+          document.querySelector('#dashboard-system-health [data-action="acknowledge-uncertain-restore"]').click();
+          await new Promise((resolve) => setTimeout(resolve, 400));
+          const asked = document.getElementById("confirm-dialog").open;
+          document.getElementById("confirm-accept").click();
+          await new Promise((resolve) => setTimeout(resolve, 1500));
+          return {
+            asked,
+            row: Boolean(document.querySelector('#dashboard-system-health [data-health-key="interrupted_restore"]')),
+            toasts: [...document.querySelectorAll(".toast")].map((node) => ({text: node.textContent.trim(), error: node.classList.contains("error")})),
+          };
+        })()`);
+        results[name].posts = state.posts;
+        if (name === "incomplete") {
+          for (const width of BACKLOG_SHOT_WIDTHS) {
+            await backlogWidth(page, width);
+            await backlogShot(page, `restore-acknowledge-incomplete-${language}-${width}`);
+          }
+        }
+        assert.deepEqual(page.errors, []);
+      } finally {
+        await page.close();
+      }
+    }
+    for (const name of Object.keys(answers)) {
+      assert.equal(results[name].asked, true, name);
+      assert.equal(results[name].posts, 1, name);
+    }
+    assert.equal(results.ok.row, false);
+    assert.ok(results.ok.toasts.some((item) => item.text === tr["Interrupted restore acknowledged."]), JSON.stringify(results.ok));
+    assert.equal(results.gone.row, false);
+    assert.ok(results.gone.toasts.some((item) => item.text === tr["There is no interrupted restore to acknowledge."]), JSON.stringify(results.gone));
+    assert.equal(results.incomplete.row, true, "the warning stays");
+    assert.ok(results.incomplete.toasts.some((item) => item.error && item.text === tr["Not every interrupted restore could be acknowledged. Try again."]), JSON.stringify(results.incomplete));
+  });
+}

@@ -82,6 +82,11 @@ signed-in user. **Audit log**, **Backups** and **Users** are shown to
 administrators only. The account chip at the bottom of the sidebar (your name
 and role) opens the account menu with **Security** and **Sign out**; for
 administrators it also offers **Restart Nowlert**, which opens a confirmation.
+After a restart, and
+after a restore, the page shows **Restarting…** and reloads by itself once
+Nowlert answers again from its new start, so it never reloads into a proxy
+error page; if Nowlert has not answered after two minutes, it says so and
+offers **Reload**.
 There is no separate restart button in the page header.
 
 There is no separate Sources, Routes, Inputs, API access, Updates or Data tools
@@ -575,7 +580,9 @@ check shows that recent result, or "deferred while a backup or restore runs"
 when there is none. After a restore that was interrupted and whose end was not
 recorded, an **Interrupted restore** card says the state may have changed; it
 stays until an administrator checks the state and presses **Acknowledge** on
-the card, which asks first and is recorded in the Audit log. The health checks cover the database,
+the card, which asks first and is recorded in the Audit log. Every signed-in
+user also sees it, with its whole detail, at the top of **Dashboard** >
+**System Health**, where administrators can acknowledge it too. The health checks cover the database,
 configuration, destination credentials, route assignments, the backup target
 (the selected target and schedule, or local-only backups), delivery failures in
 the last hour and mailbox synchronization: mailboxes that cannot synchronize,
@@ -743,7 +750,10 @@ The administration UI provides:
   whatever owner the export names, so imported private destinations become
   the administrator's: share or recreate the ones other users rely on. A
   destination whose name is already taken is imported as "<name> (<exported
-  owner>)" (then " (2)", " (3)"), and the preview says so.
+  owner>)" (then " (2)", " (3)"), and the preview says so. A built-in route
+  the account already has is used as it is, not copied: the preview counts
+  the routes it creates and says how many already exist, and the result says
+  how many existing routes were used.
 
 Data tools deliberately excludes users, credentials, token material, Delivery
 history and Audit log. Housekeeping controls local history retention separately.

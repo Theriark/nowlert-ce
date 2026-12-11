@@ -28,6 +28,28 @@
   let previewAssignedRouteIds = new Set();
   let previewRouteSelection = new Set();
   let previewRouteMoreOpen = false;
+  // Another account: the Users and API access lists, their searches, pages
+  // and activity, and the Preview choices start again.
+  document.addEventListener("nowlert:account-reset", () => {
+    userFilter = "all";
+    userQuery = "";
+    userPage = 1;
+    userActivity = null;
+    userActivityOwner = null;
+    userActivityLoadedAt = 0;
+    userActivityLoading = false;
+    userActivityReloadQueued = false;
+    userListSignature = "";
+    tokenQuery = "";
+    tokenPage = 1;
+    previewDestinationId = "";
+    previewScenarioDestinationId = "";
+    previewAssignedRouteIds = new Set();
+    previewRouteSelection = new Set();
+    previewRouteMoreOpen = false;
+    accountHealthRequest = null;
+    accountHealthFailed = false;
+  });
   let syncQueued = false;
 
   const ref = (tag, className = "", text = "") => {

@@ -10,6 +10,13 @@
   let decorating = false;
   let authenticatedUsername = "";
   let profileIdentityObserver = null;
+  // Another account: its Filtering answer and selections are not this one's.
+  document.addEventListener("nowlert:account-reset", () => {
+    latest = null;
+    activeDestinationId = "";
+    readOnlyDestinationId = "";
+    authenticatedUsername = "";
+  });
   let dialogPatchQueued = false;
   let actionsHeadingFrame = 0;
 

@@ -153,6 +153,12 @@ if (typeof module !== "undefined" && module.exports) {
   // The routes ticked when the drawer opened, put back by Cancel.
   let routeAssignmentDrawerSnapshot = null;
   let routeAssignmentMoreMenuDismissalBound = false;
+  // Another account: no route stays ticked from the previous one.
+  document.addEventListener("nowlert:account-reset", () => {
+    routeAssignmentSelection = new Set();
+    routeAssignmentDrawerSnapshot = null;
+    routeAssignmentMoreMenuOpen = false;
+  });
   window.nowlertDestinationRouteIds = () => [...routeAssignmentSelection];
 
   function routeAssignmentBindCurrentSubmit(formId, submitHandler) {

@@ -12,6 +12,7 @@
     "inputs",
   ]);
   let permissionDialogUserId = "";
+  document.addEventListener("nowlert:account-reset", () => { permissionDialogUserId = ""; });
   let finalOwnershipSyncQueued = false;
 
   function primaryNav(view) {
