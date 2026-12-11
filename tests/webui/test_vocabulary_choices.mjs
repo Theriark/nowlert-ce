@@ -1,7 +1,7 @@
-// #724 live finding V-1: values with the same label are one Filtering
+// Values with the same label are one Filtering
 // choice. Prometheus, Proxmox, Synology and Home Assistant send both "warn"
 // and "warning", which are both "Warning"; the editor shows one "Warning"
-// (German "Warnung") checkbox. #726 review F1: a saved rule with only one of
+// (German "Warnung") checkbox. A saved rule with only one of
 // them loads the choice indeterminate (partial) and saves that one value back;
 // clicking it checks it and saves both; a rule with both loads checked.
 import assert from "node:assert/strict";
@@ -101,7 +101,7 @@ test("the editor saves through the choice values, not the checkbox value", () =>
   assert.match(functionSource(filtering, "renderEnumFields"), /enumChoices\(field\.values\)/);
 });
 
-// #726 Test Engineer V-2: the Filtering overview chip of a rule with only
+// The Filtering overview chip of a rule with only
 // "warn" (or only "warning") says so in its text, title and aria label
 // ("Warning (warn)"); a rule with both shows "Warning".
 function chipsFor(rules, language = "en") {

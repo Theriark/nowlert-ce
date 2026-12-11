@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 
-// PR #729 WebUI follow-up: the owner's card shows a generic webhook's custom
+// The owner's card shows a generic webhook's custom
 // transport state and warnings; the editor shows the review section for a
 // pending or custom transport (saving it sends custom_transport: true and so
 // turns all its values on), an actionable signing-key hint, the Discord
@@ -177,7 +177,7 @@ test('a pending row opens the review section, and saving turns all values on', (
   // The hidden-URL note sits next to the credentials.
   assert.match(byId('destination-url-hidden-note').textContent, /hidden for security\. Nothing is missing and no action is needed/);
 
-  // Left unticked (for example a rename), nothing is turned on (CR L1);
+  // Left unticked (for example a rename), nothing is turned on;
   // a new signing key is still saved.
   section.querySelector('[data-transport-field="hmac_secret"]').value = 'throwaway-test-signing-key';
   const rename = context.webhookTransportSaveParts();
@@ -246,7 +246,7 @@ function sendHarness(failFirst = false) {
   return {context, calls};
 }
 
-test('a new URL and a new key are saved as two PATCHes, key first (CR L2)', async () => {
+test('a new URL and a new key are saved as two PATCHes, key first', async () => {
   const {context, calls} = sendHarness();
   await context.sendDestinationSave('w1', {name: 'Webhook', secret: {url: 'https://hooks.example.test/new'}}, 'throwaway-test-signing-key');
   assert.deepEqual(calls, [
@@ -403,7 +403,7 @@ test('Preview says a Discord URL is delivered natively and shows a fail-closed e
 });
 
 
-// --- #731 fixes: owner-only badges, card section, key help ------------------
+// --- Owner-only badges, card section, key help ------------------------------
 
 test('view-only users see no review state on a shared webhook card', () => {
   const {context} = harness({owner: false});
@@ -434,7 +434,7 @@ test('the signing key help says whether a key is stored', () => {
   }
 });
 
-// --- The real page path (Test Engineer F-1, F-2, F-3) ------------------------
+// --- The real page path ------------------------
 // The page replaces app.js's saveDestination with dashboard.js's
 // saveDestinationWithRoutes and runPreview with reference_acceptance.js's
 // runReferencePreview; these tests run those real functions.

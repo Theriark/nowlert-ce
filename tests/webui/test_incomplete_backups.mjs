@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 
-// Test Engineer P-5: a backup folder that no longer validates (half removed
+// A backup folder that no longer validates (half removed
 // by a failed delete, or damaged) is listed as "Incomplete" with a Delete
 // action only (no restore, mirror or download), so an administrator can
 // remove it after a reload.
@@ -106,7 +106,7 @@ test('the delete action also drops the row from the incomplete list', () => {
 });
 
 
-// --- Frontend's #734 screenshot findings ------------------------------------
+// --- Layout of the incomplete backup notices ------------------------------
 
 const VERIFIED = (index) => ({id: `state-20261204T00000${index}Z-aaaaaaa${index}`, created_at: 10 + index, size_bytes: 10, config_included: true, secret_files: 1, schema_version: 19});
 const INCOMPLETE = {id: 'state-20261204T010000Z-bbbbbbbb', created_at: 2};
@@ -131,7 +131,7 @@ test('Delete sits in the same slot as on verified rows (an invisible Restore kee
   assert.equal(buttons(good)[1].dataset.action, 'delete-backup');
 });
 
-// Older layout findings, item 5: with no verified row to line up with, the
+// With no verified row to line up with, the
 // invisible Restore only left a wide gap left of Delete.
 test('only incomplete backups: Delete has no invisible Restore before it', () => {
   const [incomplete] = render({showAllBackups: false, backups: [], incompleteBackups: [INCOMPLETE]}).children;
@@ -186,7 +186,7 @@ test('the Delete dialog has its own line for an incomplete snapshot', () => {
   assert.match(block, /It cannot be restored after deletion\./, 'verified snapshots keep the general line');
 });
 
-// --- Frontend re-shoot (#734): shield colour and toast ----------------------
+// --- Shield colour and toast ----------------------------------------
 
 test('the health shield turns amber with Attention and back to green', () => {
   const classes = new Set(['backup-summary-icon', 'success']);

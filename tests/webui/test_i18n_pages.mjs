@@ -200,7 +200,7 @@ function startServer(setup) {
     response.writeHead(200, {"Content-Type": TYPES[extname(file)] || "application/octet-stream"});
     response.end(readFileSync(file));
   });
-  return new Promise((resolve) => server.listen(0, "127.0.0.1", () => resolve(server)));
+  return new Promise((resolve) => server.listen(0, "localhost", () => resolve(server)));
 }
 
 async function startChrome(binary) {
@@ -319,7 +319,7 @@ function collectPage() {
 async function renderPages(binary, language, mode) {
   const setup = {language, mode, names: new Map()};
   const server = await startServer(setup);
-  const base = `http://127.0.0.1:${server.address().port}`;
+  const base = `http://localhost:${server.address().port}`;
   const chrome = await startChrome(binary);
   const browser = cdp(chrome.endpoint);
   const pages = {};
@@ -377,7 +377,7 @@ async function toggleDestination(binary, language) {
   Object.assign(destinations[0], {owned: true, can_edit_destination: true, enabled: true, shared: true});
   const setup = {language, mode: "neutral", names: new Map(), destinations};
   const server = await startServer(setup);
-  const base = `http://127.0.0.1:${server.address().port}`;
+  const base = `http://localhost:${server.address().port}`;
   const chrome = await startChrome(binary);
   const browser = cdp(chrome.endpoint);
   const steps = [];
@@ -421,7 +421,7 @@ async function exportDownload(binary, language) {
   const exportDocument = {schema: "nowlert.portable", version: 1, destinations: [{name: "Backups"}]};
   const setup = {language, mode: "neutral", names: new Map(), exportDocument};
   const server = await startServer(setup);
-  const base = "http://127.0.0.1:" + server.address().port;
+  const base = "http://localhost:" + server.address().port;
   const chrome = await startChrome(binary);
   const browser = cdp(chrome.endpoint);
   const errors = [];
@@ -509,7 +509,7 @@ function routingAndHealthData(pathname, body) {
 async function routingAndHealth(binary, language) {
   const setup = {language, mode: "neutral", names: new Map(), transform: routingAndHealthData};
   const server = await startServer(setup);
-  const base = "http://127.0.0.1:" + server.address().port;
+  const base = "http://localhost:" + server.address().port;
   const chrome = await startChrome(binary);
   const browser = cdp(chrome.endpoint);
   const errors = [];
@@ -608,7 +608,7 @@ test(`custom source IDs, filter field names and health detail names in ${languag
 });
 }
 
-// Round-11 PR-C: the Dashboard layout in long languages, the route editor's
+// The Dashboard layout in long languages, the route editor's
 // source list, the destination name check, Send test while it waits, and an
 // export response without a document.
 const LAYOUT_WIDTHS = [1440, 768, 390];
@@ -645,7 +645,7 @@ function dashboardLayout() {
 async function webuiLows(binary, language, {omitScripts = [], handle = null, transform = null} = {}) {
   const setup = {language, mode: "neutral", names: new Map(), omitScripts, handle, transform};
   const server = await startServer(setup);
-  const base = "http://127.0.0.1:" + server.address().port;
+  const base = "http://localhost:" + server.address().port;
   const chrome = await startChrome(binary);
   const browser = cdp(chrome.endpoint);
   const errors = [];
@@ -692,8 +692,7 @@ function needChrome(t) {
   return binary;
 }
 
-// Delivery history (Gate 2 F-2, G-2; #724 reviews F1 and R1; Test Engineer
-// P1-P3 on 49f888b): with the longest severity, outcome and source values of
+// Delivery history: with the longest severity, outcome and source values of
 // every language ("ACKNOWLEDGEMENT", "НЕ КЛАССИФИЦИРОВАНО", "ΠΡΟΓΡΑΜΜΑΤΙΣΤΗΚΕ
 // ΕΠΑΝΑΛΗΨΗ", "ZEITÜBERSCHREITUNG", "Home Assistant", "Sample destination"),
 // at every width the list never scrolls sideways, no word of a pill or a
@@ -736,7 +735,7 @@ function deliveryRowLayout() {
     }
     return broken;
   };
-  // Test Engineer W-1: the page itself never scrolls sideways (the filter
+  // The page itself never scrolls sideways (the filter
   // bar was 884px wide at 821px).
   const root = document.documentElement;
   if (root.scrollWidth > root.clientWidth) problems.push(`the page scrolls sideways (scrollWidth ${root.scrollWidth} > clientWidth ${root.clientWidth})`);
@@ -818,7 +817,7 @@ for (const language of ["en-GB", "de-DE", "el-GR", "fi-FI", "ru-RU"]) {
   });
 }
 
-// #724 live findings S-1 and S-2: no Delivery history select cuts its text.
+// No Delivery history select cuts its text.
 // Every option of the filter, sort and Entries selects must fit the select's
 // text box (its width less padding and, for a native control, the arrow) at
 // every width, so "Alle Schweregrade", "Newest first" and "100" stay whole.
@@ -876,7 +875,7 @@ for (const language of ["en-GB", "de-DE", "el-GR", "ru-RU"]) {
   });
 }
 
-// Gate 2 (#725 screenshots, issues 1 and 2): an administrator's Destinations
+// An administrator's Destinations
 // list with other users' private view-only cards shows no "No destinations"
 // placeholder, and those cards sit in the same card grid as owner cards,
 // one grid track wide, instead of a single full-width column.
@@ -945,7 +944,7 @@ for (const language of ["en-GB", "de-DE"]) {
   }
 }
 
-// #726 live finding L-2: in the Filtering editor, the partial-choice hint
+// In the Filtering editor, the partial-choice hint
 // ("Warning: Matches warn only") sits on its own line under the choices, so
 // the "Warning" chip is as wide as its text and the gap to the next chip is
 // the grid's gap; the hint describes the checkbox for screen readers.
@@ -1033,7 +1032,7 @@ for (const language of ["en-GB", "de-DE"]) {
   });
 }
 
-// #726 live finding L-1: the Delivery history pager counts in the
+// The Delivery history pager counts in the
 // installation language ("3.402" in German, "3 402" in Russian, "3,402" in
 // Japanese), not in the browser's language.
 function largeDeliveryTotal(pathname, body) {
@@ -1057,7 +1056,7 @@ for (const [language, expected] of [["de-DE", "3.402"], ["ru-RU", "3 402"], ["j
   });
 }
 
-// #726 live finding L-1: the Routing Flow metrics count in the installation
+// The Routing Flow metrics count in the installation
 // language too ("12.345" in German).
 function largeRoutingMetrics(pathname, body) {
   if (pathname.startsWith("/api/v2/routing-flow/") && body.metrics) Object.assign(body.metrics, {received: 12345, delivered: 11800, filtered: 520, pending: 15, failed: 10});
@@ -1072,7 +1071,7 @@ test("the Routing Flow metrics use the installation language in de-DE", {timeout
   try {
     await page.open("routing-flow", "document.querySelector('#rf-metrics .rf-metric strong')");
     metrics = await page.evaluate(`[...document.querySelectorAll('#rf-metrics .rf-metric strong')].map((node) => node.textContent)`);
-    // #728 review N2: the zoom label uses the German percent format ("100 %").
+    // The zoom label uses the German percent format ("100 %").
     percents = await page.evaluate(`({zoom: document.getElementById("rf-zoom-value").textContent})`);
     if (process.env.I18N_PAGES_SHOTS) {
       for (const width of [1440, 768, 390]) {
@@ -1092,7 +1091,7 @@ test("the Routing Flow metrics use the installation language in de-DE", {timeout
   assert.deepEqual(page.errors, [], "no script errors");
 });
 
-// #728: the legacy Dashboard "Success" card (#metric-success), no longer
+// The legacy Dashboard "Success" card (#metric-success), no longer
 // filled since its renderer was retired, is not on the page; the operations
 // Dashboard replaces that markup.
 test("the legacy Dashboard Success card is not shown", {timeout: 120000}, async (t) => {
@@ -1110,7 +1109,7 @@ test("the legacy Dashboard Success card is not shown", {timeout: 120000}, async 
   assert.deepEqual(page.errors, [], "no script errors");
 });
 
-// Ruben's decision (3 Dec 2026): the sidebar edition name stays in English
+// The sidebar edition name stays in English
 // in every language, Chinese included.
 test("the sidebar keeps COMMUNITY EDITION in English in zh-CN", {timeout: 120000}, async (t) => {
   const binary = needChrome(t);
@@ -1143,7 +1142,7 @@ test("the sidebar keeps COMMUNITY EDITION in English in zh-CN", {timeout: 120000
 });
 
 // The first-run setup brand keeps "Community Edition" in English in zh-CN
-// too (Ruben's 3 Dec decision, item 216). The setup view is part of the page
+// too. The setup view is part of the page
 // and translated with it, even while it is hidden after sign-in.
 test("the first-run setup brand keeps Community Edition in English in zh-CN", {timeout: 120000}, async (t) => {
   const binary = needChrome(t);
@@ -1162,7 +1161,7 @@ test("the first-run setup brand keeps Community Edition in English in zh-CN", {t
   assert.deepEqual(page.errors, [], "no script errors");
 });
 
-// #726 live finding L-3: an administrator's private view-only cards, and
+// An administrator's private view-only cards, and
 // read-only shared cards, have two actions (Send test, Preview) that fill the
 // row, like an owner card's four.
 function privateActionProblems() {
@@ -1208,7 +1207,7 @@ for (const language of ["en-GB", "de-DE"]) {
   });
 }
 
-// #724 reviews R1, A1 and A2: where the inspector is under the list,
+// Where the inspector is under the list,
 // selecting a row scrolls the inspector into view and focuses the labelled
 // panel ("Selected delivery details"); beside the list nothing scrolls and
 // focus stays on the selected row, so Tab and the arrow keys carry on from
@@ -1341,7 +1340,7 @@ for (const language of ["de-DE", "el-GR", "ru-RU", "fi-FI"]) {
   });
 }
 
-// Round 11 (L-9): there is no Routes page. An old #routes link opens another
+// There is no Routes page. An old #routes link opens another
 // page (the Dashboard, as before), the page has no route form, and routes are
 // still assigned in the destination editor's Manage routes drawer.
 test("the legacy Routes view is gone and Manage routes still works", {timeout: 120000}, async (t) => {
@@ -1452,7 +1451,7 @@ test("Send test shows a pending state while the server answers", {timeout: 12000
   assert.deepEqual(page.errors, [], "no script errors");
 });
 
-// #745 review note 1: a health check detail is a button (Tab stop,
+// A health check detail is a button (Tab stop,
 // aria-expanded, tooltip) only when its two-line clamp cuts it short; a short
 // detail is plain text. Checked after layout and again after a resize.
 test("only a clamped health detail is a button", {timeout: 180000}, async (t) => {
@@ -1509,7 +1508,7 @@ test("only a clamped health detail is a button", {timeout: 180000}, async (t) =>
   assert.equal(resized.find((item) => item.text.startsWith("missing")).expanded, "true");
 });
 
-// Test Engineer retest of 5c233d3: the Audit page showed a health snapshot
+// The Audit page showed a health snapshot
 // from browser storage and never asked the server again, and Run checks was
 // not visible at 1440 px.
 test("the Audit page loads fresh health checks over a stored snapshot and shows Run checks", {timeout: 180000}, async (t) => {
@@ -1658,7 +1657,7 @@ test("the saved health run is a dated placeholder on the Dashboard and the Audit
   assert.match(results.dashboardFailed.parts[0], failed);
 });
 
-// Round 11 (F-2): a destination save that changes the delivery target (a
+// A destination save that changes the delivery target (a
 // webhook URL, an email server or port) answers
 // private_network_approval_withdrawn: true with a notice; the page shows it,
 // translated, after the confirmation. A save that withdraws nothing shows
@@ -1861,7 +1860,7 @@ for (const language of LANGUAGES) {
   });
 }
 
-// #731 review T1: the composed page (every script, the real Edit, submit and
+// The composed page (every script, the real Edit, submit and
 // Preview paths) for a webhook whose custom transport is pending review.
 // Unticked "Turn on these settings when saving": a rename sends no
 // transport keys, even with the timeout emptied (its "required" follows the
@@ -2004,7 +2003,7 @@ test("a pending webhook's custom transport is turned on only by the checkbox on 
   assert.deepEqual(page.errors, [], "no script errors");
 });
 
-// #731 Frontend re-shoot: the custom transport card is boxed like
+// The custom transport card is boxed like
 // Credentials, its subtitle wraps, the editor heading does not overflow, and
 // the signing help keeps X-Nowlert-Signature unbroken (stacked under its
 // label at narrow widths), in English and German at 1440, 768 and 390.
@@ -2092,7 +2091,7 @@ test("the custom transport card's layout holds at every width in en-GB and de-DE
   }
 });
 
-// Item 413: an interrupted restore whose end was not recorded stays in
+// An interrupted restore whose end was not recorded stays in
 // Health until an administrator acknowledges it from its card (Audit page).
 // Acknowledge asks first, then archives the journal (POST) and the card
 // goes on the next run. A non-administrator gets no button.
@@ -2179,7 +2178,7 @@ test("an administrator acknowledges an interrupted restore from its Health card"
   assert.deepEqual(user.posts, []);
 });
 
-// #736 review L2, then the older layout findings (item 7): Xen Orchestra
+// Xen Orchestra
 // job/run IDs and Zabbix problem IDs are always hidden and the server refuses
 // to show them. Dell iDRAC trusted clients are set per destination in the
 // Filtering editor. The WebUI has no setting for these three: Settings lists
@@ -2234,7 +2233,7 @@ test("Xen Orchestra, Zabbix and Dell iDRAC have no integration settings dialog",
   assert.deepEqual(page.errors, []);
 });
 
-// #736 Test Engineer M-1: the Acknowledge button on the Audit Health card
+// The Acknowledge button on the Audit Health card
 // fits its label and stays inside the card, in English and German at 1440,
 // 768 and 390 (I18N_PAGES_SHOTS saves the card at each width).
 test("the Acknowledge button fits its label on the Health card at every width in en-GB and de-DE", {timeout: 300000}, async (t) => {
@@ -2301,7 +2300,7 @@ test("the Acknowledge button fits its label on the Health card at every width in
   }
 });
 
-// #736 review note 1: a stale Acknowledge never stays. A saved run is only a
+// A stale Acknowledge never stays. A saved run is only a
 // placeholder and never offers it; and an Acknowledge answered 404
 // (acknowledged elsewhere) says so and refreshes the checks, so the card goes.
 test("a stale Acknowledge is never offered from a saved run and a 404 refreshes the checks", {timeout: 240000}, async (t) => {
@@ -2366,7 +2365,7 @@ test("a stale Acknowledge is never offered from a saved run and a 404 refreshes 
   assert.deepEqual(page.errors, []);
 });
 
-// #737 Test Engineer L-4: an acknowledgement that stopped partway answers
+// An acknowledgement that stopped partway answers
 // 500 acknowledge_incomplete; APIError does not carry a 5xx text, so the
 // page shows the catalogued message itself and reruns the checks (the
 // warning stays until a retry finishes).
@@ -2420,7 +2419,7 @@ test("an acknowledgement that stopped partway says so and reruns the checks", {t
   assert.deepEqual(page.errors, []);
 });
 
-// #738 review L1 (Test Engineer O-8): a 503 database_busy is retried once
+// A 503 database_busy is retried once
 // for a read after Retry-After, and if the database is still busy the page
 // says so in the catalogued words instead of a generic failure.
 test("a busy database is retried once for a read and otherwise explained", {timeout: 180000}, async (t) => {
@@ -2641,7 +2640,7 @@ test("Message previews are not offered to a user", {timeout: 120000}, async (t) 
   assert.deepEqual(page.errors, []);
 });
 
-// AUD-PN-1: the private-network events' detail labels read in the user's
+// The private-network events' detail labels read in the user's
 // language (German here); their values are what the API sends, never a URL.
 test("private-network audit details are labelled in de-DE", {timeout: 120000}, async (t) => {
   const binary = needChrome(t);
@@ -2661,14 +2660,14 @@ test("private-network audit details are labelled in de-DE", {timeout: 120000}, a
   for (const label of ["Destination", "Owner", "Changed", "Reason"]) {
     assert.ok(text.includes(catalogue[label]), `${label} -> ${catalogue[label]} in ${text}`);
   }
-  // The reason is a catalogued sentence, shown translated (#739 review L1).
+  // The reason is a catalogued sentence, shown translated.
   const reason = catalogue["The owner changed the delivery target, so the approval was withdrawn."];
   assert.ok(text.includes(reason), `${reason} in ${text}`);
   assert.ok(text.includes("Ops webhook") && text.includes("owner-user"));
   assert.ok(!text.includes("http://") && !text.includes("https://"), "no URL");
 });
 
-// #738 review note 1: only reads are tried again; a POST answered 503
+// Only reads are tried again; a POST answered 503
 // database_busy is sent exactly once and reports the catalogued message.
 test("a write answered database_busy is sent once and never retried", {timeout: 120000}, async (t) => {
   const binary = needChrome(t);
@@ -2701,7 +2700,7 @@ test("a write answered database_busy is sent once and never retried", {timeout: 
   assert.deepEqual(seen, {thrown: true, status: 503, code: "database_busy", message: "Nowlert is busy right now. Try again in a moment."});
 });
 
-// Test Engineer O-10: when the start-up requests cannot be answered (here the
+// When the start-up requests cannot be answered (here the
 // database stays busy past the server's wait and the page's one retry), the
 // page shows a screen with the reason and a Reload button, never a blank page.
 for (const language of ["en-GB", "de-DE"]) {
@@ -2749,7 +2748,7 @@ for (const language of ["en-GB", "de-DE"]) {
   });
 }
 
-// Test Engineer L-2: the start-up screen tells "could not reach Nowlert" (a
+// The start-up screen tells "could not reach Nowlert" (a
 // network error) apart from "Nowlert answered with an error" (with the
 // server's reference when it has one).
 test("the start-up screen tells an unreachable server from a server error", {timeout: 180000}, async (t) => {
@@ -2789,7 +2788,7 @@ test("the start-up screen tells an unreachable server from a server error", {tim
   assert.equal(failed.help, "", "no 'check that Nowlert is running' when it answered");
 });
 
-// Test Engineer O-13: the Audit list row of a private-network event shows the
+// The Audit list row of a private-network event shows the
 // destination's name, as its details do, not its ID.
 test("an audit row shows the destination name it carries", {timeout: 120000}, async (t) => {
   const binary = needChrome(t);
@@ -2843,7 +2842,7 @@ function pagedSearchHandle(requests) {
     {id: "d1", delivery_id: "d1", source: "home_assistant", title: "Disk A", event_name: "Disk A", severity: "warning", event_status: "warning", outcome: "failed", created_at: now, attempt_number: 1, error_code: "http_error", safe_error: "destination returned HTTP 500"},
     {id: "d3", delivery_id: "d3", source: "home_assistant", title: "Link C", event_name: "Link C", severity: "information", event_status: "information", outcome: "retry_scheduled", created_at: now - 30, attempt_number: 1, error_code: "transport_error", retryable: true},
     {id: "d2", delivery_id: "d2", source: "home_assistant", title: "Backup B", event_name: "Backup B", severity: "information", event_status: "information", outcome: "delivered", created_at: now - 60, attempt_number: 1},
-    // Test Engineer's case on #740 (L-2): 24 more messages of one template.
+    // 24 more messages of one template.
     ...Array.from({length: 24}, (_, index) => ({
       id: `e${index}`, delivery_id: `e${index}`, source: "home_assistant", title: `Err ${index}`, event_name: `Err ${index}`,
       severity: "information", event_status: "information", outcome: "retry_scheduled", created_at: now - 100 - index,
@@ -2941,23 +2940,23 @@ for (const language of SEARCH_LANGUAGES) {
       assert.ok(requests.at(-1).searchParams.getAll("label_severity").includes("warning"), requests.at(-1).search);
       raw = await deliverySearch("Backup B", 1);
       assert.equal(requests.at(-1).searchParams.get("search"), "Backup B");
-      // The error text each row shows (Test Engineer L-1 on #740): the
+      // The error text each row shows: the
       // stored message translated with its value, and a code's message.
-      // The template's own words find all 25 messages made from it (L-2):
+      // The template's own words find all 25 messages made from it:
       // de sends the template, en matches the stored English text.
       const words = label("destination returned HTTP {0}").split("{0}").map((part) => part.trim()).sort((a, b) => b.length - a.length)[0];
       templated = await deliverySearch(words, 25);
       const templateRequest = requests.at(-1);
       assert.deepEqual(templateRequest.searchParams.getAll("label_error_template"), language.startsWith("en") ? [] : ["destination returned HTTP {0}"], templateRequest.search);
       assert.deepEqual(templateRequest.searchParams.getAll("label_error_template_value"), [], templateRequest.search);
-      // A search that covers the value sends the template with it (L-3), so
+      // A search that covers the value sends the template with it, so
       // de finds what en finds raw, without any list of stored messages.
       const valued = (value) => requests.at(-1).searchParams.getAll("label_error_template_value").map((item) => JSON.parse(item))
         .some(([key, values]) => key === "destination returned HTTP {0}" && JSON.stringify(values) === JSON.stringify([[0, value, "whole"]]));
       const httpText = label("destination returned HTTP {0}").replace("{0}", "500");
       httpError = await deliverySearch(httpText, 1);
       assert.equal(valued("500"), !language.startsWith("en"), requests.at(-1).search);
-      // Test Engineer's case: HTTP 418 among many other messages.
+      // HTTP 418 among many other messages.
       const words418 = label("destination returned HTTP {0}").replace("{0}", "418").split(" ").slice(-3).join(" ");
       http418 = await deliverySearch(words418, 1);
       assert.equal(valued("418"), !language.startsWith("en"), `${words418}: ${requests.at(-1).search}`);
@@ -3257,7 +3256,7 @@ for (const language of ["en-GB", "de-DE"]) {
   });
 }
 
-// Gate 2 walk L-3 and UI walk UI-EN-12: a destination type has the name the
+// A destination type has the name the
 // Destinations page gives it everywhere (Delivery history details, Filtering,
 // Audit details, search), and the generic fallback sources read as plain
 // labels, in every language.
@@ -3293,7 +3292,7 @@ for (const language of SEARCH_LANGUAGES) {
   });
 }
 
-// #742 Test Engineer r3 L-1 and L-4: an Audit detail never shows a raw
+// An Audit detail never shows a raw
 // value: times, sizes and counts are formatted, fixed values have their
 // translated names, route IDs and warnings are counted.
 for (const language of SEARCH_LANGUAGES) {
@@ -3341,7 +3340,7 @@ for (const language of SEARCH_LANGUAGES) {
   });
 }
 
-// #742 review r7 L2 and note 2: the Audit search sends each fixed value
+// The Audit search sends each fixed value
 // whose shown name contains the search, under its own key; the values behind
 // a count open as a list (route names, warning texts).
 for (const language of SEARCH_LANGUAGES) {
@@ -3403,7 +3402,7 @@ for (const language of SEARCH_LANGUAGES) {
   });
 }
 
-// Gate 2 walk L-4 and UI walk UI-EN-26: a server message is shown as a
+// A server message is shown as a
 // translated sentence, never as the raw lower-case phrase; an import error
 // keeps its numbered item, translated, and its own message as a sentence.
 for (const language of SEARCH_LANGUAGES) {
@@ -3444,7 +3443,7 @@ for (const language of SEARCH_LANGUAGES) {
   });
 }
 
-// Gate 2 walk L-5 and UI walk UI-EN-31: counted messages use the language's
+// Counted messages use the language's
 // plural forms ("1 destination", "2 Ziele", "5 miejsc docelowych"), never
 // "1 destinations" or "(s)".
 for (const language of ["en-GB", "de-DE", "pl-PL"]) {
@@ -3484,7 +3483,7 @@ for (const language of ["en-GB", "de-DE", "pl-PL"]) {
   });
 }
 
-// UI walk UI-EN-11: the Audit log never shows a raw action code
+// The Audit log never shows a raw action code
 // (destination.update, health.check): each row and its details show the
 // catalogued, translated label.
 for (const language of SEARCH_LANGUAGES) {
@@ -3522,7 +3521,7 @@ for (const language of SEARCH_LANGUAGES) {
   });
 }
 
-// #742 Test Engineer r4: on the real Audit page the Related tab names the
+// On the real Audit page the Related tab names the
 // resource type, and the Details tab shows a route's destinations as a count
 // with their list, the mailbox provider by name and the housekeeping period
 // as a translated date, never a raw value.
@@ -3537,12 +3536,12 @@ for (const language of SEARCH_LANGUAGES) {
       {action: "route.create", resource_type: "route", details: {source: "home_assistant", destination_ids: ["d-gone-1", "d-gone-2"]}},
       {action: "email.mailbox.sync", resource_type: "email_mailbox", details: {provider: "imap", code: "provider_unreachable"}},
       {action: "housekeeping.run", resource_type: "platform_state", details: {period: "daily:2026-12-06", deliveries_deleted: 3}},
-      // Test Engineer r5 L-1: routes that still exist by name (the server
+      // Routes that still exist by name (the server
       // names them), a deleted one by its ID.
       {action: "destination.routes_update", resource_type: "destination",
         details: {added_route_ids: ["r-a"], removed_route_ids: ["r-b", "r-gone"]},
         route_names: {"r-a": "Disk alerts", "r-b": "Nightly backups"}},
-      // #746: a deleted user's event kept its actor; the Related tab shows
+      // A deleted user's event kept its actor; the Related tab shows
       // the kept ID with the name, as the Overview does.
       {action: "destination.update", resource_type: "destination", actor_username: null, actor_user_id: null,
         details: {actor_user_id: "f".repeat(32), actor_username: "leaver", name: "Lab"}},
@@ -3610,7 +3609,7 @@ for (const language of SEARCH_LANGUAGES) {
   });
 }
 
-// #746 Test Engineer H-2 and I-1: every Audit list cell stays inside its own
+// Every Audit list cell stays inside its own
 // column. All 100 actions and every resource type are shown in all 19
 // languages at 1440, 768 and 390px; long words ("Wiederherstellungscodes",
 // "Sähköpostihälytykset", "Overdraagbaarheid") wrap inside their cell and
@@ -3621,7 +3620,7 @@ const AUDIT_RESOURCE_TYPES = ["api_token", "application", "backup", "backup_targ
   "destination_filter", "email_group", "email_mailbox", "email_message", "email_rule", "event", "filter", "input",
   "integration", "platform", "platform_state", "route", "secret", "session", "settings", "state_backup", "token", "user"];
 for (const language of AUDIT_LIST_LANGUAGES) {
-  test(`every Audit list cell stays in its column in ${language} (#746 H-2, I-1)`, {timeout: 240000}, async (t) => {
+  test(`every Audit list cell stays in its column in ${language}`, {timeout: 240000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
     const now = Math.floor(Date.now() / 1000);
@@ -3644,7 +3643,7 @@ for (const language of AUDIT_LIST_LANGUAGES) {
     try {
       await page.open("audit", `document.querySelectorAll(".audit-log-row").length === ${events.length}`);
       for (const width of [1440, 768, 390]) {
-        await gate2Sweep(page, width);
+        await pageSweep(page, width);
         await sleep(300);
         const found = await page.evaluate(`(() => {
           const out = [];
@@ -3690,12 +3689,12 @@ for (const language of AUDIT_LIST_LANGUAGES) {
   });
 }
 
-// NCE-134: while a page of audit events loads, the previous rows stay and a
+// While a page of audit events loads, the previous rows stay and a
 // "Refreshing…" status says so; it goes when the page arrives. The status is
-// always in the page (#747 review note 1), empty and visually hidden when
+// always in the page, empty and visually hidden when
 // idle, and a load shorter than 300 ms never shows or announces it.
 for (const language of ["en-GB", "de-DE"]) {
-  test(`the Audit list says it is refreshing while a page loads in ${language} (NCE-134)`, {timeout: 120000}, async (t) => {
+  test(`the Audit list says it is refreshing while a page loads in ${language}`, {timeout: 120000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
     const catalogue = searchCatalogue(language);
@@ -3758,12 +3757,12 @@ for (const language of ["en-GB", "de-DE"]) {
   });
 }
 
-// #747 Test Engineer r4 L-1: a page of audit events that cannot be loaded
+// A page of audit events that cannot be loaded
 // says why when the reason is known (the database stayed busy, Nowlert did
 // not answer in time), in the reader's language; any other failure keeps
 // "Audit page could not be loaded.".
 for (const language of ["en-GB", "de-DE"]) {
-  test(`an Audit page error says why in ${language} (#747 r4 L-1)`, {timeout: 120000}, async (t) => {
+  test(`an Audit page error says why in ${language}`, {timeout: 120000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
     const catalogue = searchCatalogue(language);
@@ -3811,11 +3810,11 @@ for (const language of ["en-GB", "de-DE"]) {
   });
 }
 
-// Operator decision on #747 H-2: while a shortened retention is removed over
+// While a shortened retention is removed over
 // several runs, Settings › Housekeeping says so with how many old records are
 // left, in the reader's language; once none are left it is the usual text.
 for (const language of ["en-GB", "de-DE"]) {
-  test(`Housekeeping says old records are still being removed in ${language} (#747)`, {timeout: 120000}, async (t) => {
+  test(`Housekeeping says old records are still being removed in ${language}`, {timeout: 120000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
     const catalogue = searchCatalogue(language);
@@ -3852,11 +3851,11 @@ for (const language of ["en-GB", "de-DE"]) {
   });
 }
 
-// Test Engineer r7 L-3 on #747: a housekeeping run that used its budget is
+// A housekeeping run that used its budget is
 // "partial" in the Audit log, in the list and in the details alike, with its
 // own badge, in the reader's language.
 for (const language of ["en-GB", "de-DE"]) {
-  test(`a partial housekeeping run is shown as partial in ${language} (#747 r7 L-3)`, {timeout: 120000}, async (t) => {
+  test(`a partial housekeeping run is shown as partial in ${language}`, {timeout: 120000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
     const catalogue = searchCatalogue(language);
@@ -3866,7 +3865,7 @@ for (const language of ["en-GB", "de-DE"]) {
       outcome: "partial", created_at: now - 60,
       details: {period: "continue:2026-12-09T03:1", outcome: "partial", audit_deleted: 10021},
     }, {
-      // Review r8 L3: any other "partial" (a restore stopped partway) is
+      // Any other "partial" (a restore stopped partway) is
       // not the neutral housekeeping tone.
       id: 900, actor_username: "administrator", action: "state.backup.restore_acknowledged", resource_type: "platform",
       resource_id: null, outcome: "partial", created_at: now - 120, details: {},
@@ -3908,10 +3907,10 @@ for (const language of ["en-GB", "de-DE"]) {
   });
 }
 
-// #746 review r7: one event with a 60-character unbroken username and an
+// One event with a 60-character unbroken username and an
 // equally long details.destination widens no column at 1440px, and nothing
 // leaves its cell or the detail panel.
-test("a 60-character username widens no Audit column (#746 review r7)", {timeout: 120000}, async (t) => {
+test("a 60-character username widens no Audit column", {timeout: 120000}, async (t) => {
   const binary = needChrome(t);
   if (!binary) return;
   const long = "u".repeat(60);
@@ -3932,7 +3931,7 @@ test("a 60-character username widens no Audit column (#746 review r7)", {timeout
   let found;
   try {
     await page.open("audit", `document.querySelectorAll(".audit-log-row").length === 3`);
-    await gate2Sweep(page, 1440);
+    await pageSweep(page, 1440);
     await sleep(300);
     found = await page.evaluate(`(async () => {
       const rows = [...document.querySelectorAll("#view-audit .audit-log-row")];
@@ -3971,12 +3970,12 @@ test("a 60-character username widens no Audit column (#746 review r7)", {timeout
   assert.ok(found.showsDestination);
 });
 
-// #747, the operator's decision on all-time search: a search over a very
+// A search over a very
 // large log takes a few seconds. For all of it the page shows "Refreshing…"
 // over the previous rows (dimmed), never an empty state or stale rows
 // without the status, and the results replace them when they arrive.
 for (const language of ["en-GB", "de-DE"]) {
-  test(`a slow Audit search keeps the rows and shows Refreshing… until it answers in ${language} (#747)`, {timeout: 120000}, async (t) => {
+  test(`a slow Audit search keeps the rows and shows Refreshing… until it answers in ${language}`, {timeout: 120000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
     const catalogue = searchCatalogue(language);
@@ -4032,10 +4031,10 @@ for (const language of ["en-GB", "de-DE"]) {
   });
 }
 
-// #747 test r2: opening the Audit log asked for the seven-day page twice and
+// Opening the Audit log asked for the seven-day page twice and
 // the summary three times. It asks once each; the automatic health check on
 // open does not reload them (Run checks still does).
-test("opening the Audit log requests the page and the summary once each (#747)", {timeout: 120000}, async (t) => {
+test("opening the Audit log requests the page and the summary once each", {timeout: 120000}, async (t) => {
   const binary = needChrome(t);
   if (!binary) return;
   const seen = [];
@@ -4058,9 +4057,9 @@ test("opening the Audit log requests the page and the summary once each (#747)",
   assert.ok(seen.filter((item) => item === "/api/v2/health-checks").length <= 1, seen.join("\n"));
 });
 
-// #747 review r3 L1: the Audit summary is kept briefly, but never past a
+// The Audit summary is kept briefly, but never past a
 // saved change or past a newer event in the list.
-test("a saved change and a newer event each refetch the Audit summary once (#747 review r3)", {timeout: 120000}, async (t) => {
+test("a saved change and a newer event each refetch the Audit summary once", {timeout: 120000}, async (t) => {
   const binary = needChrome(t);
   if (!binary) return;
   const now = Math.floor(Date.now() / 1000);
@@ -4131,10 +4130,10 @@ test("a saved change and a newer event each refetch the Audit summary once (#747
   assert.ok(counts.settled <= 4, JSON.stringify(counts));
 });
 
-// #747 test r3 F-3: the Dashboard feed and the Audit log share one summary
+// The Dashboard feed and the Audit log share one summary
 // request. A page that shows no summary asks for none; the Dashboard asks
 // once; the Audit log opened after it uses the same summary.
-test("the Dashboard and the Audit log share one summary request (#747 F-3)", {timeout: 120000}, async (t) => {
+test("the Dashboard and the Audit log share one summary request", {timeout: 120000}, async (t) => {
   const binary = needChrome(t);
   if (!binary) return;
   const summaries = [];
@@ -4161,9 +4160,9 @@ test("the Dashboard and the Audit log share one summary request (#747 F-3)", {ti
   assert.deepEqual(counts, {destinations: 0, dashboard: 1, audit: 1});
 });
 
-// #747 review r4 note 2: after a saved change the Dashboard paints the fresh
+// After a saved change the Dashboard paints the fresh
 // audit totals, never the ones from before the change.
-test("the Dashboard never paints audit totals from before a change (#747 r4)", {timeout: 120000}, async (t) => {
+test("the Dashboard never paints audit totals from before a change", {timeout: 120000}, async (t) => {
   const binary = needChrome(t);
   if (!binary) return;
   let failed = 1;
@@ -4201,7 +4200,7 @@ test("the Dashboard never paints audit totals from before a change (#747 r4)", {
   assert.equal(seen.after, "5", JSON.stringify(seen));
 });
 
-// UI walk UI-EN-30: the dashboard counts audit issues as the Audit log does
+// The dashboard counts audit issues as the Audit log does
 // (failed and warning events of the last seven days, /audit-events/summary),
 // in its System Health row and its Workspace Summary card alike.
 for (const language of SEARCH_LANGUAGES) {
@@ -4240,7 +4239,7 @@ for (const language of SEARCH_LANGUAGES) {
   });
 }
 
-// #742 Test Engineer L-1: saving the editor without a change sends back
+// Saving the editor without a change sends back
 // exactly what it read: the name, settings and enabled state as they are and
 // the routes as stored (actual_route_ids), which the server compares with
 // the stored links, so it records nothing (tests/test_destination_save_audit_noise.py).
@@ -4300,7 +4299,7 @@ test("an unchanged editor save sends back what it read", {timeout: 180000}, asyn
   if ("route_ids" in body) assert.deepEqual([...body.route_ids].sort(), [...actual].sort());
 });
 
-// #742 Test Engineer L-2 and L-3: a destination card names its type as the
+// A destination card names its type as the
 // rest of the WebUI does ("Generic webhook"), and the import preview shows
 // whether the document is valid as Yes or No, never a raw "true".
 for (const language of SEARCH_LANGUAGES) {
@@ -4332,7 +4331,7 @@ for (const language of SEARCH_LANGUAGES) {
   });
 }
 
-// #742 Test Engineer L-1 and L-2: in German every audit detail key the server
+// In German every audit detail key the server
 // records reads as its catalogued label, the credential events read as
 // credential changes, and outcomes are translated words, never raw values.
 test("every audit detail key and outcome is translated in de-DE", {timeout: 120000}, async (t) => {
@@ -4378,30 +4377,29 @@ test("every audit detail key and outcome is translated in de-DE", {timeout: 1200
 });
 
 // ---------------------------------------------------------------------------
-// Gate 2 UI walk (5 Dec 2026), fixes of the high and medium findings and the
-// accessibility lows (PR A). I18N_PAGES_SHOTS=<folder> saves screenshots.
+// Layout, naming and keyboard checks of every page. I18N_PAGES_SHOTS=<folder> saves screenshots.
 // ---------------------------------------------------------------------------
 
-async function gate2Shot(page, name) {
+async function pageShot(page, name) {
   if (!process.env.I18N_PAGES_SHOTS) return;
   await sleep(250);
   const shot = await page.browser.send("Page.captureScreenshot", {format: "png"}, page.sessionId);
   writeFileSync(join(process.env.I18N_PAGES_SHOTS, `${name}.png`), Buffer.from(shot.data, "base64"));
 }
-async function gate2Width(page, width, height = 900) {
+async function pageWidth(page, width, height = 900) {
   await page.browser.send("Emulation.setDeviceMetricsOverride", {width, height, deviceScaleFactor: 1, mobile: width < 500}, page.sessionId);
   await sleep(600);
 }
-const GATE2_KEY_CODES = {Escape: 27, Tab: 9, ArrowDown: 40, ArrowUp: 38, Home: 36, End: 35};
-async function gate2Key(page, key, modifiers = 0) {
+const PAGE_KEY_CODES = {Escape: 27, Tab: 9, ArrowDown: 40, ArrowUp: 38, Home: 36, End: 35};
+async function pageKey(page, key, modifiers = 0) {
   for (const type of ["keyDown", "keyUp"]) {
-    await page.browser.send("Input.dispatchKeyEvent", {type, key, code: key, windowsVirtualKeyCode: GATE2_KEY_CODES[key], modifiers}, page.sessionId);
+    await page.browser.send("Input.dispatchKeyEvent", {type, key, code: key, windowsVirtualKeyCode: PAGE_KEY_CODES[key], modifiers}, page.sessionId);
   }
   await sleep(200);
 }
 // The accessible name of a control or dialog as the page gives it
 // (aria-labelledby, aria-label, a <label>, title); placeholders do not count.
-const GATE2_NAME = `window.gate2Name = (node) => {
+const PAGE_NAME = `window.pageName = (node) => {
   const byIds = (node.getAttribute("aria-labelledby") || "").split(/\\s+/).filter(Boolean)
     .map((id) => (document.getElementById(id)?.textContent || "").trim()).join(" ").trim();
   if (byIds) return byIds;
@@ -4412,51 +4410,51 @@ const GATE2_NAME = `window.gate2Name = (node) => {
   if (node.tagName === "BUTTON" && node.textContent.trim()) return node.textContent.trim();
   return (node.getAttribute("title") || "").trim();
 };
-window.gate2Unnamed = (root) => [...root.querySelectorAll("input:not([type=hidden]), select, textarea, button")]
-  .filter((node) => node.getClientRects().length && !node.closest("[hidden], [aria-hidden='true']") && !gate2Name(node))
+window.pageUnnamed = (root) => [...root.querySelectorAll("input:not([type=hidden]), select, textarea, button")]
+  .filter((node) => node.getClientRects().length && !node.closest("[hidden], [aria-hidden='true']") && !pageName(node))
   .map((node) => node.outerHTML.slice(0, 120));
-window.gate2Cut = (node) => node.scrollWidth > node.clientWidth + 1;
-window.gate2Inside = (node, outer) => { const a = node.getBoundingClientRect(), b = outer.getBoundingClientRect(); return a.left >= b.left - 1 && a.right <= b.right + 1; };
+window.pageCut = (node) => node.scrollWidth > node.clientWidth + 1;
+window.pageInside = (node, outer) => { const a = node.getBoundingClientRect(), b = outer.getBoundingClientRect(); return a.left >= b.left - 1 && a.right <= b.right + 1; };
 `;
 
-// UI-DE-01, UI-FR-01, UI-PL-01 (high) and UI-DE-06: the Audit log list fits
+// The Audit log list fits
 // its panel in every language and width; the action takes the free width,
 // no title, name or resource is cut off, the time stays visible (under the
 // action on narrow screens), and the health card titles wrap.
 for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL"]) {
-  test(`the Audit log list fits and cuts nothing in ${language} (Gate 2 UI-DE-01)`, {timeout: 240000}, async (t) => {
+  test(`the Audit log list fits and cuts nothing in ${language}`, {timeout: 240000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
     const page = await webuiLows(binary, language);
     const problems = [];
     try {
       await page.open("audit", "document.querySelector('#view-audit .audit-log-row') && document.querySelector('#view-audit .audit-health-card')");
-      await page.evaluate(GATE2_NAME);
+      await page.evaluate(PAGE_NAME);
       for (const width of [1440, 768, 390]) {
-        await gate2Width(page, width);
+        await pageWidth(page, width);
         const found = await page.evaluate(`(() => {
           const problems = [];
           const scroll = document.querySelector("#view-audit .audit-log-list-scroll");
           if (scroll.scrollWidth > scroll.clientWidth + 1) problems.push("the list is " + scroll.scrollWidth + "px wide in a " + scroll.clientWidth + "px box");
           for (const row of document.querySelectorAll("#view-audit .audit-log-row")) {
             const action = row.querySelector(".audit-log-action-cell");
-            if (!gate2Inside(action, scroll)) problems.push("an action runs out of the list");
+            if (!pageInside(action, scroll)) problems.push("an action runs out of the list");
             if (action.getBoundingClientRect().width < Math.min(150, row.getBoundingClientRect().width * 0.4)) problems.push("the action cell is only " + Math.round(action.getBoundingClientRect().width) + "px");
             for (const node of row.querySelectorAll(".audit-log-action-copy strong, .audit-log-user-cell strong, .audit-log-resource-cell strong")) {
-              if (node.getClientRects().length && gate2Cut(node)) problems.push("cut: " + node.textContent.trim());
+              if (node.getClientRects().length && pageCut(node)) problems.push("cut: " + node.textContent.trim());
             }
             const time = row.querySelector(".audit-log-time");
-            if (!time.getClientRects().length || !gate2Inside(time, row)) problems.push("no time in a row");
+            if (!time.getClientRects().length || !pageInside(time, row)) problems.push("no time in a row");
           }
           for (const title of document.querySelectorAll("#view-audit .audit-health-card-copy strong")) {
-            if (gate2Cut(title)) problems.push("health title cut: " + title.textContent.trim());
+            if (pageCut(title)) problems.push("health title cut: " + title.textContent.trim());
           }
           return problems;
         })()`);
         for (const problem of found) problems.push(`${width}px: ${problem}`);
         if (process.env.I18N_PAGES_SHOTS) {
           await page.evaluate(`document.querySelector("#view-audit .audit-log-list-panel").scrollIntoView({block: "center"})`);
-          await gate2Shot(page, `audit-list-${language}-${width}`);
+          await pageShot(page, `audit-list-${language}-${width}`);
         }
       }
       assert.deepEqual(page.errors, []);
@@ -4467,8 +4465,8 @@ for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL"]) {
   });
 }
 
-// UI-EN-02: every dialog has an accessible name (its heading).
-test("every dialog is named after its heading (Gate 2 UI-EN-02)", {timeout: 240000}, async (t) => {
+// Every dialog has an accessible name (its heading).
+test("every dialog is named after its heading", {timeout: 240000}, async (t) => {
   const binary = needChrome(t);
   if (!binary) return;
   const page = await webuiLows(binary, "en-GB");
@@ -4477,12 +4475,12 @@ test("every dialog is named after its heading (Gate 2 UI-EN-02)", {timeout: 2400
     for (const view of ["destinations", "filtering", "email-alerts", "users", "settings"]) {
       await page.open(view, "true");
       await page.evaluate(`typeof emailEnsureDialogs === "function" && emailEnsureDialogs()`);
-      await page.evaluate(GATE2_NAME);
+      await page.evaluate(PAGE_NAME);
       // A heading filled in when the dialog opens (Routing Flow details)
       // still names it: aria-labelledby points at it.
       Object.assign(seen, await page.evaluate(`Object.fromEntries([...document.querySelectorAll("dialog, [role=dialog]")].map((node) => {
         const ids = (node.getAttribute("aria-labelledby") || "").split(/\\s+/).filter(Boolean);
-        return [node.id || node.className, gate2Name(node) || (ids.length && ids.every((id) => document.getElementById(id)) ? "(heading set on open)" : "")];
+        return [node.id || node.className, pageName(node) || (ids.length && ids.every((id) => document.getElementById(id)) ? "(heading set on open)" : "")];
       }))`));
     }
   } finally {
@@ -4496,31 +4494,31 @@ test("every dialog is named after its heading (Gate 2 UI-EN-02)", {timeout: 2400
   }
 });
 
-// UI-EN-03, UI-EN-04, UI-DE-03, UI-EN-05, UI-EN-08: the filter editor's
+// The filter editor's
 // operator, value and remove controls are named after the field, the
 // placeholders show example values (not "host_alias"), step 2's primary
 // button says what it does, and Escape in the editor goes back one step.
-const GATE2_FILTER_FIELDS = [["host", "Host"], ["host_alias", "Host Alias"], ["object_type", "Object Type"], ["native_state", "Native State"], ["notification_type", "Notification Type"], ["previous_state", "Previous State"]];
-function gate2FilterView(pathname) {
+const PAGE_FILTER_FIELDS = [["host", "Host"], ["host_alias", "Host Alias"], ["object_type", "Object Type"], ["native_state", "Native State"], ["notification_type", "Notification Type"], ["previous_state", "Previous State"]];
+function pageFilterView(pathname) {
   if (pathname !== "/api/v2/filters/destinations/g2-dest") return null;
   return {
     destination: {id: "g2-dest", name: "Ops webhook", output_type: "webhook", shared: false, owned: true, can_manage_filters: true},
     filter_name: "Ops",
     integrations: [{
       source: "checkmk", name: "Checkmk", configured: true, filter_enabled: true, inputs: [{id: "http", name: "HTTP"}],
-      fields: GATE2_FILTER_FIELDS.map(([key, label]) => ({key, label, kind: "text", values: []})),
+      fields: PAGE_FILTER_FIELDS.map(([key, label]) => ({key, label, kind: "text", values: []})),
       rules: {host: ["web-01"]}, legacy_clauses: [],
     }],
   };
 }
 for (const language of ["en-GB", "de-DE"]) {
-  test(`the filter editor is named, shows examples and steps back on Escape in ${language} (Gate 2 UI-EN-03 to -05, -08)`, {timeout: 180000}, async (t) => {
+  test(`the filter editor is named, shows examples and steps back on Escape in ${language}`, {timeout: 180000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
     const catalogue = language === "en-GB" ? {} : JSON.parse(readFileSync(join(WEBUI, "i18n", "de.json"), "utf8"));
     const tr = (key) => catalogue[key] || key;
     const handle = (request, url, response) => {
-      const view = request.method === "GET" && gate2FilterView(url.pathname);
+      const view = request.method === "GET" && pageFilterView(url.pathname);
       if (!view) return false;
       response.writeHead(200, {"Content-Type": "application/json"});
       response.end(JSON.stringify(view));
@@ -4530,7 +4528,7 @@ for (const language of ["en-GB", "de-DE"]) {
     let seen;
     try {
       await page.open("filtering", "document.getElementById('filtering-dialog')");
-      await page.evaluate(GATE2_NAME);
+      await page.evaluate(PAGE_NAME);
       seen = await page.evaluate(`(async () => {
         const wait = async (test) => { for (let i = 0; i < 50 && !test(); i += 1) await new Promise((r) => setTimeout(r, 100)); };
         const open = document.createElement("button");
@@ -4546,15 +4544,15 @@ for (const language of ["en-GB", "de-DE"]) {
         const dialog = document.getElementById("filtering-dialog");
         return {
           finish,
-          unnamed: gate2Unnamed(dialog),
-          operators: [...dialog.querySelectorAll("#filter-text-fields select")].map(gate2Name),
+          unnamed: pageUnnamed(dialog),
+          operators: [...dialog.querySelectorAll("#filter-text-fields select")].map(pageName),
           placeholders: [...dialog.querySelectorAll("#filter-text-fields input")].map((input) => input.placeholder),
         };
       })()`);
-      await gate2Shot(page, `filter-editor-${language}-1440`);
-      await gate2Key(page, "Escape");
+      await pageShot(page, `filter-editor-${language}-1440`);
+      await pageKey(page, "Escape");
       seen.afterEscape = await page.evaluate(`({open: document.getElementById("filtering-dialog").open, list: !document.getElementById("filter-integration-step").hidden})`);
-      await gate2Key(page, "Escape");
+      await pageKey(page, "Escape");
       seen.afterSecondEscape = await page.evaluate(`document.getElementById("filtering-dialog").open`);
       assert.deepEqual(page.errors, []);
     } finally {
@@ -4562,7 +4560,7 @@ for (const language of ["en-GB", "de-DE"]) {
     }
     assert.equal(seen.finish, tr("Save and close"));
     assert.deepEqual(seen.unnamed, []);
-    assert.equal(seen.operators.length, GATE2_FILTER_FIELDS.length);
+    assert.equal(seen.operators.length, PAGE_FILTER_FIELDS.length);
     assert.equal(seen.operators[0], tr("How {0} matches").replace("{0}", tr("Host")));
     for (const placeholder of seen.placeholders) {
       assert.ok(placeholder && !/(e\.g\.|z\. B\.) [a-z]+_[a-z_]+$/.test(placeholder) && !/ (host|address|service|site)$/.test(placeholder), placeholder);
@@ -4573,9 +4571,9 @@ for (const language of ["en-GB", "de-DE"]) {
   });
 }
 
-// UI-EN-06: a name the editor filled in for Nowlert Mobile is cleared when
+// A name the editor filled in for Nowlert Mobile is cleared when
 // another type is chosen; a typed name stays.
-test("an auto-filled destination name follows the type (Gate 2 UI-EN-06)", {timeout: 120000}, async (t) => {
+test("an auto-filled destination name follows the type", {timeout: 120000}, async (t) => {
   const binary = needChrome(t);
   if (!binary) return;
   const page = await webuiLows(binary, "en-GB");
@@ -4600,12 +4598,12 @@ test("an auto-filled destination name follows the type (Gate 2 UI-EN-06)", {time
   assert.deepEqual(seen, {mobile: "Nowlert Mobile", slack: "", typedMobile: "Team alerts", typedEmail: "Team alerts"});
 });
 
-// UI-EN-07, UI-DE-12 (owner), Test Engineer L-7, UI-EN-08: Manage routes
+// Manage routes
 // shows each route's owner on its own line, whole; Cancel, × and Escape put
 // back the routes ticked when the drawer opened (Escape closes only the
 // drawer), Done keeps them.
 for (const language of ["en-GB", "de-DE"]) {
-  test(`Manage routes shows the owner and discards on Cancel, × and Escape in ${language} (Gate 2 UI-EN-07, L-7, UI-EN-08)`, {timeout: 180000}, async (t) => {
+  test(`Manage routes shows the owner and discards on Cancel, × and Escape in ${language}`, {timeout: 180000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
     const page = await webuiLows(binary, language);
@@ -4613,7 +4611,7 @@ for (const language of ["en-GB", "de-DE"]) {
     const seen = {};
     try {
       await page.open("destinations", "state.destinations && state.destinations.length && (state.actualRoutes || state.routes || []).length");
-      await page.evaluate(GATE2_NAME);
+      await page.evaluate(PAGE_NAME);
       const openDrawer = `(async () => {
         if (!document.getElementById("destination-dialog").open) { openDestination(state.destinations[0].id); await new Promise((r) => setTimeout(r, 800)); }
         document.getElementById("destination-routes-toggle").click();
@@ -4622,7 +4620,7 @@ for (const language of ["en-GB", "de-DE"]) {
       })()`;
       const tick = `(() => { const box = [...document.querySelectorAll("#destination-route-options input[type=checkbox]")].find((input) => !input.checked); box.click(); return document.getElementById("destination-routes-count").textContent; })()`;
       for (const width of [1440, 390]) {
-        await gate2Width(page, width);
+        await pageWidth(page, width);
         await page.evaluate(openDrawer);
         const found = await page.evaluate(`(() => {
           const problems = [];
@@ -4631,21 +4629,21 @@ for (const language of ["en-GB", "de-DE"]) {
           for (const option of options) {
             const owner = option.querySelector(".route-assignment-option-owner");
             if (!owner) { problems.push("no owner line"); continue; }
-            if (gate2Cut(owner) || !gate2Inside(owner, option)) problems.push("owner cut: " + owner.textContent);
+            if (pageCut(owner) || !pageInside(owner, option)) problems.push("owner cut: " + owner.textContent);
             if (!option.title.includes(owner.textContent)) problems.push("the tooltip has no owner");
-            for (const small of option.querySelectorAll("small")) if (gate2Cut(small)) problems.push("cut: " + small.textContent);
+            for (const small of option.querySelectorAll("small")) if (pageCut(small)) problems.push("cut: " + small.textContent);
           }
           return problems;
         })()`);
         for (const problem of found) problems.push(`${width}px: ${problem}`);
-        await gate2Shot(page, `manage-routes-${language}-${width}`);
+        await pageShot(page, `manage-routes-${language}-${width}`);
         await page.evaluate(`document.getElementById("destination-routes-done").click()`);
       }
-      await gate2Width(page, 1440);
+      await pageWidth(page, 1440);
       for (const how of ["cancel", "close", "escape", "done"]) {
         const before = await page.evaluate(openDrawer);
         const ticked = await page.evaluate(tick);
-        if (how === "escape") await gate2Key(page, "Escape");
+        if (how === "escape") await pageKey(page, "Escape");
         else await page.evaluate(`document.getElementById("destination-routes-${how}").click()`);
         seen[how] = await page.evaluate(`({
           dialogOpen: document.getElementById("destination-dialog").open,
@@ -4656,9 +4654,9 @@ for (const language of ["en-GB", "de-DE"]) {
         seen[how].changed = seen[how].count !== before;
         seen[how].tickChanged = ticked !== before;
       }
-      await gate2Key(page, "Escape");
+      await pageKey(page, "Escape");
       seen.closedBySecondEscape = !(await page.evaluate(`document.getElementById("destination-dialog").open`));
-      seen.cancelName = await page.evaluate(`gate2Name(document.getElementById("destination-routes-cancel"))`);
+      seen.cancelName = await page.evaluate(`pageName(document.getElementById("destination-routes-cancel"))`);
       assert.deepEqual(page.errors, []);
     } finally {
       await page.close();
@@ -4675,30 +4673,30 @@ for (const language of ["en-GB", "de-DE"]) {
   });
 }
 
-// UI-EN-09: the navigation drawer on narrow screens takes focus, keeps Tab
+// The navigation drawer on narrow screens takes focus, keeps Tab
 // inside it, is a named modal dialog, and Escape or × close it and give
 // focus back to ☰.
 for (const width of [390, 768]) {
-  test(`the navigation drawer is a focus-trapped dialog at ${width}px (Gate 2 UI-EN-09)`, {timeout: 120000}, async (t) => {
+  test(`the navigation drawer is a focus-trapped dialog at ${width}px`, {timeout: 120000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
     const page = await webuiLows(binary, "en-GB");
     const seen = {};
     try {
-      await gate2Width(page, width);
+      await pageWidth(page, width);
       await page.open("dashboard", "true");
-      await page.evaluate(GATE2_NAME);
+      await page.evaluate(PAGE_NAME);
       await page.evaluate(`document.getElementById("mobile-menu").focus(); document.getElementById("mobile-menu").click()`);
       await sleep(400);
-      seen.opened = await page.evaluate(`(() => { const sidebar = document.querySelector(".sidebar"); return {inside: sidebar.contains(document.activeElement), role: sidebar.getAttribute("role"), modal: sidebar.getAttribute("aria-modal"), name: gate2Name(sidebar), close: !document.getElementById("mobile-menu-close").hidden}; })()`);
-      await gate2Shot(page, `mobile-nav-en-GB-${width}`);
+      seen.opened = await page.evaluate(`(() => { const sidebar = document.querySelector(".sidebar"); return {inside: sidebar.contains(document.activeElement), role: sidebar.getAttribute("role"), modal: sidebar.getAttribute("aria-modal"), name: pageName(sidebar), close: !document.getElementById("mobile-menu-close").hidden}; })()`);
+      await pageShot(page, `mobile-nav-en-GB-${width}`);
       seen.outside = [];
       for (let index = 0; index < 25; index += 1) {
-        await gate2Key(page, "Tab");
+        await pageKey(page, "Tab");
         const where = await page.evaluate(`document.querySelector(".sidebar").contains(document.activeElement) || document.activeElement === document.body ? "" : (document.activeElement.id || document.activeElement.className)`);
         if (where) seen.outside.push(where);
       }
-      await gate2Key(page, "Escape");
+      await pageKey(page, "Escape");
       seen.escape = await page.evaluate(`({open: document.getElementById("app-shell").classList.contains("nav-open"), focus: document.activeElement.id, expanded: document.getElementById("mobile-menu").getAttribute("aria-expanded"), inert: document.querySelector(".workspace").inert})`);
       await page.evaluate(`document.getElementById("mobile-menu").click()`);
       await sleep(300);
@@ -4716,10 +4714,10 @@ for (const width of [390, 768]) {
   });
 }
 
-// UI-EN-10: Filtering, Users and Event API tokens fit at 768 and 390: no
+// Filtering, Users and Event API tokens fit at 768 and 390: no
 // sideways scrolling, every action on screen, no pinned column covering
 // another (card rows below 900px).
-const GATE2_TOKENS = (pathname, body) => {
+const PAGE_TOKENS = (pathname, body) => {
   if (pathname === "/api/v2/tokens") {
     body.tokens = [
       {id: "a1", name: "Home Assistant sender", source_scopes: ["home_assistant", "grafana", "checkmk"], rate_limit_per_minute: 60, last_used_at: 1795899825, enabled: true, version: 2, management: "database"},
@@ -4729,10 +4727,10 @@ const GATE2_TOKENS = (pathname, body) => {
   return body;
 };
 for (const language of ["en-GB", "de-DE"]) {
-  test(`Filtering, Users and token tables fit at 768 and 390 in ${language} (Gate 2 UI-EN-10)`, {timeout: 240000}, async (t) => {
+  test(`Filtering, Users and token tables fit at 768 and 390 in ${language}`, {timeout: 240000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
-    const page = await webuiLows(binary, language, {transform: GATE2_TOKENS});
+    const page = await webuiLows(binary, language, {transform: PAGE_TOKENS});
     const problems = [];
     try {
       for (const [view, selector, ready] of [
@@ -4741,9 +4739,9 @@ for (const language of ["en-GB", "de-DE"]) {
         ["account", "#view-account .reference-api-tokens table", "document.querySelector('#token-table tr')"],
       ]) {
         await page.open(view, ready);
-        await page.evaluate(GATE2_NAME);
+        await page.evaluate(PAGE_NAME);
         for (const width of [768, 390]) {
-          await gate2Width(page, width);
+          await pageWidth(page, width);
           const found = await page.evaluate(`(() => {
             const problems = [];
             const table = document.querySelector(${JSON.stringify(selector)});
@@ -4751,7 +4749,7 @@ for (const language of ["en-GB", "de-DE"]) {
             if (scroller.scrollWidth > scroller.clientWidth + 1) problems.push("scrolls sideways: " + scroller.scrollWidth + " > " + scroller.clientWidth);
             for (const button of table.querySelectorAll("tbody button")) {
               if (!button.getClientRects().length) continue;
-              if (!gate2Inside(button, scroller)) problems.push("off screen: " + gate2Name(button));
+              if (!pageInside(button, scroller)) problems.push("off screen: " + pageName(button));
             }
             for (const row of table.querySelectorAll("tbody > tr:not([hidden])")) {
               const cells = [...row.children].filter((cell) => cell.getClientRects().length);
@@ -4767,7 +4765,7 @@ for (const language of ["en-GB", "de-DE"]) {
           for (const problem of found) problems.push(`${view} ${width}px: ${problem}`);
           if (process.env.I18N_PAGES_SHOTS) {
             await page.evaluate(`document.querySelector(${JSON.stringify(selector)}).scrollIntoView({block: "start"}); (document.querySelector(".workspace") || document.scrollingElement).scrollBy(0, -140)`);
-            await gate2Shot(page, `${view === "account" ? "tokens" : view}-table-${language}-${width}`);
+            await pageShot(page, `${view === "account" ? "tokens" : view}-table-${language}-${width}`);
           }
         }
       }
@@ -4779,10 +4777,10 @@ for (const language of ["en-GB", "de-DE"]) {
   });
 }
 
-// UI-EN-14: at 768 and 390 every Delivery history row keeps its outcome and
+// At 768 and 390 every Delivery history row keeps its outcome and
 // time (and severity) on a second line.
 for (const language of ["en-GB", "de-DE"]) {
-  test(`Delivery history rows keep outcome and time at 768 and 390 in ${language} (Gate 2 UI-EN-14)`, {timeout: 180000}, async (t) => {
+  test(`Delivery history rows keep outcome and time at 768 and 390 in ${language}`, {timeout: 180000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
     const page = await webuiLows(binary, language);
@@ -4790,7 +4788,7 @@ for (const language of ["en-GB", "de-DE"]) {
     try {
       await page.open("deliveries", "document.querySelector('#view-deliveries .delivery-history-row')");
       for (const width of [768, 390]) {
-        await gate2Width(page, width);
+        await pageWidth(page, width);
         const found = await page.evaluate(`(() => {
           const problems = [];
           const rows = [...document.querySelectorAll("#view-deliveries .delivery-history-row")];
@@ -4811,7 +4809,7 @@ for (const language of ["en-GB", "de-DE"]) {
         for (const problem of found) problems.push(`${width}px: ${problem}`);
         if (process.env.I18N_PAGES_SHOTS) {
           await page.evaluate(`document.querySelector("#view-deliveries .delivery-history-list-panel").scrollIntoView({block: "start"})`);
-          await gate2Shot(page, `deliveries-${language}-${width}`);
+          await pageShot(page, `deliveries-${language}-${width}`);
         }
       }
       assert.deepEqual(page.errors, []);
@@ -4822,26 +4820,26 @@ for (const language of ["en-GB", "de-DE"]) {
   });
 }
 
-// UI-EN-15, UI-EN-53, UI-FR-02, UI-DE-05/UI-FR-03/UI-PL-03/UI-EN-38: on
+// On
 // Backups the phone header scrolls away (the status box is one compact
 // row), the destination cards show the whole status and last-test time, and
 // the file picker shows its whole label at every width.
 for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL"]) {
-  test(`Backups header, destination cards and file picker fit in ${language} (Gate 2 UI-EN-15, UI-FR-02, UI-DE-05)`, {timeout: 240000}, async (t) => {
+  test(`Backups header, destination cards and file picker fit in ${language}`, {timeout: 240000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
     const page = await webuiLows(binary, language);
     const problems = [];
     try {
       await page.open("backups", "document.querySelector('#backup-destinations-panel tbody tr') && document.querySelector('#backup-portable-file')");
-      await page.evaluate(GATE2_NAME);
+      await page.evaluate(PAGE_NAME);
       for (const width of [1440, 768, 390]) {
-        await gate2Width(page, width);
+        await pageWidth(page, width);
         const found = await page.evaluate(`(() => {
           const problems = [];
           const name = document.querySelector("#backup-data-tools-panel .file-picker-name");
           const face = name.closest(".file-picker-face");
-          if (gate2Cut(name) || !gate2Inside(name, face)) problems.push("file label cut: " + name.textContent);
+          if (pageCut(name) || !pageInside(name, face)) problems.push("file label cut: " + name.textContent);
           if (name.getBoundingClientRect().bottom > name.closest("label").getBoundingClientRect().bottom + 1) problems.push("file label below its box");
           if (innerWidth <= 560) {
             const topbar = document.querySelector("#app-shell .topbar");
@@ -4852,9 +4850,9 @@ for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL"]) {
               const cells = row.querySelectorAll("td");
               if (cells.length < 6) continue;
               const badge = cells[4].querySelector(".badge");
-              if (badge && (gate2Cut(badge) || !gate2Inside(badge, row))) problems.push("status cut: " + badge.textContent);
-              if (gate2Cut(cells[5]) || !gate2Inside(cells[5], row)) problems.push("last test cut: " + cells[5].textContent.trim());
-              for (const node of cells[5].querySelectorAll("*")) if (node.getClientRects().length && !gate2Inside(node, row)) problems.push("last test runs out: " + cells[5].textContent.trim());
+              if (badge && (pageCut(badge) || !pageInside(badge, row))) problems.push("status cut: " + badge.textContent);
+              if (pageCut(cells[5]) || !pageInside(cells[5], row)) problems.push("last test cut: " + cells[5].textContent.trim());
+              for (const node of cells[5].querySelectorAll("*")) if (node.getClientRects().length && !pageInside(node, row)) problems.push("last test runs out: " + cells[5].textContent.trim());
             }
           }
           return problems;
@@ -4862,12 +4860,12 @@ for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL"]) {
         for (const problem of found) problems.push(`${width}px: ${problem}`);
         if (process.env.I18N_PAGES_SHOTS) {
           await page.evaluate(`document.querySelector("#backup-portable-file").closest("article, section").scrollIntoView({block: "center"})`);
-          await gate2Shot(page, `file-picker-${language}-${width}`);
+          await pageShot(page, `file-picker-${language}-${width}`);
           if (width === 390) {
             await page.evaluate(`document.querySelector("#backup-destinations-panel").scrollIntoView({block: "start"})`);
-            await gate2Shot(page, `backups-targets-${language}-390`);
+            await pageShot(page, `backups-targets-${language}-390`);
             await page.evaluate(`(document.querySelector(".workspace").scrollHeight > document.querySelector(".workspace").clientHeight ? document.querySelector(".workspace") : document.scrollingElement).scrollTop = 700`);
-            await gate2Shot(page, `backups-header-${language}-390`);
+            await pageShot(page, `backups-header-${language}-390`);
           }
         }
       }
@@ -4879,21 +4877,20 @@ for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL"]) {
   });
 }
 
-// UI-DE-02 (Groups cards at 390) and UI-DE-21 (Account security stat values
-// at 768): nothing overlaps or runs out of its card.
+// Groups cards at 390 and Account security stat values at 768: nothing overlaps or runs out of its card.
 for (const language of ["en-GB", "de-DE"]) {
-  test(`Groups cards and Account security stats fit in ${language} (Gate 2 UI-DE-02, UI-DE-21)`, {timeout: 180000}, async (t) => {
+  test(`Groups cards and Account security stats fit in ${language}`, {timeout: 180000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
     const page = await webuiLows(binary, language);
     const problems = [];
     try {
       await page.open("email-alerts", "document.querySelector('.email-alert-subitem[data-email-tab=\"groups\"]')");
-      await page.evaluate(GATE2_NAME);
+      await page.evaluate(PAGE_NAME);
       await page.evaluate(`document.querySelector('.email-alert-subitem[data-email-tab="groups"]').click()`);
       await sleep(1200);
       for (const width of [1440, 768, 390]) {
-        await gate2Width(page, width);
+        await pageWidth(page, width);
         const found = await page.evaluate(`(() => {
           const problems = [];
           const details = [...document.querySelectorAll(".email-group-detail")].filter((node) => node.getClientRects().length);
@@ -4905,20 +4902,20 @@ for (const language of ["en-GB", "de-DE"]) {
             const end = Math.max(...[...labelText.getClientRects()].map((r) => r.right));
             if (end > value.left + 1 && label.bottom > value.top && label.top < value.bottom) problems.push("label runs into its value: " + detail.textContent);
             if (labelText.scrollWidth > labelText.clientWidth + 1) problems.push("label overflows: " + labelText.textContent);
-            if (!gate2Inside(detail.querySelector(".email-group-detail-value"), detail.closest(".email-group-card"))) problems.push("value out of the card");
+            if (!pageInside(detail.querySelector(".email-group-detail-value"), detail.closest(".email-group-card"))) problems.push("value out of the card");
           }
           return problems;
         })()`);
         for (const problem of found) problems.push(`groups ${width}px: ${problem}`);
         if (width === 390 && process.env.I18N_PAGES_SHOTS) {
           await page.evaluate(`document.querySelector(".email-group-card").scrollIntoView({block: "start"})`);
-          await gate2Shot(page, `groups-cards-${language}-390`);
+          await pageShot(page, `groups-cards-${language}-390`);
         }
       }
       await page.open("account", "document.querySelector('#view-account .reference-account-meta-item')");
-      await page.evaluate(GATE2_NAME);
+      await page.evaluate(PAGE_NAME);
       for (const width of [1440, 768, 390]) {
-        await gate2Width(page, width);
+        await pageWidth(page, width);
         const found = await page.evaluate(`[...document.querySelectorAll("#view-account .reference-account-meta-item")].flatMap((card) => {
           const value = card.querySelector("strong");
           const range = document.createRange(); range.selectNodeContents(value);
@@ -4928,7 +4925,7 @@ for (const language of ["en-GB", "de-DE"]) {
         for (const problem of found) problems.push(`account ${width}px: ${problem}`);
         if (width === 768 && process.env.I18N_PAGES_SHOTS) {
           await page.evaluate(`document.querySelector("#view-account .reference-account-meta").scrollIntoView({block: "center"})`);
-          await gate2Shot(page, `account-security-${language}-768`);
+          await pageShot(page, `account-security-${language}-768`);
         }
       }
       assert.deepEqual(page.errors, []);
@@ -4939,12 +4936,11 @@ for (const language of ["en-GB", "de-DE"]) {
   });
 }
 
-// Accessibility lows: UI-EN-24 (Activity menu Escape), UI-EN-28 (Connect
-// mailbox focus), UI-EN-29 (rule and group titles, condition names),
-// UI-EN-34 (profile menu arrows), UI-EN-35 (user search), UI-EN-36 (named
-// backup destination buttons), UI-EN-41 (destination editor focus),
-// UI-EN-49 (Allowed integrations checkboxes with a count).
-test("keyboard and screen-reader lows of the Gate 2 walk (UI-EN-24, -28, -29, -34, -35, -36, -41, -49)", {timeout: 300000}, async (t) => {
+// Keyboard and screen reader: Activity menu Escape, Connect mailbox focus,
+// rule and group titles and condition names, profile menu arrows, user
+// search, named backup destination buttons, destination editor focus, and
+// Allowed integrations checkboxes with a count.
+test("menus, dialogs and lists work with the keyboard and a screen reader", {timeout: 300000}, async (t) => {
   const binary = needChrome(t);
   if (!binary) return;
   const page = await webuiLows(binary, "en-GB");
@@ -4958,16 +4954,16 @@ test("keyboard and screen-reader lows of the Gate 2 walk (UI-EN-24, -28, -29, -3
     seen.profileItems = await page.evaluate(`[...document.querySelectorAll('#profile-menu-popover [role="menuitem"]')].filter((item) => !item.hidden && item.getClientRects().length).map((item) => item.textContent.replace(/\\s+/g, " ").trim())`);
     seen.profile = [await page.evaluate(focusLabel)];
     for (const key of ["ArrowDown", "ArrowDown", "ArrowUp", "End", "Home"]) {
-      await gate2Key(page, key);
+      await pageKey(page, key);
       seen.profile.push(await page.evaluate(focusLabel));
     }
-    await gate2Key(page, "Escape");
+    await pageKey(page, "Escape");
     await page.open("email-alerts?activity", "true");
     await page.evaluate(`document.querySelector('.email-alert-subitem[data-email-tab="activity"]').click()`);
     await sleep(1500);
-    await page.evaluate(GATE2_NAME);
+    await page.evaluate(PAGE_NAME);
     seen.menu = await page.evaluate(`(() => { const summary = document.querySelector(".email-activity-overflow summary"); if (!summary) return "no menu"; summary.focus(); summary.click(); return summary.parentElement.open; })()`);
-    await gate2Key(page, "Escape");
+    await pageKey(page, "Escape");
     seen.menuAfterEscape = await page.evaluate(`(() => { const menu = document.querySelector(".email-activity-overflow"); return {open: menu.open, focus: document.activeElement === menu.querySelector("summary")}; })()`);
     seen.email = await page.evaluate(`(async () => {
       const wait = () => new Promise((r) => setTimeout(r, 300));
@@ -4978,7 +4974,7 @@ test("keyboard and screen-reader lows of the Gate 2 walk (UI-EN-24, -28, -29, -3
       emailOpenRule(null);
       await wait();
       result.addRule = document.getElementById("email-rule-dialog-title").textContent;
-      result.unnamedRule = gate2Unnamed(document.getElementById("email-rule-dialog"));
+      result.unnamedRule = pageUnnamed(document.getElementById("email-rule-dialog"));
       document.getElementById("email-rule-dialog").close();
       emailOpenRule({...emailAlertsState.rules[0], name: "Disk alerts"});
       await wait();
@@ -4987,7 +4983,7 @@ test("keyboard and screen-reader lows of the Gate 2 walk (UI-EN-24, -28, -29, -3
       emailOpenGroup(null);
       await wait();
       result.addGroup = document.getElementById("email-group-dialog-title").textContent;
-      result.unnamedGroup = gate2Unnamed(document.getElementById("email-group-dialog"));
+      result.unnamedGroup = pageUnnamed(document.getElementById("email-group-dialog"));
       document.getElementById("email-group-dialog").close();
       emailOpenGroup({...emailAlertsState.groups[0], name: "Storage"});
       await wait();
@@ -4997,18 +4993,18 @@ test("keyboard and screen-reader lows of the Gate 2 walk (UI-EN-24, -28, -29, -3
     })()`);
     // User search.
     await page.open("users", "document.getElementById('reference-user-search')");
-    await page.evaluate(GATE2_NAME);
-    seen.userSearch = await page.evaluate(`gate2Name(document.getElementById("reference-user-search"))`);
+    await page.evaluate(PAGE_NAME);
+    seen.userSearch = await page.evaluate(`pageName(document.getElementById("reference-user-search"))`);
     // Backup destination buttons.
     await page.open("backups", "document.querySelector('#backup-destinations-panel tbody tr [data-action]')");
-    await page.evaluate(GATE2_NAME);
-    seen.backupButtons = await page.evaluate(`(() => { const row = document.querySelector('#backup-destinations-panel tbody tr'); const name = row.querySelector("strong").textContent.trim(); return [...row.querySelectorAll("button[data-action]")].map((button) => gate2Name(button).replace(name, "<name>")); })()`);
+    await page.evaluate(PAGE_NAME);
+    seen.backupButtons = await page.evaluate(`(() => { const row = document.querySelector('#backup-destinations-panel tbody tr'); const name = row.querySelector("strong").textContent.trim(); return [...row.querySelectorAll("button[data-action]")].map((button) => pageName(button).replace(name, "<name>")); })()`);
     // Destination editor focus.
     await page.open("destinations", "state.destinations && state.destinations.length");
     seen.editorFocus = await page.evaluate(`(async () => { openDestination(state.destinations.find((item) => item.output_type === "slack").id); await new Promise((r) => setTimeout(r, 800)); const active = document.activeElement; const result = active.matches("input, select, textarea") && document.getElementById("destination-form").contains(active); document.getElementById("destination-dialog").close(); return result; })()`);
     // Token dialog.
     await page.open("account", "document.querySelector('#view-account')");
-    await page.evaluate(GATE2_NAME);
+    await page.evaluate(PAGE_NAME);
     seen.token = await page.evaluate(`(async () => {
       openToken();
       await new Promise((r) => setTimeout(r, 300));
@@ -5017,8 +5013,8 @@ test("keyboard and screen-reader lows of the Gate 2 walk (UI-EN-24, -28, -29, -3
       boxes[1].click(); boxes[2].click();
       const result = {
         boxes: boxes.length, options: document.getElementById("token-sources").options.length,
-        unnamed: gate2Unnamed(document.getElementById("token-dialog")),
-        group: gate2Name(document.getElementById("token-source-choices")),
+        unnamed: pageUnnamed(document.getElementById("token-dialog")),
+        group: pageName(document.getElementById("token-source-choices")),
         before, after: document.getElementById("token-sources-count").textContent,
         selected: [...document.getElementById("token-sources").selectedOptions].map((option) => option.value),
         values: [boxes[1].value, boxes[2].value],
@@ -5055,30 +5051,30 @@ test("keyboard and screen-reader lows of the Gate 2 walk (UI-EN-24, -28, -29, -3
   assert.equal(seen.token.selectHidden, true);
 });
 
-// Product decision after the walk (Test Engineer Q-1): an administrator
+// An administrator
 // approves or withdraws another account's private-network target from its
 // card, through PUT /destinations/{id}/private-network (audited). The admin's
 // destination list carries allow_private_network and private_network_target
-// (booleans, Backend #742): Approve only for a private target that is not
+// (booleans): Approve only for a private target that is not
 // approved, Withdraw for an approved one, nothing for a public target or a
 // server without the fields, and no per-card request. The confirmation names
 // the destination and its owner; the target's host and port never reach the
 // page, its attributes or the console. Normal users, owners included, get no
 // action (the owner sees the approved state).
-const GATE2_PN_TARGET = "10.254.254.249:8443";
-const GATE2_PN_PENDING = "25b8d5cd086a452fdd0b251dadd7885e"; // private webhook, private target
-const GATE2_PN_PUBLIC = "f4b29d618226e5edcf9fa305da46eb52"; // private webhook, public target
-const GATE2_PN_APPROVED = "4e6d3ae90c703ca8d8eb9c12c89e00df"; // another owner's shared webhook
-function gate2PrivateNetworkServer(server) {
+const PRIVATE_NETWORK_TARGET = "198.51.100.49:8443";
+const PRIVATE_NETWORK_PENDING = "25b8d5cd086a452fdd0b251dadd7885e"; // private webhook, private target
+const PRIVATE_NETWORK_PUBLIC = "f4b29d618226e5edcf9fa305da46eb52"; // private webhook, public target
+const PRIVATE_NETWORK_APPROVED = "4e6d3ae90c703ca8d8eb9c12c89e00df"; // another owner's shared webhook
+function pagePrivateNetworkServer(server) {
   return (request, url, response) => {
     const match = url.pathname.match(/^\/api\/v2\/destinations\/([0-9a-f]{32})\/private-network$/);
     if (!match) return false;
     server.requests.push(`${request.method} ${match[1]}`);
     if (request.method === "GET") {
       response.writeHead(200, {"Content-Type": "application/json"});
-      response.end(JSON.stringify({destination_id: match[1], output_type: "webhook", allow_private_network: Boolean(server.approved[match[1]]), target: GATE2_PN_TARGET}));
+      response.end(JSON.stringify({destination_id: match[1], output_type: "webhook", allow_private_network: Boolean(server.approved[match[1]]), target: PRIVATE_NETWORK_TARGET}));
       // Something changes on the server right after the target was read
-      // (#743 review L1, round 2).
+      //.
       server.afterGet?.(match[1]);
       return true;
     }
@@ -5089,20 +5085,20 @@ function gate2PrivateNetworkServer(server) {
       server.puts.push({id: match[1], body});
       server.approved[match[1]] = body.allow_private_network === true;
       response.writeHead(200, {"Content-Type": "application/json"});
-      response.end(JSON.stringify({destination_id: match[1], allow_private_network: body.allow_private_network, changed: true, target: GATE2_PN_TARGET}));
+      response.end(JSON.stringify({destination_id: match[1], allow_private_network: body.allow_private_network, changed: true, target: PRIVATE_NETWORK_TARGET}));
     });
     return true;
   };
 }
-// The list as #742 sends it (fields: false = an older server without them).
+// The list as the server sends it (fields: false = an older server without them).
 // unknownTarget: private_network_target null (not known yet) for every
 // destination; an approved one keeps allow_private_network true.
-function gate2PrivateNetworkList(server, fields = true, unknownTarget = false) {
+function pagePrivateNetworkList(server, fields = true, unknownTarget = false) {
   return (pathname, body) => {
     if (pathname !== "/api/v2/destinations" || !fields) return body;
     const privateTarget = unknownTarget
       ? {}
-      : {[GATE2_PN_PENDING]: true, [GATE2_PN_PUBLIC]: false, [GATE2_PN_APPROVED]: true};
+      : {[PRIVATE_NETWORK_PENDING]: true, [PRIVATE_NETWORK_PUBLIC]: false, [PRIVATE_NETWORK_APPROVED]: true};
     if (server.removed?.size) {
       for (const key of ["private_resources", "destinations"]) body[key] = (body[key] || []).filter((item) => !server.removed.has(item.id));
     }
@@ -5114,71 +5110,71 @@ function gate2PrivateNetworkList(server, fields = true, unknownTarget = false) {
     return body;
   };
 }
-const GATE2_PN_LEAK = `(() => {
+const PRIVATE_NETWORK_LEAK = `(() => {
   const html = document.documentElement.outerHTML;
   const values = [...document.querySelectorAll("input, textarea, select")].map((node) => node.value).join(" ");
-  return ["10.254.254.249", "8443", "10.254"].filter((needle) => html.includes(needle) || values.includes(needle) || document.title.includes(needle));
+  return ["198.51.100.49", "8443", "198.51.100"].filter((needle) => html.includes(needle) || values.includes(needle) || document.title.includes(needle));
 })()`;
-const GATE2_PN_CARD = (id) => `document.querySelector('[data-private-destination-id="${id}"], .resource-card[data-destination-id="${id}"]')`;
-const GATE2_PN_STATE = (id) => `(() => { const card = ${GATE2_PN_CARD(id)}; return card ? {action: card.querySelector("[data-private-network-action]")?.dataset.privateNetworkAction || "", badge: Boolean(card.querySelector(".private-network-state"))} : null; })()`;
+const PRIVATE_NETWORK_CARD = (id) => `document.querySelector('[data-private-destination-id="${id}"], .resource-card[data-destination-id="${id}"]')`;
+const PRIVATE_NETWORK_STATE = (id) => `(() => { const card = ${PRIVATE_NETWORK_CARD(id)}; return card ? {action: card.querySelector("[data-private-network-action]")?.dataset.privateNetworkAction || "", badge: Boolean(card.querySelector(".private-network-state"))} : null; })()`;
 for (const language of ["en-GB", "de-DE"]) {
   test(`an administrator approves and withdraws another user's private-network target in ${language}`, {timeout: 300000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
     const catalogue = language === "en-GB" ? {} : JSON.parse(readFileSync(join(WEBUI, "i18n", "de.json"), "utf8"));
     const tr = (key) => catalogue[key] || key;
-    const server = {requests: [], puts: [], approved: {[GATE2_PN_APPROVED]: true}};
-    const page = await webuiLows(binary, language, {handle: gate2PrivateNetworkServer(server), transform: gate2PrivateNetworkList(server)});
+    const server = {requests: [], puts: [], approved: {[PRIVATE_NETWORK_APPROVED]: true}};
+    const page = await webuiLows(binary, language, {handle: pagePrivateNetworkServer(server), transform: pagePrivateNetworkList(server)});
     const consoleText = [];
     page.browser.on((message) => {
       if (message.sessionId === page.sessionId && message.method === "Runtime.consoleAPICalled") consoleText.push(JSON.stringify(message.params.args));
     });
     const seen = {};
-    const card = GATE2_PN_CARD(GATE2_PN_PENDING);
+    const card = PRIVATE_NETWORK_CARD(PRIVATE_NETWORK_PENDING);
     try {
       await page.open("destinations", "document.querySelector('[data-private-network-action]') && document.querySelector('[data-private-destination-id]')");
       await sleep(800);
       seen.initial = {
-        pending: await page.evaluate(GATE2_PN_STATE(GATE2_PN_PENDING)),
-        public: await page.evaluate(GATE2_PN_STATE(GATE2_PN_PUBLIC)),
-        approved: await page.evaluate(GATE2_PN_STATE(GATE2_PN_APPROVED)),
+        pending: await page.evaluate(PRIVATE_NETWORK_STATE(PRIVATE_NETWORK_PENDING)),
+        public: await page.evaluate(PRIVATE_NETWORK_STATE(PRIVATE_NETWORK_PUBLIC)),
+        approved: await page.evaluate(PRIVATE_NETWORK_STATE(PRIVATE_NETWORK_APPROVED)),
         buttons: await page.evaluate(`document.querySelectorAll("[data-private-network-action]").length`),
       };
       seen.requestsBeforeClick = [...server.requests];
-      seen.item = await page.evaluate(`(() => { const item = state.privateDestinations.find((entry) => entry.id === ${JSON.stringify(GATE2_PN_PENDING)}); return {name: item.name, owner: item.owner_username}; })()`);
+      seen.item = await page.evaluate(`(() => { const item = state.privateDestinations.find((entry) => entry.id === ${JSON.stringify(PRIVATE_NETWORK_PENDING)}); return {name: item.name, owner: item.owner_username}; })()`);
       seen.approveLabel = await page.evaluate(`${card}.querySelector("[data-private-network-action]").getAttribute("aria-label")`);
       for (const width of [1440, 768, 390]) {
-        await gate2Width(page, width);
+        await pageWidth(page, width);
         await page.evaluate(`${card}.scrollIntoView({block: "center"})`);
-        await gate2Shot(page, `pn-approve-card-${language}-${width}`);
+        await pageShot(page, `pn-approve-card-${language}-${width}`);
       }
       await page.evaluate(`${card}.querySelector("[data-private-network-action]").click()`);
       await sleep(400);
       seen.dialog = await page.evaluate(`({open: document.getElementById("confirm-dialog").open, title: document.getElementById("confirm-title").textContent, message: document.getElementById("confirm-message").textContent, accept: document.getElementById("confirm-accept").textContent})`);
-      seen.leakInDialog = await page.evaluate(GATE2_PN_LEAK);
+      seen.leakInDialog = await page.evaluate(PRIVATE_NETWORK_LEAK);
       for (const width of [1440, 768, 390]) {
-        await gate2Width(page, width);
-        await gate2Shot(page, `pn-approve-dialog-${language}-${width}`);
+        await pageWidth(page, width);
+        await pageShot(page, `pn-approve-dialog-${language}-${width}`);
       }
       await page.evaluate(`document.getElementById("confirm-accept").click()`);
-      for (let tries = 0; tries < 30 && (await page.evaluate(GATE2_PN_STATE(GATE2_PN_PENDING)))?.action !== "withdraw"; tries += 1) await sleep(200);
+      for (let tries = 0; tries < 30 && (await page.evaluate(PRIVATE_NETWORK_STATE(PRIVATE_NETWORK_PENDING)))?.action !== "withdraw"; tries += 1) await sleep(200);
       await sleep(800);
-      seen.afterApprove = await page.evaluate(GATE2_PN_STATE(GATE2_PN_PENDING));
+      seen.afterApprove = await page.evaluate(PRIVATE_NETWORK_STATE(PRIVATE_NETWORK_PENDING));
       seen.toasts = await page.evaluate(`[...document.querySelectorAll(".toast")].map((node) => node.textContent)`);
       for (const width of [1440, 768, 390]) {
-        await gate2Width(page, width);
+        await pageWidth(page, width);
         await page.evaluate(`${card}.scrollIntoView({block: "center"})`);
-        await gate2Shot(page, `pn-approved-withdraw-${language}-${width}`);
+        await pageShot(page, `pn-approved-withdraw-${language}-${width}`);
       }
-      await gate2Width(page, 1440);
-      await page.evaluate(`${GATE2_PN_CARD(GATE2_PN_APPROVED)}.querySelector("[data-private-network-action]").click()`);
+      await pageWidth(page, 1440);
+      await page.evaluate(`${PRIVATE_NETWORK_CARD(PRIVATE_NETWORK_APPROVED)}.querySelector("[data-private-network-action]").click()`);
       await sleep(400);
       seen.withdrawDialog = await page.evaluate(`({title: document.getElementById("confirm-title").textContent, message: document.getElementById("confirm-message").textContent})`);
       await page.evaluate(`document.getElementById("confirm-accept").click()`);
-      for (let tries = 0; tries < 30 && (await page.evaluate(GATE2_PN_STATE(GATE2_PN_APPROVED)))?.action !== "approve"; tries += 1) await sleep(200);
+      for (let tries = 0; tries < 30 && (await page.evaluate(PRIVATE_NETWORK_STATE(PRIVATE_NETWORK_APPROVED)))?.action !== "approve"; tries += 1) await sleep(200);
       await sleep(800);
-      seen.afterWithdraw = await page.evaluate(GATE2_PN_STATE(GATE2_PN_APPROVED));
-      seen.leak = await page.evaluate(GATE2_PN_LEAK);
+      seen.afterWithdraw = await page.evaluate(PRIVATE_NETWORK_STATE(PRIVATE_NETWORK_APPROVED));
+      seen.leak = await page.evaluate(PRIVATE_NETWORK_LEAK);
       assert.deepEqual(page.errors, []);
     } finally {
       await page.close();
@@ -5194,10 +5190,10 @@ for (const language of ["en-GB", "de-DE"]) {
     assert.ok(seen.dialog.message.includes(seen.item.name) && seen.dialog.message.includes(seen.item.owner), seen.dialog.message);
     assert.equal(seen.dialog.accept, tr("Approve"));
     assert.deepEqual(seen.leakInDialog, []);
-    assert.deepEqual(server.requests, [`GET ${GATE2_PN_PENDING}`, `PUT ${GATE2_PN_PENDING}`, `PUT ${GATE2_PN_APPROVED}`], "one GET for the approval's expected target, then the PUTs");
+    assert.deepEqual(server.requests, [`GET ${PRIVATE_NETWORK_PENDING}`, `PUT ${PRIVATE_NETWORK_PENDING}`, `PUT ${PRIVATE_NETWORK_APPROVED}`], "one GET for the approval's expected target, then the PUTs");
     assert.deepEqual(server.puts, [
-      {id: GATE2_PN_PENDING, body: {allow_private_network: true, expected_target: GATE2_PN_TARGET}},
-      {id: GATE2_PN_APPROVED, body: {allow_private_network: false}},
+      {id: PRIVATE_NETWORK_PENDING, body: {allow_private_network: true, expected_target: PRIVATE_NETWORK_TARGET}},
+      {id: PRIVATE_NETWORK_APPROVED, body: {allow_private_network: false}},
     ]);
     assert.deepEqual(seen.afterApprove, {action: "withdraw", badge: true});
     assert.ok(seen.toasts.includes(tr("Private-network delivery approved for “{0}”.").replace("{0}", seen.item.name)), seen.toasts.join(" | "));
@@ -5212,7 +5208,7 @@ test("a server without the private-network fields gets no approval button", {tim
   const binary = needChrome(t);
   if (!binary) return;
   const server = {requests: [], puts: [], approved: {}};
-  const page = await webuiLows(binary, "en-GB", {handle: gate2PrivateNetworkServer(server), transform: gate2PrivateNetworkList(server, false)});
+  const page = await webuiLows(binary, "en-GB", {handle: pagePrivateNetworkServer(server), transform: pagePrivateNetworkList(server, false)});
   let buttons;
   try {
     await page.open("destinations", "document.querySelector('[data-private-destination-id]')");
@@ -5229,15 +5225,15 @@ test("a server without the private-network fields gets no approval button", {tim
 test("an unknown private-network target (null) gets no Approve and no request", {timeout: 120000}, async (t) => {
   const binary = needChrome(t);
   if (!binary) return;
-  const server = {requests: [], puts: [], approved: {[GATE2_PN_APPROVED]: true}};
-  const page = await webuiLows(binary, "en-GB", {handle: gate2PrivateNetworkServer(server), transform: gate2PrivateNetworkList(server, true, true)});
+  const server = {requests: [], puts: [], approved: {[PRIVATE_NETWORK_APPROVED]: true}};
+  const page = await webuiLows(binary, "en-GB", {handle: pagePrivateNetworkServer(server), transform: pagePrivateNetworkList(server, true, true)});
   let seen;
   try {
     await page.open("destinations", "document.querySelector('[data-private-destination-id]') && document.querySelector('[data-private-network-action]')");
     await sleep(1500);
     seen = {
-      pending: await page.evaluate(GATE2_PN_STATE(GATE2_PN_PENDING)),
-      approved: await page.evaluate(GATE2_PN_STATE(GATE2_PN_APPROVED)),
+      pending: await page.evaluate(PRIVATE_NETWORK_STATE(PRIVATE_NETWORK_PENDING)),
+      approved: await page.evaluate(PRIVATE_NETWORK_STATE(PRIVATE_NETWORK_APPROVED)),
       approveButtons: await page.evaluate(`document.querySelectorAll('[data-private-network-action="approve"]').length`),
       targets: await page.evaluate(`state.privateDestinations.filter((item) => item.output_type === "webhook").map((item) => item.private_network_target)`),
     };
@@ -5252,53 +5248,53 @@ test("an unknown private-network target (null) gets no Approve and no request", 
   assert.deepEqual(server.requests, [], "no private-network request");
 });
 
-// #743 review L1 (rounds 1 and 2): Approve reads the target first, then the
+// Approve reads the target first, then the
 // list again, and sends the PUT only if the list still judges that
 // destination's current target private and not approved. Whatever changes
 // before or between those two reads stops the approval, with a message that
 // says what happened.
-const GATE2_PN_TARGET_CHANGED = "The destination's target changed; it is being checked again.";
-const GATE2_PN_APPROVAL_CHANGED = "This destination's private-network approval changed meanwhile.";
-const GATE2_PN_RACES = [
+const PRIVATE_NETWORK_TARGET_CHANGED = "The destination's target changed; it is being checked again.";
+const PRIVATE_NETWORK_APPROVAL_CHANGED = "This destination's private-network approval changed meanwhile.";
+const PRIVATE_NETWORK_RACES = [
   // The owner changed the target after the page loaded: null on the re-read.
-  {name: "the target changed after the page loaded", before: (server, id) => server.unknown.add(id), message: GATE2_PN_TARGET_CHANGED},
+  {name: "the target changed after the page loaded", before: (server, id) => server.unknown.add(id), message: PRIVATE_NETWORK_TARGET_CHANGED},
   // The owner changes the target between the target GET and the list re-read.
-  {name: "the target changes between the two reads (null)", afterGet: (server, id) => server.unknown.add(id), message: GATE2_PN_TARGET_CHANGED},
-  {name: "the target changes between the two reads (public)", afterGet: (server, id) => { server.target[id] = false; }, message: GATE2_PN_TARGET_CHANGED},
+  {name: "the target changes between the two reads (null)", afterGet: (server, id) => server.unknown.add(id), message: PRIVATE_NETWORK_TARGET_CHANGED},
+  {name: "the target changes between the two reads (public)", afterGet: (server, id) => { server.target[id] = false; }, message: PRIVATE_NETWORK_TARGET_CHANGED},
   // Another administrator approves it, or the owner deletes it, meanwhile.
-  {name: "another administrator approved it meanwhile", afterGet: (server, id) => { server.approved[id] = true; }, message: GATE2_PN_APPROVAL_CHANGED, after: {action: "withdraw", badge: true}},
-  {name: "it was deleted meanwhile", afterGet: (server, id) => server.removed.add(id), message: GATE2_PN_APPROVAL_CHANGED, after: null},
+  {name: "another administrator approved it meanwhile", afterGet: (server, id) => { server.approved[id] = true; }, message: PRIVATE_NETWORK_APPROVAL_CHANGED, after: {action: "withdraw", badge: true}},
+  {name: "it was deleted meanwhile", afterGet: (server, id) => server.removed.add(id), message: PRIVATE_NETWORK_APPROVAL_CHANGED, after: null},
 ];
-for (const race of GATE2_PN_RACES) {
-  test(`Approve sends no PUT when ${race.name} (#743 review L1)`, {timeout: 180000}, async (t) => {
+for (const race of PRIVATE_NETWORK_RACES) {
+  test(`Approve sends no PUT when ${race.name}`, {timeout: 180000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
     const server = {requests: [], puts: [], approved: {}, unknown: new Set(), target: {}, removed: new Set()};
-    const page = await webuiLows(binary, "en-GB", {handle: gate2PrivateNetworkServer(server), transform: gate2PrivateNetworkList(server)});
-    const card = GATE2_PN_CARD(GATE2_PN_PENDING);
+    const page = await webuiLows(binary, "en-GB", {handle: pagePrivateNetworkServer(server), transform: pagePrivateNetworkList(server)});
+    const card = PRIVATE_NETWORK_CARD(PRIVATE_NETWORK_PENDING);
     let seen;
     try {
       await page.open("destinations", "document.querySelector('[data-private-network-action=\"approve\"]')");
       await sleep(800);
-      seen = {before: await page.evaluate(GATE2_PN_STATE(GATE2_PN_PENDING))};
-      race.before?.(server, GATE2_PN_PENDING);
-      if (race.afterGet) server.afterGet = (id) => { if (id === GATE2_PN_PENDING) race.afterGet(server, id); };
+      seen = {before: await page.evaluate(PRIVATE_NETWORK_STATE(PRIVATE_NETWORK_PENDING))};
+      race.before?.(server, PRIVATE_NETWORK_PENDING);
+      if (race.afterGet) server.afterGet = (id) => { if (id === PRIVATE_NETWORK_PENDING) race.afterGet(server, id); };
       await page.evaluate(`document.querySelectorAll(".toast").forEach((node) => node.remove()); ${card}.querySelector("[data-private-network-action]").click()`);
       await sleep(400);
       await page.evaluate(`document.getElementById("confirm-accept").click()`);
       await sleep(1500);
       seen.toasts = await page.evaluate(`[...document.querySelectorAll(".toast")].map((node) => node.textContent)`);
-      seen.after = await page.evaluate(GATE2_PN_STATE(GATE2_PN_PENDING));
-      seen.leaks = await page.evaluate(GATE2_PN_LEAK);
+      seen.after = await page.evaluate(PRIVATE_NETWORK_STATE(PRIVATE_NETWORK_PENDING));
+      seen.leaks = await page.evaluate(PRIVATE_NETWORK_LEAK);
       assert.deepEqual(page.errors, []);
     } finally {
       await page.close();
     }
     assert.deepEqual(seen.before, {action: "approve", badge: false});
     assert.deepEqual(server.puts, [], "no PUT");
-    assert.deepEqual(server.requests, [`GET ${GATE2_PN_PENDING}`], "only the target read, before the list re-read");
+    assert.deepEqual(server.requests, [`GET ${PRIVATE_NETWORK_PENDING}`], "only the target read, before the list re-read");
     assert.ok(seen.toasts.includes(race.message), seen.toasts.join(" | "));
-    assert.ok(!seen.toasts.includes(race.message === GATE2_PN_TARGET_CHANGED ? GATE2_PN_APPROVAL_CHANGED : GATE2_PN_TARGET_CHANGED), seen.toasts.join(" | "));
+    assert.ok(!seen.toasts.includes(race.message === PRIVATE_NETWORK_TARGET_CHANGED ? PRIVATE_NETWORK_APPROVAL_CHANGED : PRIVATE_NETWORK_TARGET_CHANGED), seen.toasts.join(" | "));
     assert.deepEqual(seen.after, race.after === undefined ? {action: "", badge: false} : race.after, "the refreshed list");
     assert.deepEqual(seen.leaks, []);
   });
@@ -5308,8 +5304,8 @@ test("a normal user, the owner included, gets no private-network action", {timeo
   const binary = needChrome(t);
   if (!binary) return;
   const OWNER = "0d16bed75221c5fbe25c8b6ccec2f2b7";
-  const server = {requests: [], puts: [], approved: {[GATE2_PN_APPROVED]: true}};
-  const list = gate2PrivateNetworkList(server);
+  const server = {requests: [], puts: [], approved: {[PRIVATE_NETWORK_APPROVED]: true}};
+  const list = pagePrivateNetworkList(server);
   const transform = (pathname, body) => {
     if (pathname === "/api/v2/session") body.user = {...body.user, id: OWNER, role: "user"};
     if (pathname === "/api/v2/destinations") {
@@ -5322,7 +5318,7 @@ test("a normal user, the owner included, gets no private-network action", {timeo
     }
     return body;
   };
-  const page = await webuiLows(binary, "en-GB", {handle: gate2PrivateNetworkServer(server), transform});
+  const page = await webuiLows(binary, "en-GB", {handle: pagePrivateNetworkServer(server), transform});
   let seen;
   try {
     await page.open("destinations", "document.querySelector('#destination-list .resource-card')");
@@ -5333,8 +5329,8 @@ test("a normal user, the owner included, gets no private-network action", {timeo
       ownBadges: [...document.querySelectorAll(".resource-card .private-network-state")].map((node) => node.closest(".resource-card").dataset.destinationId),
       ownWebhook: state.destinations.filter((item) => item.output_type === "webhook" && item.owner_user_id === ${JSON.stringify(OWNER)}).map((item) => item.id),
     })`);
-    seen.leak = await page.evaluate(GATE2_PN_LEAK);
-    await gate2Shot(page, "pn-owner-view-en-GB-1440");
+    seen.leak = await page.evaluate(PRIVATE_NETWORK_LEAK);
+    await pageShot(page, "pn-owner-view-en-GB-1440");
     assert.deepEqual(page.errors, []);
   } finally {
     await page.close();
@@ -5347,7 +5343,7 @@ test("a normal user, the owner included, gets no private-network action", {timeo
   assert.deepEqual(seen.leak, []);
 });
 
-// Product decision after the walk (Test Engineer Q-2): Preview offers the
+// Preview offers the
 // message styles the editor offers for Slack and Teams (no "Native"), in the
 // editor's order, starting on the saved style.
 test("Slack and Teams Preview offer the editor's message styles", {timeout: 180000}, async (t) => {
@@ -5385,11 +5381,11 @@ test("Slack and Teams Preview offer the editor's message styles", {timeout: 1800
           return {editor, preview: [...select.options].map((option) => [option.value, option.textContent]), value: select.value, disabled: select.disabled, shown: Boolean(select.closest("label").getClientRects().length)};
         })()`);
         for (const width of [1440, 390]) {
-          await gate2Width(page, width);
+          await pageWidth(page, width);
           await page.evaluate(`document.getElementById("reference-preview-message-style").scrollIntoView({block: "center"})`);
-          await gate2Shot(page, `preview-styles-${type}-${language}-${width}`);
+          await pageShot(page, `preview-styles-${type}-${language}-${width}`);
         }
-        await gate2Width(page, 1440);
+        await pageWidth(page, 1440);
         await page.evaluate(`document.getElementById("preview-dialog").close()`);
       }
       assert.deepEqual(page.errors, []);
@@ -5407,14 +5403,14 @@ test("Slack and Teams Preview offer the editor's message styles", {timeout: 1800
   }
 });
 
-// #743 review notes 1 and 2: one Escape closes a modal dialog opened over the
+// One Escape closes a modal dialog opened over the
 // navigation drawer; an Escape that ends an IME composition leaves the
 // drawer, the filter editor and Manage routes as they are.
-test("Escape over the drawer and during IME composition (#743 review notes 1, 2)", {timeout: 180000}, async (t) => {
+test("Escape over the drawer and during IME composition", {timeout: 180000}, async (t) => {
   const binary = needChrome(t);
   if (!binary) return;
   const handle = (request, url, response) => {
-    const view = request.method === "GET" && gate2FilterView(url.pathname);
+    const view = request.method === "GET" && pageFilterView(url.pathname);
     if (!view) return false;
     response.writeHead(200, {"Content-Type": "application/json"});
     response.end(JSON.stringify(view));
@@ -5424,7 +5420,7 @@ test("Escape over the drawer and during IME composition (#743 review notes 1, 2)
   const seen = {};
   const composingEscape = (selector) => `document.querySelector(${JSON.stringify(selector)}).dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", code: "Escape", isComposing: true, bubbles: true, cancelable: true}))`;
   try {
-    await gate2Width(page, 390);
+    await pageWidth(page, 390);
     await page.open("dashboard", "true");
     await page.evaluate(`document.getElementById("mobile-menu").click()`);
     await sleep(300);
@@ -5432,11 +5428,11 @@ test("Escape over the drawer and during IME composition (#743 review notes 1, 2)
     seen.drawerAfterComposing = await page.evaluate(`document.getElementById("app-shell").classList.contains("nav-open")`);
     await page.evaluate(`document.getElementById("restart-dialog").showModal()`);
     await sleep(300);
-    await gate2Key(page, "Escape");
+    await pageKey(page, "Escape");
     seen.afterOneEscape = await page.evaluate(`({dialog: document.getElementById("restart-dialog").open, drawer: document.getElementById("app-shell").classList.contains("nav-open")})`);
-    await gate2Key(page, "Escape");
+    await pageKey(page, "Escape");
     seen.afterSecondEscape = await page.evaluate(`document.getElementById("app-shell").classList.contains("nav-open")`);
-    await gate2Width(page, 1440);
+    await pageWidth(page, 1440);
     await page.open("filtering", "document.getElementById('filtering-dialog')");
     await page.evaluate(`(async () => {
       const open = document.createElement("button");
@@ -5472,10 +5468,10 @@ test("Escape over the drawer and during IME composition (#743 review notes 1, 2)
   assert.equal(seen.routesDrawer, true, "Manage routes stays open while composing");
 });
 
-// #743 Test Engineer M-1: with many routes (a list taller than its box), no
+// With many routes (a list taller than its box), no
 // Manage routes row runs into the next one; the owner line stays inside its
 // row.
-function gate2ManyRoutes(pathname, body) {
+function pageManyRoutes(pathname, body) {
   if (pathname !== "/api/v2/routes") return body;
   for (const key of ["routes", "actual_routes"]) {
     const seed = body[key] || [];
@@ -5484,15 +5480,15 @@ function gate2ManyRoutes(pathname, body) {
   return body;
 }
 for (const language of ["en-GB", "de-DE"]) {
-  test(`Manage routes rows never overlap with many routes in ${language} (#743 TE M-1)`, {timeout: 180000}, async (t) => {
+  test(`Manage routes rows never overlap with many routes in ${language}`, {timeout: 180000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
-    const page = await webuiLows(binary, language, {transform: gate2ManyRoutes});
+    const page = await webuiLows(binary, language, {transform: pageManyRoutes});
     const problems = [];
     try {
       await page.open("destinations", "state.destinations && state.destinations.length && (state.actualRoutes || state.routes || []).length >= 34");
       for (const width of [1440, 390]) {
-        await gate2Width(page, width);
+        await pageWidth(page, width);
         const found = await page.evaluate(`(async () => {
           if (!document.getElementById("destination-dialog").open) { openDestination(state.destinations[0].id); await new Promise((r) => setTimeout(r, 800)); }
           document.getElementById("destination-routes-toggle").click();
@@ -5512,7 +5508,7 @@ for (const language of ["en-GB", "de-DE"]) {
           return problems;
         })()`);
         for (const problem of found.slice(0, 5)) problems.push(`${width}px: ${problem}`);
-        await gate2Shot(page, `manage-routes-many-${language}-${width}`);
+        await pageShot(page, `manage-routes-many-${language}-${width}`);
         await page.evaluate(`document.getElementById("destination-routes-done").click()`);
       }
       assert.deepEqual(page.errors, []);
@@ -5523,17 +5519,17 @@ for (const language of ["en-GB", "de-DE"]) {
   });
 }
 
-// #743 Test Engineer M-2 (UI-EN-10): at 390 Recovery snapshots and Stored
+// At 390 Recovery snapshots and Stored
 // copies are cards: nothing scrolls sideways and every action is on screen,
 // with its specific name.
 for (const language of ["en-GB", "de-DE"]) {
-  test(`Backups snapshot tables are cards at 390 in ${language} (#743 TE M-2)`, {timeout: 180000}, async (t) => {
+  test(`Backups snapshot tables are cards at 390 in ${language}`, {timeout: 180000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
     const page = await webuiLows(binary, language);
     let found;
     try {
-      await gate2Width(page, 390, 844);
+      await pageWidth(page, 390, 844);
       await page.open("backups", "document.querySelector('#backup-recovery-panel tbody tr [data-action]') && document.querySelector('#backup-stored-panel tbody tr [data-action]')");
       found = await page.evaluate(`(() => {
         const problems = [];
@@ -5564,9 +5560,9 @@ for (const language of ["en-GB", "de-DE"]) {
         return problems;
       })()`);
       await page.evaluate(`document.querySelector("#backup-recovery-panel").scrollIntoView({block: "start"})`);
-      await gate2Shot(page, `backups-snapshots-cards-${language}-390`);
+      await pageShot(page, `backups-snapshots-cards-${language}-390`);
       await page.evaluate(`document.querySelector("#backup-stored-panel").scrollIntoView({block: "start"})`);
-      await gate2Shot(page, `backups-stored-cards-${language}-390`);
+      await pageShot(page, `backups-stored-cards-${language}-390`);
       assert.deepEqual(page.errors, []);
     } finally {
       await page.close();
@@ -5575,10 +5571,10 @@ for (const language of ["en-GB", "de-DE"]) {
   });
 }
 
-// #743 Test Engineer L-1 (rest of UI-DE-06): the Audit search placeholder
+// The Audit search placeholder
 // fits its field in en, de, fr and pl at 1440 and 390.
 for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL"]) {
-  test(`the Audit search placeholder fits in ${language} (#743 TE L-1)`, {timeout: 120000}, async (t) => {
+  test(`the Audit search placeholder fits in ${language}`, {timeout: 120000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
     const page = await webuiLows(binary, language);
@@ -5586,7 +5582,7 @@ for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL"]) {
     try {
       await page.open("audit", "document.querySelector('#view-audit .audit-log-row')");
       for (const width of [1440, 390]) {
-        await gate2Width(page, width);
+        await pageWidth(page, width);
         const measured = await page.evaluate(`(() => {
           const input = document.querySelector("#view-audit .audit-log-filters input[type=search], #view-audit input[type=search]");
           const style = getComputedStyle(input);
@@ -5599,7 +5595,7 @@ for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL"]) {
         if (measured.text > measured.room) problems.push(`${width}px: "${measured.placeholder}" needs ${measured.text}px in ${measured.room}px`);
         if (!measured.title) problems.push(`${width}px: no tooltip with the full description`);
         await page.evaluate(`document.querySelector("#view-audit input[type=search]").scrollIntoView({block: "center"})`);
-        await gate2Shot(page, `audit-search-${language}-${width}`);
+        await pageShot(page, `audit-search-${language}-${width}`);
       }
       assert.deepEqual(page.errors, []);
     } finally {
@@ -5609,7 +5605,7 @@ for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL"]) {
   });
 }
 
-// #743 Test Engineer r2 L-1: closing Restart Nowlert (opened from a
+// Closing Restart Nowlert (opened from a
 // profile-menu item, hidden once the menu closes) gives focus to a visible
 // control: the profile button, or inside the open drawer at 390. Tab then
 // moves on within the page or the drawer.
@@ -5631,7 +5627,7 @@ test("the restart dialog names the instance from the session in en-GB and de-DE"
     try {
       await page.open("dashboard", "!document.getElementById('platform-restart').hidden");
       for (const width of [1440, 768, 390]) {
-        await gate2Width(page, width);
+        await pageWidth(page, width);
         await page.evaluate(`(async () => {
           document.getElementById("restart-dialog").open && document.getElementById("restart-dialog").close();
           if (${width} < 900 && !document.getElementById("app-shell").classList.contains("nav-open")) { document.getElementById("mobile-menu").click(); await new Promise((r) => setTimeout(r, 300)); }
@@ -5646,7 +5642,7 @@ test("the restart dialog names the instance from the session in en-GB and de-DE"
         })()`);
         seen.push({language, environment, width, ...label});
         if (process.env.I18N_PAGES_SHOTS) {
-          await gate2Shot(page, `restart-dialog-${environment ?? "unset"}-${language}-${width}`);
+          await pageShot(page, `restart-dialog-${environment ?? "unset"}-${language}-${width}`);
         }
       }
       assert.deepEqual(page.errors, [], `no script errors in ${language}`);
@@ -5664,7 +5660,7 @@ test("the restart dialog names the instance from the session in en-GB and de-DE"
   }
 });
 
-test("closing Restart Nowlert gives focus to a visible control (#743 TE r2 L-1)", {timeout: 240000}, async (t) => {
+test("closing Restart Nowlert gives focus to a visible control", {timeout: 240000}, async (t) => {
   const binary = needChrome(t);
   if (!binary) return;
   const page = await webuiLows(binary, "en-GB");
@@ -5672,7 +5668,7 @@ test("closing Restart Nowlert gives focus to a visible control (#743 TE r2 L-1)"
   try {
     await page.open("dashboard", "!document.getElementById('platform-restart').hidden && document.querySelector('#profile-menu-popover .profile-menu-label')");
     for (const width of [1440, 390]) {
-      await gate2Width(page, width);
+      await pageWidth(page, width);
       for (const how of ["Escape", "×"]) {
         await page.evaluate(`(async () => {
           if (${width} < 900 && !document.getElementById("app-shell").classList.contains("nav-open")) { document.getElementById("mobile-menu").click(); await new Promise((r) => setTimeout(r, 300)); }
@@ -5683,14 +5679,14 @@ test("closing Restart Nowlert gives focus to a visible control (#743 TE r2 L-1)"
         })()`);
         await sleep(400);
         const open = await page.evaluate(`document.getElementById("restart-dialog").open`);
-        if (how === "Escape") await gate2Key(page, "Escape");
+        if (how === "Escape") await pageKey(page, "Escape");
         else await page.evaluate(`document.querySelector("#restart-dialog .restart-reference-close").click()`);
         await sleep(300);
         const after = await page.evaluate(`(() => {
           const active = document.activeElement;
           return {open: document.getElementById("restart-dialog").open, id: active?.id || active?.tagName, visible: Boolean(active && active !== document.body && active.getClientRects().length), drawer: document.getElementById("app-shell").classList.contains("nav-open"), inSidebar: Boolean(active?.closest(".sidebar"))};
         })()`);
-        await gate2Key(page, "Tab");
+        await pageKey(page, "Tab");
         const tab = await page.evaluate(`(() => { const active = document.activeElement; return {tag: active?.tagName, visible: Boolean(active && active !== document.body && active.getClientRects().length), inSidebar: Boolean(active?.closest(".sidebar"))}; })()`);
         seen.push({width, how, opened: open, ...after, tab});
       }
@@ -5715,32 +5711,32 @@ test("closing Restart Nowlert gives focus to a visible control (#743 TE r2 L-1)"
 });
 
 // ---------------------------------------------------------------------------
-// Gate 2 UI walk (5 Dec 2026), remaining lows (PR B). I18N_PAGES_SHOTS=<folder>
-// saves screenshots. Uses the PR A helpers above (gate2Shot, gate2Width,
-// gate2Key, GATE2_NAME).
+// More page checks. I18N_PAGES_SHOTS=<folder>
+// saves screenshots. Uses the helpers above (pageShot, pageWidth,
+// pageKey, PAGE_NAME).
 // ---------------------------------------------------------------------------
 
-const GATE2B_SIGNED_OUT = (request, url, response) => {
+const SIGNED_OUT_ANSWER = (request, url, response) => {
   if (url.pathname !== "/api/v2/session" || request.method !== "GET") return false;
   response.writeHead(401, {"Content-Type": "application/json"});
   response.end(JSON.stringify({error: "authentication required"}));
   return true;
 };
 
-// UI-EN-46, UI-EN-47, UI-EN-48: the sign-in page asks for no authenticated
+// The sign-in page asks for no authenticated
 // data, does not scroll into its decoration on a phone, and a sign-out
 // leaves no #view in the address.
-test("sign-in sends no Filtering request, fits a phone, and sign-out resets the address (Gate 2 UI-EN-46 to -48)", {timeout: 180000}, async (t) => {
+test("sign-in sends no Filtering request, fits a phone, and sign-out resets the address", {timeout: 180000}, async (t) => {
   const binary = needChrome(t);
   if (!binary) return;
   const seen = {requests: []};
   const record = (request, url) => { if (url.pathname.startsWith("/api/v2/filters")) seen.requests.push(url.pathname); return false; };
-  const page = await webuiLows(binary, "en-GB", {handle: (request, url, response) => record(request, url) || GATE2B_SIGNED_OUT(request, url, response)});
+  const page = await webuiLows(binary, "en-GB", {handle: (request, url, response) => record(request, url) || SIGNED_OUT_ANSWER(request, url, response)});
   try {
-    await gate2Width(page, 390, 844);
+    await pageWidth(page, 390, 844);
     await page.open("account", "!document.getElementById('login-view').hidden");
     seen.login = await page.evaluate(`(() => { const view = document.getElementById("login-view"); return {shown: !view.hidden, extra: view.scrollHeight - view.clientHeight, page: document.documentElement.scrollHeight - innerHeight}; })()`);
-    await gate2Shot(page, "signin-en-GB-390");
+    await pageShot(page, "signin-en-GB-390");
   } finally {
     await page.close();
   }
@@ -5759,16 +5755,16 @@ test("sign-in sends no Filtering request, fits a phone, and sign-out resets the 
   assert.deepEqual(seen.afterSignOut, {hash: "", search: "", login: true});
 });
 
-// UI-EN-20: on a phone the header's second row (primary action, range)
+// On a phone the header's second row (primary action, range)
 // starts at the page's left edge, under the menu button.
 for (const language of ["en-GB", "de-DE"]) {
-  test(`the phone header's second row starts at the left edge in ${language} (Gate 2 UI-EN-20)`, {timeout: 120000}, async (t) => {
+  test(`the phone header's second row starts at the left edge in ${language}`, {timeout: 120000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
     const page = await webuiLows(binary, language);
     const seen = {};
     try {
-      await gate2Width(page, 390);
+      await pageWidth(page, 390);
       for (const view of ["destinations", "dashboard"]) {
         await page.open(view, "document.querySelector('.page-command-actions > :not([hidden])')");
         seen[view] = await page.evaluate(`(() => {
@@ -5776,7 +5772,7 @@ for (const language of ["en-GB", "de-DE"]) {
           const action = [...document.querySelectorAll(".page-command-actions *")].find((node) => node.getClientRects().length && node.getBoundingClientRect().width > 20).getBoundingClientRect();
           return Math.round(action.left - menu.left);
         })()`);
-        await gate2Shot(page, `ui-en-20-header-${view}-${language}-390`);
+        await pageShot(page, `header-${view}-${language}-390`);
       }
       assert.deepEqual(page.errors, []);
     } finally {
@@ -5787,9 +5783,9 @@ for (const language of ["en-GB", "de-DE"]) {
   });
 }
 
-// Test Engineer L-8: Users > Recent activity shows a change made on the page
+// Users > Recent activity shows a change made on the page
 // at once (it read the account events once and then at most every 30 s).
-test("Users > Recent activity follows changes made on the page (Test Engineer L-8)", {timeout: 180000}, async (t) => {
+test("Users > Recent activity follows changes made on the page", {timeout: 180000}, async (t) => {
   const binary = needChrome(t);
   if (!binary) return;
   const base = STUB["/api/v2/audit-events/page/1/size/50?category=account"].body;
@@ -5826,12 +5822,12 @@ test("Users > Recent activity follows changes made on the page (Test Engineer L-
   assert.ok(seen.afterReopen.some((text) => /User · Delete/.test(text)), seen.afterReopen.join(" | "));
 });
 
-// Final re-walk: Users > Recent activity names an actor without a username
-// as the Audit list does (RW-EN-01); the historical Notice actions and an
-// action without a catalogued label read translated (TE L-4); a refused
-// folder scan gives its reason and a next step (UI-EN-13).
+// Users > Recent activity names an actor without a username
+// as the Audit list does; the historical Notice actions and an
+// action without a catalogued label read translated; a refused
+// folder scan gives its reason and a next step.
 for (const language of ["en-GB", "de-DE"]) {
-  test(`re-walk: actor names, action labels and folder scan errors in ${language}`, {timeout: 180000}, async (t) => {
+  test(`actor names, action labels and folder scan errors in ${language}`, {timeout: 180000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
     const catalogue = language === "en-GB" ? {} : JSON.parse(readFileSync(join(WEBUI, "i18n", "de.json"), "utf8"));
@@ -5873,9 +5869,9 @@ for (const language of ["en-GB", "de-DE"]) {
       await page.close();
     }
     // The panel shows the latest two events. A sign-in without an actor was a
-    // user deleted since (#746 Test Engineer F-2).
+    // user deleted since.
     assert.deepEqual(rows, [tr("Deleted user"), tr("User {0}").replace("{0}", "a1b2c3d4")]);
-    // #746 Test Engineer F-1: a refused IMAP sign-in asks for the password,
+    // A refused IMAP sign-in asks for the password,
     // in the dialog and on the card alike; an OAuth mailbox is reconnected.
     assert.equal(labels.imapCard, tr("The mail server rejected the IMAP username or password."));
     assert.equal(labels.imapAuth, tr("{0} {1}").replace("{0}", labels.imapCard).replace("{1}", tr("Enter the IMAP username and password again, then scan the folders again.")));
@@ -5883,7 +5879,7 @@ for (const language of ["en-GB", "de-DE"]) {
     assert.equal(labels.system, tr("System"));
     assert.equal(labels.denied, tr("Unauthenticated"));
     assert.equal(labels.keptActor, tr("Deleted user"));
-    // #746: an event kept its actor's name, shown after the user is deleted;
+    // An event kept its actor's name, shown after the user is deleted;
     // the kept actor is not repeated among the details.
     assert.equal(labels.keptName, tr("Deleted user ({0})").replace("{0}", "owner-user"));
     assert.ok(!labels.detailsText.includes("owner-user") && labels.detailsText.includes("Lab"), labels.detailsText);
@@ -5897,10 +5893,10 @@ for (const language of ["en-GB", "de-DE"]) {
   });
 }
 
-// UI-EN-19: a Filtering row counts in the words of the filter's integration
+// A Filtering row counts in the words of the filter's integration
 // list ("Filter on" / "Filter off").
 for (const language of ["en-GB", "de-DE"]) {
-  test(`Filtering rows count like View filter in ${language} (Gate 2 UI-EN-19)`, {timeout: 120000}, async (t) => {
+  test(`Filtering rows count like View filter in ${language}`, {timeout: 120000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
     const catalogue = language === "en-GB" ? {} : JSON.parse(readFileSync(join(WEBUI, "i18n", "de.json"), "utf8"));
@@ -5911,7 +5907,7 @@ for (const language of ["en-GB", "de-DE"]) {
       await page.open("filtering", "document.querySelector('#view-filtering .filtering-overview-header strong')");
       await sleep(800);
       seen = await page.evaluate(`[...document.querySelectorAll("#view-filtering .filtering-overview-header strong")].map((node) => node.textContent.trim())`);
-      await gate2Shot(page, `ui-en-19-filtering-${language}-1440`);
+      await pageShot(page, `filtering-rows-${language}-1440`);
       assert.deepEqual(page.errors, []);
     } finally {
       await page.close();
@@ -5924,10 +5920,10 @@ for (const language of ["en-GB", "de-DE"]) {
   });
 }
 
-// UI-EN-24 (wording), UI-EN-25, UI-EN-27: Activity menus use sentence case,
+// Activity menus use sentence case,
 // a long Activity list shows 50 cards and "Show 50 more", and an IMAP
 // mailbox's storage note is about IMAP, at the hint's text size.
-test("Email Activity pages and words, and the IMAP storage note (Gate 2 UI-EN-24, -25, -27)", {timeout: 180000}, async (t) => {
+test("Email Activity pages and words, and the IMAP storage note", {timeout: 180000}, async (t) => {
   const binary = needChrome(t);
   if (!binary) return;
   const transform = (pathname, body) => {
@@ -5948,7 +5944,7 @@ test("Email Activity pages and words, and the IMAP storage note (Gate 2 UI-EN-24
     seen.more = await page.evaluate(`document.querySelector("[data-activity-more]")?.textContent || ""`);
     seen.menu = await page.evaluate(`[...document.querySelector(".email-activity-card .email-activity-menu").children].map((node) => node.textContent.trim())`);
     await page.evaluate(`document.querySelector("[data-activity-more]").scrollIntoView({block: "center"})`);
-    await gate2Shot(page, "ui-en-25-activity-more-en-GB-1440");
+    await pageShot(page, "activity-more-en-GB-1440");
     await page.evaluate(`document.querySelector("[data-activity-more]").click()`);
     await sleep(400);
     seen.second = await page.evaluate(count);
@@ -5963,7 +5959,7 @@ test("Email Activity pages and words, and the IMAP storage note (Gate 2 UI-EN-24
       const hint = document.getElementById("email-mailbox-provider-hint");
       return {text: note.textContent, size: getComputedStyle(note).fontSize === getComputedStyle(hint).fontSize};
     })()`);
-    await gate2Shot(page, "ui-en-27-imap-note-en-GB-1440");
+    await pageShot(page, "imap-note-en-GB-1440");
     assert.deepEqual(page.errors, []);
   } finally {
     await page.close();
@@ -5978,10 +5974,10 @@ test("Email Activity pages and words, and the IMAP storage note (Gate 2 UI-EN-24
   assert.equal(seen.note.size, true);
 });
 
-// UI-EN-32, UI-EN-33, UI-EN-44, UI-EN-50, UI-EN-54, UI-DE-22: Settings and
+// Settings and
 // Security wording and layout.
 for (const language of ["en-GB", "de-DE"]) {
-  test(`Settings and Security say what they mean and fit in ${language} (Gate 2 UI-EN-32, -33, -44, -50, -54, UI-DE-22)`, {timeout: 240000}, async (t) => {
+  test(`Settings and Security say what they mean and fit in ${language}`, {timeout: 240000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
     const catalogue = language === "en-GB" ? {} : JSON.parse(readFileSync(join(WEBUI, "i18n", "de.json"), "utf8"));
@@ -6010,7 +6006,7 @@ for (const language of ["en-GB", "de-DE"]) {
         tokenHeadingInPanel: Boolean(document.querySelector("#account-api-tokens > .table-panel > .section-toolbar:first-child h2")),
       })`);
       for (const width of [1440, 768, 390]) {
-        await gate2Width(page, width);
+        await pageWidth(page, width);
         const found = await page.evaluate(`(() => {
           const problems = [];
           for (const value of document.querySelectorAll("#view-account .reference-posture-block strong")) {
@@ -6024,11 +6020,11 @@ for (const language of ["en-GB", "de-DE"]) {
         })()`);
         for (const problem of found) problems.push(`${width}px: ${problem}`);
         await page.evaluate(`document.querySelector("#view-account .reference-security-posture").scrollIntoView({block: "center"})`);
-        await gate2Shot(page, `ui-en-54-security-${language}-${width}`);
+        await pageShot(page, `security-${language}-${width}`);
       }
-      await gate2Width(page, 1440);
+      await pageWidth(page, 1440);
       await page.evaluate(`document.querySelector("#account-api-tokens").scrollIntoView({block: "start"})`);
-      await gate2Shot(page, `ui-en-50-tokens-${language}-1440`);
+      await pageShot(page, `tokens-${language}-1440`);
       assert.deepEqual(page.errors, []);
     } finally {
       await page.close();
@@ -6043,11 +6039,11 @@ for (const language of ["en-GB", "de-DE"]) {
   });
 }
 
-// UI-EN-36 (confirmations), UI-EN-37, UI-EN-39, UI-DE-15: backup
+// Backup
 // confirmations name the destination and the snapshot's date (not its ID),
 // the container path is not cut, and September is "Sep" like the other
 // months.
-test("Backups confirmations, path and month names (Gate 2 UI-EN-36, -37, -39, UI-DE-15)", {timeout: 180000}, async (t) => {
+test("Backups confirmations, path and month names", {timeout: 180000}, async (t) => {
   const binary = needChrome(t);
   if (!binary) return;
   const transform = (pathname, body) => {
@@ -6077,7 +6073,7 @@ test("Backups confirmations, path and month names (Gate 2 UI-EN-36, -37, -39, UI
       await new Promise((r) => setTimeout(r, 100));
       return result;
     })()`);
-    await gate2Shot(page, "ui-en-36-restore-confirm-en-GB-1440");
+    await pageShot(page, "restore-confirm-en-GB-1440");
     await page.evaluate(`document.getElementById("confirm-cancel").click()`);
     seen.september = await page.evaluate(`formatTime(Date.UTC(2026, 8, 28, 9, 0) / 1000)`);
     assert.deepEqual(page.errors, []);
@@ -6091,10 +6087,9 @@ test("Backups confirmations, path and month names (Gate 2 UI-EN-36, -37, -39, UI
   assert.match(seen.september, /28 Sep 2026/);
 });
 
-// UI-EN-40, UI-EN-41 (hint), UI-EN-42, UI-DE-08, UI-DE-11, UI-DE-16: the
-// destination cards and editor.
+// The destination cards and editor.
 for (const language of ["en-GB", "de-DE"]) {
-  test(`destination cards and editor wording in ${language} (Gate 2 UI-EN-40 to -42, UI-DE-08, -11, -16)`, {timeout: 240000}, async (t) => {
+  test(`destination cards and editor wording in ${language}`, {timeout: 240000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
     const catalogue = language === "en-GB" ? {} : JSON.parse(readFileSync(join(WEBUI, "i18n", "de.json"), "utf8"));
@@ -6122,7 +6117,7 @@ for (const language of ["en-GB", "de-DE"]) {
         const widths = [...card.querySelector(".resource-actions").children].map((node) => Math.round(node.getBoundingClientRect().width));
         return {rows: new Set(tops).size, uneven: Math.max(...widths) - Math.min(...widths) > 4};
       })`);
-      await gate2Shot(page, `ui-de-16-destination-cards-${language}-1440`);
+      await pageShot(page, `destination-cards-${language}-1440`);
       seen.editor = await page.evaluate(`(async () => {
         const wait = () => new Promise((r) => setTimeout(r, 500));
         const result = {};
@@ -6169,20 +6164,20 @@ for (const language of ["en-GB", "de-DE"]) {
 }
 
 // ---------------------------------------------------------------------------
-// Gate 2 UI walk, Delivery history lows (UI-EN-21, -22, -23, -51, -52), at
+// Delivery history, at
 // 1440, 768 and 390px in en-GB and de-DE. I18N_PAGES_SHOTS=<folder> saves
 // screenshots.
 // ---------------------------------------------------------------------------
 
-const GATE2_DELIVERY_READY = "document.querySelector('#view-deliveries .delivery-history-row')";
-async function gate2DeliveryEnter(page) {
+const PAGE_DELIVERY_READY = "document.querySelector('#view-deliveries .delivery-history-row')";
+async function pageDeliveryEnter(page) {
   for (const type of ["keyDown", "keyUp"]) {
     await page.browser.send("Input.dispatchKeyEvent", {type, key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, ...(type === "keyDown" ? {text: "\r"} : {})}, page.sessionId);
   }
   await sleep(900);
 }
 // Selects a row by a click, as a reader does, and waits for the inspector.
-function gate2DeliverySelect(index) {
+function pageDeliverySelect(index) {
   return `(async () => {
     const row = document.querySelectorAll("#view-deliveries .delivery-history-row")[${index}];
     row.scrollIntoView({block: "center"});
@@ -6194,23 +6189,23 @@ function gate2DeliverySelect(index) {
   })()`;
 }
 
-// UI-EN-21: a severity has one name on the page. The stub sends "info" and
+// A severity has one name on the page. The stub sends "info" and
 // "information" (and an event status "information"); the list pills, the
 // inspector's pill, its Status & outcome pill and its Severity and Status
 // tags all read the label of "information".
 for (const language of ["en-GB", "de-DE"]) {
-  test(`one name for the information severity on Delivery history in ${language} (Gate 2 UI-EN-21)`, {timeout: 180000}, async (t) => {
+  test(`one name for the information severity on Delivery history in ${language}`, {timeout: 180000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
     const page = await webuiLows(binary, language);
     const problems = [];
     try {
-      await page.open("deliveries", GATE2_DELIVERY_READY);
+      await page.open("deliveries", PAGE_DELIVERY_READY);
       for (const width of [1440, 768, 390]) {
-        await gate2Width(page, width);
+        await pageWidth(page, width);
         const index = await page.evaluate(`state.deliveries.findIndex((item) => item.severity === "info" && item.event_status === "information")`);
         if (index < 0) { problems.push("the stub has no info row"); break; }
-        await page.evaluate(gate2DeliverySelect(index));
+        await page.evaluate(pageDeliverySelect(index));
         const found = await page.evaluate(`(() => {
           const expected = capitalize("information");
           const problems = [];
@@ -6234,7 +6229,7 @@ for (const language of ["en-GB", "de-DE"]) {
         })()`);
         for (const problem of found) problems.push(`${width}px: ${problem}`);
         await page.evaluate(`document.getElementById("delivery-history-detail").scrollIntoView({block: "start"})`);
-        await gate2Shot(page, `deliveries-severity-${language}-${width}`);
+        await pageShot(page, `deliveries-severity-${language}-${width}`);
       }
       assert.deepEqual(page.errors, []);
     } finally {
@@ -6244,25 +6239,25 @@ for (const language of ["en-GB", "de-DE"]) {
   });
 }
 
-// UI-EN-22: a long title wraps in the inspector heading and the time under
+// A long title wraps in the inspector heading and the time under
 // it is shown whole, on one line, inside the panel.
-function gate2LongDeliveryTitle(pathname, body) {
+function pageLongDeliveryTitle(pathname, body) {
   if (pathname.startsWith("/api/v2/deliveries") && Array.isArray(body.deliveries) && body.deliveries[0]) {
     Object.assign(body.deliveries[0], {device_name: "synthetic-drive-01", event_name: "Drive 3 temperature back to normal after the cooling fan restarted"});
   }
   return body;
 }
 for (const language of ["en-GB", "de-DE"]) {
-  test(`the Delivery history inspector wraps its title and keeps the time whole in ${language} (Gate 2 UI-EN-22)`, {timeout: 180000}, async (t) => {
+  test(`the Delivery history inspector wraps its title and keeps the time whole in ${language}`, {timeout: 180000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
-    const page = await webuiLows(binary, language, {transform: gate2LongDeliveryTitle});
+    const page = await webuiLows(binary, language, {transform: pageLongDeliveryTitle});
     const problems = [];
     try {
-      await page.open("deliveries", GATE2_DELIVERY_READY);
+      await page.open("deliveries", PAGE_DELIVERY_READY);
       for (const width of [1440, 768, 390]) {
-        await gate2Width(page, width);
-        await page.evaluate(gate2DeliverySelect(0));
+        await pageWidth(page, width);
+        await page.evaluate(pageDeliverySelect(0));
         const found = await page.evaluate(`(() => {
           const problems = [];
           const item = state.deliveries[0];
@@ -6290,7 +6285,7 @@ for (const language of ["en-GB", "de-DE"]) {
         })()`);
         for (const problem of found) problems.push(`${width}px: ${problem}`);
         await page.evaluate(`document.getElementById("delivery-history-detail").scrollIntoView({block: "start"})`);
-        await gate2Shot(page, `deliveries-inspector-heading-${language}-${width}`);
+        await pageShot(page, `deliveries-inspector-heading-${language}-${width}`);
       }
       assert.deepEqual(page.errors, []);
     } finally {
@@ -6300,26 +6295,26 @@ for (const language of ["en-GB", "de-DE"]) {
   });
 }
 
-// UI-EN-23: while the inspector is under the list, it starts with a
+// While the inspector is under the list, it starts with a
 // translated Back to list button; Enter on it brings the selected row back
 // into view with keyboard focus. Beside the list (1440px) it is not shown.
 for (const language of ["en-GB", "de-DE"]) {
-  test(`Back to list returns from the stacked Delivery history inspector in ${language} (Gate 2 UI-EN-23)`, {timeout: 180000}, async (t) => {
+  test(`Back to list returns from the stacked Delivery history inspector in ${language}`, {timeout: 180000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
     const page = await webuiLows(binary, language);
     const problems = [];
     try {
-      await page.open("deliveries", GATE2_DELIVERY_READY);
-      await page.evaluate(GATE2_NAME);
+      await page.open("deliveries", PAGE_DELIVERY_READY);
+      await page.evaluate(PAGE_NAME);
       for (const width of [1440, 768, 390]) {
-        await gate2Width(page, width, width < 500 ? 844 : 900);
-        const id = await page.evaluate(gate2DeliverySelect(3));
+        await pageWidth(page, width, width < 500 ? 844 : 900);
+        const id = await page.evaluate(pageDeliverySelect(3));
         const back = await page.evaluate(`(() => {
           const name = t("Back to list");
-          const button = [...document.querySelectorAll("#delivery-history-detail button")].find((node) => gate2Name(node) === name);
+          const button = [...document.querySelectorAll("#delivery-history-detail button")].find((node) => pageName(node) === name);
           if (!button) return {found: false, name};
-          button.setAttribute("data-gate2-back", "");
+          button.setAttribute("data-test-back", "");
           const box = button.getBoundingClientRect();
           return {found: true, name, shown: button.getClientRects().length > 0, inView: box.top >= 0 && box.bottom <= innerHeight};
         })()`);
@@ -6330,9 +6325,9 @@ for (const language of ["en-GB", "de-DE"]) {
         }
         if (!back.found || !back.shown) { problems.push(`${width}px: no Back to list button in the inspector`); continue; }
         if (!back.inView) problems.push(`${width}px: Back to list is not in view after selecting a row`);
-        await page.evaluate(`document.querySelector("[data-gate2-back]").focus()`);
-        await gate2Shot(page, `deliveries-back-${language}-${width}`);
-        await gate2DeliveryEnter(page);
+        await page.evaluate(`document.querySelector("[data-test-back]").focus()`);
+        await pageShot(page, `deliveries-back-${language}-${width}`);
+        await pageDeliveryEnter(page);
         const after = await page.evaluate(`(() => {
           const active = document.activeElement;
           const box = active.getBoundingClientRect();
@@ -6340,7 +6335,7 @@ for (const language of ["en-GB", "de-DE"]) {
         })()`);
         if (!after.row || after.id !== id) problems.push(`${width}px: focus is not on the selected row after Back to list`);
         if (!after.inView) problems.push(`${width}px: the selected row is not in view after Back to list`);
-        await gate2Shot(page, `deliveries-back-done-${language}-${width}`);
+        await pageShot(page, `deliveries-back-done-${language}-${width}`);
       }
       assert.deepEqual(page.errors, []);
     } finally {
@@ -6350,31 +6345,31 @@ for (const language of ["en-GB", "de-DE"]) {
   });
 }
 
-// UI-EN-51: the default 7-day range finds nothing while older events exist.
+// The default 7-day range finds nothing while older events exist.
 // The list says the date range hides them, offers Show all dates, and shows
 // no pager; Show all dates sets the range to All dates and loads the events.
-function gate2EmptyWeek(request, url, response) {
+function pageEmptyWeek(request, url, response) {
   if (!url.pathname.startsWith("/api/v2/deliveries/page/") || url.searchParams.get("range") === "all") return false;
   response.writeHead(200, {"Content-Type": "application/json"});
   response.end(JSON.stringify({deliveries: [], pagination: {page: 1, page_size: 25, total: 0, total_pages: 1}, filter_options: {sources: ["checkmk"], severities: ["information"], outcomes: ["delivered"]}}));
   return true;
 }
 for (const language of ["en-GB", "de-DE"]) {
-  test(`an empty date range on Delivery history offers Show all dates and no pager in ${language} (Gate 2 UI-EN-51)`, {timeout: 240000}, async (t) => {
+  test(`an empty date range on Delivery history offers Show all dates and no pager in ${language}`, {timeout: 240000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
-    const page = await webuiLows(binary, language, {handle: gate2EmptyWeek});
+    const page = await webuiLows(binary, language, {handle: pageEmptyWeek});
     const problems = [];
     const pagerShown = `[...document.querySelectorAll("#view-deliveries .qa-pagination-row, #delivery-pagination")].some((node) => node.getClientRects().length > 0)`;
     try {
       await page.open("deliveries", "document.querySelector('#delivery-list .delivery-history-empty')");
-      await page.evaluate(GATE2_NAME);
+      await page.evaluate(PAGE_NAME);
       for (const width of [1440, 768, 390]) {
-        await gate2Width(page, width);
+        await pageWidth(page, width);
         const before = await page.evaluate(`(() => {
           const empty = document.querySelector("#delivery-list .delivery-history-empty");
           const name = t("Show all dates");
-          const button = empty && [...empty.querySelectorAll("button")].find((node) => gate2Name(node) === name);
+          const button = empty && [...empty.querySelectorAll("button")].find((node) => pageName(node) === name);
           return {
             range: document.getElementById("delivery-history-range-filter").value,
             text: empty?.textContent || "",
@@ -6388,12 +6383,12 @@ for (const language of ["en-GB", "de-DE"]) {
         if (!before.button) problems.push(`${width}px: no Show all dates button`);
         if (before.pager) problems.push(`${width}px: a pager is shown under the empty list`);
         await page.evaluate(`document.querySelector("#view-deliveries .delivery-history-list-panel").scrollIntoView({block: "start"})`);
-        await gate2Shot(page, `deliveries-empty-range-${language}-${width}`);
+        await pageShot(page, `deliveries-empty-range-${language}-${width}`);
       }
-      await gate2Width(page, 1440);
+      await pageWidth(page, 1440);
       const shown = await page.evaluate(`(async () => {
         const name = t("Show all dates");
-        const button = [...document.querySelectorAll("#delivery-list .delivery-history-empty button")].find((node) => gate2Name(node) === name);
+        const button = [...document.querySelectorAll("#delivery-list .delivery-history-empty button")].find((node) => pageName(node) === name);
         if (!button) return null;
         button.click();
         for (let tries = 0; tries < 20 && !document.querySelector("#view-deliveries .delivery-history-row"); tries += 1) await new Promise((resolve) => setTimeout(resolve, 250));
@@ -6420,12 +6415,12 @@ for (const language of ["en-GB", "de-DE"]) {
   });
 }
 
-// UI-EN-52: on phones (up to 560px) the four selects and Clear filters fold
+// On phones (up to 560px) the four selects and Clear filters fold
 // behind a Filters button beside the search, which says how many filters are
 // active; the list starts in the first screen. Wider, every filter is shown
 // and there is no Filters button.
 for (const language of ["en-GB", "de-DE"]) {
-  test(`Delivery history filters fold behind a Filters button on phones in ${language} (Gate 2 UI-EN-52)`, {timeout: 180000}, async (t) => {
+  test(`Delivery history filters fold behind a Filters button on phones in ${language}`, {timeout: 180000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
     const page = await webuiLows(binary, language);
@@ -6437,7 +6432,7 @@ for (const language of ["en-GB", "de-DE"]) {
       return {
         toggle: shown(toggle),
         expanded: toggle?.getAttribute("aria-expanded") || "",
-        name: toggle ? gate2Name(toggle) : "",
+        name: toggle ? pageName(toggle) : "",
         count: toggle?.querySelector(".delivery-history-filter-count:not([hidden])")?.textContent.trim() || "",
         selects: selects.filter(shown).length,
         search: shown(document.getElementById("delivery-search")),
@@ -6445,18 +6440,18 @@ for (const language of ["en-GB", "de-DE"]) {
       };
     })()`;
     try {
-      await page.open("deliveries", GATE2_DELIVERY_READY);
-      await page.evaluate(GATE2_NAME);
+      await page.open("deliveries", PAGE_DELIVERY_READY);
+      await page.evaluate(PAGE_NAME);
       for (const width of [1440, 768]) {
-        await gate2Width(page, width);
+        await pageWidth(page, width);
         const state = await page.evaluate(look);
         if (state.toggle) problems.push(`${width}px: a Filters button is shown`);
         if (state.selects !== 4) problems.push(`${width}px: ${state.selects} of 4 filter selects are shown`);
       }
-      await gate2Width(page, 390, 844);
+      await pageWidth(page, 390, 844);
       await page.evaluate("window.scrollTo(0, 0)");
       let state = await page.evaluate(look);
-      await gate2Shot(page, `deliveries-filters-${language}-390`);
+      await pageShot(page, `deliveries-filters-${language}-390`);
       if (!state.toggle) problems.push("390px: no Filters button");
       if (state.expanded !== "false") problems.push(`390px: the filters start with aria-expanded="${state.expanded}"`);
       if (state.selects) problems.push(`390px: ${state.selects} filter selects are shown while folded`);
@@ -6466,7 +6461,7 @@ for (const language of ["en-GB", "de-DE"]) {
         const filtersName = await page.evaluate(`t("Filters")`);
         if (state.name !== filtersName) problems.push(`390px: the button is named "${state.name}"`);
         await page.evaluate(`[...document.querySelectorAll("#view-deliveries .delivery-history-filters button")].find((node) => node.hasAttribute("aria-expanded")).focus()`);
-        await gate2DeliveryEnter(page);
+        await pageDeliveryEnter(page);
         state = await page.evaluate(look);
         if (state.expanded !== "true" || state.selects !== 4) problems.push(`390px: Enter on Filters shows ${state.selects} selects (aria-expanded="${state.expanded}")`);
         await page.evaluate(`(() => {
@@ -6479,9 +6474,9 @@ for (const language of ["en-GB", "de-DE"]) {
         const activeName = await page.evaluate(`t("Filters, {0} active", formatNumber(1))`);
         if (state.count !== "1") problems.push(`390px: the button counts "${state.count}" active filters, not 1`);
         if (state.name !== activeName) problems.push(`390px: the button is named "${state.name}", not "${activeName}"`);
-        await gate2Shot(page, `deliveries-filters-open-${language}-390`);
+        await pageShot(page, `deliveries-filters-open-${language}-390`);
         await page.evaluate(`[...document.querySelectorAll("#view-deliveries .delivery-history-filters button")].find((node) => node.hasAttribute("aria-expanded")).focus()`);
-        await gate2DeliveryEnter(page);
+        await pageDeliveryEnter(page);
         state = await page.evaluate(look);
         if (state.expanded !== "false" || state.selects) problems.push("390px: Enter again does not fold the filters");
       }
@@ -6494,13 +6489,13 @@ for (const language of ["en-GB", "de-DE"]) {
 }
 
 // ---------------------------------------------------------------------------
-// Gate 2 UI walk, lows of the Routing Flow, Dashboard and Settings slice.
+// Routing Flow, Dashboard and Settings.
 // ---------------------------------------------------------------------------
 
-// Routing Flow as the walk saw it: the filter's five integrations have
+// A Routing Flow where the filter's five integrations have
 // routes through it, three fallback routes (HTTP, Redfish, SMTP), a Dell
 // iDRAC route, and every destination and link enabled.
-function gate2RoutingFlow(pathname, body) {
+function pageRoutingFlow(pathname, body) {
   if (!pathname.startsWith("/api/v2/routing-flow/")) return body;
   const zero = {received: 0, filtered: 0, delivered: 0, pending: 0, failed: 0};
   const filter = body.filters[0];
@@ -6519,33 +6514,33 @@ function gate2RoutingFlow(pathname, body) {
   }
   return body;
 }
-const GATE2_CATALOGUE = (language) => {
+const PAGE_CATALOGUE = (language) => {
   const code = language.split("-")[0];
   const translations = code === "en" ? {} : JSON.parse(readFileSync(join(WEBUI, "i18n", `${code}.json`), "utf8"));
   return new Proxy(translations, {get: (target, key) => target[key] ?? key});
 };
 // The lines a text takes on screen.
-const GATE2_LINES = `window.gate2Lines = (node) => {
+const PAGE_LINES = `window.pageLines = (node) => {
   const range = document.createRange();
   range.selectNodeContents(node);
   return new Set([...range.getClientRects()].filter((rect) => rect.width > 0).map((rect) => Math.round(rect.top))).size;
 };`;
 
-// UI-EN-16: the three fallback route nodes are named after their input
+// The three fallback route nodes are named after their input
 // ("Fallback (HTTP)"), not all "Fallback".
 for (const language of ["en-GB", "de-DE"]) {
-  test(`Routing Flow names each fallback route by its input in ${language} (Gate 2 UI-EN-16)`, {timeout: 180000}, async (t) => {
+  test(`Routing Flow names each fallback route by its input in ${language}`, {timeout: 180000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
-    const catalogue = GATE2_CATALOGUE(language);
-    const page = await webuiLows(binary, language, {transform: gate2RoutingFlow});
+    const catalogue = PAGE_CATALOGUE(language);
+    const page = await webuiLows(binary, language, {transform: pageRoutingFlow});
     let nodes;
     try {
       await page.open("routing-flow", "document.querySelector('.rf-filter-card')");
       nodes = await page.evaluate(`[...document.querySelectorAll(".rf-node.rf-route")].map((node) => [node.querySelector("strong").textContent.trim(), node.getAttribute("aria-label")])`);
       for (const width of [1440, 390]) {
-        await gate2Width(page, width, 1400);
-        await gate2Shot(page, `ui-en-16-routing-flow-${language}-${width}`);
+        await pageWidth(page, width, 1400);
+        await pageShot(page, `routing-flow-nodes-${language}-${width}`);
       }
       assert.deepEqual(page.errors, []);
     } finally {
@@ -6559,20 +6554,20 @@ for (const language of ["en-GB", "de-DE"]) {
   });
 }
 
-// UI-EN-17, UI-DE-17: no text of the filter card is smaller than 11px, none
+// No text of the filter card is smaller than 11px, none
 // is cut off or runs out of the card, and the card title wraps or ends with
 // an ellipsis and has a tooltip with the whole name.
 for (const language of ["en-GB", "de-DE"]) {
-  test(`the Routing Flow filter card is legible and cuts nothing in ${language} (Gate 2 UI-EN-17)`, {timeout: 180000}, async (t) => {
+  test(`the Routing Flow filter card is legible and cuts nothing in ${language}`, {timeout: 180000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
-    const page = await webuiLows(binary, language, {transform: gate2RoutingFlow});
+    const page = await webuiLows(binary, language, {transform: pageRoutingFlow});
     const problems = [];
     try {
       await page.open("routing-flow", "document.querySelector('.rf-filter-card')");
-      await page.evaluate(GATE2_NAME);
+      await page.evaluate(PAGE_NAME);
       for (const width of [1440, 768, 390]) {
-        await gate2Width(page, width, 1400);
+        await pageWidth(page, width, 1400);
         const found = await page.evaluate(`(() => {
           const problems = [];
           const card = document.querySelector(".rf-filter-card");
@@ -6583,19 +6578,19 @@ for (const language of ["en-GB", "de-DE"]) {
             if (!text || !node.getClientRects().length || node.closest("[hidden], [popover]")) continue;
             const size = parseFloat(getComputedStyle(node).fontSize);
             if (size < 11) problems.push(text + " at " + size + "px");
-            if (!gate2Inside(node, card)) problems.push(text + " runs out of the card");
+            if (!pageInside(node, card)) problems.push(text + " runs out of the card");
             if (node.matches(".rf-filter-card-title")) continue;
-            if (gate2Cut(node) && getComputedStyle(node).textOverflow !== "ellipsis") problems.push("cut: " + text);
+            if (pageCut(node) && getComputedStyle(node).textOverflow !== "ellipsis") problems.push("cut: " + text);
           }
           const title = card.querySelector(".rf-filter-card-title");
           if (title.title !== title.textContent) problems.push("the title has no tooltip");
-          const cut = title.scrollHeight > title.clientHeight + 1 || gate2Cut(title);
+          const cut = title.scrollHeight > title.clientHeight + 1 || pageCut(title);
           if (cut && getComputedStyle(title).textOverflow !== "ellipsis") problems.push("the title is cut without an ellipsis");
           return problems;
         })()`);
         for (const problem of found) problems.push(`${width}px: ${problem}`);
         await page.evaluate(`document.querySelector(".rf-filter-card").scrollIntoView({block: "center"})`);
-        await gate2Shot(page, `ui-en-17-filter-card-${language}-${width}`);
+        await pageShot(page, `filter-card-${language}-${width}`);
       }
       assert.deepEqual(page.errors, []);
     } finally {
@@ -6605,19 +6600,19 @@ for (const language of ["en-GB", "de-DE"]) {
   });
 }
 
-// UI-EN-18: the stacked Routing Flow (below 641px) has no zoom, Fit to view
+// The stacked Routing Flow (below 641px) has no zoom, Fit to view
 // or minimap, which do nothing there, and its sections have their headings
 // above them; the connected graph keeps its controls.
-test("the stacked Routing Flow has section headings and no zoom controls (Gate 2 UI-EN-18)", {timeout: 180000}, async (t) => {
+test("the stacked Routing Flow has section headings and no zoom controls", {timeout: 180000}, async (t) => {
   const binary = needChrome(t);
   if (!binary) return;
   const results = {};
   for (const language of ["en-GB", "de-DE"]) {
-    const page = await webuiLows(binary, language, {transform: gate2RoutingFlow});
+    const page = await webuiLows(binary, language, {transform: pageRoutingFlow});
     try {
       await page.open("routing-flow", "document.querySelector('.rf-filter-card')");
       for (const width of [1440, 768, 390]) {
-        await gate2Width(page, width, 1400);
+        await pageWidth(page, width, 1400);
         results[`${language} ${width}`] = await page.evaluate(`(() => {
           const shown = (node) => Boolean(node && node.getClientRects().length && getComputedStyle(node).visibility !== "hidden");
           const graph = document.getElementById("rf-graph");
@@ -6636,9 +6631,9 @@ test("the stacked Routing Flow has section headings and no zoom controls (Gate 2
         })()`);
         if (width === 390) {
           await page.evaluate(`document.querySelector('.rf-column-heading[data-kind="filter"]').scrollIntoView({block: "start"})`);
-          await gate2Shot(page, `ui-en-18-stacked-${language}-${width}`);
+          await pageShot(page, `stacked-${language}-${width}`);
           await page.evaluate(`document.getElementById("rf-graph").lastElementChild.scrollIntoView({block: "end"})`);
-          await gate2Shot(page, `ui-en-18-stacked-end-${language}-${width}`);
+          await pageShot(page, `stacked-end-${language}-${width}`);
         }
       }
       assert.deepEqual(page.errors, []);
@@ -6662,12 +6657,12 @@ test("the stacked Routing Flow has section headings and no zoom controls (Gate 2
   }
 });
 
-// UI-EN-43: the UniFi and Dell EMC wordmarks fill their icon box instead of
+// The UniFi and Dell EMC wordmarks fill their icon box instead of
 // a thin line in the middle of a square (Routing Flow nodes and filter card,
 // Dashboard activity, the Manage routes list), and Dell has no white tile.
 // The marks are cropped asset files, so no Chromium-only object-view-box is
 // used; the glyph height is read from the loaded image's own pixels.
-const GATE2_GLYPHS = `window.gate2GlyphShare = (img) => {
+const PAGE_GLYPHS = `window.pageGlyphShare = (img) => {
   const style = getComputedStyle(img);
   const box = img.getBoundingClientRect();
   const width = box.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - parseFloat(style.borderLeftWidth) - parseFloat(style.borderRightWidth);
@@ -6686,36 +6681,36 @@ const GATE2_GLYPHS = `window.gate2GlyphShare = (img) => {
   const scale = Math.min(width / img.naturalWidth, height / img.naturalHeight);
   return (bottom - top + 1) * scale / Math.min(width, height);
 };
-window.gate2Logos = (root) => [...root.querySelectorAll('img.source-product-icon[data-source-key="unifi_network"], img.source-product-icon[data-source-key="dell_idrac"]')]
+window.pageLogos = (root) => [...root.querySelectorAll('img.source-product-icon[data-source-key="unifi_network"], img.source-product-icon[data-source-key="dell_idrac"]')]
   .filter((img) => img.getClientRects().length && img.complete && img.naturalWidth)
-  .map((img) => ({key: img.dataset.sourceKey, where: (img.parentElement.className || img.parentElement.tagName).toString().slice(0, 40), share: Math.round(gate2GlyphShare(img) * 100) / 100, background: getComputedStyle(img).backgroundColor, viewBox: getComputedStyle(img).objectViewBox || "none", src: img.getAttribute("src")}));`;
-test("UniFi and Dell logos fill their icon box (Gate 2 UI-EN-43)", {timeout: 180000}, async (t) => {
+  .map((img) => ({key: img.dataset.sourceKey, where: (img.parentElement.className || img.parentElement.tagName).toString().slice(0, 40), share: Math.round(pageGlyphShare(img) * 100) / 100, background: getComputedStyle(img).backgroundColor, viewBox: getComputedStyle(img).objectViewBox || "none", src: img.getAttribute("src")}));`;
+test("UniFi and Dell logos fill their icon box", {timeout: 180000}, async (t) => {
   const binary = needChrome(t);
   if (!binary) return;
   const logos = [];
-  const page = await webuiLows(binary, "en-GB", {transform: gate2RoutingFlow});
+  const page = await webuiLows(binary, "en-GB", {transform: pageRoutingFlow});
   try {
     await page.open("routing-flow", "document.querySelector('.rf-filter-card')");
-    await page.evaluate(GATE2_GLYPHS);
-    logos.push(...(await page.evaluate(`gate2Logos(document.querySelector(".rf-page"))`)).map((item) => ({...item, page: "routing-flow"})));
-    await gate2Width(page, 1440, 1400);
-    await gate2Shot(page, "ui-en-43-routing-flow-en-GB-1440");
+    await page.evaluate(PAGE_GLYPHS);
+    logos.push(...(await page.evaluate(`pageLogos(document.querySelector(".rf-page"))`)).map((item) => ({...item, page: "routing-flow"})));
+    await pageWidth(page, 1440, 1400);
+    await pageShot(page, "routing-flow-routes-en-GB-1440");
     await page.open("dashboard", "document.querySelector('#view-dashboard .ops-activity-row img.source-product-icon')");
-    await page.evaluate(GATE2_GLYPHS);
-    logos.push(...(await page.evaluate(`gate2Logos(document.getElementById("view-dashboard"))`)).map((item) => ({...item, page: "dashboard"})));
+    await page.evaluate(PAGE_GLYPHS);
+    logos.push(...(await page.evaluate(`pageLogos(document.getElementById("view-dashboard"))`)).map((item) => ({...item, page: "dashboard"})));
     await page.evaluate(`document.querySelector("#view-dashboard .ops-activity-panel").scrollIntoView({block: "center"})`);
-    await gate2Shot(page, "ui-en-43-dashboard-en-GB-1440");
+    await pageShot(page, "dashboard-en-GB-1440");
     // Manage routes draws the integration icon in a 22 x 18px box.
     await page.open("destinations", "state.destinations && state.destinations.length && (state.actualRoutes || state.routes || []).length");
-    await page.evaluate(GATE2_GLYPHS);
+    await page.evaluate(PAGE_GLYPHS);
     await page.evaluate(`(async () => {
       openDestination(state.destinations[0].id);
       await new Promise((resolve) => setTimeout(resolve, 800));
       document.getElementById("destination-routes-toggle").click();
       await new Promise((resolve) => setTimeout(resolve, 800));
     })()`);
-    logos.push(...(await page.evaluate(`gate2Logos(document.getElementById("destination-route-options"))`)).map((item) => ({...item, page: "manage-routes"})));
-    await gate2Shot(page, "ui-en-43-manage-routes-en-GB-1440");
+    logos.push(...(await page.evaluate(`pageLogos(document.getElementById("destination-route-options"))`)).map((item) => ({...item, page: "manage-routes"})));
+    await pageShot(page, "manage-routes-en-GB-1440");
     assert.deepEqual(page.errors, []);
   } finally {
     await page.close();
@@ -6731,11 +6726,11 @@ test("UniFi and Dell logos fill their icon box (Gate 2 UI-EN-43)", {timeout: 180
   }
 });
 
-// UI-EN-45, UI-DE-20, UI-FR-07, UI-PL-05: no Settings or Dashboard panel is
+// No Settings or Dashboard panel is
 // wider inside than its overflow:hidden box (a heading 4px wider than the
 // panel), and "Save settings" stays on one line.
 for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL"]) {
-  test(`Settings and Dashboard panels clip nothing in ${language} (Gate 2 UI-EN-45)`, {timeout: 240000}, async (t) => {
+  test(`Settings and Dashboard panels clip nothing in ${language}`, {timeout: 240000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
     const page = await webuiLows(binary, language);
@@ -6743,9 +6738,9 @@ for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL"]) {
     try {
       for (const [view, ready] of [["settings", "document.querySelector('#view-settings article.settings-card') && document.querySelector('.reference-preference-save-note')"], ["dashboard", "document.querySelector('#view-dashboard .ops-panel-heading')"]]) {
         await page.open(view, ready);
-        await page.evaluate(GATE2_LINES);
+        await page.evaluate(PAGE_LINES);
         for (const width of [1440, 768, 390]) {
-          await gate2Width(page, width);
+          await pageWidth(page, width);
           const found = await page.evaluate(`(() => {
             const problems = [];
             for (const panel of document.querySelectorAll("#view-${view} :is(article.panel, .housekeeping-retention-panel, .housekeeping-runs-panel)")) {
@@ -6754,7 +6749,7 @@ for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL"]) {
             }
             const save = document.querySelector("#view-settings #preferences-form button[type=submit]");
             if (save && save.getClientRects().length) {
-              if (gate2Lines(save) > 1) problems.push("Save settings takes " + gate2Lines(save) + " lines");
+              if (pageLines(save) > 1) problems.push("Save settings takes " + pageLines(save) + " lines");
               const card = save.closest("article").getBoundingClientRect(), box = save.getBoundingClientRect();
               if (box.left < card.left || box.right > card.right) problems.push("Save settings runs out of its card");
             }
@@ -6763,7 +6758,7 @@ for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL"]) {
           for (const problem of found) problems.push(`${view} ${width}px: ${problem}`);
           if (language === "en-GB" || language === "de-DE") {
             await page.evaluate(`document.querySelector("#view-${view} article.panel")?.scrollIntoView({block: "start"})`);
-            await gate2Shot(page, `ui-en-45-${view}-${language}-${width}`);
+            await pageShot(page, `${view}-${language}-${width}`);
           }
         }
       }
@@ -6775,9 +6770,9 @@ for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL"]) {
   });
 }
 
-// UI-DE-18: the Workspace Summary title takes at most two lines where it
+// The Workspace Summary title takes at most two lines where it
 // shares its row with the tiles.
-test("the Workspace Summary title takes at most two lines (Gate 2 UI-DE-18)", {timeout: 180000}, async (t) => {
+test("the Workspace Summary title takes at most two lines", {timeout: 180000}, async (t) => {
   const binary = needChrome(t);
   if (!binary) return;
   const lines = {};
@@ -6785,13 +6780,13 @@ test("the Workspace Summary title takes at most two lines (Gate 2 UI-DE-18)", {t
     const page = await webuiLows(binary, language);
     try {
       await page.open("dashboard", "document.querySelector('.ops-workspace-summary-copy strong')");
-      await page.evaluate(GATE2_LINES);
+      await page.evaluate(PAGE_LINES);
       for (const width of [1920, 1440, 1366, 1280, 1181]) {
-        await gate2Width(page, width);
-        lines[`${language} ${width}`] = await page.evaluate(`gate2Lines(document.querySelector(".ops-workspace-summary-copy strong"))`);
+        await pageWidth(page, width);
+        lines[`${language} ${width}`] = await page.evaluate(`pageLines(document.querySelector(".ops-workspace-summary-copy strong"))`);
         if (width === 1440) {
           await page.evaluate(`document.querySelector(".ops-workspace-summary").scrollIntoView({block: "center"})`);
-          await gate2Shot(page, `ui-de-18-workspace-summary-${language}-${width}`);
+          await pageShot(page, `workspace-summary-${language}-${width}`);
         }
       }
       assert.deepEqual(page.errors, []);
@@ -6802,10 +6797,10 @@ test("the Workspace Summary title takes at most two lines (Gate 2 UI-DE-18)", {t
   for (const [key, count] of Object.entries(lines)) assert.ok(count <= 2, `${key}: ${count} lines`);
 });
 
-// UI-DE-09: the delivery chart legend names the retry count as a state
+// The delivery chart legend names the retry count as a state
 // ("Wiederholung geplant", as in Routing Flow), not the verb "Wiederholen".
-// UI-EN-21 (Dashboard part): recent activity calls "info" Information.
-test("the Dashboard legend names retries as a state (Gate 2 UI-DE-09)", {timeout: 120000}, async (t) => {
+// Recent activity calls "info" Information.
+test("the Dashboard legend names retries as a state", {timeout: 120000}, async (t) => {
   const binary = needChrome(t);
   if (!binary) return;
   const labels = {};
@@ -6814,31 +6809,31 @@ test("the Dashboard legend names retries as a state (Gate 2 UI-DE-09)", {timeout
     try {
       await page.open("dashboard", "document.querySelector('#view-dashboard .ops-summary-metric.retry')");
       labels[language] = await page.evaluate(`document.querySelector("#view-dashboard .ops-summary-metric.retry .ops-summary-label").textContent.trim()`);
-      // UI-EN-21 (Dashboard part): recent activity names "info" Information.
+      // Recent activity names "info" Information.
       labels[`${language} severities`] = await page.evaluate(`[...document.querySelectorAll("#view-dashboard .ops-activity-row .ops-severity")].map((badge) => badge.textContent.trim())`);
       await page.evaluate(`document.querySelector("#view-dashboard .ops-chart-summary").scrollIntoView({block: "center"})`);
-      await gate2Shot(page, `ui-de-09-legend-${language}-1440`);
+      await pageShot(page, `legend-${language}-1440`);
       assert.deepEqual(page.errors, []);
     } finally {
       await page.close();
     }
   }
-  const german = GATE2_CATALOGUE("de-DE");
+  const german = PAGE_CATALOGUE("de-DE");
   assert.equal(labels["en-GB"], "Retry scheduled");
   assert.equal(labels["de-DE"], german["Retry scheduled"]);
   assert.notEqual(labels["de-DE"], "Wiederholen");
   for (const language of ["en-GB", "de-DE"]) {
-    const catalogue = GATE2_CATALOGUE(language);
+    const catalogue = PAGE_CATALOGUE(language);
     const severities = labels[`${language} severities`];
     assert.ok(severities.includes(catalogue.Information), `${language}: ${JSON.stringify(severities)}`);
     assert.ok(!severities.includes(catalogue.Info), `${language}: ${JSON.stringify(severities)}`);
   }
 });
 
-// UI-DE-10 (WebUI part): the Dashboard health list of dashboard.js shows the
+// The Dashboard health list of dashboard.js shows the
 // server's check name and status in the interface language, as the Audit log
 // does ("Aktivierte Routenzuweisungen", "Fehlerfrei").
-test("the Dashboard health list translates the check names (Gate 2 UI-DE-10)", {timeout: 120000}, async (t) => {
+test("the Dashboard health list translates the check names", {timeout: 120000}, async (t) => {
   const binary = needChrome(t);
   if (!binary) return;
   const transform = (pathname, body) => {
@@ -6859,16 +6854,16 @@ test("the Dashboard health list translates the check names (Gate 2 UI-DE-10)", {
   } finally {
     await page.close();
   }
-  const german = GATE2_CATALOGUE("de-DE");
+  const german = PAGE_CATALOGUE("de-DE");
   assert.ok(rows.some(([name, status]) => name === german["Enabled route assignments"] && status === german.Healthy), JSON.stringify(rows));
   assert.ok(!rows.some(([name]) => name === "Enabled route assignments"), JSON.stringify(rows));
 });
 
-// UI-DE-19: the Users status badge is a switch (role, state, a name that says
+// The Users status badge is a switch (role, state, a name that says
 // what pressing it does, a visible focus ring) and keeps its confirmation.
-// UI-EN-37: the Backups destination column says "Mount host".
+// The Backups destination column says "Mount host".
 for (const language of ["en-GB", "de-DE"]) {
-  test(`the Users status switch and the Backups Mount host column in ${language} (Gate 2 UI-DE-19, UI-EN-37)`, {timeout: 180000}, async (t) => {
+  test(`the Users status switch and the Backups Mount host column in ${language}`, {timeout: 180000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
     const catalogue = language === "en-GB" ? {} : JSON.parse(readFileSync(join(WEBUI, "i18n", "de.json"), "utf8"));
@@ -6881,20 +6876,20 @@ for (const language of ["en-GB", "de-DE"]) {
     const seen = {};
     try {
       await page.open("users", "document.querySelector('#view-users [data-action=\"toggle-user\"]:not([disabled])')");
-      await page.evaluate(GATE2_NAME);
+      await page.evaluate(PAGE_NAME);
       seen.switches = await page.evaluate(`[...document.querySelectorAll('#view-users [data-action="toggle-user"]')].filter((node) => !node.disabled && node.getClientRects().length).map((node) => {
         const row = node.closest("tr");
         const user = state.users.find((item) => item.id === node.dataset.id);
         const knob = getComputedStyle(node, "::before");
         const word = node.parentElement.querySelector(".user-status-text");
-        return {role: node.getAttribute("role"), checked: node.getAttribute("aria-checked"), enabled: user.enabled !== false, name: gate2Name(node), text: node.textContent.trim(), username: user.username, tone: node.classList.contains("success") ? "success" : node.classList.contains("danger") ? "danger" : "", knob: knob.content !== "none" && parseFloat(knob.width) > 0 ? getComputedStyle(node).getPropertyValue("--switch-knob").trim() || "72%" : "", beside: word?.textContent.trim() || "", besideVisible: Boolean(word?.getClientRects().length), besideHidden: word?.getAttribute("aria-hidden"), labelledby: node.getAttribute("aria-labelledby"), describedby: node.getAttribute("aria-describedby")};
+        return {role: node.getAttribute("role"), checked: node.getAttribute("aria-checked"), enabled: user.enabled !== false, name: pageName(node), text: node.textContent.trim(), username: user.username, tone: node.classList.contains("success") ? "success" : node.classList.contains("danger") ? "danger" : "", knob: knob.content !== "none" && parseFloat(knob.width) > 0 ? getComputedStyle(node).getPropertyValue("--switch-knob").trim() || "72%" : "", beside: word?.textContent.trim() || "", besideVisible: Boolean(word?.getClientRects().length), besideHidden: word?.getAttribute("aria-hidden"), labelledby: node.getAttribute("aria-labelledby"), describedby: node.getAttribute("aria-describedby")};
       })`);
       await page.evaluate(`document.querySelector('#view-users [data-action="toggle-user"]:not([disabled])').focus()`);
-      await gate2Key(page, "Tab");
-      await gate2Key(page, "Tab", 8);
+      await pageKey(page, "Tab");
+      await pageKey(page, "Tab", 8);
       seen.focus = await page.evaluate(`(() => { const node = document.activeElement; const style = getComputedStyle(node); return {isSwitch: node.matches('[role="switch"]'), outline: style.outlineStyle, width: parseFloat(style.outlineWidth)}; })()`);
       await page.evaluate(`document.activeElement.scrollIntoView({block: "center"})`);
-      await gate2Shot(page, `ui-de-19-users-switch-${language}-1440`);
+      await pageShot(page, `users-switch-${language}-1440`);
       await page.evaluate(`document.activeElement.click()`);
       await sleep(400);
       seen.confirm = await page.evaluate(`document.getElementById("confirm-dialog").open`);
@@ -6902,11 +6897,11 @@ for (const language of ["en-GB", "de-DE"]) {
       await page.open("backups", "document.querySelector('#backup-destinations-panel tbody tr')");
       seen.header = await page.evaluate(`document.querySelector(".backup-destination-table thead th:nth-child(3)").textContent.trim()`);
       await page.evaluate(`document.querySelector("#backup-destinations-panel").scrollIntoView({block: "start"})`);
-      await gate2Shot(page, `ui-en-37-mount-host-${language}-1440`);
-      await gate2Width(page, 390);
+      await pageShot(page, `mount-host-${language}-1440`);
+      await pageWidth(page, 390);
       seen.cardLabel = await page.evaluate(`getComputedStyle(document.querySelector("#backup-destinations-panel tbody tr td:nth-child(3)"), "::before").content`);
       await page.evaluate(`document.querySelector("#backup-destinations-panel").scrollIntoView({block: "start"})`);
-      await gate2Shot(page, `ui-en-37-mount-host-${language}-390`);
+      await pageShot(page, `mount-host-${language}-390`);
       assert.deepEqual(page.errors, []);
     } finally {
       await page.close();
@@ -6915,7 +6910,7 @@ for (const language of ["en-GB", "de-DE"]) {
     for (const item of seen.switches) {
       assert.equal(item.role, "switch");
       assert.equal(item.checked, String(item.enabled));
-      // Delivery's design after #744 review L1: the switch shows no word,
+      // The switch shows no word,
       // only its knob and colour; its fixed name is "Account enabled:
       // <name>" and aria-checked carries the state. The state word beside
       // it changes with the state and is never the switch's label.
@@ -6939,9 +6934,9 @@ for (const language of ["en-GB", "de-DE"]) {
   });
 }
 
-// #743 Test Engineer L-3: the profile menu's icons are aria-hidden SVGs, not
+// The profile menu's icons are aria-hidden SVGs, not
 // text glyphs a screen reader or a font fallback would show.
-test("profile menu icons are aria-hidden SVGs (#743 TE L-3)", {timeout: 120000}, async (t) => {
+test("profile menu icons are aria-hidden SVGs", {timeout: 120000}, async (t) => {
   const binary = needChrome(t);
   if (!binary) return;
   const page = await webuiLows(binary, "de-DE");
@@ -6961,7 +6956,7 @@ test("profile menu icons are aria-hidden SVGs (#743 TE L-3)", {timeout: 120000},
         };
       });
     })()`);
-    await gate2Shot(page, "profile-menu-icons-de-DE-1440");
+    await pageShot(page, "profile-menu-icons-de-DE-1440");
     assert.deepEqual(page.errors, []);
   } finally {
     await page.close();
@@ -6975,9 +6970,9 @@ test("profile menu icons are aria-hidden SVGs (#743 TE L-3)", {timeout: 120000},
   assert.deepEqual(found.map((item) => item.label).filter((label) => label === "Sicherheit" || label === "Abmelden").length, 2);
 });
 
-// #743 Test Engineer L-4: Users shows 20 per page (it was 6), and the
+// Users shows 20 per page (it was 6), and the
 // profile chip names the role "Administrator" as the Account page does.
-test("Users shows 20 per page and the role is Administrator (#743 TE L-4)", {timeout: 120000}, async (t) => {
+test("Users shows 20 per page and the role is Administrator", {timeout: 120000}, async (t) => {
   const binary = needChrome(t);
   if (!binary) return;
   const transform = (pathname, body) => {
@@ -7004,10 +6999,10 @@ test("Users shows 20 per page and the role is Administrator (#743 TE L-4)", {tim
   assert.deepEqual(found, {rows: 12, range: "Showing 1–12 of 12 users", pages: 1, chip: "Administrator", account: "Administrator"});
 });
 
-// #743 Test Engineer L-6: Account dates (Member since, the session line) use
+// Account dates (Member since, the session line) use
 // the installation's language once the regional settings have loaded.
 for (const language of ["de-DE", "fr-FR"]) {
-  test(`Account dates are in the installation language in ${language} (#743 TE L-6)`, {timeout: 120000}, async (t) => {
+  test(`Account dates are in the installation language in ${language}`, {timeout: 120000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
     const page = await webuiLows(binary, language);
@@ -7029,7 +7024,7 @@ for (const language of ["de-DE", "fr-FR"]) {
   });
 }
 
-// Profile menu overflow (Delivery, after #743): the menu fits its longest
+// Profile menu overflow: the menu fits its longest
 // item ("Nowlert neu starten" ran past its right edge in German), and stays
 // inside the viewport, on a laptop and in the phone drawer.
 for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL"]) {
@@ -7042,7 +7037,7 @@ for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL"]) {
     try {
       await page.open("dashboard", "document.querySelector('#profile-menu-popover [data-action=\"logout\"] .profile-menu-label') && !document.getElementById('platform-restart').hidden");
       for (const width of [1440, 390]) {
-        await gate2Width(page, width);
+        await pageWidth(page, width);
         const found = await page.evaluate(`(async () => {
           const popover = document.getElementById("profile-menu-popover");
           if (!popover.hidden) document.getElementById("profile-menu-button").click();
@@ -7073,7 +7068,7 @@ for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL"]) {
           const result = {menu: {left: Math.round(box.left), right: Math.round(box.right), width: Math.round(box.width)}, clip: {left: Math.round(clipLeft), right: Math.round(clipRight)}, viewport: innerWidth, items};
           return result;
         })()`);
-        await gate2Shot(page, `profile-menu-fit-${language}-${width}`);
+        await pageShot(page, `profile-menu-fit-${language}-${width}`);
         await page.evaluate(`document.getElementById("profile-menu-button").click(); if (typeof setNavDrawer === "function") setNavDrawer(false);`);
         measured[width] = found;
         if (found.items.length < 3) problems.push(`${width}px: only ${found.items.length} items`);
@@ -7094,21 +7089,21 @@ for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL"]) {
   });
 }
 
-// #743 review r3 note 1: an opener that is disabled by the time its dialog
+// An opener that is disabled by the time its dialog
 // closes (Approve, right after its confirmation) cannot take focus, so the
 // next visible, enabled fallback does.
-test("a disabled opener hands focus to the next fallback when its dialog closes (#743 review r3 note 1)", {timeout: 120000}, async (t) => {
+test("a disabled opener hands focus to the next fallback when its dialog closes", {timeout: 120000}, async (t) => {
   const binary = needChrome(t);
   if (!binary) return;
   const page = await webuiLows(binary, "en-GB");
   let seen;
   try {
     await page.open("dashboard", "document.getElementById('profile-menu-button') && document.getElementById('confirm-dialog')");
-    await gate2Width(page, 1440);
+    await pageWidth(page, 1440);
     seen = await page.evaluate(`(async () => {
       const opener = document.createElement("button");
       opener.type = "button";
-      opener.id = "gate2-disabled-opener";
+      opener.id = "test-disabled-opener";
       opener.textContent = "Approve";
       document.querySelector("main, .workspace").prepend(opener);
       opener.focus();
@@ -7131,11 +7126,11 @@ test("a disabled opener hands focus to the next fallback when its dialog closes 
   assert.deepEqual(seen, {openerVisible: true, active: "profile-menu-button", visible: true, disabled: false});
 });
 
-// #744 Test Engineer L-1: the rendered restore confirmation starts with a
+// The rendered restore confirmation starts with a
 // capital letter in German and Dutch, where {0} ("den Snapshot vom …",
 // "de snapshot van …") used to come first.
 for (const language of ["de-DE", "nl-NL"]) {
-  test(`the restore confirmation starts with a capital letter in ${language} (#744 TE L-1)`, {timeout: 120000}, async (t) => {
+  test(`the restore confirmation starts with a capital letter in ${language}`, {timeout: 120000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
     const page = await webuiLows(binary, language);
@@ -7158,13 +7153,13 @@ for (const language of ["de-DE", "nl-NL"]) {
   });
 }
 
-// #744 Test Engineer L-2 and L-3: Account opened directly never claims
+// Account opened directly never claims
 // "All systems operational" without health-check data. It says "Checking…"
 // until /health-checks answers, then shows the warning; a failed read says
 // the status is unavailable. The German badge wraps only between words at
 // 390.
 for (const outcome of ["warning", "failure"]) {
-  test(`the Account system badge waits for the health checks (${outcome}) (#744 TE L-2, L-3)`, {timeout: 120000}, async (t) => {
+  test(`the Account system badge waits for the health checks (${outcome})`, {timeout: 120000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
     const catalogue = JSON.parse(readFileSync(join(WEBUI, "i18n", "de.json"), "utf8"));
@@ -7187,7 +7182,7 @@ for (const outcome of ["warning", "failure"]) {
     const page = await webuiLows(binary, "de-DE", {handle});
     const seen = {};
     try {
-      await gate2Width(page, 390, 844);
+      await pageWidth(page, 390, 844);
       await page.open("account", "document.querySelector('#reference-system-status b')");
       seen.early = await page.evaluate(`(() => { const badge = document.getElementById("reference-system-status"); window.__badgeTexts = [badge.querySelector("b").textContent]; new MutationObserver(() => window.__badgeTexts.push(badge.querySelector("b").textContent)).observe(badge, {subtree: true, childList: true, characterData: true}); return {text: badge.querySelector("b").textContent, neutral: badge.classList.contains("is-neutral"), warning: badge.classList.contains("is-warning")}; })()`);
       await sleep(3500);
@@ -7211,7 +7206,7 @@ for (const outcome of ["warning", "failure"]) {
         const box = badge.getBoundingClientRect();
         return {text: label.textContent, neutral: badge.classList.contains("is-neutral"), warning: badge.classList.contains("is-warning"), texts: window.__badgeTexts, split, wrap: getComputedStyle(label).overflowWrap, breaks: getComputedStyle(label).wordBreak, inside: box.left >= card.left - 1 && box.right <= card.right + 1};
       })()`);
-      await gate2Shot(page, `account-health-badge-${outcome}-de-DE-390`);
+      await pageShot(page, `account-health-badge-${outcome}-de-DE-390`);
       assert.deepEqual(page.errors.filter((error) => !/500|Health checks could not run/.test(error)), []);
     } finally {
       await page.close();
@@ -7227,15 +7222,15 @@ for (const outcome of ["warning", "failure"]) {
   });
 }
 
-// #744 Test Engineer L-3: the longest German badge text keeps its words whole
+// The longest German badge text keeps its words whole
 // at 390.
-test("the German operational badge wraps only between words at 390 (#744 TE L-3)", {timeout: 120000}, async (t) => {
+test("the German operational badge wraps only between words at 390", {timeout: 120000}, async (t) => {
   const binary = needChrome(t);
   if (!binary) return;
   const page = await webuiLows(binary, "de-DE");
   let seen;
   try {
-    await gate2Width(page, 390, 844);
+    await pageWidth(page, 390, 844);
     await page.open("account", "state.healthChecksLoaded !== true ? (document.querySelector('#reference-system-status b')?.textContent !== '' && state.healthChecksLoaded) : true");
     await sleep(1500);
     seen = await page.evaluate(`(() => {
@@ -7255,7 +7250,7 @@ test("the German operational badge wraps only between words at 390 (#744 TE L-3)
       return {text: label.textContent, split, inside: box.left >= card.left - 1 && box.right <= card.right + 1};
     })()`);
     await page.evaluate(`document.getElementById("reference-system-status").scrollIntoView({block: "center"})`);
-    await gate2Shot(page, "account-health-badge-de-DE-390");
+    await pageShot(page, "account-health-badge-de-DE-390");
     assert.deepEqual(page.errors, []);
   } finally {
     await page.close();
@@ -7265,13 +7260,13 @@ test("the German operational badge wraps only between words at 390 (#744 TE L-3)
   assert.equal(seen.inside, true, "the badge stays inside its card");
 });
 
-// Delivery's Users switch (after #744 review L1): for an enabled and a
+// The Users switch: for an enabled and a
 // disabled user, at 1440 and 390. The switch has no text, its fixed name is
 // "Account enabled: <name>" whatever the state, aria-checked gives the
 // state, and the state word beside it ("Enabled" / "Disabled") is plain text
 // that never names the switch.
 for (const language of ["en-GB", "de-DE"]) {
-  test(`the Users switch has a fixed name and the state word beside it in ${language} (#744 Delivery)`, {timeout: 180000}, async (t) => {
+  test(`the Users switch has a fixed name and the state word beside it in ${language}`, {timeout: 180000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
     const catalogue = language === "en-GB" ? {} : JSON.parse(readFileSync(join(WEBUI, "i18n", "de.json"), "utf8"));
@@ -7284,21 +7279,21 @@ for (const language of ["en-GB", "de-DE"]) {
     const seen = {};
     try {
       await page.open("users", "document.querySelector('#view-users [data-action=\"toggle-user\"]:not([disabled])')");
-      await page.evaluate(GATE2_NAME);
+      await page.evaluate(PAGE_NAME);
       for (const width of [1440, 390]) {
-        await gate2Width(page, width, width < 500 ? 844 : 900);
+        await pageWidth(page, width, width < 500 ? 844 : 900);
         seen[width] = await page.evaluate(`(() => {
           const read = (node) => {
             const user = state.users.find((item) => item.id === node.dataset.id);
             const word = node.parentElement.querySelector(".user-status-text");
             const box = node.getBoundingClientRect();
-            return {username: user.username, enabled: user.enabled !== false, name: gate2Name(node), checked: node.getAttribute("aria-checked"), text: node.textContent, beside: word?.textContent.trim() || "", besideVisible: Boolean(word?.getClientRects().length), inside: node.contains(word), labelledby: node.getAttribute("aria-labelledby"), describedby: node.getAttribute("aria-describedby"), visible: box.width >= 24 && box.height >= 24};
+            return {username: user.username, enabled: user.enabled !== false, name: pageName(node), checked: node.getAttribute("aria-checked"), text: node.textContent, beside: word?.textContent.trim() || "", besideVisible: Boolean(word?.getClientRects().length), inside: node.contains(word), labelledby: node.getAttribute("aria-labelledby"), describedby: node.getAttribute("aria-describedby"), visible: box.width >= 24 && box.height >= 24};
           };
           const switches = [...document.querySelectorAll('#view-users [data-action="toggle-user"]:not([disabled])')].filter((node) => node.getClientRects().length);
           return {enabled: read(switches.find((node) => node.getAttribute("aria-checked") === "true")), disabled: read(switches.find((node) => node.getAttribute("aria-checked") === "false"))};
         })()`);
         await page.evaluate(`document.querySelector('#view-users [data-action="toggle-user"][aria-checked="false"]').closest("tr").scrollIntoView({block: "center"})`);
-        await gate2Shot(page, `users-switch-${language}-${width}`);
+        await pageShot(page, `users-switch-${language}-${width}`);
       }
       assert.deepEqual(page.errors, []);
     } finally {
@@ -7327,22 +7322,22 @@ for (const language of ["en-GB", "de-DE"]) {
 }
 
 // ---------------------------------------------------------------------------
-// Gate 2 re-walk (6 Dec 2026): Frontend Developer's RW-* and open UI-EN items,
-// and Test Engineer's L-1 to L-3. Each test saves its screenshots as
+// Backups, private network, Delivery history, Routing Flow, Filtering,
+// Users, Groups and Settings at their widths. Each test saves its screenshots as
 // <id>-<lang>-<width>.png when I18N_PAGES_SHOTS is set.
 
-// UI-EN-53: the header sync moved the Backups status box into the page header,
+// The header sync moved the Backups status box into the page header,
 // and the next sync no longer found it in its section and put it back, so the
 // box flipped between the header and a half-width, two-line spot. However
 // often the header syncs, it stays in the header, one compact full-width row.
 for (const language of ["en-GB", "de-DE"]) {
-  test(`the Backups status box stays a full-width row at 390 in ${language} (re-walk UI-EN-53)`, {timeout: 120000}, async (t) => {
+  test(`the Backups status box stays a full-width row at 390 in ${language}`, {timeout: 120000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
     const page = await webuiLows(binary, language);
     const seen = [];
     try {
-      await gate2Width(page, 390, 844);
+      await pageWidth(page, 390, 844);
       await page.open("backups", "document.querySelector('.backup-heading-status')");
       for (let round = 0; round < 4; round += 1) {
         await page.evaluate(`navigate("dashboard")`);
@@ -7351,7 +7346,7 @@ for (const language of ["en-GB", "de-DE"]) {
         await sleep(500);
         seen.push(await page.evaluate(`(() => { const box = document.querySelector(".backup-heading-status"); const r = box.getBoundingClientRect(); return {inHeader: Boolean(box.closest(".topbar")), width: Math.round(r.width), height: Math.round(r.height), direction: getComputedStyle(box).flexDirection}; })()`));
       }
-      await gate2Shot(page, `ui-en-53-backups-${language}-390`);
+      await pageShot(page, `backups-${language}-390`);
       assert.deepEqual(page.errors, []);
     } finally {
       await page.close();
@@ -7365,9 +7360,9 @@ for (const language of ["en-GB", "de-DE"]) {
   });
 }
 
-// UI-EN-26: the Mailboxes Private/Shared pill keeps its text away from its
+// The Mailboxes Private/Shared pill keeps its text away from its
 // border.
-test("the mailbox Private pill has room around its text (re-walk UI-EN-26)", {timeout: 120000}, async (t) => {
+test("the mailbox Private pill has room around its text", {timeout: 120000}, async (t) => {
   const binary = needChrome(t);
   if (!binary) return;
   const page = await webuiLows(binary, "en-GB");
@@ -7376,7 +7371,7 @@ test("the mailbox Private pill has room around its text (re-walk UI-EN-26)", {ti
     await page.open("email-alerts", "(document.querySelector('[data-email-tab=\"mailboxes\"]')?.click(), document.querySelector('.email-mailbox-sharing-control .destination-sharing-label'))");
     pills = await page.evaluate(`[...document.querySelectorAll(".email-mailbox-sharing-control")].filter((node) => node.getClientRects().length).map((node) => { const box = node.getBoundingClientRect(); const range = document.createRange(); range.selectNodeContents(node.querySelector(".destination-sharing-label")); const text = range.getBoundingClientRect(); const icon = node.querySelector("svg, img, .destination-sharing-icon")?.getBoundingClientRect() || text; return {right: Math.round(box.right - text.right), left: Math.round(Math.min(icon.left, text.left) - box.left)}; })`);
     await page.evaluate(`document.querySelector(".email-mailbox-sharing-control").scrollIntoView({block: "center"})`);
-    await gate2Shot(page, "ui-en-26-mailboxes-en-GB-1440");
+    await pageShot(page, "mailboxes-en-GB-1440");
     assert.deepEqual(page.errors, []);
   } finally {
     await page.close();
@@ -7385,25 +7380,25 @@ test("the mailbox Private pill has room around its text (re-walk UI-EN-26)", {ti
   for (const pill of pills) assert.ok(pill.right >= 8 && pill.left >= 8, JSON.stringify(pills));
 });
 
-// RW-EN-02: an unapproved private-network card says why it needs approval,
+// An unapproved private-network card says why it needs approval,
 // and Approve is a secondary button, not a yellow primary one.
 for (const language of ["en-GB", "de-DE"]) {
-  test(`an unapproved private-network card has an approval-needed chip and a secondary Approve in ${language} (re-walk RW-EN-02)`, {timeout: 180000}, async (t) => {
+  test(`an unapproved private-network card has an approval-needed chip and a secondary Approve in ${language}`, {timeout: 180000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
     const catalogue = language === "en-GB" ? {} : JSON.parse(readFileSync(join(WEBUI, "i18n", "de.json"), "utf8"));
     const tr = (key) => catalogue[key] || key;
     const server = {requests: [], puts: [], approved: {}, unknown: new Set(), target: {}, removed: new Set()};
-    const page = await webuiLows(binary, language, {handle: gate2PrivateNetworkServer(server), transform: gate2PrivateNetworkList(server)});
-    const card = GATE2_PN_CARD(GATE2_PN_PENDING);
+    const page = await webuiLows(binary, language, {handle: pagePrivateNetworkServer(server), transform: pagePrivateNetworkList(server)});
+    const card = PRIVATE_NETWORK_CARD(PRIVATE_NETWORK_PENDING);
     let seen;
     try {
       await page.open("destinations", "document.querySelector('[data-private-network-action=\"approve\"]')");
       await sleep(600);
       for (const width of [1440, 390]) {
-        await gate2Width(page, width);
+        await pageWidth(page, width);
         await page.evaluate(`${card}.scrollIntoView({block: "center"})`);
-        await gate2Shot(page, `rw-en-02-private-network-${language}-${width}`);
+        await pageShot(page, `private-network-${language}-${width}`);
       }
       seen = await page.evaluate(`(() => { const node = ${card}; const button = node.querySelector("[data-private-network-action]"); const chip = node.querySelector(".private-network-pending"); return {chip: chip?.textContent.trim() || "", visible: Boolean(chip?.getClientRects().length), primary: button.classList.contains("primary"), secondary: button.classList.contains("secondary"), approvedBadge: Boolean(node.querySelector(".private-network-state"))}; })()`);
       assert.deepEqual(page.errors, []);
@@ -7414,17 +7409,17 @@ for (const language of ["en-GB", "de-DE"]) {
   });
 }
 
-// RW-EN-03: an empty Delivery history has no "Bottom" jump.
-test("an empty Delivery history hides the Bottom jump (re-walk RW-EN-03)", {timeout: 120000}, async (t) => {
+// An empty Delivery history has no "Bottom" jump.
+test("an empty Delivery history hides the Bottom jump", {timeout: 120000}, async (t) => {
   const binary = needChrome(t);
   if (!binary) return;
-  const page = await webuiLows(binary, "en-GB", {handle: gate2EmptyWeek});
+  const page = await webuiLows(binary, "en-GB", {handle: pageEmptyWeek});
   let seen;
   try {
     await page.open("deliveries", "document.querySelector('#delivery-list .delivery-history-empty')");
     await sleep(500);
     seen = await page.evaluate(`[...document.querySelectorAll('[data-qa-bottom="delivery-pagination"]')].map((node) => node.getClientRects().length > 0)`);
-    await gate2Shot(page, "rw-en-03-deliveries-en-GB-1440");
+    await pageShot(page, "deliveries-en-GB-1440");
     await page.evaluate(`document.querySelector('#delivery-list .delivery-history-empty button')?.click()`);
     await sleep(800);
     seen.push(...await page.evaluate(`[...document.querySelectorAll('[data-qa-bottom="delivery-pagination"]')].map((node) => node.getClientRects().length > 0 ? "shown with rows" : "hidden with rows")`));
@@ -7435,10 +7430,10 @@ test("an empty Delivery history hides the Bottom jump (re-walk RW-EN-03)", {time
   assert.deepEqual(seen, [false, "shown with rows"]);
 });
 
-// RW-EN-04 / Test Engineer L-1 (NCE-151): Routing Flow Recent Deliveries at
+// Routing Flow Recent Deliveries at
 // 768 and 390 is a list of cards with labelled values, nothing off-screen.
 for (const language of ["en-GB", "de-DE"]) {
-  test(`Routing Flow Recent Deliveries are cards at 768 and 390 in ${language} (re-walk RW-EN-04, TE L-1)`, {timeout: 180000}, async (t) => {
+  test(`Routing Flow Recent Deliveries are cards at 768 and 390 in ${language}`, {timeout: 180000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
     const catalogue = language === "en-GB" ? {} : JSON.parse(readFileSync(join(WEBUI, "i18n", "de.json"), "utf8"));
@@ -7448,7 +7443,7 @@ for (const language of ["en-GB", "de-DE"]) {
     try {
       await page.open("routing-flow", "document.querySelector('#rf-history-body tr')");
       for (const width of [768, 390]) {
-        await gate2Width(page, width);
+        await pageWidth(page, width);
         seen[width] = await page.evaluate(`(() => {
           const scroll = document.querySelector("#view-routing-flow .rf-table-scroll");
           const box = scroll.getBoundingClientRect();
@@ -7461,7 +7456,7 @@ for (const language of ["en-GB", "de-DE"]) {
           };
         })()`);
         await page.evaluate(`document.querySelector("#view-routing-flow .rf-history").scrollIntoView({block: "start"})`);
-        await gate2Shot(page, `rw-en-04-routing-flow-${language}-${width}`);
+        await pageShot(page, `routing-flow-layout-${language}-${width}`);
       }
       assert.deepEqual(page.errors, []);
     } finally {
@@ -7476,10 +7471,10 @@ for (const language of ["en-GB", "de-DE"]) {
   });
 }
 
-// RW-EN-05: Filtering cards have 16px inner padding at 768 and 390.
-// RW-PL-01: with long names the cards do not scroll sideways at 390.
+// Filtering cards have 16px inner padding at 768 and 390.
+// With long names the cards do not scroll sideways at 390.
 for (const language of ["en-GB", "pl-PL"]) {
-  test(`Filtering cards keep their padding and fit at 768 and 390 in ${language} (re-walk RW-EN-05, RW-PL-01)`, {timeout: 180000}, async (t) => {
+  test(`Filtering cards keep their padding and fit at 768 and 390 in ${language}`, {timeout: 180000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
     const long = "Centrum-powiadomień-infrastruktury-produkcyjnej-Warszawa-01";
@@ -7497,14 +7492,14 @@ for (const language of ["en-GB", "pl-PL"]) {
     try {
       await page.open("filtering", "document.querySelector('#view-filtering table.filtering-table tbody tr')");
       for (const width of [768, 390]) {
-        await gate2Width(page, width);
+        await pageWidth(page, width);
         seen[width] = await page.evaluate(`(() => {
           const scroll = document.querySelector("#view-filtering .table-scroll");
           const rows = [...document.querySelectorAll("#view-filtering table.filtering-table tbody > tr:not(.filtering-expanded-row)")].filter((row) => row.getClientRects().length);
           const insets = rows.map((row) => { const logo = row.querySelector("img, .output-icon-fallback, svg"); return logo ? Math.round(logo.getBoundingClientRect().left - row.getBoundingClientRect().left) : 99; });
           return {scroll: scroll.scrollWidth - scroll.clientWidth, inset: Math.min(...insets)};
         })()`);
-        await gate2Shot(page, `rw-en-05-filtering-${language}-${width}`);
+        await pageShot(page, `filtering-${language}-${width}`);
       }
       assert.deepEqual(page.errors, []);
     } finally {
@@ -7517,9 +7512,9 @@ for (const language of ["en-GB", "pl-PL"]) {
   });
 }
 
-// RW-EN-06: wherever the menu button shows (768 and 390), the header's second
+// Wherever the menu button shows (768 and 390), the header's second
 // row starts at the page's left edge, under the menu button.
-test("the header's second row starts under the menu button at 768 and 390 (re-walk RW-EN-06)", {timeout: 120000}, async (t) => {
+test("the header's second row starts under the menu button at 768 and 390", {timeout: 120000}, async (t) => {
   const binary = needChrome(t);
   if (!binary) return;
   const page = await webuiLows(binary, "en-GB");
@@ -7527,9 +7522,9 @@ test("the header's second row starts under the menu button at 768 and 390 (re-wa
   try {
     await page.open("users", "document.querySelector('.topbar .page-command-actions [data-action=\"new-user\"]')");
     for (const width of [768, 390]) {
-      await gate2Width(page, width);
+      await pageWidth(page, width);
       seen[width] = await page.evaluate(`(() => ({menu: Math.round(document.getElementById("mobile-menu").getBoundingClientRect().left), action: Math.round(document.querySelector('.topbar .page-command-actions [data-action="new-user"]').getBoundingClientRect().left)}))()`);
-      await gate2Shot(page, `rw-en-06-users-en-GB-${width}`);
+      await pageShot(page, `users-en-GB-${width}`);
     }
     assert.deepEqual(page.errors, []);
   } finally {
@@ -7538,9 +7533,9 @@ test("the header's second row starts under the menu button at 768 and 390 (re-wa
   for (const width of [768, 390]) assert.equal(seen[width].action, seen[width].menu, `${width}px: ${JSON.stringify(seen[width])}`);
 });
 
-// RW-EN-07: a key event on the document itself (a scripted Escape) throws
+// A key event on the document itself (a scripted Escape) throws
 // nothing in the Audit log script.
-test("a key event on the document throws nothing (re-walk RW-EN-07)", {timeout: 120000}, async (t) => {
+test("a key event on the document throws nothing", {timeout: 120000}, async (t) => {
   const binary = needChrome(t);
   if (!binary) return;
   const page = await webuiLows(binary, "en-GB");
@@ -7556,11 +7551,11 @@ test("a key event on the document throws nothing (re-walk RW-EN-07)", {timeout: 
   assert.deepEqual(thrown, []);
 });
 
-// Test Engineer L-2 / RW-EN-08 / RW-DE-04: every delete and rotate
+// Every delete and rotate
 // confirmation names its item: destination, destination filter, Event API
 // token rotate and delete, and recovery snapshot (by its date).
 for (const language of ["en-GB", "de-DE"]) {
-  test(`delete and rotate confirmations name their item in ${language} (re-walk TE L-2, RW-EN-08)`, {timeout: 240000}, async (t) => {
+  test(`delete and rotate confirmations name their item in ${language}`, {timeout: 240000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
     const catalogue = language === "en-GB" ? {} : JSON.parse(readFileSync(join(WEBUI, "i18n", "de.json"), "utf8"));
@@ -7597,7 +7592,7 @@ for (const language of ["en-GB", "de-DE"]) {
       await page.open("destinations", "document.querySelector('[data-action=\"delete-destination\"]')");
       await page.evaluate(`document.querySelector('[data-action="delete-destination"]').click()`);
       await sleep(400);
-      await gate2Shot(page, `te-l-2-delete-destination-${language}-1440`);
+      await pageShot(page, `delete-destination-${language}-1440`);
       await page.evaluate(`document.getElementById("confirm-cancel").click()`);
       assert.deepEqual(page.errors, []);
     } finally {
@@ -7607,18 +7602,18 @@ for (const language of ["en-GB", "de-DE"]) {
     assert.equal(seen.filterTitle, tr("Delete the filter for “{0}”?", seen.filter));
     assert.equal(seen.rotateTitle, tr("Rotate Event API token “{0}”?", "Grafana webhook token"));
     assert.equal(seen.tokenDeleteTitle, tr("Delete Event API token “{0}”?", "Grafana webhook token"));
-    // By its time and short ID since the final walk (L-1).
+    // By its time and short ID.
     assert.equal(seen.snapshotTitle, tr("Delete the recovery snapshot of {0} ({1})?", seen.snapshot.time).replace("{1}", seen.snapshot.id));
   });
 }
 
-// RW-EN-09: the Routing Flow filter card's destination name is never cut at
+// The Routing Flow filter card's destination name is never cut at
 // 768; it wraps and has a tooltip.
-test("the Routing Flow filter card shows the whole destination name at 768 (re-walk RW-EN-09)", {timeout: 120000}, async (t) => {
+test("the Routing Flow filter card shows the whole destination name at 768", {timeout: 120000}, async (t) => {
   const binary = needChrome(t);
   if (!binary) return;
   const transform = (pathname, body) => {
-    body = gate2RoutingFlow(pathname, body);
+    body = pageRoutingFlow(pathname, body);
     if (pathname.startsWith("/api/v2/routing-flow/")) {
       const filter = body.filters[0];
       const destination = body.destinations.find((item) => item.id === filter.destination_id);
@@ -7630,10 +7625,10 @@ test("the Routing Flow filter card shows the whole destination name at 768 (re-w
   let seen;
   try {
     await page.open("routing-flow", "document.querySelector('.rf-filter-card .rf-filter-card-destination')");
-    await gate2Width(page, 768);
+    await pageWidth(page, 768);
     seen = await page.evaluate(`[...document.querySelectorAll(".rf-filter-card-destination")].filter((node) => node.getClientRects().length).map((node) => { const name = node.querySelector(".rf-filter-card-destination-name") || node.lastElementChild; return {cut: name.scrollWidth - name.clientWidth, tooltip: node.title === name.textContent, text: name.textContent}; })`);
     await page.evaluate(`document.querySelector(".rf-filter-card-destination").scrollIntoView({block: "center"})`);
-    await gate2Shot(page, "rw-en-09-routing-flow-en-GB-768");
+    await pageShot(page, "routing-flow-tablet-en-GB-768");
     assert.deepEqual(page.errors, []);
   } finally {
     await page.close();
@@ -7645,10 +7640,10 @@ test("the Routing Flow filter card shows the whole destination name at 768 (re-w
   }
 });
 
-// RW-EN-10: Email Alerts group card buttons are not squeezed into 74px slots
+// Email Alerts group card buttons are not squeezed into 74px slots
 // at 1440: each one has room for its icon and word.
 for (const language of ["en-GB", "de-DE"]) {
-  test(`Email Alerts group card buttons have room at 1440 in ${language} (re-walk RW-EN-10)`, {timeout: 120000}, async (t) => {
+  test(`Email Alerts group card buttons have room at 1440 in ${language}`, {timeout: 120000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
     const page = await webuiLows(binary, language);
@@ -7657,7 +7652,7 @@ for (const language of ["en-GB", "de-DE"]) {
       await page.open("email-alerts", "(document.querySelector('[data-email-tab=\"groups\"]')?.click(), document.querySelector('.email-group-card .email-group-action'))");
       seen = await page.evaluate(`[...document.querySelectorAll(".email-group-card")].slice(0, 2).flatMap((card) => [...card.querySelectorAll(".email-group-action")].map((button) => { const range = document.createRange(); range.selectNodeContents(button); const content = range.getBoundingClientRect(); return {text: button.textContent.trim(), width: Math.round(button.getBoundingClientRect().width), spare: Math.round(button.getBoundingClientRect().width - content.width), overflow: button.scrollWidth - button.clientWidth}; }))`);
       await page.evaluate(`document.querySelector(".email-group-card").scrollIntoView({block: "center"})`);
-      await gate2Shot(page, `rw-en-10-groups-${language}-1440`);
+      await pageShot(page, `groups-${language}-1440`);
       assert.deepEqual(page.errors, []);
     } finally {
       await page.close();
@@ -7670,10 +7665,10 @@ for (const language of ["en-GB", "de-DE"]) {
   });
 }
 
-// RW-DE-01: the delivery chart legend keeps each label on one line at 1440
+// The delivery chart legend keeps each label on one line at 1440
 // and 1181, inside its panel.
 for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL", "ru-RU"]) {
-  test(`the Dashboard chart legend labels take one line in ${language} (re-walk RW-DE-01)`, {timeout: 120000}, async (t) => {
+  test(`the Dashboard chart legend labels take one line in ${language}`, {timeout: 120000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
     const page = await webuiLows(binary, language);
@@ -7681,11 +7676,11 @@ for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL", "ru-RU"]) {
     try {
       await page.open("dashboard", "document.querySelector('.ops-chart-summary .ops-summary-label')");
       for (const width of [1440, 1181]) {
-        await gate2Width(page, width);
+        await pageWidth(page, width);
         seen[width] = await page.evaluate(`(() => { const row = document.querySelector(".ops-chart-summary"); const box = row.getBoundingClientRect(); const labels = [...row.querySelectorAll(".ops-summary-label")]; return {lines: labels.map((label) => { const lh = parseFloat(getComputedStyle(label).lineHeight) || parseFloat(getComputedStyle(label).fontSize) * 1.25; return Math.round(label.getBoundingClientRect().height / lh); }), tops: new Set([...row.children].map((item) => Math.round(item.getBoundingClientRect().top))).size, values: new Set([...row.querySelectorAll(".ops-summary-metric > strong")].map((value) => Math.round(value.getBoundingClientRect().top))).size, inside: [...row.children].every((item) => item.getBoundingClientRect().right <= box.right + 1)}; })()`);
         if (width === 1440) {
           await page.evaluate(`document.querySelector(".ops-chart-summary").scrollIntoView({block: "center"})`);
-          await gate2Shot(page, `rw-de-01-dashboard-${language}-1440`);
+          await pageShot(page, `dashboard-${language}-1440`);
         }
       }
       assert.deepEqual(page.errors, []);
@@ -7704,9 +7699,9 @@ for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL", "ru-RU"]) {
   });
 }
 
-// RW-DE-03: a clamped Audit health detail has its whole text as a tooltip and
+// A clamped Audit health detail has its whole text as a tooltip and
 // opens in full on click and on Enter.
-test("clamped Audit health details have a tooltip and expand (re-walk RW-DE-03)", {timeout: 120000}, async (t) => {
+test("clamped Audit health details have a tooltip and expand", {timeout: 120000}, async (t) => {
   const binary = needChrome(t);
   if (!binary) return;
   const long = "NFS backup destination nas-backup-01 could not be written: permission denied on /mnt/backups/nowlert while creating the snapshot staging folder; check the export options.";
@@ -7734,7 +7729,7 @@ test("clamped Audit health details have a tooltip and expand (re-walk RW-DE-03)"
       return {clamped: true, tooltip, grew: open > before, full, closedAgain: detail.getBoundingClientRect().height <= before + 1, role: detail.getAttribute("role"), focusable: detail.tabIndex === 0};
     })()`);
     await page.evaluate(`document.querySelector("#view-audit .audit-health-card").scrollIntoView({block: "center"})`);
-    await gate2Shot(page, "rw-de-03-audit-de-DE-1440");
+    await pageShot(page, "audit-de-DE-1440");
     assert.deepEqual(page.errors, []);
   } finally {
     await page.close();
@@ -7742,23 +7737,23 @@ test("clamped Audit health details have a tooltip and expand (re-walk RW-DE-03)"
   assert.deepEqual(seen, {clamped: true, tooltip: true, grew: true, full: true, closedAgain: true, role: "button", focusable: true});
 });
 
-// RW-DE-05 / RW-FR-03 / RW-PL-03: in the drawer the owl is no "Collapse
+// In the drawer the owl is no "Collapse
 // navigation" control (it does nothing there); at desktop width it still is.
 for (const language of ["de-DE", "fr-FR", "pl-PL"]) {
-  test(`the drawer exposes no Collapse navigation control in ${language} (re-walk RW-DE-05, RW-FR-03, RW-PL-03)`, {timeout: 120000}, async (t) => {
+  test(`the drawer exposes no Collapse navigation control in ${language}`, {timeout: 120000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
     const page = await webuiLows(binary, language);
     const seen = {};
     try {
       await page.open("dashboard", "document.getElementById('sidebar-collapse-button')");
-      await gate2Width(page, 1440);
+      await pageWidth(page, 1440);
       seen.desktop = await page.evaluate(`(() => { const b = document.getElementById("sidebar-collapse-button"); return {inert: b.inert || Boolean(b.closest("[inert]")), visible: b.getClientRects().length > 0}; })()`);
-      await gate2Width(page, 390);
+      await pageWidth(page, 390);
       await page.evaluate(`document.getElementById("mobile-menu").click()`);
       await sleep(400);
       seen.drawer = await page.evaluate(`(() => { const b = document.getElementById("sidebar-collapse-button"); const focusable = [...document.querySelectorAll(".sidebar button, .sidebar a[href]")].filter((n) => n.getClientRects().length && !n.closest("[inert]") && !n.inert); return {inert: b.inert || Boolean(b.closest("[inert]")), visible: b.getClientRects().length > 0, inTabOrder: focusable.includes(b), open: document.getElementById("app-shell").classList.contains("nav-open")}; })()`);
-      await gate2Shot(page, `rw-de-05-mobile-nav-${language}-390`);
+      await pageShot(page, `mobile-nav-${language}-390`);
       await page.evaluate(`document.getElementById("mobile-menu-close").click()`);
       await sleep(300);
       seen.closed = await page.evaluate(`document.getElementById("sidebar-collapse-button").inert`);
@@ -7772,11 +7767,11 @@ for (const language of ["de-DE", "fr-FR", "pl-PL"]) {
   });
 }
 
-// RW-FR-01 / RW-PL-02: the Delivery history search placeholder fits its field
-// at 390; the full description is the tooltip. RW-FR-02: the page title and
+// The Delivery history search placeholder fits its field
+// at 390; the full description is the tooltip. The page title and
 // the list title each take one line at 390 in French.
 for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL"]) {
-  test(`Delivery history on a phone: search placeholder and titles fit in ${language} (re-walk RW-FR-01, RW-PL-02, RW-FR-02)`, {timeout: 120000}, async (t) => {
+  test(`Delivery history on a phone: search placeholder and titles fit in ${language}`, {timeout: 120000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
     const catalogue = language === "en-GB" ? {} : JSON.parse(readFileSync(join(WEBUI, "i18n", `${language.slice(0, 2)}.json`), "utf8"));
@@ -7784,7 +7779,7 @@ for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL"]) {
     const page = await webuiLows(binary, language);
     let seen;
     try {
-      await gate2Width(page, 390, 844);
+      await pageWidth(page, 390, 844);
       await page.open("deliveries", "document.getElementById('delivery-history-total')");
       await sleep(400);
       seen = await page.evaluate(`(() => {
@@ -7796,7 +7791,7 @@ for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL"]) {
         const listTitle = document.getElementById("delivery-history-total").parentElement.querySelector("strong");
         return {need: Math.round(context.measureText(search.placeholder).width * 1.05), room: Math.round(search.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)), title: search.title, pageTitle: lines(document.getElementById("page-title")), listTitle: lines(listTitle)};
       })()`);
-      await gate2Shot(page, `rw-fr-01-deliveries-${language}-390`);
+      await pageShot(page, `deliveries-${language}-390`);
       assert.deepEqual(page.errors, []);
     } finally {
       await page.close();
@@ -7808,11 +7803,11 @@ for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL"]) {
   });
 }
 
-// Test Engineer L-3: German Settings at 390: the Updates heading has room
+// German Settings at 390: the Updates heading has room
 // and is not pressed against "Nach Updates suchen", and the two version
 // cards line up.
 for (const language of ["de-DE", "en-GB"]) {
-  test(`Settings › Updates lines up at 390 and 768 in ${language} (re-walk TE L-3)`, {timeout: 120000}, async (t) => {
+  test(`Settings › Updates lines up at 390 and 768 in ${language}`, {timeout: 120000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
     const page = await webuiLows(binary, language);
@@ -7820,7 +7815,7 @@ for (const language of ["de-DE", "en-GB"]) {
     try {
       await page.open("settings", "document.querySelector('.reference-update-version-card')");
       for (const width of [768, 390]) {
-        await gate2Width(page, width);
+        await pageWidth(page, width);
         seen[width] = await page.evaluate(`(() => {
           const copy = document.querySelector(".reference-update-heading-copy");
           const heading = copy.querySelector("h2, h3");
@@ -7834,7 +7829,7 @@ for (const language of ["de-DE", "en-GB"]) {
           return {fits: text.right <= heading.getBoundingClientRect().right + 1, apart, cards};
         })()`);
         await page.evaluate(`document.querySelector(".reference-updates-card").scrollIntoView({block: "start"})`);
-        await gate2Shot(page, `te-l-3-settings-${language}-${width}`);
+        await pageShot(page, `settings-${language}-${width}`);
       }
       assert.deepEqual(page.errors, []);
     } finally {
@@ -7848,29 +7843,29 @@ for (const language of ["de-DE", "en-GB"]) {
   });
 }
 
-// #745 test (Test Engineer, 7 Dec 2026): edge widths. These sweep the width
+// Edge widths. These sweep the width
 // range in steps of 10-40px, including the sidebar and phone breakpoints, so
 // the next edge width cannot slip between fixed test points. One page load
 // per language, then resize.
-async function gate2Sweep(page, width, height = 900) {
+async function pageSweep(page, width, height = 900) {
   await page.browser.send("Emulation.setDeviceMetricsOverride", {width, height, deviceScaleFactor: 1, mobile: width < 500}, page.sessionId);
   await sleep(250);
 }
-const GATE2_SWEEP = [1440, 1400, 1360, 1320, 1280, 1240, 1200, 1181, 1160, 1120, 1101, 1100, 1090, 1075, 1060, 1040, 1024, 1010, 990, 970, 950, 930, 910, 901, 900, 880, 860, 840, 820, 800, 781, 780, 768, 740, 720, 700, 680, 660, 640, 620, 600, 580, 561, 560, 540, 520, 500, 480, 460, 440, 420, 400, 390];
+const PAGE_SWEEP = [1440, 1400, 1360, 1320, 1280, 1240, 1200, 1181, 1160, 1120, 1101, 1100, 1090, 1075, 1060, 1040, 1024, 1010, 990, 970, 950, 930, 910, 901, 900, 880, 860, 840, 820, 800, 781, 780, 768, 740, 720, 700, 680, 660, 640, 620, 600, 580, 561, 560, 540, 520, 500, 480, 460, 440, 420, 400, 390];
 
 // N-1: Routing Flow Recent Deliveries never scrolls sideways at any width
 // (it did at 901-1075px, where the sidebar leaves the panel too narrow for
 // the table). The cards follow the panel's width, not the viewport's.
 for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL"]) {
-  test(`Routing Flow Recent Deliveries never scroll sideways, 390-1440px, in ${language} (#745 test N-1)`, {timeout: 300000}, async (t) => {
+  test(`Routing Flow Recent Deliveries never scroll sideways, 390-1440px, in ${language}`, {timeout: 300000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
     const page = await webuiLows(binary, language);
     const problems = [];
     try {
       await page.open("routing-flow", "document.querySelector('#rf-history-body tr')");
-      for (const width of GATE2_SWEEP) {
-        await gate2Sweep(page, width);
+      for (const width of PAGE_SWEEP) {
+        await pageSweep(page, width);
         const found = await page.evaluate(`(() => {
           const scroll = document.querySelector("#view-routing-flow .rf-table-scroll");
           const box = scroll.getBoundingClientRect();
@@ -7881,10 +7876,10 @@ for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL"]) {
         })()`);
         if (found.overflow > 0 || found.outside) problems.push(`${width}px: overflow ${found.overflow}px, ${found.outside} cells off-screen`);
         // As cards, the time line is labelled in the page's language.
-        if (found.cards && found.label !== GATE2_CATALOGUE(language)["Time"]) problems.push(`${width}px: card label "${found.label}"`);
+        if (found.cards && found.label !== PAGE_CATALOGUE(language)["Time"]) problems.push(`${width}px: card label "${found.label}"`);
         if (width === 1024) {
           await page.evaluate(`document.querySelector("#view-routing-flow .rf-history").scrollIntoView({block: "start"})`);
-          await gate2Shot(page, `n-1-routing-flow-${language}-1024`);
+          await pageShot(page, `n-1-routing-flow-${language}-1024`);
         }
       }
       assert.deepEqual(page.errors, []);
@@ -7895,13 +7890,13 @@ for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL"]) {
   });
 }
 
-// #746 Test Engineer G-1: the Routing Flow metric cards keep every word of
+// The Routing Flow metric cards keep every word of
 // their labels inside the card, and the page never scrolls sideways, at
 // every width from 390 to 1440px (de and pl were cut at 810-930px and ran
 // into the border up to about 1110px). No card is alone on its row unless it
-// spans the grid, and from 1280px all five share one row (#746 G-3).
+// spans the grid, and from 1280px all five share one row.
 for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL"]) {
-  test(`Routing Flow metric cards fit their labels, 390-1440px, in ${language} (#746 G-1)`, {timeout: 600000}, async (t) => {
+  test(`Routing Flow metric cards fit their labels, 390-1440px, in ${language}`, {timeout: 600000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
     const page = await webuiLows(binary, language);
@@ -7909,7 +7904,7 @@ for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL"]) {
     try {
       await page.open("routing-flow", "document.querySelector('#rf-metrics .rf-metric')");
       for (let width = 390; width <= 1440; width += 10) {
-        await gate2Sweep(page, width);
+        await pageSweep(page, width);
         const found = await page.evaluate(`(() => {
           const cut = [];
           for (const card of document.querySelectorAll("#rf-metrics .rf-metric")) {
@@ -7923,7 +7918,7 @@ for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL"]) {
               }
             }
           }
-          // #746 G-3: the cards per row, and whether a card alone on its row
+          // The cards per row, and whether a card alone on its row
           // spans the whole grid (2 + 2 with the fifth across, or one column).
           const grid = document.querySelector("#rf-metrics").getBoundingClientRect();
           const rows = new Map();
@@ -7940,7 +7935,7 @@ for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL"]) {
         if (found.lone) problems.push(`${width}px: a card alone on its row (${found.counts.join("+")})`);
         if (width >= 1280 && found.counts.length !== 1) problems.push(`${width}px: five cards in ${found.counts.join("+")}, not one row`);
         if (found.page > 0) problems.push(`${width}px: the page scrolls sideways by ${found.page}px`);
-        if (width === 820 || width === 1100) await gate2Shot(page, `g-1-routing-flow-metrics-${language}-${width}`);
+        if (width === 820 || width === 1100) await pageShot(page, `g-1-routing-flow-metrics-${language}-${width}`);
       }
       assert.deepEqual(page.errors, []);
     } finally {
@@ -7954,15 +7949,15 @@ for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL"]) {
 // count sits beside it or wholly under it, never overlapping it (fr and pl
 // wrapped both at 561-690 and 781-880px).
 for (const language of ["fr-FR", "pl-PL"]) {
-  test(`the Delivery history list title takes one line, 390-1440px, in ${language} (#745 test N-2)`, {timeout: 300000}, async (t) => {
+  test(`the Delivery history list title takes one line, 390-1440px, in ${language}`, {timeout: 300000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
     const page = await webuiLows(binary, language);
     const problems = [];
     try {
       await page.open("deliveries", "document.getElementById('delivery-history-total')");
-      for (const width of GATE2_SWEEP) {
-        await gate2Sweep(page, width, width < 500 ? 844 : 900);
+      for (const width of PAGE_SWEEP) {
+        await pageSweep(page, width, width < 500 ? 844 : 900);
         const found = await page.evaluate(`(() => {
           const count = document.getElementById("delivery-history-total");
           const title = count.parentElement.querySelector("strong");
@@ -7975,7 +7970,7 @@ for (const language of ["fr-FR", "pl-PL"]) {
           return {title: lines(title), count: lines(count), overlap, placed: beside || under, inside: a.right <= heading.right + 1 && b.right <= heading.right + 1};
         })()`);
         if (found.title !== 1 || found.count !== 1 || found.overlap || !found.placed || !found.inside) problems.push(`${width}px: ${JSON.stringify(found)}`);
-        if (width === 600) await gate2Shot(page, `n-2-deliveries-${language}-600`);
+        if (width === 600) await pageShot(page, `n-2-deliveries-${language}-600`);
       }
       assert.deepEqual(page.errors, []);
     } finally {
@@ -7988,7 +7983,7 @@ for (const language of ["fr-FR", "pl-PL"]) {
 // N-3: the Dashboard chart legend values line up within each row however many
 // lines a label takes ("Nouvelle tentative planifiée" takes three at 390).
 for (const language of ["en-GB", "de-DE", "fr-FR"]) {
-  test(`the Dashboard legend values line up at every width in ${language} (#745 test N-3)`, {timeout: 300000}, async (t) => {
+  test(`the Dashboard legend values line up at every width in ${language}`, {timeout: 300000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
     const page = await webuiLows(binary, language);
@@ -7996,7 +7991,7 @@ for (const language of ["en-GB", "de-DE", "fr-FR"]) {
     try {
       await page.open("dashboard", "document.querySelector('.ops-chart-summary .ops-summary-label')");
       for (const width of [1440, 1359, 1280, 1181, 1100, 1024, 900, 820, 768, 700, 640, 560, 480, 420, 390]) {
-        await gate2Sweep(page, width, width < 500 ? 844 : 900);
+        await pageSweep(page, width, width < 500 ? 844 : 900);
         const rows = await page.evaluate(`(() => {
           const rows = new Map();
           for (const item of document.querySelectorAll(".ops-chart-summary > .ops-summary-metric")) {
@@ -8010,7 +8005,7 @@ for (const language of ["en-GB", "de-DE", "fr-FR"]) {
         for (const values of rows) if (Math.max(...values) - Math.min(...values) > 1) problems.push(`${width}px: values at ${values.join("/")}`);
         if (width === 390) {
           await page.evaluate(`document.querySelector(".ops-chart-summary").scrollIntoView({block: "center"})`);
-          await gate2Shot(page, `n-3-dashboard-${language}-390`);
+          await pageShot(page, `n-3-dashboard-${language}-390`);
         }
       }
       assert.deepEqual(page.errors, []);
@@ -8021,9 +8016,9 @@ for (const language of ["en-GB", "de-DE", "fr-FR"]) {
   });
 }
 
-// #745 test, RW-EN-07 note: a click on the document itself (not on an
+// A click on the document itself (not on an
 // element) throws in no click listener, including the async handleClick.
-test("a click on the document throws nothing (#745 test, click guards)", {timeout: 120000}, async (t) => {
+test("a click on the document throws nothing", {timeout: 120000}, async (t) => {
   const binary = needChrome(t);
   if (!binary) return;
   const page = await webuiLows(binary, "en-GB");
@@ -8049,48 +8044,48 @@ test("a click on the document throws nothing (#745 test, click guards)", {timeou
 });
 
 // ---------------------------------------------------------------------------
-// Gate 2 final card walk (9 Dec 2026), L-1 to L-6 and Q-2. Screenshots are
+// Backups, imports, Audit and sign-in details. Screenshots are
 // saved as <id>-<lang>-<width>.png when I18N_PAGES_SHOTS is set.
 
-// L-1 (NCE-147): a restore's safety backup is listed as "Safety backup", and
+// A restore's safety backup is listed as "Safety backup", and
 // the Restore and Delete dialogs name a snapshot by its time and short ID, so
 // two snapshots of the same minute are told apart.
-const GATE2F_SAFETY = "state-20261209T151959Z-0baefa0d";
-const GATE2F_RESTORED = "state-20261209T151913Z-40e99b32";
-function gate2FinalBackups(pathname, body) {
+const SAFETY_SNAPSHOT_ID = "state-20261209T151959Z-0baefa0d";
+const RESTORED_SNAPSHOT_ID = "state-20261209T151913Z-40e99b32";
+function pageFinalBackups(pathname, body) {
   if (pathname !== "/api/v2/backups") return body;
   const seed = body.backups[0];
   body.backups = [
-    {...seed, id: GATE2F_SAFETY, created_at: 1796829599, backup_type: "safety"},
-    {...seed, id: GATE2F_RESTORED, created_at: 1796829553, backup_type: "manual"},
+    {...seed, id: SAFETY_SNAPSHOT_ID, created_at: 1796829599, backup_type: "safety"},
+    {...seed, id: RESTORED_SNAPSHOT_ID, created_at: 1796829553, backup_type: "manual"},
     ...body.backups.slice(1),
   ];
   return body;
 }
 for (const language of ["en-GB", "de-DE"]) {
-  test(`a restore's safety backup is named as one in Backups in ${language} (final walk L-1)`, {timeout: 180000}, async (t) => {
+  test(`a restore's safety backup is named as one in Backups in ${language}`, {timeout: 180000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
-    const tr = GATE2_CATALOGUE(language);
-    const page = await webuiLows(binary, language, {transform: gate2FinalBackups});
+    const tr = PAGE_CATALOGUE(language);
+    const page = await webuiLows(binary, language, {transform: pageFinalBackups});
     const seen = {};
     try {
-      await page.open("backups", `document.querySelector('[data-action="delete-backup"][data-id="${GATE2F_SAFETY}"]')`);
+      await page.open("backups", `document.querySelector('[data-action="delete-backup"][data-id="${SAFETY_SNAPSHOT_ID}"]')`);
       for (const width of [1440, 768, 390]) {
-        await gate2Width(page, width, width < 500 ? 844 : 900);
+        await pageWidth(page, width, width < 500 ? 844 : 900);
         await page.evaluate(`document.querySelector("#backup-recovery-panel, .backup-recovery-table").scrollIntoView({block: "start"})`);
-        await gate2Shot(page, `l-1-backups-${language}-${width}`);
+        await pageShot(page, `backups-safety-${language}-${width}`);
       }
-      await gate2Width(page, 1440);
+      await pageWidth(page, 1440);
       seen.types = await page.evaluate(`[...document.querySelectorAll("table.backup-recovery-table tbody tr")].slice(0, 2).map((row) => row.children[1]?.textContent.trim())`);
       const dialog = `(async () => { await new Promise((r) => setTimeout(r, 400)); const value = {title: document.getElementById("confirm-title").textContent.trim(), message: document.getElementById("confirm-message").textContent.trim()}; document.getElementById("confirm-cancel").click(); return value; })()`;
-      await page.evaluate(`document.querySelector('[data-action="delete-backup"][data-id="${GATE2F_SAFETY}"]').click()`);
+      await page.evaluate(`document.querySelector('[data-action="delete-backup"][data-id="${SAFETY_SNAPSHOT_ID}"]').click()`);
       seen.deleteSafety = await page.evaluate(dialog);
-      await page.evaluate(`document.querySelector('[data-action="delete-backup"][data-id="${GATE2F_RESTORED}"]').click()`);
+      await page.evaluate(`document.querySelector('[data-action="delete-backup"][data-id="${RESTORED_SNAPSHOT_ID}"]').click()`);
       seen.deleteRestored = await page.evaluate(dialog);
-      await page.evaluate(`document.querySelector('[data-action="restore-backup"][data-id="${GATE2F_SAFETY}"]').click()`);
+      await page.evaluate(`document.querySelector('[data-action="restore-backup"][data-id="${SAFETY_SNAPSHOT_ID}"]').click()`);
       await sleep(400);
-      await gate2Shot(page, `l-1-restore-dialog-${language}-1440`);
+      await pageShot(page, `restore-dialog-${language}-1440`);
       seen.restoreSafety = await page.evaluate(dialog);
       seen.time = await page.evaluate(`formatTime(1796829599)`);
       assert.deepEqual(page.errors, []);
@@ -8106,9 +8101,9 @@ for (const language of ["en-GB", "de-DE"]) {
   });
 }
 
-// L-2 (NCE-148): the import preview's "ISSUES (206)" heading is one unbroken
+// The import preview's "ISSUES (206)" heading is one unbroken
 // label at every width.
-test("the import preview Issues heading never wraps, 390-1440px (final walk L-2)", {timeout: 240000}, async (t) => {
+test("the import preview Issues heading never wraps, 390-1440px", {timeout: 240000}, async (t) => {
   const binary = needChrome(t);
   if (!binary) return;
   const page = await webuiLows(binary, "en-GB");
@@ -8117,7 +8112,7 @@ test("the import preview Issues heading never wraps, 390-1440px (final walk L-2)
     await page.open("backups", "document.getElementById('import-dialog')");
     await page.evaluate(`(() => { const errors = Array.from({length: 206}, (_, index) => "Destination " + (index + 1) + ": A destination with this name already exists. Choose another name."); renderImportPreview({valid: false, fingerprint: "a1b2c3d4e5f6a7b8c9d0", errors, warnings: [], summary: {}}); document.getElementById("import-dialog").showModal(); })()`);
     for (const width of [1440, 1360, 1280, 1200, 1100, 1024, 960, 900, 820, 768, 700, 640, 560, 480, 420, 390]) {
-      await gate2Sweep(page, width, width < 500 ? 844 : 900);
+      await pageSweep(page, width, width < 500 ? 844 : 900);
       const found = await page.evaluate(`(() => {
         const title = document.querySelector(".reference-import-issues-panel .reference-import-panel-title");
         const header = title.closest("header").getBoundingClientRect(), box = title.getBoundingClientRect();
@@ -8126,7 +8121,7 @@ test("the import preview Issues heading never wraps, 390-1440px (final walk L-2)
         return {text: title.textContent.replace(/\\s+/g, " ").trim(), lines: Math.round(box.height / lineHeight), inside: box.right <= header.right + 1 && select.right <= header.right + 1};
       })()`);
       if (found.lines !== 1 || !found.inside) problems.push(`${width}px: ${JSON.stringify(found)}`);
-      if ([1440, 768, 390].includes(width)) await gate2Shot(page, `l-2-import-preview-en-GB-${width}`);
+      if ([1440, 768, 390].includes(width)) await pageShot(page, `import-preview-en-GB-${width}`);
     }
     assert.deepEqual(page.errors, []);
   } finally {
@@ -8135,37 +8130,37 @@ test("the import preview Issues heading never wraps, 390-1440px (final walk L-2)
   assert.deepEqual(problems, []);
 });
 
-// L-3 (NCE-149): a destination filter saved but switched off: the Filters
+// A destination filter saved but switched off: the Filters
 // column says "filter off" (not "filtering disabled", which is destination
 // filtering itself), and Status, Active for destination filtering, says that
 // no integration filter is on.
 for (const language of ["en-GB", "de-DE"]) {
-  test(`a filter saved but off reads the same in the Filters and Status columns in ${language} (final walk L-3)`, {timeout: 180000}, async (t) => {
+  test(`a filter saved but off reads the same in the Filters and Status columns in ${language}`, {timeout: 180000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
-    const tr = GATE2_CATALOGUE(language);
+    const tr = PAGE_CATALOGUE(language);
     const transform = (pathname, body) => {
       if (pathname === "/api/v2/filters" && body.filters?.[0]) {
         const policy = body.filters[0];
         const integration = {...policy.integrations[0], configured: true, filter_enabled: false};
-        body.filters[0] = {...policy, destination_name: "QA g2 email", filtering_enabled: true, can_manage_filters: true, owned: true, configured_count: 1, active_count: 0, integrations: [integration]};
+        body.filters[0] = {...policy, destination_name: "Operations email", filtering_enabled: true, can_manage_filters: true, owned: true, configured_count: 1, active_count: 0, integrations: [integration]};
       }
       return body;
     };
     const page = await webuiLows(binary, language, {transform});
     let seen;
     try {
-      await page.open("filtering", "[...document.querySelectorAll('#view-filtering table.filtering-table tbody tr')].some((row) => row.textContent.includes('QA g2 email'))");
+      await page.open("filtering", "[...document.querySelectorAll('#view-filtering table.filtering-table tbody tr')].some((row) => row.textContent.includes('Operations email'))");
       await sleep(1200);
       seen = await page.evaluate(`(() => {
-        const row = [...document.querySelectorAll("#view-filtering table.filtering-table tbody > tr")].find((item) => item.textContent.includes("QA g2 email"));
+        const row = [...document.querySelectorAll("#view-filtering table.filtering-table tbody > tr")].find((item) => item.textContent.includes("Operations email"));
         const status = row.querySelector(".filtering-status-cell") || row.children[3];
         return {summary: row.querySelector(".filtering-overview-header strong")?.textContent.trim(), status: status.querySelector(".filtering-status-control")?.textContent.trim(), note: status.querySelector(".filtering-status-note")?.textContent.trim() || "", expected: countText("{0} integration · filter off|{0} integrations · filters off", 1)};
       })()`);
       for (const width of [1440, 768, 390]) {
-        await gate2Width(page, width, width < 500 ? 844 : 900);
-        await page.evaluate(`[...document.querySelectorAll("#view-filtering table.filtering-table tbody > tr")].find((item) => item.textContent.includes("QA g2 email")).scrollIntoView({block: "center"})`);
-        await gate2Shot(page, `l-3-filtering-${language}-${width}`);
+        await pageWidth(page, width, width < 500 ? 844 : 900);
+        await page.evaluate(`[...document.querySelectorAll("#view-filtering table.filtering-table tbody > tr")].find((item) => item.textContent.includes("Operations email")).scrollIntoView({block: "center"})`);
+        await pageShot(page, `filtering-switched-off-${language}-${width}`);
       }
       assert.deepEqual(page.errors, []);
     } finally {
@@ -8177,18 +8172,18 @@ for (const language of ["en-GB", "de-DE"]) {
   });
 }
 
-// L-4 (NCE-144): the rule editor offers only groups the rule's owner can
+// The rule editor offers only groups the rule's owner can
 // use. With none of their own, it says so instead of offering another
 // user's group that Save would refuse.
 for (const language of ["en-GB", "de-DE"]) {
-  test(`the Email Alert rule editor offers only the owner's groups in ${language} (final walk L-4)`, {timeout: 180000}, async (t) => {
+  test(`the Email Alert rule editor offers only the owner's groups in ${language}`, {timeout: 180000}, async (t) => {
     const binary = needChrome(t);
     if (!binary) return;
-    const tr = GATE2_CATALOGUE(language);
+    const tr = PAGE_CATALOGUE(language);
     const seen = {};
     for (const own of [false, true]) {
       const transform = (pathname, body) => {
-        if (pathname === "/api/v2/email-groups" && own && body.groups?.[1]) body.groups[1] = {...body.groups[1], owner_user_id: "fac6a8c8b707507a724c136584acb7ee", name: "QA g2 group"};
+        if (pathname === "/api/v2/email-groups" && own && body.groups?.[1]) body.groups[1] = {...body.groups[1], owner_user_id: "fac6a8c8b707507a724c136584acb7ee", name: "Operations group"};
         return body;
       };
       const page = await webuiLows(binary, language, {transform});
@@ -8201,8 +8196,8 @@ for (const language of ["en-GB", "de-DE"]) {
         if (!own) seen.refused = await page.evaluate(`uiErrorMessage(new APIError(403, "email rule and group must have the same owner", "/api/v2/email-rules"))`);
         seen[own ? "own" : "none"] = await page.evaluate(`(() => { const dialog = document.getElementById("email-rule-dialog") || document.getElementById("email-rule-form")?.closest("dialog"); const select = document.getElementById("email-rule-group"); return {open: Boolean(dialog?.open), options: select ? [...select.options].map((option) => option.textContent) : [], selected: select?.value || "", toasts: [...document.querySelectorAll(".toast")].map((node) => node.textContent.trim())}; })()`);
         for (const width of [1440, 768, 390]) {
-          await gate2Width(page, width, width < 500 ? 844 : 900);
-          await gate2Shot(page, `l-4-email-rule-${own ? "own-group" : "no-own-group"}-${language}-${width}`);
+          await pageWidth(page, width, width < 500 ? 844 : 900);
+          await pageShot(page, `email-rule-${own ? "own-group" : "no-own-group"}-${language}-${width}`);
         }
         assert.deepEqual(page.errors, []);
       } finally {
@@ -8213,19 +8208,19 @@ for (const language of ["en-GB", "de-DE"]) {
     assert.ok(seen.none.toasts.some((text) => text.includes(tr["A rule can only use a group you own. Add an Email Alert group of your own first."])), JSON.stringify(seen.none));
     assert.equal(seen.refused, tr["A rule can only use a group you own. Add an Email Alert group of your own first."]);
     assert.equal(seen.own.open, true, JSON.stringify(seen.own));
-    assert.deepEqual(seen.own.options, ["QA g2 group"]);
+    assert.deepEqual(seen.own.options, ["Operations group"]);
     assert.ok(seen.own.selected, JSON.stringify(seen.own));
   });
 }
 
-// L-5 (NCE-139): an event's Target and Destination rows have distinct labels
+// An event's Target and Destination rows have distinct labels
 // in every language (German used "Ziel" for both).
-test("the audit Target and Destination labels differ in German (final walk L-5)", {timeout: 180000}, async (t) => {
+test("the audit Target and Destination labels differ in German", {timeout: 180000}, async (t) => {
   const binary = needChrome(t);
   if (!binary) return;
   const transform = (pathname, body) => {
     if (pathname.startsWith("/api/v2/audit-events/page/") && body.audit_events?.[0]) {
-      body.audit_events[0] = {...body.audit_events[0], action: "destination.approve_private_network", resource_type: "destination", outcome: "success", details: {changed: true, target: "192.0.2.25:587", destination_name: "QA g2 private email", owner: "qa-user"}};
+      body.audit_events[0] = {...body.audit_events[0], action: "destination.approve_private_network", resource_type: "destination", outcome: "success", details: {changed: true, target: "192.0.2.25:587", destination_name: "Private relay email", owner: "alex"}};
     }
     return body;
   };
@@ -8239,9 +8234,9 @@ test("the audit Target and Destination labels differ in German (final walk L-5)"
     await sleep(400);
     labels = await page.evaluate(`[auditDetailLabel("target"), auditDetailLabel("destination_name"), auditDetailLabel("destination"), auditDetailLabel("target_id")]`);
     for (const width of [1440, 768, 390]) {
-      await gate2Width(page, width, width < 500 ? 844 : 900);
+      await pageWidth(page, width, width < 500 ? 844 : 900);
       await page.evaluate(`document.querySelector("#view-audit .audit-log-detail")?.scrollIntoView({block: "start"})`);
-      await gate2Shot(page, `l-5-audit-details-de-DE-${width}`);
+      await pageShot(page, `audit-details-de-DE-${width}`);
     }
     assert.deepEqual(page.errors, []);
   } finally {
@@ -8250,22 +8245,22 @@ test("the audit Target and Destination labels differ in German (final walk L-5)"
   assert.equal(labels[0], "Zustellziel");
   assert.equal(labels[1], "Ziel");
   assert.notEqual(labels[0], labels[1]);
-  // #748 review F2: a backup run's target_id is a backup destination, not a
+  // A backup run's target_id is a backup destination, not a
   // delivery target.
   assert.equal(labels[3], JSON.parse(readFileSync(join(WEBUI, "i18n", "de.json"), "utf8"))["Backup destination"]);
   assert.notEqual(labels[3], labels[0]);
 });
 
-// L-6 (NCE-135 / NCE-150): a wrong password shows the plain wrong-password
+// A wrong password shows the plain wrong-password
 // sentence in every language, not the generic "request could not be
 // completed" (the sentence was translated once, then rejected as an
 // untranslated server text).
-const GATE2F_LANGUAGES = ["en-GB", "cs-CZ", "da-DK", "de-DE", "el-GR", "es-ES", "fi-FI", "fr-FR", "it-IT", "ja-JP", "nb-NO", "nl-NL", "pl-PL", "pt-PT", "ro-RO", "ru-RU", "sv-SE", "tr-TR", "uk-UA", "zh-CN"];
-test("a wrong password shows the wrong-password sentence in all 20 interface languages (final walk L-6)", {timeout: 600000}, async (t) => {
+const ALL_LANGUAGES = ["en-GB", "cs-CZ", "da-DK", "de-DE", "el-GR", "es-ES", "fi-FI", "fr-FR", "it-IT", "ja-JP", "nb-NO", "nl-NL", "pl-PL", "pt-PT", "ro-RO", "ru-RU", "sv-SE", "tr-TR", "uk-UA", "zh-CN"];
+test("a wrong password shows the wrong-password sentence in all 20 interface languages", {timeout: 600000}, async (t) => {
   const binary = needChrome(t);
   if (!binary) return;
   const problems = [];
-  for (const language of GATE2F_LANGUAGES) {
+  for (const language of ALL_LANGUAGES) {
     const handle = (request, url, response) => {
       if (url.pathname !== "/api/v2/session") return false;
       response.writeHead(401, {"Content-Type": "application/json"});
@@ -8278,12 +8273,12 @@ test("a wrong password shows the wrong-password sentence in all 20 interface lan
       await page.evaluate(`(() => { document.getElementById("login-username").value = "nowlert-admin"; document.getElementById("login-password").value = "wrong password"; document.getElementById("login-form").requestSubmit(); })()`);
       await sleep(700);
       const shown = await page.evaluate(`document.getElementById("login-error").textContent.trim()`);
-      const expected = GATE2_CATALOGUE(language)["The username or password is not correct. Check both and try again."];
+      const expected = PAGE_CATALOGUE(language)["The username or password is not correct. Check both and try again."];
       if (shown !== expected) problems.push(`${language}: "${shown}"`);
       if (language === "de-DE" || language === "en-GB") {
         for (const width of [1440, 768, 390]) {
-          await gate2Width(page, width, width < 500 ? 844 : 900);
-          await gate2Shot(page, `l-6-sign-in-${language}-${width}`);
+          await pageWidth(page, width, width < 500 ? 844 : 900);
+          await pageShot(page, `sign-in-${language}-${width}`);
         }
       }
     } finally {

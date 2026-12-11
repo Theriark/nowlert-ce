@@ -1,4 +1,4 @@
-// #746 (Test Engineer F-3, G-2, G-4, G-5, G-6): the audit action labels
+// The audit action labels
 // ("Destination · Create") are consistent in every language, so a word for a
 // resource or an action never changes from one label to the next.
 //
@@ -35,11 +35,11 @@ const BUTTON_WORDS = new Set([
 ]);
 const CONTEXT_RESOURCES = {Target: () => true, Message: (code) => code === "zh"};
 
-// #746 Test Engineer H-1, I-2: in the verb-style languages with verb forms
+// In the verb-style languages with verb forms
 // every action word that is a verb in English is a verb ("Eksportér", not
 // "Eksport"; sv "Logga", not "Logg"), the verb phrases too. Promote turns an
 // email into an alert ("Gør til alarm"), and nb uses the imperative throughout
-// ("Behandl", #746 review r6).
+// ("Behandl").
 // The generic part and every label use it; a noun slipping in fails here.
 const VERB_STYLE_ACTIONS = {
   da: {"Apply": "Anvend", "Check": "Tjek", "Complete": "Fuldfør", "Create": "Opret", "Dismiss": "Afvis", "Export": "Eksportér", "Import": "Importér", "Login": "Log ind", "Logout": "Log ud", "Mirror": "Spejl", "Process": "Behandl", "Promote": "Gør til alarm", "Rename": "Omdøb", "Run": "Kør", "Setup": "Konfigurér", "Share": "Del", "Start": "Start", "Submit": "Indsend", "Suppress": "Undertryk", "Sync": "Synkroniser", "Update": "Opdater", "Log": "Log", "Database migrate": "Migrér database", "Routes update": "Opdater ruter"},
@@ -120,7 +120,7 @@ test("noun-style languages approve and withdraw private-network delivery with no
   }
 });
 
-test("Promote turns an email into an alert, and nb actions are imperatives (#746 review r6)", () => {
+test("Promote turns an email into an alert, and nb actions are imperatives", () => {
   assert.equal(catalogue("da")["Promote"], "Gør til alarm");
   assert.equal(catalogue("nb")["Promote"], "Gjør til varsel");
   assert.equal(catalogue("sv")["Promote"], "Gör till larm");
@@ -130,7 +130,7 @@ test("Promote turns an email into an alert, and nb actions are imperatives (#746
   assert.equal(nb["Email · Message · Reprocess"].split(" · ").at(-1), "Behandl på nytt");
 });
 
-test("an email made an alert is never called promoted in rank in da, nb, sv (#747 test F-2)", () => {
+test("an email made an alert is never called promoted in rank in da, nb, sv", () => {
   const words = {da: ["alarm", /forfrem/i], nb: ["varsel", /forfrem/i], sv: ["larm", /befordr/i]};
   for (const [code, [alert, rank]] of Object.entries(words)) {
     const catalogue = JSON.parse(readFileSync(join(I18N, `${code}.json`), "utf8"));

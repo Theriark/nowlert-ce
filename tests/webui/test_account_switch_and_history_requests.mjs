@@ -67,7 +67,7 @@ test('history forwards search and sort to the server and ignores an older respon
   const requests = [];
   const applied = [];
   const context = {...ENGLISH_I18N, 
-    state: {user: {id: 'qa-a'}},
+    state: {user: {id: 'user-a'}},
     qaDeliveryRequestId: 0, qaDeliveryPageSize: 25, URLSearchParams,
     window: {nowlertDeliveryQuery: () => ({search: 'host & backup', sort: 'oldest', range: 'all'})},
     request: path => new Promise(resolve => requests.push({path, resolve})),
@@ -88,13 +88,13 @@ test('history forwards search and sort to the server and ignores an older respon
 test('history discards a response belonging to the previous account', async () => {
   let resolve, applied = false;
   const context = {...ENGLISH_I18N, 
-    state: {user: {id: 'qa-a'}}, qaDeliveryRequestId: 0, qaDeliveryPageSize: 25, URLSearchParams,
+    state: {user: {id: 'user-a'}}, qaDeliveryRequestId: 0, qaDeliveryPageSize: 25, URLSearchParams,
     window: {}, request: () => new Promise(done => {resolve = done;}),
     qaApplyDeliveryPage: () => {applied = true;},
   };
   vm.runInNewContext(`${functionSource('qa_patch.js', 'qaQueryString')}\n${functionSource('qa_patch.js', 'qaFetchDeliveryPage')}`, context);
   const pending = context.qaFetchDeliveryPage(1);
-  context.state.user = {id: 'qa-b'};
+  context.state.user = {id: 'user-b'};
   resolve({deliveries: [{title: 'Private A'}]});
   await pending;
   assert.equal(applied, false);
@@ -104,19 +104,19 @@ test('dashboard discards an in-flight batch after an account switch', async () =
   const jobs = [];
   let painted = false;
   const context = {...ENGLISH_I18N, 
-    state: {user: {id: 'qa-a'}, historyRange: '1h', currentView: 'dashboard'},
+    state: {user: {id: 'user-a'}, historyRange: '1h', currentView: 'dashboard'},
     DASHBOARD_VIEW: 'dashboard', refreshBusy: false, refreshPending: false, refreshGeneration: 0,
     dashboardSnapshotIdentity: () => context.state.user?.id,
     request: () => new Promise(resolve => jobs.push(resolve)),
-    // The shared Audit summary (app.js, #747 F-3) is one of the batch's calls.
+    // The shared Audit summary (app.js) is one of the batch's calls.
     loadAuditSummary: () => new Promise(resolve => jobs.push(resolve)),
     renderOperationsDashboard: () => {painted = true;}, saveDashboardSnapshot() {},
     window: {queueMicrotask() {}},
   };
   vm.runInNewContext(functionSource('operations_dashboard.js', 'refreshDashboardData', '  '), context);
   const pending = context.refreshDashboardData(true);
-  context.state.user = {id: 'qa-b'};
-  jobs.forEach(resolve => resolve({metrics: {privateOwner: 'qa-a'}, deliveries: [], audit_events: []}));
+  context.state.user = {id: 'user-b'};
+  jobs.forEach(resolve => resolve({metrics: {privateOwner: 'user-a'}, deliveries: [], audit_events: []}));
   await pending;
   assert.equal(painted, false);
   assert.equal(context.state.metrics, undefined);
@@ -125,17 +125,17 @@ test('dashboard discards an in-flight batch after an account switch', async () =
 test('MFA disable response cannot replace a different signed-in user', async () => {
   let resolve;
   const context = {...ENGLISH_I18N, 
-    state: {user: {id: 'qa-a'}}, mfaDialogVersion: 1,
+    state: {user: {id: 'user-a'}}, mfaDialogVersion: 1,
     clearError() {}, byId: () => ({value: 'test'}),
     request: () => new Promise(done => {resolve = done;}),
     closeMfaDialog() {}, document: {dispatchEvent() {}}, Event: class {}, toast() {}, showError() {},
   };
   vm.runInNewContext(functionSource('app.js', 'disableMfa'), context);
   const pending = context.disableMfa({preventDefault() {}});
-  context.state.user = {id: 'qa-b'};
-  resolve({user: {id: 'qa-a'}});
+  context.state.user = {id: 'user-b'};
+  resolve({user: {id: 'user-a'}});
   await pending;
-  assert.equal(context.state.user.id, 'qa-b');
+  assert.equal(context.state.user.id, 'user-b');
 });
 
 test('destination selection preserves actual disabled route without adding its grouped representative', () => {
@@ -147,14 +147,14 @@ test('destination selection preserves actual disabled route without adding its g
 test('same-account keepalive does not discard pending history', async () => {
   let resolve, applied = false;
   const context = {...ENGLISH_I18N, 
-    state: {user: {id: 'qa-a'}}, qaDeliveryRequestId: 0, qaDeliveryPageSize: 25, URLSearchParams,
+    state: {user: {id: 'user-a'}}, qaDeliveryRequestId: 0, qaDeliveryPageSize: 25, URLSearchParams,
     window: {}, renderSessionExpiryLabel() {}, updateSessionWarning() {},
     request: () => new Promise(done => {resolve = done;}),
     qaApplyDeliveryPage: response => {applied = true; return response;},
   };
   vm.runInNewContext(`${functionSource('app.js', 'applySessionMetadata')}\n${`${functionSource('qa_patch.js', 'qaQueryString')}\n${functionSource('qa_patch.js', 'qaFetchDeliveryPage')}`}`, context);
   const pending = context.qaFetchDeliveryPage(1);
-  context.applySessionMetadata({user: {id: 'qa-a', username: 'refreshed'}});
+  context.applySessionMetadata({user: {id: 'user-a', username: 'refreshed'}});
   resolve({deliveries: []}); await pending;
   assert.equal(applied, true);
 });
@@ -162,14 +162,14 @@ test('same-account keepalive does not discard pending history', async () => {
 test('range change cannot apply an old session response after logout and same-account login', async () => {
   let resolve;
   const context = {...ENGLISH_I18N, 
-    state: {user: {id: 'qa-a'}, sessionGeneration: 1, historyRange: '1h'},
+    state: {user: {id: 'user-a'}, sessionGeneration: 1, historyRange: '1h'},
     byId: () => ({value: '1h'}), request: () => new Promise(done => {resolve = done;}),
     renderDashboard() {}, toast() {},
   };
   vm.runInNewContext(functionSource('app.js', 'changeHistoryRange'), context);
   const pending = context.changeHistoryRange();
   context.state.sessionGeneration++;
-  context.state.user = {id: 'qa-a'};
+  context.state.user = {id: 'user-a'};
   resolve({metrics: {oldSession: true}}); await pending;
   assert.equal(context.state.metrics, undefined);
 });

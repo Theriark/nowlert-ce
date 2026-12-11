@@ -44,7 +44,7 @@ function profileMenuContext(role) {
     // handleClick ignores a target that is not an element; the fake buttons
     // stand in for elements (anything with closest()).
     Element: class { static [Symbol.hasInstance](value) { return typeof value?.closest === 'function'; } },
-    state: {user: {id: 'qa', role}},
+    state: {user: {id: 'user-1', role}},
     byId: id => nodes[id] || null,
     installHeaderMenu() {},
     clearError() {},

@@ -5,7 +5,8 @@ import {createRequire} from 'node:module';
 import vm from 'node:vm';
 import {ENGLISH_I18N, ENGLISH_I18N_SOURCE} from "./english_t.mjs";
 
-// WebUI fixes of the third v27.0.0 readiness check.
+// Server validation phrases, the route picker, the Email Alerts address,
+// the user and token dialogs, and the profile picture actions.
 const read = name => readFileSync(new URL(`../../src/webui/${name}`, import.meta.url), 'utf8');
 function fn(file, name) {
   const source = read(file);

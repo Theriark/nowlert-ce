@@ -1,7 +1,7 @@
-// Round-11 WebUI lows that need no browser: the backup overview cache and
-// the page language (F9), the empty destination title (F10), the filter save
-// and destination filtering messages (Test Engineer L-2), the export download
-// (F11) and values translated twice (F12).
+// WebUI checks that need no browser: the backup overview cache and
+// the page language, the empty destination title, the filter save and
+// destination filtering messages, the export download and values
+// translated twice.
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import test from "node:test";
