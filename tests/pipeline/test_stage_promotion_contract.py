@@ -203,7 +203,7 @@ def test_stage_promotes_what_development_runs_without_rebuilding() -> None:
     text, _ = load("promote-stage.yml")
     source = step("promote-stage.yml", "Read the commit Development runs")["run"]
 
-    assert "CE_DEVELOPMENT_APPLICATION_ID: ivj7Ixgw2cP29g6riR2AH" in text
+    assert "CE_DEVELOPMENT_APPLICATION_ID: ${{ vars.CE_DEVELOPMENT_APPLICATION_ID }}" in text
     assert "dokploy_release.py current-image" in source
     assert "SHA_TAG_PATTERN='^ghcr\\.io/theriark/nowlert-ce:sha-([0-9a-f]{40})$'" in source
     assert 'git merge-base --is-ancestor "${SOURCE_COMMIT}" refs/remotes/origin/development' in source

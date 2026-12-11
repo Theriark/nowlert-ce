@@ -2,12 +2,12 @@ name: Promote CE to Stage
 
 run-name: "Promote CE to Stage${{ inputs.dry_run && ' (dry run)' || '' }}"
 
-# One button, run from development (Gate 2 approval runs it with no inputs).
+# One button, run from development by a maintainer with no inputs.
 # It promotes exactly the commit and image the CE Development application runs:
 # full test suite, next annotated v<version>-rc.N tag, registry candidate tag on
 # the same digest, Stage deployment of that digest, health and version check.
-# It never rebuilds and never moves a branch: after a successful run the gate
-# script fast-forwards stage to the new candidate tag. dry_run performs every
+# It never rebuilds and never moves a branch: after a successful run stage is
+# fast-forwarded to the new candidate tag outside this workflow. dry_run performs every
 # read and check, including the test suite, and changes nothing.
 on:
   workflow_dispatch:
@@ -47,10 +47,14 @@ jobs:
       CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
       DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
       IMAGE_REPOSITORY: ghcr.io/theriark/nowlert-ce
-      CE_DEVELOPMENT_APPLICATION_ID: ivj7Ixgw2cP29g6riR2AH
-      CE_DEVELOPMENT_HEALTH_URL: https://ce-dev-nowlert.theriark.dev/api/health
-      CE_STAGE_APPLICATION_ID: x9zOew6dmrn-jmcnFbllk
-      CE_STAGE_HEALTH_URL: https://ce-stg-nowlert.theriark.dev/api/health
+      CE_DEVELOPMENT_APPLICATION_ID: ${{ vars.CE_DEVELOPMENT_APPLICATION_ID }}
+      # Environment base URLs and application IDs are repository variables, not
+      # part of the source.
+      CE_DEVELOPMENT_URL: ${{ vars.CE_DEVELOPMENT_URL }}
+      CE_DEVELOPMENT_HEALTH_URL: ${{ vars.CE_DEVELOPMENT_URL }}/api/health
+      CE_STAGE_APPLICATION_ID: ${{ vars.CE_STAGE_APPLICATION_ID }}
+      CE_STAGE_URL: ${{ vars.CE_STAGE_URL }}
+      CE_STAGE_HEALTH_URL: ${{ vars.CE_STAGE_URL }}/api/health
 
     steps:
       - name: Checkout pipeline code
@@ -67,9 +71,15 @@ jobs:
             echo "::error::Stage promotion must be launched from development; received ${GITHUB_REF}"
             exit 1
           }
-          for name in DOKPLOY_URL DOKPLOY_API_KEY CF_ACCESS_CLIENT_ID CF_ACCESS_CLIENT_SECRET; do
+          for name in DOKPLOY_URL DOKPLOY_API_KEY CF_ACCESS_CLIENT_ID CF_ACCESS_CLIENT_SECRET CE_DEVELOPMENT_URL CE_STAGE_URL CE_DEVELOPMENT_APPLICATION_ID CE_STAGE_APPLICATION_ID; do
             [[ -n "${!name}" ]] || {
               echo "::error::${name} is missing"
+              exit 1
+            }
+          done
+          for name in CE_DEVELOPMENT_URL CE_STAGE_URL; do
+            [[ "${!name}" != */ ]] || {
+              echo "::error::Repository variable ${name} must not end with a slash"
               exit 1
             }
           done
@@ -109,7 +119,7 @@ jobs:
             echo "::error::Development commit ${SOURCE_COMMIT} is not part of development ${DEVELOPMENT_SHA}"
             exit 1
           }
-          # The gate moves stage, so its position is only reported here.
+          # Stage is moved outside this workflow, so its position is only reported here.
           if git merge-base --is-ancestor refs/remotes/origin/stage "${SOURCE_COMMIT}"; then
             echo "Stage branch ${STAGE_BEFORE} is an ancestor of source ${SOURCE_COMMIT}"
           else
