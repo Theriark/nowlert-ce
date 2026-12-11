@@ -124,7 +124,7 @@ function harness({type = 'webhook', owner = true} = {}) {
   });
   vm.runInContext(constantOf(appSource, 'WEBHOOK_TRANSPORT_METHODS'), context);
   for (const name of [
-    'webhookTransportWarningText', 'webhookTransportCardParts', 'webhookTransportTextarea',
+    'webhookTransportState', 'webhookTransportWarningText', 'webhookTransportCardParts', 'webhookTransportTextarea',
     'renderWebhookTransportSection', 'webhookTransportSaveParts', 'textWithHeaderName',
   ]) vm.runInContext(sourceOf(appSource, name), context);
   return {context, form, byId};
@@ -319,6 +319,42 @@ test('no review section for a standard row, another type, or a non-owner', () =>
     assert.equal(byId('destination-transport'), null);
     assert.equal(context.webhookTransportSaveParts(), null);
   }
+});
+
+test('custom_transport: false is never shown as a custom transport in use', () => {
+  // A standard webhook: the server reports custom_transport: false and no
+  // custom values. No badge, no note, no section, nothing sent on save.
+  const standard = webhook('standard', [], {message_style: 'modern', custom_transport: false});
+  const {context, byId} = harness();
+  assert.equal(context.webhookTransportState(standard), 'standard');
+  const parts = context.webhookTransportCardParts(standard);
+  assert.deepEqual([parts.badges.length, parts.notes.length], [0, 0]);
+  context.renderWebhookTransportSection(standard);
+  assert.equal(byId('destination-transport'), null);
+  assert.equal(context.webhookTransportSaveParts(), null);
+
+  // Values kept but turned off: Review needed with Turn on unticked, never
+  // "Custom transport" or "These settings are in use".
+  for (const item of [
+    webhook('pending_review', ['hmac_secret_missing'], {...LEGACY, custom_transport: false}),
+    webhook('custom', [], {...LEGACY, custom_transport: false}),
+    webhook('custom', [], LEGACY, {custom_transport: false}),
+  ]) {
+    const page = harness();
+    assert.equal(page.context.webhookTransportState(item), 'pending_review');
+    const card = page.context.webhookTransportCardParts(item);
+    assert.deepEqual(card.badges.map((node) => node.textContent).join('|'), 'Review needed');
+    page.context.renderWebhookTransportSection(item);
+    const text = page.byId('destination-transport').text();
+    assert.doesNotMatch(text, /These settings are in use/);
+    assert.match(text, /Turn on these settings when saving/);
+    assert.equal(page.byId('destination-transport').querySelector('[data-transport-field="activate"]').checked, false);
+  }
+
+  // The marker on: in use, as before.
+  assert.equal(context.webhookTransportState(webhook('custom', [], {...LEGACY, custom_transport: true})), 'custom');
+  // An unknown state is treated as standard.
+  assert.equal(context.webhookTransportState(webhook('unexpected')), 'standard');
 });
 
 test('the administrator card shows Review needed without the URL or settings', () => {

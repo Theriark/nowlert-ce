@@ -337,6 +337,9 @@ const state = {
   sessionExpiresAt: null,
   sessionIdleExpiresAt: null,
   lastSessionKeepaliveAt: 0,
+  // GET /session's deployment_environment: "development", "stage",
+  // "production" or null (not set on the server).
+  deploymentEnvironment: null,
   confirmResolve: null,
   integrationSettingsBaseline: "",
 };
@@ -1233,6 +1236,7 @@ function applySessionMetadata(session) {
   if (!session) return;
   if (session.user) state.user = session.user;
   if (session.expires_at) state.sessionExpiresAt = session.expires_at;
+  if (Object.hasOwn(session, "deployment_environment")) state.deploymentEnvironment = session.deployment_environment;
   state.sessionIdleExpiresAt = session.idle_expires_at || session.expires_at || state.sessionIdleExpiresAt;
   if (session.csrf_token) {
     state.csrf = session.csrf_token;
@@ -1522,6 +1526,83 @@ function showBootError(error) {
     : "";
   screen.querySelector(".boot-error-help").hidden = !unreachable;
   screen.hidden = false;
+}
+
+// Administrators can see what everyone sees when the database stays busy or
+// the start-up requests fail. The server's previews (GET, administrators
+// only, recorded in the Audit log) answer exactly like a busy database (503
+// database_busy, Retry-After: 1) but hold no lock, so nobody else is
+// affected. The answer goes through request() like any other read: one
+// retry, then the busy message or the "could not start" screen.
+const DIAGNOSTICS_PREVIEW_PATHS = {
+  busy: "/diagnostics/busy-preview",
+  startup: "/diagnostics/startup-preview",
+};
+
+// Runs one preview; button (optional) is disabled while it waits. The
+// result says what was shown: "busy", "startup" or "error".
+async function runDiagnosticsPreview(kind, button = null) {
+  const path = DIAGNOSTICS_PREVIEW_PATHS[kind];
+  if (!path) return "error";
+  if (button) {
+    button.disabled = true;
+    button.setAttribute("aria-busy", "true");
+  }
+  try {
+    await request(path);
+    // Any other answer is not the preview (a server without it).
+    toast(t("The preview could not be shown."), "error");
+    return "error";
+  } catch (error) {
+    if (error instanceof APIError && error.status === 503 && error.code === "database_busy") {
+      if (kind === "startup") {
+        showBootError(error);
+        byId("boot-error-view")?.querySelector("button")?.focus();
+        return "startup";
+      }
+      toast(uiErrorMessage(error), "error");
+      return "busy";
+    }
+    toast(error instanceof APIError && error.status === 403
+      ? t("Only an administrator can open these previews.")
+      : uiErrorMessage(error, t("The preview could not be shown.")), "error");
+    return "error";
+  } finally {
+    if (button) {
+      button.disabled = false;
+      button.removeAttribute("aria-busy");
+    }
+  }
+}
+
+// The Message previews block of the Audit log's health panel, for an
+// administrator only (null for anyone else).
+function diagnosticsPreviewSection() {
+  if (!isAdmin()) return null;
+  const button = (kind, label) => {
+    const item = element("button", {
+      className: "button small secondary diagnostics-preview-button",
+      type: "button",
+      text: label,
+      dataset: { diagnosticsPreview: kind },
+    });
+    item.addEventListener("click", () => runDiagnosticsPreview(kind, item));
+    return item;
+  };
+  return element("section", {
+    className: "diagnostics-preview",
+    attributes: { "aria-labelledby": "diagnostics-preview-title" },
+  }, [
+    element("strong", { className: "diagnostics-preview-title", text: t("Message previews"), attributes: { id: "diagnostics-preview-title" } }),
+    element("small", {
+      className: "diagnostics-preview-help",
+      text: t("See what people see when Nowlert is busy or cannot start. Nothing changes, and each preview is recorded in the Audit log. The start-up screen stays until you press Reload."),
+    }),
+    element("div", { className: "diagnostics-preview-actions" }, [
+      button("busy", t("Busy message")),
+      button("startup", t("Start-up screen")),
+    ]),
+  ]);
 }
 
 async function restoreSession(prefetchedSession = null) {
@@ -4847,12 +4928,18 @@ async function createRemoteBackup() {
     response.run.outcome === "success" ? "success" : "error",
   );
 }
+// The instance named in Restart Nowlert, from the server's
+// deployment_environment (never guessed from the address): an unknown or
+// missing value is "This instance".
+const RESTART_ENVIRONMENT_LABELS = {
+  development: t("CE Development"),
+  stage: t("CE Stage"),
+  production: t("CE Production"),
+};
+
 function restartEnvironmentLabel() {
-  const host = String(window.location.hostname || "").toLowerCase();
-  if (host.startsWith("ce-dev-") || host.includes("development")) return t("CE Development");
-  if (host.startsWith("ce-stage-") || host.includes("staging") || host.includes("stage")) return t("CE Stage");
-  if (host.startsWith("ce-prod-") || host.includes("production") || host === "nowlert.theriark.com") return t("CE Production");
-  return t("This instance");
+  const key = typeof state.deploymentEnvironment === "string" ? state.deploymentEnvironment : "";
+  return Object.hasOwn(RESTART_ENVIRONMENT_LABELS, key) ? RESTART_ENVIRONMENT_LABELS[key] : t("This instance");
 }
 
 function updateRestartDialogContext() {
@@ -5869,17 +5956,29 @@ function webhookTransportWarningText(code) {
   return "";
 }
 
+// A webhook's transport state as the page may present it: "standard",
+// "pending_review" or "custom". Only "custom" is in use, and only while the
+// server's marker is not custom_transport: false (values kept but turned
+// off); a standard webhook reports false and is never called custom.
+function webhookTransportState(item) {
+  const reported = String(item?.webhook_transport?.state || item?.webhook_transport_state || "standard");
+  const markerOff = item?.webhook_transport?.custom_transport === false || item?.settings?.custom_transport === false;
+  if (reported === "custom") return markerOff ? "pending_review" : "custom";
+  return reported === "pending_review" ? "pending_review" : "standard";
+}
+
 function webhookTransportCardParts(item) {
   // The owner reviews it: view-only users of a shared destination see none.
   const transport = item?.output_type === "webhook" && ownResource(item) ? item.webhook_transport : null;
   if (!transport) return { badges: [], notes: [] };
   const badges = [];
-  if (transport.state === "pending_review") {
+  const transportState = webhookTransportState(item);
+  if (transportState === "pending_review") {
     const pending = badge(t("Review needed"), "warning");
     pending.title = t("Custom transport settings from an earlier release are kept but not used until the owner reviews and saves this destination.");
     pending.dataset.webhookTransport = "pending_review";
     badges.push(pending);
-  } else if (transport.state === "custom") {
+  } else if (transportState === "custom") {
     const custom = badge(t("Custom transport"));
     custom.dataset.webhookTransport = "custom";
     badges.push(custom);
@@ -5932,7 +6031,10 @@ function renderWebhookTransportSection(item) {
   }
   if (!item || item.output_type !== "webhook" || type !== "webhook") return;
   const transport = item.webhook_transport;
-  if (!ownResource(item) || !transport || !["pending_review", "custom"].includes(transport.state)) return;
+  // A standard webhook (custom_transport: false, nothing custom stored) has
+  // no Custom transport section.
+  const transportState = webhookTransportState(item);
+  if (!ownResource(item) || !transport || transportState === "standard") return;
   const settings = item.settings || {};
   const warnings = Array.isArray(transport.warnings) ? transport.warnings : [];
   // A card like Routing and Credentials (destination_routes.js).
@@ -5953,7 +6055,7 @@ function renderWebhookTransportSection(item) {
       element("label", { className: "switch-field" }, [clear, element("span", { text: t("Remove these unused settings when saving") })]),
     );
   } else {
-    const pending = transport.state === "pending_review";
+    const pending = transportState === "pending_review";
     children.push(element("p", {
       className: "field-help",
       text: pending
@@ -6002,13 +6104,13 @@ function renderWebhookTransportSection(item) {
         }),
         // Pending: a key alone is saved as the credential and turns
         // nothing on (#731 re-shoot), so the box is not ticked by it.
-        transport.state === "pending_review"
+        transportState === "pending_review"
           ? element("small", { className: "field-help", text: t("Entering a key only saves it; it does not turn these settings on.") })
           : null,
       ]),
     ]));
   }
-  if (!warnings.includes("discord_url") && transport.state === "pending_review") {
+  if (!warnings.includes("discord_url") && transportState === "pending_review") {
     // Unticked by default: a rename or another edit of a pending destination
     // must not turn its custom settings on (#729 F3). Changing one of these
     // settings ticks it; the owner can still untick it.

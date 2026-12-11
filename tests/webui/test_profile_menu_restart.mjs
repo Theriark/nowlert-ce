@@ -109,3 +109,54 @@ test('the Security page has no restart control and the menu item is the only one
   assert.ok(!cleanup.includes('platform-restart'));
   assert.ok(!cleanup.includes('#view-account .section-toolbar'));
 });
+
+function constantSource(file, name) {
+  const source = read(file);
+  const start = source.indexOf(`const ${name} =`);
+  assert.notEqual(start, -1, `${name} exists in ${file}`);
+  return source.slice(start, source.indexOf('};\n', start) + 2);
+}
+
+// Restart Nowlert names the instance from the session's
+// deployment_environment, through the catalogue, never from the address.
+function environmentContext(hostname = 'alerts.example.com') {
+  const catalogue = {'CE Development': 'CE Entwicklung', 'CE Stage': 'CE Stage', 'CE Production': 'CE Produktion', 'This instance': 'Diese Instanz'};
+  const context = {
+    state: {deploymentEnvironment: null},
+    t: (text) => catalogue[text] ?? `untranslated:${text}`,
+    window: {location: {hostname}},
+    renderSessionExpiryLabel() {},
+    updateSessionWarning() {},
+    Date,
+  };
+  vm.runInNewContext(`${constantSource('app.js', 'RESTART_ENVIRONMENT_LABELS')}\n${functionSource('app.js', 'restartEnvironmentLabel')}\n${functionSource('app.js', 'applySessionMetadata')}\nthis.restartEnvironmentLabel = restartEnvironmentLabel; this.applySessionMetadata = applySessionMetadata;`, context);
+  return context;
+}
+
+test('the restart dialog names the instance from the session deployment_environment', () => {
+  const context = environmentContext();
+  for (const [value, label] of [
+    ['development', 'CE Entwicklung'],
+    ['stage', 'CE Stage'],
+    ['production', 'CE Produktion'],
+    [null, 'Diese Instanz'],
+    ['staging', 'Diese Instanz'],
+    ['', 'Diese Instanz'],
+    [42, 'Diese Instanz'],
+  ]) {
+    context.applySessionMetadata({user: {id: 'u1'}, deployment_environment: value});
+    assert.equal(context.restartEnvironmentLabel(), label, String(value));
+  }
+  // A session answer without the field (a keepalive) keeps the last value.
+  context.applySessionMetadata({user: {id: 'u1'}, deployment_environment: 'stage'});
+  context.applySessionMetadata({user: {id: 'u1'}});
+  assert.equal(context.restartEnvironmentLabel(), 'CE Stage');
+});
+
+test('the restart dialog does not guess the instance from the address', () => {
+  for (const host of ['dev-alerts.example.com', 'staging.example.com', 'production.example.net']) {
+    const context = environmentContext(host);
+    assert.equal(context.restartEnvironmentLabel(), 'Diese Instanz', host);
+  }
+  assert.doesNotMatch(functionSource('app.js', 'restartEnvironmentLabel'), /location|hostname/);
+});

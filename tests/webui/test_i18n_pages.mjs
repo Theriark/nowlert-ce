@@ -2477,6 +2477,170 @@ test("a busy database is retried once for a read and otherwise explained", {time
   assert.deepEqual(page.errors, []);
 });
 
+// Message previews on the Audit log, administrators only: Busy message shows
+// the busy text after the one retry; Start-up screen shows the "could not
+// start" screen with Reload in focus; a 403 and an unreachable server say
+// so. The buttons fit at 1440, 768 and 390 in English and German
+// (I18N_PAGES_SHOTS saves the panel and the start-up screen at each width).
+test("an administrator previews the busy message and the start-up screen from the Audit log", {timeout: 300000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const catalogues = {"de-DE": JSON.parse(readFileSync(join(WEBUI, "i18n", "de.json"), "utf8"))};
+  const tr = (language, text) => catalogues[language]?.[text] ?? text;
+  let answer = "busy";
+  const calls = [];
+  const handle = (request, url, response) => {
+    if (!url.pathname.startsWith("/api/v2/diagnostics/")) return false;
+    calls.push(`${request.method} ${url.pathname}`);
+    if (answer === "network") {
+      response.socket.destroy();
+      return true;
+    }
+    if (answer === "forbidden") {
+      response.writeHead(403, {"Content-Type": "application/json"});
+      response.end(JSON.stringify({error: "administrator access is required", code: "operation_not_permitted"}));
+      return true;
+    }
+    response.writeHead(503, {"Content-Type": "application/json", "Retry-After": "1"});
+    response.end(JSON.stringify({error: "Nowlert is busy right now. Try again in a moment.", code: "database_busy", path: url.pathname}));
+    return true;
+  };
+  const press = (kind) => `(async () => {
+    document.querySelectorAll("#toast-region .toast").forEach((node) => node.remove());
+    const button = document.querySelector('.diagnostics-preview [data-diagnostics-preview="${kind}"]');
+    button.click();
+    const waiting = button.disabled && button.getAttribute("aria-busy") === "true";
+    for (let tries = 0; tries < 40 && button.disabled; tries += 1) await new Promise((resolve) => setTimeout(resolve, 150));
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    return {waiting, toasts: [...document.querySelectorAll("#toast-region .toast")].map((node) => node.textContent.trim())};
+  })()`;
+  const results = [];
+  for (const language of ["en-GB", "de-DE"]) {
+    const page = await webuiLows(binary, language, {handle});
+    try {
+      await page.open("audit", "document.querySelector('.diagnostics-preview')");
+      for (const width of [1440, 768, 390]) {
+        await page.browser.send("Emulation.setDeviceMetricsOverride", {width, height: 1000, deviceScaleFactor: 1, mobile: width < 500}, page.sessionId);
+        await sleep(400);
+        const layout = await page.evaluate(`(() => {
+          const section = document.querySelector(".diagnostics-preview");
+          const panel = section.closest(".audit-health-latest-panel");
+          section.scrollIntoView({block: "center"});
+          const p = panel.getBoundingClientRect();
+          return {
+            title: section.querySelector(".diagnostics-preview-title").textContent.trim(),
+            labelledBy: document.getElementById(section.getAttribute("aria-labelledby"))?.textContent.trim(),
+            pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+            buttons: [...section.querySelectorAll("button")].map((button) => {
+              const b = button.getBoundingClientRect();
+              return {
+                label: button.textContent.trim(), type: button.type,
+                overflow: button.scrollWidth - button.clientWidth,
+                inside: b.left >= p.left - 0.5 && b.right <= p.right + 0.5,
+              };
+            }),
+          };
+        })()`);
+        results.push({language, width, layout});
+        if (process.env.I18N_PAGES_SHOTS) {
+          const clip = await page.evaluate(`(() => { const c = document.querySelector(".diagnostics-preview").closest(".audit-health-latest-panel").getBoundingClientRect(); return {x: Math.max(0, c.left + window.scrollX - 8), y: Math.max(0, c.top + window.scrollY - 8), width: c.width + 16, height: c.height + 16, scale: 1}; })()`);
+          const shot = await page.browser.send("Page.captureScreenshot", {format: "png", clip}, page.sessionId);
+          writeFileSync(join(process.env.I18N_PAGES_SHOTS, `${language}-message-previews-${width}.png`), Buffer.from(shot.data, "base64"));
+        }
+      }
+      await page.browser.send("Emulation.setDeviceMetricsOverride", {width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false}, page.sessionId);
+      const seen = {language};
+      answer = "busy";
+      calls.length = 0;
+      seen.busy = await page.evaluate(press("busy"));
+      seen.busyCalls = [...calls];
+      answer = "forbidden";
+      seen.forbidden = await page.evaluate(press("busy"));
+      answer = "network";
+      seen.network = await page.evaluate(press("startup"));
+      seen.networkScreen = await page.evaluate(`Boolean(document.getElementById("boot-error-view") && !document.getElementById("boot-error-view").hidden)`);
+      answer = "busy";
+      calls.length = 0;
+      await page.evaluate(press("startup"));
+      seen.startupCalls = [...calls];
+      seen.screen = await page.evaluate(`(() => {
+        const screen = document.getElementById("boot-error-view");
+        return {
+          shown: Boolean(screen && !screen.hidden),
+          shellHidden: document.getElementById("app-shell").hidden,
+          title: screen?.querySelector("h1")?.textContent.trim(),
+          message: screen?.querySelector(".boot-error-message")?.textContent.trim(),
+          focused: document.activeElement === screen?.querySelector("button"),
+        };
+      })()`);
+      if (process.env.I18N_PAGES_SHOTS) {
+        for (const width of [1440, 768, 390]) {
+          await page.browser.send("Emulation.setDeviceMetricsOverride", {width, height: 900, deviceScaleFactor: 1, mobile: width < 500}, page.sessionId);
+          await sleep(300);
+          const shot = await page.browser.send("Page.captureScreenshot", {format: "png"}, page.sessionId);
+          writeFileSync(join(process.env.I18N_PAGES_SHOTS, `${language}-start-up-preview-${width}.png`), Buffer.from(shot.data, "base64"));
+        }
+      }
+      results.push(seen);
+      assert.deepEqual(page.errors, [], `no script errors in ${language}`);
+    } finally {
+      await page.close();
+    }
+  }
+  for (const result of results.filter((item) => item.layout)) {
+    const where = `${result.language} ${result.width}`;
+    const {layout} = result;
+    assert.equal(layout.title, tr(result.language, "Message previews"), where);
+    assert.equal(layout.labelledBy, layout.title, `${where}: the section is named by its title`);
+    assert.deepEqual(layout.buttons.map((button) => button.label), [tr(result.language, "Busy message"), tr(result.language, "Start-up screen")], where);
+    for (const button of layout.buttons) {
+      assert.equal(button.type, "button", where);
+      assert.ok(button.overflow <= 0, `${where}: "${button.label}" overflows by ${button.overflow}px`);
+      assert.equal(button.inside, true, `${where}: "${button.label}" spills out of the panel`);
+    }
+    assert.ok(layout.pageOverflow <= 0, `${where}: the page scrolls sideways`);
+  }
+  for (const seen of results.filter((item) => item.busy)) {
+    const {language} = seen;
+    assert.equal(seen.busy.waiting, true, `${language}: the button waits while the server answers`);
+    assert.deepEqual(seen.busyCalls, ["GET /api/v2/diagnostics/busy-preview", "GET /api/v2/diagnostics/busy-preview"], `${language}: one GET and its one retry`);
+    assert.ok(seen.busy.toasts.includes(tr(language, "Nowlert is busy right now. Try again in a moment.")), JSON.stringify(seen.busy));
+    assert.ok(seen.forbidden.toasts.includes(tr(language, "Only an administrator can open these previews.")), JSON.stringify(seen.forbidden));
+    assert.ok(seen.network.toasts.includes(tr(language, "Nowlert is not reachable.")), JSON.stringify(seen.network));
+    assert.equal(seen.networkScreen, false, `${language}: an unreachable preview leaves the page as it is`);
+    assert.deepEqual(seen.startupCalls, ["GET /api/v2/diagnostics/startup-preview", "GET /api/v2/diagnostics/startup-preview"], language);
+    assert.deepEqual(seen.screen, {
+      shown: true, shellHidden: true,
+      title: tr(language, "Nowlert could not start"),
+      message: tr(language, "Nowlert is busy right now. Try again in a moment."),
+      focused: true,
+    }, language);
+  }
+});
+
+// A user has no Audit log and no Message previews.
+test("Message previews are not offered to a user", {timeout: 120000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const page = await webuiLows(binary, "en-GB", {transform: (pathname, body) => {
+    if (pathname === "/api/v2/session" && body?.user) body.user.role = "user";
+    return body;
+  }});
+  let seen;
+  try {
+    await page.open("dashboard", "document.querySelector('#dashboard-system-health')");
+    seen = await page.evaluate(`({
+      role: state.user.role,
+      section: diagnosticsPreviewSection(),
+      onPage: document.querySelectorAll(".diagnostics-preview, [data-diagnostics-preview]").length,
+    })`);
+  } finally {
+    await page.close();
+  }
+  assert.deepEqual(seen, {role: "user", section: null, onPage: 0});
+  assert.deepEqual(page.errors, []);
+});
+
 // AUD-PN-1: the private-network events' detail labels read in the user's
 // language (German here); their values are what the API sends, never a URL.
 test("private-network audit details are labelled in de-DE", {timeout: 120000}, async (t) => {
@@ -5449,6 +5613,57 @@ for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL"]) {
 // profile-menu item, hidden once the menu closes) gives focus to a visible
 // control: the profile button, or inside the open drawer at 390. Tab then
 // moves on within the page or the drawer.
+// Restart Nowlert names the instance from GET /session's
+// deployment_environment ("stage", never "staging"), translated; null is
+// "This instance". The stub serves the page from localhost, so nothing is
+// guessed from the address. I18N_PAGES_SHOTS saves the dialog at 1440, 768
+// and 390.
+test("the restart dialog names the instance from the session in en-GB and de-DE", {timeout: 240000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const de = JSON.parse(readFileSync(join(WEBUI, "i18n", "de.json"), "utf8"));
+  const seen = [];
+  for (const [language, environment] of [["en-GB", "stage"], ["de-DE", "production"], ["en-GB", null], ["de-DE", "development"]]) {
+    const page = await webuiLows(binary, language, {transform: (pathname, body) => {
+      if (pathname === "/api/v2/session") body.deployment_environment = environment;
+      return body;
+    }});
+    try {
+      await page.open("dashboard", "!document.getElementById('platform-restart').hidden");
+      for (const width of [1440, 768, 390]) {
+        await gate2Width(page, width);
+        await page.evaluate(`(async () => {
+          document.getElementById("restart-dialog").open && document.getElementById("restart-dialog").close();
+          if (${width} < 900 && !document.getElementById("app-shell").classList.contains("nav-open")) { document.getElementById("mobile-menu").click(); await new Promise((r) => setTimeout(r, 300)); }
+          document.getElementById("profile-menu-button").click();
+          await new Promise((r) => setTimeout(r, 200));
+          document.getElementById("platform-restart").click();
+          await new Promise((r) => setTimeout(r, 300));
+        })()`);
+        const label = await page.evaluate(`(() => {
+          const node = document.getElementById("restart-environment");
+          return {text: node.textContent.trim(), cut: node.scrollWidth > node.clientWidth + 1, open: document.getElementById("restart-dialog").open};
+        })()`);
+        seen.push({language, environment, width, ...label});
+        if (process.env.I18N_PAGES_SHOTS) {
+          await gate2Shot(page, `restart-dialog-${environment ?? "unset"}-${language}-${width}`);
+        }
+      }
+      assert.deepEqual(page.errors, [], `no script errors in ${language}`);
+    } finally {
+      await page.close();
+    }
+  }
+  const expected = {stage: "CE Stage", production: "CE Production", development: "CE Development", null: "This instance"};
+  for (const item of seen) {
+    const english = expected[String(item.environment)];
+    const where = `${item.language} ${item.environment} ${item.width}`;
+    assert.equal(item.open, true, `${where}: the dialog opened`);
+    assert.equal(item.text, item.language === "de-DE" ? (de[english] ?? english) : english, where);
+    assert.equal(item.cut, false, `${where}: the label is cut`);
+  }
+});
+
 test("closing Restart Nowlert gives focus to a visible control (#743 TE r2 L-1)", {timeout: 240000}, async (t) => {
   const binary = needChrome(t);
   if (!binary) return;

@@ -873,6 +873,10 @@
       ));
     }
 
+    // What users see when Nowlert is busy or cannot start (administrators).
+    const previews = diagnosticsPreviewSection();
+    if (previews) latest.append(previews);
+
     dashboard.append(checksPanel, latest);
     strip.replaceChildren();
     if (legacyHealthList) {

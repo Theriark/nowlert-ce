@@ -82,7 +82,9 @@ signed-in user. **Audit log**, **Backups** and **Users** are shown to
 administrators only. The account chip at the bottom of the sidebar (your name
 and role) opens the account menu with **Security** and **Sign out**; for
 administrators it also offers **Restart Nowlert**, which opens a confirmation.
-After a restart, and
+The confirmation names the instance from the server's
+`NOWLERT_DEPLOYMENT_ENVIRONMENT` (**CE Development**, **CE Stage** or **CE
+Production**, or **This instance** when it is not set). After a restart, and
 after a restore, the page shows **Restarting…** and reloads by itself once
 Nowlert answers again from its new start, so it never reloads into a proxy
 error page; if Nowlert has not answered after two minutes, it says so and
@@ -541,7 +543,12 @@ prefix masked (see the [screenshot privacy review](guides/screenshot-privacy.md)
 If Nowlert cannot be reached when the page starts (for example while the
 database stays busy for longer than the server waits and the page retries), a
 **Nowlert could not start** screen gives the reason and a **Reload** button,
-instead of a blank page.
+instead of a blank page. A request that finds the database busy for too long
+says "Nowlert is busy right now. Try again in a moment." Administrators can
+see both without making Nowlert busy: **Audit log** > **Message previews**
+(under the latest health check run) has **Busy message** and **Start-up
+screen**. Each preview is recorded in the Audit log and changes nothing; the
+start-up screen stays until **Reload** is pressed.
 
 ### Audit log
 
