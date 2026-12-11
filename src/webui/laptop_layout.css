@@ -1256,3 +1256,21 @@ html:not([lang^="en"]) #view-destinations .destination-reference-card .resource-
 /* L-3: under an Active status, a note when no integration filter is on yet. */
 #view-filtering .filtering-status-note { color: #f0c43f; display: block; font-size: 0.7rem; font-weight: 600; margin-top: 4px; white-space: normal; }
 .reference-import-issues-panel > header select { flex: 1 1 10rem; max-width: 16rem; min-width: 0; }
+
+/* Backups › snapshot type: "Automatic (before restore)", a restore's safety
+   snapshot, is the longest type label in every language. It wraps between
+   words inside its cell instead of running under the next column, where
+   the cell cut it to "AUTOMATIC (BEFORE". The other types stay on one line. */
+#view-backups#view-backups :is(table.backup-recovery-table, table.backup-stored-table) .badge.backup-safety-badge {
+  hyphens: manual;
+  justify-content: center;
+  line-height: 1.25;
+  max-width: 100%;
+  min-width: 0;
+  overflow: visible;
+  overflow-wrap: normal;
+  text-align: center;
+  text-overflow: clip;
+  white-space: normal !important;
+  word-break: normal;
+}

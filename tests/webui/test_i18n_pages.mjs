@@ -8077,3 +8077,105 @@ test("a wrong password shows the wrong-password sentence in all 20 interface lan
   }
   assert.deepEqual(problems, []);
 });
+
+// ---------------------------------------------------------------------------
+// Backups, restarts, account switches and health rows (December 2026 backlog).
+// With I18N_PAGES_SHOTS=<folder>, each test saves <name>-<lang>-<width>.png.
+
+async function backlogWidth(page, width) {
+  await page.browser.send("Emulation.setDeviceMetricsOverride", {width, height: width < 500 ? 844 : 900, deviceScaleFactor: 1, mobile: width < 500}, page.sessionId);
+  await sleep(300);
+}
+async function backlogShot(page, name) {
+  if (!process.env.I18N_PAGES_SHOTS) return;
+  await sleep(250);
+  const shot = await page.browser.send("Page.captureScreenshot", {format: "png"}, page.sessionId);
+  writeFileSync(join(process.env.I18N_PAGES_SHOTS, `${name}.png`), Buffer.from(shot.data, "base64"));
+}
+function backlogCatalogue(language) {
+  const code = language.split("-")[0];
+  const translations = code === "en" ? {} : JSON.parse(readFileSync(join(WEBUI, "i18n", `${code}.json`), "utf8"));
+  return new Proxy(translations, {get: (target, key) => target[key] ?? key});
+}
+const BACKLOG_SHOT_WIDTHS = [1440, 768, 390];
+// 1440 to 390px in steps of 10, and 768.
+const BACKLOG_SWEEP = [...new Set([...Array.from({length: 106}, (_, index) => 1440 - index * 10), 768])].sort((a, b) => b - a);
+
+// The type badge of a restore's safety snapshot, "Automatic (before
+// restore)", is the longest type label. At every width from 390 to 1440px
+// it shows in full: nothing is cut or hidden behind an ellipsis, it wraps
+// only between words, and it stays inside its cell, in the local and the
+// stored snapshot lists.
+function safetySnapshotData(pathname, body) {
+  if (pathname === "/api/v2/backups" && Array.isArray(body.backups)) {
+    body.backups[0] = {...body.backups[0], backup_type: "safety"};
+  }
+  if (/^\/api\/v2\/backup-targets\/[^/]+\/backups$/.test(pathname) && Array.isArray(body.backups) && body.backups[0]) {
+    body.backups[0] = {...body.backups[0], backup_type: "safety"};
+  }
+  return body;
+}
+for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL"]) {
+  test(`the safety snapshot type badge is never cut, 390-1440px, in ${language}`, {timeout: 300000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const label = backlogCatalogue(language)["Automatic (before restore)"];
+    const page = await webuiLows(binary, language, {transform: safetySnapshotData});
+    const problems = [];
+    let seen = 0;
+    try {
+      await page.open("backups", "document.querySelector('#backup-recovery-table .backup-safety-badge')");
+      for (const width of BACKLOG_SWEEP) {
+        await backlogWidth(page, width);
+        const found = await page.evaluate(`(() => {
+          const result = [];
+          for (const badge of document.querySelectorAll("#view-backups .backup-safety-badge")) {
+            if (!badge.getClientRects().length) continue;
+            const style = getComputedStyle(badge);
+            const box = badge.getBoundingClientRect();
+            const cell = badge.closest("td").getBoundingClientRect();
+            // Words broken inside: a line that starts in the middle of a word.
+            const range = document.createRange();
+            const text = badge.firstChild;
+            const starts = [];
+            let top = null;
+            for (let index = 0; text && index < text.length; index += 1) {
+              range.setStart(text, index);
+              range.setEnd(text, index + 1);
+              const rect = range.getClientRects()[0];
+              if (!rect) continue;
+              if (top === null || rect.top > top + 2) { starts.push(index); top = rect.top; }
+            }
+            const midWord = starts.filter((index) => index > 0 && /\\S/.test(text.data[index - 1]) && /\\S/.test(text.data[index]) && !/[-(]/.test(text.data[index - 1]));
+            result.push({
+              text: badge.textContent,
+              cutX: badge.scrollWidth - badge.clientWidth,
+              cutY: badge.scrollHeight - badge.clientHeight,
+              ellipsis: style.textOverflow === "ellipsis" && badge.scrollWidth > badge.clientWidth,
+              outside: Math.round(Math.max(box.right - cell.right, cell.left - box.left)),
+              midWord: midWord.length,
+              lines: starts.length,
+            });
+          }
+          return result;
+        })()`);
+        for (const item of found) {
+          seen += 1;
+          if (item.text !== label) problems.push(`${width}px: text "${item.text}"`);
+          if (item.cutX > 1 || item.cutY > 1 || item.ellipsis) problems.push(`${width}px: cut ${item.cutX}x${item.cutY}${item.ellipsis ? " with an ellipsis" : ""}`);
+          if (item.outside > 1) problems.push(`${width}px: ${item.outside}px outside its cell`);
+          if (item.midWord) problems.push(`${width}px: broken inside a word (${item.lines} lines)`);
+        }
+        if (BACKLOG_SHOT_WIDTHS.includes(width)) {
+          await page.evaluate(`document.querySelector("#backup-recovery-table .backup-safety-badge").scrollIntoView({block: "center"})`);
+          await backlogShot(page, `safety-badge-${language}-${width}`);
+        }
+      }
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.ok(seen >= BACKLOG_SWEEP.length, `badges measured: ${seen}`);
+    assert.deepEqual(problems, []);
+  });
+}
