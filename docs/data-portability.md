@@ -116,6 +116,17 @@ Import is preview-first. The backend validates the bounded JSON document,
 ownership, names, public destination settings, route assignments, filtering
 payloads and collisions, then returns a fingerprint plus warnings.
 
+Every account starts with the built-in routes (one per integration input,
+such as "Checkmk HTTP"), and an export includes them. When an imported route
+is a built-in route (the same integration and input, no filters, and its
+built-in name, possibly numbered such as "Checkmk HTTP (2)") and the
+importing account already has that built-in route, the import uses the
+existing route and creates no copy. The preview lists such routes with
+`"existing": true`, says so in a warning, and counts them in
+`summary.routes_existing`; `summary.routes` counts only the routes the import
+creates. Destinations assigned to such a route are assigned to the existing
+one. The import result reports `routes_matched` next to `routes_created`.
+
 Apply succeeds only when preview has no blocking errors, the administrator
 explicitly confirms the operation, and the submitted document still produces
 the same fingerprint. Partial creation is rolled back.

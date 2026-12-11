@@ -3274,5 +3274,6 @@
  "the snapshot of {0} ({1})": "το στιγμιότυπο της {0} ({1})",
  "Automatic (before restore)": "Αυτόματο (πριν από επαναφορά)",
  "the importing account does not exist": "ο λογαριασμός που κάνει την εισαγωγή δεν υπάρχει",
- "{0} will be imported as {1}": "Το {0} θα εισαχθεί ως {1}"
+ "{0} will be imported as {1}": "Το {0} θα εισαχθεί ως {1}",
+ "{0}: a built-in route that already exists here as {1}; the import uses it and creates no copy": "{0}: ενσωματωμένη διαδρομή που υπάρχει ήδη εδώ ως {1}· η εισαγωγή τη χρησιμοποιεί και δεν δημιουργεί αντίγραφο"
 }

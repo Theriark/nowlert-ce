@@ -52,7 +52,7 @@ resources. Do not mix them with the `/api/v2` session authentication model.
 
 | Method | Path | Access | Result |
 |---|---|---|---|
-| GET | `/api/health` | public when enabled | version and uptime |
+| GET | `/api/health` | public when enabled | version, uptime and `boot_id` (32 hex characters, new at every start) |
 | POST | `/api/events` | application/admin | normalized event submission |
 | GET | `/api/config` | admin | recursively masked configuration |
 | PUT | `/api/config` | admin | validate, back up, atomically replace, reload |
