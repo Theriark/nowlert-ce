@@ -22,7 +22,7 @@ def _preview_audits(platform):
     with platform["database"].connect() as connection:
         rows = connection.execute(
             "SELECT actor_user_id, resource_type, outcome, details_json FROM audit_events"
-            " WHERE action = 'diagnostics.preview' ORDER BY id"
+            " WHERE action = 'platform.diagnostics_preview' ORDER BY id"
         ).fetchall()
     return [(row[0], row[1], row[2], json.loads(row[3])) for row in rows]
 

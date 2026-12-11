@@ -3275,5 +3275,7 @@
  "Automatic (before restore)": "Otomatik (geri yüklemeden önce)",
  "the importing account does not exist": "içe aktaran hesap mevcut değil",
  "{0} will be imported as {1}": "{0}, {1} olarak içe aktarılacak",
- "{0}: a built-in route that already exists here as {1}; the import uses it and creates no copy": "{0}: burada zaten {1} olarak bulunan yerleşik bir yol; içe aktarma onu kullanır ve kopya oluşturmaz"
+ "{0}: a built-in route that already exists here as {1}; the import uses it and creates no copy": "{0}: burada zaten {1} olarak bulunan yerleşik bir yol; içe aktarma onu kullanır ve kopya oluşturmaz",
+ "Diagnostics preview": "Tanılama önizlemesi",
+ "Platform · Diagnostics preview": "Platform · Tanılama önizlemesi"
 }

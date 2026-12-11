@@ -3275,5 +3275,7 @@
  "Automatic (before restore)": "Automaattinen (ennen palautusta)",
  "the importing account does not exist": "tuova tili ei ole olemassa",
  "{0} will be imported as {1}": "{0} tuodaan nimellä {1}",
- "{0}: a built-in route that already exists here as {1}; the import uses it and creates no copy": "{0}: sisäänrakennettu reitti, joka on jo täällä nimellä {1}; tuonti käyttää sitä eikä luo kopiota"
+ "{0}: a built-in route that already exists here as {1}; the import uses it and creates no copy": "{0}: sisäänrakennettu reitti, joka on jo täällä nimellä {1}; tuonti käyttää sitä eikä luo kopiota",
+ "Diagnostics preview": "Diagnostiikan esikatselu",
+ "Platform · Diagnostics preview": "Alusta · Diagnostiikan esikatselu"
 }

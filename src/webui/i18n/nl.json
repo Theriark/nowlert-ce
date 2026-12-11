@@ -3275,5 +3275,7 @@
  "Automatic (before restore)": "Automatisch (vóór herstel)",
  "the importing account does not exist": "het account dat importeert bestaat niet",
  "{0} will be imported as {1}": "{0} wordt geïmporteerd als {1}",
- "{0}: a built-in route that already exists here as {1}; the import uses it and creates no copy": "{0}: een ingebouwde route die hier al bestaat als {1}; de import gebruikt die en maakt geen kopie"
+ "{0}: a built-in route that already exists here as {1}; the import uses it and creates no copy": "{0}: een ingebouwde route die hier al bestaat als {1}; de import gebruikt die en maakt geen kopie",
+ "Diagnostics preview": "Diagnosevoorbeeld",
+ "Platform · Diagnostics preview": "Platform · Diagnosevoorbeeld"
 }
