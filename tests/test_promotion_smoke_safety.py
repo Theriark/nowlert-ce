@@ -12,7 +12,6 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 HELPER = ROOT / ".github" / "scripts" / "dokploy_release.py"
 STAGE_APPLICATION_ID = "x9zOew6dmrn-jmcnFbllk"
-STAGE_HEALTH_URL = "https://ce-stg-nowlert.theriark.dev/api/health"
 
 
 def load_helper():
@@ -40,7 +39,10 @@ def test_stage_promotion_targets_migrated_vm09_application_and_hostname() -> Non
     )
 
     assert f"CE_STAGE_APPLICATION_ID: {STAGE_APPLICATION_ID}" in stage
-    assert STAGE_HEALTH_URL in stage
+    # Environment URLs are repository variables, never hard-coded.
+    assert "CE_STAGE_HEALTH_URL: ${{ vars.CE_STAGE_URL }}/api/health" in stage
+    assert "CE_DEVELOPMENT_HEALTH_URL: ${{ vars.CE_DEVELOPMENT_URL }}/api/health" in stage
+    assert "theriark.dev" not in stage
     assert "D0aI55MKe3G77LFdQcPdY" not in stage
     assert "https://ce-stage.nowlert.theriark.com/api/health" not in stage
 

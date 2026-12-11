@@ -138,6 +138,8 @@ jobs:
       CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
       CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
       DOKPLOY_CE_DEVELOPMENT_APPLICATION_ID: ivj7Ixgw2cP29g6riR2AH
+      # The Development base URL is a repository variable, not part of the source.
+      CE_DEVELOPMENT_URL: ${{ vars.CE_DEVELOPMENT_URL }}
 
     steps:
       - name: Verify Development source branch
@@ -163,6 +165,7 @@ jobs:
           [[ -n "${DOKPLOY_API_KEY}" ]] || { echo "::error::DOKPLOY_API_KEY is missing"; exit 1; }
           [[ -n "${CF_ACCESS_CLIENT_ID}" ]] || { echo "::error::CF_ACCESS_CLIENT_ID is missing"; exit 1; }
           [[ -n "${CF_ACCESS_CLIENT_SECRET}" ]] || { echo "::error::CF_ACCESS_CLIENT_SECRET is missing"; exit 1; }
+          [[ -n "${CE_DEVELOPMENT_URL}" ]] || { echo "::error::Repository variable CE_DEVELOPMENT_URL is missing"; exit 1; }
 
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4
@@ -240,7 +243,7 @@ jobs:
           python .github/scripts/dokploy_swarm_deploy.py \
             --application-id "${DOKPLOY_CE_DEVELOPMENT_APPLICATION_ID}" \
             --image "${IMAGE}:sha-${SOURCE_SHA}" \
-            --health-url https://ce-dev-nowlert.theriark.dev/api/health \
+            --health-url "${CE_DEVELOPMENT_URL}/api/health" \
             --expected-version "${EXPECTED_VERSION}" \
             --dd-service "nowlert-ce" \
             --dd-env "development" \
@@ -259,7 +262,7 @@ jobs:
           UI_BUILD="$(PYTHONPATH=src python -c 'from webui.service import UI_BUILD; print(UI_BUILD)')"
           ROUTING_FLOW_JS_BUILD="$(PYTHONPATH=src python -c 'from webui.service import ROUTING_FLOW_JS_BUILD; print(ROUTING_FLOW_JS_BUILD)')"
           BOOTSTRAP_ONBOARDING_CSS_BUILD="$(PYTHONPATH=src python -c 'from webui.service import BOOTSTRAP_ONBOARDING_CSS_BUILD; print(BOOTSTRAP_ONBOARDING_CSS_BUILD)')"
-          BASE_URL="https://ce-dev-nowlert.theriark.dev"
+          BASE_URL="${CE_DEVELOPMENT_URL}"
           ACCESS_HEADERS=(
             -H "CF-Access-Client-Id: ${CF_ACCESS_CLIENT_ID}"
             -H "CF-Access-Client-Secret: ${CF_ACCESS_CLIENT_SECRET}"

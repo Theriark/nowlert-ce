@@ -93,7 +93,10 @@ def test_development_ci_targets_vm09_and_flattened_hostname():
     workflow = WORKFLOWS["development"].read_text(encoding="utf-8")
 
     assert "DOKPLOY_CE_DEVELOPMENT_APPLICATION_ID: ivj7Ixgw2cP29g6riR2AH" in workflow
-    assert "https://ce-dev-nowlert.theriark.dev/api/health" in workflow
+    # The environment URL is a repository variable, never hard-coded.
+    assert "CE_DEVELOPMENT_URL: ${{ vars.CE_DEVELOPMENT_URL }}" in workflow
+    assert '--health-url "${CE_DEVELOPMENT_URL}/api/health"' in workflow
+    assert "theriark.dev" not in workflow
 
     assert "LZHV0rpjSvusK9k9MGGpp" not in workflow
     assert "https://ce-dev.nowlert.theriark.com/api/health" not in workflow
@@ -110,7 +113,7 @@ def test_development_live_webui_acceptance_uses_cloudflare_service_token():
     assert 'CF-Access-Client-Id: ${CF_ACCESS_CLIENT_ID}' in live_check
     assert 'CF-Access-Client-Secret: ${CF_ACCESS_CLIENT_SECRET}' in live_check
     assert 'User-Agent: Theriark-GitHub-Actions/1.0' in live_check
-    assert 'https://ce-dev-nowlert.theriark.dev' in live_check
+    assert 'BASE_URL="${CE_DEVELOPMENT_URL}"' in live_check
     assert 'nowlert-ui-build' in live_check
     assert 'qa_patch.css?v=${UI_BUILD}' in live_check
     assert 'app.js?v=${UI_BUILD}' in live_check

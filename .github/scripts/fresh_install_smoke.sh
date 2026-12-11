@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Follow the README quick start in a throwaway copy and check that Nowlert
-# starts with an empty secrets/ folder (Gate 2 finding H-1).
+# starts with an empty secrets/ folder.
 #
 # Usage: fresh_install_smoke.sh <image>
 # Runs in its own Compose project, directory and host ports; it never touches
