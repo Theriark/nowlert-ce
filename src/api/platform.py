@@ -4071,7 +4071,7 @@ class PlatformAPI:
         if method != "GET":
             return self._method_not_allowed("GET")
         self._require_admin(actor)
-        self.audit.write(actor, "diagnostics.preview", "platform", None, "success", {"kind": kind})
+        self.audit.write(actor, "platform.diagnostics_preview", "platform", None, "success", {"kind": kind})
         return APIResponse(
             503,
             {"error": DATABASE_BUSY, "code": "database_busy", "path": path},

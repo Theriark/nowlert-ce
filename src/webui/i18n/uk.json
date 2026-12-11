@@ -3275,5 +3275,7 @@
  "Automatic (before restore)": "Автоматично (перед відновленням)",
  "the importing account does not exist": "обліковий запис, що імпортує, не існує",
  "{0} will be imported as {1}": "{0} буде імпортовано як {1}",
- "{0}: a built-in route that already exists here as {1}; the import uses it and creates no copy": "{0}: вбудований маршрут, який уже є тут як {1}; імпорт використовує його й не створює копії"
+ "{0}: a built-in route that already exists here as {1}; the import uses it and creates no copy": "{0}: вбудований маршрут, який уже є тут як {1}; імпорт використовує його й не створює копії",
+ "Diagnostics preview": "Попередній перегляд діагностики",
+ "Platform · Diagnostics preview": "Платформа · Попередній перегляд діагностики"
 }

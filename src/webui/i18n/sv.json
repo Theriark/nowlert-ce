@@ -3275,5 +3275,7 @@
  "Automatic (before restore)": "Automatisk (före återställning)",
  "the importing account does not exist": "det importerande kontot finns inte",
  "{0} will be imported as {1}": "{0} importeras som {1}",
- "{0}: a built-in route that already exists here as {1}; the import uses it and creates no copy": "{0}: en inbyggd rutt som redan finns här som {1}; importen använder den och skapar ingen kopia"
+ "{0}: a built-in route that already exists here as {1}; the import uses it and creates no copy": "{0}: en inbyggd rutt som redan finns här som {1}; importen använder den och skapar ingen kopia",
+ "Diagnostics preview": "Förhandsgranskning av diagnostik",
+ "Platform · Diagnostics preview": "Plattform · Förhandsgranskning av diagnostik"
 }

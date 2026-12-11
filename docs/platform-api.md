@@ -145,7 +145,7 @@ Notices (`/api/v2/notices`) were removed; those paths answer 404.
 The two diagnostics previews let an administrator check how the WebUI
 presents a busy server and a server that could not start, without making the
 server busy. They hold no lock and change no data; each call is written to
-the Audit log as `diagnostics.preview` with the kind (`busy` or `startup`).
+the Audit log as `platform.diagnostics_preview` with the kind (`busy` or `startup`).
 Another user gets `403` `operation_not_permitted`; a method other than `GET`
 gets `405`.
 
