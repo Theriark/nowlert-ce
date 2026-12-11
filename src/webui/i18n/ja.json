@@ -3274,5 +3274,6 @@
  "the snapshot of {0} ({1})": "{0} のスナップショット（{1}）",
  "Automatic (before restore)": "自動（復元前）",
  "the importing account does not exist": "インポートするアカウントが存在しません",
- "{0} will be imported as {1}": "{0} は {1} としてインポートされます"
+ "{0} will be imported as {1}": "{0} は {1} としてインポートされます",
+ "{0}: a built-in route that already exists here as {1}; the import uses it and creates no copy": "{0}: ここに {1} として既に存在する組み込みルートです。インポートはそれを使用し、コピーは作成しません"
 }

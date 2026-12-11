@@ -3274,5 +3274,6 @@
  "the snapshot of {0} ({1})": "instantaneul din {0} ({1})",
  "Automatic (before restore)": "Automat (înainte de restaurare)",
  "the importing account does not exist": "contul care importă nu există",
- "{0} will be imported as {1}": "{0} va fi importat ca {1}"
+ "{0} will be imported as {1}": "{0} va fi importat ca {1}",
+ "{0}: a built-in route that already exists here as {1}; the import uses it and creates no copy": "{0}: o rută integrată care există deja aici ca {1}; importul o folosește și nu creează o copie"
 }

@@ -11,11 +11,24 @@ import requests
 from outputs.settings import normalize_output_settings, validate_mobile_publish_key
 
 
+_ENVIRONMENT_ALIASES = {"dev": "development", "development": "development", "stg": "stage", "stage": "stage", "staging": "stage", "prod": "production", "production": "production"}
+
+
+def deployment_environment():
+    """NOWLERT_DEPLOYMENT_ENVIRONMENT as development, stage or production;
+    None when it is unset or not one of those (no guess from host names)."""
+
+    value = os.environ.get("NOWLERT_DEPLOYMENT_ENVIRONMENT")
+    if value is None:
+        return None
+    return _ENVIRONMENT_ALIASES.get(value.strip().lower())
+
+
 def mobile_origin():
     explicit_environment = os.environ.get("NOWLERT_DEPLOYMENT_ENVIRONMENT")
-    aliases = {"dev": "development", "development": "development", "stg": "stage", "stage": "stage", "staging": "stage", "prod": "production", "production": "production"}
+    aliases = _ENVIRONMENT_ALIASES
     if explicit_environment is not None:
-        environment = aliases.get(explicit_environment.strip().lower())
+        environment = deployment_environment()
     else:
         environment = aliases.get(os.environ.get("DD_ENV", "production").strip().lower(), "production")
     defaults = {

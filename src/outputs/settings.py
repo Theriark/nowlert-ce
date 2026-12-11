@@ -380,13 +380,24 @@ def requests_activation(request_settings) -> bool:
     """True when a save's settings ask to turn the custom transport on: they
     name a transport key (method, headers, body_template, timeout_seconds,
     sign_hmac) or send ``"custom_transport": true``. A rename, an enable
-    toggle or a message_style-only save does not."""
+    toggle or a message_style-only save does not, and neither does a save
+    that sends ``"custom_transport": false`` (keeps_transport_off)."""
 
-    if not isinstance(request_settings, dict):
+    if not isinstance(request_settings, dict) or keeps_transport_off(request_settings):
         return False
     return request_settings.get(CUSTOM_TRANSPORT_KEY) is True or any(
         key in request_settings for key in TRANSPORT_KEYS
     )
+
+
+def keeps_transport_off(request_settings) -> bool:
+    """True when a save sends ``"custom_transport": false``: its method,
+    headers, body template, timeout and signing are stored but not used, and
+    the destination shows Review needed until its owner turns them on. A
+    new destination can be saved this way too, so an owner can prepare the
+    settings first and turn them on later."""
+
+    return isinstance(request_settings, dict) and request_settings.get(CUSTOM_TRANSPORT_KEY) is False
 
 
 def review_webhook_transport(
@@ -400,6 +411,7 @@ def review_webhook_transport(
     transport_requested: bool = False,
     credential_replaced: bool = False,
     credential_changed: bool = False,
+    keep_off: bool = False,
 ):
     """Return normalized ``settings`` with the server-managed marker decided.
 
@@ -428,6 +440,9 @@ def review_webhook_transport(
             raise ValueError(DISCORD_CUSTOM_TRANSPORT_ERROR)
         return result
     if not activate:
+        if keep_off:
+            # The owner asked for these settings to be kept but not used.
+            return result
         if (
             isinstance(stored, dict)
             and stored.get(CUSTOM_TRANSPORT_KEY) is True

@@ -356,6 +356,18 @@ Nothing is switched over automatically:
   These do not activate it: turning the destination on or off, renaming it,
   changing only its URL, or saving other settings such as `message_style`.
 - **New destinations** with custom values get the custom transport at once.
+- **To store custom values without using them yet,** the owner adds
+  `"custom_transport": false` to the `settings`, on a new destination or when
+  saving an existing one. The values are kept, the destination is delivered
+  as a standard webhook (a plain `POST` of the event envelope) and shows
+  **Review needed** (`"state": "pending_review"`). A signing key is not
+  required while the values are off; signing without one is reported as the
+  warning `hmac_secret_missing`. A later save with `"custom_transport": true`
+  (and a signing key when `sign_hmac` is on) turns them on.
+
+  To see the **Review needed** state on a test installation: create a generic
+  webhook as any user, open **Custom transport**, enter a method, header or
+  body template, leave **Turn on** unticked and save.
 - **Changes by anyone else** to an active destination's credential, method,
   headers, template, timeout or signing send it back to pending review. Their
   credential change replaces the credential whole, so the owner's signing key
@@ -368,7 +380,8 @@ Nothing is switched over automatically:
   pending, for example next to an administrator's `allow_private_network`.
 
 The server manages the `custom_transport` marker in the stored settings. A
-value a client sends for it is ignored.
+client sends `true` to turn the custom transport on and `false` to keep it
+off; other values are ignored.
 
 **The webhook URL is hidden by design.** The URL, signing key and credential
 headers are stored encrypted and are never shown again:
