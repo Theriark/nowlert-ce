@@ -3274,5 +3274,8 @@
  "the snapshot of {0} ({1})": "snapshottet fra {0} ({1})",
  "Automatic (before restore)": "Automatisk (før gendannelse)",
  "the importing account does not exist": "den importerende konto findes ikke",
- "{0} will be imported as {1}": "{0} importeres som {1}"
+ "{0} will be imported as {1}": "{0} importeres som {1}",
+ "{0}: a built-in route that already exists here as {1}; the import uses it and creates no copy": "{0}: en indbygget rute, der allerede findes her som {1}; importen bruger den og opretter ingen kopi",
+ "Diagnostics preview": "Forhåndsvisning af diagnostik",
+ "Platform · Diagnostics preview": "Platform · Forhåndsvisning af diagnostik"
 }

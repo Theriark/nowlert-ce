@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import secrets
 import time
 
 from pathlib import Path
@@ -15,6 +16,13 @@ from formatters.presentation import PresentationMixin
 from outputs.discord import DiscordOutput
 from outputs.teams import TeamsOutput
 from version import VERSION
+
+
+# Random per process start, unchanged for the process's life: after a
+# restart (a restore ends with one) the WebUI reloads once /api/health
+# answers with a different boot_id, so it never reloads into a proxy error
+# page while the service is still starting.
+BOOT_ID = secrets.token_hex(16)
 
 
 class APIService:
@@ -120,6 +128,7 @@ class APIService:
                 "status": "ok",
                 "version": VERSION,
                 "uptime_seconds": int(time.monotonic() - self.started),
+                "boot_id": BOOT_ID,
             }
         source = ""
         if path == "/api/events" and isinstance(payload, dict):

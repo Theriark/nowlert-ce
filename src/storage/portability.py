@@ -23,6 +23,7 @@ from outputs.settings import (
 )
 from storage.audit_events import AuditEventStore
 from storage.database import Database
+from storage.default_routes import is_built_in_route
 from storage.destinations import DestinationStore
 from storage.ownership import Actor
 from storage.route_destinations import RouteDestinationStore
@@ -143,6 +144,9 @@ class ImportPlan:
                     "source": item["source"],
                     "input_type": item.get("input_type", ""),
                     "enabled": item["enabled"],
+                    # A built-in route the importer already has: used, not
+                    # created.
+                    "existing": bool(item.get("existing_id")),
                 }
                 for item in self.routes
             ],
@@ -150,7 +154,8 @@ class ImportPlan:
             "errors": list(self.errors),
             "summary": {
                 "destinations": len(self.destinations),
-                "routes": len(self.routes),
+                "routes": sum(1 for item in self.routes if not item.get("existing_id")),
+                "routes_existing": sum(1 for item in self.routes if item.get("existing_id")),
                 "filters": sum(len(item.get("filters") or ()) for item in self.destinations),
             },
         }
@@ -458,6 +463,20 @@ class PlatformPortabilityService:
                 item = self._portable_route(raw, users, destination_refs, index=index, owner_record=importer)
                 if item["ref"] in route_refs:
                     raise ValueError("route reference is duplicated")
+                existing = self._matching_built_in_route(item)
+                if existing is not None:
+                    # A built-in route every account starts with: the
+                    # importer already has it, so the import uses that one
+                    # (and assigns it to the imported destinations that
+                    # name it) instead of failing on the name.
+                    item["existing_id"] = existing["id"]
+                    route_refs[item["ref"]] = item
+                    routes.append(item)
+                    warnings.append(
+                        f"{item['name']}: a built-in route that already exists here as {existing['name']}; "
+                        "the import uses it and creates no copy"
+                    )
+                    continue
                 key = item["name_normalized"]
                 if key in planned_route_names:
                     raise ValueError(f"a route named {item['name']} already exists")
@@ -795,7 +814,12 @@ class PlatformPortabilityService:
                 )
                 created_destinations.append(destination.id)
                 destination_ids[item["ref"]] = destination.id
+            routes_matched = 0
             for item in plan.routes:
+                if item.get("existing_id"):
+                    route_ids[item["ref"]] = item["existing_id"]
+                    routes_matched += 1
+                    continue
                 route = self.routes.create(
                     actor,
                     item["owner_id"],
@@ -847,10 +871,15 @@ class PlatformPortabilityService:
             "kind": plan.kind,
             "destinations_created": len(created_destinations),
             "routes_created": len(created_routes),
+            "routes_matched": routes_matched,
             "filters_created": filters_created,
             "warnings": list(plan.warnings),
         }
-        self._audit(actor, f"portability.{plan.kind}.apply", "success", result)
+        # The audit event keeps its usual fields; how many built-in routes
+        # were reused is in the answer.
+        self._audit(actor, f"portability.{plan.kind}.apply", "success", {
+            key: value for key, value in result.items() if key != "routes_matched"
+        })
         if include_resources:
             return {
                 "public": result,
@@ -1152,6 +1181,31 @@ class PlatformPortabilityService:
             "priority": priority,
             "enabled": self._boolean(raw, "enabled", True),
         }
+
+    def _matching_built_in_route(self, item) -> dict | None:
+        """The importer's own copy of the same built-in route, when the
+        imported route is a built-in one: same source and input, no filters,
+        the built-in name (perhaps numbered)."""
+
+        if not is_built_in_route(item["name"], item["source"], item.get("input_type", ""), item["filters"]):
+            return None
+        with self.database.connect() as connection:
+            rows = connection.execute(
+                """
+                SELECT id, name, filters_json FROM routes
+                WHERE owner_user_id = ? AND source = ? AND input_type = ?
+                ORDER BY created_at, id
+                """,
+                (item["owner_id"], item["source"], item.get("input_type", "")),
+            ).fetchall()
+        for row in rows:
+            try:
+                filters = json.loads(str(row["filters_json"] or "{}"))
+            except (TypeError, ValueError):
+                continue
+            if not filters and is_built_in_route(row["name"], item["source"], item.get("input_type", ""), filters):
+                return {"id": str(row["id"]), "name": str(row["name"])}
+        return None
 
     def _users(self) -> dict[str, dict]:
         with self.database.connect() as connection:

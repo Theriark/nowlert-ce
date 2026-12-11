@@ -3274,5 +3274,8 @@
  "the snapshot of {0} ({1})": "o instantâneo de {0} ({1})",
  "Automatic (before restore)": "Automática (antes do restauro)",
  "the importing account does not exist": "a conta que importa não existe",
- "{0} will be imported as {1}": "{0} será importado como {1}"
+ "{0} will be imported as {1}": "{0} será importado como {1}",
+ "{0}: a built-in route that already exists here as {1}; the import uses it and creates no copy": "{0}: uma rota integrada que já existe aqui como {1}; a importação usa-a e não cria nenhuma cópia",
+ "Diagnostics preview": "Pré-visualização de diagnóstico",
+ "Platform · Diagnostics preview": "Plataforma · Pré-visualização de diagnóstico"
 }

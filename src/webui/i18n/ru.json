@@ -3274,5 +3274,8 @@
  "the snapshot of {0} ({1})": "снимок от {0} ({1})",
  "Automatic (before restore)": "Автоматически (перед восстановлением)",
  "the importing account does not exist": "импортирующая учётная запись не существует",
- "{0} will be imported as {1}": "{0} будет импортировано как {1}"
+ "{0} will be imported as {1}": "{0} будет импортировано как {1}",
+ "{0}: a built-in route that already exists here as {1}; the import uses it and creates no copy": "{0}: встроенный маршрут, который уже есть здесь как {1}; импорт использует его и не создаёт копию",
+ "Diagnostics preview": "Предпросмотр диагностики",
+ "Platform · Diagnostics preview": "Платформа · Предпросмотр диагностики"
 }

@@ -16,6 +16,38 @@ _SEED_VERSION = 3
 _ADDED_SOURCES = frozenset({"semaphore", "sonarr", "radarr", "metabase", "github_actions", "checkmk"})
 
 
+def built_in_route_name(source: str, input_type: str) -> str | None:
+    """The name Nowlert gives the built-in route for this source and input,
+    or None when there is no such built-in route."""
+
+    for option in route_options():
+        if str(option["source"]) == str(source) and str(option["input_type"]) == str(input_type):
+            integration = str(option["integration_name"])
+            input_name = str(option["input_name"])
+            return integration if integration == input_name else f"{integration} {input_name}"
+    return None
+
+
+def is_built_in_route(name: str, source: str, input_type: str, filters) -> bool:
+    """Whether a route is one of the built-in routes every account starts
+    with: its source and input have a built-in route, it has no filters,
+    and it carries that route's name, possibly numbered ("Checkmk HTTP (2)")
+    because route names are unique across accounts."""
+
+    expected = built_in_route_name(source, input_type)
+    if expected is None or filters:
+        return False
+    text = str(name or "").strip()
+    if text.casefold() == expected.casefold():
+        return True
+    prefix = expected.casefold() + " ("
+    return (
+        text.casefold().startswith(prefix)
+        and text.endswith(")")
+        and text[len(prefix):-1].isdigit()
+    )
+
+
 def seed_default_routes(
     database: Database,
     owner_user_id: str,
