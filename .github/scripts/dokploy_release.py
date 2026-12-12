@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Small stdlib-only helper for immutable Dokploy deployments and QA schedules."""
+"""Small stdlib-only helper for immutable deployments and scheduled checks."""
 
 from __future__ import annotations
 

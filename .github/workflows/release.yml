@@ -2,13 +2,13 @@ name: Release CE
 
 run-name: "Release CE${{ inputs.dry_run && ' (dry run)' || '' }}"
 
-# One button, run from development (Gate 3 approval runs it with no inputs).
+# One button, run from development by a maintainer with no inputs.
 # It releases exactly what Stage runs and never rebuilds: it reads the stage
 # branch head, the digest the Stage application runs and the candidate tag that
 # seals both, then creates the stable tag, the registry version tags on the
 # same digest and a GitHub Release with notes from the pull requests since the
-# last release. CE has no Production deployment. It never moves a branch: the
-# gate script merges stage into main right before it runs this workflow. Every
+# last release. CE has no Production deployment. It never moves a branch: stage is
+# merged into main right before this workflow runs. Every
 # step skips what already exists, so a re-run after a complete release changes
 # nothing. dry_run performs every read and check and changes nothing.
 on:
@@ -47,8 +47,11 @@ jobs:
       DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
       IMAGE_REPOSITORY: ghcr.io/theriark/nowlert-ce
       DOCKERHUB_REPOSITORY: docker.io/theriark/nowlert-ce
-      CE_STAGE_APPLICATION_ID: x9zOew6dmrn-jmcnFbllk
-      CE_STAGE_HEALTH_URL: https://ce-stg-nowlert.theriark.dev/api/health
+      CE_STAGE_APPLICATION_ID: ${{ vars.CE_STAGE_APPLICATION_ID }}
+      # The Stage base URL and application ID are repository variables, not part
+      # of the source.
+      CE_STAGE_URL: ${{ vars.CE_STAGE_URL }}
+      CE_STAGE_HEALTH_URL: ${{ vars.CE_STAGE_URL }}/api/health
 
     steps:
       - name: Checkout release workflow code
@@ -66,9 +69,15 @@ jobs:
             echo "::error::The release must be launched from development; received ${GITHUB_REF}"
             exit 1
           }
-          for name in DOKPLOY_URL DOKPLOY_API_KEY CF_ACCESS_CLIENT_ID CF_ACCESS_CLIENT_SECRET; do
+          for name in DOKPLOY_URL DOKPLOY_API_KEY CF_ACCESS_CLIENT_ID CF_ACCESS_CLIENT_SECRET CE_STAGE_URL CE_STAGE_APPLICATION_ID; do
             [[ -n "${!name}" ]] || {
               echo "::error::${name} is missing"
+              exit 1
+            }
+          done
+          for name in CE_STAGE_URL; do
+            [[ "${!name}" != */ ]] || {
+              echo "::error::Repository variable ${name} must not end with a slash"
               exit 1
             }
           done
@@ -85,7 +94,7 @@ jobs:
             +refs/heads/stage:refs/remotes/origin/stage
           STAGE_SHA="$(git rev-parse refs/remotes/origin/stage)"
 
-          # The gate moves the branches, so their position is only reported.
+          # The branches are moved outside this workflow, so their position is only reported.
           # The candidate tag below binds the stage commit to Stage's digest.
           if git merge-base --is-ancestor "${STAGE_SHA}" refs/remotes/origin/development; then
             echo "Stage ${STAGE_SHA} is part of development's history"
@@ -303,7 +312,7 @@ jobs:
             "${NOTES_ARGS[@]}" --jq '.body' > generated-notes.md
 
           {
-            echo "Nowlert CE ${STABLE_TAG}, released from what Stage ran and QA accepted."
+            echo "Nowlert CE ${STABLE_TAG}, released from the accepted Stage candidate."
             echo
             echo "- Source commit: \`${STAGE_SHA}\`"
             echo "- Image: \`${IMAGE_REPOSITORY}@${IMAGE_DIGEST}\`"
@@ -348,7 +357,7 @@ jobs:
             echo "- Source commit (stage head): \`${STAGE_SHA}\`"
             echo "- Image: \`${IMAGE_REPOSITORY}@${IMAGE_DIGEST}\`"
             echo "- Registry tags: \`${STABLE_TAG#v}\` and \`latest\` on GHCR and Docker Hub"
-            echo "- Branches: unchanged (the gate moves stage and main)"
+            echo "- Branches: unchanged (stage and main are moved outside this workflow)"
             echo "- Rebuild performed: no"
             echo "- Production deployment: none (CE)"
           } >> "${GITHUB_STEP_SUMMARY}"

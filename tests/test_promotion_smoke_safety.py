@@ -12,7 +12,6 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 HELPER = ROOT / ".github" / "scripts" / "dokploy_release.py"
 STAGE_APPLICATION_ID = "x9zOew6dmrn-jmcnFbllk"
-STAGE_HEALTH_URL = "https://ce-stg-nowlert.theriark.dev/api/health"
 
 
 def load_helper():
@@ -21,6 +20,22 @@ def load_helper():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+def test_release_reads_stage_identity_from_repository_variables() -> None:
+    text = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+    env = yaml.safe_load(text)["jobs"]["release"]["env"]
+
+    # The Stage application and URL are repository variables, never hard-coded.
+    assert env["CE_STAGE_APPLICATION_ID"] == "${{ vars.CE_STAGE_APPLICATION_ID }}"
+    assert env["CE_STAGE_URL"] == "${{ vars.CE_STAGE_URL }}"
+    assert env["CE_STAGE_HEALTH_URL"] == "${{ vars.CE_STAGE_URL }}/api/health"
+    assert "theriark.dev" not in text
+    assert STAGE_APPLICATION_ID not in text
+    # The fail-fast check covers both variables and rejects a trailing slash.
+    assert "CE_STAGE_URL CE_STAGE_APPLICATION_ID; do" in text
+    assert '[[ "${!name}" != */ ]]' in text
+    assert "must not end with a slash" in text
 
 
 def test_release_workflow_yaml_is_valid() -> None:
@@ -39,8 +54,14 @@ def test_stage_promotion_targets_migrated_vm09_application_and_hostname() -> Non
         encoding="utf-8"
     )
 
-    assert f"CE_STAGE_APPLICATION_ID: {STAGE_APPLICATION_ID}" in stage
-    assert STAGE_HEALTH_URL in stage
+    assert "CE_STAGE_APPLICATION_ID: ${{ vars.CE_STAGE_APPLICATION_ID }}" in stage
+    assert "CE_DEVELOPMENT_APPLICATION_ID: ${{ vars.CE_DEVELOPMENT_APPLICATION_ID }}" in stage
+    assert STAGE_APPLICATION_ID not in stage
+    assert "must not end with a slash" in stage
+    # Environment URLs are repository variables, never hard-coded.
+    assert "CE_STAGE_HEALTH_URL: ${{ vars.CE_STAGE_URL }}/api/health" in stage
+    assert "CE_DEVELOPMENT_HEALTH_URL: ${{ vars.CE_DEVELOPMENT_URL }}/api/health" in stage
+    assert "theriark.dev" not in stage
     assert "D0aI55MKe3G77LFdQcPdY" not in stage
     assert "https://ce-stage.nowlert.theriark.com/api/health" not in stage
 
