@@ -22,6 +22,22 @@ def load_helper():
     return module
 
 
+def test_release_reads_stage_identity_from_repository_variables() -> None:
+    text = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+    env = yaml.safe_load(text)["jobs"]["release"]["env"]
+
+    # The Stage application and URL are repository variables, never hard-coded.
+    assert env["CE_STAGE_APPLICATION_ID"] == "${{ vars.CE_STAGE_APPLICATION_ID }}"
+    assert env["CE_STAGE_URL"] == "${{ vars.CE_STAGE_URL }}"
+    assert env["CE_STAGE_HEALTH_URL"] == "${{ vars.CE_STAGE_URL }}/api/health"
+    assert "theriark.dev" not in text
+    assert STAGE_APPLICATION_ID not in text
+    # The fail-fast check covers both variables and rejects a trailing slash.
+    assert "CE_STAGE_URL CE_STAGE_APPLICATION_ID; do" in text
+    assert '[[ "${!name}" != */ ]]' in text
+    assert "must not end with a slash" in text
+
+
 def test_release_workflow_yaml_is_valid() -> None:
     for relative in (
         ".github/workflows/promote-stage.yml",
