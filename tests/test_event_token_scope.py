@@ -174,3 +174,66 @@ def test_browser_session_is_not_an_event_api_credential(scoped):
         )
         assert response.status == 401
     assert scoped["router"].items == []
+
+
+# Tokens defined in config.yaml (installations without the platform database,
+# or before their tokens move to it) follow the same source scope: an admin
+# token is not a bypass.
+
+
+def legacy_service(sources):
+    from api.security import hash_token
+
+    router = RecordingRouter()
+    secret = "legacy-admin-token-value"
+    service = APIService(
+        Dispatcher(),
+        router,
+        Configuration({
+            "api": {
+                "enabled": True,
+                "tokens": {
+                    "legacy-admin": {
+                        "token_sha256": hash_token(secret),
+                        "role": "admin",
+                        "sources": list(sources),
+                        "rate_limit_per_minute": 60,
+                    }
+                },
+            },
+        }),
+    )
+    return {"service": service, "router": router}, secret
+
+
+@pytest.mark.parametrize("path", ["/api/events", "/api/preview", "/api/test-send"])
+def test_legacy_admin_token_is_held_to_its_sources(path):
+    legacy, secret = legacy_service(["home_lab"])
+    payload = event("another_source") if path == "/api/events" else {"event": event("another_source")}
+    status, body = send(legacy, path, payload, secret)
+    assert status == 401
+    assert body is None
+    assert legacy["router"].items == []
+
+
+@pytest.mark.parametrize("path", ["/api/events", "/api/preview", "/api/test-send"])
+def test_legacy_admin_token_in_scope_is_accepted(path):
+    legacy, secret = legacy_service(["home_lab"])
+    payload = event("home_lab") if path == "/api/events" else {"event": event("home_lab"), "output": "discord"}
+    status, _ = send(legacy, path, payload, secret)
+    assert status == (202 if path == "/api/events" else 200)
+
+
+def test_legacy_admin_token_with_every_source():
+    legacy, secret = legacy_service(["*"])
+    status, _ = send(legacy, "/api/test-send", {"event": event("another_source")}, secret)
+    assert status == 200
+
+
+def test_legacy_admin_principal_allows_only_its_sources():
+    from api.security import Principal
+
+    principal = Principal("legacy-admin", "admin", frozenset({"home_lab"}), 60)
+    assert principal.allows("home_lab") is True
+    assert principal.allows("another_source") is False
+    assert Principal("all", "admin", frozenset({"*"}), 60).allows("another_source") is True

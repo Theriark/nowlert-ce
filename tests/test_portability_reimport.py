@@ -183,3 +183,19 @@ def test_route_filters_must_be_identical_to_reuse(platform_state):
         admin.actor, _legacy_document({"hosts": ["core-*"]}),
     )
     assert different.errors == ("route 1: a route named core switches already exists",)
+
+
+def test_a_different_enabled_state_is_no_match(platform_state):
+    state = platform_state
+    admin = state["admin"]
+    _installation_with_custom_routes(state)
+    document = state["portability"].export_document(admin.actor)
+    switched = next(item for item in document["routes"] if item["name"] == "Ops Checkmk")
+    switched["enabled"] = not switched.get("enabled", True)
+
+    plan = state["portability"].preview_document(admin.actor, document)
+
+    assert list(plan.errors) == [
+        f"route {document['routes'].index(switched) + 1}: a route named Ops Checkmk already exists"
+    ]
+    assert not any("does not exist" in error for error in plan.errors)

@@ -22,7 +22,7 @@ _KEY = re.compile(r"^[a-z0-9][a-z0-9_.-]{0,95}$")
 _MAC = re.compile(r"^[0-9A-F]{12}$")
 
 DEFAULT_REGIONAL_SETTINGS = {
-    "timezone": "Europe/Lisbon",
+    "timezone": "UTC",
     "language": "en-GB",
     "time_format": "24",
 }

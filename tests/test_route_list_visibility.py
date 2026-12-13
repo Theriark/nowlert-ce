@@ -169,3 +169,37 @@ def test_admin_keeps_names_order_and_usernames(platform_api):
     assert keys == sorted(keys)
     for item in actual:
         assert "display_name" in item and "name" in item
+
+
+
+def test_a_regular_users_projected_routes_are_their_own_records(platform_api):
+    # "routes" has one route per source and input. The administrator's copy
+    # sorts first ("Grafana HTTP" before "Grafana HTTP (2)") and feeds a
+    # shared destination the user can see, yet the user is shown their own
+    # record for each pair, never the administrator's.
+    admin_headers = login(platform_api)
+    destination, _ = _admin_shared_destination_with_admin_routes(platform_api, admin_headers)
+    user_headers = login(platform_api, *OWNER)
+    user_id = platform_api["owner"].id
+
+    response = call(platform_api, "GET", "/api/v2/routes", headers=user_headers)
+    assert response.status == 200
+    projected = response.payload["routes"]
+    assert projected
+    with platform_api["database"].connect() as connection:
+        own_pairs = {
+            (str(row[0]), str(row[1] or ""))
+            for row in connection.execute(
+                "SELECT source, input_type FROM routes WHERE owner_user_id = ?", (user_id,)
+            )
+        }
+    for item in projected:
+        if (str(item["source"]), str(item.get("input_type") or "")) in own_pairs:
+            assert str(item["owner_user_id"]) == user_id, item["name"]
+            assert item["owned"] is True
+        else:
+            # A pair the user has no record for (the fallback routes): no
+            # other account's username is shown.
+            assert item["owner_username"] == ""
+    # The shared destination's assignments are kept on the user's records.
+    assert any(destination["id"] in item["destination_ids"] for item in projected)

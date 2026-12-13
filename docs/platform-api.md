@@ -357,7 +357,10 @@ action; use the API. In the WebUI, an administrator's own email destination
 has an **Allow private-network target** checkbox in its editor.
 
 `GET /api/v2/routes` returns two lists. `routes` has one route per
-integration and input. `actual_routes` has the stored routes the caller can
+integration and input; for a regular user that is their own route record
+for the pair whenever they have one (another account's record is not shown
+in its place, and its owner's username is never shown), with the
+assignments to every destination they can see. `actual_routes` has the stored routes the caller can
 assign: a regular user gets their own routes, plus another account's route
 only while it is assigned to a destination the user owns or may edit (so it
 can be seen and removed). Administrators get their own routes and the routes

@@ -1234,13 +1234,14 @@ class PlatformPortabilityService:
 
     def _matching_owned_route(self, item) -> dict | None:
         """The importer's own route with the same name (ignoring case),
-        source, input and filters, or None. A route of that name that differs
-        in any of these, or belongs to another account, is no match."""
+        source, input, filters and enabled state, or None. A route of that
+        name that differs in any of these, or belongs to another account, is
+        no match (the same-name error reports it)."""
 
         with self.database.connect() as connection:
             row = connection.execute(
                 """
-                SELECT id, name, source, input_type, filters_json FROM routes
+                SELECT id, name, source, input_type, filters_json, enabled FROM routes
                 WHERE owner_user_id = ? AND name_normalized = ?
                 """,
                 (item["owner_id"], item["name_normalized"]),
@@ -1250,6 +1251,8 @@ class PlatformPortabilityService:
         if str(row["source"]) != item["source"]:
             return None
         if str(row["input_type"] or "") != item.get("input_type", ""):
+            return None
+        if bool(row["enabled"]) != bool(item.get("enabled", True)):
             return None
         try:
             # Both sides in the stored form (lists, values normalized).

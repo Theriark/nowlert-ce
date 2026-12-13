@@ -49,7 +49,11 @@ Roles:
 The source scope applies to every endpoint that takes an event:
 `/api/events`, and the `event.source` of `/api/preview` and `/api/test-send`.
 A token whose scope does not include that source gets `401` with an empty
-body, whatever its role.
+body, whatever its role. When the event's source is checked again after
+parsing (for example, when the body names no source and the parsed event
+has one outside the scope), the answer is `403` with an empty body. This
+holds for every token, including `admin` tokens defined in `config.yaml` on
+installations that still use them; a scope of `*` allows every source.
 
 Event API tokens are not browser sessions and cannot manage v2 platform
 resources. Do not mix them with the `/api/v2` session authentication model.

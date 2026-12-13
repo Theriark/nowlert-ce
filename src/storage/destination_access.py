@@ -845,8 +845,18 @@ class SystemRoutingRouteStore(RoutingOnlyRouteStore):
                 if previous is None:
                     items_by_pair[pair] = route
                 else:
+                    # A regular user is shown their own record for the pair,
+                    # never another account's (its name and owner); the
+                    # visible assignments of every record are kept.
+                    base = previous
+                    if (
+                        not actor.is_admin
+                        and str(previous.owner_user_id) != actor.user_id
+                        and str(route.owner_user_id) == actor.user_id
+                    ):
+                        base = route
                     items_by_pair[pair] = replace(
-                        previous,
+                        base,
                         destination_ids=tuple(dict.fromkeys(
                             (*previous.destination_ids, *route.destination_ids)
                         )),

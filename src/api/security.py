@@ -22,8 +22,10 @@ class Principal:
     rate_limit_per_minute: int
 
     def allows(self, source: str) -> bool:
+        # Every token, admin included, submits only the sources in its scope
+        # ("*" for all), as platform tokens do.
         normalized = str(source or "").casefold()
-        return self.role == "admin" or "*" in self.sources or normalized in self.sources
+        return "*" in self.sources or normalized in self.sources
 
 
 def hash_token(value: str) -> str:

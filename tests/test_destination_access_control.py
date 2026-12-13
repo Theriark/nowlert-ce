@@ -300,7 +300,10 @@ def test_system_route_choices_merge_account_copies_without_losing_assignments(ac
     assert relationships.route_ids_for_destination(alice.actor, private.id) == (sonarr[0].id,)
     relationships.replace_for_destination(alice.actor, private.id, [])
     assert relationships.route_ids_for_destination(alice.actor, private.id) == ()
-    assert relationships.route_ids_for_destination(admin.actor, shared.id) == (sonarr[0].id,)
+    # Alice's choice is her own copy; the administrator's shared destination
+    # keeps the administrator's own route.
+    assert sonarr[0].id == duplicate.id
+    assert relationships.route_ids_for_destination(admin.actor, shared.id) == (first.id,)
     with platform["database"].connect() as connection:
         assert connection.execute("SELECT COUNT(*) FROM routes").fetchone()[0] == 4
 

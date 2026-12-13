@@ -58,7 +58,8 @@ release), or the `pull` below fails.
 `TZ` sets the container's time zone (an IANA name such as `Europe/Berlin`;
 the default is `UTC`). It sets the clock used for the timestamps in Nowlert's
 log. Times shown in the WebUI and in notifications follow the time zone in
-**Settings → Regional settings** instead.
+**Settings → Regional settings** instead: `UTC` until an administrator
+chooses another, and an installation keeps the zone it has saved.
 
 `NOWLERT_HTTP_PORT` (default `18080`) is the host port of the WebUI and API,
 and `NOWLERT_SMTP_PORT` (default `8025`) the host port of the SMTP listener.
