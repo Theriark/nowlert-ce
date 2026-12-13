@@ -17,6 +17,27 @@
 
 ### Fixed
 
+- Generic webhooks: an owner can store custom transport values (method,
+  headers, body template, timeout, signing) without turning them on, by
+  saving with **Turn on** unticked (`"custom_transport": false` in the API).
+  The webhook keeps sending standard deliveries and shows **Review needed**
+  until the owner turns the values on; a signing key is needed only then.
+- Import: an export includes the built-in routes every account starts with.
+  Importing it no longer fails on their names: a built-in route the account
+  already has is used as it is, the preview says so and counts it apart from
+  the routes the import creates, and destinations assigned to it keep that
+  assignment.
+
+### Added
+
+- `GET /api/health` returns a `boot_id` that changes at every start, so the
+  WebUI can tell when a restart (for example after a restore) has finished.
+- Administrators can preview the WebUI's "busy" and "could not start"
+  messages from two audited diagnostics endpoints, without loading the
+  server.
+- `GET /api/v2/session` returns the deployment environment (`development`,
+  `stage`, `production`, or `null`) set with `NOWLERT_DEPLOYMENT_ENVIRONMENT`.
+
 - Gate 2 final card walk (9 Dec 2026): a restore's safety snapshot is
   listed as **Automatic (before restore)** instead of Manual (the backup manifest records
   it, and older ones are found from the restore's audit event), and the

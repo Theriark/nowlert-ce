@@ -16,7 +16,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 from api.response import APIResponse
 from environment import compatible_environment
 from integrations.catalog import integrations, route_options
-from integrations.mobile_connection import MobileConnections
+from integrations.mobile_connection import MobileConnections, deployment_environment
 from logger import log
 from api.security import Principal, RateLimiter
 from outputs.delivery_errors import DELIVERY_ERROR_TEMPLATES
@@ -27,6 +27,7 @@ from outputs.settings import (
     credential_object,
     custom_transport_values,
     is_discord_webhook_url,
+    keeps_transport_off,
     merge_api_only_webhook_settings,
     merge_webhook_credential,
     normalize_output_settings,
@@ -100,6 +101,8 @@ _STATE_WRITING_GETS = (
     re.compile(r"/api/v2/email-messages/[0-9a-f]{32}/preview"),
     re.compile(r"/api/v2/configuration/inventory"),
     re.compile(r"/api/v2/health-checks"),
+    # The diagnostic previews write their audit event.
+    re.compile(r"/api/v2/diagnostics/(?:busy|startup)-preview"),
     # These also call synchronize(), which takes the configuration sync
     # lock; waiting for it while holding a read connection closes a cycle
     # with a request that holds the lock and waits for a connection behind
@@ -510,6 +513,10 @@ class PlatformAPI:
                 return self._backup_run_endpoint(method, payload, actor)
             if path == "/api/v2/reboot":
                 return self._reboot_endpoint(method, payload, actor)
+            if path == "/api/v2/diagnostics/busy-preview":
+                return self._diagnostics_preview(method, actor, path, "busy")
+            if path == "/api/v2/diagnostics/startup-preview":
+                return self._diagnostics_preview(method, actor, path, "startup")
             if path == "/api/v2/portability/export":
                 return self._portability_export(method, actor)
             if path == "/api/v2/portability/preview":
@@ -773,6 +780,9 @@ class PlatformAPI:
                     "idle_expires_at": principal.idle_expires_at,
                     "csrf_required": True,
                     "cookie_mode": "secure" if self.secure_cookies else "standard",
+                    # Names the instance in the restart message; null when
+                    # NOWLERT_DEPLOYMENT_ENVIRONMENT is unset or unknown.
+                    "deployment_environment": deployment_environment(),
                 },
                 (("Cache-Control", "no-store"),),
             )
@@ -3621,9 +3631,10 @@ class PlatformAPI:
         )
         # A new destination, or its owner's save that names a transport key
         # or sends "custom_transport": true. A rename or an enable toggle
-        # never turns it on.
-        activate = destination is None or (
-            owner and requests_activation(data.get("settings"))
+        # never turns it on, and "custom_transport": false keeps the values
+        # stored but off (Review needed), on a new destination too.
+        activate = not keeps_transport_off(data.get("settings")) and (
+            destination is None or (owner and requests_activation(data.get("settings")))
         )
         reviewed = review_webhook_transport(
             "webhook",
@@ -3635,6 +3646,7 @@ class PlatformAPI:
             transport_requested=transport_requested,
             credential_replaced="secret" in data and not owner,
             credential_changed="secret" in data,
+            keep_off=owner and keeps_transport_off(data.get("settings")),
         )
         return reviewed, secret
 
@@ -4048,6 +4060,25 @@ class PlatformAPI:
             "details": item.details,
             "created_at": item.created_at,
         }
+
+    def _diagnostics_preview(self, method, actor, path: str, kind: str) -> APIResponse:
+        """Let an administrator see what users see when the database stays
+        busy: the WebUI's busy message, or its "could not start" screen when
+        start-up requests get this answer. It is exactly that answer, but
+        no lock is held and nothing else changes, so nobody else is
+        affected. Audited."""
+
+        if method != "GET":
+            return self._method_not_allowed("GET")
+        self._require_admin(actor)
+        self.audit.write(actor, "platform.diagnostics_preview", "platform", None, "success", {"kind": kind})
+        return APIResponse(
+            503,
+            {"error": DATABASE_BUSY, "code": "database_busy", "path": path},
+            # The real answer waits 5 s before its one retry; a preview
+            # retries after 1 s.
+            (("Retry-After", "1"),),
+        )
 
     def _unexpected(self, path: str, error: Exception) -> APIResponse:
         if is_database_busy(error):

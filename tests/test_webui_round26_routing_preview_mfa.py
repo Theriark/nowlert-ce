@@ -31,7 +31,8 @@ def test_round26_import_preview_is_driven_by_backend_preview_payload():
     assert '"warnings": list(self.warnings)' in portability
     assert '"errors": list(self.errors)' in portability
     assert '"destinations": len(self.destinations)' in portability
-    assert '"routes": len(self.routes)' in portability
+    assert '"routes": sum(1 for item in self.routes if not item.get("existing_id"))' in portability
+    assert '"routes_existing": sum(1 for item in self.routes if item.get("existing_id"))' in portability
     assert '"filters": sum(len(item.get("filters") or ()) for item in self.destinations)' in portability
 
 

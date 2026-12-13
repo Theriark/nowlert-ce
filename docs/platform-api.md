@@ -134,11 +134,25 @@ user" for a sign-in, sign-out or MFA step and "System" otherwise.
 | GET | `/api/v2/version` | session | running/advertised version |
 | GET | `/api/v2/metrics/{range}` | session | Overview metrics |
 | GET | `/api/v2/health-checks` | session | safe operational checks |
+| GET | `/api/v2/diagnostics/busy-preview` | administrator | audited preview of the "busy" answer: always `503` `database_busy` with `Retry-After: 1` |
+| GET | `/api/v2/diagnostics/startup-preview` | administrator | audited preview of the answer the WebUI shows as "could not start"; same `503` |
 | POST | `/api/v2/reboot` | administrator + CSRF | audited restart request |
 | GET/PUT | `/api/v2/housekeeping` | administrator + CSRF for PUT | inspect/update history retention |
 | PATCH | `/api/v2/configuration/inputs/{smtp,http,redfish}` | administrator + CSRF | enable/disable an input (applies after restart) |
 
 Notices (`/api/v2/notices`) were removed; those paths answer 404.
+
+The two diagnostics previews let an administrator check how the WebUI
+presents a busy server and a server that could not start, without making the
+server busy. They hold no lock and change no data; each call is written to
+the Audit log as `platform.diagnostics_preview` with the kind (`busy` or `startup`).
+Another user gets `403` `operation_not_permitted`; a method other than `GET`
+gets `405`.
+
+`GET /api/v2/session` also returns `deployment_environment`: `development`,
+`stage` or `production` from `NOWLERT_DEPLOYMENT_ENVIRONMENT`
+(`dev`, `stg`, `staging` and `prod` are accepted), or `null` when it is unset
+or another value. Every signed-in user receives it.
 
 `GET /api/v2/health-checks` returns the database, configuration, destination
 credential, route assignment, backup target, recent delivery and mailbox
@@ -527,6 +541,11 @@ folder's permissions. A failure after the live data was moved answers 500:
 `restore_rollback_failed` when it could not, so the live data may be
 incomplete. Both messages name the safety snapshot taken first, which is the
 one to restore in the second case.
+
+After a start that found a restore interrupted, `GET /api/v2/health-checks`
+includes an **Interrupted restore** check (`interrupted_restore`) for every
+signed-in user, so anyone using Nowlert sees that its data may have changed.
+Only an administrator can acknowledge it or restore a snapshot.
 
 Recovery snapshot deletion remains separate from restore. New snapshots contain the
 complete SQLite state, Nowlert-managed secret files and mounted `config.yaml` when
