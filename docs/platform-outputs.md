@@ -365,9 +365,12 @@ Nothing is switched over automatically:
   warning `hmac_secret_missing`. A later save with `"custom_transport": true`
   (and a signing key when `sign_hmac` is on) turns them on.
 
-  To see the **Review needed** state on a test installation: create a generic
-  webhook as any user, open **Custom transport**, enter a method, header or
-  body template, leave **Turn on** unticked and save.
+  Custom values are set through the API; the WebUI has no fields for them on
+  a standard webhook. Once a generic webhook has custom values, its owner sees
+  **Review needed** (or **Custom transport**) on its card, and **Edit** shows a
+  **Custom transport** section with the stored method, timeout, headers, body
+  template and signing. Ticking **Turn on these settings when saving** there
+  turns them on. Other users never see that section.
 - **Changes by anyone else** to an active destination's credential, method,
   headers, template, timeout or signing send it back to pending review. Their
   credential change replaces the credential whole, so the owner's signing key
