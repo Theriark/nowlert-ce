@@ -79,7 +79,7 @@ problem, recovery and success behavior of each integration and its source limits
 | Xen Orchestra SMTP route | [SMTP assignment](../images/hardware-setup/nowlert-xen-routes.png) |
 | Xen Orchestra transport-email | [Host, port, security](../images/hardware-setup/xen-orchestra-transport-email.png), [authentication fields](../images/hardware-setup/xen-orchestra-transport-auth.png) |
 | Xen Orchestra backup-reports | [Recipient](../images/hardware-setup/xen-orchestra-backup-reports.png), [test controls](../images/hardware-setup/xen-orchestra-backup-test.png) |
-| Actual Xen Orchestra SMTP delivery | [Delivery history, backup job label masked](../images/hardware-setup/xen-orchestra-delivery.png) |
+| Actual Xen Orchestra SMTP delivery | [Delivery history](../images/hardware-setup/xen-orchestra-delivery.png) |
 
 Controller subscriptions were configured through authenticated Redfish API
 calls, not through their SMTP WebUI forms. Their illustrated records are

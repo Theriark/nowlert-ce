@@ -196,13 +196,12 @@ destinations with their status, sharing, owner and last test result.
 
 ![Nowlert CE Destinations at 1440 px with Discord, Nowlert Mobile, Slack, Teams and webhook destination cards](docs/images/v27.0.0-rc.1/destinations-list-admin-1440.png)
 
-In this Destinations capture, the account name in the sidebar chip, the
-owner chips of the destinations created by other test accounts and the channel
-labels of those destinations are masked with solid black rectangles. An owner
-chip shows the username of the account that created the destination;
-usernames are free text typed when an account is created, and the only account
-roles are administrator and user. No credential, token, private address or
-personal data is shown. The [screenshot privacy policy](docs/guides/screenshot-privacy.md)
+An owner chip shows the username of the account that created the
+destination; usernames are free text typed when an account is created, and
+the only account roles are administrator and user. The account names, owner
+chips, destination names and channel labels in these captures are neutral
+sample data of a development installation, so nothing in them is masked. No
+credential, token, private address or personal data is shown. The [screenshot privacy policy](docs/guides/screenshot-privacy.md)
 lists every image.
 
 ## Sign in

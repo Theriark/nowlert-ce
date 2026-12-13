@@ -74,11 +74,11 @@ older WebUI.
 ![Nowlert CE sign-in page at 1440 px](https://raw.githubusercontent.com/Theriark/nowlert-ce/development/docs/images/v27.0.0-rc.1/sign-in-empty-signed-out-1440.png)
 
 The owner chips on the destination cards show the username of the account
-that created each destination; the sidebar account name, the owner chips of
-other test accounts and their channel labels are masked with solid black
-rectangles. Usernames are free text and the only account roles are
-administrator and user. No credential, token, private address or personal
-data is shown. The repository's WebUI guide describes every page and shows
+that created each destination. The account names, owner chips, destination
+names and channel labels are neutral sample data of a development
+installation, so nothing in these captures is masked. Usernames are free text
+and the only account roles are administrator and user. No credential, token,
+private address or personal data is shown. The repository's WebUI guide describes every page and shows
 the responsive layout in a narrow browser window as a secondary example; that
 is not the Nowlert Mobile app, a separate product that Nowlert CE delivers
 notifications to.

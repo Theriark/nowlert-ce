@@ -79,8 +79,10 @@ Current captures of the development WebUI live under
 name of the first release candidate). They were taken on a development
 installation of the `development` branch with the project's test accounts:
 a test administrator account and a regular test user. They show test
-destinations and test events at 1440, 768 and 390 pixel widths; where an
-account name, user name or record identifier appeared, it is masked. Captures
+destinations and test events at 1440, 768 and 390 pixel widths. Account names,
+user names, record identifiers, destination names and channel labels are
+neutral sample data and are shown as they are; an e-mail address, a host name
+or another private value is masked. Captures
 whose page changed were replaced, so each one shows its page as it looks in the
 current development build. File names follow
 `<page>-<state>-<role>-<width>.png`; the folder index lists every file with

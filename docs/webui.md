@@ -620,12 +620,11 @@ destinations or about deleted ones. Each event shows a readable action label
 (for example **User · Create**), translated into the chosen language; the raw
 action code (`user.create`) is never shown, but searching for it still finds the
 event, so it can be compared across installations. The capture below was
-taken on a development installation with a test administrator account; its
-account name in the sidebar and the whole **User** cell of each row (user name
-and record identifier) are masked with solid black rectangles (see the [screenshot privacy
-review](guides/screenshot-privacy.md)).
+taken on a development installation with a sample administrator account; the
+account names and record identifiers in it are neutral sample data (see the
+[screenshot privacy review](guides/screenshot-privacy.md)).
 
-![Audit log with health checks, event list and event details (administrator, 1440 px); account name and user cells masked](images/v27.0.0-rc.1/audit-log-overview-admin-1440.png)
+![Audit log with health checks, event list and event details (administrator, 1440 px)](images/v27.0.0-rc.1/audit-log-overview-admin-1440.png)
 
 ### Users
 
@@ -683,7 +682,7 @@ healthy, **Health status unavailable** when they cannot be read, and **All
 systems operational** only when every check is healthy. Regular users don't
 see it, because they cannot open the health checks.
 
-![Users list with recent activity; account names, account identifiers and an uploaded picture masked (administrator, 1440 px)](images/v27.0.0-rc.1/users-search-admin-1440.png)
+![Users list searched for a dot, showing an administrator and a regular user, with recent activity (administrator, 1440 px)](images/v27.0.0-rc.1/users-search-admin-1440.png)
 
 ### Settings
 

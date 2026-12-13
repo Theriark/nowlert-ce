@@ -14,6 +14,12 @@ explains how to report one that shows something it should not.
   published: URLs and host names, tokens and keys, IP and e-mail addresses,
   credentials, personal names, profile pictures and device names that are not
   test data.
+- The development installation's account names, owner chips, destination
+  names, filter names and channel labels are neutral sample data (for example
+  the sample accounts `ana.ribeiro` and `joao.santos`, the **Discord –
+  Operations** and **Discord – On-call** destinations and the `#operations`,
+  `#alerts`, `#oncall` and `ops-webhook` channel labels). Captures retaken
+  with that data show them unmasked.
 - Older images kept for the release history follow the same rule and are
   listed as historical below.
 - Images carry no EXIF, XMP, author, artist, creator or copyright metadata.
@@ -107,7 +113,7 @@ whether no current guide embeds it.
 | `images/application-setup/checkmk-sending-conditions.jpg` | retained | current; no mask needed |
 | `images/application-setup/checkmk-single-recipient.png` | retained | current; private values masked |
 | `images/application-setup/metabase-delivery-alert.jpg` | retained | current; private values masked |
-| `images/application-setup/metabase-native-question-delivered.png` | retained | current; private values masked |
+| `images/application-setup/metabase-native-question-delivered.png` | retained | current; no mask needed; retaken with neutral sample data |
 | `images/application-setup/metabase-webhook.png` | retained | current; private values masked |
 | `images/application-setup/radarr-all-events.jpg` | retained | current; private values masked |
 | `images/application-setup/semaphore-native-test.png` | retained | current; private values masked |
@@ -117,11 +123,11 @@ whether no current guide embeds it.
 | `images/email-setup/microsoft-mail-read-redacted.png` | retained | current; private values masked |
 | `images/email-setup/noip-warning-activity-sanitized.png` | retained | current; private values masked |
 | `images/hardware-setup/dell-subscription-record.png` | retained | current; private values masked |
-| `images/hardware-setup/hpe-native-image-delivery.png` | retained | historical; private values masked |
+| `images/hardware-setup/hpe-native-image-delivery.png` | retained | current; no mask needed; retaken with neutral sample data |
 | `images/hardware-setup/hpe-subscription-record.png` | retained | current; private values masked |
 | `images/hardware-setup/ilo-resource-filter-proof.png` | retained | current; private values masked |
 | `images/hardware-setup/ilo-resource-filter.png` | retained | current; private values masked |
-| `images/hardware-setup/nowlert-destinations.png` | retained | historical; private values masked |
+| `images/hardware-setup/nowlert-destinations.png` | retained | current; no mask needed; retaken with neutral sample data |
 | `images/hardware-setup/nowlert-hardware-destination.png` | retained | current; private values masked |
 | `images/hardware-setup/nowlert-hardware-routes.png` | retained | current; private values masked |
 | `images/hardware-setup/nowlert-token-list.png` | retained | historical; no mask needed |
@@ -135,11 +141,11 @@ whether no current guide embeds it.
 | `images/hardware-setup/supermicro-subscription-record.png` | retained | current; private values masked |
 | `images/hardware-setup/xen-orchestra-backup-reports.png` | retained | current; private values masked |
 | `images/hardware-setup/xen-orchestra-backup-test.png` | retained | current; private values masked |
-| `images/hardware-setup/xen-orchestra-delivery.png` | retained | historical; private values masked |
+| `images/hardware-setup/xen-orchestra-delivery.png` | retained | current; no mask needed; retaken with neutral sample data |
 | `images/hardware-setup/xen-orchestra-transport-auth.png` | retained | current; private values masked |
 | `images/hardware-setup/xen-orchestra-transport-email.png` | retained | current; private values masked |
 | `images/home-assistant-setup/enabled-automations-sanitized.png` | retained | current; private values masked |
-| `images/home-assistant-setup/native-delivery-proof.png` | retained | current; private values masked |
+| `images/home-assistant-setup/native-delivery-proof.png` | retained | current; no mask needed; retaken with neutral sample data |
 | `images/home-assistant-setup/native-test-sanitized.png` | retained | current; private values masked |
 | `images/home-assistant-setup/transport-response-sanitized.png` | retained | current; private values masked |
 | `images/monitoring-setup/dell-native-delivery-sanitized.png` | retained | current; private values masked |
@@ -151,10 +157,10 @@ whether no current guide embeds it.
 | `images/monitoring-setup/portainer-native-active-alert.png` | retained | current; private values masked |
 | `images/monitoring-setup/portainer-threshold-restored-new.png` | retained | current; private values masked |
 | `images/monitoring-setup/supermicro-native-delivery.png` | retained | current; private values masked |
-| `images/monitoring-setup/supermicro-native-test-pair.png` | retained | current; private values masked |
+| `images/monitoring-setup/supermicro-native-test-pair.png` | retained | current; no mask needed; retaken with neutral sample data |
 | `images/portainer-setup/alert-manager-enabled.png` | retained | current; private values masked |
 | `images/portainer-setup/all-rules-enabled.png` | retained | current; private values masked |
-| `images/portainer-setup/ilo-expanded-event-delivery.png` | retained | historical; private values masked |
+| `images/portainer-setup/ilo-expanded-event-delivery.png` | retained | current; no mask needed; retaken with neutral sample data |
 | `images/portainer-setup/node-rule-enabled.png` | retained | current; private values masked |
 | `images/portainer-setup/route-assignment.png` | retained | current; private values masked |
 | `images/portainer-setup/token-scope.png` | retained | current; private values masked |
@@ -162,41 +168,41 @@ whether no current guide embeds it.
 | `images/portainer-setup/xen-backup-report-coverage.png` | retained | current; private values masked |
 | `images/truenas-setup/info-alert-service.png` | retained | current; private values masked |
 | `images/unifi-setup/drive-alarms.png` | retained | current; private values masked |
-| `images/unifi-setup/drive-receiver-delivery.png` | retained | current; private values masked |
-| `images/unifi-setup/network-delivery.png` | retained | current; private values masked |
+| `images/unifi-setup/drive-receiver-delivery.png` | retained | current; no mask needed; retaken with neutral sample data |
+| `images/unifi-setup/network-delivery.png` | retained | current; no mask needed; retaken with neutral sample data |
 | `images/unifi-setup/protect-alarms.png` | retained | current; private values masked |
 | `images/unifi-setup/protect-noise-filter.png` | retained | current; private values masked |
-| `images/v27.0.0-rc.1/audit-log-overview-admin-1440.png` | retained | current; private values masked |
-| `images/v27.0.0-rc.1/dashboard-live-admin-1440.png` | retained | current; private values masked |
+| `images/v27.0.0-rc.1/audit-log-overview-admin-1440.png` | retained | current; no mask needed; retaken with neutral sample data |
+| `images/v27.0.0-rc.1/dashboard-live-admin-1440.png` | retained | current; no mask needed; retaken with neutral sample data |
 | `images/v27.0.0-rc.1/dashboard-live-admin-390.png` | retained | current; no mask needed |
 | `images/v27.0.0-rc.1/dashboard-live-admin-768.png` | retained | current; no mask needed |
-| `images/v27.0.0-rc.1/dashboard-live-user-1440.png` | retained | current; private values masked |
-| `images/v27.0.0-rc.1/delivery-history-zabbix-admin-1440.png` | retained | current; private values masked |
+| `images/v27.0.0-rc.1/dashboard-live-user-1440.png` | retained | current; no mask needed; retaken with neutral sample data |
+| `images/v27.0.0-rc.1/delivery-history-zabbix-admin-1440.png` | retained | current; no mask needed; retaken with neutral sample data |
 | `images/v27.0.0-rc.1/destination-editor-teams-admin-1440.png` | retained | current; private values masked |
 | `images/v27.0.0-rc.1/destination-preview-teams-classic-admin-1440.png` | retained | current; private values masked |
 | `images/v27.0.0-rc.1/destination-preview-teams-modern-admin-1440.png` | retained | current; private values masked |
-| `images/v27.0.0-rc.1/destination-preview-routes-drawer-admin-1440.png` | retained | current; private values masked |
-| `images/v27.0.0-rc.1/destination-preview-discord-debug-admin-1440.png` | retained | current; private values masked |
-| `images/v27.0.0-rc.1/destinations-list-admin-1440.png` | retained | current; private values masked |
-| `images/v27.0.0-rc.1/destinations-list-admin-390.png` | retained | current; private values masked |
-| `images/v27.0.0-rc.1/destinations-list-admin-768.png` | retained | current; private values masked |
-| `images/v27.0.0-rc.1/destinations-list-user-1440.png` | retained | current; private values masked |
-| `images/v27.0.0-rc.1/email-alerts-groups-admin-1440.png` | retained | current; private values masked |
+| `images/v27.0.0-rc.1/destination-preview-routes-drawer-admin-1440.png` | retained | current; no mask needed; retaken with neutral sample data |
+| `images/v27.0.0-rc.1/destination-preview-discord-debug-admin-1440.png` | retained | current; no mask needed; retaken with neutral sample data |
+| `images/v27.0.0-rc.1/destinations-list-admin-1440.png` | retained | current; no mask needed; retaken with neutral sample data |
+| `images/v27.0.0-rc.1/destinations-list-admin-390.png` | retained | current; no mask needed; retaken with neutral sample data |
+| `images/v27.0.0-rc.1/destinations-list-admin-768.png` | retained | current; no mask needed; retaken with neutral sample data |
+| `images/v27.0.0-rc.1/destinations-list-user-1440.png` | retained | current; no mask needed; retaken with neutral sample data |
+| `images/v27.0.0-rc.1/email-alerts-groups-admin-1440.png` | retained | current; no mask needed; retaken with neutral sample data |
 | `images/v27.0.0-rc.1/email-alerts-rules-admin-1440.png` | retained | current; private values masked |
 | `images/v27.0.0-rc.1/email-alerts-rules-admin-768.png` | retained | current; no mask needed |
 | `images/v27.0.0-rc.1/email-alerts-rules-admin-390.png` | retained | current; no mask needed |
 | `images/v27.0.0-rc.1/email-alerts-mailbox-edit-imap-admin-1440.png` | retained | current; private values masked |
-| `images/v27.0.0-rc.1/filtering-list-admin-1440.png` | retained | current; private values masked |
-| `images/v27.0.0-rc.1/routing-flow-live-admin-1440.png` | retained | current; private values masked |
+| `images/v27.0.0-rc.1/filtering-list-admin-1440.png` | retained | current; no mask needed; retaken with neutral sample data |
+| `images/v27.0.0-rc.1/routing-flow-live-admin-1440.png` | retained | current; no mask needed; retaken with neutral sample data |
 | `images/v27.0.0-rc.1/routing-flow-live-admin-390.png` | retained | current; no mask needed |
-| `images/v27.0.0-rc.1/routing-flow-live-admin-768.png` | retained | current; no mask needed |
-| `images/v27.0.0-rc.1/security-profile-admin-1440.png` | retained | current; no mask needed |
-| `images/v27.0.0-rc.1/security-profile-user-1440.png` | retained | current; no mask needed |
-| `images/v27.0.0-rc.1/settings-regional-admin-1440.png` | retained | current; no mask needed |
+| `images/v27.0.0-rc.1/routing-flow-live-admin-768.png` | retained | current; no mask needed; retaken with neutral sample data |
+| `images/v27.0.0-rc.1/security-profile-admin-1440.png` | retained | current; no mask needed; retaken with neutral sample data |
+| `images/v27.0.0-rc.1/security-profile-user-1440.png` | retained | current; no mask needed; retaken with neutral sample data |
+| `images/v27.0.0-rc.1/settings-regional-admin-1440.png` | retained | current; no mask needed; retaken with neutral sample data |
 | `images/v27.0.0-rc.1/sign-in-empty-signed-out-1440.png` | retained | current; no mask needed |
 | `images/v27.0.0-rc.1/sign-in-empty-signed-out-390.png` | retained | current; no mask needed |
 | `images/v27.0.0-rc.1/sign-in-empty-signed-out-768.png` | retained | current; no mask needed |
-| `images/v27.0.0-rc.1/users-search-admin-1440.png` | retained | current; private values masked |
+| `images/v27.0.0-rc.1/users-search-admin-1440.png` | retained | current; no mask needed; retaken with neutral sample data |
 | `images/zabbix-setup/action-operations.png` | retained | current; private values masked |
 | `images/zabbix-setup/media-enabled.png` | retained | current; private values masked |
 | `images/zabbix-setup/native-recovery-accepted.png` | retained | current; private values masked |
