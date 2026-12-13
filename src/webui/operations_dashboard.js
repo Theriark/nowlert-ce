@@ -392,6 +392,18 @@
     return { integrations: integrations.size, destinations: destinations.length, routes: routes.length };
   }
 
+  // The server's counts of what this account can see (metrics.topology,
+  // scope "visible"); an older server sends none, and the page counts the
+  // enabled routes and destinations it has loaded.
+  function kpiTopology() {
+    const topology = state.metrics?.topology;
+    const keys = ["integrations", "destinations", "routes"];
+    if (topology && typeof topology === "object" && keys.every(key => Number.isFinite(Number(topology[key])) && topology[key] !== null && topology[key] !== "")) {
+      return Object.fromEntries(keys.map(key => [key, Number(topology[key])]));
+    }
+    return activeTopology();
+  }
+
   function successStats(attempts) {
     if (state.metrics?.history) return state.metrics.history;
     const delivered = attempts.filter(item => classifyAttempt(item) === "delivered").length;
@@ -403,7 +415,7 @@
   }
 
   function renderKpis(attempts) {
-    const topology = activeTopology();
+    const topology = kpiTopology();
     const stats = successStats(attempts);
     byId("ops-kpi-integrations").textContent = formatNumber(topology.integrations);
     byId("ops-kpi-destinations").textContent = formatNumber(topology.destinations);

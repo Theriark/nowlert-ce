@@ -547,6 +547,15 @@
       const node = document.getElementById(id);
       if (node) node.textContent = formatNumber(value || 0);
     }
+    // The seven-day total of every outcome, as the server counts it for the
+    // list's window (the three tiles leave out the other outcomes).
+    const note = summaryCards().total?.querySelector(".audit-log-summary-copy small");
+    const events = Number(auditAnalytics.window?.events);
+    if (note) {
+      note.textContent = Number.isFinite(events) && auditAnalytics.window?.events != null
+        ? countText("All pages · {0} event in the last 7 days|All pages · {0} events in the last 7 days", events)
+        : t("All pages");
+    }
     for (const key of ["success", "warning", "failed"]) {
       const card = summaryCards()[key];
       const trend = card?.querySelector(".audit-refine-trend");
@@ -570,9 +579,11 @@
     // summary is kept for ANALYTICS_TTL_MS, or refreshed with force after
     // Run checks; a request in flight is shared (above).
     const now = Date.now();
+    const until = listWindowUntil();
     if (
       !force
       && auditAnalytics
+      && (until == null || Number(auditAnalytics.window?.until) === until)
       && now - auditAnalytics.loadedAt < ANALYTICS_TTL_MS
       && (auditAnalytics.newestId == null || newestListedAuditId() <= auditAnalytics.newestId)
     ) {
@@ -582,7 +593,7 @@
 
     analyticsPromise = (async () => {
       // Shared with the Dashboard (loadAuditSummary in app.js).
-      const summary = await loadAuditSummary({ force, newestListedId: newestListedAuditId() });
+      const summary = await loadAuditSummary({ force, newestListedId: newestListedAuditId(), until });
       const metrics = [summary?.total, ...["current", "previous"].flatMap(period =>
         ["success", "warning", "failed", "other"].map(key => summary?.[period]?.[key]))];
       if (!metrics.every(value => typeof value === "number" && Number.isFinite(value) && value >= 0)) {
@@ -594,6 +605,7 @@
         total: summary.total,
         current: summary.current,
         previous: summary.previous,
+        window: summary.window || null,
       };
       persistAuditAnalytics(auditAnalytics);
       applyAuditAnalytics();
@@ -610,6 +622,14 @@
       analyticsPromise = null;
     });
     return analyticsPromise;
+  }
+
+  // The until of the list's seven-day window, when the server sent one and
+  // the list shows the last seven days; otherwise null (no until is sent).
+  function listWindowUntil() {
+    const listWindow = typeof state === "object" && state ? state.auditWindow : null;
+    const until = Number(listWindow?.until);
+    return listWindow && listWindow.range === "7d" && Number.isFinite(until) && until > 0 ? until : null;
   }
 
   function healthStorageKey() {

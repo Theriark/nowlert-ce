@@ -9840,3 +9840,89 @@ test("the first sign-in reminds the user to change a password an administrator c
   assert.ok(seen[true].includes(notice), JSON.stringify(seen[true]));
   assert.ok(!seen[false].includes(notice), JSON.stringify(seen[false]));
 });
+
+// The Audit log tiles and its "Last 7 days" list count the same window. With
+// the server's window fields, the summary is asked for the list's until and
+// the total tile shows the window's own event count; without them, nothing
+// changes (no until is sent and the tile says "All pages").
+test("the Audit summary follows the list's seven-day window when the server sends one", {timeout: 240000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const until = 1795900000;
+  const seen = {};
+  for (const withWindow of [true, false]) {
+    const summaries = [];
+    const handle = (request, url, response) => {
+      if (request.method !== "GET") return false;
+      if (url.pathname === "/api/v2/audit-events/summary") {
+        summaries.push(url.searchParams.get("until"));
+        const body = structuredClone(STUB["/api/v2/audit-events/summary"].body);
+        if (withWindow) body.window = {range: "7d", since: until - 7 * 86400, until: Number(url.searchParams.get("until") || until + 30), events: 412};
+        response.writeHead(200, {"Content-Type": "application/json"});
+        response.end(JSON.stringify(body));
+        return true;
+      }
+      return false;
+    };
+    const transform = (pathname, body) => {
+      if (withWindow && pathname.startsWith("/api/v2/audit-events/page/") && body.pagination) {
+        body.window = {range: "7d", since: until - 7 * 86400, until};
+      }
+      return body;
+    };
+    const page = await webuiLows(binary, "en-GB", {handle, transform});
+    try {
+      await page.open("audit", "document.querySelector('#view-audit .audit-log-row') && document.getElementById('audit-log-total-count')");
+      await sleep(1500);
+      seen[withWindow] = await page.evaluate(`({
+        note: document.getElementById("audit-log-total-count").closest(".audit-log-summary-card").querySelector(".audit-log-summary-copy small").textContent,
+        total: document.getElementById("audit-log-total-count").textContent,
+      })`);
+      seen[withWindow].summaries = summaries;
+      if (withWindow) {
+        for (const width of REVIEW_WIDTHS) {
+          await reviewWidth(page, width);
+          await reviewShot(page, `audit-window-${width}`, ".audit-log-summary-card:has(#audit-log-total-count)");
+        }
+      }
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+  }
+  assert.ok(seen[true].summaries.includes(String(until)), `the summary is asked for the list's until: ${JSON.stringify(seen[true].summaries)}`);
+  assert.equal(seen[true].note, "All pages · 412 events in the last 7 days");
+  assert.ok(seen[false].summaries.every((value) => value === null), JSON.stringify(seen[false].summaries));
+  assert.equal(seen[false].note, "All pages");
+  assert.equal(seen[false].total, "6,382");
+});
+
+// The Dashboard's Integrations, Destinations and Routes tiles use the
+// server's counts of what the account can see (metrics.topology) when they
+// come, and count the loaded routes and destinations otherwise.
+test("the Dashboard totals use the server's visible topology when it is sent", {timeout: 240000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const seen = {};
+  for (const withTopology of [true, false]) {
+    const transform = (pathname, body) => {
+      if (withTopology && pathname.startsWith("/api/v2/metrics/") && body.metrics) {
+        body.metrics.topology = {scope: "visible", integrations: 4, destinations: 7, routes: 9};
+      }
+      return body;
+    };
+    const page = await webuiLows(binary, "en-GB", {handle: reviewSession("user"), transform});
+    try {
+      await page.open("dashboard", "document.getElementById('ops-kpi-routes') && document.getElementById('ops-kpi-routes').textContent !== '—'");
+      await sleep(1200);
+      seen[withTopology] = await page.evaluate(`["ops-kpi-integrations", "ops-kpi-destinations", "ops-kpi-routes"].map((id) => document.getElementById(id).textContent)`);
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+  }
+  assert.deepEqual(seen[true], ["4", "7", "9"]);
+  // Without the field the page counts what it loaded, as before.
+  assert.notDeepEqual(seen[false], ["4", "7", "9"]);
+  assert.ok(seen[false].every((value) => /^\d+$/.test(value)), JSON.stringify(seen[false]));
+});

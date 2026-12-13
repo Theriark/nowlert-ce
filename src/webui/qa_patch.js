@@ -608,6 +608,9 @@ function qaApplyAuditPage(response) {
   if (typeof state.auditPageSize === "number") state.auditPageSize = qaAuditPageSize;
   qaAuditPagination = response.pagination || qaAuditPagination;
   qaAuditPage = qaAuditPagination.page || 1;
+  // The list's time window ({range, since, until}); the Audit summary asks
+  // for the same until, so its seven-day total matches the list.
+  state.auditWindow = response.window && typeof response.window === "object" ? response.window : null;
   return response;
 }
 

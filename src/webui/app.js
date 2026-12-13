@@ -872,19 +872,24 @@ const auditSummaryShared = { user: null, loadedAt: 0, value: null, pending: null
 if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
   window.addEventListener("nowlert:changed", () => { auditSummaryShared.value = null; });
 }
-function loadAuditSummary({ force = false, newestListedId = 0 } = {}) {
+// until (whole Unix seconds) asks for the seven days that end then, the
+// window of the Audit log list, so the tiles count the same events; the
+// answer's window ({range, since, until, events}) comes with the summary.
+function loadAuditSummary({ force = false, newestListedId = 0, until = null } = {}) {
   const user = state.user?.id || null;
   const cached = auditSummaryShared.value;
   const fresh = cached
     && auditSummaryShared.user === user
     && Date.now() - auditSummaryShared.loadedAt < AUDIT_SUMMARY_TTL_MS
+    && (until == null || Number(cached.window?.until) === Number(until))
     && (cached.newest_id == null || Number(newestListedId || 0) <= Number(cached.newest_id));
   if (!force && fresh) return Promise.resolve(structuredClone(cached));
   if (!force && auditSummaryShared.pending && auditSummaryShared.pendingUser === user) {
     return auditSummaryShared.pending.then((value) => (value ? structuredClone(value) : value));
   }
-  const pending = request("/audit-events/summary").then((response) => {
-    const value = response?.summary || null;
+  const path = until == null ? "/audit-events/summary" : `/audit-events/summary?until=${encodeURIComponent(String(Math.floor(Number(until))))}`;
+  const pending = request(path).then((response) => {
+    const value = response?.summary ? { ...response.summary, window: response.window || null } : null;
     if (auditSummaryShared.pending === pending && value) {
       Object.assign(auditSummaryShared, { user, loadedAt: Date.now(), value });
     }
