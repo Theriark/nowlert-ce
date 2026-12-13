@@ -14,7 +14,11 @@ import re
 import subprocess
 from pathlib import Path
 
-from outputs.delivery_errors import DELIVERY_ERROR_TEMPLATES, TEAMS_MODERN_IMAGE_UNAVAILABLE
+from outputs.delivery_errors import (
+    DELIVERY_ERROR_TEMPLATES,
+    DESTINATION_HOST_NOT_FOUND_MESSAGE,
+    TEAMS_MODERN_IMAGE_UNAVAILABLE,
+)
 from outputs.teams import TeamsModernImageUnavailable
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -25,6 +29,8 @@ ROOT = Path(__file__).resolve().parents[1]
 NON_LITERAL_SOURCES = {
     # An exception's message (TeamsModernImageUnavailable.MESSAGE).
     ("src/outputs/platform.py", "str(error),"): TEAMS_MODERN_IMAGE_UNAVAILABLE,
+    # A host name that does not resolve (platform_common.host_not_found_result).
+    ("src/outputs/platform_common.py", "DESTINATION_HOST_NOT_FOUND_MESSAGE,"): DESTINATION_HOST_NOT_FOUND_MESSAGE,
     # The preview's safe_error set above (Teams exception or Slack literal).
     ("src/outputs/platform.py", 'str(preview.metadata.get("safe_error") or ""),'): None,
     # The Slack Modern Card literal assigned to the safe_error variable.

@@ -438,5 +438,22 @@ the same synthetic test event through the configured SMTP server.
 Test outcome can be stored as destination health state and surfaced in the
 WebUI/routing flow without storing response bodies or credentials.
 
+### Host not found and invalid configuration
+
+A delivery or test whose destination host name does not resolve (DNS) fails
+with `destination_host_not_found` and the message "The destination host could
+not be found. Check its address." This applies to every destination type that
+connects to a host: Generic Webhook, Discord, Microsoft Teams, Slack, Nowlert
+Mobile and the Email SMTP server. It is reported the same way whether the name
+fails in Nowlert's address check before connecting or in the connection
+itself, and it is retried like an unreachable destination, because a name
+server can fail for a short time. Check the host name in the URL (or the SMTP
+server), and that Nowlert's name server can resolve it.
+
+`invalid_destination` stays for a real configuration problem: a URL that is
+not credential-free HTTPS, a Slack URL outside Slack's webhook hosts, settings
+that no longer validate, or a host that resolves to a private address without
+approval. The message tells you what to change.
+
 See [platform-routing.md](platform-routing.md) and
 [platform-api.md](platform-api.md).

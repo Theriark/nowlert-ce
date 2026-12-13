@@ -2871,6 +2871,7 @@
  "The delivery target of this destination cannot be read, so private-network delivery cannot be approved.": "Цель доставки этого получателя не удаётся прочитать, поэтому доставку в частную сеть нельзя разрешить.",
  "The destination configuration is invalid.": "Недопустимая конфигурация назначения.",
  "The destination could not be reached.": "Не удалось связаться с назначением.",
+ "The destination host could not be found. Check its address.": "Не удалось найти хост назначения. Проверьте его адрес.",
  "The destination is rate limiting requests; Nowlert will try again later.": "Назначение ограничивает частоту запросов; Nowlert повторит попытку позже.",
  "The destination record and stored credential are removed. Existing backup files are not deleted.": "Запись места хранения и сохранённые учётные данные удаляются. Существующие файлы резервных копий не удаляются.",
  "The destination record is removed. Existing backup files are not deleted.": "Запись места хранения удаляется. Существующие файлы копий не удаляются.",

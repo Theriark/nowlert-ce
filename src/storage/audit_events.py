@@ -383,6 +383,9 @@ class AuditEventStore:
         if filters.get("since") is not None:
             clauses.append("created_at >= ?")
             parameters.append(int(filters["since"]))
+        if filters.get("until") is not None:
+            clauses.append("created_at <= ?")
+            parameters.append(int(filters["until"]))
         if filters.get("search"):
             fields = (
                 "action", "resource_type", "resource_id", "outcome",
@@ -435,10 +438,29 @@ class AuditEventStore:
             ).fetchone()
         return int(row[0]) if row else 0
 
-    def summary_visible(self, actor: Actor) -> dict:
-        """Return fixed-size all-time totals and two adjacent seven-day windows."""
-        now = int(self.clock())
-        current_start = now - 7 * 86400
+    # The list's ranges in days. The summary's tiles count the "7d" range.
+    RANGE_DAYS = {"1d": 1, "7d": 7, "30d": 30}
+    SUMMARY_RANGE = "7d"
+
+    def window(self, history_range: str = SUMMARY_RANGE, until: int | None = None) -> dict:
+        """The events a range covers: created_at from since to until, both
+        included. until is now (the store's clock) unless given, so a list
+        and a summary asked for the same until count the same events.
+        "all" has no lower bound, and no upper bound unless until is given."""
+
+        if history_range == "all":
+            return {"range": "all", "since": None, "until": None if until is None else int(until)}
+        end = int(self.clock()) if until is None else int(until)
+        return {"range": history_range, "since": end - self.RANGE_DAYS[history_range] * 86400, "until": end}
+
+    def summary_visible(self, actor: Actor, until: int | None = None) -> dict:
+        """Return fixed-size all-time totals and two adjacent seven-day
+        windows ending at until (now by default). The current window is
+        exactly window("7d", until): the events the list shows for
+        range=7d with the same until."""
+        window = self.window(self.SUMMARY_RANGE, until)
+        now = window["until"]
+        current_start = window["since"]
         previous_start = now - 14 * 86400
         result = {"total": 0, "current": dict.fromkeys(("success", "warning", "failed", "other"), 0),
                   "previous": dict.fromkeys(("success", "warning", "failed", "other"), 0)}

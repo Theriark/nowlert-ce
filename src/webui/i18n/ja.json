@@ -2871,6 +2871,7 @@
  "The delivery target of this destination cannot be read, so private-network delivery cannot be approved.": "この送信先の配信先を読み取れないため、プライベートネットワークへの配信を承認できません。",
  "The destination configuration is invalid.": "送信先の構成が無効です。",
  "The destination could not be reached.": "送信先に接続できませんでした。",
+ "The destination host could not be found. Check its address.": "送信先のホストが見つかりませんでした。アドレスを確認してください。",
  "The destination is rate limiting requests; Nowlert will try again later.": "送信先がリクエストをレート制限しています。Nowlert は後で再試行します。",
  "The destination record and stored credential are removed. Existing backup files are not deleted.": "送信先のレコードと保存済みの認証情報が削除されます。既存のバックアップファイルは削除されません。",
  "The destination record is removed. Existing backup files are not deleted.": "送信先のレコードが削除されます。既存のバックアップファイルは削除されません。",

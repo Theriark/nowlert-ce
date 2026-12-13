@@ -80,7 +80,10 @@ administrator approves the destination again.
 Schemas 20 and 21 add indexes to the Audit log (action, outcome, resource
 type with time and outcome, resource with actor and action, time with
 outcome, and actor with time) and drop the indexes they make redundant, so
-the Audit log page and its seven-day summary no longer scan every event.
+the Audit log page and its seven-day summary no longer scan every event. The
+seven-day summary and the list's "Last 7 days" use the same window: from
+seven days before its end to its end, both included (see `window` in
+[the Platform API](platform-api.md)).
 Schema 21 also indexes the time of the delivery, backup run and
 email history tables, so housekeeping finds and counts the records past
 their retention without reading every row. Nothing else changes; building

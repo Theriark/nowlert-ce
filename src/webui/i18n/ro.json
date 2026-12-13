@@ -2871,6 +2871,7 @@
  "The delivery target of this destination cannot be read, so private-network delivery cannot be approved.": "Ținta de livrare a acestei destinații nu poate fi citită, așa că livrarea în rețele private nu poate fi aprobată.",
  "The destination configuration is invalid.": "Configurația destinației este nevalidă.",
  "The destination could not be reached.": "Destinația nu a putut fi contactată.",
+ "The destination host could not be found. Check its address.": "Gazda destinației nu a fost găsită. Verificați adresa acesteia.",
  "The destination is rate limiting requests; Nowlert will try again later.": "Destinația limitează cererile; Nowlert va încerca din nou mai târziu.",
  "The destination record and stored credential are removed. Existing backup files are not deleted.": "Înregistrarea destinației și credențiala stocată sunt eliminate. Fișierele existente ale copiilor de siguranță nu sunt șterse.",
  "The destination record is removed. Existing backup files are not deleted.": "Înregistrarea destinației este eliminată. Fișierele de backup existente nu sunt șterse.",

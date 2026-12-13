@@ -892,6 +892,36 @@ class PlatformAPI(BasePlatformAPI):
     def _audit_read_store(self):
         return AccessControlledAuditEventStore(self.database, clock=self.audit.clock)
 
+    def _dashboard_topology(self, actor) -> dict:
+        """The Dashboard's Integrations, Destinations and Routes, counted
+        from what the requesting account's own lists show (scope
+        "visible"), never the whole installation:
+
+        - destinations: enabled destinations in GET /destinations (own and
+          shared);
+        - routes: routes in GET /routes "actual_routes" (a regular user's own
+          routes, plus another account's route only while it is assigned to a
+          destination the user owns or may edit) that deliver to at least
+          one of those destinations;
+        - integrations: the distinct sources of those routes.
+        """
+        with self.database.connect() as connection:
+            enabled = {
+                str(row["id"])
+                for row in connection.execute(
+                    "SELECT id FROM destinations WHERE enabled = 1 AND (owner_user_id = ? OR shared = 1)",
+                    (actor.user_id,),
+                ).fetchall()
+            }
+        routes, _errors = self.routes.list_actual_visible_safe(actor)
+        active = [route for route in routes if enabled.intersection(route.destination_ids)]
+        return {
+            "scope": "visible",
+            "integrations": len({str(route.source).strip().lower() for route in active if str(route.source).strip()}),
+            "destinations": len(enabled),
+            "routes": len({route.id for route in active}),
+        }
+
     def _metrics_endpoint(self, method, actor, history_range) -> APIResponse:
         if method != "GET":
             return self._method_not_allowed("GET")
@@ -908,28 +938,7 @@ class PlatformAPI(BasePlatformAPI):
         since = until - windows[history_range]
         delivery = self.history.metrics(actor, since)
         dashboard = self.history.dashboard(actor, since, until, {"10m": 10, "1h": 12, "1d": 24, "1m": 31, "1y": 12}[history_range])
-        with self.database.connect() as connection:
-            route_row = connection.execute(
-                """
-                SELECT COUNT(DISTINCT routes.id) AS total,
-                       COUNT(DISTINCT routes.source) AS sources
-                FROM routes
-                JOIN route_destinations
-                  ON route_destinations.route_id = routes.id
-                JOIN destinations
-                  ON destinations.id = route_destinations.destination_id
-                WHERE destinations.enabled = 1
-                  AND (destinations.owner_user_id = ? OR destinations.shared = 1)
-                """,
-                (actor.user_id,),
-            ).fetchone()
-            destination_row = connection.execute(
-                """
-                SELECT COUNT(*) FROM destinations
-                WHERE enabled = 1 AND (owner_user_id = ? OR shared = 1)
-                """,
-                (actor.user_id,),
-            ).fetchone()
+        topology = self._dashboard_topology(actor)
         applications = self.tokens.list_for_owner(actor, actor.user_id)
         active_applications = sum(
             1 for item in applications if item.enabled and item.revoked_at is None
@@ -946,12 +955,14 @@ class PlatformAPI(BasePlatformAPI):
                 "metrics": {
                     "range": history_range,
                     "since": since,
-                    "sources": int(route_row["sources"] or 0),
-                    "destinations": int(destination_row[0] or 0),
-                    "routes": int(route_row["total"] or 0),
+                    "destinations": topology["destinations"],
+                    "routes": topology["routes"],
                     "applications": active_applications,
+                    # "sources" (from the delivery metrics) is the number of
+                    # sources with deliveries in the range.
                     **delivery,
                     **dashboard,
+                    "topology": topology,
                 }
             },
         )

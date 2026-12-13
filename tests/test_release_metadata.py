@@ -92,15 +92,15 @@ def test_historical_v300_v310_v311_v312_v313_v314_and_v315_documents_remain_hist
     v300_checklist = ROOT / "docs" / "releases" / "validation" / "v3.0.0-acceptance-checklist.md"
     v310_notes = ROOT / "docs" / "releases" / "v3.1.0.md"
     v311_notes = ROOT / "docs" / "releases" / "v3.1.1.md"
-    v311_checklist = ROOT / "docs" / "releases" / "validation" / "v3.1.1-qa-checklist.md"
+    v311_checklist = ROOT / "docs" / "releases" / "validation" / "v3.1.1-release-checklist.md"
     v312_notes = ROOT / "docs" / "releases" / "v3.1.2.md"
-    v312_checklist = ROOT / "docs" / "releases" / "validation" / "v3.1.2-qa-checklist.md"
+    v312_checklist = ROOT / "docs" / "releases" / "validation" / "v3.1.2-release-checklist.md"
     v313_notes = ROOT / "docs" / "releases" / "v3.1.3.md"
-    v313_checklist = ROOT / "docs" / "releases" / "validation" / "v3.1.3-qa-checklist.md"
+    v313_checklist = ROOT / "docs" / "releases" / "validation" / "v3.1.3-release-checklist.md"
     v314_notes = ROOT / "docs" / "releases" / "v3.1.4.md"
-    v314_checklist = ROOT / "docs" / "releases" / "validation" / "v3.1.4-qa-checklist.md"
+    v314_checklist = ROOT / "docs" / "releases" / "validation" / "v3.1.4-release-checklist.md"
     v315_notes = ROOT / "docs" / "releases" / "v3.1.5.md"
-    v315_checklist = ROOT / "docs" / "releases" / "validation" / "v3.1.5-qa-checklist.md"
+    v315_checklist = ROOT / "docs" / "releases" / "validation" / "v3.1.5-release-checklist.md"
     docker_hub = (ROOT / "DOCKERHUB_README.md").read_text(encoding="utf-8")
 
     assert v300_notes.read_text(encoding="utf-8").startswith(
@@ -116,31 +116,31 @@ def test_historical_v300_v310_v311_v312_v313_v314_and_v315_documents_remain_hist
         "# Nowlert CE v3.1.1 release notes"
     )
     assert v311_checklist.read_text(encoding="utf-8").startswith(
-        "# Nowlert CE v3.1.1 QA checklist"
+        "# Nowlert CE v3.1.1 release checklist"
     )
     assert v312_notes.read_text(encoding="utf-8").startswith(
         "# Nowlert CE v3.1.2 release notes"
     )
     assert v312_checklist.read_text(encoding="utf-8").startswith(
-        "# Nowlert CE v3.1.2 QA checklist"
+        "# Nowlert CE v3.1.2 release checklist"
     )
     assert v313_notes.read_text(encoding="utf-8").startswith(
         "# Nowlert CE v3.1.3 release notes"
     )
     assert v313_checklist.read_text(encoding="utf-8").startswith(
-        "# Nowlert CE v3.1.3 QA checklist"
+        "# Nowlert CE v3.1.3 release checklist"
     )
     assert v314_notes.read_text(encoding="utf-8").startswith(
         "# Nowlert CE v3.1.4 release notes"
     )
     assert v314_checklist.read_text(encoding="utf-8").startswith(
-        "# Nowlert CE v3.1.4 QA checklist"
+        "# Nowlert CE v3.1.4 release checklist"
     )
     assert v315_notes.read_text(encoding="utf-8").startswith(
         "# Nowlert CE v3.1.5 release notes"
     )
     assert v315_checklist.read_text(encoding="utf-8").startswith(
-        "# Nowlert CE v3.1.5 QA checklist"
+        "# Nowlert CE v3.1.5 release checklist"
     )
     assert "current stable release is **v3.1.6**" in docker_hub.casefold()
     assert "theriark/nowlert-ce:3.1.6" in docker_hub

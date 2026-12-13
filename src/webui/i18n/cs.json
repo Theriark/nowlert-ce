@@ -2871,6 +2871,7 @@
  "The delivery target of this destination cannot be read, so private-network delivery cannot be approved.": "Cíl doručení tohoto cíle nelze načíst, proto nelze schválit doručování do privátní sítě.",
  "The destination configuration is invalid.": "Konfigurace cíle je neplatná.",
  "The destination could not be reached.": "Cíl není dostupný.",
+ "The destination host could not be found. Check its address.": "Hostitele cíle se nepodařilo najít. Zkontrolujte jeho adresu.",
  "The destination is rate limiting requests; Nowlert will try again later.": "Cíl omezuje četnost požadavků; Nowlert to zkusí znovu později.",
  "The destination record and stored credential are removed. Existing backup files are not deleted.": "Záznam cíle a uložené přihlašovací údaje budou odstraněny. Stávající soubory záloh se nesmažou.",
  "The destination record is removed. Existing backup files are not deleted.": "Záznam cíle se odebere. Existující soubory záloh se nesmažou.",

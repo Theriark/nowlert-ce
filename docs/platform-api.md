@@ -136,7 +136,7 @@ user" for a sign-in, sign-out or MFA step and "System" otherwise.
 | GET | `/api/v2/preferences` | session | regional preferences |
 | PUT | `/api/v2/preferences` | administrator + CSRF | update regional preferences |
 | GET | `/api/v2/version` | session | running/advertised version |
-| GET | `/api/v2/metrics/{range}` | session | Overview metrics |
+| GET | `/api/v2/metrics/{range}` | session | Dashboard metrics; `topology` counts what the account can see (below) |
 | GET | `/api/v2/health-checks` | session | safe operational checks |
 | GET | `/api/v2/diagnostics/busy-preview` | administrator | audited preview of the "busy" answer: always `503` `database_busy` with `Retry-After: 1` |
 | GET | `/api/v2/diagnostics/startup-preview` | administrator | audited preview of the answer the WebUI shows as "could not start"; same `503` |
@@ -468,6 +468,19 @@ create resources for another account with `owner_user_id`.
 | GET | `/api/v2/email-messages/{id}/preview` | owner | sandboxed, body-only message preview |
 | POST | `/api/v2/email-messages/{id}/{action}` | owner + CSRF | `reprocess`, `mute-similar`, `ignore-sender` or `change-severity` |
 
+The Dashboard's Integrations, Destinations and Routes come from the metrics
+answer's `topology` object, whose `scope` is `visible`: each number counts what
+the requesting account's own lists show, never the whole installation.
+`destinations` is the enabled destinations `GET /api/v2/destinations` lists
+(own and shared). `routes` is the routes in `GET /api/v2/routes`
+`actual_routes` that deliver to one of those destinations: for a regular user,
+their own routes plus another account's route only while it is assigned to a
+destination the user owns or may edit. `integrations` is the distinct sources
+of those routes. The top-level `destinations` and `routes` repeat the
+`topology` values; `sources` is the number of sources with deliveries in the
+range. The delivery figures and the Dashboard's Recent Activity
+(`GET /api/v2/deliveries`) follow the delivery history rule below.
+
 Repeated mailbox synchronization failures appear in the `mailbox_sync` health
 check; see [Integrations and inputs](integrations-and-inputs.md) for Email Alerts
 setup.
@@ -480,7 +493,7 @@ setup.
 | GET | `/api/v2/deliveries/page/{page}` | session | paginated delivery history |
 | GET | `/api/v2/deliveries/page/{page}/size/{size}` | session | paginated history with explicit size |
 | GET | `/api/v2/audit-events` | session | compatible audit list |
-| GET | `/api/v2/audit-events/summary` | session | visible audit totals: `total` plus `current` and `previous` seven-day counts of `success`, `warning`, `failed` and `other` (the Audit log trend cards) |
+| GET | `/api/v2/audit-events/summary` | session | visible audit totals: `total` plus `current` and `previous` seven-day counts of `success`, `warning`, `failed` and `other` (the Audit log trend cards), and the `window` they count; optional `until` |
 | GET | `/api/v2/audit-events/page/{page}` | session | paginated audit history |
 | GET | `/api/v2/audit-events/page/{page}/size/{size}` | session | paginated audit history with size |
 
@@ -501,6 +514,30 @@ out unless the destination is the administrator's own or shared, and the audit
 search never matches the target of these events, so it cannot be rebuilt by
 searching. Safe history does not persist destination
 credentials, token values, response bodies, or raw adapter exception text.
+
+Each delivery row is one attempt to one destination. An event that matches
+several destinations gives one row per destination (and one more per retry,
+with a higher `attempt_number`); a destination matched by more than one route
+is delivered to, and listed, once. To tell the rows apart:
+
+| Field | Meaning |
+|---|---|
+| `destination_id` | the destination of this attempt |
+| `destination_name`, `destination_type` | its name and output type, or `null` when the requester may not view the destination (the destination read rule) or it was deleted |
+| `source_event_id` | one value per received event, shared by its attempts to every destination and their retries; `null` for rows stored by older versions |
+| `route_id`, `route_name` | the route that matched |
+
+`title` and `event_name` are the event's own title as received (or the
+integration's event name); `device_name` is the event's host. The server does
+not add the source or host to the title. When a sender already starts its
+title with the host, a display that shows `device_name` before `event_name`
+shows the host twice.
+
+Delivery and test results carry `error_code` and `safe_error`. A destination
+whose host name does not resolve fails with `destination_host_not_found`
+("The destination host could not be found. Check its address."), for every
+destination type; `invalid_destination` means a configuration problem. See
+[platform-outputs.md](platform-outputs.md#host-not-found-and-invalid-configuration).
 
 The paged lists take `search`, `range` (`all`, `1d`, `7d`, `30d`) and `sort`
 (`newest`, `oldest`), plus `source`, `severity` and `outcome` for deliveries
@@ -526,6 +563,19 @@ For audit events, `category` accepts only `account` (account events, as the
 Users page's **Recent activity** reads them); any other value answers 400. The values only widen a non-empty `search`, compared with
 their own field (case-insensitive), so they never reach the target of a
 private-network event and never show what the account could not already see.
+The audit page answer also has `window`: the `range` and the `since` and
+`until` it covered (Unix seconds, both included; `null` when unbounded). A
+range ends now unless the query names `until` (whole Unix seconds; anything
+else answers 400 "audit query is invalid"); `range=all` has no upper bound
+unless `until` is named. The summary's `current` counts are exactly the events
+of `range=7d` with the same `until`: its answer has `window` (`range` `7d`,
+`since`, `until`) and `window.events`, the sum of all four `current` counts
+(`other` included), which equals that list's `pagination.total`. `previous` is
+the seven days before `since`, and `total` is all time. The summary also takes
+`until`, so a list and the summary read at different moments can still be
+asked for the same window: pass the list's `window.until` to the summary, or
+the summary's to the list.
+
 The audit page answer's `filter_options` lists `actions`, `outcomes`,
 `resource_types` and `reason_texts` (each stored reason and the sentence shown
 for it); the delivery answer's lists `sources`, `severities`, `outcomes`,

@@ -24,6 +24,7 @@ from outputs.platform_common import (
     decode_secret,
     event_identifier,
     http_delivery_result,
+    invalid_destination_result,
     refused_delivery_result,
     render_template,
     request_failure,
@@ -274,11 +275,8 @@ class DiscordPlatformAdapter(_HTTPAdapter):
                 preview.payload,
                 wait=icon is not None,
             )
-        except ValueError:
-            return DeliveryResult(
-                False,
-                error_code="invalid_destination",
-            )
+        except ValueError as error:
+            return invalid_destination_result(error)
 
         if icon is None:
             return self._post(
@@ -440,8 +438,8 @@ class TeamsPlatformAdapter(_HTTPAdapter):
     def deliver(self, destination, secret_value, notification):
         try:
             preview = self.preview(destination, notification)
-        except ValueError:
-            return DeliveryResult(False, error_code="invalid_destination")
+        except ValueError as error:
+            return invalid_destination_result(error)
 
         error_code = str(preview.metadata.get("error_code") or "")
         if error_code:
@@ -453,8 +451,8 @@ class TeamsPlatformAdapter(_HTTPAdapter):
 
         try:
             url = self._url(secret_url(secret_value), destination.settings)
-        except ValueError:
-            return DeliveryResult(False, error_code="invalid_destination")
+        except ValueError as error:
+            return invalid_destination_result(error)
 
         payload_bytes = self.output.payload_size(preview.payload)
         if payload_bytes > self.output.MAX_PAYLOAD_BYTES:
@@ -600,8 +598,8 @@ class SlackPlatformAdapter(_HTTPAdapter):
     def deliver(self, destination, secret_value, notification):
         try:
             preview = self.preview(destination, notification)
-        except ValueError:
-            return DeliveryResult(False, error_code="invalid_destination")
+        except ValueError as error:
+            return invalid_destination_result(error)
 
         error_code = str(preview.metadata.get("error_code") or "")
         if error_code:
@@ -616,8 +614,8 @@ class SlackPlatformAdapter(_HTTPAdapter):
             parsed_host = str(urlsplit(url).hostname or "")
             if parsed_host.casefold() not in SLACK_WEBHOOK_HOSTS:
                 raise ValueError("Slack webhook host is invalid")
-        except ValueError:
-            return DeliveryResult(False, error_code="invalid_destination")
+        except ValueError as error:
+            return invalid_destination_result(error)
         return self._post(
             url,
             payload=preview.payload,
@@ -1004,8 +1002,8 @@ class WebhookPlatformAdapter(_HTTPAdapter):
                 credentials.get("url") or credentials.get("value"),
                 settings,
             )
-        except ValueError:
-            return DeliveryResult(False, error_code="invalid_destination")
+        except ValueError as error:
+            return invalid_destination_result(error)
 
         if self._is_discord_webhook(url):
             # Always native Discord delivery; custom transport settings are
@@ -1033,8 +1031,8 @@ class WebhookPlatformAdapter(_HTTPAdapter):
         # event envelope.
         try:
             preview = self.preview(destination, notification)
-        except ValueError:
-            return DeliveryResult(False, error_code="invalid_destination")
+        except ValueError as error:
+            return invalid_destination_result(error)
         return self._post(
             url,
             payload=preview.payload,
@@ -1064,8 +1062,8 @@ class WebhookPlatformAdapter(_HTTPAdapter):
             return _HMAC_SECRET_MISSING
         try:
             preview = self.preview(destination, notification)
-        except ValueError:
-            return DeliveryResult(False, error_code="invalid_destination")
+        except ValueError as error:
+            return invalid_destination_result(error)
         body = self._body(preview.payload)
         if len(body) > WEBHOOK_BODY_LIMIT:
             return _WEBHOOK_BODY_TOO_LARGE
@@ -1172,9 +1170,9 @@ class NowlertMobilePlatformAdapter(_HTTPAdapter):
             token = validate_mobile_publish_key(decode_secret(secret_value))
             url = self._url(settings["base_url"] + "/api/v1/notifications", settings)
             payload = self.preview(destination, notification).payload
-        except (ValueError, TypeError):
-            return DeliveryResult(False, error_code="invalid_destination",
-                                  safe_error="Check the Mobile URL, topic ID and publish key.")
+        except (ValueError, TypeError) as error:
+            return invalid_destination_result(
+                error, safe_error="Check the Mobile URL, topic ID and publish key.")
         try:
             response = self.http_client.post(url, json=payload, timeout=15,
                 allow_redirects=False, headers={"Authorization": "Bearer " + token,

@@ -2871,6 +2871,7 @@
  "The delivery target of this destination cannot be read, so private-network delivery cannot be approved.": "La destinazione di consegna non può essere letta, quindi la consegna su rete privata non può essere approvata.",
  "The destination configuration is invalid.": "La configurazione della destinazione non è valida.",
  "The destination could not be reached.": "Impossibile raggiungere la destinazione.",
+ "The destination host could not be found. Check its address.": "Impossibile trovare l’host della destinazione. Controllane l’indirizzo.",
  "The destination is rate limiting requests; Nowlert will try again later.": "La destinazione sta limitando le richieste; Nowlert riproverà più tardi.",
  "The destination record and stored credential are removed. Existing backup files are not deleted.": "Il record della destinazione e la credenziale memorizzata vengono rimossi. I file di backup esistenti non vengono eliminati.",
  "The destination record is removed. Existing backup files are not deleted.": "Il record della destinazione viene rimosso. I file di backup esistenti non vengono eliminati.",

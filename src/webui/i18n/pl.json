@@ -2871,6 +2871,7 @@
  "The delivery target of this destination cannot be read, so private-network delivery cannot be approved.": "Nie można odczytać celu dostarczania tego miejsca docelowego, więc nie można zatwierdzić dostarczania do sieci prywatnej.",
  "The destination configuration is invalid.": "Konfiguracja miejsca docelowego jest nieprawidłowa.",
  "The destination could not be reached.": "Nie można połączyć się z miejscem docelowym.",
+ "The destination host could not be found. Check its address.": "Nie znaleziono hosta miejsca docelowego. Sprawdź jego adres.",
  "The destination is rate limiting requests; Nowlert will try again later.": "Miejsce docelowe ogranicza liczbę żądań; Nowlert spróbuje ponownie później.",
  "The destination record and stored credential are removed. Existing backup files are not deleted.": "Rekord miejsca docelowego i zapisane poświadczenie zostaną usunięte. Istniejące pliki kopii zapasowych nie zostaną usunięte.",
  "The destination record is removed. Existing backup files are not deleted.": "Rekord miejsca docelowego zostanie usunięty. Istniejące pliki kopii zapasowych nie zostaną usunięte.",

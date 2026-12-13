@@ -2871,6 +2871,7 @@
  "The delivery target of this destination cannot be read, so private-network delivery cannot be approved.": "Ο στόχος παράδοσης αυτού του προορισμού δεν μπορεί να διαβαστεί, οπότε η παράδοση σε ιδιωτικό δίκτυο δεν μπορεί να εγκριθεί.",
  "The destination configuration is invalid.": "Οι ρυθμίσεις του προορισμού δεν είναι έγκυρες.",
  "The destination could not be reached.": "Δεν ήταν δυνατή η επικοινωνία με τον προορισμό.",
+ "The destination host could not be found. Check its address.": "Δεν βρέθηκε ο κεντρικός υπολογιστής του προορισμού. Ελέγξτε τη διεύθυνσή του.",
  "The destination is rate limiting requests; Nowlert will try again later.": "Ο προορισμός περιορίζει τον ρυθμό των αιτημάτων· το Nowlert θα δοκιμάσει ξανά αργότερα.",
  "The destination record and stored credential are removed. Existing backup files are not deleted.": "Η εγγραφή του προορισμού και τα αποθηκευμένα διαπιστευτήρια αφαιρούνται. Τα υπάρχοντα αρχεία αντιγράφων ασφαλείας δεν διαγράφονται.",
  "The destination record is removed. Existing backup files are not deleted.": "Η εγγραφή του προορισμού αφαιρείται. Τα υπάρχοντα αρχεία αντιγράφων δεν διαγράφονται.",

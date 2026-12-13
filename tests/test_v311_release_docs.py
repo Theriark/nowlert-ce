@@ -10,12 +10,12 @@ def test_v311_release_documents_are_preserved():
     release = (ROOT / "docs" / "releases" / "v3.1.1.md").read_text(
         encoding="utf-8"
     )
-    checklist = (ROOT / "docs" / "releases" / "validation" / "v3.1.1-qa-checklist.md").read_text(
+    checklist = (ROOT / "docs" / "releases" / "validation" / "v3.1.1-release-checklist.md").read_text(
         encoding="utf-8"
     )
 
     assert release.startswith("# Nowlert CE v3.1.1 release notes")
-    assert checklist.startswith("# Nowlert CE v3.1.1 QA checklist")
+    assert checklist.startswith("# Nowlert CE v3.1.1 release checklist")
     assert "schema **9**" in release
     assert "platform_database_v1" in release
     assert "main == stage == source_commit" in checklist
@@ -26,7 +26,7 @@ def test_v311_release_notes_cover_cumulative_qa_and_immutable_release():
     release = (ROOT / "docs" / "releases" / "v3.1.1.md").read_text(
         encoding="utf-8"
     )
-    checklist = (ROOT / "docs" / "releases" / "validation" / "v3.1.1-qa-checklist.md").read_text(
+    checklist = (ROOT / "docs" / "releases" / "validation" / "v3.1.1-release-checklist.md").read_text(
         encoding="utf-8"
     )
 
