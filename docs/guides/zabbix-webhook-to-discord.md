@@ -2,17 +2,17 @@
 
 Configure Zabbix's notification media to send problems and recoveries to Nowlert,
 then apply delivery filters centrally. This walkthrough was tested on **Zabbix
-7.4.11** on 2 October 2026, using Nowlert development image
-`sha-abdc92887fc508bf1f105697eb48772acda78b08`.
+7.4.11** and applies to Nowlert CE 27.0.0 or later.
 
 ## 1. Prepare Nowlert
 
 1. Create or edit your destination in **Destinations** and test it.
 2. Open **Manage routes**, select the built-in **Zabbix HTTP** route, click
    **Done**, then **Save changes**. Do not create duplicate routes.
-3. Open **Security → Event API tokens**, then issue an application token
+3. Open **Security** (select your account name at the bottom of the sidebar) and, under
+   **Event API tokens**, choose **+ New token** to issue an application token
    scoped only to `zabbix`. Choose a rate limit suited to your alert volume;
-   this deployment uses 300 events/minute. Copy the value privately when
+   this example uses 300 events/minute. Copy the value privately when
    issued.
 
 The Zabbix server must reach your Nowlert HTTPS address. A private address works

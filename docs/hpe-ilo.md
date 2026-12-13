@@ -14,8 +14,8 @@ http://nowlert.example:8080/redfish/hpe
 
 Prefer a source-scoped token sent as `X-Nowlert-Token`. Where the installed
 iLO release cannot add a header, use a protected reverse proxy that injects
-the token. Create the source-scoped token under **Security →
-Event API tokens** (allowing only HPE iLO). Routing is configured in the WebUI,
+the token. Create the source-scoped token under **Event API tokens** on the
+**Security** page (select your account name at the bottom of the sidebar), allowing only HPE iLO. Routing is configured in the WebUI,
 independently from other hardware sources: create the destination under
 **Destinations**, then edit it, open **Manage routes** and select the built-in
 **HPE iLO Redfish** route. The

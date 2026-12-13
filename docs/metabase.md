@@ -4,18 +4,18 @@
 
 ## Configure Nowlert first
 
-1. Upgrade to a development image containing this integration. Fresh accounts
-   receive its built-in routes; existing accounts seeded by earlier images get
-   the new routes on upgrade. Existing assignments and filtering are preserved.
+1. Use Nowlert CE 27.0.0 or later, which includes this integration and its
+   built-in route. Accounts created before the route existed receive it on
+   upgrade; existing assignments and filtering are preserved.
 2. Create or edit your destination and assign this application's built-in route.
    Enable the destination and route. Leave source severity/status restrictions
    empty initially so every notification emitted by the application can arrive.
-3. For HTTP, open **Security → Event API tokens → New token**. Give it only this
+3. For HTTP, open **Security** (select your account name at the bottom of the sidebar) and, under **Event API tokens**, choose **+ New token**. Give it only this
    application's source and the required event rate. Use HTTPS for callbacks.
 4. Configure the application's notification settings as described below.
 5. Send its native test and check Nowlert Delivery history, source identity,
-   destination result and the actual notification received. A local fixture test
-   does not establish that your application is connected.
+   destination result and the actual notification received. A test request you
+   send to Nowlert yourself does not establish that your application is connected.
 6. Apply noise suppression in Nowlert Filtering, using event/status and the
    application-specific fields. Keep the upstream notification triggers broad.
 

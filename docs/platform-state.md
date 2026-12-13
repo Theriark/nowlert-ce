@@ -273,7 +273,9 @@ the previous state was put back. It then changes nothing: no secrets or
 recovery keeps its own file). The warning stays in Health, also after
 restarts, for as long as any such file exists, naming the latest safety
 snapshot. Once an administrator has checked the state (or restored the latest
-safety snapshot), **Acknowledge** on the Health card archives all of them as
+safety snapshot), **Acknowledge** on the **Interrupted restore** health check
+(on the **Audit log** page or in **Dashboard > System Health**, administrators
+only) archives all of them as
 `.restore-journal-acknowledged-<time>-<id>.json` and clears the warning; this
 is recorded in the Audit log. Just before it installs the backup's secrets or `config.yaml`, the
 restore records that in the journal; recovery removes them only on that
@@ -304,8 +306,8 @@ starts and before each restore (staging of external restores,
 `.external-restore-*` in the backup folder, only at start) and logs what it
 removed. It never removes `.rollback-*` while the live database is missing or
 a restore journal exists; staging (`.restore-*`) is still removed. A previous
-database found beside a live one is removed with a warning in the log. Run
-checks on the Health page looks for leftovers again and removes them under the
+database found beside a live one is removed with a warning in the log. **Run
+checks** on the **Audit log** page looks for leftovers again and removes them under the
 same rules, so the **Restore leftovers** warning clears once the folder's
 permissions are fixed, without a restart. While a backup or restore runs, it
 skips this and keeps the last result. If a leftover cannot be

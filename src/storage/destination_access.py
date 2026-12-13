@@ -877,10 +877,35 @@ class SystemRoutingRouteStore(RoutingOnlyRouteStore):
                 ) ORDER BY routes.priority, routes.name_normalized, routes.id""",
                 (actor.user_id, actor.user_id),
             ).fetchall()
+            editable = None
+            if not actor.is_admin:
+                # A regular user picks routes for destinations they can
+                # change. Another account's route is listed only while it is
+                # assigned to one of those (so it stays visible and can be
+                # unticked); routes that only feed a shared destination the
+                # user can merely view are left out. Every account owns its
+                # own copy of each built-in route.
+                access = DestinationAccessStore(self.database)
+                editable = {
+                    str(destination["id"])
+                    for destination in connection.execute(
+                        "SELECT id, owner_user_id, shared FROM destinations "
+                        "WHERE owner_user_id = ? OR shared = 1",
+                        (actor.user_id,),
+                    ).fetchall()
+                    if access.can_edit_destination(actor, destination)
+                }
         routes, errors = [], []
         for row in rows:
             try:
-                routes.append(self._route(row, destination_ids=self._visible_destination_ids(actor, str(row["id"]))))
+                destination_ids = self._visible_destination_ids(actor, str(row["id"]))
+                if (
+                    editable is not None
+                    and str(row["owner_user_id"]) != actor.user_id
+                    and not editable.intersection(destination_ids)
+                ):
+                    continue
+                routes.append(self._route(row, destination_ids=destination_ids))
             except Exception as error:
                 errors.append({"resource_id": str(row["id"]), "resource": str(row["name"]), "code": "route_record_invalid", "message": f"Route {str(row['name'])!r} could not be loaded: {error}"})
         return routes, errors

@@ -8,12 +8,12 @@ polling hosts or running an additional monitoring agent.
 
 ## Nowlert setup
 
-1. Upgrade to an image containing Checkmk. CE provides **Checkmk HTTP** as a
-   built-in route for new accounts and adds it once on upgrade for previously
-   seeded accounts. In EE, create a route with integration **Checkmk**, input
-   **HTTP**. Assign the route to your destination and enable both.
-2. Open **Security → Event API tokens → New token** and create an
-   application token scoped only to `checkmk`.
+1. Use Nowlert CE 27.0.0 or later. It provides **Checkmk HTTP** as a built-in
+   route for new accounts and adds it once on upgrade for existing accounts.
+   Assign the route to your destination and enable both.
+2. Open **Security** (select your account name at the bottom of the sidebar) and, under
+   **Event API tokens**, choose **+ New token** to create an application token
+   scoped only to `checkmk`.
 3. Your Checkmk site must reach `https://YOUR_NOWLERT/checkmk/events` with a
    certificate it trusts. Requests use `X-Nowlert-Token`, not a token in the URL.
 

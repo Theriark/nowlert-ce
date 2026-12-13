@@ -3291,6 +3291,7 @@
  "the importing account does not exist": "das importierende Konto existiert nicht",
  "{0} will be imported as {1}": "{0} wird als {1} importiert",
  "{0}: a built-in route that already exists here as {1}; the import uses it and creates no copy": "{0}: eine integrierte Route, die hier bereits als {1} vorhanden ist; der Import verwendet sie und legt keine Kopie an",
+ "{0}: a route with the same source, input and filters already exists here; the import uses it and creates no copy": "{0}: Eine Route mit derselben Quelle, demselben Eingang und denselben Filtern ist hier bereits vorhanden; der Import verwendet sie und legt keine Kopie an",
  "Diagnostics preview": "Diagnosevorschau",
  "Platform · Diagnostics preview": "Plattform · Diagnosevorschau"
 }

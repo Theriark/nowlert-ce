@@ -119,26 +119,21 @@ def test_v316_documentation_validator_tracks_current_release():
     assert "promote-production-reference.yml" not in validator
 
 
-def test_v316_deployment_docs_contain_stage_final_promotion_chain():
+def test_v316_deployment_docs_describe_releases_for_customers():
     deployment = (ROOT / "docs" / "deployment.md").read_text(encoding="utf-8")
     release = (ROOT / "docs" / "releases" / "v3.1.6.md").read_text(encoding="utf-8")
     checklist = (ROOT / "docs" / "releases" / "validation" / "v3.1.6-qa-checklist.md").read_text(encoding="utf-8")
     normalized = " ".join(deployment.split()).casefold()
-    assert "gh workflow run promote-stage.yml" in deployment
-    assert "gh workflow run release.yml" in deployment
-    assert "gh workflow run finalize-release.yml" not in deployment
-    assert "gh workflow run docker-release.yml" not in deployment
+    # The deployment guide is for people who run Nowlert: it names the
+    # maintainers' workflows once and leaves the pipeline to the workflows.
+    assert "maintainers promote a candidate with `promote-stage.yml` and publish a release with `release.yml`" in normalized
+    assert "gh workflow run" not in deployment
+    assert "gate script" not in normalized
+    assert "finalize-release.yml" not in deployment
+    assert "docker-release.yml" not in deployment
     assert "promote-production-reference.yml" not in deployment
     assert "production reference" not in release.casefold()
     assert "production reference" not in checklist.casefold()
-    assert "development -> stage -> release ce" in normalized
-    assert "neither workflow moves a branch" in normalized
-    assert "the gate script fast-forwards `stage` to the new candidate tag" in normalized
-    assert "the gate script merges `stage` into `main`" in normalized
-    assert "release ce owns the only stage -> `main` merge" not in normalized
-    assert "--ref stage" not in deployment
-    assert deployment.count("--ref development") == 2
-    assert "ghcr.io/theriark/nowlert-ce:3.1.6" in deployment
-    assert "docker.io/theriark/nowlert-ce:3.1.6" in deployment
-    assert "no image rebuild" in normalized
-    assert "there is no separate production deployment workflow" in normalized
+    assert "a version tag is never moved" in normalized
+    assert "without a rebuild" in normalized
+    assert "nowlert_image=theriark/nowlert-ce:3.1.6" in normalized

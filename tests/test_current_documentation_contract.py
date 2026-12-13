@@ -98,8 +98,11 @@ def test_current_docs_do_not_name_a_profile_menu_label():
     "semaphore.md", "sonarr.md", "guides/application-notification-setup.md",
 ))
 def test_application_setup_uses_actual_token_navigation(relative):
-    text = (ROOT / "docs" / relative).read_text(encoding="utf-8")
-    assert "**Security → Event API tokens → New token**" in text
+    text = " ".join((ROOT / "docs" / relative).read_text(encoding="utf-8").split())
+    # Security sits in the menu under the account name, not in the sidebar, and
+    # the Event API tokens section's button reads "+ New token".
+    assert "**Security** (select your account name at the bottom of the sidebar)" in text
+    assert "under **Event API tokens**, choose **+ New token**" in text
     assert "Profile menu" not in text
 
 
@@ -372,4 +375,7 @@ def test_routing_guide_lists_current_destination_types_and_examples_use_stable_i
     for name in DESTINATION_NAMES.values():
         assert _names_destination(listed, name.rstrip("s")), name
     smtp = (ROOT / "docs/smtp-security.md").read_text(encoding="utf-8")
-    assert set(re.findall(r"theriark/nowlert-ce:([\w.-]+)", smtp)) == {"3.1.6"}
+    # The SMTP examples extend compose.production.yaml (which names the image
+    # through NOWLERT_IMAGE); any image they do pin is the stable release.
+    assert set(re.findall(r"theriark/nowlert-ce:([\w.-]+)", smtp)) <= {"3.1.6"}
+    assert "compose.production.yaml" in smtp

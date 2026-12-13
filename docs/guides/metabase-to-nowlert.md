@@ -1,17 +1,17 @@
 # Metabase question alerts to Nowlert
 
-Tested with **Metabase 0.63.18.2**. The Nowlert webhook and a real operational
-question alert are saved. The hourly check suppresses healthy empty results;
-see the exact condition and validation limits below.
+Tested with **Metabase 0.63.18.2**. This guide saves a Nowlert webhook and an
+operational question alert. The hourly check suppresses healthy empty results;
+see the exact condition and its limits below.
 
 Complete [Nowlert setup](application-notification-setup.md) for **Metabase HTTP**,
-scope `metabase`. Use the documented development image or later: it includes
-the fix for Metabase's native empty connection probe.
+scope `metabase`. Use Nowlert CE 27.0.0 or later, which acknowledges
+Metabase's empty connection probe.
 
 ## Allow the private callback when needed
 
 For a self-hosted Nowlert on a private LAN, Metabase's default HTTP-channel host
-policy may block the callback. The local deployment persists this setting on
+policy may block the callback. Persist this setting on
 the **Metabase application service**:
 
 ```yaml
@@ -37,8 +37,8 @@ Open **Admin → Settings → Webhooks → Add a webhook**:
 | Authentication | Bearer |
 | Token | `YOUR_METABASE_TOKEN` |
 
-Select **Send a test**. After Success, save the destination. The local saved
-destination appears here; its token is excluded:
+Select **Send a test**. After Success, save the destination. A saved
+destination looks like this; its token is not shown:
 
 ![Metabase saved Nowlert webhook destination](../images/application-setup/metabase-webhook.png)
 
@@ -49,8 +49,8 @@ different request with an alert payload.
 
 ## Create the first real question alert
 
-The local installation now monitors **failed Nowlert destination deliveries in
-the last hour**, using the connected read-only **Nowlert CE** database:
+This example monitors **failed Nowlert destination deliveries in the last
+hour**, using a read-only connection to the **Nowlert CE** database:
 
 ```sql
 SELECT COUNT(DISTINCT delivery_id) AS failed_deliveries
@@ -71,18 +71,16 @@ while healthy. Excluding Metabase avoids a recursive failure-alert loop.
 
 Save an hourly alert on the failed-delivery question and suppress notifications when the query returns no rows.
 
-The first native scheduled evaluation and Send now evaluation returned no rows
-and were skipped as empty. That verifies healthy suppression; it is not proof
-of a failure alert reaching Discord. This query counts failed attempts, including
+While deliveries are healthy, the scheduled evaluation and **Send now** return
+no rows and Metabase skips the alert as empty. That shows healthy suppression,
+not a failure alert reaching your destination. This query counts failed attempts, including
 those whose later retry succeeds; use it to investigate destination reliability.
 Metabase does not emit an automatic recovery webhook when the result clears.
 
-A separate **Nowlert — delivery pipeline validation** question counts actual
-successful deliveries. Its native **Send now** test reached the Operational
-Discord destination with **HTTP 200**, recorded as **Test / Delivered** at 20:07
-on 2 October 2026. No recurring alert was saved for that validation question.
-This verifies the native payload and destination path without inventing a
-production failure or changing the hourly failure alert.
+To check the destination path without inventing a failure, save a separate
+question that counts successful deliveries and use its native **Send now** test
+without saving a recurring alert. Delivery history records it as
+**Test / Delivered** with the destination's HTTP response.
 
 ![Native question test delivered to Discord](../images/application-setup/metabase-native-question-delivered.png)
 
@@ -96,7 +94,7 @@ For another operational data source:
 3. Select the **Nowlert** webhook as the recipient and save the alert.
 4. Exercise the alert with known matching data or its native alert test. Match
    the event time/question in Nowlert Delivery history and verify the destination
-   message. Record that evidence before advertising end-to-end delivery.
+   message.
 
 Keep the business/question condition in Metabase: it determines when an alert
 exists. Use Nowlert for destination routing and notification noise suppression.
@@ -107,8 +105,9 @@ to demonstrate connectivity.
 ## Troubleshooting and filtering
 
 If saving fails with a private-host error, check the host policy above. If the
-empty test returns 400, check that the running Nowlert image includes the probe
-fix. HTTP 401 means authentication or source scope needs correction. If the
+empty test returns 400, the request did not carry a JSON (or form-encoded)
+`Content-Type`; Nowlert rejects such a request on any version, so check that
+nothing between Metabase and Nowlert strips the header. HTTP 401 means authentication or source scope needs correction. If the
 connection test succeeds but no alerts arrive, confirm a saved question alert
 actually selects this webhook and its condition/schedule has been met.
 

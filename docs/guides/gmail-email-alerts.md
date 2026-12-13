@@ -82,15 +82,19 @@ the credential file reported unreadable (`credential_file_unreadable` in
 1. Open **Email Alerts → Mailboxes → + Connect mailbox**.
 2. Choose **Gmail**, enter a descriptive mailbox name and the intended email
    address, and choose **Private** or **Shared** deliberately.
-3. Click **Continue to Google**. If it is disabled with “Gmail connections are
-   not configured,” correct the deployment configuration first.
+3. Click **Continue to Google**. If it is disabled and the form says “Gmail
+   connections are not configured on this Nowlert instance”, the deployment has
+   no Gmail OAuth application yet; if it says “Gmail OAuth is off because its
+   credential file could not be read”, the secret file is missing or unreadable
+   inside the container. Correct the deployment configuration first.
 4. Sign in to the intended Google account. Review the app and its requested
    read-only access before completing consent. A Testing app may display an
    unverified-app notice; only proceed for an application you own and recognize.
 5. Return to Nowlert. Confirm **Credentials configured**, **Healthy**, and a
    recent **Last sync**. Use **Sync now** to request another synchronization.
-6. Use the mailbox's **Edit** control to select the labels/folders to monitor.
-   Choose a scope that includes the real No-IP notices.
+6. Use the mailbox's **Edit** control, click **Scan folders** and choose the
+   **Inbox label** to monitor. A mailbox scans one label, so choose the label
+   that receives the real No-IP notices.
 
 ![Gmail and Microsoft 365 mailboxes both Healthy with Credentials configured and a recent Last sync; both account labels masked](../images/email-setup/mailboxes-healthy-sanitized.png)
 
@@ -111,17 +115,16 @@ still apply. A connected mailbox alone does not configure destination delivery.
 Open **Email Alerts → Activity** and search for a relevant hostname notice.
 Confirm the mailbox, sender domain, matched rule and resulting classification.
 Then check **Delivery history** for the same event and a successful destination
-response. A rule preview validates matching, not end-to-end delivery.
+response. A matched rule in Activity shows classification, not end-to-end
+delivery.
 
 ![Email Alerts Activity: a real No-IP expiry notice matched the No-IP hostname expiring rule as Warning; the search text, the hostname in the subject, the sender line and the mailbox label are masked](../images/email-setup/noip-warning-activity-sanitized.png)
 
 In Email Alerts → Activity, verify the intended mailbox, matched rule and Warning classification; then check destination delivery separately.
 
-The local validation on **4 October 2026** confirmed Gmail consent,
-synchronization and a real No-IP expiry-reminder match. That observation is
-historical; it does not establish the hostname's current expiry or renewal state.
-Destination delivery is a separate acceptance check. The Google application was
-still in Testing at validation, so production authorization remains outstanding.
+A matched expiry reminder does not establish the hostname's current expiry or
+renewal state. While the Google application is in **Testing**, its authorization
+is temporary; publish it for production use before relying on the mailbox.
 
 ## Troubleshooting
 
@@ -132,5 +135,5 @@ still in Testing at validation, so production authorization remains outstanding.
 | User blocked by Testing app | Correct project/client and account listed under Test users. |
 | Gmail API request rejected | Gmail API enabled in the same project as the OAuth client; correct read-only scope granted. |
 | Mailbox needs reconnect after a week | External Testing authorization expiry; complete production setup and reconnect. |
-| No matching No-IP events | Monitored labels/folders, actual sender domain and subject, rule owner and enabled state. |
-| Match visible but no destination notification | Email Alerts route assignment, group delivery settings, centralized filtering and Delivery history. |
+| No matching No-IP events | Scanned Inbox label, actual sender domain and subject, rule owner and enabled state. |
+| Match visible but no destination notification | Email Alerts route assignment, the group's status and quiet window, centralized filtering and Delivery history. |

@@ -2,13 +2,13 @@
 
 Grafana sends its native webhook notifications to Nowlert. Nowlert applies the
 assigned route and centralized filters before delivering to your destination.
-This walkthrough was validated on 3 October 2026 with Grafana 13.2.3 and Nowlert
-development image `sha-abdc92887fc508bf1f105697eb48772acda78b08`.
+This walkthrough was tested with Grafana 13.2.3 and applies to Nowlert CE
+27.0.0 or later.
 
 ## Prepare Nowlert
 
 1. Follow [shared application setup](application-notification-setup.md).
-2. Issue an application token scoped only to **Grafana**. The local example uses
+2. Issue an application token scoped only to **Grafana**. The example uses
    300 requests per minute and grants no administrator access.
 3. Assign the existing **Grafana HTTP** route to your destination. Do not create
    another route for the same integration. Our example uses **Operational**.

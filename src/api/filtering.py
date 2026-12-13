@@ -21,6 +21,7 @@ from outputs.settings import (
     validate_destination_secret_url,
     webhook_transport_state,
 )
+from storage.default_routes import built_in_route_name, is_built_in_route
 from storage.destination_access import (
     AccessControlledAuditEventStore,
     AccessControlledDeliveryHistoryStore,
@@ -121,11 +122,23 @@ class PlatformAPI(BasePlatformAPI):
             return APIResponse(
                 200,
                 {
-                    "routes": [self._route(item) for item in routes],
-                    "actual_routes": [{**self._route(item), "enabled": item.enabled} for item in actual_routes],
+                    "routes": self._routes_for_actor(
+                        [self._route(item) for item in routes], actor
+                    ),
+                    "actual_routes": self._routes_for_actor(
+                        [{**self._route(item), "enabled": item.enabled} for item in actual_routes],
+                        actor,
+                    ),
                     "errors": errors + [error for error in actual_errors if error not in errors],
                 },
             )
+        if method == "GET":
+            response = super()._routes_endpoint(method, payload, actor)
+            if response.status < 300 and isinstance(response.payload, dict):
+                listed = response.payload.get("routes")
+                if isinstance(listed, list):
+                    response.payload["routes"] = self._routes_for_actor(listed, actor)
+            return response
         if method != "GET" and self.yaml_resource_authority:
             self._require_admin(actor)
         requested_enabled = None
@@ -135,6 +148,7 @@ class PlatformAPI(BasePlatformAPI):
                 requested_enabled = payload.get("enabled")
             payload = {**payload, "filters": {}}
         response = super()._routes_endpoint(method, payload, actor)
+        self._present_route_response(response, actor)
         if (
             requested_enabled is not None
             and response.status < 300
@@ -161,7 +175,64 @@ class PlatformAPI(BasePlatformAPI):
             and requested_enabled is not None
         ):
             response.payload["route"]["enabled"] = requested_enabled
+        self._present_route_response(response, actor)
         return response
+
+    def _present_route_response(self, response, actor) -> None:
+        if (
+            response.status < 300
+            and isinstance(response.payload, dict)
+            and isinstance(response.payload.get("route"), dict)
+        ):
+            response.payload["route"] = self._route_for_actor(response.payload["route"], actor)
+
+    @staticmethod
+    def _route_display_name(data) -> str:
+        """The route's name without the number that keeps it unique across
+        accounts ("Grafana HTTP (6)" shows as "Grafana HTTP"), for a built-in
+        route; any other route keeps its name."""
+
+        name = str(data.get("name") or "")
+        source = str(data.get("source") or "")
+        input_type = str(data.get("input_type") or "")
+        if not is_built_in_route(name, source, input_type, data.get("filters")):
+            return name
+        return built_in_route_name(source, input_type) or name
+
+    def _route_for_actor(self, data, actor):
+        """A route as the requester sees it: ``owned`` says whether it is
+        theirs, ``display_name`` drops the uniqueness number from their own
+        built-in routes, and a regular user is not told another account's
+        username. ``name`` is unchanged."""
+
+        owned = str(data.get("owner_user_id") or "") == str(actor.user_id)
+        view = {
+            **data,
+            "owned": owned,
+            "display_name": (
+                self._route_display_name(data) if owned else str(data.get("name") or "")
+            ),
+        }
+        if not owned and not actor.is_admin and "owner_username" in view:
+            view["owner_username"] = ""
+        return view
+
+    def _routes_for_actor(self, items, actor):
+        """Present a route list; a regular user gets their own routes first,
+        then the rest, each part ordered by display name. Administrators
+        keep the stored order (priority, then name)."""
+
+        views = [self._route_for_actor(item, actor) for item in items]
+        if actor.is_admin:
+            return views
+        return sorted(
+            views,
+            key=lambda item: (
+                not item["owned"],
+                item["display_name"].casefold(),
+                str(item.get("id") or ""),
+            ),
+        )
 
     @staticmethod
     def _refuse_route_filters(payload) -> None:

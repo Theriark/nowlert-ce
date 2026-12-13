@@ -48,15 +48,17 @@ api:
 ```
 
 `config.yaml` keeps only the listener; it refuses `redfish` and `api.tokens`
-sections. Create the hardware token in the WebUI under **Security →
-Event API tokens**, allowing only the Redfish integrations you use; its value
+sections. Create the hardware token in the WebUI under **Event API tokens** on the
+**Security** page (select your account name at the bottom of the sidebar), allowing only the Redfish integrations you use; its value
 is shown once. Supermicro, HPE iLO and Dell iDRAC are listed under **Allowed
 integrations**. The shared `/redfish/events` endpoint needs the `redfish`
 source, which is not listed there: type `redfish` under **Custom source
 identifiers**. An administrator sets the duplicate-event window (for example
 300 seconds) under **Filtering → Integration behavior → Redfish transport →
 Edit**. Nowlert accepts at most 64 events per envelope. Duplicate fingerprints
-inside the configured window return `204` but are not routed again. Raw
+inside the configured window get the endpoint's normal acknowledgement (`200`
+on `/redfish/hpe`, `204` on the other Redfish endpoints) but are not routed
+again. Raw
 payloads, credentials, event fingerprints, and full management URLs are not
 shown in cards or access logs.
 

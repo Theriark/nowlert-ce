@@ -7,9 +7,9 @@ authenticated native HTTP endpoint:
 POST /proxmox/events
 ```
 
-Real Proxmox delivery has not yet been validated. Keep this integration on the
-development instance until representative Proxmox VE notifications can be
-tested. The parser is designed to tolerate missing fields, but synthetic
+Real Proxmox delivery has not yet been validated. Test it with representative
+Proxmox VE notifications on a non-critical destination before relying on it.
+The parser is designed to tolerate missing fields, but synthetic
 fixtures cannot prove compatibility with every Proxmox release and template.
 
 ## Supported candidate events
@@ -26,16 +26,24 @@ or Microsoft Teams Adaptive Cards.
 
 ## Nowlert configuration
 
+Open **Security** (select your account name at the bottom of the sidebar) and, under **Event
+API tokens**, choose **+ New token** to issue a token that allows only
+**Proxmox**. Its value is shown once; this page calls it `PROXMOX_TOKEN`.
+
+The HTTP listener must be enabled in `config.yaml`:
+
 ```yaml
 http:
   enabled: true
   host: 0.0.0.0
   port: 8080
   max_body_bytes: 1048576
-  shared_secret: "PASTE_64_CHARACTER_HEX_SECRET"
 ```
 
-`config.yaml` holds only the listener and its secret; destinations and routes
+A legacy `http.shared_secret` in `config.yaml` is also accepted, but a
+source-scoped token can be revoked or rotated in the WebUI without a restart.
+
+`config.yaml` holds only the listener settings; destinations and routes
 are managed in the WebUI and `config.yaml` refuses `outputs` and `routing`
 sections. Create the Discord or Microsoft Teams destination under
 **Destinations** (the webhook goes into the write-only **Webhook URL** field),
@@ -77,7 +85,7 @@ release-specific payload:
 Configure the target to send `Content-Type: application/json` and:
 
 ```text
-X-Nowlert-Token: PASTE_64_CHARACTER_HEX_SECRET
+X-Nowlert-Token: PROXMOX_TOKEN
 ```
 
 Map Proxmox's available notification template values into the contract. Do not
@@ -87,34 +95,40 @@ variables and JSON-escaping helper offered by the installed version. Keep
 `replication`, `storage`, `cluster`, `availability`, `security`, `guest`, or
 `system`; otherwise Nowlert infers a category from the bounded text fields.
 
-Only scalar values are accepted in `metadata`. A request with more than 64
-metadata keys is rejected with `400`. Extra metadata is retained for
+Only scalar `metadata` values (strings, numbers and booleans) are kept;
+nested objects and lists are dropped without an error. A request with more than
+64 metadata keys is rejected with `400`. Extra metadata is retained for
 normalization but is not rendered in Discord or Teams cards.
 
-## Development validation
+## Test the receiver
 
-With host port `18082` mapped to container port `8080`, verify authentication
-and parsing with the committed synthetic fixture:
+With the production Compose file, host port `18080` maps to container port
+`8080`. From a source checkout, verify authentication and parsing with the
+packaged test event. Set `TOKEN` to the Proxmox token first, without writing
+it to your shell history (for example with `read -rs TOKEN`):
 
 ```bash
+read -rs TOKEN
+
 curl -sS -o /dev/null -w 'missing_token=%{http_code}\n' \
   -H 'Content-Type: application/json' \
   --data @tests/fixtures/proxmox/event_warning.json \
-  http://127.0.0.1:18082/proxmox/events
+  http://127.0.0.1:18080/proxmox/events
 
 curl -sS -o /dev/null -w 'authenticated=%{http_code}\n' \
   -H 'Content-Type: application/json' \
   -H "X-Nowlert-Token: ${TOKEN}" \
   --data @tests/fixtures/proxmox/event_warning.json \
-  http://127.0.0.1:18082/proxmox/events
+  http://127.0.0.1:18080/proxmox/events
 ```
 
 Expected responses are `401` and `204`. The authenticated request should
-produce one development Discord or Teams card.
+produce one Discord or Teams card on the destination assigned to the
+**Proxmox HTTP** route.
 
-## Deferred real-system validation
+## Validate with your Proxmox VE
 
-Before marking Proxmox support validated:
+Before relying on the integration:
 
 1. record the exact Proxmox VE version and notification transport;
 2. send a test notification through the configured webhook target;
@@ -125,10 +139,10 @@ Before marking Proxmox support validated:
 5. confirm authentication returns `401` without the token and `204` with it;
 6. confirm visible cards contain no internal IDs, secrets, URLs, or unnecessary
    infrastructure metadata;
-7. replace or extend synthetic fixtures only with fully anonymized shapes.
+7. share sample payloads only as fully anonymized shapes.
 
-Until this checklist is complete, leave issue #13 open and describe the
-integration as a fixture-validated candidate.
+Until this checklist is complete for your installation, treat the integration
+as a candidate.
 
 ## Rollback
 

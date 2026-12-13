@@ -4,9 +4,9 @@ For the current WebUI routing model and a verified TrueNAS 25.04.2.6
 deployment, see [TrueNAS to Discord](guides/truenas-to-discord.md).
 
 TrueNAS support is provisional. It follows the public TrueNAS 26 middleware
-alert-service layout. Private test-email and test-alert samples, plus a fresh
-live Send Test Alert, have been validated on NOWLERT-HOST.
-Broader real-world alert variants and customized layouts remain provisional.
+alert-service layout and has been validated with real TrueNAS 26 test emails
+and a live **Send Test Alert**. Broader real-world alert variants and
+customized layouts remain provisional.
 
 ## How TrueNAS mail reaches Nowlert
 
@@ -35,16 +35,19 @@ for the installed build.
 
 In **Email Options**, select **SMTP** and use values equivalent to these:
 
-| Setting | Development | Production |
-|---|---|---|
-| Outgoing Mail Server | NOWLERT-HOST hostname or reachable address | `nowlert.example.invalid` or the real Nowlert host |
-| Mail Server Port | `8026` | `8025` |
-| Security/TLS | None | None, unless a separate SMTP proxy adds TLS |
-| Authentication | Disabled | Disabled |
-| From Email | `truenas@synthetic-truenas.example.invalid` for isolated testing | A deployment-owned sender address |
-| Email Recipients | A deployment-owned address accepted by the listener | A deployment-owned address accepted by the listener |
+| Setting | Value |
+|---|---|
+| Outgoing Mail Server | The Nowlert host name or address, for example `nowlert.example.invalid` |
+| Mail Server Port | The published Nowlert SMTP port (`8025` in the production Compose file) |
+| Security/TLS | None by default; **STARTTLS** when the Nowlert listener has TLS enabled |
+| Authentication | Disabled by default; the Nowlert SMTP AUTH username and password when AUTH is enabled |
+| From Email | A deployment-owned sender address |
+| Email Recipients | A deployment-owned address accepted by the listener |
 
-Use NOWLERT-HOST's address as seen from the TrueNAS appliance. `127.0.0.1` refers to
+Nowlert's SMTP listener supports STARTTLS and SMTP AUTH; both are off in the
+example configuration. See [SMTP security](smtp-security.md) to turn them on.
+
+Use the Nowlert host's address as seen from the TrueNAS appliance. `127.0.0.1` refers to
 TrueNAS itself and is only correct if Nowlert is running on that same host.
 Do not commit deployment addresses or credentials.
 
@@ -83,10 +86,11 @@ One route can be assigned to several destinations, so a separate TrueNAS
 destination is optional. The [TrueNAS to Discord guide](guides/truenas-to-discord.md)
 shows the complete flow.
 
-## Replay synthetic fixtures
+## Replay the test messages
 
-The replay tool defaults to the VM development listener at
-`127.0.0.1:8026`:
+From a source checkout, the replay tool sends the packaged test messages to
+`127.0.0.1:8026` by default, the SMTP port of the development Compose stack in
+this repository:
 
 ```bash
 python3 scripts/replay_email.py tests/fixtures/truenas/test_alert.eml
@@ -100,13 +104,14 @@ python3 scripts/replay_email.py tests/fixtures/truenas/grouped_alerts.eml
 python3 scripts/replay_email.py tests/fixtures/truenas/malformed.eml
 ```
 
-To target another development host explicitly:
+To target another Nowlert host, for example one started from the production
+Compose file:
 
 ```bash
 python3 scripts/replay_email.py \
   tests/fixtures/truenas/grouped_alerts.eml \
-  --host NOWLERT-HOST-HOSTNAME \
-  --port 8026
+  --host <nowlert-host> \
+  --port 8025
 ```
 
 Inspect logs for `Detected TrueNAS email`, `TRUENAS PARSED`, the hostname,
@@ -135,18 +140,15 @@ The shared status values remain `information`, `warning`, `failure`, and
 `success`. Cleared alerts are recoveries with `success`; grouped messages keep
 individual new, cleared, and current items in notification metadata.
 
-## NOWLERT-HOST validation
+## Validation
 
-The following validation was completed against TrueNAS 26:
+The following was validated against TrueNAS 26:
 
-- all nine synthetic fixtures were replayed through the development listener;
-- the private global SMTP test email reached Nowlert and safely used the
-  generic fallback;
-- the private Email alert-service test message was detected as TrueNAS;
-- a fresh live **Send Test Alert** was detected with the correct hostname;
-- TrueNAS Discord formatting and webhook delivery succeeded; and
-- the Docker release-candidate image passed startup, SMTP, parsing, routing,
-  formatting, and delivery smoke tests.
+- all nine packaged test messages replay through the SMTP listener;
+- a global SMTP test email reaches Nowlert and uses the generic fallback;
+- an Email alert-service test message is detected as TrueNAS;
+- a live **Send Test Alert** is detected with the correct hostname; and
+- TrueNAS Discord formatting and webhook delivery succeed.
 
 Support remains provisional because a test alert does not represent every
 pool, disk, SMART, scrub, replication, UPS, localization, HA, or customized
@@ -184,5 +186,5 @@ addresses. Keep originals outside Git. Before sharing a sample:
 5. replay the anonymized copy locally; and
 6. commit only a clearly marked synthetic derivative when it adds coverage.
 
-The private real TrueNAS 26 **test email** and **test alert** on NOWLERT-HOST remain
-the final authority and must not be committed.
+Keep your own real TrueNAS **test email** and **test alert** as the reference
+for your appliance, and never commit them.

@@ -12,8 +12,9 @@
 Configure UniFi Alarm Manager to send supported events to Nowlert, then use
 Nowlert's destination filters to decide which alerts should reach Discord.
 This walkthrough was captured on 2 October 2026 with Network 10.6.106,
-Drive 4.4.9 and UniFi OS 5.1.33. Network and Protect run on UDM-01;
-Drive runs on UNAS-01. Existing notification and webhook alarms were preserved.
+Drive 4.4.9 and UniFi OS 5.1.33, with Network and Protect on a UniFi Dream
+Machine and Drive on a UniFi NAS. Keep your existing notification and webhook
+alarms; the Nowlert alarms are added alongside them.
 
 ## 1. Prepare routes and source tokens
 
@@ -21,7 +22,8 @@ In Nowlert, assign the built-in **UniFi Network HTTP**, **UniFi Protect HTTP**
 and **UniFi Drive HTTP** routes to your destinations. Our Network and Protect
 routes deliver to **Security**; Drive delivers to **Storage**.
 
-Open **Security → Event API tokens → New token**. Issue one token per
+Open **Security** (select your account name at the bottom of the sidebar) and, under **Event API tokens**, choose **+ New token**.
+Issue one token per
 application and select only that application's integration. Our rate limits are
 120 requests/minute for Network, 300 for Protect and 60 for Drive. Adjust these
 to the expected volume; a rate limit is not a notification filter. Tokens allow
@@ -165,19 +167,19 @@ provoke a storage fault or change production backup jobs merely to force a test.
 ### Match the camera names in Protect
 
 Open Protect's **Devices** page and copy each camera's exact name and MAC
-address. In Nowlert, open **Filtering → Integration behavior → UniFi Protect →
-Edit**. Enter one `MAC = Alias` line per device and save settings. For example:
+address. In Nowlert, an administrator opens **Filtering → Integration behavior →
+UniFi Protect → Edit** (other users see "Only an administrator can change
+this."). Enter one `MAC = Alias` line per device and save settings. For example:
 
 ```text
-00:00:5E:00:53:01 = CAM-01 | Hall Out
+00:00:5E:00:53:01 = Front door camera
 ```
 
 The hardware address above is an RFC 7042 documentation value; use the real
 address shown on your Devices page. Use the names shown in your console,
-including any punctuation. This deployment saved all eight camera/doorbell
-names and the console, gateway and two sensor names. New events confirmed
-names such as `CAM-03 | Door F1`; old delivery records retain the names
-captured when they were received. These are saved aliases, not an automatic
+including any punctuation. Add every camera, doorbell, console, gateway and
+sensor you want named. New events use the saved names; old delivery records
+retain the names captured when they were received. These are saved aliases, not an automatic
 synchronization with future Protect name changes.
 
 ![New Protect deliveries use the console's camera names](../images/unifi-setup/camera-names.png)
@@ -201,8 +203,8 @@ Keep existing filters for other integrations intact.
 
 Animal and `alrmBurglar` receiver test events returned HTTP 204 and each appeared
 in Routing Flow as **filtered**, with **0** delivery attempts. This proves the
-destination filter path; these two verification events were synthetic, not
-camera detections. Upstream Protect alarms remain enabled, so Nowlert still
+destination filter path; these two verification events were sent directly to
+the receiver, not camera detections. Upstream Protect alarms remain enabled, so Nowlert still
 receives the events.
 
 ![Enabled Protect noise filter](../images/unifi-setup/protect-noise-filter.png)

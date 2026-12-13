@@ -21,7 +21,7 @@ other settings:
 }
 ```
 
-The local native service reads `/etc/semaphore/config.json`. Its file is owned
+A Semaphore service installed natively reads `/etc/semaphore/config.json`. Its file is owned
 by `root:semaphore` with mode `0640`, so the service can read it without making
 the embedded credential public. Apply the equivalent service-user permissions
 for your installation. Keep this file private and outside Git.
@@ -29,8 +29,8 @@ for your installation. Keep this file private and outside Git.
 Restart Semaphore to load the configuration. In the intended project, enable
 **Allow alerts**. For every intended task template, turn off success suppression
 (`suppress_success_alerts=0`). Keep the default message template, including its
-Task and execution/status fields. The local example Infrastructure project has
-all five templates included.
+Task and execution/status fields. Include every template whose results you
+want forwarded.
 
 Newer Semaphore versions may expose notification channels in the UI; choose
 the Slack provider with the same callback and keep project/template alerts
@@ -39,13 +39,12 @@ authentication header. Use HTTPS and exclude the full URL from screenshots/logs.
 
 ## Test with a harmless task
 
-Run a read-only task you already trust. The local test used **example VM list**,
-task **#30**. Its log shows success and the native provider's send confirmation:
+Run a read-only task you already trust, for example an inventory listing. Its
+log shows success and the native provider's send confirmation:
 
 ![Semaphore native task success and notification send](../images/application-setup/semaphore-native-test.png)
 
-Nowlert acknowledged the callback with HTTP 200 and destination delivery was
-verified. On your installation, also match the source/run time in Delivery
+Nowlert acknowledges the callback with HTTP 200. Also match the source/run time in Delivery
 history and inspect the actual destination message. A successful task alone
 does not prove the alert was sent.
 
@@ -55,7 +54,9 @@ check JSON validity and whether the service user can read the file.
 
 ## Keep broad results and filter centrally
 
-Use Nowlert filters for project/template, run status, actor and severity. Native
+Use Nowlert filters for Template, Actor, Version, Run Id, Status and Severity;
+there is no project filter, so give templates distinct names if you need to
+tell projects apart. Native
 failure and recovery/success results can be routed independently. The stock SMTP
 alternative reports failures only; use this HTTP provider for broader results.
 

@@ -48,7 +48,11 @@ administrator and browser session. No default username/password exists.
 
 Browser and management operations use a local session:
 
-- `POST /api/v2/session` accepts username/password;
+- `POST /api/v2/session` accepts `username` and `password`, plus `otp` (an
+  authenticator code or a recovery code) for an account with multi-factor
+  authentication; without `otp` such an account answers 401 with
+  `"code": "mfa_required"`, and a wrong code answers 401 with
+  `"code": "mfa_invalid"`;
 - the server returns an HttpOnly, SameSite=Strict session cookie;
 - secure deployments use `__Host-` cookie names and the Secure attribute;
 - login/bootstrap responses include the CSRF value; and
@@ -83,7 +87,7 @@ Tokens are:
 |---|---|---|---|
 | GET | `/api/v2/bootstrap` | public | report first-run setup state |
 | POST | `/api/v2/bootstrap` | setup token | create first administrator/session |
-| POST | `/api/v2/session` | public | authenticate local account |
+| POST | `/api/v2/session` | public | authenticate local account (`username`, `password`, and `otp` when MFA is on) |
 | GET | `/api/v2/session` | session | return current account/session metadata |
 | DELETE | `/api/v2/session` | session + CSRF | revoke current session |
 | GET | `/api/v2/users` | administrator | list accounts |
@@ -232,7 +236,7 @@ once-per-day boundary survive container restarts and image updates.
 | POST | `/api/v2/destinations/{id}/preview` | visible session + CSRF | preview payload |
 | POST | `/api/v2/destinations/{id}/test` | owner/admin + CSRF | perform destination test |
 | GET/PUT | `/api/v2/destinations/{id}/private-network` | administrator (+ CSRF for PUT) | read, approve or withdraw private-network delivery on any destination |
-| GET | `/api/v2/routes` | session | list visible routes + row errors |
+| GET | `/api/v2/routes` | session | list visible routes (`routes`, one per integration and input) and stored routes (`actual_routes`, what **Manage routes** lists) + row errors; see below |
 | POST | `/api/v2/routes` | session + CSRF | create route |
 | GET | `/api/v2/routes/{id}` | session | return route (any built-in route; `destination_ids` lists only destinations the caller can see) |
 | PATCH | `/api/v2/routes/{id}` | owner/admin + CSRF | update route atomically |
@@ -352,6 +356,29 @@ configuration (edit the YAML instead). The WebUI has no control for this
 action; use the API. In the WebUI, an administrator's own email destination
 has an **Allow private-network target** checkbox in its editor.
 
+`GET /api/v2/routes` returns two lists. `routes` has one route per
+integration and input. `actual_routes` has the stored routes the caller can
+assign: a regular user gets their own routes, plus another account's route
+only while it is assigned to a destination the user owns or may edit (so it
+can be seen and removed). Administrators get their own routes and the routes
+assigned to their own or shared destinations. Every route in either list
+carries:
+
+- `name`: the stored name, unchanged. Built-in routes are numbered after
+  the first account ("Grafana HTTP (6)") because names are unique across
+  accounts.
+- `display_name`: the name to show. For a built-in route the caller owns it
+  drops that number ("Grafana HTTP"); otherwise it equals `name`.
+- `owned`: `true` when the caller owns the route.
+- `owner_user_id` and `owner_username`. A regular user gets an empty
+  `owner_username` for a route another account owns; administrators get the
+  username.
+
+For a regular user both lists are ordered with their own routes first, then
+by `display_name`. Administrators keep the stored order: priority, then name.
+`GET`, `POST` and `PATCH` on a single route return the same `display_name`,
+`owned` and `owner_username` fields.
+
 Routes carry no filter criteria: `POST /api/v2/routes` and
 `PATCH /api/v2/routes/{id}` answer 400 to a non-empty `filters` object, accept
 an empty one, and return `"filters": {}`. Filtering is set per destination under
@@ -362,9 +389,9 @@ Validation rules worth knowing:
 
 - The URL of a Discord, Microsoft Teams, Slack or Generic webhook destination
   must be a complete, credential-free `https://` address; anything else is
-  refused with 400 before the destination is saved, for example "Discord
-  webhook URL must be a complete https:// address without a user name or
-  password, …". A Slack URL must also point to `hooks.slack.com` or
+  refused with 400 before the destination is saved, for example "Webhook URL
+  must be a complete https:// address without a user name or password, …"
+  (for Slack, "Slack webhook URL must be …"). A Slack URL must also point to `hooks.slack.com` or
   `hooks.slack-gov.com`. The URL is checked on every create and update path,
   including an administrator creating a destination for another account and
   the configuration import.
@@ -493,8 +520,10 @@ search text, and the server matches those too, on every page:
 | audit events | `label_action`, `label_outcome`, `label_resource_type`, `label_resource_id` | the event's action, outcome, resource type or resource ID |
 | audit events | `label_reason`, `label_output_type` | the `reason` or `output_type` detail |
 
-Each `label_*` parameter may repeat, up to 100 values of up to 500 characters;
-more answers 400. The values only widen a non-empty `search`, compared with
+Each `label_*` parameter may repeat, up to 100 values (50 for
+`label_error_template_value`) of up to 500 characters each; more answers 400.
+For audit events, `category` accepts only `account` (account events, as the
+Users page's **Recent activity** reads them); any other value answers 400. The values only widen a non-empty `search`, compared with
 their own field (case-insensitive), so they never reach the target of a
 private-network event and never show what the account could not already see.
 The audit page answer's `filter_options` lists `actions`, `outcomes`,
@@ -595,6 +624,10 @@ curl --fail-with-body \
   --data '{"username":"administrator","password":"REPLACE_ME"}' \
   https://nowlert.example.com/api/v2/session
 ```
+
+For an account with multi-factor authentication, add the current
+authenticator code (or a recovery code) as `"otp"`; without it the login
+answers 401 with `"code": "mfa_required"`.
 
 The response includes `csrf_token`. Send that value on state-changing browser
 session requests:

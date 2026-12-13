@@ -19,7 +19,7 @@ and retains safe operator actions.
 
 Destinations, routes and tokens are managed in the WebUI, not in
 `config.yaml`. Create a source-scoped Event API token for Dell iDRAC under
-**Security → Event API tokens**, create the destination under
+**Event API tokens** on the **Security** page (select your account name at the bottom of the sidebar), create the destination under
 **Destinations**, then edit it, open **Manage routes** and select the built-in
 **Dell iDRAC Redfish** route. The
 [Dell iDRAC Redfish routing guide](guides/dell-idrac-redfish-routing.md) walks

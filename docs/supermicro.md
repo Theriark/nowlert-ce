@@ -17,8 +17,8 @@ it cannot send a header, place the endpoint behind a trusted reverse proxy that
 injects the token. Never expose an unauthenticated Redfish endpoint to an
 untrusted network.
 
-Create the source-scoped token under **Security → Event API tokens**
-(allowing only Supermicro). Routing is configured in the WebUI, not in
+Create the source-scoped token under **Event API tokens** on the
+**Security** page (select your account name at the bottom of the sidebar), allowing only Supermicro. Routing is configured in the WebUI, not in
 `config.yaml`: create the destination under **Destinations**, then edit it,
 open **Manage routes** and select the built-in **Supermicro Redfish** route.
 The [hardware Redfish setup guide](guides/hardware-redfish-setup.md) shows the

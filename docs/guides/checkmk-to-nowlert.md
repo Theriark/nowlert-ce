@@ -12,7 +12,7 @@ for **Checkmk HTTP**, scope `checkmk`.
 Run as your **Checkmk site user** (inside the site container if applicable).
 Copy the supplied `tools/checkmk_notification.py` script from the Nowlert CE
 source repository to
-`~/local/share/check_mk/notifications/nowlert`. The local example's absolute
+`~/local/share/check_mk/notifications/nowlert`. For a site named `example`, the absolute
 path is `/omd/sites/example/local/share/check_mk/notifications/nowlert`.
 
 ```sh
@@ -43,7 +43,7 @@ Open **Setup → Events → Notifications** and add a rule:
 | Description | Nowlert centralized notifications |
 | Method | Nowlert |
 | Method parameters | None |
-| Recipient | One explicit contact (`itadmin` in the local setup) |
+| Recipient | One explicit contact (for example `nowlert-alerts`) |
 | Notification bulking | Disabled |
 | Asynchronous spooling | Enabled |
 | Host/service, state and type restrictions | No restrictions for broad native coverage |
@@ -92,9 +92,9 @@ the enabled rule, and Checkmk's immediate-save behavior:
 
 ![Checkmk sending conditions and immediate-save note](../images/application-setup/checkmk-sending-conditions.jpg)
 
-These are captures of the actual saved rule. Native host/service delivery was
-verified separately on the local installation; an edit-form capture alone does
-not prove callback delivery.
+These are captures of a saved rule. An edit-form capture alone does not prove
+callback delivery; confirm a real host or service notification in **Delivery
+history**.
 
 Reference: [Checkmk notification scripts](https://docs.checkmk.com/latest/en/notifications.html#scripts).
 

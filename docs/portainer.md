@@ -14,7 +14,7 @@ credentials.
 
 | Portainer | Edition | Transport | Validation |
 |---|---|---|---|
-| 2.42.0 | Business Edition | Alerting webhook | Firing and resolved events validated on NOWLERT-HOST |
+| 2.42.0 | Business Edition | Alerting webhook | Firing and resolved events validated |
 | 2.42.0 | Business Edition | Alerting email | Discovery pending |
 
 The validated webhook is an Alertmanager-compatible envelope containing one or
@@ -61,8 +61,8 @@ Do not commit the real secret or webhook URLs.
 ## Portainer channel
 
 For the production Compose example, host port `18080` maps to Nowlert's
-container port `8080`. On NOWLERT-HOST, configure the Portainer Alerting webhook URL
-as:
+container port `8080`. When Portainer runs on the same host as Nowlert,
+configure the Portainer Alerting webhook URL as:
 
 ```text
 http://192.0.2.164:18080/portainer/alerts?token=PASTE_64_CHARACTER_HEX_SECRET
@@ -82,7 +82,7 @@ delivery with a narrow, reversible alert rule.
 
 ## Network and authentication boundary
 
-Prefer direct traffic between Portainer and NOWLERT-HOST's private host address.
+Prefer direct traffic between Portainer and the Nowlert host's private address.
 Nginx Proxy Manager is not required for this same-host integration. Restrict
 host port `18080` to the trusted management network and do not expose it to the
 internet.
@@ -118,16 +118,15 @@ external URL are deliberately not displayed in Discord or Teams cards.
 
 ## Safe validation and rollback
 
-Use a narrow rule with synthetic activity. The initial BE 2.42.0 validation
-used **High Authentication Failures (Single User)** with a nonexistent test
-username. Immediately restore the original threshold, duration, severity, and
+Use a narrow rule with harmless test activity, for example **High
+Authentication Failures (Single User)** with a nonexistent test username. Immediately restore the original threshold, duration, severity, and
 disabled state after capture.
 
-Final end-to-end validation used one short-lived synthetic alert submitted to
-Portainer's internal Alertmanager API. Portainer emitted both firing and
-resolved webhooks through its configured channel; Nowlert authenticated,
-normalized, routed, and delivered both cards to development Discord. No
-managed container or production workload was interrupted.
+For an end-to-end check, submit one short-lived test alert to Portainer's
+internal Alertmanager API. Portainer emits both firing and resolved webhooks
+through its configured channel; Nowlert authenticates, normalizes, routes and
+delivers both cards to your destination. No managed container or workload is
+interrupted.
 
 Watch Nowlert without printing configuration values:
 

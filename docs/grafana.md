@@ -2,12 +2,11 @@
 
 ## Native webhook setup
 
-Current development images accept Grafana's native webhook at
-`POST /grafana/alerts`. Use a Grafana-scoped application token as Bearer
-authorization and keep resolved notifications enabled. Follow the
-[illustrated native setup tutorial](guides/grafana-to-nowlert.md), which records
-native contact-point and managed-rule firing/recovery tests on the specified
-development image. This validation does not establish stable-release availability.
+Nowlert accepts Grafana's native webhook at `POST /grafana/alerts`. Use a
+Grafana-scoped application token as Bearer authorization and keep resolved
+notifications enabled. Follow the
+[illustrated native setup tutorial](guides/grafana-to-nowlert.md), which covers
+the native contact point and a managed rule's firing and recovery.
 
 ## Email notifications
 

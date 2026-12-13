@@ -1,30 +1,14 @@
-# Container deployment and release flow
+# Container deployment
 
-Nowlert CE uses one source commit and one immutable image digest through its
-release chain. Development builds the image once; `promote-stage.yml` tags the
-candidate and deploys that image to Stage, the final runtime acceptance gate;
-`release.yml` publishes what Stage runs as the stable GHCR/Docker Hub tags, the
-annotated tag and the GitHub Release. No image rebuild occurs during promotion
-or release.
-
-The release chain is:
-
-```text
-Development -> Stage -> Release CE
-                           `-> stable registry tags + tag + GitHub Release
-```
-
-The workflows deploy, tag and publish; neither workflow moves a branch.
-GitHub's Actions token may not move a branch to a commit that changes workflow
-files, so the maintainers' gate script moves `stage` and `main` with a
-maintainer's token:
-
-- after a successful Stage run, the gate script fast-forwards `stage` to the
-  new candidate tag;
-- right before it runs `release.yml`, the gate script merges `stage` into
-  `main` (a merge commit with Stage's files).
-
-`main` is never merged into `development`.
+Nowlert CE runs as one container image. Each release is built once and
+published under its version tag on Docker Hub (`theriark/nowlert-ce:<version>`)
+and GitHub Container Registry (`ghcr.io/theriark/nowlert-ce:<version>`);
+`latest` follows the newest stable release and a version tag is never moved.
+Release candidates are annotated Git tags (`v<version>-rc.N`) whose image is
+tagged `ghcr.io/theriark/nowlert-ce:<version>-rc.N`; the release publishes that
+same image without a rebuild.
+The current stable images are `ghcr.io/theriark/nowlert-ce:3.1.6` and
+`docker.io/theriark/nowlert-ce:3.1.6`.
 
 ## Local development checkout
 
@@ -64,6 +48,20 @@ id -g
 
 Set `NOWLERT_UID` and `NOWLERT_GID` in `.env` to the identity that owns the
 mounted directories.
+
+Check `NOWLERT_IMAGE` in `.env` before you pull. The supplied `.env.example`
+and `compose.production.yaml` name the next release image,
+`theriark/nowlert-ce:27.0.0`, which exists only once v27.0.0 is released.
+Until then, set `NOWLERT_IMAGE=theriark/nowlert-ce:3.1.6` (the current stable
+release), or the `pull` below fails.
+
+`TZ` sets the container's time zone (an IANA name such as `Europe/Berlin`;
+the default is `UTC`). It sets the clock used for the timestamps in Nowlert's
+log. Times shown in the WebUI and in notifications follow the time zone in
+**Settings → Regional settings** instead.
+
+`NOWLERT_HTTP_PORT` (default `18080`) is the host port of the WebUI and API,
+and `NOWLERT_SMTP_PORT` (default `8025`) the host port of the SMTP listener.
 
 The `secrets` directory may stay empty when Email Alerts mailbox login with
 Gmail or Microsoft 365 is not used: the supplied `.env.example` and Compose
@@ -245,6 +243,16 @@ providers with `NOWLERT_EMAIL_OAUTH_REDIRECT_URI`, or independently with
 `NOWLERT_EMAIL_GMAIL_REDIRECT_URI` and
 `NOWLERT_EMAIL_MICROSOFT_REDIRECT_URI`.
 
+`webui.public_url` is empty in the supplied `config/config.example.yaml`, and
+then there is no default redirect URI. Set `webui.public_url` to the HTTPS
+address users open, or set one of the redirect variables above. Mailbox login
+needs a client ID, a redirect URI and a client secret (or, for Microsoft 365,
+a certificate); Microsoft 365 also needs `NOWLERT_EMAIL_MICROSOFT_TENANT_ID`.
+While any of these is missing, mailbox login reports that OAuth (or the
+Microsoft 365 tenant) is not configured by the Nowlert administrator. A
+redirect URI that is not `https://` with a host is refused as not configured
+safely.
+
 Example for a self-hosted instance at `https://nowlert.example.com`:
 
 ```text
@@ -276,6 +284,16 @@ the container's own DNS for that check, also when a proxy is used. On a
 proxy-only network without DNS for external names, the check fails and the
 delivery is refused as an unresolvable destination; this is unchanged from
 earlier releases.
+
+### Optional Datadog tracing
+
+The image includes the Datadog Python tracer but does not use it by default.
+Set `NOWLERT_DDTRACE_ENABLED=true` to start Nowlert under `ddtrace-run`, and
+configure it with the standard Datadog settings (`DD_SERVICE`, `DD_ENV`,
+`DD_VERSION`, `DD_AGENT_HOST`, `DD_TRACE_AGENT_PORT` and, if wanted,
+`DD_APPSEC_SCA_ENABLED` and `DD_IAST_ENABLED`). The supplied Compose file
+does not pass these variables through, so add them to the service's
+`environment`. Without the flag, Nowlert starts normally.
 
 ## Portainer stacks
 
@@ -312,156 +330,24 @@ Current development uses database schema **21** and migrates supported older
 state transactionally. A matched backup is required for safe rollback after
 state has changed; do not start an older image against a newer live database.
 
----
+## Upgrading
 
-# Repository environment model
+1. Read the release notes of every version between the one you run and the
+   target version.
+2. Take the matched backup described in
+   [Persistent recovery boundary](#persistent-recovery-boundary).
+3. Set `NOWLERT_IMAGE` in `.env` to the new version (or its digest), then run
+   `docker compose -f compose.production.yaml pull` and
+   `docker compose -f compose.production.yaml up -d`.
+4. Check `docker logs --tail 100 nowlert-ce`, sign in, and send a test
+   notification to one destination.
 
-The release branches represent approved source state:
-
-| Branch | Meaning |
-|---|---|
-| `development` | cumulative active work; CI builds/deploys the Development candidate |
-| `stage` | exact source commit Stage runs; the gate script fast-forwards it after a successful Stage run |
-| `main` | what was last released; the gate script merges `stage` into it right before `release.yml` |
-
-The release path is Development -> Stage -> Release CE. Both buttons run from
-`development`, take no required inputs and accept an optional `dry_run`
-(default `false`) that performs every read and check and changes nothing.
 Maintainers promote a candidate with `promote-stage.yml` and publish a release
 with `release.yml`.
-`main` is never merged into `development`.
-
-The current stable release is 3.1.6. The next release, the first of the new
-version line, is 27.0.0; its candidates are `v27.0.0-rc.1`, `v27.0.0-rc.2`, ...
-All tags are annotated. The runtime image is pinned by immutable digest from
-Development to the release.
-
-## Development
-
-A push to `development` runs Continuous Integration. After the CI test/build job
-passes, the same Continuous Integration workflow directly builds and publishes
-the Development candidate as `ghcr.io/theriark/nowlert-ce:sha-<commit>` and
-deploys it to the maintainers' Development environment. There is no standalone
-Development Image workflow.
-
-Continuous Integration does not run for ordinary pushes to `main`; `main` is a
-release result, not another test environment.
-
-The image ships the pinned Datadog Python tracer, but `start.sh` wraps Nowlert
-with `ddtrace-run` only when `NOWLERT_DDTRACE_ENABLED=true`. Without that flag
-the image keeps the normal `python3 main.py` startup. The maintainers enable
-tracing only on their Development environment; Stage and released images run
-without it unless an installation explicitly opts in with the standard Datadog
-settings (`DD_SERVICE`, `DD_ENV`, `DD_VERSION`, `DD_AGENT_HOST`,
-`DD_TRACE_AGENT_PORT` and, if wanted, `DD_APPSEC_SCA_ENABLED` and
-`DD_IAST_ENABLED`).
-
-## Stage
-
-`promote-stage.yml` promotes exactly what Development runs. It:
-
-1. reads the image the Development application runs (`sha-<commit>`), checks
-   that commit is part of `development`, that Development reports the commit's
-   version and that a successful push CI run built it, and logs whether `stage`
-   is an ancestor of the commit (information only, never a failure);
-2. resolves the immutable digest of that image;
-3. computes the candidate tag: an unreleased candidate that already seals this
-   commit and digest is reused, otherwise the next `v<version>-rc.N`;
-4. runs the full test gate in a network-isolated namespace;
-5. creates the annotated candidate tag (its message records the commit, the
-   digest and both run ids) and the registry tag `<version>-rc.N` on the same
-   digest;
-6. deploys the digest to Stage, waits for the commit's version and runs a
-   passive notification-silent live smoke.
-
-Stage promotion never moves `stage` or `main`; the gate script fast-forwards
-`stage` after the run succeeds. No rebuild is performed. A failed deployment or
-smoke rolls Stage back to its previous image.
-
-```bash
-gh workflow run promote-stage.yml \
-  --repo Theriark/nowlert-ce \
-  --ref development \
-  -f dry_run=true
-```
-
-## Release
-
-`release.yml` releases exactly what Stage runs and never rebuilds. It reads the
-`stage` head, the digest the Stage application runs and the annotated candidate
-tag that seals both, then:
-
-1. publishes the registry version tags on that digest (a version tag is never
-   moved; `latest` follows the newest release), for example:
-
-   ```text
-   ghcr.io/theriark/nowlert-ce:27.0.0
-   ghcr.io/theriark/nowlert-ce:latest
-   docker.io/theriark/nowlert-ce:27.0.0
-   docker.io/theriark/nowlert-ce:latest
-   ```
-
-2. creates the annotated stable tag (the candidate tag without `-rc.N`) on the
-   stage commit;
-3. creates the GitHub Release with notes generated from the pull requests since
-   the last release.
-
-The release never reads or moves `main` or `stage`: the gate script has already
-merged `stage` into `main` when it runs, and a dry run passes whether or not
-`main` is merged. Every step skips what already exists, so re-running after a
-complete release changes nothing. There is **no image rebuild** and
-no second Docker-alias workflow to run.
-
-```bash
-gh workflow run release.yml \
-  --repo Theriark/nowlert-ce \
-  --ref development \
-  -f dry_run=true
-```
-
-For Community Edition this stable registry publication is the production
-release boundary. There is no separate production deployment workflow; you run
-the released stable image from GHCR/Docker Hub.
-The current stable images are `ghcr.io/theriark/nowlert-ce:3.1.6` and
-`docker.io/theriark/nowlert-ce:3.1.6`.
-
-## Watching workflow runs from CLI
-
-List recent runs:
-
-```bash
-gh run list --repo Theriark/nowlert-ce --limit 20
-```
-
-Watch a known run and return non-zero on failure:
-
-```bash
-gh run watch "$RUN_ID" \
-  --repo Theriark/nowlert-ce \
-  --exit-status
-```
-
-Inspect run summary/jobs:
-
-```bash
-gh run view "$RUN_ID" --repo Theriark/nowlert-ce
-gh run view "$RUN_ID" --repo Theriark/nowlert-ce --log-failed
-```
 
 ## Rollback
 
-### Before stable publication
-
-If Stage fails, stop the release. Do not move `main` and do not run
-`release.yml`. The Stage promotion workflow contains bounded rollback handling
-for failed live gates where a previous image is available.
-
-Until the gate merges `stage` into it for a release, `main` remains on the
-previous release by design.
-
-### After stable publication
-
-A source rollback and a state rollback are separate decisions:
+Rolling back the image and rolling back the state are separate decisions:
 
 1. identify the last known-good version and digest;
 2. determine whether private state changed incompatibly;
@@ -470,19 +356,3 @@ A source rollback and a state rollback are separate decisions:
 5. verify health/login/routing/delivery before restoring traffic.
 
 Never point an older image at a database schema it cannot open.
-
-## Documentation/release consistency
-
-Before a release, verify all of the following describe the same candidate:
-
-- `src/version.py`;
-- `.env.example`;
-- `compose.production.yaml`;
-- `README.md`;
-- `DOCKERHUB_README.md`;
-- `CHANGELOG.md`;
-- current release notes and release checklist;
-- screenshots; and
-- the Development/Stage source SHA and immutable digest.
-
-After a release, verify `main` has exactly the files of that released source SHA.

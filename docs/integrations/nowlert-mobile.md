@@ -33,12 +33,17 @@ CE selects the Mobile service on the server. By default it uses the public
 Nowlert Mobile service, `https://nowlert-mb.theriark.com`; a self-hosted
 installation keeps this default. Set `NOWLERT_MOBILE_ORIGIN` to use another
 Mobile service. It must be a credential-free HTTPS origin, and when set it is
-always used. No browser input or Host header selects it.
+used instead of the default (provided the deployment environment below is
+valid). No browser input or Host header selects it.
 
 `NOWLERT_DEPLOYMENT_ENVIRONMENT` names the installation: `development`,
-`stage`, or `production` (default). If it is unset, CE uses the existing server
-`DD_ENV` deployment setting. Recognized aliases include `dev`, `stg` and `prod`;
-unrecognized tracing environments count as production. Development and stage
+`stage`, or `production` (default). The aliases `dev`, `stg`, `staging` and
+`prod` are accepted too, in any letter case. If it is unset, CE uses the
+existing server `DD_ENV` deployment setting, with the same names and aliases;
+a `DD_ENV` value that is not one of them counts as production. A
+`NOWLERT_DEPLOYMENT_ENVIRONMENT` that is set but not one of these names (for
+example `test`, or an empty value) does not fall back: Mobile pairing is then
+unavailable, even when `NOWLERT_MOBILE_ORIGIN` is set. Development and stage
 installations must set `NOWLERT_MOBILE_ORIGIN`: without it, Mobile pairing is
 unavailable there rather than connecting to the production service. An
 empty `NOWLERT_MOBILE_ORIGIN` counts as unset. The development Compose file

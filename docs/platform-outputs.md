@@ -30,7 +30,7 @@ Credential-like values must not be placed in the public settings document.
 
 | Output | Public settings | Owner-scoped secret |
 |---|---|---|
-| Discord | message style and destination label | webhook URL |
+| Discord | `components_v2` (on for Modern Card, off for Classic Card) and destination label; `message_style` is refused with 400 | webhook URL |
 | Microsoft Teams | message style and destination label | workflow webhook URL |
 | Slack | message style, Classic detail option, and destination label | Slack webhook URL |
 | Webhook | message style and destination label | webhook URL |
@@ -94,9 +94,9 @@ from `NOWLERT_TEAMS_PUBLIC_BASE_URL` or, when unset, `webui.public_url`.
 
 The token is 48 hexadecimal characters plus `.png`; unknown, expired,
 malformed, and traversal-like tokens return 404. Images are retained for
-90 days. This allows the Cloudflare-protected WebUI to remain private while
-Teams fetches only the unguessable image through the health path that is
-already public for health checks.
+90 days. This lets a WebUI kept private behind a reverse proxy or access
+gateway stay private while Teams fetches only the unguessable image through
+the health path that is already public for health checks.
 
 Modern is fail-closed. If the exact Discord-rendered image cannot be rendered
 or published, delivery returns `teams_modern_image_unavailable` and sends no
@@ -285,12 +285,13 @@ timestamp; de-duplicate on `X-Nowlert-Idempotency-Key`.
 
 **Fail closed.** A destination with `sign_hmac: true` and no `hmac_secret`
 is never sent unsigned, whether it is active or pending review:
-- **Saving it** with the custom transport turned on is refused with a 400.
+- **Saving it** with the custom transport turned on is refused with a 400:
+  "Signing is on but no signing key is stored. Add a signing key of 16 to
+  4096 bytes, or turn signing off."
 - **If it still has no key at delivery time** (for example after a credential
   restore), nothing is sent. Delivery history, Send test and Preview show
-  `hmac_secret_missing`: "Signing is on, but the webhook credential has no
-  signing key; nothing was sent. Add a signing key or switch signing off,
-  then save."
+  `hmac_secret_missing`: "Signing is on, but no signing key is stored;
+  nothing was sent. Add a signing key or switch signing off, then save."
 - **The destination card** shows a warning.
 - **Other delivery-time refusals** have their own codes and send nothing:
   `webhook_settings_invalid`, `webhook_credential_invalid` and

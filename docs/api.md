@@ -17,8 +17,9 @@ used by the WebUI is documented in the
 ## Authentication
 
 Tokens are Event API tokens stored as hashes in platform state. Issue, rotate
-and revoke them in the WebUI under **Security → Event API tokens** (select your
-account name at the bottom of the sidebar, then **Security**) or through
+and revoke them in the WebUI on the **Security** page (select your account
+name at the bottom of the sidebar, then **Security**), under **Event API
+tokens** with **+ New token**, or through
 `/api/v2/tokens` ([platform API](platform-api.md)); the value is shown only
 once. `config.yaml` can no longer define tokens: under the current
 `platform_database_v1` model an `api.tokens` section is refused with
@@ -45,8 +46,15 @@ Roles:
   bypass: like an `application` token, it submits only the integrations in
   its scope.
 
+The source scope applies to every endpoint that takes an event:
+`/api/events`, and the `event.source` of `/api/preview` and `/api/test-send`.
+A token whose scope does not include that source gets `401` with an empty
+body, whatever its role.
+
 Event API tokens are not browser sessions and cannot manage v2 platform
 resources. Do not mix them with the `/api/v2` session authentication model.
+The endpoints on this page do not accept a WebUI sign-in: the WebUI's preview
+and **Send test** use the `/api/v2` platform API with your session.
 
 ## Endpoints
 

@@ -41,9 +41,9 @@ tracked release scope.
 - browser Back/Forward section navigation;
 - management-page layout and pagination polish;
 - safer Integration Settings editing; and
-- version-aware deployment health gates.
+- deployment health checks that verify the running version.
 
-### v3.1.1 — Release validation and immutable promotion hardening
+### v3.1.1 — Administration and release hardening
 
 - administrator user deletion with safety/audit controls;
 - individual private state backup deletion;
@@ -52,19 +52,15 @@ tracked release scope.
 - unified Delivery History/Audit Log pagination footer;
 - simplified Included Severity/Status route editing;
 - mouse-only additive route selection with native range behavior retained;
-- integration-scoped route criteria and correct full-list display;
-- `development` / `stage` / `main` environment branch alignment;
-- build-once immutable Development → Stage → Production Reference promotion;
-- release tag bound to current `main`; and
-- stable GHCR/Docker Hub aliases copied from the approved digest without rebuild.
+- integration-scoped route criteria and correct full-list display; and
+- stable GHCR/Docker Hub tags published from the tested image without a
+  rebuild.
 
-### v3.1.2 — Maintenance and release-safety hardening
+### v3.1.2 — Maintenance
 
 - clearer first-screen Community Edition positioning and Quick Start path;
 - production dependency refreshes;
-- fast-forward-only Stage source advancement with ref-propagation polling;
-- release tag/version equality enforced before publication;
-- v3.1.2 release notes and release validation contract; and
+- release tag and application version checked to match before publication; and
 - stable v3.1.2 image/tag references synchronized across deployment surfaces.
 
 ### v3.1.3 — Operator guides
@@ -74,21 +70,15 @@ tracked release scope.
   Discord); and
 - a stable `docs/integrations/` index.
 
-### v3.1.4–v3.1.5 — Stage-final release chain
+### v3.1.4–v3.1.6 — Release automation maintenance
 
-- Stage as the final runtime acceptance gate before release; and
-- release automation cleanup around the same immutable Development digest.
-
-### v3.1.6 — Three-workflow release model
-
-- Continuous Integration builds, verifies and deploys Development;
-- Promote CE to Stage and Finalize CE Release promote the same digest without
-  rebuild; see [v3.1.6 release notes](releases/v3.1.6.md).
+- release automation changes only; no change to how Nowlert runs. See the
+  [v3.1.6 release notes](releases/v3.1.6.md).
 
 ## Next release: v27.0.0
 
 The `development` branch is the v27.0.0 release-candidate line (`v27.0.0-rc.N`
-pre-release tags). It adds Email Alerts, the Email and Nowlert Mobile
+tags). It adds Email Alerts, the Email and Nowlert Mobile
 destinations, seven new integrations, multi-factor authentication, filtering
 that is separate from routes and the current WebUI; see
 [Development after v3.1.6](releases/post-v3.1.6-development.md) for the full
@@ -98,7 +88,7 @@ list. v3.1.6 stays the current stable release until v27.0.0 is released.
 
 1. Keep runtime version, README, Docker Hub text, configuration examples,
    screenshots, release notes, and stable images synchronized.
-2. Preserve the build-once promotion invariant and desired-state ledger evidence.
+2. Keep building each version once and releasing that same tested image.
 3. Expand real-system validation for integrations that currently rely heavily on
    fixtures.
 4. Preserve upgrade/rollback coverage for supported older schema/state paths.
@@ -132,11 +122,9 @@ Create one issue per independently testable outcome. A useful issue defines:
 - real-system versus fixture validation level; and
 - target release only after scope is approved.
 
-Release candidates must be cumulative on `development`. After a successful Stage
-promotion, `stage` is fast-forwarded to the promoted candidate commit. Right
-before a release, `stage` is merged into `main` (a merge commit with Stage's
-files), so `main` always holds what was last released. `main` is never merged
-into `development`; see [Deployment](deployment.md) for the release flow.
+New work lands on `development`, and `main` holds what was last released.
+Maintainers promote a candidate with `promote-stage.yml` and publish a release
+with `release.yml`.
 
 Completed historical issues remain closed; new compatibility findings should be
 tracked as new issues referencing the original work rather than reopening old

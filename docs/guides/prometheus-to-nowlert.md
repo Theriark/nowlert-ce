@@ -2,16 +2,16 @@
 
 Prometheus evaluates alert rules; Alertmanager sends the native webhook to
 Nowlert. Nowlert then applies its assigned route and centralized filters.
-Validated on 3 October 2026 with Prometheus 3.15.0, Alertmanager 0.34.1, and
-Nowlert development image `sha-abdc92887fc508bf1f105697eb48772acda78b08`.
+Tested with Prometheus 3.15.0 and Alertmanager 0.34.1; applies to Nowlert CE
+27.0.0 or later.
 
 ## Prepare Nowlert and Alertmanager
 
 1. Follow [shared application setup](application-notification-setup.md).
-2. Issue an application token scoped only to **Prometheus**. Our local example
+2. Issue an application token scoped only to **Prometheus**. This example
    uses 300 requests per minute, with no administrator access.
-3. Assign the existing **Prometheus HTTP** route to your destination. The local
-   example uses **Operational**; no new integration or route was created.
+3. Assign the existing **Prometheus HTTP** route to your destination. This example
+   uses **Operational**; no new integration or route was created.
 4. Use your existing Alertmanager, or deploy one if none exists. Keep its API
    private. Our example connects it to the existing telemetry Docker network
    and binds its host API only to `127.0.0.1:19093`.

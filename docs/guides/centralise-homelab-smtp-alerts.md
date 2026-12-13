@@ -106,8 +106,10 @@ targets you actually use. The destination editor offers these types:
 - Microsoft Teams;
 - Slack;
 - Email (outbound SMTP);
-- Nowlert Mobile; and
-- generic webhook.
+- Nowlert Mobile;
+- generic webhook;
+- MQTT; and
+- ntfy.
 
 For Microsoft Teams, Slack, Nowlert Mobile and generic webhook, choose the
 **Message style** (**Modern Card** or **Classic Card**) under **Connection and

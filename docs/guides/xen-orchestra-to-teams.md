@@ -112,19 +112,18 @@ for each route selected under **Routing**, using that route's own source.
    selected and choose **Done**. The assignment itself is changed in the
    destination editor (section 4), not here.
 2. Pick a **Severity**. The list contains the severities declared by the
-   selected routes. A route is only previewed when the chosen severity is in its
-   declared list, and a skipped route is simply absent from the output. If
-   **Xen Orchestra SMTP** does not appear in **Preview output**, do not read
-   that as a routing fault; use the **Delivery history** check below instead.
+   selected routes; when none of them declares any, it offers the default
+   severities. A route that declares severities is only previewed when the
+   chosen severity is in its list. Xen Orchestra declares no severities, so
+   **Xen Orchestra SMTP** is previewed for every severity you pick.
 3. Choose **Generate preview**. The output is JSON. With one route it is an
    object with a `route` entry (the route's id, name, integration and input)
    and a `preview` entry; the Teams payload itself is under `preview.payload`.
    With several routes it is an object with a `severity` value, a
    `message_style` value and an `outputs` list holding one such `route` and
-   `preview` entry per route. **Message style** is only selectable for Discord
-   and generic webhook destinations; for Teams it reads **Native** and is
-   disabled, and the payload follows the style saved on the destination
-   (section 3).
+   `preview` entry per route. **Message style** offers **Modern Card** and
+   **Classic Card** for Teams and opens on the style saved on the destination
+   (section 3); the payload follows the style you select here.
 4. If no route is selected, or none of the selected routes supports the chosen
    severity, the output stays empty and an error message names the reason.
 
@@ -150,7 +149,7 @@ raw email.
 No capture of a current Teams card is packaged yet. The image below is a
 historical v3.1.0 presentation example; current Modern and Classic cards differ
 from it, and the user portrait next to the thread control is masked (see the
-[screenshot privacy review](screenshot-privacy.md)). Use the card delivered by
+[screenshot policy](screenshot-privacy.md)). Use the card delivered by
 your own test, or the destination preview in the Nowlert WebUI, as the
 reference for the current layouts.
 
