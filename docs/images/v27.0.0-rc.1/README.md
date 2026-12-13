@@ -16,20 +16,20 @@ in a narrow browser window, not the Nowlert Mobile app.
 | File | Shows | Account | Width |
 |---|---|---|---|
 | `audit-log-overview-admin-1440.png` | Audit log: event counters for the last 7 days, the health checks with **Run checks** (External backup **disabled**, Mailbox synchronization **Warning**), the latest health check run and the event list with the **User** column (`ana.ribeiro`, `joao.santos` and their record identifiers); nothing masked | administrator | 1440 |
-| `dashboard-live-admin-1440.png` | Dashboard, **Last 1 month**: delivery counters, deliveries per day, Recent Activity with neutral sample events and system health; sidebar account `ana.ribeiro` | administrator | 1440 |
+| `dashboard-live-admin-1440.png` | Dashboard, **Last 1 month**: **Active sources**, **Destinations**, **Routes** and **Integration health** counters, deliveries per day, Recent Activity with neutral sample events; sidebar account `Jordan Lee` | administrator | 1440 |
 | `dashboard-live-admin-390.png` | Dashboard, **Last 1 month**, top of the page (metric cards in one column) | administrator | 390 |
 | `dashboard-live-admin-768.png` | Dashboard, **Last 1 month**, two-column metric cards above the chart | administrator | 768 |
-| `dashboard-live-user-1440.png` | Dashboard, **Last 1 month**, shorter sidebar and **User** chip of the regular user `joao.santos` | regular user | 1440 |
-| `delivery-history-zabbix-admin-1440.png` | Delivery history, **Zabbix** source filter, **All dates**, newest first, first event selected: neutral sample events (`storage-03`, `storage-02`, `backup-01`); sidebar account `ana.ribeiro` | administrator | 1440 |
+| `dashboard-live-user-1440.png` | Dashboard, **Last 1 month**, shorter sidebar and **User** chip of the regular user `Jordan Lee`; the counters use the regular-account labels (**Your integrations**, **Destinations you can see**, **Your routes**) | regular user | 1440 |
+| `delivery-history-zabbix-admin-1440.png` | Delivery history, **Zabbix** source filter, **All dates**, newest first, first event selected: neutral sample events (Zabbix problems of the `zbx-host-01.zbx.example` to `zbx-host-04.zbx.example` hosts, delivered to the `Zabbix Alerts` and `Teams Alerts` destinations); sidebar account `Jordan Lee` | administrator | 1440 |
 | `destination-editor-teams-admin-1440.png` | Add destination, Microsoft Teams, Message style **Modern Card**; empty form | administrator | 1440 |
 | `destination-preview-discord-debug-admin-1440.png` | Preview dialog of the **Discord – On-call** destination, severity **Debug**, **Modern Card**, output scrolled to the context line that reads **Debug** | administrator | 1440 |
-| `destination-preview-routes-drawer-admin-1440.png` | Preview dialog of the **Discord – Operations** destination, **Information**, **Classic Card**, preview generated, with the **Manage routes** drawer open (7 of 7 routes, Active badge beside each route, Done button) | administrator | 1440 |
+| `destination-preview-routes-drawer-admin-1440.png` | Preview dialog of the **Discord – On-call** destination, **Information**, **Classic Card**, preview generated, with the **Manage routes** drawer open (4 of 4 routes, Active badge beside each route, Done button) | administrator | 1440 |
 | `destination-preview-teams-classic-admin-1440.png` | Preview of a Teams destination with **Classic Card** selected, **Information**, output scrolled to the text column set of the Classic Card | administrator | 1440 |
 | `destination-preview-teams-modern-admin-1440.png` | Preview of the same Teams destination with **Modern Card** selected, **Information**, output scrolled to the card body (the image block; its `url` value, which names the installation's host, masked) | administrator | 1440 |
 | `destinations-list-admin-1440.png` | Destinations list: **Discord – On-call**, **Discord – Operations**, Nowlert Mobile, Slack (`#alerts`), Teams (`#oncall`) and Webhook (`ops-webhook`) cards with their owner chips; sidebar account `ana.ribeiro`; nothing masked | administrator | 1440 |
 | `destinations-list-admin-390.png` | Destinations list, top of the page (**Discord – On-call**, **Discord – Operations**, Nowlert Mobile); nothing masked | administrator | 390 |
 | `destinations-list-admin-768.png` | Destinations list, one card per row; nothing masked | administrator | 768 |
-| `destinations-list-user-1440.png` | Destinations list of the regular user `joao.santos` (shared destinations of other owners, all view only); nothing masked | regular user | 1440 |
+| `destinations-list-user-1440.png` | Destinations list of the regular user `Jordan Lee`: its own `Zabbix Alerts` destination (**Owner: you**) and the shared `Teams Alerts` destination (**Can edit**); nothing masked | regular user | 1440 |
 | `email-alerts-groups-admin-1440.png` | Email Alerts, Groups tab: one group, **Monitoring alerts**; sidebar account `ana.ribeiro` | administrator | 1440 |
 | `email-alerts-mailbox-edit-imap-admin-1440.png` | Edit mailbox dialog of an IMAP mailbox (**Nowlert IMAP**); the email address, IMAP host and username fields and the mailbox list behind the dialog backdrop masked | administrator | 1440 |
 | `email-alerts-rules-admin-1440.png` | Email Alerts, Rules tab: one enabled rule per classification (Ignore, Information, Urgent, Warning alerts) in the **Monitoring alerts** group | administrator | 1440 |
@@ -40,8 +40,8 @@ in a narrow browser window, not the Nowlert Mobile app.
 | `routing-flow-live-admin-390.png` | Routing Flow, **Last 24 hours**, top of the page (counters in one column, first integration cards) | administrator | 390 |
 | `routing-flow-live-admin-768.png` | Routing Flow, **Last 1 month**: counters in two rows, then the integration and destination columns | administrator | 768 |
 | `security-profile-admin-1440.png` | Security for the administrator `ana.ribeiro`: **Choose picture** without **Remove**, the **A health check needs attention** notice, **Event API tokens** heading, **+ New token** | administrator | 1440 |
-| `security-profile-user-1440.png` | Security for the regular user `joao.santos`, same layout | regular user | 1440 |
-| `settings-regional-admin-1440.png` | Settings (Regional, Updates, Housekeeping): **Update status unavailable** after the check of 16:05, running version 27.0.0, available version **Not advertised**, housekeeping removing old records with its next run | administrator | 1440 |
+| `security-profile-user-1440.png` | Security for the regular user `Jordan Lee`, same layout | regular user | 1440 |
+| `settings-regional-admin-1440.png` | Settings (Regional, Updates, Housekeeping): **Update status unavailable**, a check requested at 09:22 and not finished, running version 27.0.0, available version **Unknown**, housekeeping removing old records with its next run | administrator | 1440 |
 | `sign-in-empty-signed-out-1440.png` | Sign in, empty form | signed out | 1440 |
 | `sign-in-empty-signed-out-390.png` | Sign in, empty form | signed out | 390 |
 | `sign-in-empty-signed-out-768.png` | Sign in, empty form | signed out | 768 |

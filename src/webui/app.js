@@ -358,7 +358,7 @@ const INITIAL_ACCOUNT_STATE = structuredClone(Object.fromEntries(
 // Set later by the pages that load them; not in the initializer above.
 const ACCOUNT_STATE_EXTRA = [
   "actualRoutes", "deliveryFilterOptions", "preferencesLoaded", "healthChecksLoaded", "auditFilterOptions",
-  "auditHealthSnapshot",
+  "auditHealthSnapshot", "auditWindow",
 ];
 
 function resetAccountState() {
