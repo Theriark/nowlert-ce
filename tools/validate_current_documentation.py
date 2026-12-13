@@ -33,7 +33,7 @@ FILES = (
     ROOT / "docs" / "releases" / "v3.1.6.md",
     ROOT / "docs" / "roadmap.md",
     ROOT / "docs" / "smtp-security.md",
-    ROOT / "docs" / "releases" / "validation" / "v3.1.6-qa-checklist.md",
+    ROOT / "docs" / "releases" / "validation" / "v3.1.6-release-checklist.md",
     ROOT / "docs" / "webui.md",
 )
 FILES = tuple(dict.fromkeys((*FILES, *(
@@ -115,7 +115,7 @@ webui = (ROOT / "docs" / "webui.md").read_text(encoding="utf-8")
 api = (ROOT / "docs" / "platform-api.md").read_text(encoding="utf-8")
 deployment = (ROOT / "docs" / "deployment.md").read_text(encoding="utf-8")
 release = (ROOT / "docs" / "releases" / "v3.1.6.md").read_text(encoding="utf-8")
-checklist = (ROOT / "docs" / "releases" / "validation" / "v3.1.6-qa-checklist.md").read_text(encoding="utf-8")
+checklist = (ROOT / "docs" / "releases" / "validation" / "v3.1.6-release-checklist.md").read_text(encoding="utf-8")
 version = (ROOT / "src" / "version.py").read_text(encoding="utf-8")
 environment = (ROOT / ".env.example").read_text(encoding="utf-8")
 compose = (ROOT / "compose.production.yaml").read_text(encoding="utf-8")
@@ -130,7 +130,7 @@ required_pairs = (
     (environment, "NOWLERT_IMAGE=theriark/nowlert-ce:27.0.0"),
     (compose, "${NOWLERT_IMAGE:-theriark/nowlert-ce:27.0.0}"),
     (release, "# Nowlert CE v3.1.6 release notes"),
-    (checklist, "# Nowlert CE v3.1.6 QA checklist"),
+    (checklist, "# Nowlert CE v3.1.6 release checklist"),
     (deployment, "ghcr.io/theriark/nowlert-ce:3.1.6"),
     (deployment, "docker.io/theriark/nowlert-ce:3.1.6"),
     (deployment, "Maintainers promote a candidate with `promote-stage.yml` and publish a release\nwith `release.yml`."),

@@ -224,7 +224,7 @@ not verified. The Dell and Supermicro native deliveries described later in this
 guide were observed on 3 October through the separate compatibility listener and
 the isolated HTTP relay; TLS delivery to the original listener remains
 unverified for both controllers. The records use RFC 5737 documentation
-addresses and synthetic subscription identifiers.
+addresses and example subscription identifiers.
 
 ## 5. Test the full controller path
 
@@ -259,14 +259,14 @@ Follow the action target advertised by the device. The observed calls were:
   "EventID": "NOWLERT-TEST-UNIQUE-ID",
   "EventTimestamp": "2026-10-02T01:00:00Z",
   "Severity": "OK",
-  "Message": "SYNTHETIC CONTROLLER TEST: Nowlert delivery check. No hardware fault.",
+  "Message": "NOWLERT TEST EVENT: delivery check. No hardware fault.",
   "MessageID": "iLOEvents.2.0.ServerPowerOn",
   "MessageArgs": [],
   "OriginOfCondition": "/redfish/v1/Systems/1"
 }
 ```
 
-Replace the event ID and UTC timestamp for each test. This invokes a synthetic
+Replace the event ID and UTC timestamp for each test. This invokes a test
 event action; it does not power on the server. A successful action response means
 the controller accepted the request, not that the callback succeeded.
 

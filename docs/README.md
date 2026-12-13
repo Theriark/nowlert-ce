@@ -56,7 +56,7 @@ Home Assistant, TrueNAS, native application notifications and Gmail/Microsoft
 Current release material:
 
 - [v3.1.6 release notes](releases/v3.1.6.md)
-- [v3.1.6 release checklist](releases/validation/v3.1.6-qa-checklist.md)
+- [v3.1.6 release checklist](releases/validation/v3.1.6-release-checklist.md)
 - [Development after v3.1.6](releases/post-v3.1.6-development.md): what the
   `development` branch adds beyond v3.1.6 as the v27.0.0 release-candidate
   line; no stable v27.0.0 release exists yet.

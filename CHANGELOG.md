@@ -1979,7 +1979,7 @@ applied since 17 September 2026). Details are in docs/platform-outputs.md.
 - Passed 506 automated parser, API, formatter, routing, security, and
   backwards-compatibility tests.
 - Validated generic API, Chromecast, MQTT, and Calendar event presentation in
-  the dedicated DEVELOPMENT-HOST development environment with successful Discord
+  the dedicated development host environment with successful Discord
   delivery and no formatter or delivery errors.
 - Covered equivalent generic and Home Assistant Microsoft Teams presentation
   through the regression suite.
@@ -2115,7 +2115,7 @@ applied since 17 September 2026). Details are in docs/platform-outputs.md.
 - Shared discovery sanitization helpers with regression coverage for private
   identifiers, credentials, URLs, and infrastructure metadata.
 - A Portainer BE 2.42.0 discovery runbook for development-only validation on
-  NOWLERT-HOST without API polling or permanent Portainer credentials.
+  the Nowlert host without API polling or permanent Portainer credentials.
 
 ### Changed
 
@@ -2346,7 +2346,7 @@ applied since 17 September 2026). Details are in docs/platform-outputs.md.
 - 169 automated tests passed.
 - 54 Python files passed cache-free syntax validation.
 - All nine synthetic TrueNAS fixtures were replayed successfully through SMTP.
-- Private TrueNAS 26 test-email and test-alert samples were replayed on NOWLERT-HOST.
+- Private TrueNAS 26 test-email and test-alert samples were replayed on the Nowlert host.
 - A fresh TrueNAS 26 Send Test Alert was detected, parsed, routed, formatted,
   and delivered successfully.
 - The Docker release-candidate image passed startup, SMTP, parsing, routing,

@@ -161,11 +161,9 @@ Check three places:
 3. **Destination → Manage routes** — confirm the dedicated Xen Orchestra route
    is assigned. Use the delivery details to establish which route matched.
 
-This historical v3.1.0 example illustrates the older Xen Orchestra Discord
-card format; it is not a capture of the current card, and its backup job
-name, repository and VM names are masked (see the
-[screenshot policy](screenshot-privacy.md)). The card delivered by
-your own test is the reference for the current format.
+This v3.1.0 example shows the older Xen Orchestra Discord card format; it is
+not a capture of the current card. The card delivered by your own test is the
+reference for the current format.
 
 ![Historical v3.1.0 Discord Xen Orchestra notification; job, repository and VM names and the organisation name in the footer masked](../images/v3.1.0-discord-xen-orchestra.png)
 

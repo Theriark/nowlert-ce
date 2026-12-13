@@ -164,7 +164,7 @@ v3.1.6 changed how releases are built and published; it did not change how
 Nowlert runs.
 
 See [v3.1.6 release notes](docs/releases/v3.1.6.md) and the
-[v3.1.6 release checklist](docs/releases/validation/v3.1.6-qa-checklist.md).
+[v3.1.6 release checklist](docs/releases/validation/v3.1.6-release-checklist.md).
 
 ---
 
@@ -172,8 +172,7 @@ See [v3.1.6 release notes](docs/releases/v3.1.6.md) and the
 
 Nowlert CE is a desktop web application. The captures below show its current
 WebUI at desktop width (1440 × 900 px) as it looks on the v27.0.0
-release-candidate line. They were taken on a development installation of
-the `development` branch with test accounts and test data. The
+release-candidate line, with sample data. The
 [capture index](docs/images/v27.0.0-rc.1/README.md) describes every
 capture.
 
@@ -197,13 +196,10 @@ destinations with their status, sharing, owner and last test result.
 
 ![Nowlert CE Destinations at 1440 px with Discord, webhook, Slack and Teams destination cards](docs/images/v27.0.0-rc.1/destinations-list-admin-1440.png)
 
-In this Destinations capture, the account chip at the bottom of the sidebar
-shows an administrator, and the owner chips on the destination cards show the
-usernames of the test accounts that created each destination; usernames are
-free text typed when an account is created, and the only account roles are
-administrator and user. No credential, token, private address or personal data
-is shown. The [screenshot privacy policy](docs/guides/screenshot-privacy.md)
-lists every image.
+The account chip at the bottom of the sidebar shows who is signed in, and the
+owner chip on each destination card shows the username of the account that
+created it. No credential, token, private address or personal data is shown;
+see the [screenshot policy](docs/guides/screenshot-privacy.md).
 
 ## Sign in
 

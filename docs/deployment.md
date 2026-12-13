@@ -300,10 +300,10 @@ does not pass these variables through, so add them to the service's
 Use absolute host paths in `.env`, for example:
 
 ```dotenv
-NOWLERT_CONFIG_DIR=/docker/nowlert-ce/config
-NOWLERT_LOG_DIR=/docker/nowlert-ce/logs
-NOWLERT_SECRETS_DIR=/docker/nowlert-ce/secrets
-NOWLERT_STATE_DIR=/docker/nowlert-ce/state
+NOWLERT_CONFIG_DIR=/opt/nowlert/config
+NOWLERT_LOG_DIR=/opt/nowlert/logs
+NOWLERT_SECRETS_DIR=/opt/nowlert/secrets
+NOWLERT_STATE_DIR=/opt/nowlert/state
 NOWLERT_EXTERNAL_BACKUP_DIR=/mnt/nowlert-backups
 ```
 

@@ -67,7 +67,7 @@ def xo_notification() -> Notification:
         status="information",
         title="Backup successful",
         body="Classic Generic Webhook regression test",
-        metadata={"severity": "information", "host": "DEVELOPMENT-HOST"},
+        metadata={"severity": "information", "host": "srv-01"},
     )
 
 

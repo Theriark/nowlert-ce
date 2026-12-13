@@ -26,4 +26,4 @@ For current operator guidance, use the [documentation index](../../README.md).
 - [v3.1.3-qa-checklist](v3.1.3-qa-checklist.md)
 - [v3.1.4-qa-checklist](v3.1.4-qa-checklist.md)
 - [v3.1.5-qa-checklist](v3.1.5-qa-checklist.md)
-- [v3.1.6-qa-checklist](v3.1.6-qa-checklist.md)
+- [v3.1.6 release checklist](v3.1.6-release-checklist.md)

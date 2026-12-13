@@ -41,7 +41,7 @@ def test_v316_release_identity_is_consistent():
     environment = (ROOT / ".env.example").read_text(encoding="utf-8")
     compose = (ROOT / "compose.production.yaml").read_text(encoding="utf-8")
     release = (ROOT / "docs" / "releases" / "v3.1.6.md").read_text(encoding="utf-8")
-    checklist = (ROOT / "docs" / "releases" / "validation" / "v3.1.6-qa-checklist.md").read_text(encoding="utf-8")
+    checklist = (ROOT / "docs" / "releases" / "validation" / "v3.1.6-release-checklist.md").read_text(encoding="utf-8")
     assert "stable-v3.1.6-F4C542" in readme
     assert "**Current Stable Release** | **v3.1.6**" in readme
     assert "current stable release is **v3.1.6**" in dockerhub.casefold()
@@ -49,7 +49,7 @@ def test_v316_release_identity_is_consistent():
     assert "NOWLERT_IMAGE=theriark/nowlert-ce:27.0.0" in environment
     assert "${NOWLERT_IMAGE:-theriark/nowlert-ce:27.0.0}" in compose
     assert release.startswith("# Nowlert CE v3.1.6 release notes")
-    assert checklist.startswith("# Nowlert CE v3.1.6 QA checklist")
+    assert checklist.startswith("# Nowlert CE v3.1.6 release checklist")
 
 
 def test_v316_historical_visual_examples_are_packaged_and_referenced():
@@ -113,7 +113,7 @@ def test_v316_release_safety_contract():
 def test_v316_documentation_validator_tracks_current_release():
     validator = (ROOT / "tools" / "validate_current_documentation.py").read_text(encoding="utf-8")
     assert 'ROOT / "docs" / "releases" / "v3.1.6.md"' in validator
-    assert 'ROOT / "docs" / "releases" / "validation" / "v3.1.6-qa-checklist.md"' in validator
+    assert 'ROOT / "docs" / "releases" / "validation" / "v3.1.6-release-checklist.md"' in validator
     assert "stable-v3.1.6-F4C542" in validator
     assert 'VERSION = "27.0.0"' in validator
     assert "promote-production-reference.yml" not in validator
@@ -122,7 +122,7 @@ def test_v316_documentation_validator_tracks_current_release():
 def test_v316_deployment_docs_describe_releases_for_customers():
     deployment = (ROOT / "docs" / "deployment.md").read_text(encoding="utf-8")
     release = (ROOT / "docs" / "releases" / "v3.1.6.md").read_text(encoding="utf-8")
-    checklist = (ROOT / "docs" / "releases" / "validation" / "v3.1.6-qa-checklist.md").read_text(encoding="utf-8")
+    checklist = (ROOT / "docs" / "releases" / "validation" / "v3.1.6-release-checklist.md").read_text(encoding="utf-8")
     normalized = " ".join(deployment.split()).casefold()
     # The deployment guide is for people who run Nowlert: it names the
     # maintainers' workflows once and leaves the pipeline to the workflows.
