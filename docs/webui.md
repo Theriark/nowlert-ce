@@ -242,14 +242,15 @@ Information, and Resolved, Critical and Warning events keep those words.
 
 ![Preview dialog for a Discord destination at severity Debug, output scrolled to the header context line (development, administrator, 1440 px)](images/v27.0.0-rc.1/destination-preview-discord-debug-admin-1440.png)
 
-Two Microsoft Teams destinations, one saved as Modern Card and one
-saved as Classic Card, with the preview output scrolled to the start of the
-Adaptive Card body: the Modern Card body is a single rendered **Image**, the
+The same Microsoft Teams destination previewed with **Modern Card** and with
+**Classic Card** selected, with the preview output scrolled to the start of the
+Adaptive Card body: the Modern Card body is a single rendered **Image** (its
+`url` value, which names the installation's host, is painted over), the
 Classic Card body starts with a **ColumnSet** of text:
 
 | Modern Card | Classic Card |
 |---|---|
-| ![Preview dialog for a Microsoft Teams destination saved as Modern Card, output scrolled to the card body (development, administrator, 1440 px)](images/v27.0.0-rc.1/destination-preview-teams-modern-admin-1440.png) | ![Preview dialog for a Microsoft Teams destination saved as Classic Card, output scrolled to the card body (development, administrator, 1440 px)](images/v27.0.0-rc.1/destination-preview-teams-classic-admin-1440.png) |
+| ![Preview dialog for a Microsoft Teams destination with Modern Card selected, output scrolled to the card body (development, administrator, 1440 px)](images/v27.0.0-rc.1/destination-preview-teams-modern-admin-1440.png) | ![Preview dialog for a Microsoft Teams destination with Classic Card selected, output scrolled to the card body (development, administrator, 1440 px)](images/v27.0.0-rc.1/destination-preview-teams-classic-admin-1440.png) |
 
 A regular account sees the destinations shared with it. Every destination in
 this capture belongs to another owner and stays **View only**; the signed-in
@@ -460,7 +461,7 @@ values are kept. A changed host, port, security, username, password or folder
 is still verified against the server before it is saved, so a mailbox whose
 server is unreachable can be renamed or shared but not repointed.
 
-![Edit mailbox dialog of the IMAP test mailbox (development, administrator, 1440 px)](images/v27.0.0-rc.1/email-alerts-mailbox-edit-imap-admin-1440.png)
+![Edit mailbox dialog of an IMAP mailbox; email address, IMAP host and username masked (development, administrator, 1440 px)](images/v27.0.0-rc.1/email-alerts-mailbox-edit-imap-admin-1440.png)
 
 Matching messages are routed through the Email Alerts route like any other
 event and appear in Delivery history. See the
@@ -546,9 +547,9 @@ installation (device `synthetic-dsm-01`) with the **All dates** range and the
 first event selected, so the detail pane on the right shows its message,
 outcome, transport information and timeline.
 
-The Zabbix-filtered capture of 28 November 2026
-(`delivery-history-zabbix-admin-1440.png` in the same folder) is kept with its
-test host and database labels masked and is listed in the folder index;
+The Zabbix-filtered capture (`delivery-history-zabbix-admin-1440.png` in the
+same folder) shows neutral Zabbix sample events (`storage-03`, `storage-02`,
+`backup-01`) with the first event selected and is listed in the folder index;
 the Synology capture above is the packaged reference for this page. The
 historical v3.1.0 Delivery History capture is listed under
 [Historical screenshots](README.md#historical-screenshots) with its device-name
@@ -625,8 +626,8 @@ destinations or about deleted ones. Each event shows a readable action label
 action code (`user.create`) is never shown, but searching for it still finds the
 event, so it can be compared across installations. The capture below was
 taken on a development installation with a test administrator account; its
-account name in the sidebar, the user names in the **User** column and the
-record identifiers under the user and the resource of each row are masked with solid black rectangles (see the [screenshot privacy
+account name in the sidebar and the whole **User** cell of each row (user name
+and record identifier) are masked with solid black rectangles (see the [screenshot privacy
 review](guides/screenshot-privacy.md)).
 
 ![Audit log with health checks, event list and event details (development, administrator, 1440 px); account and user names and record identifiers masked](images/v27.0.0-rc.1/audit-log-overview-admin-1440.png)

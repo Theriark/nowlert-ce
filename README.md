@@ -187,19 +187,23 @@ and system health in one view.
 
 The live path from each integration through its filters to each destination.
 
-![Nowlert CE Routing Flow at 1440 px with received, delivered and failed counters and integration, filter and destination cards](docs/images/v27.0.0-rc.1/routing-flow-live-admin-1440.png)
+![Nowlert CE Routing Flow at 1440 px with received, delivered and failed counters and integration and destination cards](docs/images/v27.0.0-rc.1/routing-flow-live-admin-1440.png)
 
 ## Destinations
 
 Discord, Microsoft Teams, Slack, Email, Nowlert Mobile and webhook
 destinations with their status, sharing, owner and last test result.
 
-![Nowlert CE Destinations at 1440 px with Discord, webhook, Slack and Teams destination cards](docs/images/v27.0.0-rc.1/destinations-list-admin-1440.png)
+![Nowlert CE Destinations at 1440 px with Discord, Nowlert Mobile, Slack, Teams and webhook destination cards](docs/images/v27.0.0-rc.1/destinations-list-admin-1440.png)
 
-The account chip at the bottom of the sidebar shows who is signed in, and the
-owner chip on each destination card shows the username of the account that
-created it. No credential, token, private address or personal data is shown;
-see the [screenshot policy](docs/guides/screenshot-privacy.md).
+In this Destinations capture, the account name in the sidebar chip, the
+owner chips of the destinations created by other test accounts and the channel
+labels of those destinations are masked with solid black rectangles. An owner
+chip shows the username of the account that created the destination;
+usernames are free text typed when an account is created, and the only account
+roles are administrator and user. No credential, token, private address or
+personal data is shown. The [screenshot privacy policy](docs/guides/screenshot-privacy.md)
+lists every image.
 
 ## Sign in
 

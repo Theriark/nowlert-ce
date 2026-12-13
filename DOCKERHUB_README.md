@@ -63,18 +63,20 @@ older WebUI.
 
 ### Routing Flow
 
-![Nowlert CE Routing Flow at 1440 px with received, delivered and failed counters and integration, filter and destination cards](https://raw.githubusercontent.com/Theriark/nowlert-ce/development/docs/images/v27.0.0-rc.1/routing-flow-live-admin-1440.png)
+![Nowlert CE Routing Flow at 1440 px with received, delivered and failed counters and integration and destination cards](https://raw.githubusercontent.com/Theriark/nowlert-ce/development/docs/images/v27.0.0-rc.1/routing-flow-live-admin-1440.png)
 
 ### Destinations
 
-![Nowlert CE Destinations at 1440 px with Discord, webhook, Slack and Teams destination cards](https://raw.githubusercontent.com/Theriark/nowlert-ce/development/docs/images/v27.0.0-rc.1/destinations-list-admin-1440.png)
+![Nowlert CE Destinations at 1440 px with Discord, Nowlert Mobile, Slack, Teams and webhook destination cards](https://raw.githubusercontent.com/Theriark/nowlert-ce/development/docs/images/v27.0.0-rc.1/destinations-list-admin-1440.png)
 
 ### Sign in
 
 ![Nowlert CE sign-in page at 1440 px](https://raw.githubusercontent.com/Theriark/nowlert-ce/development/docs/images/v27.0.0-rc.1/sign-in-empty-signed-out-1440.png)
 
-The owner chips on the destination cards show the usernames of the test
-accounts that created each destination; usernames are free text and the only account roles are
+The owner chips on the destination cards show the username of the account
+that created each destination; the sidebar account name, the owner chips of
+other test accounts and their channel labels are masked with solid black
+rectangles. Usernames are free text and the only account roles are
 administrator and user. No credential, token, private address or personal
 data is shown. The repository's WebUI guide describes every page and shows
 the responsive layout in a narrow browser window as a secondary example; that
