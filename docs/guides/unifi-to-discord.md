@@ -77,14 +77,6 @@ threshold, not raw traffic telemetry. Other categories cover intrusion/firewall
 events, power faults, VPN changes, device lifecycle, configuration changes,
 network faults and WiFi issues.
 
-![Network alarms alongside existing rules](../images/unifi-setup/network-alarms.png)
-
-This capture is outdated pending recapture: the earlier forwarding alarms
-that carried the product's former name are painted over, and the alarm totals
-visible in it do not match the current alarm set described in this guide. Use
-it only as an illustration of where the alarms appear; the written steps and
-the coverage manifest are authoritative.
-
 ## 4. Protect: select triggers and eligible devices
 
 We created four forwarding alarms:

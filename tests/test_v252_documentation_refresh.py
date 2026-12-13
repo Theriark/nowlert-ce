@@ -52,8 +52,9 @@ def test_stable_documentation_uses_v316_and_preserves_v252_assets():
         "v2.5.2-discord-idrac.png",
         "v2.5.2-teams.png",
     )
+    # Removed on 13 December 2026 (docs/guides/screenshot-privacy.md).
     for name in historical:
-        assert (ROOT / "docs" / "images" / name).is_file(), name
+        assert not (ROOT / "docs" / "images" / name).exists(), name
 
     assert "v2.5.2-overview.png" not in readme
     assert "teams-xen-orchestra-v1.9.6.png" not in readme

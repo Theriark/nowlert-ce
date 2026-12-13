@@ -540,17 +540,12 @@ Pagination behavior is shared with Audit log:
 - page size persists; and
 - the header **Bottom** shortcut and page-change scroll behavior remain.
 
-![Delivery history filtered to the Synology source, newest first, first event selected (development, administrator, 1440 px)](images/v27.0.0-rc.1/delivery-history-synology-admin-1440.png)
+![Delivery history filtered to the Zabbix source, all dates, newest first, first event selected (administrator, 1440 px)](images/v27.0.0-rc.1/delivery-history-zabbix-admin-1440.png)
 
-The capture shows the synthetic Synology sample events of a development
-installation (device `synthetic-dsm-01`) with the **All dates** range and the
+The capture shows neutral Zabbix sample events of a development installation
+(`storage-03`, `storage-02`, `backup-01`) with the **All dates** range and the
 first event selected, so the detail pane on the right shows its message,
-outcome, transport information and timeline.
-
-The Zabbix-filtered capture (`delivery-history-zabbix-admin-1440.png` in the
-same folder) shows neutral Zabbix sample events (`storage-03`, `storage-02`,
-`backup-01`) with the first event selected and is listed in the folder index;
-the Synology capture above is the packaged reference for this page. The
+outcome, transport information and timeline. The
 historical v3.1.0 Delivery History capture is listed under
 [Historical screenshots](README.md#historical-screenshots) with its device-name
 prefix masked (see the [screenshot policy](guides/screenshot-privacy.md)).
@@ -850,6 +845,7 @@ captured with an administrator account at 768 px and 390 px:
 | Routing Flow | ![Routing Flow at 768 px](images/v27.0.0-rc.1/routing-flow-live-admin-768.png) | ![Routing Flow at 390 px](images/v27.0.0-rc.1/routing-flow-live-admin-390.png) |
 | Destinations | ![Destinations at 768 px](images/v27.0.0-rc.1/destinations-list-admin-768.png) | ![Destinations at 390 px](images/v27.0.0-rc.1/destinations-list-admin-390.png) |
 | Email Alerts rules | ![Email Alerts rules as stacked cards at 768 px](images/v27.0.0-rc.1/email-alerts-rules-admin-768.png) | ![Email Alerts rules as stacked cards at 390 px, scrolled to the first full card](images/v27.0.0-rc.1/email-alerts-rules-admin-390.png) |
+| Sign in (signed out) | ![Sign in at 768 px](images/v27.0.0-rc.1/sign-in-empty-signed-out-768.png) | ![Sign in at 390 px](images/v27.0.0-rc.1/sign-in-empty-signed-out-390.png) |
 
 ## Browser security
 
