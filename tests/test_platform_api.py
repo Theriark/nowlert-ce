@@ -160,7 +160,7 @@ def create_route(platform, headers, destination_id, *, owner_user_id=None):
         "name": "Synthetic route",
         "source": "home_lab",
         "destination_id": destination_id,
-        # Routes carry no filters (Gate 2 NEW-1); an empty object is accepted.
+        # Routes carry no filters; an empty object is accepted.
         "filters": {},
     }
     if owner_user_id:
@@ -1226,7 +1226,7 @@ def test_route_update_revalidates_ownership_filters_and_enabled_type(platform_ap
         headers,
     )
     # Route filters used to be accepted, dropped and echoed back; they are
-    # now refused so nobody believes a filter was saved (Gate 2 NEW-1).
+    # now refused so nobody believes a filter was saved.
     with_filters = call(
         platform_api,
         "PATCH",
@@ -1897,7 +1897,7 @@ def test_oauth_mailbox_sync_requires_completed_authorization(platform_api):
     platform.email_connections.oauth_applications["gmail"] = {
         "client_id": "gmail-client",
         "client_secret": "gmail-secret",
-        "redirect_uri": "https://ce-dev-nowlert.theriark.dev/ui/",
+        "redirect_uri": "https://ce.example.test/ui/",
     }
 
     created = call(
@@ -1939,7 +1939,7 @@ def test_oauth_mailbox_sync_requires_completed_authorization(platform_api):
 
 
 def test_route_create_refuses_filter_criteria_and_accepts_an_empty_object(platform_api):
-    # Gate 2 NEW-1: filtering is per destination; a route create with
+    # Filtering is per destination; a route create with
     # criteria is refused instead of storing a route without them.
     headers = login(platform_api)
     destination = create_destination(platform_api, headers)
@@ -1961,7 +1961,7 @@ def test_route_create_refuses_filter_criteria_and_accepts_an_empty_object(platfo
 
 
 def test_the_restore_safety_backup_is_listed_as_a_safety_backup(platform_api, tmp_path):
-    # Gate 2 final walk L-1 (NCE-147): after a restore, the snapshot the
+    # After a restore, the snapshot the
     # restore took first is "safety", not "manual", so it can be told from the
     # snapshot it protects; a safety backup from before manifests recorded
     # its purpose is named by the restore's audit event.

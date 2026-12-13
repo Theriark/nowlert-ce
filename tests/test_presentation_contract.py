@@ -427,20 +427,20 @@ def test_discord_classic_v1_xo_uses_compact_operator_contract():
     item.vm_failed = 1
     item.vm_skipped = 1
     item.vm_total = 3
-    item.successful_vms = ["VM-04 | Docker"]
-    item.failed_vms = ["VM-14 | Windows Server"]
-    item.skipped_vms = ["VM-12 | Maintenance Window"]
+    item.successful_vms = ["srv-04 | Docker"]
+    item.failed_vms = ["srv-14 | Windows Server"]
+    item.skipped_vms = ["srv-12 | Maintenance Window"]
     item.vm_details = {
-        "VM-04 | Docker": {
+        "srv-04 | Docker": {
             "size": "18.33 GiB",
             "speed": "19.10 MiB/s",
         },
-        "VM-14 | Windows Server": {
+        "srv-14 | Windows Server": {
             "size": "23.66 GiB",
             "speed": "34.25 MiB/s",
             "error": "Body Timeout Error",
         },
-        "VM-12 | Maintenance Window": {
+        "srv-12 | Maintenance Window": {
             "size": "5.50 GiB",
             "speed": "11.11 MiB/s",
             "error": "Backup policy excluded this VM during its maintenance window",
@@ -464,7 +464,7 @@ def test_discord_classic_v1_xo_uses_compact_operator_contract():
         "`Critical Backups · UNAS-01 · NFS · Full`"
     )
     assert fields["✅ Successful VMs · 1"] == (
-        "**VM-04 | Docker** · `18.33 GiB`"
+        "**srv-04 | Docker** · `18.33 GiB`"
     )
     assert "Body Timeout Error" in fields["❌ Failed VMs · 1"]
     assert "maintenance window" in fields["⏭️ Skipped VMs · 1"]

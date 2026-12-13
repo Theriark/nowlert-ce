@@ -1,4 +1,4 @@
-"""Round-52 contracts for canonical Datadog service identity in CE Development."""
+"""Contracts for canonical Datadog service identity in CE Development."""
 
 from __future__ import annotations
 

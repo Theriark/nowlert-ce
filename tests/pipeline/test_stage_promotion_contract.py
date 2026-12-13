@@ -1,6 +1,6 @@
 """Contract of the two one-button release workflows.
 
-Gate 2 approval dispatches promote-stage.yml and Gate 3 approval dispatches
+The stage approval dispatches promote-stage.yml and the release approval dispatches
 release.yml, both from development with no inputs. The tests only read workflow
 text: they open no network connection, so they stay silent inside the
 network-isolated Stage gate.

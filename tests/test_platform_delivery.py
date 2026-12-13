@@ -596,7 +596,7 @@ def test_multiple_events_share_per_destination_limit_without_loss(
     )
     lock = threading.Lock()
     # Generous waits: each ends as soon as its condition holds, and release
-    # is always set, so they only matter on a loaded host (#742 TE r4).
+    # is always set, so they only matter on a loaded host.
     wait_seconds = 30
     release = threading.Event()
     two_started = threading.Event()

@@ -1,4 +1,4 @@
-"""#746 Test Engineer F-2: deleting a user clears the actor of their audit
+"""Deleting a user clears the actor of their audit
 events (ON DELETE SET NULL). Their sign-in and sign-out still come back as
 session events with no actor, which the WebUI names "Deleted user"
 (auditActorLabel), not "System"; a denied sign-in has no actor from the start
@@ -32,7 +32,7 @@ def _actor_events(platform, admin, action):
 
 
 def test_a_deleted_users_change_still_names_them(platform_api):  # noqa: F811
-    # #746: an event keeps its actor's ID and username, so after the user is
+    # An event keeps its actor's ID and username, so after the user is
     # deleted it names them ("Deleted user (owner-user)"), not "System".
     from test_platform_api import create_destination
 
@@ -78,7 +78,7 @@ def test_the_kept_actor_cannot_be_set_by_a_caller_and_is_never_withheld(platform
 
 
 def test_the_cap_keeps_the_actor_then_the_request_then_the_details(platform_api):  # noqa: F811
-    # #746 review r2 note 1: 32 keys are kept; the actor and the request
+    # 32 keys are kept; the actor and the request
     # context come first, so a long details object cannot push them out, and
     # a caller's details cannot overwrite them.
     import json
@@ -102,7 +102,7 @@ def test_the_cap_keeps_the_actor_then_the_request_then_the_details(platform_api)
 
 
 def test_request_keys_are_reserved_even_outside_a_request(platform_api):  # noqa: F811
-    # #746 review r3 note 2: a caller's details cannot set a request key even
+    # A caller's details cannot set a request key even
     # when no request context is present (a background job).
     import json
 

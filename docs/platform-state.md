@@ -80,8 +80,8 @@ administrator approves the destination again.
 Schemas 20 and 21 add indexes to the Audit log (action, outcome, resource
 type with time and outcome, resource with actor and action, time with
 outcome, and actor with time) and drop the indexes they make redundant, so
-the Audit log page and its seven-day summary no longer scan every event
-(NCE-134). Schema 21 also indexes the time of the delivery, backup run and
+the Audit log page and its seven-day summary no longer scan every event.
+Schema 21 also indexes the time of the delivery, backup run and
 email history tables, so housekeeping finds and counts the records past
 their retention without reading every row. Nothing else changes; building
 the indexes on a large log (about 900,000 events) takes seconds once, during
@@ -136,7 +136,7 @@ The WebUI requires an explicit destructive-action confirmation.
 When no users exist, startup creates a random setup token, stores only its
 digest, and prints the plaintext token once to container output.
 
-The token is short-lived and single-use. The operator uses it in the WebUI to
+The token is short-lived and single-use. Whoever installs Nowlert uses it in the WebUI to
 choose the first administrator username/password. No default administrator
 credential is shipped.
 

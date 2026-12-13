@@ -544,13 +544,13 @@ def test_email_slack_classic_uses_separate_field_section_for_spacing():
         source="email",
         category="Nowlert CE Dev",
         status="information",
-        title="[NOWLERT-MOCK-GATE][INFORMATION] Email Alerts acceptance",
-        subject="[NOWLERT-MOCK-GATE][INFORMATION] Email Alerts acceptance",
+        title="[NOWLERT-MOCK][INFORMATION] Email Alerts acceptance",
+        subject="[NOWLERT-MOCK][INFORMATION] Email Alerts acceptance",
         body=(
-            "Email from nowlert.qa@gmail.com to nowlert.qa@gmail.com "
+            "Email from alerts@example.com to alerts@example.com "
             "matched Nowlert CE Mock Platform - Information."
         ),
-        sender="nowlert.qa@gmail.com",
+        sender="alerts@example.com",
     )
     item.metadata = {
         "_input_type": "email",
@@ -559,9 +559,9 @@ def test_email_slack_classic_uses_separate_field_section_for_spacing():
         "severity": "information",
         "group": "Nowlert CE Dev",
         "rule": "Nowlert CE Mock Platform - Information",
-        "mailbox": "nowlert.qa@gmail.com",
-        "recipient": "nowlert.qa@gmail.com",
-        "sender": "nowlert.qa@gmail.com",
+        "mailbox": "alerts@example.com",
+        "recipient": "alerts@example.com",
+        "sender": "alerts@example.com",
         "provider": "gmail",
     }
 
@@ -663,11 +663,11 @@ def test_xo_slack_classic_card_uses_visible_block_icon():
     item.vm_success = 1
     item.vm_failed = 1
     item.vm_total = 2
-    item.successful_vms = ["VM-04 | Docker"]
-    item.failed_vms = ["VM-14 | Windows Server"]
+    item.successful_vms = ["srv-04 | Docker"]
+    item.failed_vms = ["srv-14 | Windows Server"]
     item.vm_details = {
-        "VM-04 | Docker": {"size": "18.33 GiB"},
-        "VM-14 | Windows Server": {
+        "srv-04 | Docker": {"size": "18.33 GiB"},
+        "srv-14 | Windows Server": {
             "size": "23.66 GiB",
             "error": "Body Timeout Error",
         },

@@ -1,11 +1,11 @@
-"""#747, the operator's decision on the 503 "database is locked" after a
+"""The 503 "database is locked" after a
 cold restart, without WAL. SQLite runs in rollback-journal mode: while a
 reader holds the shared lock, a writer waits to commit, and every new reader
-waits behind that writer, for at most the busy timeout (30 s, #738). A long
+waits behind that writer, for at most the busy timeout (30 s). A long
 cold read could push new readers past it.
 
-- Every connection waits the busy timeout (tests/test_database_busy.py, from
-  #738, shows a page load waiting out a 6 s commit and succeeding).
+- Every connection waits the busy timeout (tests/test_database_busy.py
+  shows a page load waiting out a 6 s commit and succeeding).
 - The cold-start pattern (a long reader, then a pending writer, then the
   Audit log's opening calls) completes.
 - An all-time search, the one query that reads every event, releases the
@@ -109,7 +109,7 @@ def test_a_long_reader_a_pending_writer_and_new_readers_all_complete(tmp_path):
 
 
 def test_an_all_time_search_lets_a_writer_in_between_windows(tmp_path):
-    # Deterministic (#747 Test Engineer r4 L-2): a write is made exactly
+    # Deterministic: a write is made exactly
     # between two windows of a search, by a connection that waits at most
     # one second. It commits only if the search holds no lock there; while
     # a window is read it could not (the control at the end).
@@ -214,10 +214,10 @@ LONG_CHECK = (
 
 
 def test_a_busy_database_check_is_neutral_and_completes_later(tmp_path):
-    # #747 review r4 L1: a check that gave way to a writer is not an error
+    # A check that gave way to a writer is not an error
     # ("checked later: the database was busy"), and it completes in the
     # background once the database is quiet. With no passed check in the
-    # last 24 hours it is a warning, not healthy (review r5 note 2).
+    # last 24 hours it is a warning, not healthy.
     from storage import health as health_module
     from storage.health import HealthCheckService
 
@@ -263,7 +263,7 @@ def test_a_busy_database_check_is_neutral_and_completes_later(tmp_path):
 
 
 def test_a_busy_check_is_healthy_only_with_a_pass_in_the_last_day(tmp_path, monkeypatch):
-    # #747 review r5 note 2.
+    # With no passed check in the last 24 hours a busy check is a warning.
     from storage import health as health_module
     from storage.health import HealthCheckService
 

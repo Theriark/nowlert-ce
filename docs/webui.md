@@ -9,10 +9,9 @@ from the released v3.1.6 WebUI; see [development after
 v3.1.6](releases/post-v3.1.6-development.md) for the list of changes. v3.1.6 is
 the last stable release; the development build is the v27.0.0 release-candidate
 line and reports application version 27.0.0. The screenshots under
-`images/v27.0.0-rc.1/` were captured from the Development deployment of the
-`development` branch with the crew's Development test accounts and test data:
-most on 21 to 23 October 2026; the Settings, the two Security and the Filtering
-captures on 31 October; the November WebUI changes on 12 November (PR 659); the
+`images/v27.0.0-rc.1/` were captured from the `development` branch with test
+accounts and test data on a development installation: most on 21 to 23 October
+2026; the Settings, the two Security and the Filtering captures on 31 October; the November WebUI changes on 12 November (PR 659); the
 1440 px Dashboard on 27 November; the Settings, Routing Flow, Email Alerts
 rules, Security, Zabbix Delivery history and Users captures on 28 November; and
 the Audit log and the two Teams Preview captures on 3 December 2026 (see the
@@ -27,10 +26,10 @@ that keep a browser from using an old file after an update (PR 666). The
 desktop (1440 px) captures are the reference views of each page; the [narrow
 browser windows](#narrow-browser-windows) section shows the responsive layout
 at 768 and 390 px. Each file name ends with the account role and the viewport
-width in pixels, and [the folder index](images/v27.0.0-rc.1/README.md) lists
-every capture with the live observations of those days. Older captures are
-listed as history in the [documentation
-index](README.md#historical-screenshots); this guide no longer embeds them.
+width in pixels, and [the folder index](images/v27.0.0-rc.1/README.md)
+describes every capture. Older captures are listed as history in the
+[documentation index](README.md#historical-screenshots); this guide no longer
+embeds them.
 
 ## Activation
 
@@ -83,8 +82,10 @@ administrators only. The account chip at the bottom of the sidebar (your name
 and role) opens the account menu with **Security** and **Sign out**; for
 administrators it also offers **Restart Nowlert**, which opens a confirmation.
 The confirmation names the instance from the server's
-`NOWLERT_DEPLOYMENT_ENVIRONMENT` (**CE Development**, **CE Stage** or **CE
-Production**, or **This instance** when it is not set). After a restart, and
+`NOWLERT_DEPLOYMENT_ENVIRONMENT` setting: `development`, `stage` or
+`production` (or `dev`, `stg`, `staging`, `prod`) is shown as **CE
+Development**, **CE Stage** or **CE Production**, and **This instance** is
+shown when the variable is unset or has another value. After a restart, and
 after a restore, the page shows **Restarting…** and reloads by itself once
 Nowlert answers again from its new start, so it never reloads into a proxy
 error page; if Nowlert has not answered after two minutes, it says so and
@@ -463,7 +464,7 @@ values are kept. A changed host, port, security, username, password or folder
 is still verified against the server before it is saved, so a mailbox whose
 server is unreachable can be renamed or shared but not repointed.
 
-![Edit mailbox dialog of the IMAP test mailbox of the QA fixture (development, administrator, 1440 px)](images/v27.0.0-rc.1/email-alerts-mailbox-edit-imap-admin-1440.png)
+![Edit mailbox dialog of the IMAP test mailbox (development, administrator, 1440 px)](images/v27.0.0-rc.1/email-alerts-mailbox-edit-imap-admin-1440.png)
 
 Matching messages are routed through the Email Alerts route like any other
 event and appear in Delivery history. See the
@@ -541,14 +542,14 @@ Pagination behavior is shared with Audit log:
 
 ![Delivery history filtered to the Synology source, newest first, first event selected (development, administrator, 1440 px)](images/v27.0.0-rc.1/delivery-history-synology-admin-1440.png)
 
-The capture shows the synthetic Synology sample events of the Development
-deployment (device `synthetic-dsm-01`) with the **All dates** range and the
+The capture shows the synthetic Synology sample events of a development
+installation (device `synthetic-dsm-01`) with the **All dates** range and the
 first event selected, so the detail pane on the right shows its message,
 outcome, transport information and timeline.
 
-The Zabbix-filtered Development capture of 28 November 2026
+The Zabbix-filtered capture of 28 November 2026
 (`delivery-history-zabbix-admin-1440.png` in the same folder) is kept with its
-VM-numbered host and database labels masked and is listed in the folder index;
+test host and database labels masked and is listed in the folder index;
 the Synology capture above is the packaged reference for this page. The
 historical v3.1.0 Delivery History capture is listed under
 [Historical screenshots](README.md#historical-screenshots) with its device-name
@@ -620,10 +621,10 @@ line of their own. A regular user is not told about other accounts' private
 destinations or about deleted ones. Each event shows a readable action label
 (for example **User · Create**), translated into the chosen language; the raw
 action code (`user.create`) is never shown, but searching for it still finds the
-event, so it can be compared across installations. The capture below was taken by the crew's Development test
-administrator; its account name in the sidebar, the user names in the **User**
-column and the record identifiers under the user and the resource of each row
-are masked with solid black rectangles (see the [screenshot privacy
+event, so it can be compared across installations. The capture below was
+taken on a development installation with a test administrator account; its
+account name in the sidebar, the user names in the **User** column and the
+record identifiers under the user and the resource of each row are masked with solid black rectangles (see the [screenshot privacy
 review](guides/screenshot-privacy.md)).
 
 ![Audit log with health checks, event list and event details (development, administrator, 1440 px); account and user names and record identifiers masked](images/v27.0.0-rc.1/audit-log-overview-admin-1440.png)

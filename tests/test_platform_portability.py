@@ -162,8 +162,8 @@ def test_portable_import_requires_preview_fingerprint_and_disables_missing_secre
         document,
         plan.fingerprint,
     )
-    # An import belongs to the administrator who applies it (Gate 2 final
-    # walk Q-1), whatever owner the export names.
+    # An import belongs to the administrator who applies it,
+    # whatever owner the export names.
     destination = next(
         item for item in state["destinations"].list_visible(state["admin"].actor)
         if item.name == "Imported Slack"
@@ -215,10 +215,10 @@ def test_portable_preview_rejects_ownership_conflicts_and_duplicate_names(
 
     plan = state["portability"].preview_document(state["admin"].actor, document)
 
-    # Every imported item belongs to the importer (Gate 2 final walk Q-1):
+    # Every imported item belongs to the importer:
     # a route can no longer name a destination of another owner, and a
     # second destination with the same name is renamed in the plan, with a
-    # warning, instead of stopping the import (#748 review F1).
+    # warning, instead of stopping the import.
     assert plan.valid is True, plan.errors
     assert not any("owned or shared" in item for item in plan.errors)
     assert [item["name"] for item in plan.destinations] == ["Duplicate", "Duplicate (administrator)"]
@@ -433,7 +433,7 @@ def test_state_backup_detects_tampering_and_ignores_unrecognized_directories(
     (backups.backup_directory / "untrusted-name").mkdir()
 
     assert backups.list(state["admin"].actor) == []
-    with pytest.raises(ValueError, match="snapshot is damaged"):  # Test Engineer P-7
+    with pytest.raises(ValueError, match="snapshot is damaged"):
         backups.restore(state["admin"].actor, backup.id, backup.id)
 
 
@@ -461,7 +461,7 @@ def test_state_restore_swap_failure_rolls_back_live_database_and_secrets(
 
     monkeypatch.setattr("storage.backups.os.replace", fail_staged_secret_install)
     # The live state was touched and put back: the caller is told so, with
-    # the safety snapshot (PR #734 review F1).
+    # the safety snapshot.
     with pytest.raises(ValueError, match="interrupted and Nowlert returned to the previous state"):
         backups.restore(state["admin"].actor, backup.id, backup.id)
 
@@ -722,7 +722,7 @@ def test_external_backup_corruption_is_rejected_before_live_state_changes(platfo
     assert [item.id for item in backups.list_external(
         state["admin"].actor, external_root,
     )] == [backup.id]
-    with pytest.raises(ValueError, match="snapshot is damaged"):  # Test Engineer P-7
+    with pytest.raises(ValueError, match="snapshot is damaged"):
         backups.restore_external(state["admin"].actor, backup.id, backup.id, external_root)
 
     assert state["secrets"].resolve(state["admin"].actor, secret.id) == live_secret.encode()
@@ -980,7 +980,7 @@ def test_portable_import_rejects_invalid_settings_redacted(platform_state):
     assert "settings_redacted must be a list" in plan.errors[0]
 
 
-# Round-11 PR-E: catalogued warnings, recovery path, redaction hardening.
+# Catalogued warnings, recovery path, redaction hardening.
 
 def _catalogue_patterns():
     root = Path(__file__).resolve().parents[1] / "src" / "webui" / "i18n"
@@ -1015,7 +1015,7 @@ def _translate(text, patterns, catalogue):
 
 
 def test_import_warnings_are_catalogued_and_keep_names_and_paths_in_german(platform_state):
-    # M-2 / L1: every import preview warning is a catalogued template whose
+    # Every import preview warning is a catalogued template whose
     # values (the destination name and the setting paths) are not translated.
     state = platform_state
     seed_every_output_type(state)
@@ -1063,7 +1063,7 @@ def test_export_drops_a_non_dict_headers_value():
 
 
 def test_export_blanks_nested_credential_keys_and_sanitizes_free_text():
-    # L4: nested credential key, the sanitizer path, URL user info and Basic.
+    # Nested credential key, the sanitizer path, URL user info and Basic.
     from storage.portability import export_safe_settings
 
     safe, redacted = export_safe_settings({
@@ -1085,7 +1085,7 @@ def test_export_blanks_nested_credential_keys_and_sanitizes_free_text():
 
 
 def test_export_redacts_a_raw_legacy_settings_row(platform_state):
-    # L4: a row written by an older release, bypassing today's validation.
+    # A row written by an older release, bypassing today's validation.
     state = platform_state
     _secret, destination, _route = seed_destination(state)
     legacy = {

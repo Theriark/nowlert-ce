@@ -58,7 +58,7 @@ def test_email_rule_cards_are_not_pinned_or_narrowed_below_900px():
 
 
 def test_filtering_dialog_pins_its_heading_and_footer_while_the_step_body_scrolls():
-    """F1: the View/New filter dialog is not a form, so the generic sticky
+    """The View/New filter dialog is not a form, so the generic sticky
     footer rule misses it. The open dialog becomes a column: heading pinned, the
     visible step scrolls, and the step footer (Close / Cancel / Save) sticks to
     the bottom of that scrolling step."""
@@ -78,7 +78,7 @@ def test_filtering_dialog_pins_its_heading_and_footer_while_the_step_body_scroll
 
 
 def test_dashboard_kpi_delta_badge_wraps_inside_its_card_instead_of_being_clipped():
-    """F2: at 1280 wide the Failures "vs. previous window" badge was wider
+    """At 1280 wide the Failures "vs. previous window" badge was wider
     than its grid column and the card (overflow: hidden) cut it to "windo". The
     badge is capped at the column width and its items and text may wrap."""
     css = (ROOT / "src/webui/laptop_layout.css").read_text(encoding="utf-8")
@@ -115,13 +115,13 @@ def test_phone_menu_gets_the_sidebar_styles_that_only_desktop_media_queries_gave
 
 
 def test_recent_deliveries_keep_phone_cards_without_container_queries():
-    # #745 review r2 note 1: Safari before 16 and Firefox before 110 have no
+    # Safari before 16 and Firefox before 110 have no
     # container queries; there the earlier phone card rules still apply.
     css = (ROOT / "src" / "webui" / "laptop_layout.css").read_text(encoding="utf-8")
     start = css.index("@supports not (container-type: inline-size) {")
     block = css[start:css.index("\n}\n", start)]
     # The container query's switch (panel under 860px) as a viewport width,
-    # covering the earlier 900px rule (#746).
+    # covering the earlier 900px rule.
     width = int(re.search(r"@media \(max-width: (\d+)px\) \{", block).group(1))
     assert width >= 900
     assert width == 860 + 252

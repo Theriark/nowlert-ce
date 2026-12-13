@@ -115,7 +115,7 @@ def test_routes_are_created_in_routing_flow_not_from_destination_drawer():
     )
 
     assert '"No routes are available to this account. Every account gets the built-in routes when it is created; ask an administrator if they are missing."' in route_source
-    # Round 11 (L-9): the WebUI has no route form; neither file saves a route.
+    # The WebUI has no route form; neither file saves a route.
     assert "saveRoute" not in source
     assert "saveRoute" not in route_source
     assert "routeAssignmentPendingDestinationId" not in source

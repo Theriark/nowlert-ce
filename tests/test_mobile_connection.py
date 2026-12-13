@@ -1,5 +1,6 @@
 """Pairing uses normal destination saves, owner boundaries and non-consuming polling."""
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -22,6 +23,7 @@ def pairing(platform_api, monkeypatch):
         return {"status": "connected", "topic_id": "11111111-1111-4111-8111-111111111111", "topic_name": "Nowlert CE", "secret": "private-topic-publish-key"}
     monkeypatch.setattr(api.mobile_connections, "_post", post)
     monkeypatch.setenv("NOWLERT_DEPLOYMENT_ENVIRONMENT", "development")
+    monkeypatch.setenv("NOWLERT_MOBILE_ORIGIN", "https://mobile.example.test")
     headers = login(platform_api)
     started = call(platform_api, "POST", "/api/v2/mobile-connections", {"name": "Friendly Mobile"}, headers)
     assert started.status == 200
@@ -55,7 +57,7 @@ def test_standard_save_keeps_name_routes_and_existing_secret_on_edit(platform_ap
     destination = result.payload["destination"]
     assert destination["name"] == "Renamed phone" and destination["route_ids"] == [route.id]
     assert destination["settings"]["topic_name"] == "Nowlert CE" and destination["secret_configured"]
-    assert destination["settings"]["base_url"] == "https://nowlert-mb-dev.theriark.dev"
+    assert destination["settings"]["base_url"] == "https://mobile.example.test"
     assert "private-topic" not in json.dumps(result.payload)
     target = api.destinations.for_delivery_metadata(actor, destination["id"])
     secret = api.secrets.resolve(actor, target.secret_id)
@@ -91,16 +93,72 @@ def test_failed_save_retains_redeemed_grant_for_retry(platform_api, pairing, mon
     assert result.status == 201 and result.payload["destination"]["secret_configured"]
 
 
-def test_environment_origins_are_server_selected(monkeypatch):
+NOT_CONFIGURED = "Mobile origin is not configured for this deployment environment"
+
+
+def test_production_and_unnamed_environments_use_the_public_origin(monkeypatch):
     monkeypatch.delenv("NOWLERT_MOBILE_ORIGIN", raising=False)
-    for environment, expected in (("development", "https://nowlert-mb-dev.theriark.dev"), ("stage", "https://nowlert-mb-stg.theriark.dev"), ("production", "https://nowlert-mb.theriark.com")):
+    monkeypatch.delenv("DD_ENV", raising=False)
+    monkeypatch.delenv("NOWLERT_DEPLOYMENT_ENVIRONMENT", raising=False)
+    assert mobile_origin() == "https://nowlert-mb.theriark.com"
+    for environment in ("production", "prod"):
         monkeypatch.setenv("NOWLERT_DEPLOYMENT_ENVIRONMENT", environment)
-        assert mobile_origin() == expected
-    monkeypatch.setenv("NOWLERT_MOBILE_ORIGIN", "https://mobile.example.com")
-    assert mobile_origin() == "https://mobile.example.com"
-    monkeypatch.setenv("NOWLERT_MOBILE_ORIGIN", "https://user:password@mobile.example.com/path")
-    with pytest.raises(ValueError):
+        assert mobile_origin() == "https://nowlert-mb.theriark.com"
+
+
+@pytest.mark.parametrize("environment", ["development", "dev", "stage", "stg"])
+def test_development_and_stage_without_origin_have_no_mobile_service(monkeypatch, environment):
+    monkeypatch.delenv("NOWLERT_MOBILE_ORIGIN", raising=False)
+    monkeypatch.setenv("NOWLERT_DEPLOYMENT_ENVIRONMENT", environment)
+    with pytest.raises(ValueError) as raised:
         mobile_origin()
+    assert str(raised.value) == NOT_CONFIGURED
+
+
+@pytest.mark.parametrize("value", ["", "   "])
+def test_an_empty_origin_on_development_fails_closed(monkeypatch, value):
+    # The development Compose file passes an empty value through when none is set.
+    monkeypatch.setenv("NOWLERT_MOBILE_ORIGIN", value)
+    monkeypatch.setenv("NOWLERT_DEPLOYMENT_ENVIRONMENT", "development")
+    with pytest.raises(ValueError) as raised:
+        mobile_origin()
+    assert str(raised.value) == NOT_CONFIGURED
+
+
+def test_development_compose_passes_the_origin_through_without_a_default():
+    compose = (Path(__file__).resolve().parents[1] / "docker-compose.yml").read_text(encoding="utf-8")
+    assert 'NOWLERT_MOBILE_ORIGIN: "${NOWLERT_MOBILE_ORIGIN:-}"' in compose
+    assert "NOWLERT_DEPLOYMENT_ENVIRONMENT: development" in compose
+
+
+@pytest.mark.parametrize("environment", ["development", "stage", "production"])
+def test_explicit_origin_wins_in_every_environment(monkeypatch, environment):
+    monkeypatch.setenv("NOWLERT_DEPLOYMENT_ENVIRONMENT", environment)
+    monkeypatch.setenv("NOWLERT_MOBILE_ORIGIN", "https://mobile.example.test/")
+    assert mobile_origin() == "https://mobile.example.test"
+    monkeypatch.setenv("NOWLERT_MOBILE_ORIGIN", "https://user:password@mobile.example.test/path")
+    with pytest.raises(ValueError, match="HTTPS origin"):
+        mobile_origin()
+    monkeypatch.setenv("NOWLERT_MOBILE_ORIGIN", "http://mobile.example.test")
+    with pytest.raises(ValueError, match="HTTPS origin"):
+        mobile_origin()
+
+
+def test_unconfigured_environment_refuses_pairing_in_plain_words(platform_api, monkeypatch):
+    monkeypatch.setenv("NOWLERT_DEPLOYMENT_ENVIRONMENT", "stage")
+    monkeypatch.delenv("NOWLERT_MOBILE_ORIGIN", raising=False)
+    headers = login(platform_api)
+    response = call(platform_api, "POST", "/api/v2/mobile-connections", {"name": "Phone"}, headers)
+    assert response.status == 400
+    assert response.payload["error"] == NOT_CONFIGURED
+
+
+def test_only_the_public_mobile_host_is_shipped():
+    root = Path(__file__).parents[1]
+    for relative in ("src/integrations/mobile_connection.py", "docker-compose.yml", "docs/integrations/nowlert-mobile.md"):
+        text = (root / relative).read_text()
+        hosts = set(re.findall(r"[\w.-]+\.theriark\.[a-z]+", text))
+        assert hosts <= {"nowlert-mb.theriark.com"}, relative
 
 
 def test_browser_cannot_supply_origin_or_credentials(platform_api, pairing):
@@ -122,14 +180,14 @@ def test_normal_editor_hides_technical_fields_and_uses_shared_save_helper():
 def test_deployment_tracing_environment_fallback(monkeypatch):
     monkeypatch.delenv("NOWLERT_DEPLOYMENT_ENVIRONMENT", raising=False)
     monkeypatch.delenv("NOWLERT_MOBILE_ORIGIN", raising=False)
-    monkeypatch.setenv("DD_ENV", "development")
-    assert mobile_origin() == "https://nowlert-mb-dev.theriark.dev"
-    monkeypatch.setenv("DD_ENV", "stg")
-    assert mobile_origin() == "https://nowlert-mb-stg.theriark.dev"
+    for tracing in ("development", "stg"):
+        monkeypatch.setenv("DD_ENV", tracing)
+        with pytest.raises(ValueError, match=NOT_CONFIGURED):
+            mobile_origin()
     monkeypatch.setenv("DD_ENV", "custom-tracing-name")
     assert mobile_origin() == "https://nowlert-mb.theriark.com"
     monkeypatch.setenv("NOWLERT_DEPLOYMENT_ENVIRONMENT", "unknown")
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="environment is invalid"):
         mobile_origin()
 
 
@@ -159,7 +217,7 @@ def test_request_transport_does_not_follow_redirects_or_surface_credentials(plat
         return Response()
     monkeypatch.setattr(module.requests, "post", post)
     with pytest.raises(ValueError, match="Could not contact"):
-        platform_api["service"].platform.mobile_connections._post("https://mobile.example.com", "/status", {"device_code": "private-code"})
+        platform_api["service"].platform.mobile_connections._post("https://mobile.example.test", "/status", {"device_code": "private-code"})
     assert calls[0][1]["allow_redirects"] is False
     assert calls[0][1]["headers"]["User-Agent"] == "Nowlert-CE/1.0"
 
@@ -182,7 +240,7 @@ def test_reconnect_existing_destination_rotates_secret_and_keeps_routes(platform
 
 
 def test_an_invalid_message_style_is_refused_in_plain_words(platform_api, pairing):
-    # #737 review r2 note 1: the Mobile connection save named the field.
+    # The Mobile connection save must not name the internal field.
     _api, headers, connection_id, _calls = pairing
     payload = {
         "name": "Phone", "output_type": "nowlert_mobile", "route_ids": [],

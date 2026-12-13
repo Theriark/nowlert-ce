@@ -1,4 +1,4 @@
-"""Concurrent destination lists must not deadlock (Frontend HIGH, 4 Dec 2026).
+"""Concurrent destination lists must not deadlock.
 
 A GET runs inside Database.reading(), which keeps one connection for the
 request. The owner's list resolves a custom-transport webhook's credential
@@ -22,7 +22,7 @@ OWNER = ("owner-user", "owner secure password")
 
 
 def _owner_custom_webhook(platform):
-    """The Test Engineer's scenario: a normal user owns a custom webhook."""
+    """The scenario: a normal user owns a custom webhook."""
 
     headers = login(platform, *OWNER)
     created = call(platform, "POST", "/api/v2/destinations", {
@@ -193,7 +193,7 @@ def test_holding_waits_for_maintenance_and_maintenance_waits_for_holding(tmp_pat
     assert events == ["maintenance done", "read"]
 
 
-# --- PR #732 review F1/L1: GETs that write state skip the shared read -------
+# --- GETs that write state skip the shared read -----------------------------
 
 STATE_WRITING_GETS = [
     "/api/v2/email-mailboxes/" + "a" * 32 + "/folders",
@@ -264,7 +264,7 @@ def test_a_state_writing_get_stores_its_rotation_next_to_a_shared_read(platform_
 
 
 def test_a_destination_deleted_while_the_list_is_read_is_left_out(platform_api, monkeypatch):  # noqa: F811
-    # Test Engineer (#732, older): a delete during GET /destinations answered
+    # A delete during GET /destinations answered
     # 404 "destination not found" for the whole list once.
     headers = _owner_custom_webhook(platform_api)
     second = call(platform_api, "POST", "/api/v2/destinations", {
@@ -298,7 +298,7 @@ def test_a_destination_deleted_while_the_list_is_read_is_left_out(platform_api, 
 
 
 def test_a_row_that_still_exists_is_not_silently_dropped(platform_api, monkeypatch):  # noqa: F811
-    # Code Reviewer note: a KeyError for a row that still exists is a real
+    # A KeyError for a row that still exists is a real
     # error, not a race, so it is not hidden.
     headers = _owner_custom_webhook(platform_api)
     api = platform_api["service"].platform
@@ -314,7 +314,7 @@ def test_a_row_that_still_exists_is_not_silently_dropped(platform_api, monkeypat
     assert response.status == 404
 
 
-# --- PR #732 re-review F2: the sync lock and the database gate ---------------
+# --- The sync lock and the database gate -------------------------------------
 
 from storage.configuration_sync import _SYNC_LOCK  # noqa: E402
 from test_unified_configuration import migrated  # noqa: E402,F401

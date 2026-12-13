@@ -375,8 +375,7 @@ class PlatformPortabilityService:
             raw_routes = []
 
         users = self._users()
-        # An import belongs to the person who imports it (Gate 2 final walk
-        # Q-1, operator decision): every destination and route it creates is
+        # An import belongs to the person who imports it: every destination and route it creates is
         # owned by the importing administrator, whatever owner the export
         # names. Before, an import kept the exported owner, so the
         # administrator who applied it could neither edit nor delete it.
@@ -401,12 +400,12 @@ class PlatformPortabilityService:
                     raise ValueError("destination reference is duplicated")
                 key = (item["owner_id"], item["name_normalized"])
                 if key in planned_destination_names:
-                    # Every imported destination belongs to the importer
-                    # (Q-1), so names that were unique per exported owner
+                    # Every imported destination belongs to the importer,
+                    # so names that were unique per exported owner
                     # can collide ("Nowlert Mobile" of two users, or one
                     # the importer already has). The plan renames such a
                     # destination, deterministically, and says so in the
-                    # preview (#748 review F1). References are by ref, not
+                    # preview. References are by ref, not
                     # by name, so routes and filters follow.
                     original = item["name"]
                     renamed, renamed_normalized = self._unique_import_name(

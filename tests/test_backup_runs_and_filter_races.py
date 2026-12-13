@@ -1,10 +1,10 @@
-"""Test Engineer's older findings on #732 (P-2, P-3).
+"""Backup runs and filter list races.
 
-P-3: a backup interrupted by a crash or restart left its backup_schedule_runs
+A backup interrupted by a crash or restart left its backup_schedule_runs
 row open (completed_at NULL), and every manual backup then answered "another
 backup is already running", even after a restart.
 
-P-2: GET /api/v2/filters answered 404 "destination not found" when a
+GET /api/v2/filters answered 404 "destination not found" when a
 destination was deleted while the list was read.
 """
 
@@ -168,7 +168,7 @@ def test_the_filters_list_leaves_out_a_destination_deleted_mid_read(platform_api
     assert vanishing not in {item["destination_id"] for item in response.payload["filters"]}
 
 
-# --- PR #733 review L1 and note 1 --------------------------------------------
+# --- Interrupted runs are closed and filter reads survive deletes ------------
 
 def _wait_until(condition, timeout=10.0):
     import time
@@ -180,7 +180,7 @@ def _wait_until(condition, timeout=10.0):
 
 
 def test_a_failed_delete_audits_outside_the_backup_lock(scheduler, monkeypatch):
-    # L1: the failure audit (a database write) ran inside _lock. A backup that
+    # The failure audit (a database write) ran inside _lock. A backup that
     # owns maintenance() and waits for _lock then deadlocked with it.
     from storage.audit_events import AuditEventStore
     from storage.backups import StateBackupStore

@@ -1,6 +1,6 @@
 """Send test results are stored for every caller allowed to run the test.
 
-Test Engineer L-1 (3 Dec 2026): an administrator's Send test on another
+An administrator's Send test on another
 account's destination was shown once but never stored (record_test_result
 required edit rights and the PermissionError was swallowed), so the card
 kept showing an older "last test passed".
@@ -179,7 +179,7 @@ def test_a_result_that_cannot_be_stored_is_logged_and_audited(platform, monkeypa
     assert _audit_details(platform, destination.id)[-1]["result_recorded"] is False
 
 
-# PR #725 L-1b: the administrator's list shows the stored result on another
+# The administrator's list shows the stored result on another
 # account's private destination (metadata only, no address or settings).
 
 def _private_resources(platform, actor):

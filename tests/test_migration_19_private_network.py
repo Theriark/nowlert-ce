@@ -1,4 +1,4 @@
-"""Migration 19 (PR #706 review F3) clears allow_private_network on
+"""Migration 19 clears allow_private_network on
 destinations whose owner is not an administrator."""
 
 from __future__ import annotations

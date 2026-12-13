@@ -30,7 +30,7 @@ class DatabaseBusy(Exception):
 # How long a connection waits for another one's lock before "database is
 # locked" (SQLite's busy handler, the retry for every read and write). Under
 # heavy host I/O a commit's fsyncs can take longer than the earlier 5 s, and
-# page loads failed with 500 (Test Engineer O-8). A request now waits up to
+# page loads failed with 500. A request now waits up to
 # 30 s, well inside a reverse proxy's usual 60 s, and only then answers 503.
 DEFAULT_BUSY_TIMEOUT_SECONDS = 30.0
 
@@ -42,8 +42,7 @@ def is_database_busy(error: BaseException) -> bool:
         return False
     text = str(error).casefold()
     # Not "database table is locked" (SQLITE_LOCKED, a conflict inside one
-    # connection): waiting does not clear it, so it stays a 500 (#738 review
-    # note 1).
+    # connection): waiting does not clear it, so it stays a 500.
     return "database is locked" in text or "database is busy" in text
 
 
@@ -59,7 +58,7 @@ class Database:
         self._maintenance_owner: int | None = None
         self._maintenance_depth = 0
         self._maintenance_waiters = 0
-        # Write transactions in progress, by when each began (#747): a long
+        # Write transactions in progress, by when each began: a long
         # read such as the health integrity check gives way to a writer that
         # has waited too long, so no reader queues behind that writer past
         # the busy timeout.
@@ -342,7 +341,7 @@ class Database:
         batches), let any writer that is waiting go first. SQLite's busy
         wait is not fair: a loop that begins its next transaction at once
         can keep another writer waiting past the busy timeout ("database is
-        locked" at 30 s, #747 Test Engineer r4 H-1). Waits at most
+        locked" at 30 s). Waits at most
         limit_seconds."""
 
         deadline = time.monotonic() + limit_seconds

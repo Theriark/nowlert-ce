@@ -22,15 +22,15 @@ def _narrow_desktop_block() -> str:
     return section[section.index(RANGE):]
 
 
-def test_narrow_range_follows_the_wider_walk_rules_it_overrides():
+def test_narrow_range_follows_the_wider_rules_it_overrides():
     css = _read("management_consistency.css")
-    # Same selectors and specificity as the 1181-1799px / 1181-1500px Development walk
+    # Same selectors and specificity as the 1181-1799px / 1181-1500px wider desktop
     # rules, so the narrow desktop block must come later in the file to win between
     # 1181 and 1399.
-    walk = css.index("@media (min-width: 1181px) and (max-width: 1799px) {")
-    audit_walk = css.rindex("@media (min-width: 1181px) and (max-width: 1500px) {")
-    assert css.index(MARKER) > walk
-    assert css.index(MARKER) > audit_walk
+    wider = css.index("@media (min-width: 1181px) and (max-width: 1799px) {")
+    audit_wider = css.rindex("@media (min-width: 1181px) and (max-width: 1500px) {")
+    assert css.index(MARKER) > wider
+    assert css.index(MARKER) > audit_wider
     assert css.count(RANGE) == 1
 
 

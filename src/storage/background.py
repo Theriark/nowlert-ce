@@ -1,4 +1,4 @@
-"""A background loop that never dies (#747 Test Engineer r4 H-1)."""
+"""A background loop that never dies."""
 
 from __future__ import annotations
 
@@ -17,8 +17,7 @@ except ImportError:  # pragma: no cover - requests is a dependency
     RequestException = ()
 
 # A remote call's error is an OSError too, and its message can carry the
-# URL or the server's answer: only its type is logged (#747 Code Reviewer
-# r5 note 1).
+# URL or the server's answer: only its type is logged.
 _REMOTE_ERRORS = (RequestException,) if RequestException else ()
 
 # The longest wait between attempts after repeated failures.

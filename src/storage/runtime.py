@@ -39,7 +39,7 @@ def initialize_state(configuration, *, config_path=None) -> Database | None:
     database_path = state_directory(configuration) / "nowlert.db"
     # Before the database is opened or created: a restore cut short mid-swap
     # left the live state in .rollback-*, and opening would create an empty
-    # database in its place (PR #734 review L1).
+    # database in its place.
     try:
         recover_interrupted_restore(database_path, config_path=config_path)
     except Exception as error:  # never block the start; Health and the log say what happened

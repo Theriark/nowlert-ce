@@ -149,7 +149,7 @@ class SystemDestinationFilterStore(AccessControlledDestinationFilterStore):
     def _merge_migrated_clauses(self, source: str, existing_value, clauses) -> str:
         """Preserve legacy Route filters as ALLOW rules during takeover.
 
-        Existing destination-owned legacy filters keep the round-25 BLOCK
+        Existing destination-owned legacy filters keep the earlier BLOCK
         interpretation, while filters migrated from route.filters_json retain
         their historical allow-list semantics.
         """

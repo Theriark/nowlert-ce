@@ -76,21 +76,21 @@ def xo_notification(kind: str = "success") -> Notification:
     )
     if kind == "success":
         item.vm_success = 3
-        item.successful_vms = ["VM-01 | Admin", "VM-06 | XO-02", "VM-02 | XO-01"]
+        item.successful_vms = ["srv-01 | Admin", "srv-06 | XO-02", "srv-02 | XO-01"]
         item.vm_details = {
-            "VM-01 | Admin": {"size": "45.01 GiB", "speed": "33.73 MiB/s"},
-            "VM-06 | XO-02": {"size": "3.42 GiB", "speed": "28.11 MiB/s"},
-            "VM-02 | XO-01": {"size": "3.62 GiB", "speed": "22.27 MiB/s"},
+            "srv-01 | Admin": {"size": "45.01 GiB", "speed": "33.73 MiB/s"},
+            "srv-06 | XO-02": {"size": "3.42 GiB", "speed": "28.11 MiB/s"},
+            "srv-02 | XO-01": {"size": "3.62 GiB", "speed": "22.27 MiB/s"},
         }
     elif kind == "failure":
         item.vm_success = 2
         item.vm_failed = 1
-        item.successful_vms = ["VM-04 | Docker", "VM-08 | Zabbix"]
-        item.failed_vms = ["VM-14 | Windows Server"]
+        item.successful_vms = ["srv-04 | Docker", "srv-08 | Zabbix"]
+        item.failed_vms = ["srv-14 | Windows Server"]
         item.vm_details = {
-            "VM-04 | Docker": {"size": "18.33 GiB", "speed": "27.95 MiB/s"},
-            "VM-08 | Zabbix": {"size": "7.23 GiB", "speed": "26.99 MiB/s"},
-            "VM-14 | Windows Server": {
+            "srv-04 | Docker": {"size": "18.33 GiB", "speed": "27.95 MiB/s"},
+            "srv-08 | Zabbix": {"size": "7.23 GiB", "speed": "26.99 MiB/s"},
+            "srv-14 | Windows Server": {
                 "size": "23.66 GiB",
                 "speed": "34.25 MiB/s",
                 "error": "Body Timeout Error",
@@ -99,12 +99,12 @@ def xo_notification(kind: str = "success") -> Notification:
     else:
         item.vm_success = 2
         item.vm_skipped = 1
-        item.successful_vms = ["VM-03 | Home Assistant", "VM-09 | Management"]
-        item.skipped_vms = ["VM-12 | Maintenance Window"]
+        item.successful_vms = ["srv-03 | Home Assistant", "srv-09 | Management"]
+        item.skipped_vms = ["srv-12 | Maintenance Window"]
         item.vm_details = {
-            "VM-03 | Home Assistant": {"size": "12.40 GiB", "speed": "24.70 MiB/s"},
-            "VM-09 | Management": {"size": "13.90 GiB", "speed": "26.10 MiB/s"},
-            "VM-12 | Maintenance Window": {
+            "srv-03 | Home Assistant": {"size": "12.40 GiB", "speed": "24.70 MiB/s"},
+            "srv-09 | Management": {"size": "13.90 GiB", "speed": "26.10 MiB/s"},
+            "srv-12 | Maintenance Window": {
                 "size": "5.50 GiB",
                 "error": "Backup policy excluded this VM during its maintenance window",
             },
@@ -278,7 +278,7 @@ def test_xo_paired_panels_keep_all_reported_vms_in_vertical_lists(tmp_path):
 def test_xo_paired_card_grows_for_success_rows_and_long_reason(tmp_path):
     renderer = XenOrchestraDiscordImageRenderer(tmp_path)
     item = xo_notification("skipped")
-    item.vm_details["VM-12 | Maintenance Window"]["error"] = (
+    item.vm_details["srv-12 | Maintenance Window"]["error"] = (
         "Backup policy excluded this VM during its maintenance window "
         "because the protected workload remained inside a scheduled "
         "maintenance period."
@@ -506,7 +506,7 @@ def test_xo_vm_name_wraps_instead_of_shrinking_or_ellipsizing(tmp_path):
     style = renderer._vm_style(3)
 
     name = (
-        "VM-12 | Maintenance Window With A Very Long Operational Name "
+        "srv-12 | Maintenance Window With A Very Long Operational Name "
         "That Must Remain Complete"
     )
     available = 360

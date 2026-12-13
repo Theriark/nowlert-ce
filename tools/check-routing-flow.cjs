@@ -36,7 +36,7 @@ const fixture=JSON.parse(fs.readFileSync(path.join(root,'tests/fixtures/routing_
    if(burstCount){const count=burstCount;burstCount=0;value.history=Array.from({length:count},(_,i)=>({...fixture.history[i],id:`burst-${requestCount}-${i}`,completed_at:value.generated_at}));}
    else{value.history[0].id='fresh-'+requestCount;value.history[0].completed_at=value.generated_at;}
   }else if(p.endsWith('/bootstrap'))value={required:false};
-  else if(p.endsWith('/session'))value={user:{id:'browser-user',username:'ruben',role:'user'},csrf_token:'fixture',expires_at:Math.floor(Date.now()/1000)+3600};
+  else if(p.endsWith('/session'))value={user:{id:'browser-user',username:'alice',role:'user'},csrf_token:'fixture',expires_at:Math.floor(Date.now()/1000)+3600};
   else if(p.endsWith('/integrations'))value={integrations:fixture.routes.map(r=>({source:r.source,name:r.integration_name,inputs:[{key:r.input_type,name:r.input_type}],enabled:true})),route_options:[]};
   else if(p.endsWith('/integration-settings'))value={settings:{},errors:[]};
   else if(p.endsWith('/destinations'))value={destinations:[]};

@@ -271,7 +271,7 @@ def test_zabbix_profile_groups_fields_and_removes_redundant_alert(tmp_path):
     renderer = DiscordModernImageRenderer(tmp_path)
     fields = [
         {"name": "📊 Alert", "value": "Severity: critical"},
-        {"name": "🟩 Problem", "value": "Host: VM-08\nSeverity: High"},
+        {"name": "🟩 Problem", "value": "Host: srv-08\nSeverity: High"},
         {
             "name": "Operational Data",
             "value": "replication_lag=187s",
@@ -776,7 +776,7 @@ def test_xo_failure_panel_height_grows_for_long_reason(tmp_path):
     item = Notification(
         source="xo",
         vm_details={
-            "VM-01": {
+            "srv-01": {
                 "error": (
                     "Synthetic backup failure reason with detailed "
                     "operational context " * 16
@@ -788,7 +788,7 @@ def test_xo_failure_panel_height_grows_for_long_reason(tmp_path):
 
     height = renderer._vm_entry_height(
         item,
-        "VM-01",
+        "srv-01",
         include_reason=True,
         vm_count=1,
         entry_width=480,
@@ -818,7 +818,7 @@ def test_zabbix_badge_fills_header_vertically(tmp_path):
     renderer = ZabbixDiscordModernImageRenderer(tmp_path)
     plan = renderer._standard_card_plan(
         integration="Zabbix",
-        context="VM-08 | Zabbix Server",
+        context="srv-08 | Zabbix Server",
         badge="Resolved",
         title="PostgreSQL replication lag exceeds 120 seconds",
         severity="High",
@@ -923,7 +923,7 @@ def test_zabbix_standard_cards_match_xo_canvas_size(
     item.metadata.update(
         {
             "event_type": event_type,
-            "host": "VM-08 | Zabbix Server",
+            "host": "srv-08 | Zabbix Server",
             "problem_name": "PostgreSQL replication lag exceeds 120 seconds",
             "severity": "High",
             "operational_data": (
@@ -1023,7 +1023,7 @@ def _zabbix_live_reference_panels():
         {
             "title": "Problem",
             "rows": [
-                {"label": "Host:", "value": "VM-08 | Zabbix Server", "icon": "server"},
+                {"label": "Host:", "value": "srv-08 | Zabbix Server", "icon": "server"},
                 {"label": "Severity:", "value": "High", "icon": "status"},
                 {
                     "value": "Operational Data",
@@ -1064,7 +1064,7 @@ def _zabbix_live_reference_panels():
             "status": "failure",
             "rows": [
                 {
-                    "value": "High severity problem detected on VM-08 | Zabbix Server.",
+                    "value": "High severity problem detected on srv-08 | Zabbix Server.",
                     "icon": "cube",
                 },
             ],
@@ -1104,7 +1104,7 @@ def test_zabbix_live_reference_renders_exact_xo_display_size(tmp_path):
     image = renderer._render_standard_card(
         source="zabbix",
         integration="Zabbix",
-        context="VM-08 | Zabbix Server",
+        context="srv-08 | Zabbix Server",
         badge="Failure",
         title="PostgreSQL replication lag exceeds 120 seconds",
         severity="High",
@@ -1138,7 +1138,7 @@ def test_zabbix_long_extra_content_can_still_expand(tmp_path):
     image = renderer._render_standard_card(
         source="zabbix",
         integration="Zabbix",
-        context="VM-08 | Zabbix Server",
+        context="srv-08 | Zabbix Server",
         badge="Failure",
         title="PostgreSQL replication lag exceeds 120 seconds",
         severity="High",
@@ -1198,7 +1198,7 @@ def test_zabbix_uses_only_xo_icon_vocabulary_for_reference_fields(tmp_path):
     assert renderer._zabbix_xo_section_icon("Response") == "clock"
 
     assert renderer._zabbix_xo_field_icon(
-        "Problem", "Host:", "VM-08 | Zabbix Server", "server"
+        "Problem", "Host:", "srv-08 | Zabbix Server", "server"
     ) == "repository"
     assert renderer._zabbix_xo_field_icon(
         "Problem", "Severity:", "High", "status"
@@ -1221,7 +1221,7 @@ def test_zabbix_standard_live_card_still_matches_xo_outer_size_after_polish(tmp_
     image = renderer._render_standard_card(
         source="zabbix",
         integration="Zabbix",
-        context="VM-08 | Zabbix Server",
+        context="srv-08 | Zabbix Server",
         badge="Failure",
         title="PostgreSQL replication lag exceeds 120 seconds",
         severity="High",
@@ -1303,7 +1303,7 @@ def test_zabbix_four_standard_boxes_expand_for_long_information(tmp_path):
     image = renderer._render_standard_card(
         source="zabbix",
         integration="Zabbix",
-        context="VM-08 | Zabbix Server",
+        context="srv-08 | Zabbix Server",
         badge="Failure",
         title="PostgreSQL replication lag exceeds 120 seconds",
         severity="High",

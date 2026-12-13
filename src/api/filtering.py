@@ -168,8 +168,7 @@ class PlatformAPI(BasePlatformAPI):
         """Routes carry no filters: filtering belongs to each destination.
 
         An empty ``filters`` object (what older clients send) is accepted and
-        ignored; any criteria are refused instead of being dropped silently
-        (Gate 2 NEW-1).
+        ignored; any criteria are refused instead of being dropped silently.
         """
 
         filters = payload.get("filters")
@@ -260,7 +259,7 @@ class PlatformAPI(BasePlatformAPI):
         )
         owner_id = self._owner(data, actor)
         output_type = data.get("output_type")
-        # The same checks as the normal create, before any write (Gate 2 M-14).
+        # The same checks as the normal create, before any write.
         settings, data = self._validated_new_destination(data)
         if not self.destinations.name_available(owner_id, data.get("name")):
             raise ConflictError(
@@ -479,7 +478,7 @@ class PlatformAPI(BasePlatformAPI):
             secret_actor = Actor(target.destination.owner_user_id, "user")
             if target.secret_id:
                 self.secrets.rotate(secret_actor, target.secret_id, secret_value)
-                # Never the value or a hash of it (#742 review r4 F1).
+                # Never the value or a hash of it.
                 self.destinations._audit(actor, "destination.secret", destination_id, "success", {"rotated": True})
             else:
                 secret = self.secrets.create(
@@ -502,7 +501,7 @@ class PlatformAPI(BasePlatformAPI):
                 shared=shared,
                 # An automatic withdrawal is recorded below, with its reason.
                 private_network_audit=not approval_withdrawn,
-                # A new credential is always recorded (#742 review r4 F1).
+                # A new credential is always recorded.
                 credential_changed=secret_value is not None,
             )
 
@@ -573,8 +572,7 @@ class PlatformAPI(BasePlatformAPI):
             )
         display, normalized = normalized_name(next_name, "destination name")
         encoded_settings = self.destinations._settings(next_type, next_settings)
-        # A save that changes nothing writes and records nothing (#742 Test
-        # Engineer L-1).
+        # A save that changes nothing writes and records nothing.
         stored = self.destinations._record(destination.id)
         if (
             not credential_changed
@@ -621,7 +619,7 @@ class PlatformAPI(BasePlatformAPI):
             {"output_type": updated.output_type, "shared": updated.shared},
         )
         # Approving or withdrawing in the editor is recorded as the dedicated
-        # endpoint records it (Gate 2 walk M-1).
+        # endpoint records it.
         if private_network_audit:
             self.destinations._audit_private_network_change(
                 actor,
@@ -687,7 +685,7 @@ class PlatformAPI(BasePlatformAPI):
                         continue
                     available = self.filters.available_sources(actor, destination.id)
                 except KeyError:
-                    # Deleted while the list was read (P-2): leave it out.
+                    # Deleted while the list was read: leave it out.
                     if self._destination_exists(destination.id):
                         raise
                     log.info(
@@ -948,7 +946,7 @@ class PlatformAPI(BasePlatformAPI):
     def _destination_listed(self, item, actor):
         # The list served while the YAML file is still authoritative (the
         # first GET after the migration): the owner gets the same complete
-        # transport view as from the database list (#731 Frontend re-shoot).
+        # transport view as from the database list.
         data = super()._destination_listed(item, actor)
         self._add_webhook_owner_view(data, item, actor)
         return data

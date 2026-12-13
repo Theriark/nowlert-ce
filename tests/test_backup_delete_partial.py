@@ -1,4 +1,4 @@
-"""Test Engineer P-5 (#733, older): a failed backup delete.
+"""A failed backup delete.
 
 rmtree failing partway left a half-deleted backup the API could not remove
 any more (a retry answered "backup manifest is invalid" and the folder
@@ -126,7 +126,7 @@ def test_the_backups_api_lists_incomplete_backups_and_deletes_them(platform_api)
 
 
 def test_a_read_error_does_not_list_a_backup_as_incomplete(store, monkeypatch, caplog):
-    # Code Reviewer note on #734: a passing read error (NFS or SMB) must not
+    # A passing read error (NFS or SMB) must not
     # show a possibly healthy backup with only a Delete action.
     import logging
 
@@ -155,7 +155,7 @@ def test_a_read_error_does_not_list_a_backup_as_incomplete(store, monkeypatch, c
 
 
 def test_a_missing_backup_answers_a_clean_not_found_message(platform_api):  # noqa: F811
-    # Test Engineer (#734): str(KeyError) put quotes around the message.
+    # str(KeyError) put quotes around the message.
     headers = login(platform_api)
     response = call(platform_api, "DELETE", "/api/v2/backups/state-20261204T000000Z-aaaaaaaa", headers=headers)
     assert response.status == 404
@@ -177,7 +177,7 @@ def _replace_database_with_junk(backups, backup_id):
 
 
 def test_a_damaged_database_file_lists_the_backup_as_incomplete(platform_api):  # noqa: F811
-    # Code Reviewer L1 on #734: sqlite3.DatabaseError ("file is not a
+    # sqlite3.DatabaseError ("file is not a
     # database") escaped and GET /api/v2/backups answered 500.
     headers = login(platform_api)
     api = platform_api["service"].platform
@@ -212,7 +212,7 @@ def test_a_database_file_sqlite_cannot_open_now_is_left_out_not_incomplete(store
     assert incomplete == [] and backup.id not in {item.id for item in listed}
 
 
-# --- Test Engineer P-6 and O-3: the restore twins of P-5 ---------------------
+# --- The restore twins of a failed delete ------------------------------------
 
 def test_restoring_a_missing_backup_is_not_found(store):
     backups, admin = store
@@ -258,7 +258,7 @@ def test_the_restore_api_answers_404_and_a_safe_message(platform_api, monkeypatc
     assert "Check the permissions of the backup folder" in response.payload["error"]
 
 
-# --- PR #734 review F1: restore failures after the live state was touched ---
+# --- Restore failures after the live state was touched ---
 
 def _swap_failures(monkeypatch, *, fail_install, fail_rollback):
     """os.replace that fails installing the staged secrets and/or putting the
@@ -352,7 +352,7 @@ def test_a_failed_clean_up_after_a_successful_restore_keeps_it_a_success(store, 
     assert outcomes[-1] == "success"
 
 
-# --- PR #734 review L1: a failed restore is a server error, not a validation error ---
+# --- A failed restore is a server error, not a validation error ---
 
 def test_the_restore_api_answers_500_when_the_rollback_fails(platform_api, monkeypatch):  # noqa: F811
     headers = login(platform_api)
@@ -413,7 +413,7 @@ def test_a_rollback_copy_removed_from_outside_is_a_failed_rollback(store, monkey
     assert critical and "the previous database was not put back" in critical[0].getMessage()
 
 
-# --- Test Engineer P-7: a damaged snapshot is a clean 400, nothing changes ---
+# --- A damaged snapshot is a clean 400, nothing changes ---
 
 def _restore_count(api):
     with api.backups.database.connect() as connection:
@@ -466,7 +466,7 @@ def test_restoring_a_snapshot_with_a_wrong_digest_is_damaged(store):
     assert str(refused.value) == BACKUP_DAMAGED
 
 
-# --- Test Engineer O-5: leftovers of an earlier restore hold old secrets ---
+# --- Leftovers of an earlier restore hold old secrets ---
 
 def _plant_leftovers(state_dir, config_dir, backup_dir):
     hexid = "0123456789abcdef0123456789abcdef"
@@ -596,7 +596,7 @@ def test_a_failed_sweep_is_logged_and_shown_in_health(platform_api, monkeypatch,
     assert all(check["key"] != "restore_leftovers" for check in checks)
 
 
-# --- PR #734 review L1 (re-review 4): a crash mid-swap is undone at startup ---
+# --- A crash mid-swap is undone at startup ---
 
 class _Crash(BaseException):
     """A process killed mid-swap: not an Exception, so the in-process
@@ -773,7 +773,7 @@ def test_a_previous_database_beside_the_live_one_is_swept_with_a_warning(store, 
     assert any("found beside the live database" in record.getMessage() for record in caplog.records)
 
 
-# --- Test Engineer P-8: Run checks looks for leftovers again ---
+# --- Run checks looks for leftovers again ---
 
 def test_run_checks_clears_the_leftover_warning_once_permissions_are_fixed(platform_api, monkeypatch):  # noqa: F811
     from storage import backups as module
@@ -840,7 +840,7 @@ def test_run_checks_keeps_the_previous_state_while_the_live_database_is_missing(
     assert rollback.exists()
 
 
-# --- PR #734 re-review 5: durable journal, commit point, recovery reruns ---
+# --- Durable journal, commit point, recovery reruns ---
 
 def _record_syncs_and_moves(monkeypatch):
     """Every fsync (by path) and every rename, in order."""
@@ -988,7 +988,7 @@ def test_a_restore_whose_commit_cannot_be_recorded_is_rolled_back(store, monkeyp
     monkeypatch.setattr(module.os, "replace", replace)
     monkeypatch.setattr(pathlib.Path, "unlink", unlink)
     # Neither the commit nor the journal's close can be recorded, but the
-    # journal says "rolled back" (Test Engineer P-10): an ordinary
+    # journal says "rolled back": an ordinary
     # interrupted restore, and a restart leaves the state alone.
     with pytest.raises(RestoreInterrupted):
         backups.restore(admin.actor, backup.id, backup.id)
@@ -1116,7 +1116,7 @@ def test_a_journal_naming_another_config_file_is_refused_before_anything_moves(t
     assert (state / (".rollback-" + "c" * 32 + ".db")).exists(), "nothing moved"
 
 
-# --- Test Engineer P-9: SQLite side files belong to their own database ---
+# --- SQLite side files belong to their own database ---
 
 _HOT_JOURNAL = """
 import os, sqlite3, sys
@@ -1160,8 +1160,8 @@ def test_a_hot_journal_of_the_discarded_database_never_reaches_the_previous_one(
     with pytest.raises(_Crash):
         backups.restore(admin.actor, backup.id, backup.id)
     monkeypatch.undo()
-    # Something wrote to the discarded database and was killed (the window
-    # Test Engineer reproduced): a hot journal beside the live name.
+    # Something wrote to the discarded database and was killed (a reproduced
+    # window): a hot journal beside the live name.
     _leave_hot_journal(database_path)
 
     started = _start(database_path.parent)
@@ -1262,7 +1262,7 @@ def test_without_a_journal_the_previous_databases_own_journal_stays_with_it(tmp_
     assert own_journal.exists()
 
 
-# --- PR #734 re-review 6 F1: a finished rollback is never replayed ---
+# --- A finished rollback is never replayed ---
 
 def _restore_into_empty_install(tmp_path):
     """An installation with no secrets folder and no config.yaml, and a
@@ -1380,7 +1380,7 @@ def test_without_install_evidence_a_replay_removes_nothing(tmp_path):
     assert config_path.read_text() == "version: live\n"
 
 
-# --- Test Engineer P-10: a journal left after a successful rollback ---
+# --- A journal left after a successful rollback ---
 
 def _leave_journal_after_a_successful_rollback(monkeypatch, backups, admin, backup):
     """The swap fails at the commit, the rollback succeeds, and the
@@ -1459,7 +1459,7 @@ def test_a_left_journal_never_deletes_secrets_or_config_created_since(tmp_path, 
     assert raised.__name__ == "RestoreInterrupted"
 
 
-# --- Test Engineer O-7: an unrecorded rollback is never called a put-back ---
+# --- An unrecorded rollback is never called a put-back ---
 
 def test_a_replay_after_an_unrecorded_rollback_says_the_state_may_have_changed(tmp_path, monkeypatch):
     from storage import backups as module
@@ -1484,7 +1484,7 @@ def test_a_replay_after_an_unrecorded_rollback_says_the_state_may_have_changed(t
     with pytest.raises(RestoreRollbackFailed):
         backups.restore(admin.actor, backup.id, backup.id)
     monkeypatch.undo()
-    # Afterwards, real secrets and a config.yaml are created (PR #735 F1).
+    # Afterwards, real secrets and a config.yaml are created.
     secrets.mkdir(mode=0o700)
     (secrets / ("f" * 32 + ".v1")).write_bytes(b"throwaway-new-secret")
     config_path.write_text("version: created later\n")
@@ -1506,7 +1506,7 @@ def test_a_replay_after_an_unrecorded_rollback_says_the_state_may_have_changed(t
     assert check["detail_parts"][2]["values"][0].startswith("state-")
 
 
-# --- Item 413: the uncertain warning lasts until an administrator acknowledges it ---
+# --- The uncertain warning lasts until an administrator acknowledges it ---
 
 def _leave_uncertain_journal(database, safety_id="state-20261204T000001Z-bbbbbbbb"):
     import json as json_module
@@ -1569,7 +1569,7 @@ def test_only_an_administrator_may_acknowledge(platform_api):  # noqa: F811
 
 
 def test_two_uncertain_recoveries_keep_both_journals_and_one_acknowledge_archives_both(platform_api):  # noqa: F811
-    # #736 review note 2: a second uncertain recovery before an
+    # A second uncertain recovery before an
     # acknowledgement must not overwrite the first one's evidence.
     import json as json_module
 
@@ -1608,7 +1608,7 @@ def test_two_uncertain_recoveries_keep_both_journals_and_one_acknowledge_archive
     assert _interrupted_check(platform_api, headers) is None
 
 
-# --- #736 review r2: a partial acknowledgement, and a journal that vanishes ---
+# --- A partial acknowledgement, and a journal that vanishes ---
 
 def _two_uncertain_journals(database):
     import json as json_module

@@ -1,4 +1,4 @@
-"""The destination list tells an administrator, for Ruben's Approve button,
+"""The destination list tells an administrator, for the Approve button,
 whether a destination allows private-network delivery and whether its saved
 target is a non-public address, never the URL, host or port. Owners get the
 same two fields for their own destinations; nobody else does."""
@@ -70,7 +70,7 @@ def test_a_user_never_sees_another_users_destination_or_its_fields(platform_api)
         assert "private_network_target" not in item and "allow_private_network" not in item, item
 
 
-# #742 review F1: the list never resolves a host. The target is judged when
+# The list never resolves a host. The target is judged when
 # it is saved (or tested or imported) and stored; null while it is unknown.
 
 
@@ -140,7 +140,7 @@ def test_a_target_changed_elsewhere_reads_unknown_until_judged(platform_api, mon
     assert _target_of(platform_api, login(platform_api), destination_id) is None
 
 
-# #742 review r2: one worker and a bounded number of lookups; imports judge
+# One worker and a bounded number of lookups; imports judge
 # only what they imported; a deleted destination's judgement is removed.
 
 
@@ -245,7 +245,7 @@ def test_deleting_a_destination_removes_its_judgement_and_orphans(platform_api):
 
 
 def test_a_configuration_sync_delete_removes_the_judgement(platform_api):  # noqa: F811
-    # #742 review note 2: a destination removed because the configuration no
+    # A destination removed because the configuration no
     # longer has it takes its stored judgement along.
     destination_id = _owner_webhook(platform_api, PUBLIC_HOST, "Configured webhook")
     with platform_api["database"].transaction() as connection:

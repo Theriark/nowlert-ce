@@ -53,10 +53,8 @@ images; this does not claim that development changes have been published.
 ## Preview
 
 Nowlert CE is a desktop web application. These captures show the WebUI of the
-v27.0.0 release-candidate line at desktop width (1440 × 900 px), taken from the
-Development deployment with Development test accounts and test data: the
-Dashboard on 27 November 2026, Routing Flow on 28 November 2026, and
-Destinations and Sign in on 21 October 2026. The stable `3.1.6` image has an
+v27.0.0 release-candidate line at desktop width (1440 × 900 px), taken on a
+development installation with test accounts and test data. The stable `3.1.6` image has an
 older WebUI.
 
 ### Dashboard
@@ -75,9 +73,8 @@ older WebUI.
 
 ![Nowlert CE sign-in page at 1440 px](https://raw.githubusercontent.com/Theriark/nowlert-ce/development/docs/images/v27.0.0-rc.1/sign-in-empty-signed-out-1440.png)
 
-The owner chips on the destination cards (`ITMANAGER`, `USER`,
-`CE-QA-20261015`) show the username of the account that created each
-destination; usernames are free text and the only account roles are
+The owner chips on the destination cards show the usernames of the test
+accounts that created each destination; usernames are free text and the only account roles are
 administrator and user. No credential, token, private address or personal
 data is shown. The repository's WebUI guide describes every page and shows
 the responsive layout in a narrow browser window as a secondary example; that
@@ -212,7 +209,7 @@ Before upgrading:
 4. verify `/api/health`, login, routes, destinations, history, and backups; and
 5. keep the matched backup until acceptance passes.
 
-Current development migrates supported older databases to schema 19. Take a
+Current development migrates supported older databases to schema 21. Take a
 verified recovery snapshot before upgrading and retain the original image for
 rollback.
 
@@ -241,6 +238,6 @@ Current documentation includes:
 - data portability and private backups;
 - integration-specific setup guides;
 - practical end-to-end use-case guides; and
-- release notes/QA checklists.
+- release notes and release checklists.
 
 MIT License · Powered by Theriark

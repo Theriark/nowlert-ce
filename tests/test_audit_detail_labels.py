@@ -1,4 +1,4 @@
-"""#742 Test Engineer L-2, review r6 L1: every detail key and outcome the
+"""Every detail key and outcome the
 server can record in the Audit log has a catalogued label, translated in
 every language, so no raw key ("Output Type", "Request Client") or raw
 outcome ("success") is shown.
@@ -193,7 +193,7 @@ def test_every_label_and_outcome_is_translated_in_every_language():
         assert not untranslated, (code, untranslated)
 
 
-# #742 Test Engineer r3 L-4: the fixed values a detail records, read from
+# The fixed values a detail records, read from
 # where the server defines them, each with a readable name in the WebUI.
 def _set_literal(path, pattern):
     return set(re.findall(r'"([a-z0-9_]+)"', re.search(pattern, _source(path), re.S).group(1)))
@@ -245,7 +245,7 @@ def test_every_recorded_vocabulary_value_has_a_translated_name():
     labels = _value_labels()
     mailbox = dict(re.findall(r'([a-z_]+): t\("([^"]+)"\)', _js_map("MAILBOX_ERROR_MESSAGES")))
     delivery = dict(re.findall(r'([a-z_]+): t\("([^"]+)"\)', _js_map("ERROR_CODE_MESSAGES")))
-    # Sanity: the scan finds the values the review named.
+    # Sanity: the scan finds values known to exist.
     assert "application" in vocabulary["role"] and "local" in vocabulary["type"]
     assert "destination_disabled" in vocabulary["reason"] and "provider_unreachable" in vocabulary["code"]
     assert {"portable", "v1_yaml"} <= vocabulary["kind"] and "regional" in vocabulary["key"]
@@ -281,7 +281,7 @@ def test_a_credential_count_is_kept_and_any_other_credential_value_withheld():
 
 
 def test_no_labelled_detail_is_stored_withheld():
-    # #742 review r7 L1: a labelled key whose name looks sensitive is stored
+    # A labelled key whose name looks sensitive is stored
     # as <redacted> and shown "Withheld" unless it is a kept count.
     from storage.audit_events import _CREDENTIAL_COUNT_KEYS, _SENSITIVE_KEY
 
@@ -295,7 +295,7 @@ def test_no_labelled_detail_is_stored_withheld():
 
 
 def test_historical_and_part_action_labels_are_translated():
-    # Final re-walk L-4: the removed Notices feature's actions stay in older
+    # The removed Notices feature's actions stay in older
     # audit logs; they and every action part are catalogued in every language.
     extractor = _source("tools/i18n_extract.mjs")
     assert '"notice.create", "notice.dismiss"' in extractor
@@ -306,7 +306,7 @@ def test_historical_and_part_action_labels_are_translated():
 
 
 def test_a_notice_action_names_the_notice_as_the_resource_column_does():
-    # #746 Test Engineer F-3: ja said お知らせ in the action and 通知 in the
+    # ja said お知らせ in the action and 通知 in the
     # resource column of the same row. Every language uses one term.
     for code, catalogue in CATALOGUES.items():
         for key in ("Notice · Create", "Notice · Dismiss"):
@@ -314,7 +314,7 @@ def test_a_notice_action_names_the_notice_as_the_resource_column_does():
 
 
 def test_an_action_part_reads_as_in_the_full_action_labels():
-    # #746 Test Engineer G-2: pt said "Criação" (a noun) for the part
+    # pt said "Criação" (a noun) for the part
     # "Create" and in "Notice · Create", where every other pt action says
     # "Criar". A part shown alone reads as it does inside the full labels.
     for code, catalogue in CATALOGUES.items():
@@ -326,7 +326,7 @@ def test_an_action_part_reads_as_in_the_full_action_labels():
 
 
 def test_reviewed_action_words():
-    # #746 Test Engineer G-4 and review r3 note 1: German actions use the verb
+    # German actions use the verb
     # ("Prüfen"), Health is not confused with State, and the reviewed picks.
     de, pl, ja, zh = (CATALOGUES[code] for code in ("de", "pl", "ja", "zh"))
     assert de["Health · Check"] == "Systemzustand · Prüfen"

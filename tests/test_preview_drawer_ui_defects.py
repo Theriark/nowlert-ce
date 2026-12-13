@@ -1,4 +1,4 @@
-"""Regression coverage for the Development walk UI defects N1, F1, N2 and N4.
+"""Regression coverage for Preview dialog and destination drawer UI defects.
 
 The Preview dialog's assigned-routes drawer (invisible Done button and
 the Active badge wrapping under the integration icon), the Modern card header
@@ -67,7 +67,7 @@ def _generic_notification(severity: str, status: str = "") -> Notification:
     return item
 
 
-# F1: Modern card header badge versus the Severity metric.
+# Modern card header badge versus the Severity metric.
 
 
 def test_modern_header_shows_the_real_severity_when_the_bucket_is_only_informational():
@@ -129,7 +129,7 @@ def test_header_state_helper_contract():
     assert helper("Information", "not_classified") == "Not Classified"
 
 
-# N1: Preview dialog assigned-routes drawer.
+# Preview dialog assigned-routes drawer.
 
 
 def test_preview_dialog_defines_the_accent_used_by_the_routes_drawer_done_button():
@@ -159,7 +159,7 @@ def test_route_rows_with_a_state_badge_get_a_third_grid_column():
     )
 
 
-# N2: Users list refresh.
+# Users list refresh.
 
 
 def test_user_api_results_update_the_local_user_list_before_the_workspace_reload():
@@ -219,7 +219,7 @@ def test_user_record_sync_renders_the_users_view_immediately():
     assert result.returncode == 0, result.stderr
 
 
-# N4: Email Alerts rules table at narrow widths.
+# Email Alerts rules table at narrow widths.
 
 
 def test_rules_table_stacks_into_cards_below_900px():

@@ -31,8 +31,8 @@ log = logging.getLogger("nowlert")
 _CLEANUP_COUNTS: dict[str, tuple[float, int]] = {}
 CLEANUP_COUNT_SECONDS = 300.0
 
-# Deleting history must never hold up the application (#747 Test Engineer
-# r5 H-2). Without WAL, a write transaction keeps other writers out, and its
+# Deleting history must never hold up the application.
+# Without WAL, a write transaction keeps other writers out, and its
 # commit keeps readers out, so the deletes run as short steps: each one a
 # range of rowids in rowid order, sized so that its DELETE takes about
 # STEP_TARGET_SECONDS (the size adapts to the last step), followed by a
@@ -41,7 +41,7 @@ CLEANUP_COUNT_SECONDS = 300.0
 # that the cleanup has the database at most a quarter of the time and never
 # fills the disk while a large backlog is removed. Larger steps write less per row
 # but keep readers out for longer at each commit; on a slow disk, 50 ms
-# steps kept requests under a second where 250 ms steps did not (#747).
+# steps kept requests under a second where 250 ms steps did not.
 STEP_TARGET_SECONDS = 0.05
 STEP_FIRST_ROWIDS = 200
 STEP_MIN_ROWIDS = 10
@@ -52,7 +52,7 @@ STEP_MIN_PAUSE_SECONDS = 0.02
 STEP_MAX_STATEMENT_SECONDS = 0.5
 # The most rows one step deletes, whatever its range: the commit writes
 # every page these rows touch, so this bounds how long a commit keeps
-# readers out (Test Engineer r6: steps grown toward 20,000 rowids over
+# readers out (steps grown toward 20,000 rowids over
 # cheap ranges deleted thousands of rows at once, and their commits held the
 # database for 30 s and more).
 STEP_MAX_DELETE_ROWS = 20
@@ -62,10 +62,10 @@ STEP_LOG_SECONDS = 1.0
 # waits for its exclusive lock, SQLite keeps new readers out (the rollback
 # journal's pending lock), so every request queues behind it: a step whose
 # commit cannot start within this time is rolled back, which lets the
-# readers go on at once, and done again after its pause (Test Engineer r7:
-# 100-row commits took 1.4-6.7 s on a quiet host).
+# readers go on at once, and done again after its pause
+# (100-row commits took 1.4-6.7 s on a quiet host).
 STEP_COMMIT_WAIT_SECONDS = 0.1
-# But the cleanup must go on (#747 Code Reviewer r8 F1): after this many
+# But the cleanup must go on: after this many
 # give-ways in a row, each next commit waits twice as long (0.2, 0.4, 0.8 s)
 # up to STEP_COMMIT_MAX_WAIT_SECONDS, until a step is committed. While a
 # commit waits, new readers wait too, so it ends once the readers already
@@ -82,13 +82,13 @@ STEP_CACHE_KIB = 32 * 1024
 # writes (its journal, then the same pages in the database file) are
 # followed by a pause long enough to stay under it. A slow disk then never
 # fills with the cleanup's writes, so requests keep their turn at the disk
-# too (#747: at 50 % and 25 % of the time without this, a disk that takes
+# too (at 50 % and 25 % of the time without this, a disk that takes
 # about 2 MB/s saturated after a few minutes, and requests took up to 7.5 s).
 STEP_MAX_WRITE_BYTES_PER_SECOND = 512 * 1024
 
 # One run deletes for at most this long (the steps' own time, pauses not
-# counted); what is left is removed by the next runs (operator decision on
-# #747 H-2). A shortened retention on a large installation therefore catches
+# counted); what is left is removed by the next runs. A shortened
+# retention on a large installation therefore catches
 # up over hours or days, and no run holds the disk for longer than this.
 RUN_BUDGET_SECONDS = 120.0
 # And a run ends after this long in all, pauses included: with the write cap
@@ -218,8 +218,8 @@ class HousekeepingService:
     def _cleanup_left(self, settings: dict) -> dict:
         """How many records are older than their retention and not removed
         yet: after a retention period is shortened on a large installation
-        the runs catch up over hours or days, and Settings says so (operator
-        decision on #747 H-2). Counted only for a table whose oldest record
+        the runs catch up over hours or days, and Settings says so.
+        Counted only for a table whose oldest record
         is past its retention."""
 
         now = int(self.clock())
@@ -382,13 +382,12 @@ class HousekeepingService:
             "outcome": outcome,
             **removed,
             # How many steps rolled back for readers and were done again: a
-            # run that removed little shows why (#747 review r8 F1).
+            # run that removed little shows why.
             "steps_given_way": int(self._gave_way),
             "completed_at": int(self.clock()),
         }
         # The outcome is "partial" when the run used its budget with records
-        # left, so the Audit log's outcome and its details agree: Test
-        # Engineer r7 L-3.
+        # left, so the Audit log's outcome and its details agree.
         self.audit.write(
             actor,
             "housekeeping.run",
@@ -591,8 +590,7 @@ class HousekeepingService:
                 )
             if deleted:
                 # Grows only after a step that deleted rows: an empty or
-                # cheap range says nothing about the next one (Test
-                # Engineer r6).
+                # cheap range says nothing about the next one.
                 size = next_step_size(size, statement)
                 # A waiting writer goes first; then the pause, so readers
                 # and writers always get their turn.

@@ -80,7 +80,7 @@ def test_xo_keeps_success_failure_and_skipped_results_together(tmp_path, painted
 @pytest.mark.parametrize("status", ("success", "failure", "skipped"))
 def test_xo_long_names_and_badges_keep_readable_type(tmp_path, painted_text, status):
     renderer = XenOrchestraDiscordImageRenderer(tmp_path)
-    name = "VM-01 | " + "Production database workload " * 8 + "NAME-END"
+    name = "srv-01 | " + "Production database workload " * 8 + "NAME-END"
     item = Notification(source="xo", status=status, category="backup",
                         subject="Backup report " * 8 + "REPORT-END",
                         repository="Storage repository " * 8 + "REPO-END",

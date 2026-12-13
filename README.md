@@ -135,7 +135,7 @@ requirements.
 | **Version reported by development builds** | 27.0.0 (the version the release candidates are released as) |
 | **License** | MIT |
 | **Python** | 3.13 |
-| **Current development database schema** | 19 |
+| **Current development database schema** | 21 |
 | **Configuration model** | `platform_database_v1` |
 | **State path** | `/nowlert/state` |
 
@@ -162,7 +162,7 @@ Highlights:
   promotion or release publication.
 
 See [v3.1.6 release notes](docs/releases/v3.1.6.md) and the
-[v3.1.6 QA checklist](docs/releases/validation/v3.1.6-qa-checklist.md).
+[v3.1.6 release checklist](docs/releases/validation/v3.1.6-qa-checklist.md).
 
 ---
 
@@ -170,14 +170,10 @@ See [v3.1.6 release notes](docs/releases/v3.1.6.md) and the
 
 Nowlert CE is a desktop web application. The captures below show its current
 WebUI at desktop width (1440 × 900 px) as it looks on the v27.0.0
-release-candidate line. They come from the Development deployment of the
-`development` branch with Development test accounts and test data. The
-Dashboard capture was retaken on 27 November 2026 with the month's data (it
-shows deliveries per period, the chart of pull requests 654 and 655) and the
-Routing Flow capture on 28 November 2026; the Destinations and sign-in
-captures date from 21 October 2026. The
-[capture index](docs/images/v27.0.0-rc.1/README.md) records the date and
-build of every capture.
+release-candidate line. They were taken on a development installation of
+the `development` branch with test accounts and test data. The
+[capture index](docs/images/v27.0.0-rc.1/README.md) describes every
+capture.
 
 ## Dashboard
 
@@ -200,13 +196,12 @@ destinations with their status, sharing, owner and last test result.
 ![Nowlert CE Destinations at 1440 px with Discord, webhook, Slack and Teams destination cards](docs/images/v27.0.0-rc.1/destinations-list-admin-1440.png)
 
 In this Destinations capture, the account chip at the bottom of the sidebar
-shows the Development administrator account (`ai-crew-admin-…`). The owner
-chips on the destination cards (`ITMANAGER`, `USER`, `CE-QA-20261015`)
-show the username of the account that created each destination; usernames are
+shows an administrator, and the owner chips on the destination cards show the
+usernames of the test accounts that created each destination; usernames are
 free text typed when an account is created, and the only account roles are
 administrator and user. No credential, token, private address or personal data
-is shown. The [screenshot privacy review](docs/guides/screenshot-privacy.md)
-records every image.
+is shown. The [screenshot privacy policy](docs/guides/screenshot-privacy.md)
+lists every image.
 
 ## Sign in
 

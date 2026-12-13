@@ -19,7 +19,7 @@ _INTEGRITY_LOCK = threading.Lock()
 # _integrity_result() while another request runs the check.
 _CHECK_IN_PROGRESS = object()
 # _integrity_result() when the check gave way to a writer that waited (the
-# database was busy, #747 review r4 L1): not a fault, checked again later.
+# database was busy): not a fault, checked again later.
 _CHECK_BUSY = object()
 # One background retry per database at a time.
 _RETRYING: set[str] = set()
@@ -34,7 +34,7 @@ def forget_integrity_result(database_path) -> None:
 
 
 class HealthCheckService:
-    # PR #733 Test Engineer P-4: the integrity check holds a database
+    # The integrity check holds a database
     # connection for as long as it reads the whole file (tens of seconds on
     # a large database), and a backup's maintenance() waits for it while
     # blocking every new connection. So the result is reused for this long,
@@ -43,7 +43,7 @@ class HealthCheckService:
     INTEGRITY_CACHE_SECONDS = 600
     INTEGRITY_SQL = "PRAGMA quick_check"
     INTEGRITY_PROGRESS_STEPS = 10_000
-    # #747: it also gives way to a writer that has waited this long. In
+    # It also gives way to a writer that has waited this long. In
     # SQLite's rollback journal a writer waiting for the check to end makes
     # every new reader wait behind it; on a large cold database the check
     # runs for tens of seconds, which pushed the Audit log past the 30 s busy
@@ -52,7 +52,7 @@ class HealthCheckService:
     # A check that gave way to a writer is tried again in the background
     # after this many seconds, up to INTEGRITY_RETRIES times, so it completes
     # once the database is quiet; meanwhile a passed result from the last
-    # INTEGRITY_KEEP_SECONDS is still shown (#747 review r4 L1). Every backup
+    # INTEGRITY_KEEP_SECONDS is still shown. Every backup
     # also runs a full integrity_check on its copy.
     INTEGRITY_RETRY_SECONDS = 30.0
     INTEGRITY_RETRIES = 20
@@ -80,8 +80,7 @@ class HealthCheckService:
         return checks
 
     def _interrupted_restore(self):
-        """Only after a start that found a restore stopped mid-swap
-        (PR #734 review L1)."""
+        """Only after a start that found a restore stopped mid-swap."""
 
         # storage.backups imports this module: import it here.
         from storage.backups import restore_recovery
@@ -99,11 +98,11 @@ class HealthCheckService:
                 parts.append(self._part("safety snapshot {0}", safety_id))
             return self._check("interrupted_restore", False, "Interrupted restore", parts, warning=True)
         if recovery.get("outcome") == "uncertain":
-            # Its end was not recorded: never claim a put-back (O-7). Shown
-            # until an administrator acknowledges it (item 413).
+            # Its end was not recorded: never claim a put-back. Shown
+            # until an administrator acknowledges it.
             count = int(recovery.get("count") or 1)
             parts = [
-                # More than one kept-aside journal: say how many (#736 follow-up).
+                # More than one kept-aside journal: say how many.
                 self._part("{0} interrupted restores", count) if count > 1
                 else self._part("a restore was interrupted"),
                 self._part("the state may have changed since"),
@@ -125,7 +124,7 @@ class HealthCheckService:
 
     def _restore_leftovers(self):
         """Only while a sweep could not remove an earlier restore's
-        leftovers, which can hold old secret files (Test Engineer O-5)."""
+        leftovers, which can hold old secret files."""
 
         # storage.backups imports this module: import it here.
         from storage.backups import unswept_restore_leftovers
@@ -165,8 +164,7 @@ class HealthCheckService:
             # Gave way to a waiting change: not a fault. The last passed
             # result of the day stands; without one nothing has been
             # checked, so it is not shown as healthy either: a warning that
-            # says when, like a check in progress (#747 Code Reviewer r5
-            # note 2).
+            # says when, like a check in progress.
             kept = _INTEGRITY_CACHE.get(str(self.database.path))
             if kept is not None and kept[1] == "ok" and self.clock() - kept[0] < self.INTEGRITY_KEEP_SECONDS:
                 return self._check("database", True, "SQLite integrity", "Integrity check passed")
@@ -192,7 +190,7 @@ class HealthCheckService:
             "database",
             result == "ok",
             "SQLite integrity",
-            # A plain message, not SQLite's raw "ok" (UI walk UI-EN-30).
+            # A plain message, not SQLite's raw "ok".
             "Integrity check passed" if result == "ok" else self._part("integrity check: {0}", result),
         )
 
@@ -209,12 +207,12 @@ class HealthCheckService:
             return cached[1]
         # From here the cached result (if any) is older than the reuse window:
         # it is never presented as current, so a check that cannot run now
-        # reports "deferred" (PR #733 review note 1).
+        # reports "deferred".
         if self.database.maintenance_waiting():
             return None
         if not _INTEGRITY_LOCK.acquire(blocking=False):
             # Another request is checking right now: not a backup, so say so
-            # neutrally (Code Reviewer note on #733).
+            # neutrally.
             return _CHECK_IN_PROGRESS
         try:
             with self.database.connect() as connection:
@@ -628,7 +626,7 @@ class HealthCheckService:
     def _english(part) -> str:
         """The English text of a detail part. A plural message ("{0} item|{0}
         items") takes its form for the count in its first value (the WebUI
-        chooses each language's own form; Gate 2 walk L-5)."""
+        chooses each language's own form)."""
 
         message = part["message"]
         values = part["values"]

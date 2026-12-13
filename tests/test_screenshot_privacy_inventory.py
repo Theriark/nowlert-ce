@@ -178,12 +178,18 @@ def test_captures_carry_no_exif_or_personal_text_metadata(relative):
         assert not jpeg_has_exif(data), f"{relative} carries an Exif segment"
 
 
-# Deployment host names (the Development and Stage sites under theriark.dev)
-# must not reach the published captures. Pixels cannot be read here, so the
-# text that travels with the images is checked (the capture index, the JSON
-# and HTML readback records and the inventory itself), and the inventory's
-# own checklist must tell the person adding a capture to look for them.
-DEPLOYMENT_HOST_RE = re.compile(r"theriark\.dev", re.IGNORECASE)
+# Deployment host names (the Development and Stage sites) must not reach the
+# published captures. Pixels cannot be read here, so the text that travels
+# with the images is checked (the capture index, the JSON and HTML readback
+# records and the inventory itself), and the inventory's own checklist must
+# tell the person adding a capture to look for them. A host under a
+# development or private-network suffix, or a URL whose host names a
+# development or stage site (other than a reserved example name), counts.
+DEPLOYMENT_HOST_RE = re.compile(
+    r"\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:dev|internal|lan|local)\b"
+    r"|https?://(?![a-z0-9.-]*\bexample\b)[a-z0-9.-]*(?:dev|stg|stage)[a-z0-9.-]*",
+    re.IGNORECASE,
+)
 TEXT_SUFFIXES = {".md", ".json", ".html", ".txt", ".csv"}
 
 

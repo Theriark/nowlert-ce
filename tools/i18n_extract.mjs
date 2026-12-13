@@ -176,18 +176,17 @@ const SERVER_STRINGS = [
   "mailbox status could not be read", "no mailboxes connected",
   "{1} of {0} mailbox cannot synchronize|{1} of {0} mailboxes cannot synchronize", "reconnect them under Email Alerts",
   "{0} failed synchronization in the last 24 hours|{0} failed synchronizations in the last 24 hours", "{0} mailbox synchronizing|{0} mailboxes synchronizing",
-  // Leftovers of an earlier restore that a sweep could not remove
-  // (Test Engineer O-5 on #734).
+  // Leftovers of an earlier restore that a sweep could not remove.
   "Restore leftovers",
   "{0} leftover item of an earlier restore could not be removed and may hold old secret files|{0} leftover items of an earlier restore could not be removed and may hold old secret files",
   "check the permissions of the state folder",
-  // A restore cut short mid-swap, found at startup (PR #734 review L1).
+  // A restore cut short mid-swap, found at startup.
   "Interrupted restore", "a restore was interrupted", "the previous state was put back",
   "safety snapshot {0}", "the previous state could not be put back",
   "restore the latest safety snapshot {0}", "restore the latest safety snapshot",
-  // Its end was not recorded, so the state may have changed (Test Engineer O-7).
+  // Its end was not recorded, so the state may have changed.
   "the state may have changed since", "check it, or restore the latest safety snapshot {0}",
-  // More than one interrupted restore kept aside (#736 follow-up).
+  // More than one interrupted restore kept aside.
   "{0} interrupted restores",
   "check it, or restore the latest safety snapshot",
   "{0} failed attempt in the last 24 hours|{0} failed attempts in the last 24 hours", "{0} failed attempt in the last hour: {1}|{0} failed attempts in the last hour: {1}",
@@ -206,27 +205,27 @@ const SERVER_STRINGS = [
   // BACKUP_DAMAGED).
   "This snapshot is damaged and cannot be restored.",
   // Acknowledging when there is no interrupted restore (storage/backups.py
-  // UNCERTAIN_RESTORE_NOT_FOUND, item 413).
+  // UNCERTAIN_RESTORE_NOT_FOUND).
   "There is no interrupted restore to acknowledge.",
   // Detail labels of private-network approval and withdrawal events in the
-  // Audit log (friendlyName of their keys; AUD-PN-1).
+  // Audit log (friendlyName of their keys).
   "Destination", "Owner", "Changed", "Target", "Reason",
   // Why an approval was withdrawn (api/platform.py _PRIVATE_NETWORK_REASONS).
   "The owner changed the delivery target, so the approval was withdrawn.",
-  // storage/backups.py ACKNOWLEDGE_INCOMPLETE (#736 review r2).
+  // storage/backups.py ACKNOWLEDGE_INCOMPLETE.
   "Not every interrupted restore could be acknowledged. Try again.",
   // The database stayed locked past the busy timeout (api/platform.py
-  // DATABASE_BUSY, Test Engineer O-8).
+  // DATABASE_BUSY).
   "Nowlert is busy right now. Try again in a moment.",
   // Showing Xen Orchestra or Zabbix IDs, refused (api/platform.py
-  // SHOWN_IDS_REFUSED, #736 review L2).
+  // SHOWN_IDS_REFUSED).
   "Job, run and problem IDs are always hidden from notifications.",
   // A private-network approval that is not a yes or no (storage/
-  // destinations.py PRIVATE_NETWORK_CHOICE, #736 Test Engineer L-2).
+  // destinations.py PRIVATE_NETWORK_CHOICE).
   "Private-network delivery can only be approved or withdrawn (true or false).",
   // Destination settings that are not a yes or no, or not a whole number in
   // range (outputs/settings.py _BOOLEAN_MESSAGES, _WHOLE_NUMBER_MESSAGES,
-  // _RANGE_MESSAGES, _MISPLACED_MESSAGES; #736 Test Engineer L-3).
+  // _RANGE_MESSAGES, _MISPLACED_MESSAGES).
   "Use Components v2 must be on or off (true or false).",
   "Include event metadata must be on or off (true or false).",
   "The custom transport setting must be on or off (true or false).",
@@ -237,8 +236,7 @@ const SERVER_STRINGS = [
   "The port must be between {0} and {1}.",
   "The signing key belongs in the credential, not in the settings.",
   // Email address fields and settings a destination type does not have
-  // (outputs/settings.py _EMAIL_MESSAGES, _NOT_APPLICABLE_MESSAGES; #737
-  // Test Engineer L-5).
+  // (outputs/settings.py _EMAIL_MESSAGES, _NOT_APPLICABLE_MESSAGES).
   "The sender address must be a valid email address.",
   "The reply-to address must be a valid email address.",
   "Each To address must be a valid email address.",
@@ -271,7 +269,7 @@ const SERVER_STRINGS = [
   "Signing is on but no signing key is stored. Add a signing key of 16 to 4096 bytes, or turn signing off.",
   "A Discord webhook URL is always delivered as a native Discord message. Remove the method, headers, body template, timeout and signing settings, or use a non-Discord URL.",
   // The same refusals as a Preview says them (outputs/platform.py
-  // _PREVIEW_ERRORS, Test Engineer I-2).
+  // _PREVIEW_ERRORS).
   "Signing is on, but no signing key is stored; nothing would be sent. Add a signing key or switch signing off, then save.",
   "The webhook's method, headers or template are not allowed; nothing would be sent. Review and save the destination.",
   "The webhook credential's headers are not allowed; nothing would be sent.",
@@ -295,7 +293,7 @@ function auditLabel(action) {
 // Actions whose code is built at run time.
 const DYNAMIC_AUDIT_ACTIONS = ["portability.portable.apply", "portability.v1_yaml.apply"];
 // Actions no longer written but still in older audit logs: the removed
-// Notices feature (#214) recorded notice.create and notice.dismiss.
+// Notices feature recorded notice.create and notice.dismiss.
 export const HISTORICAL_AUDIT_ACTIONS = ["notice.create", "notice.dismiss"];
 // Each part of an action label alone ("Notice", "Dismiss"): auditActionLabel
 // in app.js shows the parts translated when the whole label has no

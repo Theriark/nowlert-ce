@@ -42,7 +42,7 @@ def counts(database):
 
 
 def test_an_import_belongs_to_the_administrator_who_applies_it(runtime):
-    # Gate 2 final walk Q-1 (operator decision): whatever owner the export
+    # Whatever owner the export
     # names, every destination (private ones included), route and filter an
     # import creates belongs to the administrator who imports it, so they can
     # edit and delete it; before, it kept the exported owner and the
@@ -86,7 +86,7 @@ def test_late_import_failure_removes_all_owners_resources_and_secret_files(runti
     database, service, admin, _owner, document = runtime
     plan = service.preview_document(admin.actor, document)
     # Local YAML migration plans can carry credentials; exercise their shared apply/cleanup path too.
-    plan = replace(plan, destinations=tuple({**item, "secret_value": b"qa-only-import-secret"} for item in plan.destinations))
+    plan = replace(plan, destinations=tuple({**item, "secret_value": b"test-only-import-secret"} for item in plan.destinations))
     before_files = {str(path) for path in database.path.parent.rglob("*") if path.is_file()}
     install = service._install_portable_filters
     calls = 0
@@ -108,7 +108,7 @@ def test_late_import_failure_removes_all_owners_resources_and_secret_files(runti
 def test_local_migration_resource_rollback_uses_destination_owner(runtime):
     database, service, admin, owner, document = runtime
     plan = service.preview_document(admin.actor, document)
-    plan = replace(plan, destinations=tuple({**item, "secret_value": b"qa-only-migration-secret"} for item in plan.destinations))
+    plan = replace(plan, destinations=tuple({**item, "secret_value": b"test-only-migration-secret"} for item in plan.destinations))
     result = service._apply_plan(admin.actor, plan, include_resources=True)
     with pytest.raises(PermissionError):
         service.rollback_resources(owner.actor, result["resources"])
@@ -121,7 +121,7 @@ def test_local_migration_resource_rollback_uses_destination_owner(runtime):
 
 
 def test_same_named_destinations_of_several_owners_are_renamed_and_keep_their_routes(runtime):
-    # #748 review F1: with every import owned by the importer (Q-1), the
+    # With every import owned by the importer, the
     # "Nowlert Mobile" of two users and the importer's own "Nowlert Mobile"
     # would collide. The plan renames the newcomers deterministically to
     # "<name> (<exported owner>)", says so in the preview, and each route

@@ -1,4 +1,4 @@
-"""Round-55 contracts for Datadog Runtime SCA and IAST in CE Development."""
+"""Contracts for Datadog Runtime SCA and IAST in CE Development."""
 
 from __future__ import annotations
 

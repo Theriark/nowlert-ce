@@ -102,14 +102,14 @@ def email_oauth_applications(configuration=None, *, environment=None) -> dict:
 
     # Providers whose credential file was configured but could not be read.
     # provider_status reports it (no path or contents) so an administrator
-    # sees why mailbox login is off (Gate 2 CR714-L1).
+    # sees why mailbox login is off.
     unreadable: set[str] = set()
 
     def optional_secret(prefix: str, name: str, default_file: str) -> str:
         # Mailbox login is optional. A configured secret file that cannot be
         # read leaves that provider's login unconfigured (and says so in the
         # log and the provider status) instead of stopping the whole service,
-        # so alert delivery still starts on a fresh install (Gate 2 H-1).
+        # so alert delivery still starts on a fresh install.
         try:
             value = secret_environment(
                 name,
@@ -908,8 +908,7 @@ class IMAPMailboxProvider:
         try:
             # imaplib sends arguments as they are: the empty reference must
             # be quoted, or the command reads "LIST  %", which strict servers
-            # (Gmail among them) refuse as BAD while sync still works (UI
-            # walk UI-EN-13).
+            # (Gmail among them) refuse as BAD while sync still works.
             status, data = client.list('""', "%")
             if str(status).upper() != "OK":
                 raise MailboxConnectionError(
@@ -1066,7 +1065,7 @@ class IMAPMailboxProvider:
             except imaplib.IMAP4.error as error:
                 # imaplib raises on a LOGIN or AUTHENTICATE answered NO or
                 # BAD: the server refused the username or password, it is
-                # not unreachable (#746 Test Engineer F-1).
+                # not unreachable.
                 raise MailboxConnectionError(
                     "authentication_required",
                     "IMAP authentication failed",
@@ -1367,7 +1366,7 @@ class MailboxConnectionService:
         except MailboxConnectionError as error:
             # A scan of the saved connection that the provider refuses (502)
             # is a connection failure: the mailbox card must not keep saying
-            # Healthy (UI walk UI-EN-13). Unsaved settings being tried in
+            # Healthy. Unsaved settings being tried in
             # the form leave the saved mailbox's state alone.
             if not settings and not credential:
                 self._connection_failure(actor, mailbox, error, audit_repeat=False)

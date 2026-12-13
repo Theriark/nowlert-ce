@@ -1,6 +1,6 @@
-"""Gate 2 walk M-1: approving or withdrawing private-network delivery is
+"""Approving or withdrawing private-network delivery is
 recorded as destination.approve_private_network or
-destination.withdraw_private_network, with the AUD-PN-1 details, whatever
+destination.withdraw_private_network, with the private-network audit details, whatever
 path changes it: the destination editor (PATCH), the API (POST), an import,
 or the dedicated endpoint. An automatic withdrawal stays one event with its
 reason, and a save that does not change the setting records none."""

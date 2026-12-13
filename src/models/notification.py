@@ -85,9 +85,9 @@ class Notification:
     #
     # Example:
     # {
-    #   "VM-11 | Home Assistant": {
+    #   "Home Assistant": {
     #       "error": "Body Timeout Error",
-    #       "repository": "UNAS-01 | NFS | Critical Backups",
+    #       "repository": "nas-01 | Backups",
     #       "speed": "13.39 MiB/s",
     #       "size": "8.27 GiB"
     #   }

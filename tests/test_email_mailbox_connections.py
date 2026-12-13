@@ -297,7 +297,7 @@ def test_gmail_oauth_and_incremental_metadata_sync(tmp_path):
         credential={
             "client_id": "gmail-client",
             "client_secret": "gmail-secret",
-            "redirect_uri": "https://ce-dev-nowlert.theriark.dev/oauth/gmail",
+            "redirect_uri": "https://ce.example.test/oauth/gmail",
         },
     )
 
@@ -671,8 +671,8 @@ def test_microsoft_oauth_uses_instance_tenant_id(tmp_path):
         },
     )
     mailbox = service.create_mailbox(
-        actor, actor.user_id, "microsoft_365", "qa@theriark.com",
-        name="QA", settings={"folder": "inbox"},
+        actor, actor.user_id, "microsoft_365", "alerts@example.test",
+        name="Alerts", settings={"folder": "inbox"},
     )
     start = service.oauth_start(actor, mailbox.id)
     assert "login.microsoftonline.com/152cc14d-5969-4329-a9a0-c1ddb5e3232b/oauth2/v2.0/authorize" in start.authorization_url
@@ -1361,7 +1361,7 @@ def test_revoked_refresh_token_needs_reconnect_instead_of_endless_retries(
 
 
 def test_provider_status_reports_an_unreadable_credential_file(tmp_path):
-    # Gate 2 CR714-L1: a client secret or certificate file that the deployment
+    # A client secret or certificate file that the deployment
     # named but Nowlert cannot read is shown in the provider status, with no
     # path or contents, instead of only a startup warning.
     from inputs.email_mailboxes import email_oauth_applications

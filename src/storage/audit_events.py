@@ -30,15 +30,14 @@ _CREDENTIAL_COUNT_KEYS = frozenset({"secret_files", "secrets_exported", "tokens_
 # The actor kept in every event's details (AuditEventStore.write).
 AUDIT_ACTOR_KEYS = frozenset({"actor_user_id", "actor_username"})
 # The request context of an API request (request_scope). Reserved whether or
-# not a request sets each one: a caller's details never use these keys
-# (#746 review r3 note 2).
+# not a request sets each one: a caller's details never use these keys.
 AUDIT_REQUEST_KEYS = frozenset({"request_method", "request_path", "request_client", "request_user_agent"})
 
 
 # The stored values a search can match by their shown label (SRCH-I18N-1):
 # the query key the WebUI sends and the SQL that matches its values. A
 # reason and a destination type are read from their own detail key, so a
-# label never matches the stored target of a private-network event (#739).
+# label never matches the stored target of a private-network event.
 # CASE, because SQLite may evaluate json_extract before json_valid.
 _AUDIT_CODE = (
     "(CASE WHEN json_valid(details_json)"
@@ -46,8 +45,8 @@ _AUDIT_CODE = (
     " json_extract(details_json, '$.error_code'))) END)"
 )
 # A failed mailbox authorization records "oauth_<provider code>", shown as
-# one message: for it the WebUI sends this fixed marker, matched as a prefix
-# (#742 review r8 L1). Every other label_code value is an exact match.
+# one message: for it the WebUI sends this fixed marker, matched as a prefix.
+# Every other label_code value is an exact match.
 AUDIT_CODE_PREFIXES = {"oauth_*": "oauth\\_%"}
 
 AUDIT_LABEL_FIELDS = {
@@ -63,7 +62,7 @@ AUDIT_LABEL_FIELDS = {
         "(CASE WHEN json_valid(details_json)"
         " THEN lower(json_extract(details_json, '$.output_type')) END) IN ({})"
     ),
-    # The fixed values the Audit details show by name (#742 review r7 L2).
+    # The fixed values the Audit details show by name.
     "label_role": (
         "(CASE WHEN json_valid(details_json)"
         " THEN lower(json_extract(details_json, '$.role')) END) IN ({})"
@@ -179,9 +178,9 @@ class AuditEventStore:
         with self.database.transaction() as connection:
             # The actor as it was, kept in the event: deleting a user clears
             # actor_user_id (ON DELETE SET NULL), and the event still names
-            # who did it (#746, deleted users). The 32-key cap keeps the first
+            # who did it. The 32-key cap keeps the first
             # keys: the actor, then the request context, then the caller's
-            # details (#746 review r2 note 1); a caller's details cannot set
+            # details; a caller's details cannot set
             # the actor or request keys.
             actor_snapshot = {}
             if actor is not None and actor.user_id:
@@ -224,8 +223,8 @@ class AuditEventStore:
     # short statement per window of this many event IDs, so the database's
     # shared lock is released between windows: a writer waiting to commit
     # gets in, and no request waits behind a search for longer than one
-    # window (NCE-134; the rollback journal blocks new readers while a
-    # writer waits).
+    # window (the rollback journal blocks new readers while a writer
+    # waits).
     SEARCH_WINDOW = 25_000
 
     def _windows(self, connection, filters: dict, descending: bool):
@@ -277,7 +276,7 @@ class AuditEventStore:
         return [self._event(row) for row in rows[bounded_offset:wanted]]
 
     # The visible events as signed parts whose counts add up to the visible
-    # count (NCE-134): a store whose visibility is a costly per-row rule can
+    # count: a store whose visibility is a costly per-row rule can
     # count most rows through an index and apply the rule to the rest.
     @classmethod
     def _visible_parts(cls, actor: Actor) -> list[tuple[str, tuple, int]]:
@@ -331,7 +330,7 @@ class AuditEventStore:
             options = {}
             for key, field in fields:
                 # Step from one value to the next through the field's index
-                # (one lookup per distinct value, schema 20, NCE-134), then
+                # (one lookup per distinct value, schema 20), then
                 # keep a value only when a visible event has it.
                 values = [row[0] for row in connection.execute(
                     f"""
@@ -390,7 +389,7 @@ class AuditEventStore:
                 # Private-network approvals and withdrawals never show their
                 # stored target (host:port) for another owner's destination,
                 # so search must not match it either: repeated searches could
-                # otherwise rebuild it (#739 review F1). For these two
+                # otherwise rebuild it. For these two
                 # actions the target is never searched.
                 "(CASE WHEN action IN ('destination.approve_private_network',"
                 " 'destination.withdraw_private_network')"
@@ -446,7 +445,7 @@ class AuditEventStore:
         with self.database.connect() as connection:
             # Per visible part, the total is one count and the two windows
             # read only the last 14 days through the (created_at, outcome) or
-            # (resource_type, created_at, outcome) index (schema 20, NCE-134),
+            # (resource_type, created_at, outcome) index (schema 20),
             # instead of grouping every event.
             result["total"] = self._count_visible(connection, actor, "1", [])
             for clause, parameters, sign in self._visible_parts(actor):

@@ -22,7 +22,7 @@ def test_sources_are_built_in_integrations_without_status_removal_or_ids():
 def test_routes_use_integration_input_catalogue():
     markup = (ROOT / "src/webui/index.html").read_text(encoding="utf-8")
     script = (ROOT / "src/webui/app.js").read_text(encoding="utf-8")
-    # Round 11 (L-9): the route form is gone; the integration and input
+    # The route form is gone; the integration and input
     # catalogue still names routes everywhere they are shown.
     assert 'id="route-source"' not in markup
     assert "function setRouteSourceOptions(" not in script

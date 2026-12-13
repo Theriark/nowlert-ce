@@ -272,15 +272,15 @@ def _approved_xo_notification(kind: str) -> Notification:
             vm_total=3,
             vm_success=3,
             successful_vms=[
-                "VM-01 | Admin",
-                "VM-06 | XO-02",
-                "VM-02 | XO-01",
+                "srv-01 | Admin",
+                "srv-06 | XO-02",
+                "srv-02 | XO-01",
             ],
         )
         item.vm_details = {
-            "VM-01 | Admin": {"size": "45.01 GiB", "speed": "33.73 MiB/s"},
-            "VM-06 | XO-02": {"size": "3.42 GiB", "speed": "28.11 MiB/s"},
-            "VM-02 | XO-01": {"size": "3.62 GiB", "speed": "22.27 MiB/s"},
+            "srv-01 | Admin": {"size": "45.01 GiB", "speed": "33.73 MiB/s"},
+            "srv-06 | XO-02": {"size": "3.42 GiB", "speed": "28.11 MiB/s"},
+            "srv-02 | XO-01": {"size": "3.62 GiB", "speed": "22.27 MiB/s"},
         }
         return item
 
@@ -301,13 +301,13 @@ def _approved_xo_notification(kind: str) -> Notification:
             vm_total=3,
             vm_success=2,
             vm_failed=1,
-            successful_vms=["VM-04 | Docker", "VM-08 | Zabbix"],
-            failed_vms=["VM-14 | Windows Server"],
+            successful_vms=["srv-04 | Docker", "srv-08 | Zabbix"],
+            failed_vms=["srv-14 | Windows Server"],
         )
         item.vm_details = {
-            "VM-04 | Docker": {"size": "18.33 GiB", "speed": "27.95 MiB/s"},
-            "VM-08 | Zabbix": {"size": "7.23 GiB", "speed": "26.99 MiB/s"},
-            "VM-14 | Windows Server": {
+            "srv-04 | Docker": {"size": "18.33 GiB", "speed": "27.95 MiB/s"},
+            "srv-08 | Zabbix": {"size": "7.23 GiB", "speed": "26.99 MiB/s"},
+            "srv-14 | Windows Server": {
                 "size": "23.66 GiB",
                 "speed": "34.25 MiB/s",
                 "error": "Body Timeout Error",
@@ -331,13 +331,13 @@ def _approved_xo_notification(kind: str) -> Notification:
         vm_total=3,
         vm_success=2,
         vm_skipped=1,
-        successful_vms=["VM-03 | Home Assistant", "VM-09 | Management"],
-        skipped_vms=["VM-12 | Maintenance Window"],
+        successful_vms=["srv-03 | Home Assistant", "srv-09 | Management"],
+        skipped_vms=["srv-12 | Maintenance Window"],
     )
     item.vm_details = {
-        "VM-03 | Home Assistant": {"size": "12.40 GiB", "speed": "24.70 MiB/s"},
-        "VM-09 | Management": {"size": "13.90 GiB", "speed": "26.10 MiB/s"},
-        "VM-12 | Maintenance Window": {
+        "srv-03 | Home Assistant": {"size": "12.40 GiB", "speed": "24.70 MiB/s"},
+        "srv-09 | Management": {"size": "13.90 GiB", "speed": "26.10 MiB/s"},
+        "srv-12 | Maintenance Window": {
             "size": "5.50 GiB",
             "error": (
                 "Backup policy excluded this VM during its maintenance window"
@@ -406,7 +406,7 @@ def test_xo_modern_card_matches_approved_success_geometry():
     assert any(
         all(
             value in line
-            for value in ("VM-01 | Admin", "VM-06 | XO-02", "VM-02 | XO-01")
+            for value in ("srv-01 | Admin", "srv-06 | XO-02", "srv-02 | XO-01")
         )
         for line in vm_panel.splitlines()
     )
@@ -441,7 +441,7 @@ def test_xo_modern_card_matches_approved_failure_geometry():
     assert "✅ SUCCESSFUL VMS (2)" in vm_panel
     assert "❌ FAILED VM (1)" in vm_panel
     assert any(
-        "VM-04 | Docker" in line and "VM-14 | Windows Server" in line
+        "srv-04 | Docker" in line and "srv-14 | Windows Server" in line
         for line in vm_panel.splitlines()
     )
     assert "18.33 GiB" in vm_panel
@@ -470,8 +470,8 @@ def test_xo_modern_card_matches_approved_skipped_geometry():
     assert "✅ SUCCESSFUL VMS (2)" in vm_panel
     assert "⚠ SKIPPED VM (1)" in vm_panel
     assert any(
-        "VM-03 | Home Assistant" in line
-        and "VM-12 | Maintenance Window" in line
+        "srv-03 | Home Assistant" in line
+        and "srv-12 | Maintenance Window" in line
         for line in vm_panel.splitlines()
     )
     assert "12.40 GiB" in vm_panel

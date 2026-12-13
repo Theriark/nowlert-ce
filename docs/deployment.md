@@ -16,7 +16,8 @@ Development -> Stage -> Release CE
 
 The workflows deploy, tag and publish; neither workflow moves a branch.
 GitHub's Actions token may not move a branch to a commit that changes workflow
-files, so the gate script moves `stage` and `main` with the operator token:
+files, so the maintainers' gate script moves `stage` and `main` with a
+maintainer's token:
 
 - after a successful Stage run, the gate script fast-forwards `stage` to the
   new candidate tag;
@@ -326,7 +327,8 @@ The release branches represent approved source state:
 The release path is Development -> Stage -> Release CE. Both buttons run from
 `development`, take no required inputs and accept an optional `dry_run`
 (default `false`) that performs every read and check and changes nothing.
-Gate 2 approval runs `promote-stage.yml`; Gate 3 approval runs `release.yml`.
+Maintainers promote a candidate with `promote-stage.yml` and publish a release
+with `release.yml`.
 `main` is never merged into `development`.
 
 The current stable release is 3.1.6. The next release, the first of the new
@@ -339,43 +341,24 @@ Development to the release.
 A push to `development` runs Continuous Integration. After the CI test/build job
 passes, the same Continuous Integration workflow directly builds and publishes
 the Development candidate as `ghcr.io/theriark/nowlert-ce:sha-<commit>` and
-deploys it to CE Development. There is no standalone Development Image workflow.
+deploys it to the maintainers' Development environment. There is no standalone
+Development Image workflow.
 
 Continuous Integration does not run for ordinary pushes to `main`; `main` is a
 release result, not another test environment.
 
-CE Development receives Datadog unified service identity and Runtime SCA during
-the same Dokploy deployment:
-
-```text
-DD_SERVICE=nowlert-ce
-DD_ENV=development
-DD_VERSION=<40-char development SHA>
-NOWLERT_DDTRACE_ENABLED=true
-DD_APPSEC_SCA_ENABLED=true
-DD_IAST_ENABLED=true
-DD_AGENT_HOST=datadog-agent
-DD_TRACE_AGENT_PORT=8126
-```
-
-The production image ships the pinned Datadog Python tracer, but `start.sh`
-wraps Nowlert with `ddtrace-run` only when `NOWLERT_DDTRACE_ENABLED=true`.
-Continuous Integration sets that activation flag only for CE Development, so
-the same image keeps the normal `python3 main.py` startup unless another
-environment explicitly opts in. Runtime SCA and Python IAST are both enabled
-for CE Development; Stage and public release environments remain opted out.
-
-The deployment helper preserves unrelated Dokploy environment variables and
-verifies the Datadog identity, Runtime SCA, IAST, and Agent transport settings
-after the deployment is healthy. CE Development explicitly connects to the
-dedicated Datadog Agent through the private `dokploy-network` service alias
-`datadog-agent` on trace port `8126`; the Agent does not publish that port on
-the host. Stage and public release environments are not opted into this
-Development-only runtime-security transport contract.
+The image ships the pinned Datadog Python tracer, but `start.sh` wraps Nowlert
+with `ddtrace-run` only when `NOWLERT_DDTRACE_ENABLED=true`. Without that flag
+the image keeps the normal `python3 main.py` startup. The maintainers enable
+tracing only on their Development environment; Stage and released images run
+without it unless an installation explicitly opts in with the standard Datadog
+settings (`DD_SERVICE`, `DD_ENV`, `DD_VERSION`, `DD_AGENT_HOST`,
+`DD_TRACE_AGENT_PORT` and, if wanted, `DD_APPSEC_SCA_ENABLED` and
+`DD_IAST_ENABLED`).
 
 ## Stage
 
-`promote-stage.yml` promotes exactly what CE Development runs. It:
+`promote-stage.yml` promotes exactly what Development runs. It:
 
 1. reads the image the Development application runs (`sha-<commit>`), checks
    that commit is part of `development`, that Development reports the commit's
@@ -437,8 +420,8 @@ gh workflow run release.yml \
 ```
 
 For Community Edition this stable registry publication is the production
-release boundary. There is no additional CE Dokploy `Production` deployment
-workflow; operators consume the released stable image from GHCR/Docker Hub.
+release boundary. There is no separate production deployment workflow; you run
+the released stable image from GHCR/Docker Hub.
 The current stable images are `ghcr.io/theriark/nowlert-ce:3.1.6` and
 `docker.io/theriark/nowlert-ce:3.1.6`.
 
@@ -498,7 +481,7 @@ Before a release, verify all of the following describe the same candidate:
 - `README.md`;
 - `DOCKERHUB_README.md`;
 - `CHANGELOG.md`;
-- current release notes/QA checklist;
+- current release notes and release checklist;
 - screenshots; and
 - the Development/Stage source SHA and immutable digest.
 

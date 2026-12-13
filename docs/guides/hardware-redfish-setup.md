@@ -389,7 +389,7 @@ URL; always check the saved subscription rather than relying on PATCH status.
 
 The same Supermicro controller's `EventService.SendTestEvent` action was invoked
 twice, with explicit Warning and OK severities and messages identifying them as
-QA tests with no hardware fault. Both action responses were HTTP 200. Nowlert
+test events with no hardware fault. Both action responses were HTTP 200. Nowlert
 recorded the Warning event at 04:23:36 UTC and the Successful event at 04:24:06
 UTC, each delivered to Discord on attempt 1 with HTTP 200 and no error.
 
@@ -410,7 +410,7 @@ result; its hardware fault/recovery pair is still pending.
 The follow-up readback confirmed that Dell's global `IPMILan.1#AlertEnable`
 setting is **Enabled**. A bounded callback trace following another accepted
 critical test request observed one callback containing three informational
-`USR0030` login events, with no QA message or requested critical test event.
+`USR0030` login events, with no test message or requested critical test event.
 Those are login-audit events, not evidence of a critical/recovery pair. The saved
 Nowlert noise rule targets `USR0030` from the trusted management client; do not
 enable duplicate routes or remove that noise rule to compensate for a test event

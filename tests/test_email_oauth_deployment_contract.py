@@ -61,7 +61,7 @@ def _compose_environment(path, provided=None):
 
 
 def test_fresh_install_without_mailbox_secrets_starts(tmp_path, monkeypatch):
-    # Gate 2 H-1: the quick start creates an empty secrets/ folder. The
+    # The quick start creates an empty secrets/ folder. The
     # startup call that loads mailbox OAuth applications must not fail.
     import pytest
 
@@ -95,7 +95,7 @@ def test_env_example_leaves_secret_file_paths_empty():
 
 
 def test_unreadable_mailbox_secret_file_leaves_login_unconfigured(tmp_path):
-    # Gate 2 H-1, defence in depth: an operator's *_CLIENT_SECRET_FILE that
+    # Defence in depth: an operator's *_CLIENT_SECRET_FILE that
     # points at a missing file turns that mailbox login off; it does not stop
     # Nowlert (src/main.py loads these at startup).
     from inputs.email_mailboxes import email_oauth_applications
@@ -125,7 +125,7 @@ def test_readable_mailbox_secret_file_is_used(tmp_path):
 
 
 def test_fresh_install_check_runs_in_its_own_project_and_container():
-    # Gate 2 CR714-L2: the CI fresh-install run must not share the
+    # The CI fresh-install run must not share the
     # "nowlert-ce" container name of compose.production.yaml with a Nowlert
     # already running on the host.
     script = (ROOT / ".github" / "scripts" / "fresh_install_smoke.sh").read_text(encoding="utf-8")

@@ -65,8 +65,8 @@ class HousekeepingScheduler:
         current = datetime.fromtimestamp(timestamp, zone)
         if self.service.last_outcome() == PARTIAL_OUTCOME:
             # The last run used its deleting budget with records left: one
-            # more run in each CONTINUE_MINUTES slot until they are gone
-            # (operator decision on #747 H-2), at any time of day.
+            # more run in each CONTINUE_MINUTES slot until they are gone,
+            # at any time of day.
             slot = current.minute // CONTINUE_MINUTES
             return self.service.run(period_key=f"continue:{current:%Y-%m-%dT%H}:{slot}")
         hour, minute = (

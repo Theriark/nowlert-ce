@@ -1,4 +1,4 @@
-"""Operator decision on #747 H-2: a housekeeping run deletes for a bounded
+"""A housekeeping run deletes for a bounded
 time; what is left goes on in the next runs, and Settings says how many old
 records are still being removed."""
 
@@ -256,7 +256,7 @@ def test_a_run_also_ends_after_its_time_in_all(tmp_path, monkeypatch):
 
 
 def test_a_step_deletes_at_most_its_row_cap(tmp_path, monkeypatch):
-    # Test Engineer r6: a step may cover a wide range of rowids, but it
+    # A step may cover a wide range of rowids, but it
     # deletes at most STEP_MAX_DELETE_ROWS, so no commit writes thousands
     # of rows' pages at once.
     database, admin = _state(tmp_path, monkeypatch, old=40, recent=0)
@@ -286,7 +286,7 @@ def test_a_step_deletes_at_most_its_row_cap(tmp_path, monkeypatch):
 
 
 def test_an_empty_step_does_not_grow_the_next(tmp_path, monkeypatch):
-    # Test Engineer r6: never grow the step after empty or cheap ranges.
+    # Never grow the step after empty or cheap ranges.
     database, admin = _state(tmp_path, monkeypatch, old=3, recent=0)
     # 400 recent rows between two old ones.
     with database.transaction() as connection:
@@ -343,7 +343,7 @@ def test_the_backlog_is_counted_at_most_once_in_a_while(tmp_path, monkeypatch):
 
 
 def test_a_commit_gives_way_to_a_reader_instead_of_making_requests_queue(tmp_path, monkeypatch):
-    # Test Engineer r7: a step's commit waited 9.8 s for a reader, and
+    # A step's commit waited 9.8 s for a reader, and
     # every new request queued behind it. The commit now waits at most
     # STEP_COMMIT_WAIT_SECONDS, rolls the step back (new readers go on), and
     # does it again after its pause, once the reader is done.
@@ -380,7 +380,7 @@ def test_a_commit_gives_way_to_a_reader_instead_of_making_requests_queue(tmp_pat
 
 
 def test_housekeeping_reads_every_history_table_through_its_time_index(tmp_path):
-    # #747 Code Reviewer r7 note 2: the rowid bounds of the records past
+    # The rowid bounds of the records past
     # their retention, and the backlog count Settings shows, use an index on
     # the table's timestamp instead of reading every row.
     database = Database(tmp_path / "state" / "nowlert.db")
@@ -396,7 +396,7 @@ def test_housekeeping_reads_every_history_table_through_its_time_index(tmp_path)
 
 
 def test_a_partial_run_is_audited_as_partial(tmp_path, monkeypatch):
-    # Test Engineer r7 L-3: the Audit log's outcome and its details agree.
+    # The Audit log's outcome and its details agree.
     database, admin = _state(tmp_path, monkeypatch)
     monkeypatch.setattr(housekeeping_module, "RUN_BUDGET_SECONDS", 1.0)
     service = _paced(_service(database), 1.0)
@@ -427,7 +427,7 @@ def test_saving_the_settings_counts_the_backlog_again(tmp_path, monkeypatch):
 
 
 def test_always_active_readers_still_let_a_run_delete(tmp_path, monkeypatch):
-    # #747 Code Reviewer r8 F1: with a reader always active (each holds the
+    # With a reader always active (each holds the
     # database for 0.3 s, longer than a commit gives way after), the
     # commits give way at first, then wait longer and longer (0.2, 0.4 s)
     # until one goes through: the run still deletes, and says how often it

@@ -1,6 +1,6 @@
 """Outbound delivery cannot be redirected to a refused address (SSRF).
 
-Code Reviewer, 3 Dec 2026, HIGH: requests followed redirects after only the
+Requests followed redirects after only the
 first URL was checked. Every outbound delivery call now goes through
 outputs/outbound_http.outbound_request: no automatic redirects, at most three
 redirect hops each checked like the first URL, no credential headers to
@@ -434,7 +434,7 @@ def test_nowlert_mobile_still_refuses_every_redirect():
     assert "allow_redirects=False" in source
 
 
-# PR #722 review: NAT64, environment proxies (L1), YAML pooled connection (L2).
+# NAT64, environment proxies, YAML pooled connection.
 
 from outputs.platform_common import public_address, validate_outbound_url  # noqa: E402
 
@@ -532,7 +532,7 @@ def clean_proxy_env(monkeypatch):
 
 
 def test_environment_proxy_keeps_working_and_is_reported(scripted_server, clean_proxy_env):
-    # L1: a proxy from the environment stays supported. Its connection goes
+    # A proxy from the environment stays supported. Its connection goes
     # to the proxy (here on 127.0.0.1, which the peer check would refuse), so
     # the peer check does not apply to proxied hops; this is recorded.
     clean_proxy_env.setenv("HTTP_PROXY", f"http://127.0.0.1:{scripted_server}")
@@ -573,7 +573,7 @@ class _LenientPolicy(OutboundPolicy):
 def test_yaml_same_origin_redirect_does_not_reuse_the_unchecked_connection(
     scripted_server, clean_proxy_env
 ):
-    # L2: hop 0 (operator's URL) is not peer-checked; the same-origin redirect
+    # Hop 0 (operator's URL) is not peer-checked; the same-origin redirect
     # hop must connect afresh and be peer-checked, not reuse the kept-alive
     # hop-0 connection.
     _Scripted.script = [(307, "/second")]
@@ -589,7 +589,7 @@ def test_yaml_same_origin_redirect_does_not_reuse_the_unchecked_connection(
     assert _Scripted.hits == ["/first"], "the checked hop must not reach the private address"
 
 
-# PR #722 test pass F-1: the checked address is pinned, so a rebinding answer
+# The checked address is pinned, so a rebinding answer
 # is refused before any TCP connect (no internal port oracle).
 
 import urllib3.util.connection as urllib3_connection  # noqa: E402
@@ -717,7 +717,7 @@ def test_pinned_connect_tries_the_next_checked_address(monkeypatch):
     assert connected == [("93.184.216.34", 443), ("93.184.216.35", 443)]
 
 
-# PR #722 re-review L1: a failed lookup is not retried unpinned; and TLS over
+# A failed lookup is not retried unpinned; and TLS over
 # a pinned connection verifies the original host name end to end.
 
 @pytest.fixture

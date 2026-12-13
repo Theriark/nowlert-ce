@@ -100,7 +100,7 @@ _EMAIL_TARGET_SETTINGS = ("server", "port", "security")
 PRIVATE_NETWORK_TARGET_NAMESPACE = "destination_private_network_target"
 
 # A private-network approval that is not a yes or no (catalogued): plain
-# words, no field name (#736 Test Engineer L-2).
+# words, no field name.
 PRIVATE_NETWORK_CHOICE = "Private-network delivery can only be approved or withdrawn (true or false)."
 
 
@@ -443,7 +443,7 @@ class DestinationStore:
         """Update destination metadata while preserving its stable database ID.
 
         credential_changed: the request also sent a new credential, so the
-        save is recorded even when no field changes (#742 review r4 F1).
+        save is recorded even when no field changes.
 
         A change of private-network approval is recorded as its own event;
         private_network_audit=False leaves that to the caller (an automatic
@@ -483,8 +483,8 @@ class DestinationStore:
             enabled_value = enabled
         else:
             raise ValueError("destination enabled must be a boolean")
-        # A save that changes nothing writes and records nothing (#742 Test
-        # Engineer L-1); a new credential is a change of where alerts go.
+        # A save that changes nothing writes and records nothing;
+        # a new credential is a change of where alerts go.
         if (
             not credential_changed
             and str(row["name"]) == display
@@ -758,10 +758,10 @@ class DestinationStore:
         return isinstance(settings, dict) and settings.get("allow_private_network") is True
 
     def _audit_private_network_change(self, actor, destination_id, before, *, reason=None) -> None:
-        """Record a change of private-network approval, whatever path wrote it
-        (Gate 2 walk M-1): destination.approve_private_network or
+        """Record a change of private-network approval, whatever path wrote it:
+        destination.approve_private_network or
         destination.withdraw_private_network with the details the dedicated
-        endpoint records (AUD-PN-1). Nothing when the stored value is still
+        endpoint records. Nothing when the stored value is still
         ``before``."""
 
         row = self._record(destination_id)

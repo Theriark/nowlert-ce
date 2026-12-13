@@ -1,4 +1,4 @@
-"""Gate 2 walk L-6: a destination that a route uses is deleted (the
+"""A destination that a route uses is deleted (the
 route_destinations link cascades): the route stays without it and the
 destination's delivery history is kept. The WebUI's confirmation says so."""
 

@@ -794,7 +794,7 @@ MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
         19,
         "clear unapproved private-network destinations",
         (
-            # Round-11 PR-I: before this release the destination update path
+            # Before this release the destination update path
             # let an owner who is not an administrator turn on
             # allow_private_network. Clear it on every destination whose
             # owner is not an administrator; an administrator approves again.
@@ -814,13 +814,13 @@ MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
         20,
         "audit log indexes",
         (
-            # NCE-134: the Audit log page and its seven-day summary read
+            # The Audit log page and its seven-day summary read
             # these indexes instead of scanning every event (1.4-1.5 s each
             # at about 900k events). Building them on such a log takes
             # seconds once, at the upgrade; IF NOT EXISTS keeps a rerun
             # harmless. These are the statements schema 20 was first
             # published with; later changes are schema 21, so every copy
-            # that already applied 20 gets them too (#747 review r8 L1).
+            # that already applied 20 gets them too.
             "CREATE INDEX IF NOT EXISTS audit_events_action ON audit_events(action)",
             "CREATE INDEX IF NOT EXISTS audit_events_outcome ON audit_events(outcome)",
             "CREATE INDEX IF NOT EXISTS audit_events_resource_type ON audit_events(resource_type)",
@@ -832,7 +832,7 @@ MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
         21,
         "audit log and history time indexes",
         (
-            # NCE-134 review r2: (resource_type, created_at, outcome) and
+            # (resource_type, created_at, outcome) and
             # (resource_type, resource_id, actor_user_id, action) replace
             # the resource_type-only index, and (created_at, outcome) makes
             # the created_at-only index of schema 1 redundant.
@@ -841,7 +841,7 @@ MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
             "DROP INDEX IF EXISTS audit_events_resource_type",
             "DROP INDEX IF EXISTS audit_events_created_at",
             # Housekeeping finds and counts the records past their retention
-            # through these (#747 Code Reviewer r7 note 2): without them, its
+            # through these: without them, its
             # rowid bounds and the backlog count Settings shows read every
             # row of a large history table.
             "CREATE INDEX IF NOT EXISTS delivery_attempts_created ON delivery_attempts(created_at)",

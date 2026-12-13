@@ -1,4 +1,4 @@
-"""#747, the cold-open stall: a backup's maintenance() blocks every other
+"""The cold-open stall: a backup's maintenance() blocks every other
 connection, and it was held while the backup's database copy was checked
 (PRAGMA integrity_check of the whole copy, about 40 s at 900,000 audit
 events), so pages waited that long after a scheduled backup. It is now held
@@ -47,7 +47,7 @@ def _store(tmp_path, clock=None):
 
 
 def test_the_manifest_date_is_the_backup_names_moment(tmp_path):
-    # #747 review r4 L2: one clock reading names the backup and dates its
+    # One clock reading names the backup and dates its
     # manifest, though the copy is checked later.
     import json
     from datetime import datetime, timezone
@@ -61,7 +61,7 @@ def test_the_manifest_date_is_the_backup_names_moment(tmp_path):
 
 
 def test_an_unfinished_backup_folder_is_swept_at_startup(tmp_path):
-    # #747 review r4 note 1: a .create-<id> folder left by a backup that was
+    # A .create-<id> folder left by a backup that was
     # cut short (it may hold copied secrets) is removed at startup only, when
     # no backup runs.
     database, store = _store(tmp_path)

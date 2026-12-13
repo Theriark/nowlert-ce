@@ -1,6 +1,6 @@
 # Release validation archive
 
-These checklists record acceptance and QA evidence for individual releases.
+These checklists record acceptance and release validation evidence for individual releases.
 They are historical engineering records, not setup instructions or application configuration.
 For current operator guidance, use the [documentation index](../../README.md).
 
