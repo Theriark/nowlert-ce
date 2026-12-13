@@ -16,7 +16,9 @@ def test_round26_import_preview_is_driven_by_backend_preview_payload():
     assert "function renderImportIssues(preview)" in app
     assert "renderImportPreview(response.preview);" in app
     assert 'const errors = Array.isArray(preview?.errors) ? preview.errors.length : 0;' in app
-    assert 'const warnings = Array.isArray(preview?.warnings) ? preview.warnings.length : 0;' in app
+    # The Warnings metric counts the listed rows: the reused built-in routes
+    # are one row (importPreviewIssues).
+    assert 'const warnings = importPreviewIssues(preview).filter((item) => item.kind === "warning").length;' in app
     assert 'importPreviewCount(preview, "destinations")' in app
     assert 'importPreviewCount(preview, "routes")' in app
     assert 'JSON.stringify(preview || {}, null, 2)' in app

@@ -124,7 +124,7 @@ function harness({type = 'webhook', owner = true} = {}) {
   });
   vm.runInContext(constantOf(appSource, 'WEBHOOK_TRANSPORT_METHODS'), context);
   for (const name of [
-    'webhookTransportState', 'webhookTransportWarningText', 'webhookTransportCardParts', 'webhookTransportTextarea',
+    'webhookTransportState', 'webhookTransportWarningText', 'webhookTransportCardParts', 'webhookTransportFieldValues', 'webhookTransportTextarea',
     'renderWebhookTransportSection', 'webhookTransportSaveParts', 'textWithHeaderName',
   ]) vm.runInContext(sourceOf(appSource, name), context);
   return {context, form, byId};
@@ -278,6 +278,14 @@ test('without a key the save is one request as before', async () => {
   assert.deepEqual(calls, [['/destinations', {method: 'POST', body: {name: 'New'}}]]);
 });
 
+test('a new webhook sends its signing key with its first credential, in one POST', async () => {
+  const {context, calls} = sendHarness();
+  await context.sendDestinationSave('', {name: 'New', secret: {url: 'https://hooks.example.test/new'}}, 'throwaway-test-signing-key');
+  assert.deepEqual(calls, [['/destinations', {method: 'POST', body: {
+    name: 'New', secret: {url: 'https://hooks.example.test/new', hmac_secret: 'throwaway-test-signing-key'},
+  }}]]);
+});
+
 test('invalid JSON is refused before saving', () => {
   const {context, byId} = harness();
   context.renderWebhookTransportSection(webhook('custom'));
@@ -355,6 +363,47 @@ test('custom_transport: false is never shown as a custom transport in use', () =
   assert.equal(context.webhookTransportState(webhook('custom', [], {...LEGACY, custom_transport: true})), 'custom');
   // An unknown state is treated as standard.
   assert.equal(context.webhookTransportState(webhook('unexpected')), 'standard');
+});
+
+test('a new webhook offers the section unticked, and keeps changed values off unless ticked', () => {
+  const {context, byId} = harness();
+  context.renderWebhookTransportSection(null);
+  const section = byId('destination-transport');
+  assert.ok(section, 'a new generic webhook has the section');
+  assert.equal(section.dataset.transportMode, 'new');
+  const field = (key) => section.querySelector(`[data-transport-field="${key}"]`);
+  assert.equal(field('activate').checked, false, 'unticked');
+  assert.equal(field('method').value, 'POST');
+  assert.equal(field('timeout_seconds').value, '15');
+  assert.equal(field('sign_hmac').checked, false);
+  assert.match(section.text(), /Left as they are, this webhook sends a standard POST/);
+  assert.doesNotMatch(section.text(), /These settings are in use/);
+  // Nothing changed: a standard webhook, no transport keys.
+  assert.deepEqual(JSON.parse(JSON.stringify(context.webhookTransportSaveParts().settings)), {});
+  // A change does not tick the box; unticked, the values are kept off.
+  field('method').value = 'PUT';
+  field('method').dispatch('change');
+  field('headers').value = '{"X-Team": "ops"}';
+  field('headers').dispatch('input');
+  assert.equal(field('activate').checked, false, 'a change never ticks Turn on here');
+  assert.deepEqual(JSON.parse(JSON.stringify(context.webhookTransportSaveParts().settings)), {
+    method: 'PUT', timeout_seconds: 15, headers: {'X-Team': 'ops'}, body_template: '', sign_hmac: false, custom_transport: false,
+  });
+  // Ticked: turned on, with a signing key for the first credential.
+  field('activate').checked = true;
+  field('sign_hmac').checked = true;
+  field('hmac_secret').value = 'throwaway-test-signing-key';
+  const on = context.webhookTransportSaveParts();
+  assert.equal(on.settings.custom_transport, true);
+  assert.equal(on.settings.sign_hmac, true);
+  assert.equal(on.hmacSecret, 'throwaway-test-signing-key');
+
+  // Another type, or a saved standard webhook, still has no section.
+  for (const [options, item] of [[{type: 'discord'}, null], [{}, webhook('standard', [], {message_style: 'modern', custom_transport: false})]]) {
+    const other = harness(options);
+    other.context.renderWebhookTransportSection(item);
+    assert.equal(other.byId('destination-transport'), null);
+  }
 });
 
 test('the administrator card shows Review needed without the URL or settings', () => {

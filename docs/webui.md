@@ -313,6 +313,20 @@ reports its state and the WebUI shows it (see
   - **For one already in use,** it says that saving keeps them on.
 - **Custom transport.** The owner's card shows this badge while the settings
   are in use.
+- **A new generic webhook.** **Add destination** with the type **Generic
+  webhook** shows the **Custom transport** section with the standard values
+  (`POST`, 15 seconds, no headers or template, unsigned) and **Turn on these
+  settings when saving** unticked; changing a value never ticks it. Saved
+  unchanged, the webhook is a standard one. Saved with changed values and the
+  box unticked, the values are stored but not used (`"custom_transport":
+  false`), and the card shows **Review needed**. Ticked, they are used at
+  once. Any user can do this for their own webhook, without the API:
+  **Destinations** > **+ New destination** > Type **Generic webhook** > enter
+  the name and the webhook URL > in **Custom transport** set, for example,
+  **Method** `PUT` or a header > leave **Turn on these settings when saving**
+  unticked > **Save destination**. The card then shows **Review needed**, and
+  **Edit** shows the stored values with the box unticked. A saved standard
+  webhook has no **Custom transport** section.
 - **Signing without a key.** The card and the editor say: "Signing is on, but
   no signing key is stored, so nothing is sent. Add a signing key or switch
   signing off, then save." The editor has both: the signing key field and the
@@ -760,7 +774,10 @@ The administration UI provides:
   owner>)" (then " (2)", " (3)"), and the preview says so. A built-in route
   the account already has is used as it is, not copied: the preview counts
   the routes it creates and says how many already exist, and the result says
-  how many existing routes were used.
+  how many existing routes were used. In the preview's **Issues** list the
+  server's warning for each such route is one row, "81 built-in routes
+  already exist and will be reused.", whose route names open below it; the
+  other warnings keep a row each.
 
 Data tools deliberately excludes users, credentials, token material, Delivery
 history and Audit log. Housekeeping controls local history retention separately.

@@ -2003,6 +2003,126 @@ test("a pending webhook's custom transport is turned on only by the checkbox on 
   assert.deepEqual(page.errors, [], "no script errors");
 });
 
+// A user (not an administrator) sets up custom transport values without
+// turning them on, in the WebUI alone: Destinations > + New destination >
+// Generic webhook, name and URL, Custom transport: Method PUT and a header,
+// "Turn on these settings when saving" left unticked, Save destination. The
+// POST sends the values with custom_transport: false; the card then shows
+// Review needed and Edit shows the section with Turn on unticked.
+// I18N_PAGES_SHOTS saves the new-webhook section and the card at 1440, 768
+// and 390.
+for (const language of ["en-GB", "de-DE"]) {
+  test(`a user creates a webhook whose custom transport is kept for review in ${language}`, {timeout: 240000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const tr = backlogCatalogue(language);
+    const user = {...STUB["/api/v2/session"].body.user, role: "user"};
+    const created = [];
+    const posts = [];
+    const handle = (request, url, response) => {
+      if (url.pathname === "/api/v2/destinations" && request.method === "GET") {
+        response.writeHead(200, {"Content-Type": "application/json"});
+        response.end(JSON.stringify({...STUB["/api/v2/destinations"].body, destinations: created}));
+        return true;
+      }
+      if (url.pathname !== "/api/v2/destinations" || request.method !== "POST") return false;
+      let raw = "";
+      request.on("data", (chunk) => { raw += chunk; });
+      request.on("end", () => {
+        const body = JSON.parse(raw || "{}");
+        posts.push(body);
+        const {custom_transport: marker, ...settings} = body.settings || {};
+        const destination = {
+          id: "e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5", name: body.name, output_type: "webhook", enabled: true, shared: false,
+          owner_user_id: user.id, owner_username: user.username, owned: true, can_edit_destination: true, secret_configured: true,
+          settings: {...settings, custom_transport: marker}, route_ids: [], actual_route_ids: [],
+          webhook_transport: {state: marker === false ? "pending_review" : "custom", warnings: [], signing_key_stored: false},
+        };
+        created.splice(0, created.length, destination);
+        response.writeHead(201, {"Content-Type": "application/json"});
+        response.end(JSON.stringify({destination}));
+      });
+      return true;
+    };
+    const transform = (pathname, body) => {
+      if (pathname === "/api/v2/session" && body?.user) body.user.role = "user";
+      return body;
+    };
+    const page = await webuiLows(binary, language, {handle, transform});
+    const seen = {};
+    try {
+      await page.open("destinations", "!document.getElementById('add-destination-button').hidden");
+      seen.role = await page.evaluate("state.user.role");
+      await page.evaluate(`(async () => {
+        document.getElementById("add-destination-button").click();
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        const type = document.getElementById("destination-type");
+        type.value = "webhook";
+        type.dispatchEvent(new Event("change", {bubbles: true}));
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        document.getElementById("destination-name").value = "Operations webhook";
+        document.querySelector('#destination-secrets [data-field="url"]').value = "https://hooks.example.test/operations";
+        const section = document.getElementById("destination-transport");
+        const method = section.querySelector('[data-transport-field="method"]');
+        method.value = "PUT";
+        method.dispatchEvent(new Event("change", {bubbles: true}));
+        section.querySelector('[data-transport-field="headers"]').value = '{"X-Team": "ops"}';
+      })()`);
+      seen.form = await page.evaluate(`(() => {
+        const section = document.getElementById("destination-transport");
+        const box = section.getBoundingClientRect();
+        return {visible: box.height > 0 && getComputedStyle(section).display !== "none", ticked: section.querySelector('[data-transport-field="activate"]').checked};
+      })()`);
+      for (const width of BACKLOG_SHOT_WIDTHS) {
+        await backlogWidth(page, width);
+        await page.evaluate(`document.querySelector('#destination-transport [data-transport-field="activate"]').scrollIntoView({block: "center"})`);
+        await backlogShot(page, `new-webhook-kept-off-${language}-${width}`);
+      }
+      await backlogWidth(page, 1440);
+      seen.closed = await page.evaluate(`(async () => {
+        document.getElementById("destination-submit").click();
+        for (let tries = 0; tries < 50 && document.getElementById("destination-dialog").open; tries += 1) {
+          await new Promise((resolve) => setTimeout(resolve, 100));
+        }
+        await new Promise((resolve) => setTimeout(resolve, 600));
+        return !document.getElementById("destination-dialog").open;
+      })()`);
+      seen.card = await page.evaluate(`(() => {
+        const card = document.querySelector('.resource-card[data-destination-id="e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5"]');
+        return card ? [...card.querySelectorAll('[data-webhook-transport]')].map((node) => node.textContent.trim()) : null;
+      })()`);
+      for (const width of BACKLOG_SHOT_WIDTHS) {
+        await backlogWidth(page, width);
+        await page.evaluate(`document.querySelector('.resource-card[data-destination-id="e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5"]')?.scrollIntoView({block: "center"})`);
+        await backlogShot(page, `kept-off-card-${language}-${width}`);
+      }
+      await backlogWidth(page, 1440);
+      seen.edit = await page.evaluate(`(async () => {
+        document.querySelector('.resource-card[data-destination-id="e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5"] [data-action="edit-destination"]').click();
+        for (let tries = 0; tries < 40 && !document.getElementById("destination-transport"); tries += 1) {
+          await new Promise((resolve) => setTimeout(resolve, 100));
+        }
+        const section = document.getElementById("destination-transport");
+        return {mode: section?.dataset.transportMode, ticked: section?.querySelector('[data-transport-field="activate"]').checked, method: section?.querySelector('[data-transport-field="method"]').value};
+      })()`);
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    assert.equal(seen.role, "user");
+    assert.deepEqual(seen.form, {visible: true, ticked: false});
+    assert.equal(seen.closed, true, "the dialog closed after the save");
+    assert.equal(posts.length, 1, JSON.stringify(posts));
+    assert.equal(posts[0].output_type, "webhook");
+    assert.equal(posts[0].settings.custom_transport, false);
+    assert.equal(posts[0].settings.method, "PUT");
+    assert.deepEqual(posts[0].settings.headers, {"X-Team": "ops"});
+    assert.equal(posts[0].secret.url, "https://hooks.example.test/operations");
+    assert.deepEqual(seen.card, [tr["Review needed"]]);
+    assert.deepEqual(seen.edit, {mode: "pending_review", ticked: false, method: "PUT"});
+  });
+}
+
 // The custom transport card is boxed like
 // Credentials, its subtitle wraps, the editor heading does not overflow, and
 // the signing help keeps X-Nowlert-Signature unbroken (stacked under its
@@ -8637,6 +8757,96 @@ for (const language of ["en-GB", "de-DE"]) {
       assert.doesNotMatch(user[view], /Admin (rule|group|mailbox|message|destination) \d/, `user ${view} shows the admin's data: ${user[view].slice(0, 300)}`);
       assert.match(adminAgain[view], new RegExp(`Admin ${word} 1`), `admin again ${view}`);
       assert.doesNotMatch(adminAgain[view], /Operator (rule|group|mailbox|message|destination) \d/, `admin again ${view}`);
+    }
+  });
+}
+
+// A plain export imported again matches every built-in route: the server
+// sends one warning per route (dozens). The Issues list shows them as one
+// counted row whose names open below it; every other warning stays a row of
+// its own, and the Warnings metric counts the rows. I18N_PAGES_SHOTS saves
+// the open list at 1440, 768 and 390.
+for (const language of ["en-GB", "de-DE"]) {
+  test(`an import that reuses 80 built-in routes lists them as one warning in ${language}`, {timeout: 180000}, async (t) => {
+    const binary = needChrome(t);
+    if (!binary) return;
+    const tr = backlogCatalogue(language);
+    const names = Array.from({length: 80}, (_, index) => `Built-in input ${index + 1}`);
+    const preview = {
+      valid: true,
+      fingerprint: "e".repeat(64),
+      destinations: [{ref: "d1", owner: "nowlert-admin", name: "Imported webhook", output_type: "webhook", shared: false, enabled: true, secret_present: true, secret_required: true, settings_reentry: [], route_refs: [], filtering_enabled: true, filters: 0}],
+      routes: names.map((name, index) => ({ref: `r${index + 1}`, owner: "nowlert-admin", name, source: "grafana", input_type: "webhook", enabled: true, existing: true})),
+      warnings: [
+        "Imported webhook: credential was intentionally not exported; destination will be imported disabled",
+        ...names.map((name) => `${name}: a built-in route that already exists here as ${name}; the import uses it and creates no copy`),
+        "Imported webhook will be imported as Imported webhook (2)",
+      ],
+      errors: [],
+      summary: {destinations: 1, routes: 0, routes_existing: 80, filters: 0},
+    };
+    const handle = (request, url, response) => {
+      if (request.method !== "POST" || url.pathname !== "/api/v2/portability/preview") return false;
+      response.writeHead(200, {"Content-Type": "application/json"});
+      response.end(JSON.stringify({preview}));
+      return true;
+    };
+    const page = await webuiLows(binary, language, {handle});
+    const seen = {};
+    try {
+      await page.open("backups", "document.getElementById('portable-file')");
+      seen.list = await page.evaluate(`(async () => {
+        const input = document.getElementById("portable-file");
+        const transfer = new DataTransfer();
+        transfer.items.add(new File([JSON.stringify({schema: "nowlert.portable", version: 1})], "export.json", {type: "application/json"}));
+        input.files = transfer.files;
+        await previewImport("portable");
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        const rows = [...document.querySelectorAll("#import-issue-list .reference-import-issue")];
+        const details = document.querySelector("#import-issue-list details");
+        const before = details ? details.open : null;
+        details?.querySelector("summary").focus();
+        const focused = document.activeElement === details?.querySelector("summary");
+        details?.querySelector("summary").click();
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        return {
+          rows: rows.length,
+          kinds: rows.map((row) => row.className.includes("is-warning") ? "warning" : "error"),
+          summary: details?.querySelector("summary").textContent.trim(),
+          names: details?.querySelector(".reference-import-issue-names").textContent,
+          before, after: details?.open, focused,
+          count: document.getElementById("import-issue-count").textContent,
+          metric: document.getElementById("import-metric-warnings").textContent,
+        };
+      })()`);
+      for (const width of BACKLOG_SHOT_WIDTHS) {
+        await backlogWidth(page, width);
+        const layout = await page.evaluate(`(() => {
+          const details = document.querySelector("#import-issue-list details");
+          details.scrollIntoView({block: "center"});
+          const names = details.querySelector(".reference-import-issue-names");
+          const row = details.closest(".reference-import-issue").getBoundingClientRect();
+          const box = names.getBoundingClientRect();
+          return {inside: box.left >= row.left - 0.5 && box.right <= row.right + 0.5, sideways: names.scrollWidth > names.clientWidth + 1};
+        })()`);
+        seen[width] = layout;
+        await backlogShot(page, `import-built-in-routes-${language}-${width}`);
+      }
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+    const forms = tr["{0} built-in route already exists and will be reused.|{0} built-in routes already exist and will be reused."].split("|");
+    const expected = forms[forms.length - 1].replace("{0}", new Intl.NumberFormat(language).format(80));
+    assert.equal(seen.list.rows, 3, "two other warnings and one counted row");
+    assert.deepEqual(seen.list.kinds, ["warning", "warning", "warning"]);
+    assert.equal(seen.list.summary, expected);
+    assert.equal(seen.list.names, names.join(", "));
+    assert.deepEqual([seen.list.before, seen.list.after, seen.list.focused], [false, true, true]);
+    assert.equal(seen.list.count, "3");
+    assert.equal(seen.list.metric, "3");
+    for (const width of BACKLOG_SHOT_WIDTHS) {
+      assert.deepEqual(seen[width], {inside: true, sideways: false}, `${language} ${width}`);
     }
   });
 }

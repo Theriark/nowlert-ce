@@ -365,8 +365,13 @@ Nothing is switched over automatically:
   warning `hmac_secret_missing`. A later save with `"custom_transport": true`
   (and a signing key when `sign_hmac` is on) turns them on.
 
-  Custom values are set through the API; the WebUI has no fields for them on
-  a standard webhook. Once a generic webhook has custom values, its owner sees
+  A saved standard webhook has no Custom transport fields in the WebUI. Its
+  owner sets custom values through the API, or creates a new generic webhook
+  in the WebUI: **Add destination** with the type **Generic webhook** shows
+  the **Custom transport** section with **Turn on these settings when
+  saving** unticked, and saving changed values that way sends
+  `"custom_transport": false`, so the new webhook shows **Review needed**
+  (see [webui.md](webui.md)). Once a generic webhook has custom values, its owner sees
   **Review needed** (or **Custom transport**) on its card, and **Edit** shows a
   **Custom transport** section with the stored method, timeout, headers, body
   template and signing. Ticking **Turn on these settings when saving** there

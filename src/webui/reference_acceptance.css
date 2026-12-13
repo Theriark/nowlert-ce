@@ -3410,3 +3410,28 @@ button.reference-preview-route-more:focus-visible {
   fill: currentColor;
   stroke: none;
 }
+
+/* The reused built-in routes of an import: one warning row that counts them;
+   its names open below the count. */
+.reference-import-issue-details > summary {
+  cursor: pointer;
+  list-style-position: outside;
+  margin-left: 12px;
+}
+
+.reference-import-issue-details > summary:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid #f0bd2d;
+  outline-offset: 2px;
+}
+
+.reference-import-issue-names {
+  color: #9aa8b4;
+  display: block;
+  font-size: 0.6rem;
+  line-height: 1.5;
+  margin-top: 6px;
+  max-height: 120px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}

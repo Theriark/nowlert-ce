@@ -5178,20 +5178,51 @@ function importExistingRoutesNote(count) {
     : "";
 }
 
+// The server's warning for each built-in route the account already has
+// ("<name>: a built-in route that already exists here as <name>; …").
+const IMPORT_BUILT_IN_ROUTE_WARNING = /^(.+): a built-in route that already exists here as .+; the import uses it and creates no copy$/;
+
+// The preview's errors and warnings as issue rows. The warnings about
+// built-in routes that already exist (one per route, often dozens) become
+// one row that counts them and lists their names; every other warning
+// stays as it is.
 function importPreviewIssues(preview) {
   const normalize = (value) => String(
     value && typeof value === "object" ? (value.message || value.error || JSON.stringify(value)) : (value || ""),
   ).trim();
+  const warnings = [];
+  let builtIn = null;
+  for (const value of Array.isArray(preview?.warnings) ? preview.warnings : []) {
+    const text = normalize(value);
+    const match = text.match(IMPORT_BUILT_IN_ROUTE_WARNING);
+    if (!match) {
+      warnings.push({ kind: "warning", text });
+    } else if (builtIn) {
+      builtIn.builtInRoutes.push(match[1]);
+    } else {
+      builtIn = { kind: "warning", text, builtInRoutes: [match[1]] };
+      warnings.push(builtIn);
+    }
+  }
   return [
     ...(Array.isArray(preview?.errors) ? preview.errors : []).map((value) => ({
       kind: "error",
       text: normalize(value),
     })),
-    ...(Array.isArray(preview?.warnings) ? preview.warnings : []).map((value) => ({
-      kind: "warning",
-      text: normalize(value),
-    })),
+    ...warnings,
   ].filter((item) => item.text);
+}
+
+// The one row of the built-in routes an import reuses: the count, and their
+// names behind a disclosure.
+function importBuiltInRoutesIssue(names) {
+  const details = element("details", { className: "reference-import-issue-details" }, [
+    element("summary", {
+      text: countText("{0} built-in route already exists and will be reused.|{0} built-in routes already exist and will be reused.", names.length),
+    }),
+    element("small", { className: "reference-import-issue-names", text: names.join(", ") }),
+  ]);
+  return element("span", { className: "reference-import-issue-text" }, [details]);
 }
 
 // An import preview message from the server, translated. A message about one
@@ -5239,7 +5270,9 @@ function renderImportIssues(preview) {
     row.append(
       element("span", { className: "reference-import-issue-index", text: String(index + 1) }),
       element("span", { className: "reference-import-issue-icon", text: issue.kind === "error" ? "!" : "△" }),
-      element("span", { className: "reference-import-issue-text", text: importIssueText(issue) }),
+      issue.builtInRoutes
+        ? importBuiltInRoutesIssue(issue.builtInRoutes)
+        : element("span", { className: "reference-import-issue-text", text: importIssueText(issue) }),
       element("small", { text: issue.kind === "error" ? t("Error") : t("Warning") }),
     );
     list.append(row);
@@ -5254,7 +5287,8 @@ function renderImportPreview(preview) {
   const fingerprint = String(preview?.fingerprint || "");
   const valid = preview?.valid === true;
   const errors = Array.isArray(preview?.errors) ? preview.errors.length : 0;
-  const warnings = Array.isArray(preview?.warnings) ? preview.warnings.length : 0;
+  // As listed below: the reused built-in routes are one warning.
+  const warnings = importPreviewIssues(preview).filter((item) => item.kind === "warning").length;
 
   const fingerprintValue = byId("import-metric-fingerprint");
   const fingerprintState = byId("import-metric-fingerprint-state");
@@ -6029,13 +6063,18 @@ function renderWebhookTransportSection(item) {
       }));
     }
   }
-  if (!item || item.output_type !== "webhook" || type !== "webhook") return;
-  const transport = item.webhook_transport;
+  // A new generic webhook offers the section with the standard values and
+  // Turn on unticked: values changed and saved unticked are kept for review
+  // (Review needed, custom_transport: false), the one way an owner sets up
+  // custom values without the API.
+  const isNew = !item && type === "webhook";
+  if (!isNew && (!item || item.output_type !== "webhook" || type !== "webhook")) return;
+  const transport = isNew ? { state: "new", warnings: [], signing_key_stored: false } : item.webhook_transport;
   // A standard webhook (custom_transport: false, nothing custom stored) has
   // no Custom transport section.
-  const transportState = webhookTransportState(item);
-  if (!ownResource(item) || !transport || transportState === "standard") return;
-  const settings = item.settings || {};
+  const transportState = isNew ? "new" : webhookTransportState(item);
+  if (!isNew && (!ownResource(item) || !transport || transportState === "standard")) return;
+  const settings = isNew ? {} : item.settings || {};
   const warnings = Array.isArray(transport.warnings) ? transport.warnings : [];
   // A card like Routing and Credentials (destination_routes.js).
   const children = [
@@ -6060,7 +6099,9 @@ function renderWebhookTransportSection(item) {
       className: "field-help",
       text: pending
         ? t("Review needed: these settings were kept from an earlier release and are not used yet. Tick “Turn on these settings when saving” to use all of them: method, headers, body template, timeout and signing. Other changes, such as a new name, are saved without turning them on.")
-        : t("These settings are in use. Saving keeps all of them on."),
+        : transportState === "new"
+          ? t("Optional. Left as they are, this webhook sends a standard POST of the event envelope. Changed settings are saved with the webhook: tick “Turn on these settings when saving” to use them, or leave it unticked to keep them for review (Review needed).")
+          : t("These settings are in use. Saving keeps all of them on."),
     }));
     if (warnings.includes("hmac_secret_missing")) {
       children.push(element("p", { className: "field-help destination-transport-note", text: webhookTransportWarningText("hmac_secret_missing") }));
@@ -6110,6 +6151,14 @@ function renderWebhookTransportSection(item) {
       ]),
     ]));
   }
+  if (!warnings.includes("discord_url") && transportState === "new") {
+    // Unticked by default and never ticked by a change: the owner decides.
+    // The timeout is always required here (it defaults to 15).
+    children.push(element("label", { className: "switch-field" }, [
+      element("input", { type: "checkbox", dataset: { transportField: "activate" } }),
+      element("span", { text: t("Turn on these settings when saving") }),
+    ]));
+  }
   if (!warnings.includes("discord_url") && transportState === "pending_review") {
     // Unticked by default: a rename or another edit of a pending destination
     // must not turn its custom settings on (#729 F3). Changing one of these
@@ -6138,7 +6187,11 @@ function renderWebhookTransportSection(item) {
       element("span", { text: t("Turn on these settings when saving") }),
     ]));
   }
-  const fieldset = element("fieldset", { className: "destination-transport-card", attributes: { id: "destination-transport" } }, children);
+  const fieldset = element("fieldset", {
+    className: "destination-transport-card",
+    attributes: { id: "destination-transport" },
+    dataset: { transportMode: transportState },
+  }, children);
   const anchor = byId("destination-settings")?.closest("fieldset");
   if (anchor) anchor.after(fieldset);
 }
@@ -6167,11 +6220,31 @@ function webhookTransportSaveParts() {
     // Defaults and clear values, so nothing custom is requested for Discord.
     return { settings: { method: "POST", headers: {}, body_template: "", timeout_seconds: 15, sign_hmac: false }, hmacSecret: "" };
   }
+  // A new webhook: nothing changed and unticked is a standard webhook;
+  // otherwise its values go with custom_transport true (ticked) or false
+  // (kept for review).
+  if (section.dataset.transportMode === "new") {
+    const values = webhookTransportFieldValues(field);
+    const changed = values.method !== "POST" || values.timeout_seconds !== 15 || Object.keys(values.headers || {}).length > 0
+      || (values.body_template !== "" && values.body_template !== null) || values.sign_hmac;
+    const on = field("activate").checked;
+    if (!changed && !on) return { settings: {}, hmacSecret: field("hmac_secret").value };
+    return { settings: { ...values, custom_transport: on }, hmacSecret: field("hmac_secret").value };
+  }
   // A pending destination's values are sent only when the owner ticked
   // "Turn on these settings when saving"; a new signing key is still saved.
   if (field("activate") && !field("activate").checked) {
     return { settings: {}, hmacSecret: field("hmac_secret")?.value || "" };
   }
+  return {
+    settings: { ...webhookTransportFieldValues(field), custom_transport: true },
+    hmacSecret: field("hmac_secret").value,
+  };
+}
+
+// The section's method, timeout, headers, body template and signing as save
+// settings; invalid JSON is refused before anything is sent.
+function webhookTransportFieldValues(field) {
   const json = (key, label) => {
     const text = field(key).value.trim();
     if (!text) return key === "headers" ? {} : "";
@@ -6182,15 +6255,11 @@ function webhookTransportSaveParts() {
     }
   };
   return {
-    settings: {
-      method: field("method").value,
-      timeout_seconds: Number(field("timeout_seconds").value),
-      headers: json("headers", t("Headers (JSON object)")),
-      body_template: json("body_template", t("Body template (JSON object)")),
-      sign_hmac: field("sign_hmac").checked,
-      custom_transport: true,
-    },
-    hmacSecret: field("hmac_secret").value,
+    method: field("method").value,
+    timeout_seconds: Number(field("timeout_seconds").value),
+    headers: json("headers", t("Headers (JSON object)")),
+    body_template: json("body_template", t("Body template (JSON object)")),
+    sign_hmac: field("sign_hmac").checked,
   };
 }
 
@@ -6317,7 +6386,10 @@ function webhookPreviewNotes(previews) {
 // that succeeded.
 async function sendDestinationSave(id, payload, hmacSecret) {
   if (hmacSecret) {
-    if (payload.secret && Object.keys(payload.secret).length) {
+    if (!id) {
+      // A new webhook: the key is part of its first credential.
+      payload.secret = { ...(payload.secret || {}), hmac_secret: hmacSecret };
+    } else if (payload.secret && Object.keys(payload.secret).length) {
       await request(`/destinations/${id}`, { method: "PATCH", body: { secret: { hmac_secret: hmacSecret } } });
     } else {
       payload.secret = { hmac_secret: hmacSecret };
