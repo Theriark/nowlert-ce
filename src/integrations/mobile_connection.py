@@ -32,7 +32,7 @@ PRODUCTION_MOBILE_ORIGIN = "https://nowlert-mb.theriark.com"
 def mobile_origin():
     """The Mobile service origin, chosen on the server only.
 
-    NOWLERT_MOBILE_ORIGIN wins when set. Otherwise production (also the
+    NOWLERT_MOBILE_ORIGIN wins when set (empty counts as unset). Otherwise production (also the
     default when no environment is named) uses the public service; a
     development or stage installation without NOWLERT_MOBILE_ORIGIN has no
     Mobile service, so callers treat Mobile as unavailable (ValueError)."""
@@ -44,8 +44,8 @@ def mobile_origin():
         environment = _ENVIRONMENT_ALIASES.get(os.environ.get("DD_ENV", "production").strip().lower(), "production")
     if environment is None:
         raise ValueError("Mobile deployment environment is invalid")
-    origin = os.environ.get("NOWLERT_MOBILE_ORIGIN")
-    if origin is None:
+    origin = (os.environ.get("NOWLERT_MOBILE_ORIGIN") or "").strip()
+    if not origin:
         if environment != "production":
             raise ValueError("Mobile origin is not configured for this deployment environment")
         origin = PRODUCTION_MOBILE_ORIGIN

@@ -26,8 +26,8 @@ env/
 # Test and integration artifacts
 tests/tmp/
 
-# Local implementation plans are working notes, not public documentation
-/docs/superpowers/
+# Temporary implementation notes stay out of the repository
+/docs/notes/
 
 # OS/editor
 .DS_Store

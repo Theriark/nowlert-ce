@@ -40,8 +40,10 @@ always used. No browser input or Host header selects it.
 `DD_ENV` deployment setting. Recognized aliases include `dev`, `stg` and `prod`;
 unrecognized tracing environments count as production. Development and stage
 installations must set `NOWLERT_MOBILE_ORIGIN`: without it, Mobile pairing is
-unavailable there rather than connecting to the production service. The
-development Compose file sets both.
+unavailable there rather than connecting to the production service. An
+empty `NOWLERT_MOBILE_ORIGIN` counts as unset. The development Compose file
+sets `NOWLERT_DEPLOYMENT_ENVIRONMENT` to `development` and passes
+`NOWLERT_MOBILE_ORIGIN` through from your shell or `.env`.
 
 Pairing credentials are owner-scoped, short-lived and stored through CE's
 existing private secret files outside SQLite. The browser receives only the

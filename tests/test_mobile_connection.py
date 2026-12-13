@@ -115,6 +115,22 @@ def test_development_and_stage_without_origin_have_no_mobile_service(monkeypatch
     assert str(raised.value) == NOT_CONFIGURED
 
 
+@pytest.mark.parametrize("value", ["", "   "])
+def test_an_empty_origin_on_development_fails_closed(monkeypatch, value):
+    # The development Compose file passes an empty value through when none is set.
+    monkeypatch.setenv("NOWLERT_MOBILE_ORIGIN", value)
+    monkeypatch.setenv("NOWLERT_DEPLOYMENT_ENVIRONMENT", "development")
+    with pytest.raises(ValueError) as raised:
+        mobile_origin()
+    assert str(raised.value) == NOT_CONFIGURED
+
+
+def test_development_compose_passes_the_origin_through_without_a_default():
+    compose = (Path(__file__).resolve().parents[1] / "docker-compose.yml").read_text(encoding="utf-8")
+    assert 'NOWLERT_MOBILE_ORIGIN: "${NOWLERT_MOBILE_ORIGIN:-}"' in compose
+    assert "NOWLERT_DEPLOYMENT_ENVIRONMENT: development" in compose
+
+
 @pytest.mark.parametrize("environment", ["development", "stage", "production"])
 def test_explicit_origin_wins_in_every_environment(monkeypatch, environment):
     monkeypatch.setenv("NOWLERT_DEPLOYMENT_ENVIRONMENT", environment)
