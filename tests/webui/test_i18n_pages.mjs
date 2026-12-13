@@ -9926,3 +9926,78 @@ test("the Dashboard totals use the server's visible topology when it is sent", {
   assert.notDeepEqual(seen[false], ["4", "7", "9"]);
   assert.ok(seen[false].every((value) => /^\d+$/.test(value)), JSON.stringify(seen[false]));
 });
+
+// A regular account's visible topology counts the shared destinations it can
+// only view, while its routes and integrations are its own; the tiles say so
+// ("Destinations you can see", "Your routes"). An administrator, and a server
+// without the topology field, keep the usual labels. The labels fit their
+// tiles at every review width, in English and in German.
+test("the Dashboard tiles name a regular account's visible totals and keep the administrator's labels", {timeout: 480000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const read = `["integrations", "destinations", "routes"].map((key) => {
+    const copy = document.querySelector('#view-dashboard .ops-kpi-card[data-kpi="' + key + '"] .ops-kpi-copy');
+    return [copy.querySelector(":scope > span").textContent, copy.querySelector(":scope > small").textContent];
+  })`;
+  const fits = `(() => {
+    const problems = [];
+    const root = document.scrollingElement || document.documentElement;
+    if (root.scrollWidth > root.clientWidth) problems.push("the page scrolls sideways (" + root.scrollWidth + " > " + root.clientWidth + ")");
+    for (const key of ["integrations", "destinations", "routes"]) {
+      const card = document.querySelector('#view-dashboard .ops-kpi-card[data-kpi="' + key + '"]');
+      const box = card.getBoundingClientRect();
+      for (const node of card.querySelectorAll(".ops-kpi-copy > span, .ops-kpi-copy > small")) {
+        const rect = node.getBoundingClientRect();
+        if (node.scrollWidth > node.clientWidth + 1) problems.push(key + ": '" + node.textContent + "' is cut off");
+        if (rect.right > box.right + 1 || rect.left < box.left - 1) problems.push(key + ": '" + node.textContent + "' leaves its tile");
+      }
+    }
+    return problems;
+  })()`;
+  const cases = [
+    {name: "user-en", role: "user", language: "en-GB", topology: true},
+    {name: "user-de", role: "user", language: "de-DE", topology: true},
+    {name: "user-old-server", role: "user", language: "en-GB", topology: false},
+    {name: "admin-en", role: "admin", language: "en-GB", topology: true},
+  ];
+  const seen = {};
+  for (const item of cases) {
+    const transform = (pathname, body) => {
+      if (item.topology && pathname.startsWith("/api/v2/metrics/") && body.metrics) {
+        body.metrics.topology = {scope: "visible", integrations: 2, destinations: 3, routes: 2};
+      }
+      return body;
+    };
+    const page = await webuiLows(binary, item.language, {handle: reviewSession(item.role), transform});
+    try {
+      await page.open("dashboard", "document.getElementById('ops-kpi-routes') && document.getElementById('ops-kpi-routes').textContent !== '—'");
+      await sleep(1200);
+      seen[item.name] = await page.evaluate(read);
+      for (const width of REVIEW_WIDTHS) {
+        await reviewWidth(page, width);
+        assert.deepEqual(await page.evaluate(fits), [], `${item.name} at ${width}`);
+        await reviewShot(page, `dashboard-kpi-${item.name}-${width}`, ".ops-kpi-grid");
+      }
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+  }
+  assert.deepEqual(seen["user-en"], [
+    ["Your integrations", "Sources of your routes"],
+    ["Destinations you can see", "Yours and shared with you"],
+    ["Your routes", "Your enabled routes, each counted once"],
+  ]);
+  assert.deepEqual(seen["user-de"], [
+    ["Ihre Integrationen", "Quellen Ihrer Routen"],
+    ["Für Sie sichtbare Ziele", "Eigene und mit Ihnen geteilte"],
+    ["Ihre Routen", "Ihre aktivierten Routen, jede einmal gezählt"],
+  ]);
+  const usual = [
+    ["Integrations", "Used by active routes"],
+    ["Destinations", "Enabled destinations"],
+    ["Routes", "Enabled routes, each counted once"],
+  ];
+  assert.deepEqual(seen["admin-en"], usual);
+  assert.deepEqual(seen["user-old-server"], usual);
+});

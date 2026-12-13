@@ -414,9 +414,48 @@
     return { delivered, retry, failed, total, successRate };
   }
 
+  // A regular account's visible topology counts shared destinations it can
+  // only view, while its routes and integrations are its own (routes that
+  // only feed someone else's destination are left out). The tiles then say
+  // so, so "3 destinations" next to routes for 2 reads correctly. An
+  // administrator's tiles and an older server's counts keep their labels.
+  function kpiLabels(scoped) {
+    return scoped
+      ? {
+        integrations: [t("Your integrations"), t("Sources of your routes")],
+        destinations: [t("Destinations you can see"), t("Yours and shared with you")],
+        routes: [t("Your routes"), t("Your enabled routes, each counted once")],
+      }
+      : {
+        // The usual notes, as operations_acceptance.js writes them.
+        integrations: [t("Integrations"), t("Used by active routes")],
+        destinations: [t("Destinations"), t("Enabled destinations")],
+        routes: [t("Routes"), t("Enabled routes, each counted once")],
+      };
+  }
+
+  // data-kpi-scope="visible" tells operations_acceptance.js to leave these
+  // notes alone.
+  function renderKpiLabels() {
+    const scoped = state.metrics?.topology?.scope === "visible" && !isAdmin();
+    for (const [key, [label, hint]] of Object.entries(kpiLabels(scoped))) {
+      const card = document.querySelector(`#view-dashboard .ops-kpi-card[data-kpi="${key}"]`);
+      if (card) {
+        if (scoped) card.dataset.kpiScope = "visible";
+        else delete card.dataset.kpiScope;
+      }
+      const copy = card?.querySelector(".ops-kpi-copy");
+      const labelNode = copy?.querySelector(":scope > span");
+      const hintNode = copy?.querySelector(":scope > small");
+      setUiText(labelNode, label);
+      setUiText(hintNode, hint);
+    }
+  }
+
   function renderKpis(attempts) {
     const topology = kpiTopology();
     const stats = successStats(attempts);
+    renderKpiLabels();
     byId("ops-kpi-integrations").textContent = formatNumber(topology.integrations);
     byId("ops-kpi-destinations").textContent = formatNumber(topology.destinations);
     byId("ops-kpi-routes").textContent = formatNumber(topology.routes);

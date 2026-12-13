@@ -460,9 +460,12 @@
     const integrationNote = document.querySelector('[data-kpi="integrations"] .ops-kpi-copy small');
     const destinationNote = document.querySelector('[data-kpi="destinations"] .ops-kpi-copy small');
     const routeNote = document.querySelector('[data-kpi="routes"] .ops-kpi-copy small');
-    setUiText(integrationNote, t("Used by active routes"));
-    setUiText(destinationNote, t("Enabled destinations"));
-    setUiText(routeNote, t("Enabled routes, each counted once"));
+    // A regular account's visible totals carry their own notes
+    // (renderKpiLabels in operations_dashboard.js marks those tiles).
+    const ownNote = (note) => note?.closest(".ops-kpi-card")?.dataset.kpiScope === "visible";
+    if (!ownNote(integrationNote)) setUiText(integrationNote, t("Used by active routes"));
+    if (!ownNote(destinationNote)) setUiText(destinationNote, t("Enabled destinations"));
+    if (!ownNote(routeNote)) setUiText(routeNote, t("Enabled routes, each counted once"));
 
     polishDashboardRange();
     ensureWorkspaceSummary();
