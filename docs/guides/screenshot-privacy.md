@@ -46,6 +46,45 @@ masked copy whose name ends in `-sanitized`.
 Withdrawing an image does not rewrite Git history or remove copies published
 earlier.
 
+## Removed images
+
+These images were removed from the repository: no current document embeds
+them, or they showed an outdated screen or test data that could not be
+captured again. No current document may reference them.
+
+- `images/historical/hardware-setup/hpe-native-image-delivery.png`
+- `images/historical/hardware-setup/nowlert-destinations.png`
+- `images/historical/hardware-setup/nowlert-token-list.png`
+- `images/historical/hardware-setup/nowlert-token-scope.png`
+- `images/historical/hardware-setup/xen-orchestra-delivery.png`
+- `images/historical/portainer-setup/ilo-expanded-event-delivery.png`
+- `images/historical/portainer-setup/receiver-routing-proof.png`
+- `images/discord-xen-orchestra-v1.9.6.png`
+- `images/discord-unifi-v1.9.6.png`
+- `images/teams-qnap-v1.9.6.png`
+- `images/teams-xen-orchestra-v1.9.6.png`
+- `images/xo-discord.png`
+- `images/xo-teams.png`
+- `images/v2.5.2-api-access.png`
+- `images/v2.5.2-destinations.png`
+- `images/v2.5.2-discord-idrac.png`
+- `images/v2.5.2-discord-zabbix.png`
+- `images/v2.5.2-inputs.png`
+- `images/v2.5.2-overview.png`
+- `images/v2.5.2-routes.png`
+- `images/v2.5.2-routing-flow.png`
+- `images/v2.5.2-settings.png`
+- `images/v2.5.2-sources.png`
+- `images/v2.5.2-teams.png`
+- `images/monitoring-setup/native-rule-delivery-readback.png`
+- `images/monitoring-setup/portainer-native-delivery-lifecycle.png`
+- `images/portainer-setup/receiver-routing-proof.png`
+- `images/truenas-setup/delivery-proof.png`
+- `images/unifi-setup/camera-names.png`
+- `images/unifi-setup/network-alarms.png`
+- `images/unifi-setup/protect-delivery.png`
+- `images/v27.0.0-rc.1/delivery-history-synology-admin-1440.png`
+
 ## Raster inventory
 
 Paths are relative to `docs/`. Every raster under `docs/images/` needs a row.
@@ -55,31 +94,7 @@ whether no current guide embeds it.
 
 | Capture | Status | Record |
 |---|---|---|
-| `images/historical/hardware-setup/hpe-native-image-delivery.png` | retained | historical; private values masked; not embedded |
-| `images/historical/hardware-setup/nowlert-destinations.png` | retained | historical; private values masked; not embedded |
-| `images/historical/hardware-setup/nowlert-token-list.png` | retained | historical; private values masked; not embedded |
-| `images/historical/hardware-setup/nowlert-token-scope.png` | retained | historical; private values masked; not embedded |
-| `images/historical/hardware-setup/xen-orchestra-delivery.png` | retained | historical; private values masked; not embedded |
-| `images/historical/portainer-setup/ilo-expanded-event-delivery.png` | retained | historical; private values masked; not embedded |
-| `images/historical/portainer-setup/receiver-routing-proof.png` | retained | historical; private values masked; not embedded |
 | `images/logo.png` | retained | current; no mask needed |
-| `images/discord-xen-orchestra-v1.9.6.png` | retained | historical; private values masked; not embedded |
-| `images/discord-unifi-v1.9.6.png` | retained | historical; private values masked; not embedded |
-| `images/teams-qnap-v1.9.6.png` | retained | historical; private values masked; not embedded |
-| `images/teams-xen-orchestra-v1.9.6.png` | retained | historical; private values masked; not embedded |
-| `images/xo-discord.png` | retained | historical; private values masked; not embedded |
-| `images/xo-teams.png` | retained | historical; private values masked; not embedded |
-| `images/v2.5.2-api-access.png` | retained | historical; no mask needed; not embedded |
-| `images/v2.5.2-destinations.png` | retained | historical; private values masked; not embedded |
-| `images/v2.5.2-discord-idrac.png` | retained | historical; private values masked |
-| `images/v2.5.2-discord-zabbix.png` | retained | historical; private values masked; not embedded |
-| `images/v2.5.2-inputs.png` | retained | historical; no mask needed; not embedded |
-| `images/v2.5.2-overview.png` | retained | historical; no mask needed; not embedded |
-| `images/v2.5.2-routes.png` | retained | historical; private values masked; not embedded |
-| `images/v2.5.2-routing-flow.png` | retained | historical; private values masked; not embedded |
-| `images/v2.5.2-settings.png` | retained | historical; private values masked; not embedded |
-| `images/v2.5.2-sources.png` | retained | historical; no mask needed; not embedded |
-| `images/v2.5.2-teams.png` | retained | historical; private values masked; not embedded |
 | `images/v3.1.0-dashboard.png` | retained | historical; private values masked |
 | `images/v3.1.0-destinations.png` | retained | historical; private values masked |
 | `images/v3.1.0-delivery-history.png` | retained | historical; private values masked; not embedded |
@@ -99,7 +114,7 @@ whether no current guide embeds it.
 | `images/application-setup/sonarr-all-events.png` | retained | current; private values masked |
 | `images/email-setup/gmail-api-enabled.jpg` | retained | current; no mask needed |
 | `images/email-setup/mailboxes-healthy-sanitized.png` | retained | current; private values masked |
-| `images/email-setup/microsoft-mail-read-redacted.png` | retained | current; no mask needed |
+| `images/email-setup/microsoft-mail-read-redacted.png` | retained | current; private values masked |
 | `images/email-setup/noip-warning-activity-sanitized.png` | retained | current; private values masked |
 | `images/hardware-setup/dell-subscription-record.png` | retained | current; private values masked |
 | `images/hardware-setup/hpe-native-image-delivery.png` | retained | historical; private values masked |
@@ -128,14 +143,12 @@ whether no current guide embeds it.
 | `images/home-assistant-setup/native-test-sanitized.png` | retained | current; private values masked |
 | `images/home-assistant-setup/transport-response-sanitized.png` | retained | current; private values masked |
 | `images/monitoring-setup/dell-native-delivery-sanitized.png` | retained | current; private values masked |
-| `images/monitoring-setup/drive-backup-trigger-catalogue.png` | retained | current; no mask needed |
+| `images/monitoring-setup/drive-backup-trigger-catalogue.png` | retained | current; private values masked |
 | `images/monitoring-setup/drive-native-delivery.png` | retained | current; private values masked |
 | `images/monitoring-setup/drive-native-test-share.png` | retained | current; private values masked |
 | `images/monitoring-setup/grafana-contact.png` | retained | current; private values masked |
 | `images/monitoring-setup/grafana-native-test.png` | retained | current; private values masked |
-| `images/monitoring-setup/native-rule-delivery-readback.png` | retained | current; no mask needed |
 | `images/monitoring-setup/portainer-native-active-alert.png` | retained | current; private values masked |
-| `images/monitoring-setup/portainer-native-delivery-lifecycle.png` | retained | current; private values masked |
 | `images/monitoring-setup/portainer-threshold-restored-new.png` | retained | current; private values masked |
 | `images/monitoring-setup/supermicro-native-delivery.png` | retained | current; private values masked |
 | `images/monitoring-setup/supermicro-native-test-pair.png` | retained | current; private values masked |
@@ -143,57 +156,51 @@ whether no current guide embeds it.
 | `images/portainer-setup/all-rules-enabled.png` | retained | current; private values masked |
 | `images/portainer-setup/ilo-expanded-event-delivery.png` | retained | historical; private values masked |
 | `images/portainer-setup/node-rule-enabled.png` | retained | current; private values masked |
-| `images/portainer-setup/receiver-routing-proof.png` | retained | historical; private values masked |
 | `images/portainer-setup/route-assignment.png` | retained | current; private values masked |
 | `images/portainer-setup/token-scope.png` | retained | current; private values masked |
 | `images/portainer-setup/webhook-channel.png` | retained | current; private values masked |
 | `images/portainer-setup/xen-backup-report-coverage.png` | retained | current; private values masked |
-| `images/truenas-setup/delivery-proof.png` | retained | current; private values masked |
 | `images/truenas-setup/info-alert-service.png` | retained | current; private values masked |
-| `images/unifi-setup/camera-names.png` | retained | current; private values masked |
 | `images/unifi-setup/drive-alarms.png` | retained | current; private values masked |
 | `images/unifi-setup/drive-receiver-delivery.png` | retained | current; private values masked |
-| `images/unifi-setup/network-alarms.png` | retained | current; private values masked |
 | `images/unifi-setup/network-delivery.png` | retained | current; private values masked |
 | `images/unifi-setup/protect-alarms.png` | retained | current; private values masked |
-| `images/unifi-setup/protect-delivery.png` | retained | current; private values masked |
 | `images/unifi-setup/protect-noise-filter.png` | retained | current; private values masked |
 | `images/v27.0.0-rc.1/audit-log-overview-admin-1440.png` | retained | current; private values masked |
-| `images/v27.0.0-rc.1/dashboard-live-admin-1440.png` | retained | current; no mask needed |
+| `images/v27.0.0-rc.1/dashboard-live-admin-1440.png` | retained | current; private values masked |
 | `images/v27.0.0-rc.1/dashboard-live-admin-390.png` | retained | current; no mask needed |
 | `images/v27.0.0-rc.1/dashboard-live-admin-768.png` | retained | current; no mask needed |
-| `images/v27.0.0-rc.1/dashboard-live-user-1440.png` | retained | current; no mask needed |
-| `images/v27.0.0-rc.1/delivery-history-synology-admin-1440.png` | retained | current; no mask needed |
-| `images/v27.0.0-rc.1/delivery-history-zabbix-admin-1440.png` | retained | current; private values masked; not embedded |
+| `images/v27.0.0-rc.1/dashboard-live-user-1440.png` | retained | current; private values masked |
+| `images/v27.0.0-rc.1/delivery-history-zabbix-admin-1440.png` | retained | current; private values masked |
 | `images/v27.0.0-rc.1/destination-editor-teams-admin-1440.png` | retained | current; private values masked |
 | `images/v27.0.0-rc.1/destination-preview-teams-classic-admin-1440.png` | retained | current; private values masked |
 | `images/v27.0.0-rc.1/destination-preview-teams-modern-admin-1440.png` | retained | current; private values masked |
 | `images/v27.0.0-rc.1/destination-preview-routes-drawer-admin-1440.png` | retained | current; private values masked |
 | `images/v27.0.0-rc.1/destination-preview-discord-debug-admin-1440.png` | retained | current; private values masked |
-| `images/v27.0.0-rc.1/destinations-list-admin-1440.png` | retained | current; no mask needed |
-| `images/v27.0.0-rc.1/destinations-list-admin-390.png` | retained | current; no mask needed |
-| `images/v27.0.0-rc.1/destinations-list-admin-768.png` | retained | current; no mask needed |
-| `images/v27.0.0-rc.1/destinations-list-user-1440.png` | retained | current; no mask needed |
-| `images/v27.0.0-rc.1/email-alerts-groups-admin-1440.png` | retained | current; no mask needed |
-| `images/v27.0.0-rc.1/email-alerts-rules-admin-1440.png` | retained | current; no mask needed |
+| `images/v27.0.0-rc.1/destinations-list-admin-1440.png` | retained | current; private values masked |
+| `images/v27.0.0-rc.1/destinations-list-admin-390.png` | retained | current; private values masked |
+| `images/v27.0.0-rc.1/destinations-list-admin-768.png` | retained | current; private values masked |
+| `images/v27.0.0-rc.1/destinations-list-user-1440.png` | retained | current; private values masked |
+| `images/v27.0.0-rc.1/email-alerts-groups-admin-1440.png` | retained | current; private values masked |
+| `images/v27.0.0-rc.1/email-alerts-rules-admin-1440.png` | retained | current; private values masked |
 | `images/v27.0.0-rc.1/email-alerts-rules-admin-768.png` | retained | current; no mask needed |
 | `images/v27.0.0-rc.1/email-alerts-rules-admin-390.png` | retained | current; no mask needed |
 | `images/v27.0.0-rc.1/email-alerts-mailbox-edit-imap-admin-1440.png` | retained | current; private values masked |
-| `images/v27.0.0-rc.1/filtering-list-admin-1440.png` | retained | current; no mask needed |
-| `images/v27.0.0-rc.1/routing-flow-live-admin-1440.png` | retained | current; no mask needed |
+| `images/v27.0.0-rc.1/filtering-list-admin-1440.png` | retained | current; private values masked |
+| `images/v27.0.0-rc.1/routing-flow-live-admin-1440.png` | retained | current; private values masked |
 | `images/v27.0.0-rc.1/routing-flow-live-admin-390.png` | retained | current; no mask needed |
 | `images/v27.0.0-rc.1/routing-flow-live-admin-768.png` | retained | current; no mask needed |
 | `images/v27.0.0-rc.1/security-profile-admin-1440.png` | retained | current; no mask needed |
 | `images/v27.0.0-rc.1/security-profile-user-1440.png` | retained | current; no mask needed |
 | `images/v27.0.0-rc.1/settings-regional-admin-1440.png` | retained | current; no mask needed |
 | `images/v27.0.0-rc.1/sign-in-empty-signed-out-1440.png` | retained | current; no mask needed |
-| `images/v27.0.0-rc.1/sign-in-empty-signed-out-390.png` | retained | current; no mask needed; not embedded |
+| `images/v27.0.0-rc.1/sign-in-empty-signed-out-390.png` | retained | current; no mask needed |
 | `images/v27.0.0-rc.1/sign-in-empty-signed-out-768.png` | retained | current; no mask needed |
 | `images/v27.0.0-rc.1/users-search-admin-1440.png` | retained | current; private values masked |
 | `images/zabbix-setup/action-operations.png` | retained | current; private values masked |
 | `images/zabbix-setup/media-enabled.png` | retained | current; private values masked |
-| `images/zabbix-setup/native-recovery-accepted.png` | retained | current; no mask needed |
-| `images/zabbix-setup/native-problem-accepted.png` | retained | current; no mask needed |
+| `images/zabbix-setup/native-recovery-accepted.png` | retained | current; private values masked |
+| `images/zabbix-setup/native-problem-accepted.png` | retained | current; private values masked |
 | `images/zabbix-setup/recipient-media.png` | retained | current; private values masked |
 
 ## Validation records
