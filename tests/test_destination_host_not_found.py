@@ -203,14 +203,24 @@ def platform_with_real_webhook(tmp_path, monkeypatch):
         Dispatcher(), api_tests.Router(), configuration,
         platform_database=database, platform_registry=registry,
     )
-    return {"service": service}
+    yield {"service": service}
+    # The destination list judges private-network targets in background
+    # threads; let them finish while the stand-in resolver is still in place,
+    # so none of them reaches a real name server after this test.
+    import threading
+    import time
+
+    deadline = time.monotonic() + 5
+    for thread in threading.enumerate():
+        if thread.name.startswith("nowlert-private-target"):
+            thread.join(max(0.0, deadline - time.monotonic()))
 
 
 def _create(platform, headers, url):
     created = api_tests.call(
         platform, "POST", "/api/v2/destinations",
         {
-            "name": "Synthetic webhook", "output_type": "webhook",
+            "name": "Webhook", "output_type": "webhook",
             "settings": {"method": "POST"}, "secret": {"url": url},
         },
         headers,
