@@ -73,8 +73,6 @@ In Nowlert **Delivery history**, select the TrueNAS test and verify:
 | Outcome | Delivered, attempt 1 |
 | Response | HTTP 200, no error |
 
-![Native TrueNAS alert delivered](../images/truenas-setup/delivery-proof.png)
-
 ## Troubleshooting
 
 - Timeout: check reachability and published SMTP port from the appliance.

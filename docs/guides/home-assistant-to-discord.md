@@ -246,7 +246,7 @@ Open Nowlert **Delivery history**, filter Home Assistant, and select the event.
 Confirm Input **HTTP**, destination **Security** (or yours), route
 **Home Assistant HTTP**, outcome **Delivered**, and response **HTTP 200**.
 
-![Native notification delivered to Discord](../images/home-assistant-setup/native-delivery-proof.png)
+![Home Assistant events in Nowlert Delivery history with the selected event's message, outcome and transport information](../images/home-assistant-setup/native-delivery-proof.png)
 
 A direct `rest_command.nowlert_event` test also returns HTTP 204 when the receiver
 accepts the payload. This is receiver acceptance, separate from destination delivery.

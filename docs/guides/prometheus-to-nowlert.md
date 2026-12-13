@@ -108,4 +108,3 @@ it does not claim a real hardware failure was introduced.
 
 See [Alertmanager's configuration reference](https://prometheus.io/docs/alerting/latest/configuration/).
 
-![Rendered API delivery readback; native firing and resolved attempts](../images/monitoring-setup/native-rule-delivery-readback.png)

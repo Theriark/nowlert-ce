@@ -46,7 +46,7 @@ On an empty platform database, container output includes a short-lived,
 single-use setup token. Open the WebUI and use it to choose the first
 administrator username and password. No default account exists.
 
-![Sign in page (development, signed out, 1440 px)](images/v27.0.0-rc.1/sign-in-empty-signed-out-1440.png)
+![Sign in page (signed out, 1440 px)](images/v27.0.0-rc.1/sign-in-empty-signed-out-1440.png)
 
 Use direct HTTP only on a trusted private network. Public or otherwise
 untrusted deployments should terminate TLS at a trusted reverse proxy and set:
@@ -148,12 +148,12 @@ pulse with a soft glow and are revealed when the Dashboard is entered or the
 data changes; reduced-motion preferences turn both off. The chart is drawn at
 the width of its card, so its labels stay readable at every window size.
 
-![Dashboard (development, administrator, 1440 px)](images/v27.0.0-rc.1/dashboard-live-admin-1440.png)
+![Dashboard (administrator, 1440 px)](images/v27.0.0-rc.1/dashboard-live-admin-1440.png)
 
 A regular account sees the same Dashboard with the shorter sidebar (no Audit
 log, Backups or Users entries) and the **User** role label on the profile chip:
 
-![Dashboard (development, regular user, 1440 px)](images/v27.0.0-rc.1/dashboard-live-user-1440.png)
+![Dashboard (regular user, 1440 px)](images/v27.0.0-rc.1/dashboard-live-user-1440.png)
 
 ### Routing Flow
 
@@ -171,7 +171,7 @@ integration, destination, status and attempt as labelled lines) instead of a
 table that scrolls sideways. A filter card's destination name wraps instead of
 being cut, and its tooltip gives the whole name.
 
-![Routing Flow (development, administrator, 1440 px)](images/v27.0.0-rc.1/routing-flow-live-admin-1440.png)
+![Routing Flow (administrator, 1440 px)](images/v27.0.0-rc.1/routing-flow-live-admin-1440.png)
 
 ### Destinations
 
@@ -179,7 +179,7 @@ The Destinations page configures delivery targets for **Discord**,
 **Microsoft Teams**, **Slack**, **Email**, **Nowlert Mobile** and **generic
 webhooks**. MQTT and ntfy are no longer offered by the destination editor.
 
-![Destinations (development, administrator, 1440 px)](images/v27.0.0-rc.1/destinations-list-admin-1440.png)
+![Destinations (administrator, 1440 px)](images/v27.0.0-rc.1/destinations-list-admin-1440.png)
 
 **+ New destination** opens the editor, titled **Add destination**, with the
 destination name, type, enabled and shared switches, a **Connection and
@@ -205,7 +205,7 @@ type:
   temporary code approved in the mobile app; see
   [Nowlert Mobile](integrations/nowlert-mobile.md).
 
-![Add destination editor for Microsoft Teams with the Message style selector (development, administrator, 1440 px)](images/v27.0.0-rc.1/destination-editor-teams-admin-1440.png)
+![Add destination editor for Microsoft Teams with the Message style selector (administrator, 1440 px)](images/v27.0.0-rc.1/destination-editor-teams-admin-1440.png)
 
 Destination owners can create, edit, preview, test, enable/disable,
 share/private, and delete their own destinations. Sharing preserves the
@@ -231,7 +231,7 @@ field, and their preview follows the destination's saved settings. Preview build
 supports the chosen severity, so with several routes the output lists one entry
 per route.
 
-![Preview dialog with the Manage routes drawer open (development, administrator, 1440 px)](images/v27.0.0-rc.1/destination-preview-routes-drawer-admin-1440.png)
+![Preview dialog with the Manage routes drawer open (administrator, 1440 px)](images/v27.0.0-rc.1/destination-preview-routes-drawer-admin-1440.png)
 
 For a Discord destination the header line of the generated card names the
 event state. When the event carries no state of its own, the header repeats
@@ -240,7 +240,7 @@ the selected severity instead of a generic **Information** label, so a
 in the **Severity** metric; Information and its synonyms still read
 Information, and Resolved, Critical and Warning events keep those words.
 
-![Preview dialog for a Discord destination at severity Debug, output scrolled to the header context line (development, administrator, 1440 px)](images/v27.0.0-rc.1/destination-preview-discord-debug-admin-1440.png)
+![Preview dialog for a Discord destination at severity Debug, output scrolled to the header context line (administrator, 1440 px)](images/v27.0.0-rc.1/destination-preview-discord-debug-admin-1440.png)
 
 The same Microsoft Teams destination previewed with **Modern Card** and with
 **Classic Card** selected, with the preview output scrolled to the start of the
@@ -250,13 +250,13 @@ Classic Card body starts with a **ColumnSet** of text:
 
 | Modern Card | Classic Card |
 |---|---|
-| ![Preview dialog for a Microsoft Teams destination with Modern Card selected, output scrolled to the card body (development, administrator, 1440 px)](images/v27.0.0-rc.1/destination-preview-teams-modern-admin-1440.png) | ![Preview dialog for a Microsoft Teams destination with Classic Card selected, output scrolled to the card body (development, administrator, 1440 px)](images/v27.0.0-rc.1/destination-preview-teams-classic-admin-1440.png) |
+| ![Preview dialog for a Microsoft Teams destination with Modern Card selected, output scrolled to the card body (administrator, 1440 px)](images/v27.0.0-rc.1/destination-preview-teams-modern-admin-1440.png) | ![Preview dialog for a Microsoft Teams destination with Classic Card selected, output scrolled to the card body (administrator, 1440 px)](images/v27.0.0-rc.1/destination-preview-teams-classic-admin-1440.png) |
 
 A regular account sees the destinations shared with it. Every destination in
 this capture belongs to another owner and stays **View only**; the signed-in
 account owns none of them:
 
-![Destinations (development, regular user, 1440 px)](images/v27.0.0-rc.1/destinations-list-user-1440.png)
+![Destinations (regular user, 1440 px)](images/v27.0.0-rc.1/destinations-list-user-1440.png)
 
 Credentials are write-only. The WebUI can indicate that a credential exists,
 but normal read APIs do not return the stored webhook URL, password, token, or
@@ -424,7 +424,7 @@ destination in the filter editor: choose the destination, then **Dell iDRAC**,
 and fill **Trusted management client IPs** under **Session audit
 suppression** (see [Dell iDRAC](dell-idrac.md)).
 
-![Filtering with Integration behavior (development, administrator, 1440 px)](images/v27.0.0-rc.1/filtering-list-admin-1440.png)
+![Filtering with Integration behavior (administrator, 1440 px)](images/v27.0.0-rc.1/filtering-list-admin-1440.png)
 
 ### Email Alerts
 
@@ -448,7 +448,7 @@ listener. The page has four tabs:
 
 | Rules | Groups |
 |---|---|
-| ![Email Alerts, Rules tab (development, administrator, 1440 px)](images/v27.0.0-rc.1/email-alerts-rules-admin-1440.png) | ![Email Alerts, Groups tab (development, administrator, 1440 px)](images/v27.0.0-rc.1/email-alerts-groups-admin-1440.png) |
+| ![Email Alerts, Rules tab (administrator, 1440 px)](images/v27.0.0-rc.1/email-alerts-rules-admin-1440.png) | ![Email Alerts, Groups tab (administrator, 1440 px)](images/v27.0.0-rc.1/email-alerts-groups-admin-1440.png) |
 
 The Mailboxes and Activity tabs show the connected mailbox identity and fetched
 message subjects, so they are described here in writing instead of captured.
@@ -461,7 +461,7 @@ values are kept. A changed host, port, security, username, password or folder
 is still verified against the server before it is saved, so a mailbox whose
 server is unreachable can be renamed or shared but not repointed.
 
-![Edit mailbox dialog of an IMAP mailbox; email address, IMAP host and username masked (development, administrator, 1440 px)](images/v27.0.0-rc.1/email-alerts-mailbox-edit-imap-admin-1440.png)
+![Edit mailbox dialog of an IMAP mailbox; email address, IMAP host and username masked (administrator, 1440 px)](images/v27.0.0-rc.1/email-alerts-mailbox-edit-imap-admin-1440.png)
 
 Matching messages are routed through the Email Alerts route like any other
 event and appear in Delivery history. See the
@@ -625,7 +625,7 @@ account name in the sidebar and the whole **User** cell of each row (user name
 and record identifier) are masked with solid black rectangles (see the [screenshot privacy
 review](guides/screenshot-privacy.md)).
 
-![Audit log with health checks, event list and event details (development, administrator, 1440 px); account and user names and record identifiers masked](images/v27.0.0-rc.1/audit-log-overview-admin-1440.png)
+![Audit log with health checks, event list and event details (administrator, 1440 px); account name and user cells masked](images/v27.0.0-rc.1/audit-log-overview-admin-1440.png)
 
 ### Users
 
@@ -683,7 +683,7 @@ healthy, **Health status unavailable** when they cannot be read, and **All
 systems operational** only when every check is healthy. Regular users don't
 see it, because they cannot open the health checks.
 
-![Users filtered by search to the two neutral test accounts (development, administrator, 1440 px); record identifier masked](images/v27.0.0-rc.1/users-search-admin-1440.png)
+![Users list with recent activity; account names, account identifiers and an uploaded picture masked (administrator, 1440 px)](images/v27.0.0-rc.1/users-search-admin-1440.png)
 
 ### Settings
 
@@ -728,7 +728,7 @@ Integration behavior controls live under **Filtering**.
 Each settings record has an independent error boundary. One invalid record does
 not make unrelated settings or pages unavailable.
 
-![Settings with Regional settings, Updates and Housekeeping (development, administrator, 1440 px)](images/v27.0.0-rc.1/settings-regional-admin-1440.png)
+![Settings with Regional settings, Updates and Housekeeping (administrator, 1440 px)](images/v27.0.0-rc.1/settings-regional-admin-1440.png)
 
 ### Security
 
@@ -748,7 +748,7 @@ sidebar) opens the **Security** page for the signed-in account:
 
 | Administrator | Regular user |
 |---|---|
-| ![Security page (development, administrator, 1440 px)](images/v27.0.0-rc.1/security-profile-admin-1440.png) | ![Security page (development, regular user, 1440 px)](images/v27.0.0-rc.1/security-profile-user-1440.png) |
+| ![Security page (administrator, 1440 px)](images/v27.0.0-rc.1/security-profile-admin-1440.png) | ![Security page (regular user, 1440 px)](images/v27.0.0-rc.1/security-profile-user-1440.png) |
 
 ### Backups and Data tools
 

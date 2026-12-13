@@ -42,7 +42,6 @@ SANITIZED_COPIES = (
 REDACTED_IMAGES = (
     ("application-setup/checkmk-single-recipient.png", "docs/guides/checkmk-to-nowlert.md"),
     ("application-setup/metabase-delivery-alert.jpg", "docs/guides/metabase-to-nowlert.md"),
-    ("monitoring-setup/portainer-native-delivery-lifecycle.png", "docs/guides/portainer-to-discord.md"),
     ("portainer-setup/xen-backup-report-coverage.png", "docs/guides/centralized-event-coverage.md"),
     ("truenas-setup/info-alert-service.png", "docs/guides/truenas-to-discord.md"),
     ("unifi-setup/protect-alarms.png", "docs/guides/unifi-to-discord.md"),
