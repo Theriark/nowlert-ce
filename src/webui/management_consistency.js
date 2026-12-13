@@ -329,7 +329,7 @@
     if (!subtitle) return;
 
     // The name the Destinations page gives a type everywhere ("Generic
-    // webhook"; #742 Test Engineer L-2).
+    // webhook").
     const provider = type ? outputTypeName(type) : t("Destination");
     const rawChannel = destinationChannel(item).replace(/^#+/, "");
     let channel = rawChannel;
@@ -663,7 +663,7 @@
   // table still listed the old accounts: app.js refreshes state.users only
   // through the full workspace reload (about twenty requests), so a slow or
   // rate-limited /users request left the list and the counts stale until the
-  // next reload (Development walk finding N2). Apply each Users API result to
+  // next reload. Apply each Users API result to
   // the local list and re-render at once; the workspace reload then reconciles.
   function applyUserRecord(user) {
     if (!user || !user.id) return;

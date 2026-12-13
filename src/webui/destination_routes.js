@@ -67,7 +67,7 @@ function destinationRouteSourcesForItem(item, routes, canonicalizeSource = (sour
 // Each account owns its own copy of the built-in routes, and later copies get
 // numbered names ("Checkmk HTTP (2)"). Name the owner so a user can tell their
 // own copy from another account's; the picker shows it on its own line, so a
-// long name is never cut off (Gate 2 UI-EN-07, UI-DE-12).
+// long name is never cut off.
 function routeOwnerLabel(route, user) {
   const ownerId = String(route?.owner_user_id || "");
   if (!ownerId) return "";
@@ -449,8 +449,7 @@ if (typeof module !== "undefined" && module.exports) {
   }
 
   // Done keeps the drawer's changes for the editor's Save; Cancel, × and
-  // Escape put back the routes ticked when the drawer opened (Test Engineer
-  // L-7, Gate 2 UI-EN-08). Either way focus returns to Manage routes.
+  // Escape put back the routes ticked when the drawer opened. Either way focus returns to Manage routes.
   function routeAssignmentFinishDrawer(keep) {
     if (!keep && routeAssignmentDrawerSnapshot) {
       routeAssignmentSelection = new Set(routeAssignmentDrawerSnapshot);
@@ -674,7 +673,7 @@ if (typeof module !== "undefined" && module.exports) {
         className: "button secondary",
         text: t("Cancel"),
         type: "button",
-        // Not the editor's own Cancel (#743 review note 3).
+        // Not the editor's own Cancel.
         attributes: { id: "destination-routes-cancel", "aria-label": t("Cancel route changes") },
       });
       cancel.addEventListener("click", () => routeAssignmentFinishDrawer(false));
@@ -792,15 +791,14 @@ if (typeof module !== "undefined" && module.exports) {
     routeAssignmentCloseDrawer();
     destinationEditorRefreshDynamicFields();
     routeAssignmentRefreshSummary();
-    // Focus starts on the editor's first field, not on a scroll container
-    // (Gate 2 UI-EN-41).
+    // Focus starts on the editor's first field, not on a scroll container.
     const firstField = [...(byId("destination-form")?.querySelectorAll("input:not([type='hidden']), select, textarea") || [])]
       .find((field) => !field.disabled && field.getClientRects().length);
     firstField?.focus();
   };
 
   // Escape in the editor closes an open Manage routes drawer first (and puts
-  // back its routes), instead of the whole editor (Gate 2 UI-EN-08). The key
+  // back its routes), instead of the whole editor. The key
   // is handled before the dialog's close request, which a browser may not
   // let a page cancel; the cancel event is the fallback.
   document.addEventListener("keydown", (event) => {

@@ -150,7 +150,7 @@
     ));
   }
 
-  // The catalogued label of a detail key (#742 Test Engineer L-2).
+  // The catalogued label of a detail key.
   function displayKey(key) {
     return auditDetailLabel(String(key || ""));
   }
@@ -173,14 +173,14 @@
     return item?.actor_username || item?.actor_user_id || t("System");
   }
 
-  // A readable label, never the raw action code (UI walk UI-EN-11).
+  // A readable label, never the raw action code.
   function actionLabel(item) {
     return auditActionLabel(item?.action);
   }
 
   function outcomeTone(item) {
     const outcome = normalizedDetailKey(item?.outcome);
-    // A housekeeping run that goes on in the next run (#747 r7 L-3); any
+    // A housekeeping run that goes on in the next run; any
     // other "partial" (a restore stopped partway) is a warning (r8 L3).
     if (outcome === "partial") return item?.action === "housekeeping.run" ? "partial" : "warning";
     if (FAILED_OUTCOMES.has(outcome)) return "danger";
@@ -221,7 +221,7 @@
     valueNode.append(primary);
     if (options.secondary) valueNode.append(make("small", "", options.secondary));
     // The entries behind a counted detail (route or destination IDs, import
-    // warnings), opened on request (#742 review r7 note 2).
+    // warnings), opened on request.
     if (options.list?.length) {
       const list = make("details", "audit-refine-list-items");
       const items = make("ul");
@@ -331,7 +331,7 @@
     const rows = [
       detailRow(t("Event ID"), item?.id ?? item?.audit_id ?? "—"),
       // A deleted user's event kept its actor's ID: shown with "Deleted user
-      // (name)" under it, as the Overview names them (#746).
+      // (name)" under it, as the Overview names them.
       detailRow(t("Actor ID"), item.actor_user_id || item.details?.actor_user_id || "—", {
         secondary: !item.actor_user_id && item.details?.actor_user_id ? auditActorLabel(item) : "",
       }),
@@ -460,7 +460,7 @@
     if (!Number.isFinite(loadedAt) || loadedAt <= 0) return null;
     return {
       loadedAt,
-      // The newest event ID the summary counted (#747 review r3 L1); null
+      // The newest event ID the summary counted; null
       // when unknown (a copy saved before it was recorded).
       newestId: value.newestId == null ? null : number(value.newestId),
       total: number(value.total),
@@ -504,7 +504,7 @@
 
   // The cached summary and its sessionStorage copy go when a change is saved
   // (any successful request other than a read) or when the list shows an
-  // event newer than the summary counted (#747 review r3 L1).
+  // event newer than the summary counted.
   function forgetAuditAnalytics() {
     auditAnalytics = null;
     const key = auditAnalyticsStorageKey();
@@ -563,7 +563,7 @@
     }
     // The summary is the all-time and seven-day totals; the page's total is
     // its own range (seven days by default), so the two never match and
-    // were refetched on every render (#747 test, 3 summaries on open). The
+    // were refetched on every render (3 summaries on open). The
     // summary is kept for ANALYTICS_TTL_MS, or refreshed with force after
     // Run checks; a request in flight is shared (above).
     const now = Date.now();
@@ -578,7 +578,7 @@
     }
 
     analyticsPromise = (async () => {
-      // Shared with the Dashboard (loadAuditSummary in app.js, #747 F-3).
+      // Shared with the Dashboard (loadAuditSummary in app.js).
       const summary = await loadAuditSummary({ force, newestListedId: newestListedAuditId() });
       const metrics = [summary?.total, ...["current", "previous"].flatMap(period =>
         ["success", "warning", "failed", "other"].map(key => summary?.[period]?.[key]))];
@@ -633,7 +633,7 @@
         ? normalizedDetailKey(check.status)
         : "error",
       detail: String(check?.detail || t("No detail reported")),
-      // What an administrator can do from the card (item 413); only a known
+      // What an administrator can do from the card; only a known
       // action is kept.
       ...(check?.action === "acknowledge_uncertain_restore" ? { action: check.action } : {}),
       // The parts of the detail as the server sent them (a message and the
@@ -662,8 +662,7 @@
       const parsed = JSON.parse(raw);
       if (!parsed || !Array.isArray(parsed.checks) || !parsed.checks.length) return null;
       // A saved run is only a placeholder until the current checks answer:
-      // it never offers an action (Acknowledge), which may be stale
-      // (#736 review note 1).
+      // it never offers an action (Acknowledge), which may be stale.
       const checks = parsed.checks.map((check) => {
         if (!check || typeof check !== "object") return check;
         const { action: _stale, ...rest } = check;
@@ -716,8 +715,8 @@
 
   // A health detail cut short by its two-line clamp is a button that opens
   // it in full, with the whole text as its tooltip; one that fits is plain
-  // text: no Tab stop, no "collapsed" state, no tooltip repeating it
-  // (#745 review note 1). An opened detail stays a button until closed.
+  // text: no Tab stop, no "collapsed" state, no tooltip repeating it.
+  // An opened detail stays a button until closed.
   function syncClampedHealthDetails() {
     for (const detail of document.querySelectorAll("#view-audit .audit-health-card-detail")) {
       if (detail.getAttribute("aria-expanded") === "true") continue;
@@ -797,7 +796,7 @@
         const detail = copy.querySelector("small");
         detail.append(...healthDetailParts(check));
         // The detail is clamped to two lines. Only a detail that is cut
-        // short becomes a button (Gate 2 re-walk RW-DE-03, #745 review note 1):
+        // short becomes a button:
         // syncClampedHealthDetails decides after layout and on resize.
         detail.classList.add("audit-health-card-detail");
         const toggleDetail = () => {
@@ -812,10 +811,10 @@
           }
         });
         card.append(icon, copy);
-        // Acknowledge an interrupted restore here, administrators only (item 413).
+        // Acknowledge an interrupted restore here, administrators only.
         const settle = healthCheckActionButton(check);
         if (settle) {
-          // Under the status line, at its own width (#736 TE M-1).
+          // Under the status line, at its own width.
           settle.classList.add("audit-health-card-action");
           card.append(settle);
         }
@@ -923,7 +922,7 @@
       renderHealthDashboard();
       // The automatic run when the page opens does not load the page and
       // the summary again (they were requested twice and three times on
-      // open, #747 test); its "Health · Check" event shows with the next
+      // open); its "Health · Check" event shows with the next
       // refresh. Run checks still reloads both (resourceAction below).
       return snapshot;
     }).catch((_error) => {
@@ -1023,7 +1022,7 @@
 
   document.addEventListener("keydown", (event) => {
     // A key event can target the document itself (no closest()), for
-    // example a scripted Escape (Gate 2 re-walk RW-EN-07).
+    // example a scripted Escape.
     if (
       event.target instanceof Element
       && event.target.closest("#view-audit .audit-log-row")

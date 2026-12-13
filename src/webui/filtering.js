@@ -675,7 +675,7 @@
 
   // Values of an enum field with the same label are one choice: Prometheus,
   // Proxmox, Synology and Home Assistant send both "warn" and "warning", which
-  // are both "Warning" (#724 live finding V-1).
+  // are both "Warning".
   function enumChoices(values) {
     const choices = new Map();
     for (const value of values || []) {
@@ -695,7 +695,7 @@
   // The values a choice saves. A partly saved choice (a rule with only
   // "warn") stays indeterminate until it is clicked and keeps exactly the
   // values it held, so an unchanged rule matches the same events; a checked
-  // choice saves all of its values (#726 review F1).
+  // choice saves all of its values.
   function enumChoiceValues(input) {
     if (input.indeterminate) return JSON.parse(input.dataset.filterStored || "[]");
     return JSON.parse(input.dataset.filterValues || "[]");
@@ -730,8 +730,7 @@
         if (partial) {
           // The saved rule matches only these values; checking the box covers
           // all of the choice's values. The hint is a full-width line under
-          // the choices, so the chip grid keeps its widths (#726 live finding
-          // L-2), and it describes the checkbox for screen readers.
+          // the choices, so the chip grid keeps its widths, and it describes the checkbox for screen readers.
           const id = `filtering-choice-hint-${field.key}-${choice.values[0]}`.replace(/[^\w-]/g, "-");
           const hint = element("small", {
             className: "filtering-choice-hint",
@@ -752,8 +751,7 @@
     }
   }
 
-  // Example values for the text fields' placeholders (Gate 2 UI-EN-04,
-  // UI-DE-03): values as the integrations send them, so they are the same in
+  // Example values for the text fields' placeholders: values as the integrations send them, so they are the same in
   // every language; only "e.g. {0}" is translated.
   const FIELD_EXAMPLES = {
     action: "completed", actor: "octocat", address: "192.0.2.10", alarm_id: "64f1c2a9e1",
@@ -789,8 +787,8 @@
   function fieldPlaceholder(field) {
     if (field.placeholder) return t(field.placeholder);
     // A name the user gives (a host alias) is an example in the reader's
-    // language; values an integration sends stay as they are sent (Gate 2
-    // re-walk RW-DE-02: "z. B. Webserver 01").
+    // language ("z. B. Webserver 01"); values an integration sends stay as
+    // they are sent.
     const value = field.key === "host_alias" ? t("Web server 01") : FIELD_EXAMPLES[field.key];
     return value ? t("e.g. {0}", value) : "";
   }
@@ -799,7 +797,7 @@
     const select = element("select", {
       className: "filtering-operator",
       dataset: { filterOperator: field.key },
-      // Named after the visible field label (Gate 2 UI-EN-03).
+      // Named after the visible field label.
       attributes: { "aria-label": t("How {0} matches", t(field.label)) },
     });
     const options = [
@@ -970,8 +968,7 @@
   async function deleteDestinationFilter(destinationId) {
     const policy = overviewPolicy(destinationId);
     if (!policyCanManage(policy)) return;
-    // Named, like the other delete confirmations (Gate 2 re-walk, Test
-    // Engineer L-2).
+    // Named, like the other delete confirmations.
     const name = policy?.destination_name || "";
     const accepted = await confirmAction(
       name ? t("Delete the filter for “{0}”?", name) : t("Delete destination filter?"),
@@ -1021,7 +1018,7 @@
 
   function bindFilteringEvents() {
     document.addEventListener("click", (event) => {
-      // A click can target the document itself (Gate 2 re-walk RW-EN-07, #745 test).
+      // A click can target the document itself.
       if (!(event.target instanceof Element)) return;
       const overviewToggle = event.target.closest("button[data-filter-overview-toggle]");
       if (overviewToggle) {
@@ -1035,7 +1032,7 @@
       handleFilterAction(button).catch((error) => toast(uiErrorMessage(error, t("The filtering action failed.")), "error"));
     });
     document.addEventListener("change", (event) => {
-      // A change event can target the document itself (RW-EN-07).
+      // A change event can target the document itself.
       if (!(event.target instanceof Element)) return;
       const operator = event.target.closest("select[data-filter-operator]");
       if (operator) filteringState.operators.set(operator.dataset.filterOperator, operator.value);
@@ -1048,11 +1045,11 @@
     });
     const dialog = byId("filtering-dialog");
     // Escape in an integration's editor goes back to the integration list
-    // first, like its Cancel (Gate 2 UI-EN-08), and closes the wizard only
+    // first, like its Cancel, and closes the wizard only
     // from the other steps. The key is handled before the dialog's close
     // request, which a browser may not let a page cancel.
     dialog.addEventListener("keydown", (event) => {
-      // Escape that ends an IME composition stays in the field (#743 review note 2).
+      // Escape that ends an IME composition stays in the field.
       if (event.key !== "Escape" || event.isComposing || byId("filter-editor-step")?.hidden) return;
       event.preventDefault();
       event.stopPropagation();

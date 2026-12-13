@@ -1018,7 +1018,7 @@ def test_round19_served_html_cache_busts_round18_acceptance_assets():
     patch = service.response("/ui/qa_patch.css")
     retirement = service.response("/ui/source_ui_retirement.js")
     assert app is not None and app.status == 200 and b"Preview completed." in app.body
-    assert patch is not None and patch.status == 200 and b"round-18 acceptance corrections" in patch.body
+    assert patch is not None and patch.status == 200 and b"/* Acceptance corrections. */" in patch.body
     assert patch is not None and b"#primary-nav .nav-item[hidden]" in patch.body
     assert patch is not None and b"transform: scale(1.65)" in patch.body
     assert patch is not None and b"#app-shell .workspace" in patch.body

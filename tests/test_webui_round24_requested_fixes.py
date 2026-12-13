@@ -38,7 +38,7 @@ def test_round24_filter_card_uses_real_filter_fields_counts_and_source_icons():
 
 def test_round24_delivery_detail_does_not_stretch_one_row_tags_downward():
     style = read("src/webui/destination_overview_acceptance.css")
-    marker = "/* 2026-09-18 round-24 compact one-row delivery detail alignment. */"
+    marker = "/* Compact one-row delivery detail alignment. */"
     assert marker in style
     final = style[style.index(marker):]
     assert "align-content: start;" in final

@@ -549,7 +549,7 @@
 }
 
 
-/* 2026-09-18 round-23 reference filter interior; outer card geometry unchanged. */
+/* Reference filter interior; outer card geometry unchanged. */
 .rf-filter-card-heading-copy {
   display: grid;
   gap: 1px;
@@ -672,7 +672,7 @@
 }
 
 
-/* 2026-09-18 round-24 filter summary and multi-flow telemetry. */
+/* Filter summary and multi-flow telemetry. */
 .rf-filter-card-sources {
   gap: 6px;
   overflow: hidden;
@@ -698,7 +698,7 @@
 }
 
 
-/* 2026-09-18 round-25 individual filter cards and expandable summaries. */
+/* Individual filter cards and expandable summaries. */
 .rf-filter-card-footer {
   align-items: end !important;
   grid-template-columns: minmax(0, 1fr) max-content !important;
@@ -782,7 +782,7 @@
 }
 
 
-/* 2026-09-18 round-26 use the full filter-card width before +N overflow. */
+/* Use the full filter-card width before +N overflow. */
 .rf-filter-card-tags {
   box-sizing: border-box;
   max-width: 100% !important;
@@ -813,7 +813,7 @@
 }
 
 
-/* 2026-09-18 round-27 filter semantics and full-width source fitting. */
+/* Filter semantics and full-width source fitting. */
 .rf-filter-card-source-group {
   box-sizing: border-box;
   width: 100% !important;
@@ -844,7 +844,7 @@
 }
 
 
-/* 2026-09-18 round-28 one filter field per line without changing the card shell. */
+/* One filter field per line without changing the card shell. */
 .rf-filter-card-tags {
   align-items: stretch !important;
   display: grid !important;
@@ -880,7 +880,7 @@
 }
 
 
-/* 2026-09-19 round-30 compact filter field summary. */
+/* Compact filter field summary. */
 .rf-filter-card-tags {
   align-items: center !important;
   display: flex !important;
@@ -960,7 +960,7 @@
   position: relative;
 }
 
-/* 2026-09-19 round-35 keep open filter popovers above adjacent graph nodes. */
+/* Keep open filter popovers above adjacent graph nodes. */
 .rf-filter-card:has(.rf-filter-source-overflow[aria-expanded="true"]),
 .rf-filter-card:has(.rf-filter-value-overflow[aria-expanded="true"]) {
   z-index: 80 !important;
@@ -980,7 +980,7 @@
   white-space: nowrap;
 }
 
-/* 2026-09-19 round-37: value overflow uses the browser top layer so the
+/* Value overflow uses the browser top layer so the
    transformed routing graph cannot clip or bury the menu. */
 .rf-filter-value-popover[popover] {
   bottom: auto;
@@ -1000,7 +1000,7 @@
 }
 
 
-/* 2026-09-19 round-39: filter values are either fully visible or moved to +N.
+/* Filter values are either fully visible or moved to +N.
    Never shrink or ellipsize a value before the width fitter measures it. */
 .rf-filter-card-tags [data-filter-value] {
   flex: 0 0 auto !important;
@@ -1011,7 +1011,7 @@
   white-space: nowrap;
 }
 
-/* Gate 2 UI walk, UI-EN-17 and UI-DE-17: no filter card text below 11px.
+/* No filter card text below 11px.
    The card is a size container: below 240px (the 768px layout) the source
    and destination summaries stack instead of sharing a row. The metrics are
    label/value rows in every language, so long labels ("Eingehende
@@ -1124,7 +1124,7 @@
   }
 }
 
-/* UI-EN-18: below 641px the graph is a stacked list without connection
+/* Below 641px the graph is a stacked list without connection
    lines, so zoom, Fit to view and the minimap do nothing there. The column
    headings become section headings above their nodes instead. */
 @media (max-width: 640px) {

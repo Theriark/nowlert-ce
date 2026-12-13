@@ -316,8 +316,7 @@
       ),
     );
     // Destination filtering on, but no integration filter switched on: it
-    // filters nothing yet, so the status says so, as the save message does
-    // (Gate 2 final walk L-3).
+    // filters nothing yet, so the status says so, as the save message does.
     const configuredCount = Number(policy.configured_count || policy.integrations?.length || 0);
     if (policy.filtering_enabled && configuredCount > 0 && !Number(policy.active_count || 0)) {
       statusCell.append(node("small", "filtering-status-note", t("No integration filter on")));
@@ -614,7 +613,7 @@
   }
 
   document.addEventListener("click", event => {
-    // A click can target the document itself (Gate 2 re-walk RW-EN-07, #745 test).
+    // A click can target the document itself.
     if (!(event.target instanceof Element)) return;
     const coreAction = event.target.closest("[data-filter-action]");
     if (coreAction?.dataset.filterAction === "manage-destination") {

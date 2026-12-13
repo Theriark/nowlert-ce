@@ -551,7 +551,7 @@
   }
 
   document.addEventListener("click", (event) => {
-    // A click can target the document itself (Gate 2 re-walk RW-EN-07, #745 test).
+    // A click can target the document itself.
     if (!(event.target instanceof Element)) return;
     const accessAction = event.target.closest('[data-action="destination-access"]');
     if (!accessAction) return;

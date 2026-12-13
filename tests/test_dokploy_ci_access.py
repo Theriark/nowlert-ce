@@ -150,5 +150,5 @@ def test_live_webui_acceptance_does_not_pipe_large_assets_into_grep_q():
     assert "printf '%s' \"${OWNERSHIP}\" | grep -Fq" not in live_check
     assert "require_contains()" in live_check
     assert 'grep -Fq "$needle" <<< "$haystack"' in live_check
-    assert 'require_contains "qa_patch.css marker" "round-18 acceptance corrections"' in live_check
+    assert 'require_contains "qa_patch.css marker" "/* Acceptance corrections. */"' in live_check
     assert 'require_contains "app.js preview" "Preview completed."' in live_check

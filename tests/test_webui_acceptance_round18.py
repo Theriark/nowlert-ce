@@ -15,7 +15,7 @@ def _function(script: str, signature: str) -> str:
 
 def _round18_styles() -> str:
     styles = (ROOT / "src" / "webui" / "qa_patch.css").read_text(encoding="utf-8")
-    marker = "/* 2026-09-18 round-18 acceptance corrections. */"
+    marker = "/* Acceptance corrections. */"
     assert marker in styles
     return styles[styles.index(marker):]
 

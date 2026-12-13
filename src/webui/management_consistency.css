@@ -261,7 +261,7 @@
   grid-template-columns: minmax(0, 1fr) auto;
 }
 
-/* Delivery history rows (Gate 2 G-2, #724 reviews F1 and R1). Measured on
+/* Delivery history rows. Measured on
  * Development (Inter), the longest pills are 161px ("НЕ КЛАССИФИЦИРОВАНО"),
  * 149px ("ΠΡΟΓΡΑΜΜΑΤΙΣΤΗΚΕ") and 148px ("ACKNOWLEDGEMENT"), and a September
  * time is up to 136px ("28. Sept. 2026, 16:06"). The one-line row gives
@@ -304,7 +304,7 @@
    * two lines. Source is 164px in both row shapes, which leaves 108px for
    * the name: enough for the longest single word ("Prometheus", 103px in the
    * test browser's fallback font), so no name breaks mid-word ("destina /
-   * tion", "Networ / k" in squeezed columns, Test Engineer P3). */
+   * tion", "Networ / k" in squeezed columns). */
   #view-deliveries .delivery-history-row .delivery-history-source strong {
     overflow-wrap: break-word;
     white-space: normal;
@@ -352,14 +352,14 @@
   }
 }
 
-/* Development walk finding F4: between 1181px and 1799px the list takes the
+/* Between 1181px and 1799px the list takes the
  * larger share beside the inspector (400px minimum), and the inspector
  * stacks its Transport and Timeline cards so their values never break
  * mid-word. From 1181px to 1399px the narrow desktop block below puts the
  * inspector under the list. A list narrower than the one-line row uses the
  * two-line row above instead of squeezed columns (at 1440px the list is
  * 752px; the default split left 679px at 1501px, where English rows used to
- * overflow, Gate 2 G-2). */
+ * overflow). */
 @media (min-width: 1181px) and (max-width: 1799px) {
   #view-deliveries .delivery-history-workbench {
     grid-template-columns: minmax(0, 1.3fr) minmax(400px, 0.7fr);
@@ -379,8 +379,7 @@
 /* Severity and outcome pills stay inside their column: Severity has a
  * 164px minimum so the longest label of any language fits on one line,
  * and a longer label wraps between words (or, for one long word, inside
- * the pill) instead of running into the next chip (Gate 2 screenshot retest
- * F-2). */
+ * the pill) instead of running into the next chip. */
 #view-deliveries .delivery-history-meta > .badge {
   max-width: 100%;
   overflow: visible;
@@ -716,7 +715,7 @@
 }
 
 
-/* Development walk fixes (2026-10-23). This layer loads after the page
+/* Layout fixes. This layer loads after the page
  * stylesheets, so the rules below outrank the earlier fixed-column rules of
  * email_alerts.css and qa_patch.css at every width, media queries included. */
 
@@ -804,7 +803,7 @@
  * The Backups table is 906px at 1181px, where 14% gave Actions 127px for its
  * 145px Test, Edit and Delete buttons and Last test, Status and Type also
  * overflowed; the shares below give Actions 154px and Last test 163px. From
- * 1400px the Development walk layout above applies unchanged. */
+ * 1400px the layout above applies unchanged. */
 @media (min-width: 1181px) and (max-width: 1399px) {
   #view-deliveries .delivery-history-workbench,
   #view-audit .audit-log-workbench {

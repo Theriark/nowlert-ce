@@ -1315,7 +1315,7 @@ body {
   filter: none !important;
 }
 
-/* Audit log: remove the generic yellow card stripes called out in review. */
+/* Audit log: no generic yellow card stripes. */
 #view-audit#view-audit :is(
   .audit-log-summary-card,
   .audit-health-card,
@@ -2338,11 +2338,10 @@ body {
 }
 
 /* ---------------------------------------------------------------------------
-   Gate 2 UI walk (5 Dec 2026), lows of the Routing Flow, Dashboard and
-   Settings slice (UI-EN-43, UI-EN-45, UI-DE-18, UI-DE-20, UI-FR-07, UI-PL-05).
+   Routing Flow, Dashboard and Settings.
    ------------------------------------------------------------------------- */
 
-/* UI-EN-43: the UniFi and Dell EMC artwork is a wide wordmark on a square
+/* The UniFi and Dell EMC artwork is a wide wordmark on a square
    canvas, so in a square icon box it shrank to a thin line (UniFi Network
    about 30px wide, Dell iDRAC a dash in Manage routes). Every source icon
    shows the brand mark alone ("UniFi", "DELL") cropped to its own box, white
@@ -2363,7 +2362,7 @@ img.filtering-source-icon:is([data-source-key="unifi_network"], [data-source-key
   transform: none;
 }
 
-/* UI-EN-45 and the same finding in de, fr and pl: a full-width panel heading
+/* In every language, a full-width panel heading
    pulls itself out to the panel edges with negative margins. Where the margin
    was larger than the panel's padding, the heading stuck 4-5px out of the
    panel's overflow:hidden box (scrollWidth 589 > 585): the margins now match
@@ -2395,7 +2394,7 @@ img.filtering-source-icon:is([data-source-key="unifi_network"], [data-source-key
   }
 }
 
-/* UI-EN-45: "Save settings" keeps its label on one line. The note beside it
+/* "Save settings" keeps its label on one line. The note beside it
    moves under the button when there is no room for it, and on phones the
    button takes the full width. */
 #view-settings .reference-regional-card #preferences-form > .wide {
@@ -2416,7 +2415,7 @@ img.filtering-source-icon:is([data-source-key="unifi_network"], [data-source-key
   }
 }
 
-/* UI-DE-18: from 1181px the Workspace Summary title shares its row with the
+/* From 1181px the Workspace Summary title shares its row with the
    four tiles. A smaller icon and gap give it the room for long titles
    ("Zusammenfassung des Arbeitsbereichs") on two lines instead of three. */
 @media (min-width: 1181px) {

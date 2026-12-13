@@ -68,7 +68,7 @@
       item.last_test_response_status || 0,
       item.last_test_error_code || "",
       item.last_test_safe_error || "",
-      // A generic webhook's custom transport state (PR #729).
+      // A generic webhook's custom transport state.
       item.webhook_transport_state || "",
     ]));
   }
@@ -90,7 +90,7 @@
     // the "No destinations" placeholder that renderDestinations paints for an
     // administrator without destinations of their own. It contradicted the
     // cards, and professional.css turns a list holding it into a single
-    // full-width column (Gate 2, #725 screenshots, issues 1 and 2).
+    // full-width column.
     if (resources.length) list.querySelectorAll(":scope > .empty-state").forEach((node) => node.remove());
     const signature = privateDestinationSignature(resources);
     const existing = [...list.querySelectorAll(".acceptance-private-destination")];
@@ -208,7 +208,7 @@
     // filterSummaryLabel (app.js): the words of the integration list. Its
     // third argument is destination filtering itself, not "some integration
     // filter is on": a new filter saved off read "filtering disabled" beside
-    // an Active status (Gate 2 final walk L-3); it reads "filter off".
+    // an Active status; it reads "filter off".
     if (summary) summary.textContent = filterSummaryLabel(configuredCount, activeCount, policy.filtering_enabled !== false);
     const detailRow = row.nextElementSibling?.matches(".filtering-expanded-row")
       && row.nextElementSibling.dataset.filterDetailId === String(policy.destination_id)
@@ -276,7 +276,7 @@
 
   async function refreshFilteringAcceptance() {
     // Nothing to decorate before sign-in, and the request would only answer
-    // 401 (Gate 2 UI-EN-47).
+    // 401.
     if (!state.user) return;
     try {
       const payload = await request("/filters");
@@ -391,7 +391,7 @@
   };
 
   document.addEventListener("click", (event) => {
-    // A click can target the document itself (Gate 2 re-walk RW-EN-07, #745 test).
+    // A click can target the document itself.
     if (!(event.target instanceof Element)) return;
     const action = event.target.closest("[data-filter-action]")?.dataset.filterAction;
     if (["new-filter", "manage-destination", "continue-destination"].includes(action)) {

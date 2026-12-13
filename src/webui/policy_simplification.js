@@ -47,7 +47,7 @@
 
   // Profile menu icons are inline SVGs like Restart Nowlert's, never text
   // glyphs: a screen reader skips them (aria-hidden) and every font draws
-  // them the same (#743 Test Engineer L-3).
+  // them the same.
   const PROFILE_ICONS = {
     key: ["M14 10a4 4 0 1 0-3.46 3.96L9 15.5V18H6.5v2.5H4V18l6.04-6.04", "M15 9h.01"],
     shield: ["M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z", "M9 12l2 2 4-4"],
@@ -448,7 +448,7 @@
   }
 
   document.addEventListener("click", (event) => {
-    // A click can target the document itself (Gate 2 re-walk RW-EN-07, #745 test).
+    // A click can target the document itself.
     if (!(event.target instanceof Element)) return;
     const button = event.target.closest("[data-filter-action]");
     if (!button) return;

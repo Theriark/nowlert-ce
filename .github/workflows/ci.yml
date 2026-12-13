@@ -345,7 +345,7 @@ jobs:
                 "${ACCESS_HEADERS[@]}" \
                 "${BASE_URL}/ui/qa_patch.css?v=${UI_BUILD}"
             )" || { echo "WAIT: qa_patch.css request failed"; return 1; }
-            require_contains "qa_patch.css marker" "round-18 acceptance corrections" "${css}" || return 1
+            require_contains "qa_patch.css marker" "/* Acceptance corrections. */" "${css}" || return 1
             require_contains "qa_patch.css navigation" "#primary-nav .nav-item[hidden]" "${css}" || return 1
             require_contains "qa_patch.css owl" "transform: scale(1.65)" "${css}" || return 1
             require_contains "qa_patch.css workspace" "#app-shell .workspace" "${css}" || return 1

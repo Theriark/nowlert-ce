@@ -3453,7 +3453,7 @@ textarea:focus {
   color: #efbd42;
 }
 
-/* A run that used its budget: the rest goes on in the next run (#747). */
+/* A run that used its budget: the rest goes on in the next run. */
 .housekeeping-run-item.is-partial .housekeeping-run-icon {
   background: rgba(110, 168, 254, 0.16);
   color: #6ea8fe;
@@ -3618,7 +3618,7 @@ textarea:focus {
 }
 
 
-/* 2026-09-18 round-15 backups/data-tools/housekeeping polish. */
+/* Backups/data-tools/housekeeping polish. */
 #backup-data-tools-panel .backup-tool-box {
   justify-content: flex-start;
 }
@@ -3665,7 +3665,7 @@ textarea:focus {
 }
 
 
-/* 2026-09-18 reference login page and round-16 follow-up. */
+/* Reference login page follow-up. */
 #login-view.login-reference {
   background:
     radial-gradient(circle at 50% 11%, rgba(230, 176, 25, 0.085), transparent 31rem),
@@ -4063,7 +4063,7 @@ textarea:focus {
 }
 
 
-/* 2026-09-18 round-17 user navigation and Data tools reference. */
+/* User navigation and Data tools reference. */
 #login-view .login-reference-owl {
   height: 132px;
   width: 132px;
@@ -4259,7 +4259,7 @@ textarea:focus {
 }
 
 
-/* 2026-09-18 round-18 acceptance corrections. */
+/* Acceptance corrections. */
 
 /* Hidden navigation must remain hidden even though the desktop nav layout uses
    display:grid!important. */
@@ -4371,7 +4371,7 @@ dialog > .toast {
 }
 
 
-/* 2026-09-18 round-19 compact backup top row. */
+/* Compact backup top row. */
 @media (min-width: 901px) {
   .backup-dashboard-grid-top {
     align-items: start !important;
@@ -4482,7 +4482,7 @@ dialog > .toast {
 }
 
 
-/* 2026-09-18 round-20 aligned compact backups. */
+/* Aligned compact backups. */
 @media (min-width: 901px) {
   .backup-dashboard-grid-top {
     align-items: stretch !important;
@@ -4605,7 +4605,7 @@ dialog > .toast {
 }
 
 
-/* 2026-09-18 round-21 profile, backups, and routing metrics. */
+/* Profile, backups, and routing metrics. */
 @media (min-width: 901px) {
   #backup-schedule-panel {
     height: 350px !important;
@@ -4648,7 +4648,7 @@ dialog > .toast {
   overflow: visible !important;
 }
 
-/* Start-up failed (Test Engineer O-10): the reason and a Reload button on a
+/* Start-up failed: the reason and a Reload button on a
    card like the sign-in one, never a blank page. */
 .boot-error-view .boot-error-card {
   display: grid;

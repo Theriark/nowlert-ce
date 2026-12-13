@@ -6,7 +6,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def _round19_styles() -> str:
     styles = (ROOT / "src" / "webui" / "qa_patch.css").read_text(encoding="utf-8")
-    marker = "/* 2026-09-18 round-19 compact backup top row. */"
+    marker = "/* Compact backup top row. */"
     assert marker in styles
     return styles[styles.index(marker):]
 

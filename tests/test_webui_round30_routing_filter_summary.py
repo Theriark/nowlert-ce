@@ -23,9 +23,9 @@ def test_routing_filter_card_keeps_subtitle_but_uses_actual_rule_values_in_one_r
     assert '"rf-filter-value-overflow-wrap"' in block
     assert '"rf-filter-value-popover"' in block
 
-    assert "/* 2026-09-19 round-30 compact filter field summary. */" in styles
+    assert "/* Compact filter field summary. */" in styles
     round30 = styles.split(
-        "/* 2026-09-19 round-30 compact filter field summary. */", 1
+        "/* Compact filter field summary. */", 1
     )[1]
     assert "display: flex !important;" in round30
     assert "flex-wrap: nowrap !important;" in round30

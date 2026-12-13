@@ -278,8 +278,8 @@
   font-weight: 800;
 }
 
-/* An action on a card (Acknowledge, item 413): its own row under the status
-   line, in the text column, as wide as its label (#736 TE M-1). */
+/* An action on a card (Acknowledge): its own row under the status
+   line, in the text column, as wide as its label. */
 #view-audit .audit-health-card > .audit-health-card-action {
   grid-column: 2;
   justify-self: start;

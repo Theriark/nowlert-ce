@@ -36,7 +36,7 @@ def test_round16_login_matches_requested_reference_surface():
     assert 'input.type = visible ? "text" : "password";' in toggle
     assert 'button.classList.toggle("is-visible", visible);' in toggle
 
-    marker = "/* 2026-09-18 reference login page and round-16 follow-up. */"
+    marker = "/* Reference login page follow-up. */"
     assert marker in styles
     final = styles[styles.index(marker):]
     assert "#login-view.login-reference" in final
@@ -62,7 +62,7 @@ def test_round16_backup_first_paint_keeps_session_snapshot_and_never_claims_disa
 
 def test_round16_backup_data_tools_fill_panel_height_and_file_picker_fills_import_card():
     styles = (ROOT / "src" / "webui" / "qa_patch.css").read_text(encoding="utf-8")
-    marker = "/* 2026-09-18 reference login page and round-16 follow-up. */"
+    marker = "/* Reference login page follow-up. */"
     final = styles[styles.index(marker):]
 
     assert "#backup-data-tools-panel {" in final

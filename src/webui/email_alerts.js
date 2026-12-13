@@ -28,7 +28,7 @@ const emailAlertsState = {
   activityNeedsRender: false,
   activityFilter: "all",
   activitySearch: "",
-  // How many Activity cards show; "Show more" adds a page (Gate 2 UI-EN-25).
+  // How many Activity cards show; "Show more" adds a page.
   activityLimit: 50,
   overview: null,
   groups: [],
@@ -633,8 +633,7 @@ function emailEnabledRuleCounts(rules) {
 // fragment such as "the new severity" cannot take the right grammar in
 // every language.
 // Readable labels of the processing actions the server records
-// (email_alert_pipeline.py); an action is never shown as its raw code
-// (UI walk UI-EN-11).
+// (email_alert_pipeline.py); an action is never shown as its raw code.
 const EMAIL_ACTION_LABELS = {
   delivered: t("Delivered"),
   duplicate: t("Duplicate"),
@@ -1776,7 +1775,7 @@ function emailMailboxProviderFields() {
   }
 
   // The storage note names only the chosen provider's credentials: an IMAP
-  // mailbox no longer reads about Gmail and Microsoft 365 (Gate 2 UI-EN-27).
+  // mailbox no longer reads about Gmail and Microsoft 365.
   const securityNote = byId("email-mailbox-security-note");
   if (securityNote) {
     securityNote.textContent = provider === "imap"
@@ -1851,7 +1850,7 @@ function emailOpenGroup(group = null) {
   byId("email-group-quiet").value = String(Math.round((group?.quiet_window_seconds || 0) / 60));
   byId("email-group-enabled").value = String(group?.enabled !== false);
   byId("email-group-error").hidden = true;
-  // "Add …" or "Edit <name>", like the destination editor (Gate 2 UI-EN-29).
+  // "Add …" or "Edit <name>", like the destination editor.
   byId("email-group-dialog-title").textContent = group ? t("Edit {0}", group.name) : t("Add Email Alert group");
   emailShowEditor(byId("email-group-dialog"));
   byId("email-group-name").focus();
@@ -1860,7 +1859,7 @@ function emailOpenGroup(group = null) {
 // A rule can only use a group with the same owner (the server refuses
 // anything else), so the editor offers only those: an administrator sees
 // every user's groups on the Groups tab, but a rule of their own can use
-// only their own groups (Gate 2 final walk L-4).
+// only their own groups.
 function emailRuleGroups(ownerId) {
   return emailAlertsState.groups.filter((group) => String(group.owner_user_id || "") === String(ownerId || ""));
 }
@@ -1878,7 +1877,7 @@ function emailRefreshRuleGroupOptions(selected = "", ownerId = state.user?.id) {
 function emailAddCondition(condition = null) {
   const container = byId("email-rule-conditions");
   const row = element("div", { className: "email-condition-row" });
-  // Each control of a condition row has a name (Gate 2 UI-EN-29).
+  // Each control of a condition row has a name.
   const field = element("select", { dataset: { emailCondition: "field" }, attributes: { "data-bwignore": "true", "aria-label": t("Condition field") } });
   for (const [key, label] of EMAIL_RULE_FIELDS) field.append(emailOption(key, label));
   const operator = element("select", { dataset: { emailCondition: "operator" }, attributes: { "data-bwignore": "true", "aria-label": t("Condition operator") } });
@@ -1956,7 +1955,7 @@ function emailOpenMailbox(provider = "") {
   byId("email-mailbox-dialog").querySelector("h2").textContent = t("Connect mailbox");
   emailMailboxProviderFields();
   emailShowEditor(byId("email-mailbox-dialog"));
-  // Focus starts on the first field, Provider (Gate 2 UI-EN-28).
+  // Focus starts on the first field, Provider.
   byId("email-mailbox-provider")?.focus();
 }
 
@@ -1999,8 +1998,8 @@ function emailMailboxImapScanPayload() {
 }
 
 // Why a mailbox cannot connect, by the code the server reports. An IMAP
-// server refusing the sign-in wants the password, not a new authorization
-// (#746 Test Engineer F-1); the card and the folder scan say the same.
+// server refusing the sign-in wants the password, not a new authorization;
+// The card and the folder scan say the same.
 function emailMailboxErrorReason(code, provider, fallback) {
   if (code === "authentication_required" && provider === "imap") {
     return t("The mail server rejected the IMAP username or password.");
@@ -2019,7 +2018,7 @@ const EMAIL_FOLDER_SCAN_NEXT_STEPS = {
 };
 
 // A refused folder scan: the catalogued reason for its code and the next
-// step (UI walk UI-EN-13); the mailbox keeps synchronizing its saved folder.
+// step; the mailbox keeps synchronizing its saved folder.
 function emailFolderScanErrorText(error, provider = "") {
   const code = error instanceof APIError ? String(error.code || "") : "";
   // The reason, then the next step.
@@ -2078,7 +2077,7 @@ async function emailScanMailboxFolders({ manual = true } = {}) {
     formError.textContent = emailFolderScanErrorText(error, provider);
     formError.hidden = false;
     // A scan of the saved connection records its failure on the mailbox:
-    // its card shows it now, not after the next reload (UI walk UI-EN-13).
+    // its card shows it now, not after the next reload.
     if (!(provider === "imap" && manual)) void emailRefreshMailboxCards();
   } finally {
     if (scan) scan.disabled = false;
@@ -2542,8 +2541,7 @@ async function emailHandleOAuthReturn() {
   }
 }
 
-// Escape closes an open Activity "…" menu and puts focus back on its button
-// (Gate 2 UI-EN-24).
+// Escape closes an open Activity "…" menu and puts focus back on its button.
 document.addEventListener("keydown", (event) => {
   if (event.key !== "Escape") return;
   const menu = document.activeElement?.closest?.(".email-activity-overflow[open]")
@@ -2555,7 +2553,7 @@ document.addEventListener("keydown", (event) => {
 });
 
 document.addEventListener("click", (event) => {
-  // A click can target the document itself (Gate 2 re-walk RW-EN-07, #745 test).
+  // A click can target the document itself.
   if (!(event.target instanceof Element)) return;
   document.querySelectorAll(".email-activity-overflow[open]").forEach((menu) => {
     if (!menu.contains(event.target)) menu.open = false;

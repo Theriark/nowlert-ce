@@ -41,7 +41,7 @@ const I18N_CATALOGUE = (() => {
   return { exact, patterns };
 })();
 
-// Plural messages (Gate 2 walk L-5, UI walk UI-EN-31). The key holds the
+// Plural messages. The key holds the
 // English forms for one and for other counts, "{0} route|{0} routes"; each
 // catalogue holds its language's forms, separated by "|", in the order of
 // PLURAL_FORMS (tools/i18n_check.mjs checks the same table). A count whose
@@ -58,7 +58,7 @@ const PLURAL_FORMS = {
 // shown under its number, "enabled rule|enabled rules").
 // The locale whose plural rules a catalogue follows, where its code alone
 // would pick another variety: the Portuguese catalogue is European
-// Portuguese, where 0 takes the "other" form (#742 review L1).
+// Portuguese, where 0 takes the "other" form.
 const PLURAL_LOCALES = { pt: "pt-PT" };
 
 function isPluralKey(text) {
@@ -258,7 +258,7 @@ const SOURCE_ICONS = {
   truenas: "/ui/source-icons/truenas.png",
   // The UniFi and Dell artwork is a small wordmark on a large canvas; the
   // WebUI uses the brand mark cropped from it, so it is readable in a small
-  // square icon box in every browser (Gate 2 UI-EN-43).
+  // square icon box in every browser.
   unifi_network: "/ui/source-icons/unifi-network-mark.png",
   unifi_protect: "/ui/source-icons/unifi-protect-mark.png",
   unifi_drive: "/ui/source-icons/unifi-drive-mark.png",
@@ -761,15 +761,15 @@ const FRIENDLY_CLIENT_MESSAGES = [
     "backup target": t("A backup destination with this name already exists. Choose another name."),
   }[match[1].toLowerCase()])],
   [/^email rule name is already configured in this group$/i, () => t("A rule with this name already exists in this group. Choose another name.")],
-  // The rule and its group belong to different users (Gate 2 final walk L-4).
+  // The rule and its group belong to different users.
   [/^email rule and group must have the same owner$/i, () => t("A rule can only use a group you own. Add an Email Alert group of your own first.")],
 ];
 
 // The sentences friendlyClientMessage has produced, already in the reader's
 // language. APIError keeps one as its public message, and serverText sees it
 // again: it is shown as it is, not taken for an untranslated server text
-// (Gate 2 final walk L-6: a wrong password read "Die Anfrage konnte nicht
-// abgeschlossen werden." in German).
+// (a wrong password once read "Die Anfrage konnte nicht abgeschlossen
+// werden." in German).
 const FRIENDLY_RESULTS = new Set();
 
 function friendlyClientMessage(message) {
@@ -788,7 +788,7 @@ function friendlyClientMessage(message) {
 // Many server messages are short lower-case phrases ("destination name
 // already exists for this owner"). Shown to the user, each reads as a
 // sentence: a first word of lower-case letters gets a capital, and a closing
-// full stop is added when there is none (Gate 2 walk L-4, UI walk UI-EN-26).
+// full stop is added when there is none.
 // A first word that is an identifier ("webui.public_url", "message_id")
 // stays as it is.
 function serverSentence(message) {
@@ -822,7 +822,7 @@ function serverText(message, fallback) {
 
 function uiErrorMessage(error, fallback = t("The request could not be completed.")) {
   // No answer at all: APIError keeps a public message only for a 4xx
-  // answer, so these two are named by their code (#747 Test Engineer r4 L-1).
+  // answer, so these two are named by their code.
   if (error instanceof APIError && error.code === "timeout") return t("Nowlert did not answer in time. Try again.");
   if (error instanceof APIError && error.code === "network_error") return t("Nowlert is not reachable.");
   const message = error instanceof APIError && error.publicMessage ? error.publicMessage : "";
@@ -845,7 +845,7 @@ const inflightGets = new Map();
 const REQUEST_TIMEOUT_MS = 60_000;
 
 // The Audit summary (/audit-events/summary), shared by the Audit log and the
-// Dashboard (#747 test F-3): one request in flight at a time, kept for
+// Dashboard: one request in flight at a time, kept for
 // AUDIT_SUMMARY_TTL_MS, dropped when a change is saved (nowlert:changed) and
 // fetched again when a listed event is newer than the summary counted.
 const AUDIT_SUMMARY_TTL_MS = 60_000;
@@ -913,7 +913,7 @@ async function sendRequest(path, options = {}) {
   }
   // A read gives up after REQUEST_TIMEOUT_MS, so a request that never
   // answers cannot leave every later identical read (they share one call,
-  // request() above) waiting with it (#747). It is far above any read's
+  // request() above) waiting with it. It is far above any read's
   // normal time, an all-time Audit search on a very large log included.
   // Changes (backups, restores) have no limit.
   const abort = method === "GET" && typeof AbortController === "function" ? new AbortController() : null;
@@ -954,10 +954,9 @@ async function sendRequest(path, options = {}) {
       payload && payload.reference,
     );
     if (response.status === 503 && error.code === "database_busy") {
-      // The database stayed locked past the server's wait (heavy disk I/O,
-      // O-8). A read is tried once more after Retry-After; otherwise, and if
-      // it is still busy, say so: APIError carries no text of a 5xx answer
-      // (#738 review L1).
+      // The database stayed locked past the server's wait (heavy disk I/O).
+      // A read is tried once more after Retry-After; otherwise, and if
+      // it is still busy, say so: APIError carries no text of a 5xx answer.
       if (method === "GET" && options._busyRetry !== true) {
         const seconds = Math.min(5, Math.max(1, Number(response.headers.get("Retry-After")) || 5));
         await new Promise((resolve) => setTimeout(resolve, seconds * 1000));
@@ -980,7 +979,7 @@ async function sendRequest(path, options = {}) {
     throw error;
   }
   // A change went through: pages that keep a short-lived copy of server
-  // totals (the Audit summary, #747 review r3 L1) drop it.
+  // totals (the Audit summary) drop it.
   if (!SAFE_METHODS.has(method) && typeof window !== "undefined" && typeof window.dispatchEvent === "function") {
     window.dispatchEvent(new CustomEvent("nowlert:changed", { detail: { path, method } }));
   }
@@ -1044,7 +1043,7 @@ function empty(container, title, copy) {
 
 // A number in the installation language ("3.402" in German, "3 402" in
 // Russian), like dates and times; toLocaleString() without a locale used the
-// browser's language instead (#726 live finding L-1).
+// browser's language instead.
 function formatNumber(value, options = {}) {
   const number = Number(value);
   if (!Number.isFinite(number)) return String(value ?? "");
@@ -1053,7 +1052,7 @@ function formatNumber(value, options = {}) {
 
 // A percentage (0-100) in the installation language, with the language's
 // sign and spacing: "97,5 %" in French or German, "%97,5" in Turkish,
-// "97.5%" in English (#728 review N1).
+// "97.5%" in English.
 function formatPercent(value, digits = 1) {
   const number = Number(value);
   if (value === null || value === undefined || !Number.isFinite(number)) return "—";
@@ -1077,7 +1076,7 @@ function formatTime(value) {
 }
 
 // British English abbreviates September as "Sept" but every other month in
-// three letters; Nowlert uses "Sep" so dates line up (Gate 2 UI-EN-39).
+// three letters; Nowlert uses "Sep" so dates line up.
 function englishMonthAbbreviation(text) {
   return /^en/i.test(state.preferences?.language || "en-GB") ? String(text).replace(/\bSept\b/g, "Sep") : text;
 }
@@ -1484,7 +1483,7 @@ function showApp(session) {
 
 // The start-up requests could not be answered (Nowlert unreachable, or the
 // database locked for longer than the server and a retry wait): a screen
-// with the reason and a Reload button (Test Engineer O-10).
+// with the reason and a Reload button.
 function showBootError(error) {
   for (const id of ["app-shell", "bootstrap-view", "login-view"]) {
     const view = byId(id);
@@ -1508,7 +1507,7 @@ function showBootError(error) {
     document.body.append(screen);
   }
   // Couldn't reach Nowlert, or Nowlert answered with an error: different
-  // causes, different words (Test Engineer L-2).
+  // causes, different words.
   const unreachable = !(error instanceof APIError) || error.status === 0;
   let message;
   if (unreachable) {
@@ -1623,7 +1622,7 @@ async function restoreSession(prefetchedSession = null) {
     }
     if (!(error instanceof APIError) || error.status !== 404) {
       // Neither the sign-in screen nor the workspace is shown yet: say so on
-      // a screen of its own, never a blank page (Test Engineer O-10).
+      // a screen of its own, never a blank page.
       showBootError(error);
     }
     return;
@@ -2112,8 +2111,7 @@ async function loadWorkspace() {
   }
   state.workspaceLoadedAt = Date.now();
   // The session line was drawn at sign-in, before the regional settings
-  // arrived; draw it again in the installation's language and time zone
-  // (#743 Test Engineer L-6).
+  // arrived; draw it again in the installation's language and time zone.
   renderSessionExpiryLabel();
   document.dispatchEvent(new CustomEvent("nowlert:workspace-loaded", {
     detail: {
@@ -2336,7 +2334,7 @@ function capitalizeText(value) {
 // The same label, translated (one of STATUS_LABELS).
 // A destination filter's summary in Filtering, in the words the filter's
 // integration list uses ("Filter on", "Filter off"), so the row and View
-// filter count alike (Gate 2 UI-EN-19). enabled: the destination's filtering
+// filter count alike. enabled: the destination's filtering
 // switch.
 function filterSummaryLabel(configured, active, enabled = true) {
   const count = Number(configured || 0);
@@ -2349,7 +2347,7 @@ function filterSummaryLabel(configured, active, enabled = true) {
 function capitalize(value) {
   // The stored value "test" is also a button's verb in English ("Test"); as
   // a value it reads "Test event", so a status chip does not say "Testen"
-  // in German (Gate 2 UI-DE-08).
+  // in German.
   if (String(value ?? "").trim().toLowerCase() === "test") return t("Test event");
   return t(capitalizeText(value));
 }
@@ -2359,7 +2357,7 @@ function capitalize(value) {
 // label whose saved values cover only some of the field's values with that
 // label names them, as the Delivery history filter does: a rule with only
 // "warn" shows "Warning (warn)", so it is not mistaken for one that also
-// matches "warning" (#726 Test Engineer V-2).
+// matches "warning".
 function enumValueLabels(fieldValues, savedValues) {
   const counts = new Map();
   for (const value of fieldValues || []) {
@@ -2419,8 +2417,7 @@ function friendlyName(value) {
 }
 
 // The name of a destination type, the same everywhere: the name the
-// Destinations page gives it ("Generic webhook"), otherwise a readable label
-// (Gate 2 walk L-3).
+// Destinations page gives it ("Generic webhook"), otherwise a readable label.
 function outputTypeName(type) {
   return (Object.hasOwn(OUTPUT_NAMES, String(type || "")) && OUTPUT_NAMES[type]) || friendlyName(type);
 }
@@ -2523,7 +2520,7 @@ function destinationTestDetail(result) {
   if (!result) return "";
   if (result.error_code && CODE_MESSAGE_FIRST.has(result.error_code)) return ERROR_CODE_MESSAGES[result.error_code];
   // The server's English text starts in lower case ("destination returned
-  // HTTP 404"); the card shows it as a sentence (Gate 2 UI-EN-40).
+  // HTTP 404"); the card shows it as a sentence.
   if (result.safe_error) {
     const text = deliveryErrorText(result);
     return text ? text.charAt(0).toLocaleUpperCase() + text.slice(1) : text;
@@ -2638,8 +2635,8 @@ function templateValueSpans(target, needle) {
   return spans;
 }
 
-// The label parameters of a delivery search for the error each row shows
-// (#740 Test Engineer L-1, L-2, L-3). templates are the delivery error
+// The label parameters of a delivery search for the error each row shows.
+// Templates are the delivery error
 // messages the server can store, as catalogue keys
 // (filter_options.error_templates). A template whose translation has the
 // search in its own words is sent as it is ("zurückgegeben" -> "destination
@@ -3548,7 +3545,7 @@ function labelSearchQuery(search, sources) {
 }
 
 // Action words read as the WebUI names the thing elsewhere: a destination's
-// "secret" is its credential (#742 Test Engineer L-1). tools/i18n_extract.mjs
+// "secret" is its credential. tools/i18n_extract.mjs
 // catalogues the labels with the same words.
 const AUDIT_ACTION_PARTS = { secret: "Credential", oauth: "OAuth" };
 
@@ -3625,9 +3622,9 @@ function auditActorLabel(item) {
   }
 
   // Deleting a user clears the actor of their events (ON DELETE SET NULL).
-  // An event kept its actor's name since #746: "Deleted user (name)". An
+  // An event keeps its actor's name: "Deleted user (name)". An
   // older one is a user's when it is a sign-in, sign-out or MFA step: it is
-  // not a system event (#746 Test Engineer F-2).
+  // not a system event.
   const details = item.details && typeof item.details === "object" ? item.details : {};
   if (details.actor_username) {
     const username = String(details.actor_username);
@@ -3644,7 +3641,7 @@ function auditActorLabel(item) {
 // translated or replaced by a general message; every other value, which can
 // be the sender's or the user's own text, is shown as it is.
 // The label of every detail key the server records in the Audit log, in
-// the user's language (#742 Test Engineer L-2); tests/test_audit_detail_labels.py
+// the user's language; tests/test_audit_detail_labels.py
 // fails when the server records a key that is missing here.
 const AUDIT_DETAIL_LABELS = {
   active_content_blocked: t("Active content blocked"),
@@ -3758,7 +3755,7 @@ const AUDIT_DETAIL_LABELS = {
   status: t("Status"),
   target: t("Target"),
   // A backup run's or backup settings' target_id is a backup destination,
-  // not a delivery target (#748 review F2).
+  // not a delivery target.
   target_id: t("Backup destination"),
   tokens_imported: t("Tokens imported"),
   transport: t("Transport"),
@@ -3780,8 +3777,7 @@ function auditDetailLabel(key) {
 // Detail values that are words of Nowlert's vocabulary, not the user's data.
 const AUDIT_VOCABULARY_KEYS = new Set(["outcome", "status", "classification", "previous_action", "resulting_classification", "resulting_severity"]);
 
-// Readable names of the fixed values some details record (#742 Test
-// Engineer r3 L-4): a raw value is never shown when Nowlert has a name for it.
+// Readable names of the fixed values some details record: a raw value is never shown when Nowlert has a name for it.
 const AUDIT_VALUE_LABELS = {
   // Event API token roles (src/storage/api_tokens.py) and user roles.
   role: { admin: t("Administrator"), application: t("Application"), user: t("User") },
@@ -3820,7 +3816,7 @@ function auditPeriodText(value) {
     }).format(Date.UTC(Number(daily[1]), Number(daily[2]) - 1, Number(daily[3])));
     return t("Daily run on {0}", shown);
   }
-  // A run that goes on removing a large backlog (#747): its day.
+  // A run that goes on removing a large backlog: its day.
   const continued = String(value).match(/^continue:(\d{4})-(\d{2})-(\d{2})T\d{2}:\d$/);
   if (continued) {
     const shown = new Intl.DateTimeFormat(state.preferences.language || "en-GB", {
@@ -3878,7 +3874,7 @@ function auditDetailShown(key, value) {
     return INTEGRATION_SETTING_LABELS[value];
   }
   // A reason the server words (catalogued), for example why a private-
-  // network approval was withdrawn (#739 review L1).
+  // network approval was withdrawn.
   if (key === "reason" && typeof value === "string" && translatable(value)) {
     return t(value);
   }
@@ -3887,7 +3883,7 @@ function auditDetailShown(key, value) {
   if (key === "source" && typeof value === "string" && value) return value === "*" ? t("All sources") : sourceName(value);
   if (key === "period" && typeof value === "string" && value) return auditPeriodText(value);
   // Destination IDs (a route's destinations) as a count; the names open
-  // under it (#742 Test Engineer r4 L-2).
+  // under it.
   if (key === "destination_ids" && Array.isArray(value)) return countText("{0} destination|{0} destinations", value.length);
   // Route IDs mean nothing to a reader: how many routes changed.
   if (/^(added|removed)_route_ids$/.test(String(key)) && Array.isArray(value)) return countText("{0} route|{0} routes", value.length);
@@ -3990,7 +3986,7 @@ function renderAudit() {
   for (const item of items) {
     const actor = auditActorLabel(item);
     const resource = auditResourceTitle(item);
-    // A destination's name when the event carries it (O-13), otherwise its ID.
+    // A destination's name when the event carries it, otherwise its ID.
     const resourceId = typeof item.details?.destination === "string" && item.details.destination
       ? item.details.destination
       : String(item.resource_id || "");
@@ -4020,9 +4016,9 @@ function renderAudit() {
         {},
         badge(
           capitalize(item.outcome || "unknown"),
-          // A housekeeping run that goes on in the next run (#747 r7 L-3);
+          // A housekeeping run that goes on in the next run;
           // any other "partial" (a restore stopped partway) is a warning, as
-          // in the Audit workbench (review r8 L3, r9 note 2).
+          // in the Audit workbench.
           item.outcome === "success" ? "success"
             : item.outcome === "partial" ? (item.action === "housekeeping.run" ? "partial" : "warning") : "danger",
         ),
@@ -4054,7 +4050,7 @@ function renderUsers() {
       element("td", {}, element("div", { className: "user-cell" }, [avatarElement(item), element("div", {}, [element("strong", { text: item.username }), element("small", { text: self ? t("Current account") : item.id.slice(0, 8) })])])),
       element("td", { text: item.role === "admin" ? t("Administrator") : t("User") }),
       element("td", { text: formatTime(item.last_login_at) }),
-      // A switch (Gate 2 UI-DE-19; Delivery after #744 review L1): it shows
+      // A switch: it shows
       // only its knob and colour, and its name is fixed ("Account enabled:
       // alice") while aria-checked carries the state. The state word beside
       // it ("Enabled" / "Disabled") is plain text for sighted users only; it
@@ -4262,7 +4258,7 @@ function renderBackupRecoveryTable() {
     ]));
   }
   // Backup folders that no longer validate (half removed by a failed delete,
-  // or damaged): always listed, with Delete only (Test Engineer P-5).
+  // or damaged): always listed, with Delete only.
   for (const item of incomplete) {
     const time = item.created_at ? formatTime(item.created_at) : item.id;
     // With verified rows above, an invisible copy of the Restore button keeps
@@ -4465,7 +4461,7 @@ function renderBackupTargets() {
     const style = !item.enabled ? "warning" : missingMount ? "danger" : outcome === "success" ? "success" : outcome === "failed" ? "danger" : "warning";
     const location = item.local_path;
     const actions = element("div", { className: "row-actions backup-row-actions" }, [
-      // Names that say which destination each button acts on (Gate 2 UI-EN-36).
+      // Names that say which destination each button acts on.
       backupRowAction("test-backup-target", item.id, t("Test"), "play", "secondary", t("Test {0}", item.name)),
       backupRowAction("edit-backup-target", item.id, t("Edit"), "edit", "secondary", t("Edit {0}", item.name), true),
       backupRowAction("delete-backup-target", item.id, t("Delete"), "trash", "danger", t("Delete {0}", item.name), true),
@@ -4529,7 +4525,7 @@ function renderConfiguration() {
 }
 
 // A health check the administrator can settle from the card: an
-// interrupted restore whose end was not recorded (item 413). Null otherwise.
+// interrupted restore whose end was not recorded. Null otherwise.
 function healthCheckActionButton(check) {
   if (check?.action !== "acknowledge_uncertain_restore" || !isAdmin()) return null;
   return actionButton(t("Acknowledge"), "acknowledge-uncertain-restore", "");
@@ -4680,7 +4676,7 @@ function renderHousekeepingSettings() {
     backupSvgIcon(enabled ? "check" : "pause", "housekeeping-symbol"),
   );
   // A shortened retention on a large installation is removed over several
-  // runs (#747): say so, with how many old records are left, so it does not
+  // runs: say so, with how many old records are left, so it does not
   // look as if retention were not applied.
   const catchingUp = enabled && status.cleanup?.in_progress === true;
   byId("housekeeping-status-title").textContent = catchingUp
@@ -5234,7 +5230,7 @@ function importIssueText(issue) {
   const text = String(issue.text || "");
   const error = issue.kind === "error";
   // "destination 1: …" always shows its item translated and its own message
-  // as a sentence, in English too (Gate 2 walk L-4).
+  // as a sentence, in English too.
   const numberedItem = text.match(/^(destination|route) (\d+): (.+)$/);
   if (!numberedItem && translatable(text)) return serverSentence(t(text));
   const item = numberedItem ? [text, `${numberedItem[1]} ${numberedItem[2]}`, numberedItem[3]] : text.match(/^(.{1,160}?): (.+)$/);
@@ -5305,8 +5301,7 @@ function renderImportPreview(preview) {
 
   const validValue = byId("import-metric-valid");
   const validState = byId("import-metric-valid-state");
-  // Yes or No in the user's language, never a raw "true" (#742 Test
-  // Engineer L-3).
+  // Yes or No in the user's language, never a raw "true".
   if (validValue) validValue.textContent = valid ? t("Yes") : t("No");
   if (validState) {
     validState.textContent = valid ? t("Valid") : t("Invalid");
@@ -5439,8 +5434,8 @@ async function createBackup() {
   await refreshBackupPanels();
   toast(t("Recovery snapshot created."));
 }
-// A snapshot named by its date in confirmations, not by its internal ID
-// (Gate 2 UI-EN-36, UI-DE-15); the ID only when the date is unknown.
+// A snapshot named by its date in confirmations, not by its internal ID;
+// The ID only when the date is unknown.
 function recoverySnapshotTime(id) {
   const item = (state.backups || []).find((candidate) => candidate.id === id || candidate.backup_id === id);
   return item?.created_at ? formatTime(item.created_at) : "";
@@ -5449,7 +5444,7 @@ function recoverySnapshotTime(id) {
 // The last part of a snapshot ID ("0baefa0d" of
 // state-20261209T151959Z-0baefa0d): two snapshots in the same minute (a
 // restore's safety backup next to the snapshot it restored) are told apart
-// by it (Gate 2 final walk L-1).
+// by it.
 function backupShortId(id) {
   const value = String(id || "");
   return value.slice(value.lastIndexOf("-") + 1) || value;
@@ -5460,7 +5455,7 @@ function backupIsSafety(item) {
 }
 
 // Scheduled, Manual, or Automatic (before restore): the safety snapshot a
-// restore takes first is never Manual (Gate 2 final walk L-1, operator).
+// restore takes first is never Manual.
 function backupTypeLabel(item) {
   const type = String(item?.backup_type || "manual").toLowerCase();
   if (type === "scheduled") return t("Scheduled");
@@ -5860,7 +5855,7 @@ function renderMobileConnection(settings = {}) {
   const container = byId("destination-settings");
   const item = state.destinations.find((candidate) => candidate.id === byId("destination-id").value);
   const connected = item?.output_type === "nowlert_mobile" && item.secret_configured;
-  // Help-text size like the editor's other help (Gate 2 UI-EN-42).
+  // Help-text size like the editor's other help.
   const status = element("p", { className: "wide field-help mobile-connection-status", text: connected ? (settings.topic_name ? t("Connected to {0}", settings.topic_name) : t("Connected to Nowlert Mobile")) : t("Connect Nowlert Mobile to receive your routed alerts."), attributes: { role: "status", "aria-live": "polite" } });
   const code = element("strong", { className: "mobile-connection-code wide" });
   const instructions = element("p", { className: "wide field-help mobile-connection-instructions", text: t("Open Nowlert Mobile → Integrations → Connect Nowlert CE. Enter the code and approve the connection.") });
@@ -5947,7 +5942,7 @@ function renderDestinationFields(settings = {}) {
   resetMobileConnection();
   const type = byId("destination-type").value;
   // A name the editor filled in for a type is cleared when another type is
-  // chosen (Gate 2 UI-EN-06); a name the user typed stays.
+  // chosen; a name the user typed stays.
   const nameInput = byId("destination-name");
   if (nameInput.dataset.autoName && nameInput.value === nameInput.dataset.autoName && type !== "nowlert_mobile") {
     nameInput.value = "";
@@ -5979,7 +5974,7 @@ function renderDestinationFields(settings = {}) {
 }
 
 // Generic webhook custom transport (method, headers, body template, timeout,
-// signing; PR #729). The API reports webhook_transport: standard,
+// signing). The API reports webhook_transport: standard,
 // pending_review (kept from an earlier release, not used yet) or custom (in
 // use), and owner-only warnings. The owner reviews it in the editor; saving
 // the review sends custom_transport: true, which turns ALL its values on.
@@ -6051,8 +6046,8 @@ function renderWebhookTransportSection(item) {
   const secrets = byId("destination-secrets");
   if (item && item.output_type === type && item.secret_configured && secrets?.parentElement) {
     // The stored URL or password is never sent back to the browser: a
-    // security feature, not a problem (Celeron). Every type with a stored
-    // credential says so, not only generic webhooks (Gate 2 UI-EN-41). Its
+    // security feature, not a problem. Every type with a stored
+    // credential says so, not only generic webhooks. Its
     // own element, so the compact editor's rules that hide secondary copy
     // do not hide it.
     const text = type === "email"
@@ -6149,7 +6144,7 @@ function renderWebhookTransportSection(item) {
             : t("No signing key is stored. Enter one of 16 to 4096 bytes."),
         }),
         // Pending: a key alone is saved as the credential and turns
-        // nothing on (#731 re-shoot), so the box is not ticked by it.
+        // nothing on, so the box is not ticked by it.
         transportState === "pending_review"
           ? element("small", { className: "field-help", text: t("Entering a key only saves it; it does not turn these settings on.") })
           : null,
@@ -6166,12 +6161,12 @@ function renderWebhookTransportSection(item) {
   }
   if (!warnings.includes("discord_url") && transportState === "pending_review") {
     // Unticked by default: a rename or another edit of a pending destination
-    // must not turn its custom settings on (#729 F3). Changing one of these
+    // must not turn its custom settings on. Changing one of these
     // settings ticks it; the owner can still untick it.
     const activate = element("input", { type: "checkbox", dataset: { transportField: "activate" } });
     const fields = children.flatMap((node) => node.querySelectorAll ? [...node.querySelectorAll("[data-transport-field]")] : []);
     // The timeout is required only when these settings are turned on, so a
-    // rename of a pending destination is never blocked by it (#731 review).
+    // rename of a pending destination is never blocked by it.
     const timeoutField = fields.find((field) => field.dataset.transportField === "timeout_seconds");
     const followActivate = () => {
       if (timeoutField) timeoutField.required = activate.checked;
@@ -6423,8 +6418,7 @@ function openToken() {
   byId("token-dialog").showModal();
 }
 
-// Allowed integrations as a list of checkboxes with a selected count (Gate 2
-// UI-EN-49): Tab reaches the list, Space ticks an integration. The hidden
+// Allowed integrations as a list of checkboxes with a selected count: Tab reaches the list, Space ticks an integration. The hidden
 // multiple select keeps the choice for saveToken.
 function renderTokenSourceChoices() {
   const select = byId("token-sources");
@@ -6709,12 +6703,11 @@ async function resourceAction(action, id) {
         if (!(error instanceof APIError)) throw error;
         if (error.status === 404) {
           // Already acknowledged (another tab or administrator): say so and
-          // refresh, so the stale button goes (#736 review note 1).
+          // refresh, so the stale button goes.
           toast(uiErrorMessage(error), "warning");
         } else if (error.code === "acknowledge_incomplete") {
           // Stopped partway (a server error, so APIError does not carry its
-          // text): say what happened and refresh; a retry finishes it
-          // (#737 Test Engineer L-4).
+          // text): say what happened and refresh; a retry finishes it.
           toast(t("Not every interrupted restore could be acknowledged. Try again."), "error");
         } else {
           throw error;
@@ -6791,7 +6784,7 @@ async function resourceAction(action, id) {
       return;
     } else if (action === "delete-backup-target") {
       // Named, and the credential is mentioned only for SMB, the one type
-      // that stores one (Gate 2 UI-EN-36).
+      // that stores one.
       const target = state.backupTargets.find((item) => item.id === id);
       const accepted = await confirmAction(
         target ? t("Delete backup destination “{0}”?", target.name) : t("Delete backup destination?"),
@@ -6831,7 +6824,7 @@ async function resourceAction(action, id) {
           t("Delete snapshot"),
         )
         : await confirmAction(
-          // By its date, like Restore (Gate 2 re-walk, Test Engineer L-2).
+          // By its date, like Restore.
           recoverySnapshotTime(id)
             ? (backupIsSafety((state.backups || []).find((item) => item.id === id))
               ? t("Delete the safety backup of {0} ({1})?", recoverySnapshotTime(id), backupShortId(id))
@@ -6906,8 +6899,7 @@ async function resourceAction(action, id) {
       toast(notification.message, notification.style);
       return;
     } else if (action === "delete-destination") {
-      // Delete and rotate confirmations name their item (Gate 2 re-walk
-      // RW-EN-08 / RW-DE-04, Test Engineer L-2).
+      // Delete and rotate confirmations name their item.
       const destination = [...(state.destinations || []), ...(state.privateDestinations || [])].find((item) => item.id === id);
       const accepted = await confirmAction(destination?.name ? t("Delete destination “{0}”?", destination.name) : t("Delete destination?"), t("Deletion is permanent. Routes that use this destination stop delivering to it; its delivery history is kept."), t("Delete"));
       if (!accepted) return;
@@ -7000,7 +6992,7 @@ async function logout() {
   } catch (_error) {
   }
   // A sign-out leaves the sign-in page, not the last view: the address no
-  // longer ends in #account (Gate 2 UI-EN-48). A session that expires keeps
+  // longer ends in #account. A session that expires keeps
   // the view, so signing in again returns to it. The address is cleared
   // first, so the pages' reset does not read the old view or tab from it.
   if (window.location.hash || window.location.search) {
@@ -7018,7 +7010,7 @@ function toggleProfileMenu() {
   if (open) menu.querySelector("button").focus();
 }
 
-// The navigation drawer on narrow screens (Gate 2 UI-EN-09) is a modal
+// The navigation drawer on narrow screens is a modal
 // panel: opening it moves focus into it, the page behind it is inert (so Tab
 // stays in the drawer), and Escape, its × button or a click beside it close
 // it and give focus back to ☰.
@@ -7043,8 +7035,7 @@ function setNavDrawer(open, restoreFocus = true) {
   const close = byId("mobile-menu-close");
   if (close) close.hidden = !opening;
   // Collapsing the sidebar does nothing in the drawer: the owl stays as the
-  // logo, but it is no "Collapse navigation" control there (Gate 2 re-walk
-  // RW-DE-05 / RW-FR-03 / RW-PL-03).
+  // logo, but it is no "Collapse navigation" control there.
   const collapse = byId("sidebar-collapse-button");
   if (collapse) collapse.inert = opening;
   if (opening) {
@@ -7062,13 +7053,13 @@ function setNavDrawer(open, restoreFocus = true) {
 
 // A dialog gives focus back to the element that opened it. When that element
 // is gone or hidden (a profile-menu item, hidden again once the menu closes),
-// focus would land on the page body, where Tab does not bring it back
-// (#743 Test Engineer r2 L-1). Focus a visible fallback instead: in the open
+// focus would land on the page body, where Tab does not bring it back.
+// Focus a visible fallback instead: in the open
 // navigation drawer, the profile button there (else the drawer's × or its
 // first control); else the opener's menu button; else ☰ or the page title.
 function focusIsVisible(element) {
   // A disabled control cannot take focus (Approve is disabled right after its
-  // confirmation closes), so the next candidate does (#743 review r3 note 1).
+  // confirmation closes), so the next candidate does.
   return Boolean(element && element.isConnected && element !== document.body
     && !element.disabled && !element.closest("[hidden], [inert]") && element.getClientRects().length);
 }
@@ -7124,8 +7115,7 @@ async function copySecret() {
 }
 
 async function handleClick(event) {
-  // A click can target the document itself; it is outside every menu
-  // (Gate 2 re-walk RW-EN-07, #745 test).
+  // A click can target the document itself; it is outside every menu.
   if (!(event.target instanceof Element)) {
     closeProfileMenu();
     return;
@@ -7325,7 +7315,7 @@ function bindEvents() {
     // The profile menu inside the drawer closes first.
     if (byId("profile-menu-popover") && !byId("profile-menu-popover").hidden) return;
     // So does a modal dialog opened over the drawer (Restart Nowlert from
-    // the profile menu): one Escape closes it (#743 review note 1).
+    // the profile menu): one Escape closes it.
     const sidebar = byId("app-shell").querySelector(".sidebar");
     const modal = [...document.querySelectorAll('dialog[open], [aria-modal="true"]')]
       .some((node) => node !== sidebar && !node.hidden && node.getClientRects().length);
@@ -7366,8 +7356,8 @@ function bindEvents() {
       byId("profile-menu-button").focus();
     }
   });
-  // Up, Down, Home and End move between the profile menu's items (Gate 2
-  // UI-EN-34), as for any role="menu".
+  // Up, Down, Home and End move between the profile menu's items, as for
+  // any role="menu".
   byId("profile-menu-popover").addEventListener("keydown", (event) => {
     if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;

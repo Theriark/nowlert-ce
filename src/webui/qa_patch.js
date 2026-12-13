@@ -617,7 +617,7 @@ async function qaFetchAuditPage(page) {
   const requestedSession = state.sessionGeneration;
   const query = qaQueryString(window.nowlertAuditQuery?.() || {});
   // The rows on screen stay until the new page arrives; the list says it is
-  // refreshing meanwhile (NCE-134).
+  // refreshing meanwhile.
   window.nowlertAuditRefreshing?.(true);
   let response;
   try {
@@ -653,7 +653,7 @@ async function qaLoadAuditPage(page) {
     qaSaveWorkspaceCache();
   } catch (error) {
     // The server's catalogued reason or the timeout, not only "could not be
-    // loaded" (#747 Test Engineer r4 L-1).
+    // loaded".
     toast(uiErrorMessage(error, t("Audit page could not be loaded.")), "error");
   }
 }

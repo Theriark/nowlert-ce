@@ -37,7 +37,7 @@ def test_round22_profile_returns_to_left_column_with_password_sessions_on_right(
     assert 'identity.replaceChildren(heading, body, status, meta);' in script
     assert 'const top = ref("div", "reference-profile-top")' not in script
 
-    marker = "/* 2026-09-18 round-22 compact Profile two-column layout. */"
+    marker = "/* Compact Profile two-column layout. */"
     assert marker in style
     final = style[style.index(marker):]
     assert "grid-template-columns: minmax(360px, 0.88fr) minmax(520px, 1.12fr) !important;" in final

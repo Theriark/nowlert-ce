@@ -73,14 +73,14 @@ def test_round25_filter_card_overflow_and_destination_alignment_are_interactive(
     assert "const width = sourceSummary.clientWidth;" in script
     assert "rf-filter-source-popover" in script
 
-    marker = "/* 2026-09-18 round-25 individual filter cards and expandable summaries. */"
+    marker = "/* Individual filter cards and expandable summaries. */"
     assert marker in style
     final = style[style.index(marker):]
     assert "grid-template-columns: minmax(0, 1fr) max-content !important;" in final
     assert "justify-self: end !important;" in final
     assert "text-align: right !important;" in final
     assert ".rf-filter-source-overflow" in final
-    round30 = style[style.index("/* 2026-09-19 round-30 compact filter field summary. */"):]
+    round30 = style[style.index("/* Compact filter field summary. */"):]
     assert "flex-wrap: nowrap !important;" in round30
     assert ".rf-filter-source-popover" in round30
     assert "position: absolute;" in round30
