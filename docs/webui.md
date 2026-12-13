@@ -280,8 +280,9 @@ has a custom method, headers, body template, timeout or signing, the API
 reports its state and the WebUI shows it (see
 [platform-outputs.md](platform-outputs.md#custom-transport-method-headers-template-timeout-and-signature)):
 
-- **Review needed.** The settings were kept from an earlier release and are
-  not used yet; the destination is still sent as a plain `POST`. The owner's
+- **Review needed.** The settings are saved but not used yet (kept from an
+  earlier release, or saved with **Turn on these settings when saving**
+  unticked); the destination is still sent as a plain `POST`. The owner's
   card shows a **Review needed** badge. An administrator's metadata-only card
   for another account's private destination shows the same badge, never the
   URL or the settings.
@@ -475,8 +476,11 @@ Select your account name at the bottom of the sidebar, then open
 button creates the token.
 
 Event API tokens authorize external applications to submit
-`POST /api/v2/events`. They are not required for SMTP, dedicated vendor webhook
-endpoints, Redfish subscriptions, WebUI login, or destination delivery.
+`POST /api/v2/events`. HTTP integration webhooks and Redfish subscriptions
+need one too: a token whose **Allowed integrations** include that
+integration (or the legacy `http.shared_secret`), or the request is refused
+with `401`. They are not required for SMTP, WebUI login, or destination
+delivery.
 
 **Allowed integrations** is a list of checkboxes, one per integration, with
 the number selected under it; Tab reaches the list and Space ticks an
@@ -639,6 +643,12 @@ Administrators can:
   their past events for the Audit log retention period, or indefinitely while
   that retention is off (see Audit log).
 
+**+ New user** asks for an **Initial password**, and **Reset password** for a
+new one. Give it to the user privately. Nowlert does not ask them to change
+it and it does not expire, so tell them to set their own password under
+**Security → Change password** after they sign in; at their first sign-in the
+WebUI reminds them to do so.
+
 The list and the account counts update as soon as a create, enable, disable
 or delete request succeeds; the background reload that follows only reconciles
 them.
@@ -669,11 +679,13 @@ and regular accounts display **User**, as on the **Security** page (open it
 from the profile menu). The profile menu's icons are drawn as SVGs that screen
 readers skip. On Security, **Member
 since** and the session line use the installation's language and time zone. The
-system badge under **Access status** reflects Nowlert's health checks: it says
-**Checking…** until they have loaded (Security reads them itself when it is
-opened directly), **A health check needs attention** when one is not healthy,
-**Health status unavailable** when they cannot be read, and **All systems
-operational** only when every check is healthy.
+**System notice** under **Access status** is shown to administrators only
+and opens the Audit log; it reflects Nowlert's health checks, not the account:
+it says **Checking…** until they have loaded (Security reads them itself when it
+is opened directly), **A health check needs attention** when one is not
+healthy, **Health status unavailable** when they cannot be read, and **All
+systems operational** only when every check is healthy. Regular users don't
+see it, because they cannot open the health checks.
 
 ![Users filtered by search to the two neutral test accounts (development, administrator, 1440 px); record identifier masked](images/v27.0.0-rc.1/users-search-admin-1440.png)
 
