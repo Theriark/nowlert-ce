@@ -109,6 +109,16 @@ let qaDeliveryRequestId = 0;
 let qaAuditRequestId = 0;
 let qaDeliveryPagination = { page: 1, page_size: qaDeliveryPageSize, total: 0, total_pages: 1 };
 let qaAuditPagination = { page: 1, page_size: QA_PAGE_SIZE, total: 0, total_pages: 1 };
+// Another account: Delivery history and the Audit log start on their first
+// page, and pages still loading for the previous account are dropped.
+document.addEventListener("nowlert:account-reset", () => {
+  qaDeliveryPage = 1;
+  qaAuditPage = 1;
+  qaDeliveryRequestId += 1;
+  qaAuditRequestId += 1;
+  qaDeliveryPagination = { page: 1, page_size: qaDeliveryPageSize, total: 0, total_pages: 1 };
+  qaAuditPagination = { page: 1, page_size: QA_PAGE_SIZE, total: 0, total_pages: 1 };
+});
 
 const QA_WORKSPACE_CACHE_KEY = "nowlert.workspace-cache.v2";
 const QA_BACKUP_OVERVIEW_CACHE_KEY = "nowlert.backup-overview.v1";
@@ -607,7 +617,7 @@ async function qaFetchAuditPage(page) {
   const requestedSession = state.sessionGeneration;
   const query = qaQueryString(window.nowlertAuditQuery?.() || {});
   // The rows on screen stay until the new page arrives; the list says it is
-  // refreshing meanwhile (NCE-134).
+  // refreshing meanwhile.
   window.nowlertAuditRefreshing?.(true);
   let response;
   try {
@@ -643,7 +653,7 @@ async function qaLoadAuditPage(page) {
     qaSaveWorkspaceCache();
   } catch (error) {
     // The server's catalogued reason or the timeout, not only "could not be
-    // loaded" (#747 Test Engineer r4 L-1).
+    // loaded".
     toast(uiErrorMessage(error, t("Audit page could not be loaded.")), "error");
   }
 }

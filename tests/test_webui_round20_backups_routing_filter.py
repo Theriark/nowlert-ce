@@ -13,7 +13,7 @@ def _after(path: str, marker: str) -> str:
 def test_round20_backup_columns_align_at_compact_equal_height():
     final = _after(
         "src/webui/qa_patch.css",
-        "/* 2026-09-18 round-20 aligned compact backups. */",
+        "/* Aligned compact backups. */",
     )
 
     assert ".backup-dashboard-grid-top {" in final
@@ -28,7 +28,7 @@ def test_round20_backup_columns_align_at_compact_equal_height():
 def test_round20_data_tools_inner_columns_align_and_stay_compact():
     final = _after(
         "src/webui/qa_patch.css",
-        "/* 2026-09-18 round-20 aligned compact backups. */",
+        "/* Aligned compact backups. */",
     )
 
     assert "#backup-data-tools-panel > .backup-data-tools-grid {" in final

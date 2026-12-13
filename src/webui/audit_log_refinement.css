@@ -278,8 +278,8 @@
   font-weight: 800;
 }
 
-/* An action on a card (Acknowledge, item 413): its own row under the status
-   line, in the text column, as wide as its label (#736 TE M-1). */
+/* An action on a card (Acknowledge): its own row under the status
+   line, in the text column, as wide as its label. */
 #view-audit .audit-health-card > .audit-health-card-action {
   grid-column: 2;
   justify-self: start;
@@ -669,4 +669,43 @@
   #view-audit .audit-log-columns {
     display: none;
   }
+}
+
+/* Message previews (administrators): what people see when Nowlert is busy
+   or cannot start, under the latest health run. */
+#view-audit .diagnostics-preview {
+  display: grid;
+  gap: 6px;
+  border-top: 1px solid rgba(148, 163, 184, 0.12);
+  padding-top: 12px;
+}
+
+#view-audit .diagnostics-preview-title {
+  color: #dce3e9;
+  font-size: 0.8rem;
+}
+
+#view-audit .diagnostics-preview-help {
+  color: #88939f;
+  font-size: 0.72rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+#view-audit .diagnostics-preview-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+#view-audit .diagnostics-preview-button {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: normal;
+}
+
+#view-audit .diagnostics-preview-button[aria-busy="true"] {
+  cursor: progress;
+  opacity: 0.7;
 }

@@ -62,7 +62,7 @@ def test_round17_data_tools_matches_reference_and_has_explicit_json_preview():
     bind = _function(app, "function bindEvents()")
     assert 'portableInput?.addEventListener("change"' not in bind
 
-    marker = "/* 2026-09-18 round-17 user navigation and Data tools reference. */"
+    marker = "/* User navigation and Data tools reference. */"
     assert marker in styles
     final = styles[styles.index(marker):]
     assert "#backup-data-tools-panel.data-tools-reference-panel" in final
@@ -73,7 +73,7 @@ def test_round17_data_tools_matches_reference_and_has_explicit_json_preview():
 
 def test_round17_login_owl_is_larger_than_round16_reference():
     styles = (ROOT / "src" / "webui" / "qa_patch.css").read_text(encoding="utf-8")
-    marker = "/* 2026-09-18 round-17 user navigation and Data tools reference. */"
+    marker = "/* User navigation and Data tools reference. */"
     final = styles[styles.index(marker):]
 
     assert "#login-view .login-reference-owl {" in final

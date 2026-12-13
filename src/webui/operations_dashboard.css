@@ -886,3 +886,10 @@
   .ops-chart-delivery-pulse { animation: none !important; display: none; }
   .ops-chart-col { animation: none !important; }
 }
+
+/* An interrupted restore or restore leftovers: the whole detail, one part
+   per line, and Acknowledge for an administrator under it. */
+.ops-health-row.is-restore-check { padding: 8px 0; }
+.ops-health-row.is-restore-check .ops-health-icon { align-self: start; padding-top: 2px; }
+.ops-health-row.is-restore-check .ops-health-copy small { display: flex; flex-direction: column; gap: 1px; }
+.ops-health-copy .ops-health-action { align-self: flex-start; margin-top: 6px; }

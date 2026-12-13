@@ -301,7 +301,7 @@
     for (const check of checks.slice(0, 5)) {
       const row = node("div", "dashboard-health-check");
       // The server's check names are catalogued interface text, as on the Audit log.
-      const name = node("span", "", check.name ? t(check.name) : friendlyName(check.key));
+      const name = node("span", "", healthCheckName(check));
       name.title = healthDetailTexts(check).join("; ");
       row.append(name, node("span", `dashboard-health-status ${check.status}`, capitalize(check.status)));
       list.append(row);

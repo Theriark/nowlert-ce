@@ -18,7 +18,7 @@
  * reference_acceptance.js). The drawer's Done button paints a gradient from
  * the accent variables above, which only the destination editor defined, so
  * inside the Preview dialog the gradient was invalid and the dark button text
- * sat on a transparent background (Development walk finding N1). Give the
+ * sat on a transparent background. Give the
  * Preview dialog the same amber accent the editor ends up with. */
 #preview-dialog.reference-preview-dialog {
   --destination-accent: var(--accent, #f4c542);
@@ -54,7 +54,7 @@
  * letting the generic 18px editor padding leave it too low and inset. The
  * heading itself reaches 8px into the form's padding (negative margins), so
  * the button sits in the corner without overflowing the heading, which a
- * relative offset on the button did by 8px at every width (#731 re-shoot). */
+ * relative offset on the button did by 8px at every width. */
 .destination-editor-heading {
   margin: -8px -8px 0 0;
   padding: 0 0 2px;
@@ -646,8 +646,7 @@ button.destination-provider-status {
   white-space: normal;
 }
 
-/* The meta line and the owner wrap instead of being cut off (Gate 2
-   UI-EN-07, UI-DE-12); the owner has a line of its own. */
+/* The meta line and the owner wrap instead of being cut off; the owner has a line of its own. */
 .route-assignment-option-copy small {
   line-height: 1.3;
   overflow: visible;
@@ -750,7 +749,7 @@ button.destination-provider-status {
 /* destination_editor_fix.css clamps route rows to two columns (checkbox and
  * icon, then copy). Rows that also carry the Active/Disabled state badge need a
  * third column, otherwise the badge wraps under the checkbox and overlaps the
- * integration icon (Development walk finding N1). The :has() guard keeps the
+ * integration icon. The :has() guard keeps the
  * two-column clamp for rows without a badge and wins on specificity. */
 .route-assignment-option:has(> .route-assignment-option-state) {
   grid-template-columns: auto minmax(0, 1fr) auto;

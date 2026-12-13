@@ -15,7 +15,7 @@
   let userActivityOwner = null;
   let userActivityLoadedAt = 0;
   let userActivityLoading = false;
-  // Test Engineer L-8: Recent activity was read once and then only every
+  // Recent activity was read once and then only every
   // 30 s, so a user created, disabled, enabled, reset or deleted on this page
   // did not show. It is read again whenever the Users page opens and
   // whenever the user list changes; a change during a read reads once more.
@@ -28,6 +28,28 @@
   let previewAssignedRouteIds = new Set();
   let previewRouteSelection = new Set();
   let previewRouteMoreOpen = false;
+  // Another account: the Users and API access lists, their searches, pages
+  // and activity, and the Preview choices start again.
+  document.addEventListener("nowlert:account-reset", () => {
+    userFilter = "all";
+    userQuery = "";
+    userPage = 1;
+    userActivity = null;
+    userActivityOwner = null;
+    userActivityLoadedAt = 0;
+    userActivityLoading = false;
+    userActivityReloadQueued = false;
+    userListSignature = "";
+    tokenQuery = "";
+    tokenPage = 1;
+    previewDestinationId = "";
+    previewScenarioDestinationId = "";
+    previewAssignedRouteIds = new Set();
+    previewRouteSelection = new Set();
+    previewRouteMoreOpen = false;
+    accountHealthRequest = null;
+    accountHealthFailed = false;
+  });
   let syncQueued = false;
 
   const ref = (tag, className = "", text = "") => {
@@ -218,7 +240,7 @@
 
   // The message styles Preview offers: exactly those the editor offers for
   // the destination's type, in the editor's order, starting on the saved
-  // style (product decision after the Gate 2 walk, Test Engineer Q-2). A
+  // style. A
   // type whose preview has no style choice (email, MQTT, ntfy, Nowlert
   // Mobile, whose preview always uses the saved style) shows no field.
   const PREVIEW_STYLE_TYPES = new Set(["discord", "webhook", "teams", "slack"]);
@@ -856,7 +878,7 @@ function ensurePreviewReferenceLayout() {
       const row = ref("div", "reference-users-recent-row");
       row.append(ref("span", "reference-users-recent-dot"));
       // The actor as the Audit list names it: the username, the short user
-      // ID, "Unauthenticated" or "System" (re-walk RW-EN-01).
+      // ID, "Unauthenticated" or "System".
       row.append(ref("strong", "", item.username || auditActorLabel(item)));
       row.append(ref("span", "", item.action && typeof auditActionLabel === "function" ? auditActionLabel(item.action) : String(item.action || t("Activity")).replaceAll(".", " · ")));
       row.append(ref("time", "", typeof formatTime === "function" ? formatTime(item.created_at || item.timestamp || item.time) : ""));
@@ -934,7 +956,7 @@ function ensurePreviewReferenceLayout() {
     const values = { "reference-users-total": users.length, "reference-users-active": active, "reference-users-admins": admins, "reference-users-never": never };
     Object.entries(values).forEach(([id, value]) => { if (byId(id)) byId(id).textContent = value; });
     // The percentage carries the language's own sign and spacing ("50 %",
-    // "%50"), so the strings take a formatted percent (Test Engineer, #728).
+    // "%50"), so the strings take a formatted percent.
     if (byId("reference-users-active-detail")) byId("reference-users-active-detail").textContent = users.length ? t("{0} enabled", formatPercent(active / users.length * 100, 0)) : t("No accounts");
     if (byId("reference-users-admins-detail")) byId("reference-users-admins-detail").textContent = users.length ? t("{0} of users", formatPercent(admins / users.length * 100, 0)) : t("No accounts");
     const counts = { all: users.length, admin: admins, user: users.length - admins };
@@ -1136,7 +1158,7 @@ function ensurePreviewReferenceLayout() {
     setUiText(actionHeading, t("Actions"));
 
     // The heading and New token sit inside the panel, as on the other
-    // Security panels (Gate 2 UI-EN-50).
+    // Security panels.
     const toolbar = tokens.querySelector(":scope > .section-toolbar");
     if (toolbar) {
       toolbar.classList.add("reference-token-panel-heading");
@@ -1159,7 +1181,7 @@ function ensurePreviewReferenceLayout() {
       searchBar.append(input);
       panel.prepend(searchBar);
     }
-    // The heading stays above the search (Gate 2 UI-EN-50).
+    // The heading stays above the search.
     const heading = panel.querySelector(":scope > .reference-token-panel-heading");
     if (heading && panel.firstElementChild !== heading) panel.prepend(heading);
 
@@ -1333,7 +1355,7 @@ function ensurePreviewReferenceLayout() {
     const posture = byId("reference-mfa-posture");
     if (posture) {
       posture.textContent = enabled ? t("MFA is enabled") : t("MFA can be enabled");
-      // A recommendation, not a met check: no tick (Gate 2 UI-EN-33).
+      // A recommendation, not a met check: no tick.
       posture.classList.toggle("is-recommendation", !enabled);
     }
     const postureValue = byId("reference-security-posture-value");
@@ -1351,10 +1373,9 @@ function ensurePreviewReferenceLayout() {
     if (systemStatus) {
       // The badge is about Nowlert's health checks, not the account, so it
       // says so instead of "Attention required" under "Your account is in
-      // good standing" (Gate 2 UI-EN-33). It never claims health without
+      // good standing". It never claims health without
       // data: opened directly, Account loads the checks itself and says
-      // "Checking…" until they arrive, or that the status is unavailable
-      // (#744 Test Engineer L-2).
+      // "Checking…" until they arrive, or that the status is unavailable.
       const health = systemHealthState();
       systemStatus.classList.toggle("is-warning", health === "warning");
       systemStatus.classList.toggle("is-neutral", health === "checking" || health === "unknown");
@@ -1429,6 +1450,6 @@ function ensurePreviewReferenceLayout() {
   scheduleSync();
   document.addEventListener("nowlert:account-updated", syncAccountReference);
   // Member since is formatted with the regional settings, which arrive with
-  // the workspace, after the first sync (#743 Test Engineer L-6).
+  // the workspace, after the first sync.
   document.addEventListener("nowlert:workspace-loaded", syncAccountReference);
 })();

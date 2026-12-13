@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 
-// PR #725 L-1b: an administrator sees another account's private destination
+// An administrator sees another account's private destination
 // as a metadata-only card. After their Send test and a reload, that card must
 // show the stored result (the same "Last test passed/failed" badge and detail
 // as an owner's card) and be drawn again when the result changes, with
@@ -165,12 +165,12 @@ test('the private card shows nothing of the address or settings', () => {
   context.appendPrivateDestinationMetadata([{
     ...PRIVATE,
     // Fields an attacker might hope to see; the card must ignore them.
-    settings: {headers: {'X-Tenant': 'tenant-value'}, base_url: 'https://internal.example'},
+    settings: {headers: {'X-Tenant': 'tenant-value'}, base_url: 'https://relay.example'},
     secret_configured: true,
     url: 'https://hooks.example.com/secret-path',
   }]);
   const text = list.text();
-  for (const leaked of ['tenant-value', 'X-Tenant', 'internal.example', 'hooks.example.com', 'secret-path', 'https://']) {
+  for (const leaked of ['tenant-value', 'X-Tenant', 'relay.example', 'hooks.example.com', 'secret-path', 'https://']) {
     assert.ok(!text.includes(leaked), `card text must not contain ${leaked}`);
   }
 });

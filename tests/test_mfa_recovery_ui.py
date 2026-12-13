@@ -48,6 +48,9 @@ const clearError = () => {};
 const toast = () => {};
 const showError = (_id, error) => {throw error;};
 const showValidationError = (_id, error) => {throw new Error(error);};
+// app.js resetAccountState puts every account field back (tested in
+// tests/webui); here only the signed-in user matters.
+const resetAccountState = () => {state.user = null; state.csrf = '';};
 const codes = ['abcd-1234-abcd-1234-abcd-1234-abcd-1234'];
 let lastRequest;
 let request = async (path, options) => {

@@ -22,7 +22,7 @@ function evaluate(ctx, expression) {
   return vm.runInContext(`${ctx.securitySource}\n${expression}`, ctx);
 }
 
-// A server message is shown as a sentence (Gate 2 walk L-4): a first word
+// A server message is shown as a sentence: a first word
 // of lower-case letters gets a capital and a closing full stop is added.
 const sentence = (text) => {
   const capitalized = /^\p{Ll}[\p{Ll}'’-]*(?=[\s,:;]|$)/u.test(text) ? text[0].toUpperCase() + text.slice(1) : text;

@@ -43,7 +43,7 @@ def test_round27_filter_sources_fill_available_footer_width_before_plus_n():
     assert "sourcesExpanded" not in card
 
     round30 = style[
-        style.index("/* 2026-09-19 round-30 compact filter field summary. */"):
+        style.index("/* Compact filter field summary. */"):
     ]
     assert ".rf-filter-card-sources" in round30
     assert ".rf-filter-source-overflow-wrap" in round30
@@ -78,7 +78,7 @@ def test_round27_mfa_status_card_matches_enabled_disabled_reference_states():
     assert 'Manage multi-factor authentication. Current status:' in script
 
     round27 = style[
-        style.index("/* 2026-09-18 round-27 full issue scrolling and approved MFA status/disable references. */"):
+        style.index("/* Full issue scrolling and approved MFA status/disable references. */"):
     ]
     assert "border: 2px solid rgba(237, 185, 34, 0.9) !important;" in round27
     assert ".reference-account-meta-mfa.is-enabled .reference-account-meta-icon" in round27
@@ -113,7 +113,7 @@ def test_round27_disable_mfa_dialog_is_the_confirmation_surface():
     assert "detail.hidden = enabled;" in block
 
     round27 = style[
-        style.index("/* 2026-09-18 round-27 full issue scrolling and approved MFA status/disable references. */"):
+        style.index("/* Full issue scrolling and approved MFA status/disable references. */"):
     ]
     assert ".reference-mfa-dialog.is-disable-mode" in round27
     assert "max-width: min(1000px, calc(100vw - 32px)) !important;" in round27

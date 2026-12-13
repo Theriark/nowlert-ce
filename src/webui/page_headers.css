@@ -898,7 +898,7 @@
   display: inline-flex !important;
 }
 
-/* NCE-134: the previous rows stay on screen while a page of events loads;
+/* The previous rows stay on screen while a page of events loads;
    this status, pinned at the top of the list, says they are refreshing. */
 /* Idle: kept in the page (a live region must exist before it speaks) but
    visually hidden and empty. */

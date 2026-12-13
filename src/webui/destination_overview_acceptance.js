@@ -3,6 +3,11 @@
 (() => {
   const privateDestinations = new Map();
   let refreshTimer = 0;
+  document.addEventListener("nowlert:account-reset", () => {
+    privateDestinations.clear();
+    window.clearTimeout(refreshTimer);
+    refreshTimer = 0;
+  });
 
   function privateItem(id) {
     const key = String(id || "");
@@ -49,8 +54,7 @@
     syncPrivateNetworkControls(card, item);
   }
 
-  // Private-network approval of another account's destination (product
-  // decision after the Gate 2 walk, Test Engineer Q-1): an administrator
+  // Private-network approval of another account's destination: an administrator
   // approves or withdraws it from the card with the dedicated API action
   // (PUT /destinations/{id}/private-network, audited as
   // destination.approve_private_network / withdraw_private_network). The
@@ -110,8 +114,7 @@
           offered === "withdraw" ? t("Withdraw private network") : t("Approve private network"),
           action,
           id,
-          // Approve is secondary: it must not compete with Send test
-          // (Gate 2 re-walk RW-EN-02).
+          // Approve is secondary: it must not compete with Send test.
           offered === "withdraw" ? "danger" : "secondary",
         );
         button.dataset.privateNetworkAction = offered;
@@ -130,7 +133,7 @@
       stateBadge?.remove();
     }
     // A private target waiting for approval says so, like the approved
-    // card's badge, so the Approve button is not the only clue (RW-EN-02).
+    // card's badge, so the Approve button is not the only clue.
     if (offered === "approve" && meta) {
       if (!pendingBadge) {
         pendingBadge = badge(t("Private-network target · approval needed"), "warning private-network-pending");
@@ -178,8 +181,7 @@
         //    be out of date, and the server judges the target current at this
         //    read: a target changed since step 1 (or since the page loaded) is
         //    null until it is judged again. Approve only if this destination's
-        //    current target is still judged private and not yet approved
-        //    (#743 review L1, rounds 1 and 2).
+        //    current target is still judged private and not yet approved.
         const list = await request("/destinations");
         const fresh = [...(list?.private_resources || []), ...(list?.destinations || [])]
           .find((entry) => String(entry?.id) === String(item.id));
@@ -316,7 +318,7 @@
   }
 
   document.addEventListener("click", (event) => {
-    // A click can target the document itself (Gate 2 re-walk RW-EN-07, #745 test).
+    // A click can target the document itself.
     if (!(event.target instanceof Element)) return;
     const target = event.target.closest("[data-action]");
     if (!target) return;
@@ -378,6 +380,13 @@
     sort: "newest",
   };
   const DEFAULT_RANGE = "7d";
+  // Another account starts with no delivery selected and the default filters.
+  document.addEventListener("nowlert:account-reset", () => {
+    selectedDeliveryId = "";
+    Object.assign(filters, {source: "", severity: "", outcome: "", range: DEFAULT_RANGE, sort: "newest"});
+    const search = byId("delivery-search");
+    if (search) search.value = "";
+  });
   window.nowlertDeliveryQuery = () => {
     const search = String(byId("delivery-search")?.value || "").trim();
     const options = state.deliveryFilterOptions || {};
@@ -391,10 +400,10 @@
         ["label_outcome", options.outcomes, capitalize],
         ["label_status", options.statuses, severityLabel],
         ["label_output_type", Object.keys(OUTPUT_NAMES), outputTypeName],
-        // The message of an error code (Test Engineer L-1 on #740).
+        // The message of an error code.
         ["label_error_code", Object.keys(ERROR_CODE_MESSAGES), (code) => ERROR_CODE_MESSAGES[code]],
       ]),
-      // The stored error message each row shows, translated (#740 L-1 to L-3).
+      // The stored error message each row shows, translated.
       ...deliveryErrorSearchQuery(search, options.error_templates),
     };
   };
@@ -450,7 +459,7 @@
     return "information";
   }
 
-  // One name for one severity on this page (Gate 2 UI-EN-21): sources send
+  // One name for one severity on this page: sources send
   // "info", "informational" or "information" for the same level, and the
   // list, the inspector and the filter all call it "Information".
   function severityLabel(value) {
@@ -459,7 +468,7 @@
   }
 
   // The number of filters that differ from the default view (search aside),
-  // shown on the phone Filters button (Gate 2 UI-EN-52).
+  // shown on the phone Filters button.
   function activeFilterCount() {
     return ["source", "severity", "outcome"].filter((key) => filters[key]).length
       + (filters.range !== DEFAULT_RANGE ? 1 : 0);
@@ -527,8 +536,7 @@
 
     view.classList.add("delivery-history-revamp");
     // On phones the search shares its row with Filters: a short placeholder
-    // that fits in every language, and the fields it searches in the tooltip
-    // (Gate 2 re-walk RW-FR-01 / RW-PL-02).
+    // that fits in every language, and the fields it searches in the tooltip.
     const phone = window.matchMedia("(max-width: 560px)");
     const syncSearchPlaceholder = () => {
       search.placeholder = phone.matches ? t("Search deliveries") : t("Search source, title, message...");
@@ -538,7 +546,7 @@
     phone.addEventListener?.("change", syncSearchPlaceholder);
 
     // On phones the selects fold away behind a Filters button so the list
-    // starts on the first screen; the search stays visible (UI-EN-52).
+    // starts on the first screen; the search stays visible.
     const controls = element("div", {
       className: "delivery-history-filters is-collapsed",
       attributes: { id: "delivery-history-filters", role: "group", "aria-label": t("Delivery history filters") },
@@ -675,7 +683,7 @@
 
   }
 
-  // Show all dates: the one-click way out of an empty date range (UI-EN-51).
+  // Show all dates: the one-click way out of an empty date range.
   async function showAllDates() {
     filters.range = "all";
     const range = byId("delivery-history-range-filter");
@@ -727,7 +735,7 @@
 
     if (!items.length) {
       // The default range is the last 7 days: when it is a date range that
-      // leaves the list empty, say so and offer all dates (UI-EN-51).
+      // leaves the list empty, say so and offer all dates.
       if (filters.range !== "all") {
         const showAll = element("button", {
           className: "button secondary small",
@@ -817,7 +825,7 @@
     document.querySelector(selector)?.focus({ preventScroll: true });
   }
 
-  // Back to list (stacked layout, UI-EN-23): the selected row comes back
+  // Back to list (stacked layout): the selected row comes back
   // into view with keyboard focus, where the reader left the list.
   function backToList(id) {
     const selector = `#view-deliveries .delivery-history-row[data-delivery-history-id="${CSS.escape(id)}"]`;
@@ -911,7 +919,7 @@
     identity.append(sourceIcon(item.source));
     identity.append(element("div", {}, [
       element("strong", { text: deliveryTitle(item) }),
-      // The title wraps and the time is never cut (UI-EN-22).
+      // The title wraps and the time is never cut.
       element("small", {}, [
         sourceName(item.source), " • ", capitalize(item.outcome || "unknown"), " • ",
         element("span", { className: "delivery-history-detail-time", text: formatTime(item.completed_at || item.created_at) }),
@@ -1054,10 +1062,10 @@
       : state.deliveries.length;
     const totalLabel = byId("delivery-history-total");
     if (totalLabel) totalLabel.textContent = countText("{0} event|{0} events", total);
-    // No pager under an empty list (UI-EN-51).
+    // No pager under an empty list.
     const footer = byId("delivery-history-list-footer");
     if (footer) footer.hidden = !items.length;
-    // Nor a "Bottom" jump to it (Gate 2 re-walk RW-EN-03).
+    // Nor a "Bottom" jump to it.
     const bottom = document.querySelector('[data-qa-bottom="delivery-pagination"]');
     if (bottom) bottom.hidden = !items.length;
     syncFilterToggle();

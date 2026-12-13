@@ -1613,7 +1613,7 @@
   }
 }
 
-/* Rules table narrow layout (Development walk finding N4). Below 900px the
+/* Rules table narrow layout. Below 900px the
  * 1120px rules table cannot fit beside the navigation, so each rule becomes a
  * stacked card: name and status first, classification and group, match and
  * priority, the conditions, then the three actions. The column order comes
@@ -1749,7 +1749,7 @@
   }
 }
 
-/* Groups on phones (Gate 2 UI-DE-02): one card per row, so a long label
+/* Groups on phones: one card per row, so a long label
    ("Ruhefenster") never runs into its value; a label that still does not
    fit wraps. */
 @media (max-width: 560px) {
@@ -1762,7 +1762,7 @@
   overflow-wrap: anywhere;
 }
 
-/* Activity "Show more" (Gate 2 UI-EN-25): after the first 50 cards. */
+/* Activity "Show more": after the first 50 cards. */
 .email-activity-more {
   align-items: center;
   display: flex;
@@ -1773,8 +1773,7 @@
 }
 .email-activity-more > span { color: #9ca6af; font-size: 0.8rem; }
 
-/* The mailbox storage note uses the provider hint's text size (Gate 2
-   UI-EN-27). */
+/* The mailbox storage note uses the provider hint's text size. */
 #email-mailbox-dialog .email-mailbox-security-note {
   font-size: 0.82rem;
   line-height: 1.55;

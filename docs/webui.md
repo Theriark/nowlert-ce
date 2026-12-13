@@ -82,6 +82,13 @@ signed-in user. **Audit log**, **Backups** and **Users** are shown to
 administrators only. The account chip at the bottom of the sidebar (your name
 and role) opens the account menu with **Security** and **Sign out**; for
 administrators it also offers **Restart Nowlert**, which opens a confirmation.
+The confirmation names the instance from the server's
+`NOWLERT_DEPLOYMENT_ENVIRONMENT` (**CE Development**, **CE Stage** or **CE
+Production**, or **This instance** when it is not set). After a restart, and
+after a restore, the page shows **Restarting…** and reloads by itself once
+Nowlert answers again from its new start, so it never reloads into a proxy
+error page; if Nowlert has not answered after two minutes, it says so and
+offers **Reload**.
 There is no separate restart button in the page header.
 
 There is no separate Sources, Routes, Inputs, API access, Updates or Data tools
@@ -306,6 +313,20 @@ reports its state and the WebUI shows it (see
   - **For one already in use,** it says that saving keeps them on.
 - **Custom transport.** The owner's card shows this badge while the settings
   are in use.
+- **A new generic webhook.** The **Add destination** editor with the type **Generic
+  webhook** shows the **Custom transport** section with the standard values
+  (`POST`, 15 seconds, no headers or template, unsigned) and **Turn on these
+  settings when saving** unticked; changing a value never ticks it. Saved
+  unchanged, the webhook is a standard one. Saved with changed values and the
+  box unticked, the values are stored but not used (`"custom_transport":
+  false`), and the card shows **Review needed**. Ticked, they are used at
+  once. Any user can do this for their own webhook, without the API:
+  **Destinations** > **+ New destination** > Type **Generic webhook** > enter
+  the name and the webhook URL > in **Custom transport** set, for example,
+  **Method** `PUT` or a header > leave **Turn on these settings when saving**
+  unticked > **Add destination** (the editor's save button). The card then shows **Review needed**, and
+  **Edit** shows the stored values with the box unticked. A saved standard
+  webhook has no **Custom transport** section.
 - **Signing without a key.** The card and the editor say: "Signing is on, but
   no signing key is stored, so nothing is sent. Add a signing key or switch
   signing off, then save." The editor has both: the signing key field and the
@@ -536,7 +557,12 @@ prefix masked (see the [screenshot privacy review](guides/screenshot-privacy.md)
 If Nowlert cannot be reached when the page starts (for example while the
 database stays busy for longer than the server waits and the page retries), a
 **Nowlert could not start** screen gives the reason and a **Reload** button,
-instead of a blank page.
+instead of a blank page. A request that finds the database busy for too long
+says "Nowlert is busy right now. Try again in a moment." Administrators can
+see both without making Nowlert busy: **Audit log** > **Message previews**
+(under the latest health check run) has **Busy message** and **Start-up
+screen**. Each preview is recorded in the Audit log and changes nothing; the
+start-up screen stays until **Reload** is pressed.
 
 ### Audit log
 
@@ -575,7 +601,9 @@ check shows that recent result, or "deferred while a backup or restore runs"
 when there is none. After a restore that was interrupted and whose end was not
 recorded, an **Interrupted restore** card says the state may have changed; it
 stays until an administrator checks the state and presses **Acknowledge** on
-the card, which asks first and is recorded in the Audit log. The health checks cover the database,
+the card, which asks first and is recorded in the Audit log. Every signed-in
+user also sees it, with its whole detail, at the top of **Dashboard** >
+**System Health**, where administrators can acknowledge it too. The health checks cover the database,
 configuration, destination credentials, route assignments, the backup target
 (the selected target and schedule, or local-only backups), delivery failures in
 the last hour and mailbox synchronization: mailboxes that cannot synchronize,
@@ -743,7 +771,13 @@ The administration UI provides:
   whatever owner the export names, so imported private destinations become
   the administrator's: share or recreate the ones other users rely on. A
   destination whose name is already taken is imported as "<name> (<exported
-  owner>)" (then " (2)", " (3)"), and the preview says so.
+  owner>)" (then " (2)", " (3)"), and the preview says so. A built-in route
+  the account already has is used as it is, not copied: the preview counts
+  the routes it creates and says how many already exist, and the result says
+  how many existing routes were used. In the preview's **Issues** list the
+  server's warning for each such route is one row, "81 built-in routes
+  already exist and will be reused.", whose route names open below it; the
+  other warnings keep a row each.
 
 Data tools deliberately excludes users, credentials, token material, Delivery
 history and Audit log. Housekeeping controls local history retention separately.

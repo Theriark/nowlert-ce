@@ -2111,7 +2111,7 @@ button.reference-preview-route-more:focus-visible {
 }
 
 
-/* 2026-09-18 round-21 Profile reference and MFA states. */
+/* Profile reference and MFA states. */
 .reference-account-grid {
   grid-template-columns: minmax(0, 1fr) !important;
   gap: 16px !important;
@@ -2190,7 +2190,7 @@ button.reference-preview-route-more:focus-visible {
 }
 
 
-/* 2026-09-18 round-22 compact Profile two-column layout. */
+/* Compact Profile two-column layout. */
 @media (min-width: 1181px) {
   .reference-account-grid {
     align-items: stretch !important;
@@ -2387,7 +2387,7 @@ button.reference-preview-route-more:focus-visible {
 }
 
 
-/* 2026-09-18 round-23 Profile reference alignment. */
+/* Profile reference alignment. */
 @media (min-width: 1181px) {
   .reference-profile-card {
     column-gap: 14px !important;
@@ -2513,7 +2513,7 @@ button.reference-preview-route-more:focus-visible {
 }
 
 
-/* 2026-09-18 round-24 Security MFA and import preview refinements. */
+/* Security MFA and import preview refinements. */
 @media (min-width: 1181px) {
   .reference-profile-body #account-avatar {
     justify-self: end !important;
@@ -2878,7 +2878,7 @@ button.reference-preview-route-more:focus-visible {
 }
 
 
-/* 2026-09-18 round-25 full-card MFA control and approved authenticator setup. */
+/* Full-card MFA control and approved authenticator setup. */
 .reference-account-meta-mfa {
   appearance: none;
   -webkit-appearance: none;
@@ -3162,7 +3162,7 @@ button.reference-preview-route-more:focus-visible {
 }
 
 
-/* 2026-09-18 round-27 full issue scrolling and approved MFA status/disable references. */
+/* Full issue scrolling and approved MFA status/disable references. */
 .reference-import-issue-list {
   max-height: 360px !important;
   min-height: 300px;
@@ -3386,7 +3386,7 @@ button.reference-preview-route-more:focus-visible {
 }
 
 
-/* 2026-09-18 round-28 exact MFA status glyphs. */
+/* Exact MFA status glyphs. */
 .reference-account-meta-mfa-icon {
   font-size: 0 !important;
 }
@@ -3409,4 +3409,29 @@ button.reference-preview-route-more:focus-visible {
 .reference-account-meta-mfa-icon svg[data-mfa-glyph="pause"] {
   fill: currentColor;
   stroke: none;
+}
+
+/* The reused built-in routes of an import: one warning row that counts them;
+   its names open below the count. */
+.reference-import-issue-details > summary {
+  cursor: pointer;
+  list-style-position: outside;
+  margin-left: 12px;
+}
+
+.reference-import-issue-details > summary:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid #f0bd2d;
+  outline-offset: 2px;
+}
+
+.reference-import-issue-names {
+  color: #9aa8b4;
+  display: block;
+  font-size: 0.6rem;
+  line-height: 1.5;
+  margin-top: 6px;
+  max-height: 120px;
+  overflow: auto;
+  overflow-wrap: anywhere;
 }

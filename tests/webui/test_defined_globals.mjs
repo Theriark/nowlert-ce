@@ -1,7 +1,7 @@
 // Every function the WebUI scripts call must be defined somewhere: in a
 // WebUI script (a function, a const/let/var, a parameter or a property
 // assigned on window) or by the browser. A call to a removed helper (such as
-// the withoutUserDataMarks of round 7) otherwise only fails when a user
+// the withoutUserDataMarks that was once missing) otherwise only fails when a user
 // clicks the button that reaches it.
 import test from "node:test";
 import assert from "node:assert/strict";

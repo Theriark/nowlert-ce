@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 
-// PR #729 WebUI follow-up: the owner's card shows a generic webhook's custom
+// The owner's card shows a generic webhook's custom
 // transport state and warnings; the editor shows the review section for a
 // pending or custom transport (saving it sends custom_transport: true and so
 // turns all its values on), an actionable signing-key hint, the Discord
@@ -124,7 +124,7 @@ function harness({type = 'webhook', owner = true} = {}) {
   });
   vm.runInContext(constantOf(appSource, 'WEBHOOK_TRANSPORT_METHODS'), context);
   for (const name of [
-    'webhookTransportWarningText', 'webhookTransportCardParts', 'webhookTransportTextarea',
+    'webhookTransportState', 'webhookTransportWarningText', 'webhookTransportCardParts', 'webhookTransportFieldValues', 'webhookTransportTextarea',
     'renderWebhookTransportSection', 'webhookTransportSaveParts', 'textWithHeaderName',
   ]) vm.runInContext(sourceOf(appSource, name), context);
   return {context, form, byId};
@@ -177,7 +177,7 @@ test('a pending row opens the review section, and saving turns all values on', (
   // The hidden-URL note sits next to the credentials.
   assert.match(byId('destination-url-hidden-note').textContent, /hidden for security\. Nothing is missing and no action is needed/);
 
-  // Left unticked (for example a rename), nothing is turned on (CR L1);
+  // Left unticked (for example a rename), nothing is turned on;
   // a new signing key is still saved.
   section.querySelector('[data-transport-field="hmac_secret"]').value = 'throwaway-test-signing-key';
   const rename = context.webhookTransportSaveParts();
@@ -246,7 +246,7 @@ function sendHarness(failFirst = false) {
   return {context, calls};
 }
 
-test('a new URL and a new key are saved as two PATCHes, key first (CR L2)', async () => {
+test('a new URL and a new key are saved as two PATCHes, key first', async () => {
   const {context, calls} = sendHarness();
   await context.sendDestinationSave('w1', {name: 'Webhook', secret: {url: 'https://hooks.example.test/new'}}, 'throwaway-test-signing-key');
   assert.deepEqual(calls, [
@@ -276,6 +276,30 @@ test('without a key the save is one request as before', async () => {
   const {context, calls} = sendHarness();
   await context.sendDestinationSave('', {name: 'New'}, '');
   assert.deepEqual(calls, [['/destinations', {method: 'POST', body: {name: 'New'}}]]);
+});
+
+// The create payloads the server-side test posts (tests/test_new_webhook_transport_payloads.py).
+const NEW_WEBHOOK_PAYLOADS = JSON.parse(readFileSync(new URL('./fixtures/new-webhook-transport-payloads.json', import.meta.url), 'utf8'));
+test('a new webhook sends exactly the create settings the server accepts', () => {
+  for (const item of NEW_WEBHOOK_PAYLOADS.cases) {
+    const {context, byId} = harness();
+    context.renderWebhookTransportSection(null);
+    const section = byId('destination-transport');
+    const field = (key) => section.querySelector(`[data-transport-field="${key}"]`);
+    for (const [key, value] of Object.entries(item.fields)) {
+      if (typeof value === 'boolean') field(key).checked = value;
+      else field(key).value = value;
+    }
+    assert.deepEqual(JSON.parse(JSON.stringify(context.webhookTransportSaveParts().settings)), item.settings, item.name);
+  }
+});
+
+test('a new webhook sends its signing key with its first credential, in one POST', async () => {
+  const {context, calls} = sendHarness();
+  await context.sendDestinationSave('', {name: 'New', secret: {url: 'https://hooks.example.test/new'}}, 'throwaway-test-signing-key');
+  assert.deepEqual(calls, [['/destinations', {method: 'POST', body: {
+    name: 'New', secret: {url: 'https://hooks.example.test/new', hmac_secret: 'throwaway-test-signing-key'},
+  }}]]);
 });
 
 test('invalid JSON is refused before saving', () => {
@@ -318,6 +342,88 @@ test('no review section for a standard row, another type, or a non-owner', () =>
     context.renderWebhookTransportSection(item);
     assert.equal(byId('destination-transport'), null);
     assert.equal(context.webhookTransportSaveParts(), null);
+  }
+});
+
+test('custom_transport: false is never shown as a custom transport in use', () => {
+  // A standard webhook: the server reports custom_transport: false and no
+  // custom values. No badge, no note, no section, nothing sent on save.
+  const standard = webhook('standard', [], {message_style: 'modern', custom_transport: false});
+  const {context, byId} = harness();
+  assert.equal(context.webhookTransportState(standard), 'standard');
+  const parts = context.webhookTransportCardParts(standard);
+  assert.deepEqual([parts.badges.length, parts.notes.length], [0, 0]);
+  context.renderWebhookTransportSection(standard);
+  assert.equal(byId('destination-transport'), null);
+  assert.equal(context.webhookTransportSaveParts(), null);
+
+  // Values kept but turned off: Review needed with Turn on unticked, never
+  // "Custom transport" or "These settings are in use".
+  for (const item of [
+    webhook('pending_review', ['hmac_secret_missing'], {...LEGACY, custom_transport: false}),
+    webhook('custom', [], {...LEGACY, custom_transport: false}),
+    webhook('custom', [], LEGACY, {custom_transport: false}),
+  ]) {
+    const page = harness();
+    assert.equal(page.context.webhookTransportState(item), 'pending_review');
+    const card = page.context.webhookTransportCardParts(item);
+    assert.deepEqual(card.badges.map((node) => node.textContent).join('|'), 'Review needed');
+    page.context.renderWebhookTransportSection(item);
+    const text = page.byId('destination-transport').text();
+    assert.doesNotMatch(text, /These settings are in use/);
+    assert.match(text, /Turn on these settings when saving/);
+    assert.equal(page.byId('destination-transport').querySelector('[data-transport-field="activate"]').checked, false);
+  }
+
+  // The marker on: in use, as before.
+  assert.equal(context.webhookTransportState(webhook('custom', [], {...LEGACY, custom_transport: true})), 'custom');
+  // An unknown state is treated as standard.
+  assert.equal(context.webhookTransportState(webhook('unexpected')), 'standard');
+});
+
+test('a new webhook offers the section unticked, and keeps changed values off unless ticked', () => {
+  const {context, byId} = harness();
+  context.renderWebhookTransportSection(null);
+  const section = byId('destination-transport');
+  assert.ok(section, 'a new generic webhook has the section');
+  assert.equal(section.dataset.transportMode, 'new');
+  const field = (key) => section.querySelector(`[data-transport-field="${key}"]`);
+  assert.equal(field('activate').checked, false, 'unticked');
+  assert.equal(field('method').value, 'POST');
+  assert.equal(field('timeout_seconds').value, '15');
+  assert.equal(field('sign_hmac').checked, false);
+  assert.match(section.text(), /Left as they are, this webhook sends a standard POST/);
+  assert.doesNotMatch(section.text(), /These settings are in use/);
+  // Nothing changed: a standard webhook, no transport keys.
+  assert.deepEqual(JSON.parse(JSON.stringify(context.webhookTransportSaveParts().settings)), {});
+  // A change does not tick the box; unticked, the values are kept off.
+  field('method').value = 'PUT';
+  field('method').dispatch('change');
+  field('headers').value = '{"X-Team": "ops"}';
+  field('headers').dispatch('input');
+  assert.equal(field('activate').checked, false, 'a change never ticks Turn on here');
+  assert.deepEqual(JSON.parse(JSON.stringify(context.webhookTransportSaveParts().settings)), {
+    method: 'PUT', timeout_seconds: 15, headers: {'X-Team': 'ops'}, sign_hmac: false, custom_transport: false,
+  });
+  // A body template is sent as the object it is.
+  field('body_template').value = '{"text": "${title}"}';
+  assert.deepEqual(JSON.parse(JSON.stringify(context.webhookTransportSaveParts().settings.body_template)), {text: '${title}'});
+  field('body_template').value = '';
+  assert.equal('body_template' in context.webhookTransportSaveParts().settings, false, 'an empty template is left out of a create');
+  // Ticked: turned on, with a signing key for the first credential.
+  field('activate').checked = true;
+  field('sign_hmac').checked = true;
+  field('hmac_secret').value = 'throwaway-test-signing-key';
+  const on = context.webhookTransportSaveParts();
+  assert.equal(on.settings.custom_transport, true);
+  assert.equal(on.settings.sign_hmac, true);
+  assert.equal(on.hmacSecret, 'throwaway-test-signing-key');
+
+  // Another type, or a saved standard webhook, still has no section.
+  for (const [options, item] of [[{type: 'discord'}, null], [{}, webhook('standard', [], {message_style: 'modern', custom_transport: false})]]) {
+    const other = harness(options);
+    other.context.renderWebhookTransportSection(item);
+    assert.equal(other.byId('destination-transport'), null);
   }
 });
 
@@ -367,7 +473,7 @@ test('Preview says a Discord URL is delivered natively and shows a fail-closed e
 });
 
 
-// --- #731 fixes: owner-only badges, card section, key help ------------------
+// --- Owner-only badges, card section, key help ------------------------------
 
 test('view-only users see no review state on a shared webhook card', () => {
   const {context} = harness({owner: false});
@@ -398,7 +504,7 @@ test('the signing key help says whether a key is stored', () => {
   }
 });
 
-// --- The real page path (Test Engineer F-1, F-2, F-3) ------------------------
+// --- The real page path ------------------------
 // The page replaces app.js's saveDestination with dashboard.js's
 // saveDestinationWithRoutes and runPreview with reference_acceptance.js's
 // runReferencePreview; these tests run those real functions.

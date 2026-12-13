@@ -50,7 +50,7 @@ def test_round21_mfa_has_setup_management_and_login_challenge_ui():
 
 def test_round21_backups_have_clearance_and_export_action_fits_card():
     style = _read("src/webui/qa_patch.css")
-    marker = "/* 2026-09-18 round-21 profile, backups, and routing metrics. */"
+    marker = "/* Profile, backups, and routing metrics. */"
     final = style[style.index(marker):]
     assert "height: 350px !important;" in final
     assert "max-height: 350px !important;" in final

@@ -197,7 +197,7 @@
     storageWrite(window.localStorage, UPDATE_CACHE_KEY, JSON.stringify(value));
   }
 
-  // Settings "Update status" copy (Development walk finding F6): a
+  // Settings "Update status" copy: a
   // failed GitHub check or a missing advertised version must never read as
   // "up to date" beside the "Update status unavailable" headline.
   function updateStatusMessage(version) {
@@ -346,7 +346,7 @@
       await checkForUpdates({ manual: true });
     });
     document.addEventListener("click", (event) => {
-      // A click can target the document itself (Gate 2 re-walk RW-EN-07, #745 test).
+      // A click can target the document itself.
       if (!(event.target instanceof Element)) return;
       if (!event.target.closest("#platform-menu")) closeMenu();
     });

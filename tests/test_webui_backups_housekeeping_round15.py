@@ -89,7 +89,7 @@ def test_round15_housekeeping_has_spacing_short_copy_and_real_svg_icons():
     assert 'backupSvgIcon("broom", "housekeeping-symbol")' not in render
     assert '"Housekeeping runs once per day."' in render
 
-    marker = "/* 2026-09-18 round-15 backups/data-tools/housekeeping polish. */"
+    marker = "/* Backups/data-tools/housekeeping polish. */"
     assert marker in styles
     final = styles[styles.index(marker):]
     assert "#view-settings .housekeeping-workspace" in final

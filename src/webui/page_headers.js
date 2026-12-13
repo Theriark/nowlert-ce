@@ -32,8 +32,7 @@
 
   // A node this module moves into the header is no longer inside its
   // section, so a later sync must also look among the nodes it has moved;
-  // otherwise every second sync put it back (Backups status box at 390,
-  // Gate 2 re-walk UI-EN-53).
+  // otherwise every second sync put it back (Backups status box at 390).
   function sectionNode(section, selector) {
     return section?.querySelector(selector)
       || [...moved].find((node) => node.isConnected && node.matches?.(selector) && homes.get(node)?.parent && section?.contains(homes.get(node).parent))
@@ -346,11 +345,17 @@
   // status is always in the page (a live region must exist before it
   // speaks) and says "Refreshing…" only when a load takes longer than
   // AUDIT_REFRESH_DELAY_MS, so a search typed key by key is not announced
-  // on every request (#747 review note 1).
+  // on every request.
   const AUDIT_REFRESH_DELAY_MS = 300;
   let auditRefreshCount = 0;
   let auditRefreshShown = false;
   let auditRefreshTimer = 0;
+  // Another account: no audit event stays selected and the filters reset.
+  document.addEventListener("nowlert:account-reset", () => {
+    selectedAuditKey = "";
+    activeAuditTab = "overview";
+    Object.assign(filters, {action: "", outcome: "", range: "7d", sort: "newest"});
+  });
   function syncAuditRefreshing() {
     const indicator = byId("audit-log-refreshing");
     if (indicator) {
@@ -386,7 +391,7 @@
         ["label_resource_type", options.resource_types, auditResourceLabel],
         ["label_resource_id", Object.keys(AUDIT_SETTINGS_RESOURCE_LABELS), (id) => AUDIT_SETTINGS_RESOURCE_LABELS[id]],
         // A private-network reason is shown as the server's sentence; the
-        // other reasons by their names (#742 review r7 L2).
+        // other reasons by their names.
         ["label_reason", [...new Set([...Object.keys(reasons), ...Object.keys(AUDIT_VALUE_LABELS.reason)])],
           (code) => (Object.hasOwn(reasons, code) ? t(reasons[code]) : AUDIT_VALUE_LABELS.reason[code])],
         ["label_output_type", Object.keys(OUTPUT_NAMES), outputTypeName],
@@ -426,7 +431,7 @@
 
   function auditTone(value, action = "") {
     const normalized = String(value || "").toLowerCase();
-    // A housekeeping run that goes on in the next run (#747 r7 L-3); any
+    // A housekeeping run that goes on in the next run; any
     // other "partial" (a restore stopped partway) is a warning (r8 L3).
     if (normalized === "partial") return action === "housekeeping.run" ? "partial" : "warning";
     if (["failure", "failed", "error", "danger", "critical"].includes(normalized)) return "danger";
@@ -510,7 +515,7 @@
 
     view.classList.add("audit-log-revamp");
     // A short placeholder that fits the field in every language; the full
-    // description is the tooltip (#743 Test Engineer L-1, UI-DE-06).
+    // description is the tooltip.
     search.placeholder = t("Search audit events");
     search.title = t("Search action, outcome, user, resource, or details...");
 
@@ -582,7 +587,7 @@
       element("span", { text: "" }),
     ]);
     // While a page of events loads, the rows on screen are the previous
-    // ones: a status says so (NCE-134).
+    // ones: a status says so.
     const refreshing = element("div", {
       className: `audit-log-refreshing${auditRefreshShown ? " is-active" : ""}`,
       text: auditRefreshShown ? t("Refreshing…") : "",
@@ -705,7 +710,7 @@
   function auditActionCell(item) {
     const cell = element("span", { className: "audit-log-action-cell" });
     cell.append(element("span", { className: "audit-log-action-icon", text: auditIcon(item.action), attributes: { "aria-hidden": "true" } }));
-    // The readable label only, never the raw action code (UI walk UI-EN-11).
+    // The readable label only, never the raw action code.
     cell.append(element("span", { className: "audit-log-action-copy" }, [
       element("strong", { text: auditActionLabel(item.action) }),
     ]));
@@ -747,7 +752,7 @@
         element("span", { className: "audit-log-resource-cell" }, [
           element("strong", { text: typeof auditResourceTitle === "function" ? auditResourceTitle(item) : auditResourceLabel(item.resource_type) }),
           // A destination's name when the event carries it (private-network
-          // approvals, AUD-PN-1 / Test Engineer O-13); otherwise the ID. A
+          // approvals); otherwise the ID. A
           // settings ID ("platform:housekeeping") is shown whole under its label.
           element("small", {
             text: typeof item.details?.destination === "string" && item.details.destination
@@ -787,7 +792,7 @@
   }
 
   // The detail body of the active tab. audit_log_refinement.js renders every
-  // tab (#742 Test Engineer r4 L-1: one renderer, so a fix reaches the page).
+  // tab: one renderer, so a fix reaches the page.
   function renderActiveTab(item, container) {
     const body = typeof window.nowlertAuditDetailBody === "function" ? window.nowlertAuditDetailBody(item, activeAuditTab) : null;
     container.replaceChildren(...(body ? [body] : []));

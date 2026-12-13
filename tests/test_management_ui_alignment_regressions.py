@@ -88,7 +88,7 @@ def test_users_can_see_and_assign_routes_they_can_access_to_managed_destinations
 
 def test_backup_data_tools_are_not_clipped_by_fixed_height():
     styles = _read("src/webui/qa_patch.css")
-    desktop_backup_rules = styles.split("/* 2026-09-18 round-20", 1)[1]
+    desktop_backup_rules = styles.split("/* Aligned compact backups.", 1)[1]
     final_data_tools_rules = styles.split("/* Keep every data-tool card", 1)[1]
 
     assert "#backup-schedule-panel,\n  #backup-data-tools-panel" not in desktop_backup_rules

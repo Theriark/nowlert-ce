@@ -17,7 +17,7 @@ function harness(reply = async () => ({ summary })) {
     formatNumber: (value, options = {}) => new Intl.NumberFormat("en-GB", options).format(Number(value)),
     qaAuditPagination: { total: summary.total },
     request: async path => { paths.push(path); return reply(path); },
-    // app.js loadAuditSummary (#747 F-3), here a plain request each time;
+    // app.js loadAuditSummary, here a plain request each time;
     // the summary's own cache is fetchAuditAnalytics's.
     loadAuditSummary: async () => { paths.push("/audit-events/summary"); return (await reply("/audit-events/summary"))?.summary; },
     newestListedAuditId: () => 0,

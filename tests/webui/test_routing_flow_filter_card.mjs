@@ -125,7 +125,7 @@ test("a legacy clause \"Label: value\" is grouped by a vocabulary label too", ()
   assert.deepEqual(groups, {Severity: ["high"], "Alert name": ["error: disk"]});
 });
 
-// #726 Test Engineer V-2: Prometheus sends both "warn" and "warning" (both
+// Prometheus sends both "warn" and "warning" (both
 // "Warning"). A rule with only one of them matches only that spelling, so the
 // card and the summary name it ("Warning (warn)"); a rule with both shows
 // "Warning".

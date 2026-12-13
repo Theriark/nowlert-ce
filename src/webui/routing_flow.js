@@ -50,7 +50,7 @@
   function dot(kind = "") { return el("span", `rf-dot ${kind}`); }
   // The user's own names are shown as they are; only t() text is translated.
   function userData(node) { return node; }
-  // A metric in the installation language (formatNumber, #726 live L-1).
+  // A metric in the installation language (formatNumber).
   function metricText(value) { return value === null || value === undefined ? "—" : formatNumber(value); }
   function active() { return Boolean(state.user && state.currentView === PAGE && !document.hidden); }
   function linkKey(route, destination) { return JSON.stringify([route, destination]); }
@@ -181,7 +181,7 @@
   }
   // All of a rule's values for one field as shown: an enum field's values
   // with one label show once, and a partly saved label names its values
-  // ("Warning (warn)", #726 Test Engineer V-2); typed values stay as typed.
+  // ("Warning (warn)"); typed values stay as typed.
   function policyValueTexts(p, field, values) {
     const key = String(field);
     const nativeKey = key.startsWith("exclude_") ? key.slice("exclude_".length) : key;
@@ -673,8 +673,7 @@
     const destinationGroup = el("span", "rf-filter-card-destination-group");
     destinationGroup.append(el("b", "", t("Destination")));
     const destinationSummary = el("span", "rf-filter-card-destination");
-    // The whole name stays readable: it wraps, and the tooltip names it
-    // (Gate 2 re-walk RW-EN-09).
+    // The whole name stays readable: it wraps, and the tooltip names it.
     destinationSummary.title = destination.name;
     destinationSummary.append(destinationLogo(destination), el("span", "rf-filter-card-destination-name", destination.name));
     destinationGroup.append(destinationSummary);
@@ -1500,8 +1499,7 @@
   };
   // The installation language and time zone arrive with the workspace. A
   // Routing Flow drawn before then (a direct #routing-flow load) is drawn
-  // again from the data it has, so its numbers and times use them (#726 live
-  // L-1).
+  // again from the data it has, so its numbers and times use them.
   document.addEventListener("nowlert:workspace-loaded", () => {
     setZoom(zoom);
     if (data && !section.hidden) render();

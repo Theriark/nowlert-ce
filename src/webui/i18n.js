@@ -31,7 +31,7 @@
           continue;
         }
         // Card labels inside a container query (Routing Flow Recent
-        // Deliveries follow their panel's width, #745 test N-1).
+        // Deliveries follow their panel's width).
         if (rule.cssRules && typeof CSSContainerRule === "function" && rule instanceof CSSContainerRule) {
           const condition = rule.containerQuery
             ? `${rule.containerName ? `${rule.containerName} ` : ""}${rule.containerQuery}`
@@ -39,8 +39,7 @@
           collect(rule.cssRules, (text) => wrap(`@container ${condition} { ${text} }`));
           continue;
         }
-        // The phone card fallback for browsers without container queries
-        // (#745 review r2 note 1).
+        // The phone card fallback for browsers without container queries.
         if (rule.cssRules && typeof CSSSupportsRule === "function" && rule instanceof CSSSupportsRule) {
           collect(rule.cssRules, (text) => wrap(`@supports ${rule.conditionText} { ${text} }`));
           continue;

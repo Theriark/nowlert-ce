@@ -25,7 +25,7 @@ def test_profile_card_matches_approved_left_status_right_and_three_bottom_cards(
     style = read("src/webui/reference_acceptance.css")
 
     assert '<h2>Profile</h2>' in script
-    marker = "/* 2026-09-18 round-23 Profile reference alignment. */"
+    marker = "/* Profile reference alignment. */"
     assert marker in style
     final = style[style.index(marker):]
     assert "grid-template-columns: minmax(0, 1.08fr) minmax(250px, 0.92fr) !important;" in final
@@ -78,4 +78,4 @@ def test_routing_filter_keeps_outer_size_and_static_prototype_interior():
     assert "min-height: 168px !important;" in style
     assert "animation: rf-filter-border-travel 3.2s linear infinite;" not in style
     assert "@keyframes rf-filter-border-travel" not in style
-    assert "/* 2026-09-18 round-23 reference filter interior; outer card geometry unchanged. */" in style
+    assert "/* Reference filter interior; outer card geometry unchanged. */" in style

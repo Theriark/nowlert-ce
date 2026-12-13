@@ -100,7 +100,7 @@ test("no catalogue shows a raw error code", () => {
   }
 });
 
-// Gate 2 walk L-5, UI walk UI-EN-31: plural messages.
+// Plural messages.
 test("the WebUI and the catalogue check use the same plural forms", () => {
   const block = appSource.match(/const PLURAL_FORMS = (\{[\s\S]*?\});/);
   assert.ok(block, "PLURAL_FORMS not found in app.js");
@@ -121,7 +121,7 @@ test("a plural message needs one form per plural category of the language", () =
   assert.deepEqual(source.filter((text) => /\((?:s|es)\)/.test(text)), []);
 });
 
-// Delivery after #742: no message picks an English singular or plural by
+// No message picks an English singular or plural by
 // hand (count === 1 ? t("1 route") : t("{0} routes")); counts use plural
 // messages, so every language gets its own forms.
 test("no script picks an English plural form by hand", () => {
@@ -144,7 +144,7 @@ test("the catalogue check rejects a hand-picked English form", () => {
   assert.ok(isPluralKey("enabled rule|enabled rules"));
 });
 
-// #742 review L1: Portuguese plurals follow European Portuguese, where 0 is
+// Portuguese plurals follow European Portuguese, where 0 is
 // "other" ("0 destinos"), not Brazilian Portuguese, where 0 is "one".
 test("Portuguese counts follow European Portuguese plural rules", () => {
   const block = appSource.match(/const PLURAL_LOCALES = (\{[^}]*\});/);

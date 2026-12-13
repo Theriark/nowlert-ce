@@ -41,18 +41,27 @@
   let filterSnapshot = null;
   let dashboardDeliveries = [];
   // The Audit log's seven-day totals (/audit-events/summary), so the
-  // dashboard counts the same issues as the Audit log (UI walk UI-EN-30).
+  // dashboard counts the same issues as the Audit log.
   let auditSummary = null;
   // The account the summary belongs to: never show another account's counts.
   let auditSummaryUser = null;
   // A saved change makes the Dashboard's copy old: it is dropped, so the
   // next paint asks the shared loader (app.js), whose copy was dropped too,
-  // and never shows the old totals (#747 review r4 note 2).
+  // and never shows the old totals.
   window.addEventListener("nowlert:changed", () => {
     auditSummary = null;
     auditSummaryUser = null;
   });
   let auditSummaryRequest = null;
+  // Another account: none of the previous account's counts stay.
+  document.addEventListener("nowlert:account-reset", () => {
+    auditSummary = null;
+    auditSummaryUser = null;
+    auditSummaryRequest = null;
+    filterSnapshot = null;
+    dashboardDeliveries = [];
+    lastChartAttempts = null;
+  });
   let refreshTimer = null;
   let clockTimer = null;
   let refreshBusy = false;
@@ -591,7 +600,7 @@
     });
     svg.append(chartDrawing);
 
-    // 10 minutes splits into round 2-minute ticks; other ranges into 6 (3 when narrow).
+    // 10 minutes splits into even 2-minute ticks; other ranges into 6 (3 when narrow).
     const timeTicks = state.historyRange === "10m" ? 5 : width < 560 ? 3 : 6;
     for (let index = 0; index <= timeTicks; index += 1) {
       const x = padding.left + (plotWidth * index) / timeTicks;
@@ -627,7 +636,7 @@
   }
 
   // "info" and "informational" are one severity, named "Information" as in
-  // Delivery history (Gate 2 UI-EN-21).
+  // Delivery history.
   function severityLabel(value) {
     const key = String(value || "info").trim().toLowerCase();
     return capitalize(["info", "informational"].includes(key) ? "information" : key);
@@ -733,6 +742,8 @@
     return wrapper;
   }
 
+  const RESTORE_CHECK_KEYS = new Set(["interrupted_restore", "restore_leftovers"]);
+
   function normalizedHealthStatus(value) {
     const status = String(value || "").toLowerCase();
     if (["healthy", "ok", "success", "passed", "pass"].includes(status)) return "healthy";
@@ -759,10 +770,23 @@
         ? t("The latest checks could not be loaded; showing the saved run of {0}.", savedAt)
         : t("Showing the saved run of {0} while the latest checks load.", savedAt));
     }
+    // An interrupted restore and restore leftovers are shown first, to every
+    // signed-in user, as the server reports them: name, status and every
+    // detail part. Only the current checks, never a saved run.
+    const restoreRows = (freshChecks || [])
+      .filter(check => RESTORE_CHECK_KEYS.has(String(check?.key || "")))
+      .map(check => ({
+        icon: "retry",
+        name: healthCheckName(check),
+        detail: healthDetailTexts(check),
+        status: normalizedHealthStatus(check.status),
+        check,
+      }));
     return [
+      ...restoreRows,
       { icon: "api", name: t("API"), detail: workspaceIssues ? countText("{0} workspace request issue|{0} workspace request issues", workspaceIssues) : t("API service is running normally"), status: workspaceIssues ? "warning" : "healthy" },
       { icon: "delivery", name: t("Deliveries"), detail: failures ? countText("{0} terminal failure in range|{0} terminal failures in range", failures) : t("Alert delivery pipeline is operational"), status: failures ? "warning" : "healthy" },
-      // null: the summary is loading (#747 r4), so the status is unknown.
+      // null: the summary is loading, so the status is unknown.
       auditIssues === null
         ? { icon: "audit", name: t("Audit"), detail: t("Loading…"), status: "unknown" }
         : { icon: "audit", name: t("Audit"), detail: auditIssues ? countText("{0} recorded issue in the last 7 days|{0} recorded issues in the last 7 days", auditIssues) : t("No recorded audit issues in the last 7 days"), status: auditIssues ? "warning" : "healthy" },
@@ -779,7 +803,7 @@
       return Number(current.failed) + Number(current.warning);
     }
     // The summary is loading (after a change it was dropped): unknown for a
-    // moment, never an estimate that could look like the old total (#747 r4).
+    // moment, never an estimate that could look like the old total.
     if (auditSummaryRequest) return null;
     return (state.audit || []).filter(item => {
       const outcome = String(item.outcome || item.status || "").toLowerCase();
@@ -790,11 +814,25 @@
   function renderHealth(attempts) {
     const container = byId("dashboard-system-health");
     if (!container) return;
+    // Details opens the Audit log's health checks, which only an
+    // administrator can open; every row shows its whole detail here.
+    const details = byId("ops-health-details");
+    if (details) details.hidden = !isAdmin();
     container.replaceChildren();
     for (const item of currentHealth(attempts)) {
       const row = node("div", item.placeholder ? "ops-health-row is-saved-run" : "ops-health-row");
       const visual = node("span", "ops-health-icon"); visual.append(svgIcon(item.icon));
       const copy = node("div", "ops-health-copy"); const detail = node("small"); detail.append(...uiDetailParts(item.detail)); copy.append(node("strong", "", item.name), detail);
+      if (item.check) {
+        row.classList.add("is-restore-check");
+        row.dataset.healthKey = String(item.check.key || "");
+        // Acknowledge, for an administrator and the uncertain outcome only.
+        const settle = healthCheckActionButton(item.check);
+        if (settle) {
+          settle.classList.add("ops-health-action");
+          copy.append(settle);
+        }
+      }
       const status = node("span", `ops-health-status ${item.status}`, item.status === "healthy" ? t("Healthy") : item.status === "error" ? t("Error") : item.status === "unknown" ? t("Checking") : t("Warning"));
       status.prepend(node("i", "ops-health-dot"));
       row.append(visual, copy, status);
@@ -833,7 +871,7 @@
   // refresh: fetch the audit summary once and draw again with it.
   function ensureAuditSummary() {
     // Only for the Dashboard itself, through the summary the Audit log
-    // shares (loadAuditSummary in app.js, #747 test F-3).
+    // shares (loadAuditSummary in app.js).
     if (state.currentView !== DASHBOARD_VIEW) return;
     if ((auditSummary && auditSummaryUser === state.user?.id) || auditSummaryRequest || !state.user) return;
     const requestedUser = state.user.id;
@@ -948,6 +986,11 @@
     }
     return result;
   };
+
+  // Run checks and Acknowledge load the checks again: the rows follow.
+  document.addEventListener("nowlert:health-checks-updated", () => {
+    if (state.user && state.currentView === DASHBOARD_VIEW) renderHealth(attemptsForRange());
+  });
 
   const previousShowApp = showApp;
   showApp = function operationsDashboardShowApp(session) {

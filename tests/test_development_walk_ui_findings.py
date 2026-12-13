@@ -3,7 +3,7 @@ trivial low UI findings F3-F7."""
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-LAYER_MARKER = "/* Development walk fixes"
+LAYER_MARKER = "/* Layout fixes. This layer loads after the page"
 
 
 def _read(name: str) -> str:
