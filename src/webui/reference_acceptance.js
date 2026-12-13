@@ -879,7 +879,11 @@ function ensurePreviewReferenceLayout() {
       row.append(ref("span", "reference-users-recent-dot"));
       // The actor as the Audit list names it: the username, the short user
       // ID, "Unauthenticated" or "System".
-      row.append(ref("strong", "", item.username || auditActorLabel(item)));
+      // One line, cut with an ellipsis; the whole name is the tooltip.
+      const actor = item.username || auditActorLabel(item);
+      const actorNode = ref("strong", "reference-users-recent-actor", actor);
+      actorNode.title = actor;
+      row.append(actorNode);
       row.append(ref("span", "", item.action && typeof auditActionLabel === "function" ? auditActionLabel(item.action) : String(item.action || t("Activity")).replaceAll(".", " · ")));
       row.append(ref("time", "", typeof formatTime === "function" ? formatTime(item.created_at || item.timestamp || item.time) : ""));
       list.append(row);
@@ -1010,7 +1014,13 @@ function ensurePreviewReferenceLayout() {
       const help = { "preference-language": t("Select the language used in Nowlert."), "preference-timezone": t("Set your local timezone for timestamps."), "preference-time-format": t("Choose how timestamps are displayed.") };
       Object.entries(help).forEach(([id, text]) => { const label = byId(id)?.closest("label"); if (label && !label.querySelector(".reference-preference-help")) label.querySelector(":scope > span")?.after(ref("small", "reference-preference-help", text)); });
       const submit = form.querySelector('button[type="submit"]');
-      if (submit) { submit.textContent = t("▣  Save settings"); submit.parentElement?.append(ref("span", "reference-preference-save-note", t("Changes take effect as soon as you save."))); }
+      // The same save icon as Save on Backups (a drawn disk, not a text glyph).
+      if (submit) {
+        submit.classList.add("backup-icon-button");
+        submit.innerHTML = '<span class="backup-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 3h12l2 2v16H5z"></path><path d="M8 3v6h8V3M8 15h8v6H8z"></path></svg></span>';
+        submit.append(ref("span", "", t("Save settings")));
+        submit.parentElement?.append(ref("span", "reference-preference-save-note", t("Changes take effect as soon as you save.")));
+      }
     }
     updates.classList.add("reference-updates-card");
     const toolbar = updates.querySelector(":scope > .section-toolbar"); const panel = updates.querySelector(":scope > .update-panel");
@@ -1052,7 +1062,14 @@ function ensurePreviewReferenceLayout() {
     const icon = card?.querySelector(".reference-update-status-icon");
     if (icon) icon.textContent = status.check_error ? "!" : status.update_available ? "↑" : unchecked ? "?" : "✓";
     if (card) { card.classList.toggle("is-update-available", Boolean(status.update_available)); card.classList.toggle("is-error", Boolean(status.check_error)); card.classList.toggle("is-unchecked", unchecked); }
-    if (byId("reference-update-last-checked")) byId("reference-update-last-checked").textContent = status.checked_at ? t("Last checked {0}", typeof formatTime === "function" ? formatTime(status.checked_at) : status.checked_at) : t("Last checked —");
+    // After a failed check the time is the failed attempt, never a success.
+    const time = status.checked_at ? (typeof formatTime === "function" ? formatTime(status.checked_at) : String(status.checked_at)) : "";
+    if (byId("reference-update-last-checked")) {
+      byId("reference-update-last-checked").textContent = status.check_error
+        ? (time ? t("Last attempt {0} failed", time) : t("Last attempt failed"))
+        : time ? t("Last checked {0}", time) : t("Last checked —");
+    }
+    document.querySelector(".reference-update-checked")?.classList.toggle("is-error", Boolean(status.check_error));
     requestAnimationFrame(alignSettingsReferenceCards);
   }
 
@@ -1093,7 +1110,7 @@ function ensurePreviewReferenceLayout() {
       heading.innerHTML = tHtml('<span></span><div><h2>Profile</h2><p>Manage your profile information and account access.</p></div>');
 
       const status = ref("aside", "reference-access-status");
-      status.innerHTML = tHtml('<span class="reference-access-status-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"></path><circle cx="12" cy="10" r="2"></circle><path d="M8.5 16c.8-2 2-3 3.5-3s2.7 1 3.5 3"></path></svg></span><div class="reference-access-status-copy"><small>Access status</small><strong id="reference-access-status-value">Active</strong><p>Your account is in good standing.</p><span id="reference-system-status" class="reference-system-status"><i></i><b>All systems operational</b></span></div>');
+      status.innerHTML = tHtml('<span class="reference-access-status-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"></path><circle cx="12" cy="10" r="2"></circle><path d="M8.5 16c.8-2 2-3 3.5-3s2.7 1 3.5 3"></path></svg></span><div class="reference-access-status-copy"><small>Access status</small><strong id="reference-access-status-value">Active</strong><p>Your account is in good standing.</p><a id="reference-system-status" class="reference-system-status" href="#audit" hidden><i></i><span class="reference-system-status-caption">System notice</span><b>All systems operational</b></a></div>');
 
       const meta = ref("div", "reference-account-meta");
       for (const [label, id, value, kind] of [
@@ -1370,7 +1387,12 @@ function ensurePreviewReferenceLayout() {
     const accessValue = byId("reference-access-status-value");
     if (accessValue) accessValue.textContent = user.enabled === false ? t("Disabled") : t("Active");
     const systemStatus = byId("reference-system-status");
-    if (systemStatus) {
+    // System health is not part of a personal account's status. A regular
+    // user cannot open or act on the health checks, so the card leaves it
+    // out; an administrator gets it as a separate system notice that opens
+    // the Audit log, where the checks are.
+    if (systemStatus) systemStatus.hidden = !isAdmin();
+    if (systemStatus && isAdmin()) {
       // The badge is about Nowlert's health checks, not the account, so it
       // says so instead of "Attention required" under "Your account is in
       // good standing". It never claims health without

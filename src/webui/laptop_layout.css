@@ -1262,3 +1262,246 @@ html:not([lang^="en"]) #view-destinations .destination-reference-card .resource-
   white-space: normal !important;
   word-break: normal;
 }
+
+/* Settings › Updates on phones: the heading and Check for updates stack in
+   two rows, so the header grows with them instead of keeping its one-row
+   58px height, which put the button under the status panel where it could
+   not be tapped. The header draws its own separator line then. */
+@media (max-width: 560px) {
+  #view-settings#view-settings#view-settings .reference-updates-card > .section-toolbar {
+    border-bottom: 1px solid rgba(148, 163, 184, 0.12) !important;
+    height: auto !important;
+    padding-bottom: 12px !important;
+  }
+  #view-settings#view-settings#view-settings .reference-updates-card::after { content: none; }
+  #view-settings#view-settings#view-settings .reference-updates-card { grid-template-rows: auto auto !important; height: auto !important; }
+}
+/* No advertised version and a failed check read as unknown, not as values. */
+#view-settings#view-settings .reference-updates-card #available-version.is-unknown { color: #9ca6af !important; }
+#view-settings#view-settings .reference-updates-card .reference-update-checked.is-error #reference-update-last-checked { color: #f0a35b !important; }
+#view-settings#view-settings .reference-updates-card .reference-update-checked.is-error .reference-update-checked-icon { border-color: rgba(240, 163, 91, 0.62) !important; color: #f0a35b !important; }
+
+/* Security › Access status: system health is a separate notice for
+   administrators that links to the Audit log; regular users don't get it. */
+#view-account .reference-system-status[hidden] { display: none !important; }
+#view-account a.reference-system-status { cursor: pointer; flex-wrap: wrap; margin-top: 4px; row-gap: 2px; text-decoration: none; }
+#view-account a.reference-system-status:hover b { text-decoration: underline; }
+#view-account a.reference-system-status:focus-visible { outline: 2px solid #f4c542; outline-offset: 2px; }
+#view-account .reference-system-status-caption { color: #9dbbe4; font-size: 0.74rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+
+/* Backups › Data tools: each card is as tall as its content, so the Export
+   button follows its text instead of sitting under an empty gap. */
+#view-backups#view-backups #backup-data-tools-panel .backup-data-tools-grid { align-items: start !important; }
+#view-backups#view-backups #backup-data-tools-panel .data-tools-reference-card { height: auto !important; min-height: 0 !important; }
+#view-backups#view-backups #backup-data-tools-panel .data-tools-reference-card > p { margin-bottom: 0 !important; }
+#view-backups#view-backups #backup-data-tools-panel .data-tools-reference-download { margin-top: 16px !important; }
+
+/* Backups › destination path: the readable NFS export or SMB share on one
+   line, cut with an ellipsis when it is too long (the full path and the
+   mount point are in the tooltip), never one character on its own line. */
+#view-backups#view-backups .backup-target-path {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  overflow-wrap: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  word-break: normal;
+}
+
+/* Backups › snapshot type on phones: the type cell takes the card's full
+   width when it holds the long "Automatic (before restore)" badge, so the
+   badge has room for one line instead of wrapping in half a card. */
+@media (max-width: 560px) {
+  #view-backups#view-backups :is(table.backup-recovery-table, table.backup-stored-table) td:has(> .badge.backup-safety-badge) { grid-column: 1 / -1; }
+}
+
+/* Delivery history and Recent Activity: the destination an attempt went to
+   (and, on the Dashboard, its date) under the event, on one line. */
+#view-deliveries .delivery-history-title-cell > small.delivery-history-destination,
+#view-dashboard .ops-activity-copy > small.ops-activity-meta {
+  color: #9ca6af;
+  display: block;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Sidebar: the bold selected "Delivery history" needs 126px and had 123px,
+   so it wrapped while every other item is one line. Slightly less inner
+   padding gives every English label room on one line; a longer translation
+   still wraps between words (see above). */
+.app-shell:not(.sidebar-collapsed) .sidebar #primary-nav .nav-item { padding-left: 6px !important; padding-right: 6px !important; }
+
+/* Audit log and Delivery history pager on tablets and phones: a compact
+   grid instead of ragged wrapped lines. First, Previous, Next, Last and Back
+   to top share the first row; the page field with its count and the page
+   size share the second. */
+@media (max-width: 900px) {
+  #view-deliveries#view-deliveries#view-deliveries .qa-pagination-row,
+  #view-audit#view-audit#view-audit .qa-pagination-row {
+    align-items: center !important;
+    display: grid !important;
+    gap: 8px !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    padding: 10px 12px !important;
+  }
+  #view-deliveries#view-deliveries#view-deliveries .qa-pagination-row > .qa-pagination,
+  #view-audit#view-audit#view-audit .qa-pagination-row > .qa-pagination { display: contents !important; }
+  #view-deliveries#view-deliveries#view-deliveries .qa-pagination-row > .qa-pagination > button,
+  #view-audit#view-audit#view-audit .qa-pagination-row > .qa-pagination > button {
+    grid-column: auto !important;
+    grid-row: 1 !important;
+    justify-content: center;
+    min-width: 0;
+    width: 100%;
+  }
+  #view-deliveries#view-deliveries#view-deliveries .qa-pagination-row > .qa-pagination > .qa-page-status,
+  #view-audit#view-audit#view-audit .qa-pagination-row > .qa-pagination > .qa-page-status {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 6px;
+    grid-column: 1 / span 3 !important;
+    grid-row: 2 !important;
+    min-width: 0;
+  }
+  :is(#view-deliveries, #view-audit) .qa-pagination-row .qa-page-number { min-height: 2.2rem; width: 3.6rem !important; }
+  #view-deliveries#view-deliveries#view-deliveries .qa-pagination-row > .qa-pagination-footer,
+  #view-audit#view-audit#view-audit .qa-pagination-row > .qa-pagination-footer {
+    border: 0 !important;
+    box-shadow: none !important;
+    grid-column: 4 / span 2 !important;
+    grid-row: 2 !important;
+    justify-self: end !important;
+    justify-content: flex-end !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+  }
+  #view-deliveries#view-deliveries#view-deliveries .qa-pagination-row > .qa-pagination-footer label,
+  #view-audit#view-audit#view-audit .qa-pagination-row > .qa-pagination-footer label { align-items: center; border: 0 !important; display: flex !important; gap: 6px; }
+  :is(#view-deliveries, #view-audit) .qa-pagination-row > .qa-pagination-footer select { min-width: 5.2rem !important; }
+  #view-deliveries#view-deliveries#view-deliveries .qa-pagination-row > .qa-pagination-left,
+  #view-audit#view-audit#view-audit .qa-pagination-row > .qa-pagination-left {
+    grid-column: 5 !important;
+    grid-row: 1 !important;
+    justify-content: flex-end !important;
+    justify-self: end;
+  }
+  :is(#view-deliveries, #view-audit) .qa-pagination-row .qa-top-shortcut { white-space: nowrap; }
+}
+/* On phones the page field and its count take the second row alone; the
+   page size and Back to top share the third. */
+@media (max-width: 560px) {
+  #view-deliveries#view-deliveries#view-deliveries .qa-pagination-row,
+  #view-audit#view-audit#view-audit .qa-pagination-row { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+  #view-deliveries#view-deliveries#view-deliveries .qa-pagination-row > .qa-pagination > .qa-page-status,
+  #view-audit#view-audit#view-audit .qa-pagination-row > .qa-pagination > .qa-page-status { flex-wrap: nowrap; grid-column: 1 / -1 !important; white-space: nowrap; }
+  #view-deliveries#view-deliveries#view-deliveries .qa-pagination-row > .qa-pagination-footer,
+  #view-audit#view-audit#view-audit .qa-pagination-row > .qa-pagination-footer { grid-column: 1 / span 2 !important; grid-row: 3 !important; justify-content: flex-start !important; justify-self: start !important; }
+  #view-deliveries#view-deliveries#view-deliveries .qa-pagination-row > .qa-pagination-left,
+  #view-audit#view-audit#view-audit .qa-pagination-row > .qa-pagination-left { grid-column: 3 / span 2 !important; grid-row: 3 !important; }
+}
+
+/* Audit log: one Run checks, the primary button beside the health cards; the
+   page header no longer repeats it in another style. */
+.page-command-actions .audit-run-checks { display: none !important; }
+
+/* Audit log health cards: each part of a check's detail reads as a sentence
+   ("2 of 3 mailboxes cannot synchronize. Reconnect them under Email
+   Alerts."), and up to four lines show before the detail is cut. */
+#view-audit .audit-health-card-copy small.audit-health-card-detail { -webkit-line-clamp: 4; }
+#view-audit .audit-health-card-detail .ui-detail-part::first-letter { text-transform: uppercase; }
+#view-audit .audit-health-card-detail .ui-detail-part:not([data-ends])::after { content: "."; }
+#view-audit .audit-health-card-detail .ui-detail-part:not([data-ends]):is(:lang(zh), :lang(ja))::after { content: "。"; }
+
+/* Account names in the Audit log list and in Users › Recent activity: one
+   line, cut with an ellipsis (the whole name is the tooltip), so a long name
+   no longer makes a row three lines tall. */
+#view-audit#view-audit .audit-log-user-cell { min-width: 0; }
+#view-audit#view-audit .audit-log-user-cell > strong,
+#view-users .reference-users-recent-row > strong.reference-users-recent-actor,
+.reference-users-activity-dialog .reference-users-recent-row > strong.reference-users-recent-actor {
+  display: block;
+  hyphens: none !important;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden !important;
+  overflow-wrap: normal !important;
+  text-overflow: ellipsis;
+  white-space: nowrap !important;
+  word-break: normal !important;
+}
+
+/* Filtering: Active with no integration filter on is amber, like its note,
+   and the Filters column shows a grey circle instead of a green tick. */
+#view-filtering .filtering-overview-header-check.is-off { color: #94a3b8 !important; }
+
+/* Filtering › Normalization and event processing on phones: the integration
+   count moves under the heading, so the title and its description get the
+   card's full width instead of a narrow column beside the pill. */
+@media (max-width: 640px) {
+  #view-filtering .panel-heading:has(> .integration-behavior-heading-main) {
+    align-items: flex-start !important;
+    flex-direction: column !important;
+    gap: 10px !important;
+  }
+  #view-filtering .panel-heading > .integration-behavior-heading-main { width: 100%; }
+  #view-filtering .panel-heading > .integration-behavior-count { align-self: flex-start; margin-left: 54px; }
+}
+
+/* Routing Flow: the note in an empty Filters column. */
+#view-routing-flow .rf-filter-empty {
+  /* Opaque and above the edges, so a line passing by never crosses the text. */
+  background: #0f1419;
+  border: 1px dashed rgba(148, 163, 184, 0.35);
+  z-index: 2;
+  border-radius: 12px;
+  box-sizing: border-box;
+  color: #9ca6af;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  margin: 0;
+  padding: 12px 14px;
+  text-align: center;
+}
+/* Stacked on phones, an empty Filters column is not shown at all. */
+#view-routing-flow [data-layout-mode="stacked"] > .rf-filter-empty { display: none; }
+
+/* Destinations › assigned integrations: the logos are 26px tiles instead of
+   18px, followed by the number of integrations (the tooltip names them), as
+   some marks are wordmarks (Dell, UniFi, HPE, Synology). */
+#view-destinations#view-destinations #destination-list .destination-assigned-route-icons { gap: 6px; row-gap: 6px; }
+#view-destinations#view-destinations #destination-list .destination-assigned-route-count {
+  color: #9ca6af;
+  font-size: 0.72rem;
+  font-weight: 600;
+  margin-left: 2px;
+  white-space: nowrap;
+}
+#view-destinations#view-destinations #destination-list .destination-assigned-route-icons .source-product-icon {
+  background: rgba(242, 235, 221, 0.1);
+  border: 1px solid rgba(242, 235, 221, 0.22);
+  border-radius: 6px;
+  box-sizing: border-box;
+  flex: 0 0 26px;
+  height: 26px;
+  max-height: 26px;
+  max-width: 26px;
+  padding: 3px;
+  width: 26px;
+}
+
+/* Destinations › status and sharing chips a viewer cannot change: the same
+   colours as on an editable card (one style per status), not dimmed like a
+   disabled button; only the pointer says they are read-only. */
+#view-destinations #destination-list :is(.destination-status-control, .destination-sharing-control):disabled,
+#view-destinations #destination-list .acceptance-private-destination .destination-control-readonly {
+  cursor: default;
+  opacity: 1 !important;
+}
+
+/* Email Alerts › no group yet: the empty state offers + Add group. */
+.email-rules-panel .empty-state > .email-empty-add-group { display: flex; justify-self: center; margin: 14px auto 0; width: max-content; }

@@ -545,7 +545,13 @@ function healthDetailParts(check) {
 // a list of parts, or one text with its parts joined with "; ".
 function uiDetailParts(detail) {
   const parts = Array.isArray(detail) ? detail : String(detail ?? "").split("; ");
-  return parts.filter(Boolean).map((text) => element("span", { className: "ui-detail-part", text }));
+  // data-ends marks a part that already ends a sentence, so a page that shows
+  // the parts as sentences (the Audit log health cards) adds no full stop.
+  return parts.filter(Boolean).map((text) => {
+    const part = element("span", { className: "ui-detail-part", text });
+    if (/[.!?。！？…:]$/u.test(String(text).trim())) part.dataset.ends = "true";
+    return part;
+  });
 }
 
 // Labels for the status, outcome, severity and priority values the server
@@ -1092,6 +1098,31 @@ function formatTime(value) {
 // three letters; Nowlert uses "Sep" so dates line up.
 function englishMonthAbbreviation(text) {
   return /^en/i.test(state.preferences?.language || "en-GB") ? String(text).replace(/\bSept\b/g, "Sep") : text;
+}
+
+// The title of a delivered event: the device or host, then the event name.
+// Some integrations already start the event name with the device ("api |
+// Deploy passed"), and some repeat a part ("api | api | Deploy passed"): the
+// title shows each part once.
+function deliveryEventTitle(item, separator = " | ", fallback = t("Untitled event")) {
+  const parts = [];
+  const device = String(item?.device_name || "").trim();
+  if (device) parts.push(device);
+  for (const part of String(item?.event_name || item?.title || "").split(/\s+\|\s+/)) {
+    const text = part.trim();
+    if (text && text !== parts[parts.length - 1]) parts.push(text);
+  }
+  if (!parts.length) return fallback;
+  if (!device || parts.length === 1) return parts.join(" | ");
+  return `${parts[0]}${separator}${parts.slice(1).join(" | ")}`;
+}
+
+// The destination a delivery went to, by name when this account can see it.
+function deliveryDestinationName(item) {
+  const id = String(item?.destination_id || "");
+  if (!id) return "";
+  const destination = (state.destinations || []).find((candidate) => candidate.id === id);
+  return String(destination?.name || item?.destination_name || "");
 }
 
 function relativeTime(value) {
@@ -1688,6 +1719,12 @@ async function login(event) {
     resetAccountState();
     showApp(session);
     await loadWorkspace();
+    // The first sign-in of an account: its password may be one an
+    // administrator chose, which Nowlert never asks to change.
+    const user = session?.user || {};
+    if (user.first_login_at && user.first_login_at === user.last_login_at) {
+      toast(t("Welcome to Nowlert. If an administrator chose your password, change it now under Security → Change password."), "first-sign-in-notice", 20000);
+    }
   } catch (error) {
     if (error instanceof APIError && error.code === "mfa_required") {
       const mfaField = byId("login-mfa-field");
@@ -2314,7 +2351,7 @@ function renderDashboard() {
     container.append(element("div", { className: "activity-item" }, [
       element("span", { className: "event-indicator", text: delivered ? "✓" : "!" }),
       element("div", {}, [
-        element("strong", { text: item.device_name ? `${item.device_name} · ${item.event_name || item.title}` : item.event_name || item.title || t("Untitled event") }),
+        element("strong", { text: deliveryEventTitle(item, " · ") }),
         element("small", { text: t("{0} · {1} · attempt {2}", sourceName(item.source), t(capitalize(item.severity)), formatNumber(item.attempt_number)) }),
       ]),
       element("div", {}, [badge(capitalize(item.outcome || "unknown"), outcome), element("small", { text: relativeTime(item.completed_at || item.created_at) })]),
@@ -2552,6 +2589,9 @@ function destinationTestDetail(result) {
 const ERROR_CODE_MESSAGES = {
   adapter_unavailable: t("The destination type is not available in this installation."),
   delivery_exception: t("The delivery failed because of an unexpected error."),
+  // A host name that does not resolve (the server sends this code once it
+  // tells it apart from an invalid configuration).
+  destination_host_not_found: t("The destination host could not be found. Check its address."),
   destination_unavailable: t("The destination could not be reached."),
   discord_attachment_unverified: t("Discord did not confirm the notification image."),
   discord_icon_unavailable: t("The packaged Discord notification icon is unavailable."),
@@ -3165,6 +3205,16 @@ function renderDestinations() {
       icon.title = label;
       return icon;
     }));
+    // Some logos are wordmarks too small to read at this size: the count
+    // says how many integrations send here, and its tooltip names them.
+    if (assignedSources.length) {
+      const names = assignedSources.map(({ source }) => routeSourceDescriptor(source).integration).join(", ");
+      routeIcons.append(element("small", {
+        className: "destination-assigned-route-count",
+        text: countText("{0} integration|{0} integrations", assignedSources.length),
+        title: names,
+      }));
+    }
     const actions = element("div", { className: "resource-actions" });
     if (editable) {
       actions.append(
@@ -3459,7 +3509,7 @@ function renderTokens() {
   body.replaceChildren();
   byId("token-empty").hidden = state.tokens.length > 0;
   if (!state.tokens.length) {
-    byId("token-empty").replaceChildren(element("strong", { text: t("No Event API tokens") }), element("span", { text: t("Issue a source-scoped token only for an external application that posts to /api/v2/events.") }));
+    byId("token-empty").replaceChildren(element("strong", { text: t("No Event API tokens") }), element("span", { text: t("Issue a source-scoped token for an external application that posts to /api/v2/events, or for an HTTP integration webhook or Redfish subscription.") }));
     return;
   }
   for (const item of state.tokens) {
@@ -4195,7 +4245,9 @@ function backupSystemHealth() {
   }
   const enabled = state.backupTargets.filter((item) => item.enabled);
   if (!enabled.length) {
-    return { label: t("Ready"), note: t("No external destinations enabled"), healthy: true };
+    // Only the local recovery snapshots protect the installation: amber,
+    // never "Ready" or "All systems healthy".
+    return { label: t("Local only"), note: t("No external destinations enabled"), healthy: false, noDestination: true };
   }
   const writable = enabled.filter((item) => item.last_test_outcome === "success").length;
   const healthy = writable === enabled.length && state.externalBackupErrors.length === 0;
@@ -4240,8 +4292,16 @@ function renderBackupOverview() {
     healthIcon.classList.toggle("warning", !health.healthy);
   }
   byId("backup-last-backup").textContent = latest ? formatTime(latest.created_at) : t("No backup yet");
-  byId("backup-system-status").textContent = health.healthy ? t("● All systems healthy") : t("● Needs attention");
+  byId("backup-system-status").textContent = health.healthy
+    ? t("● All systems healthy")
+    : health.noDestination ? t("● No backup destination enabled") : t("● Needs attention");
   byId("backup-system-status").classList.toggle("warning", !health.healthy);
+  // Create remote needs an enabled destination; without one it says why.
+  const remote = byId("backup-create-remote");
+  if (remote) {
+    remote.disabled = Boolean(health.noDestination);
+    remote.title = health.noDestination ? t("Enable a backup destination first.") : "";
+  }
 }
 
 function renderBackupRecoveryTable() {
@@ -4463,6 +4523,21 @@ async function loadExternalBackups({ silent = false } = {}) {
   }
 }
 
+// The path a person recognises: the NFS export or the SMB share and folder,
+// as entered, rather than the internal mount point (a hashed folder under
+// the state directory). A local destination shows its own path; the mount
+// point stays in the tooltip.
+function backupTargetLocation(item) {
+  const remote = String(item?.remote_path || "").trim();
+  if (item?.type === "nfs" && remote) return remote;
+  if (item?.type === "smb") {
+    const share = String(item?.share_name || "").trim().replace(/^[\\/]+|[\\/]+$/g, "");
+    const parts = [share, remote.replace(/^[\\/]+/, "")].filter(Boolean);
+    if (parts.length) return `/${parts.join("/")}`;
+  }
+  return String(item?.local_path || "");
+}
+
 function renderBackupTargets() {
   const body = byId("backup-target-table");
   if (!body) return;
@@ -4472,7 +4547,7 @@ function renderBackupTargets() {
     const missingMount = item.type !== "local" && !item.mounted;
     const status = !item.enabled ? t("Disabled") : missingMount ? t("Mount unavailable") : outcome === "success" ? t("Writable") : outcome === "failed" ? t("Test failed") : t("Not tested");
     const style = !item.enabled ? "warning" : missingMount ? "danger" : outcome === "success" ? "success" : outcome === "failed" ? "danger" : "warning";
-    const location = item.local_path;
+    const location = backupTargetLocation(item);
     const actions = element("div", { className: "row-actions backup-row-actions" }, [
       // Names that say which destination each button acts on.
       backupRowAction("test-backup-target", item.id, t("Test"), "play", "secondary", t("Test {0}", item.name)),
@@ -4483,7 +4558,11 @@ function renderBackupTargets() {
       element("td", {}, badge(backupTargetTypeLabel(item.type), "info")),
       element("td", {}, [element("strong", { text: item.name }), item.last_error ? element("small", { text: serverText(item.last_error, t("The last test of this backup destination failed.")) }) : null]),
       element("td", { text: item.host || "—" }),
-      element("td", {}, element("code", { text: location, title: location })),
+      element("td", {}, element("code", {
+        className: "backup-target-path",
+        text: location,
+        title: location === item.local_path ? location : `${location} · ${item.local_path}`,
+      })),
       element("td", {}, badge(status, style)),
       element("td", {}, backupTargetLastTest(item)),
       element("td", {}, actions),
@@ -4584,7 +4663,9 @@ function renderBackupSettings() {
   const target = byId("backup-target");
   target.replaceChildren(element("option", { value: "", text: t("Local state only") }));
   for (const item of state.backupTargets) {
-    target.append(element("option", { value: item.id, text: `${item.name} (${t(backupTargetTypeLabel(item.type))})` }));
+    // A disabled destination says so: the saved schedule may still name it.
+    const label = `${item.name} (${t(backupTargetTypeLabel(item.type))})`;
+    target.append(element("option", { value: item.id, text: item.enabled ? label : `${label} · ${t("Disabled")}` }));
   }
   target.value = settings.target_id || "";
   byId("backup-time-display").textContent = backupNextRunLabel(settings);
@@ -4727,7 +4808,8 @@ function renderHousekeepingSettings() {
 function renderUpdates() {
   const version = state.versionStatus || {};
   byId("running-version").textContent = version.running || "—";
-  byId("available-version").textContent = version.available || t("Not advertised");
+  byId("available-version").textContent = version.available || t("Unknown");
+  byId("available-version").classList.toggle("is-unknown", !version.available);
   byId("update-status").textContent = version.update_available
     ? t("Version {0} is available. Review the release notes and deploy the versioned image.", version.available)
     : t("Nowlert is up to date with the advertised version.");
@@ -5988,7 +6070,8 @@ function renderDestinationFields(settings = {}) {
 
 // Generic webhook custom transport (method, headers, body template, timeout,
 // signing). The API reports webhook_transport: standard,
-// pending_review (kept from an earlier release, not used yet) or custom (in
+// pending_review (saved but not used yet: kept from an earlier release, or
+// saved with the box left unticked) or custom (in
 // use), and owner-only warnings. The owner reviews it in the editor; saving
 // the review sends custom_transport: true, which turns ALL its values on.
 const WEBHOOK_TRANSPORT_METHODS = ["POST", "PUT", "PATCH"];
@@ -6111,7 +6194,7 @@ function renderWebhookTransportSection(item) {
     children.push(element("p", {
       className: "field-help",
       text: pending
-        ? t("Review needed: these settings were kept from an earlier release and are not used yet. Tick “Turn on these settings when saving” to use all of them: method, headers, body template, timeout and signing. Other changes, such as a new name, are saved without turning them on.")
+        ? t("Review needed: these settings are saved but not used yet. Tick “Turn on these settings when saving” to use all of them: method, headers, body template, timeout and signing. Other changes, such as a new name, are saved without turning them on.")
         : transportState === "new"
           ? t("Optional. Left as they are, this webhook sends a standard POST of the event envelope. Changed settings are saved with the webhook: tick “Turn on these settings when saving” to use them, or leave it unticked to keep them for review (Review needed).")
           : t("These settings are in use. Saving keeps all of them on."),
@@ -6508,6 +6591,9 @@ function openUser(id = "") {
   byId("user-name").value = item ? item.username : "";
   byId("user-name").disabled = Boolean(item);
   byId("user-role").closest("label").hidden = Boolean(item);
+  // The administrator chooses the password and passes it on; Nowlert does
+  // not make the user change it, so the help says who should.
+  byId("user-password-label").textContent = item ? t("New password") : t("Initial password");
   dialog.querySelector("h2").textContent = item ? t("Reset {0}", item.username) : t("Add user");
   form.querySelector(".button.primary").textContent = item ? t("Reset password") : t("Create user");
   dialog.showModal();
@@ -6846,7 +6932,10 @@ async function resourceAction(action, id) {
               ? t("Delete the safety backup of {0} ({1})?", recoverySnapshotTime(id), backupShortId(id))
               : t("Delete the recovery snapshot of {0} ({1})?", recoverySnapshotTime(id), backupShortId(id)))
             : t("Delete recovery snapshot {0}?", id),
-          t("This permanently deletes this local recovery snapshot. It cannot be restored after deletion."),
+          // The message names the snapshot as well, by date and short ID.
+          recoverySnapshotTime(id)
+            ? t("This permanently deletes the local recovery snapshot of {0} ({1}). It cannot be restored after deletion.", recoverySnapshotTime(id), backupShortId(id))
+            : t("This permanently deletes this local recovery snapshot. It cannot be restored after deletion."),
           t("Delete snapshot"),
         );
       if (!accepted) return;
@@ -6939,7 +7028,7 @@ async function resourceAction(action, id) {
       toast(item.enabled === false ? t("Event API token enabled.") : t("Event API token disabled."));
     } else if (action === "delete-token") {
       const token = (state.tokens || []).find((item) => item.id === id);
-      const accepted = await confirmAction(token?.name ? t("Delete Event API token “{0}”?", token.name) : t("Delete Event API token?"), t("The token stops working immediately and cannot be recovered."), t("Delete"));
+      const accepted = await confirmAction(token?.name ? t("Delete Event API token “{0}”?", token.name) : t("Delete Event API token?"), token?.name ? t("The token “{0}” stops working immediately and cannot be recovered.", token.name) : t("The token stops working immediately and cannot be recovered."), t("Delete"));
       if (!accepted) return;
       await request(`/tokens/${id}`, { method: "DELETE" });
       toast(t("Event API token deleted."));

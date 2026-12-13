@@ -274,6 +274,8 @@
   }
 
   function overviewBody(item) {
+    // The account's internal ID, shortened as in the list.
+    const shown = String(item.actor_user_id || "").length > 12 ? `${String(item.actor_user_id).slice(0, 12)}…` : String(item.actor_user_id || "");
     const details = item?.details && typeof item.details === "object" ? item.details : {};
     const duration = details.duration_ms ?? details.duration ?? item?.duration_ms ?? "";
     const summary = summaryDetail(item);
@@ -281,10 +283,11 @@
       detailRow(t("Timestamp"), formatTime(item.created_at)),
       detailRow(t("Action"), actionLabel(item)),
       detailRow(t("User"), actorLabel(item), {
-        secondary: item.actor_user_id ? t("ID: {0}", item.actor_user_id) : "",
+        secondary: item.actor_user_id ? t("ID: {0}", shown) : "",
       }),
       detailRow(t("Resource type"), auditResourceTitle(item)),
-      detailRow(t("Resource ID"), item.resource_id || t("Platform-level action"), {
+      // An action on the platform as a whole has no resource ID.
+      detailRow(t("Resource ID"), item.resource_id || "—", {
         copyValue: item.resource_id || "",
       }),
       detailRow(t("Outcome"), capitalize(item.outcome || "unknown"), {
@@ -764,8 +767,9 @@
     const headingIcon = make("span", "audit-health-heading-icon", "⌁");
     headingIcon.setAttribute("aria-hidden", "true");
     // Run checks next to the cards, so it is in view wherever the page is
-    // scrolled (the page header has the same action).
-    const run = make("button", "button small secondary audit-health-run", t("Run checks"));
+    // scrolled. It is the page's one Run checks: the page header's copy of
+    // the action is hidden on the Audit log (laptop_layout.css).
+    const run = make("button", "button small primary audit-health-run", t("Run checks"));
     run.type = "button";
     run.dataset.auditHealthRun = "true";
     run.disabled = Boolean(healthPromise);

@@ -13,7 +13,7 @@
     "email-alerts": t("Connect mailboxes, organise alert groups, classify messages with rules, and review email processing activity."),
     audit: t("Review security-relevant actions, health checks, outcomes, and operational details."),
     backups: t("Configure backup destinations, schedules, snapshots, restore operations, and portable configuration."),
-    tokens: t("Allow external applications to submit events to /api/v2/events."),
+    tokens: t("Allow external applications, HTTP integration webhooks and Redfish subscriptions to submit events."),
     account: t("Manage your profile information and account access."),
   };
   const ADMIN_COPY = t("Manage Nowlert users, settings, updates, and portable configuration.");
@@ -746,7 +746,8 @@
         element("span", { className: "audit-log-time", text: formatTime(item.created_at) }),
         auditActionCell(item),
         element("span", { className: "audit-log-user-cell" }, [
-          element("strong", { text: user }),
+          // One line, cut with an ellipsis; the whole name is the tooltip.
+          element("strong", { text: user, title: user }),
           item.actor_user_id ? element("small", { text: t("ID {0}", shortAuditId(item.actor_user_id, 10)) }) : null,
         ]),
         element("span", { className: "audit-log-resource-cell" }, [

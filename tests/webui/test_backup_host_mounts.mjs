@@ -54,7 +54,32 @@ test('destination table reports a missing host mount even after a successful tes
 
     backupTargetTypeLabel: (type) => String(type).toUpperCase(),
   };
-  vm.runInNewContext(`${functionSource('renderBackupTargets')}\nrenderBackupTargets();`, context);
+  vm.runInNewContext(`${functionSource('backupTargetLocation')}\n${functionSource('renderBackupTargets')}\nrenderBackupTargets();`, context);
   assert.equal(rows[0].children[3].children.text, '/nowlert/backup-mounts/nas');
   assert.equal(rows[0].children[4].children.text, 'Mount unavailable');
+});
+
+// Backup path shows the NFS export or the SMB share as entered, not the
+// hashed mount point under the state directory (that stays in the tooltip).
+test('the backup path is the NFS export or SMB share, with the mount point in the tooltip', () => {
+  const context = {...ENGLISH_I18N};
+  vm.runInNewContext(functionSource('backupTargetLocation'), context);
+  const mount = '/nowlert/state/mounts/3f0c2b8e9a41d7c65e2b0f1a9d8c7b6a5e4f3d21';
+  assert.equal(context.backupTargetLocation({type: 'nfs', remote_path: '/volume1/nowlert', local_path: mount}), '/volume1/nowlert');
+  assert.equal(context.backupTargetLocation({type: 'smb', share_name: 'backups', remote_path: 'nowlert/2026', local_path: mount}), '/backups/nowlert/2026');
+  assert.equal(context.backupTargetLocation({type: 'smb', share_name: '/backups/', remote_path: '', local_path: mount}), '/backups');
+  assert.equal(context.backupTargetLocation({type: 'local', local_path: '/data/backups'}), '/data/backups');
+  // A legacy host-mounted destination without its share details keeps its path.
+  assert.equal(context.backupTargetLocation({type: 'nfs', local_path: '/nowlert/backup-mounts/nas'}), '/nowlert/backup-mounts/nas');
+  const rows = [];
+  const render = {...ENGLISH_I18N,
+    byId: () => ({replaceChildren() {}, append: item => rows.push(item)}),
+    state: {backupTargets: [{id: 'nas', name: 'Archive', type: 'smb', enabled: true, mounted: true, share_name: 'backups', remote_path: 'nowlert', local_path: mount, last_test_outcome: 'success'}]},
+    element: (tag, props = {}, children = []) => ({tag, ...props, children}),
+    badge: (text, style) => ({text, style}), backupIconAction() {}, backupRowAction() {}, backupTargetLastTest() {}, renderBackupOverview() {},
+    backupTargetTypeLabel: (type) => String(type).toUpperCase(),
+  };
+  vm.runInNewContext(`${functionSource('backupTargetLocation')}\n${functionSource('renderBackupTargets')}\nrenderBackupTargets();`, render);
+  assert.equal(rows[0].children[3].children.text, '/backups/nowlert');
+  assert.equal(rows[0].children[3].children.title, `/backups/nowlert · ${mount}`);
 });

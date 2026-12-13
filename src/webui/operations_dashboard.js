@@ -217,7 +217,7 @@
         </article>
         <article class="ops-kpi-card ops-kpi-config" data-kpi="routes">
           <div class="ops-kpi-icon">${iconMarkup("routes")}</div>
-          <div class="ops-kpi-copy"><span>Routes</span><strong id="ops-kpi-routes">—</strong><small>Active routing rules</small></div>
+          <div class="ops-kpi-copy"><span>Routes</span><strong id="ops-kpi-routes">—</strong><small>Enabled routes, each counted once</small></div>
           <div class="ops-kpi-delta"><strong>LIVE</strong><small>current state</small></div>
         </article>
         <article class="ops-kpi-card ops-kpi-success" data-kpi="success">
@@ -265,7 +265,7 @@
       <section class="panel ops-configuration" aria-label="Configuration summary">
         <div class="ops-config-heading"><h2>Configuration</h2><p>Key configuration items</p></div>
         <div class="ops-config-item"><span class="ops-config-icon">${iconMarkup("key")}</span><div><span>API Tokens</span><strong id="ops-config-tokens">—</strong><small>Active API tokens</small></div></div>
-        <div class="ops-config-item"><span class="ops-config-icon">${iconMarkup("filter")}</span><div><span>Active Filters</span><strong id="ops-config-filters">—</strong><small>Event filtering rules</small></div></div>
+        <div class="ops-config-item"><span class="ops-config-icon">${iconMarkup("filter")}</span><div><span>Integration Filters</span><strong id="ops-config-filters">—</strong><small>Turned on for an integration</small></div></div>
         <div class="ops-config-item"><span class="ops-config-icon">${iconMarkup("share")}</span><div><span>Shared Destinations</span><strong id="ops-config-shared">—</strong><small>Shared with other users</small></div></div>
         <div class="ops-config-item"><span class="ops-config-icon">${iconMarkup("audit")}</span><div><span>Audit Issues</span><strong id="ops-config-audit">—</strong><small>Requires attention</small></div></div>
       </section>
@@ -665,9 +665,15 @@
       const visual = sourceIcon(item.source);
       visual.classList.add("ops-activity-icon");
       const copy = node("div", "ops-activity-copy");
-      const title = item.device_name ? `${item.device_name} · ${item.event_name || item.title || t("Notification")}` : item.event_name || item.title || t("Notification");
+      const title = deliveryEventTitle(item, " · ", t("Notification"));
       const titleNode = node("strong", "", title);
-      copy.append(titleNode, node("small", "", sourceName(item.source)));
+      // The source, the destination and the date: Recent Activity lists the
+      // latest events whatever range the cards above show, so each row says
+      // when it happened.
+      const destination = deliveryDestinationName(item);
+      const when = item.completed_at || item.created_at;
+      const meta = [destination ? `${sourceName(item.source)} → ${destination}` : sourceName(item.source), when ? formatTime(when) : ""].filter(Boolean).join(" · ");
+      copy.append(titleNode, node("small", "ops-activity-meta", meta));
       const severity = node("span", `ops-severity severity-${String(item.severity || "info").toLowerCase()}`, severityLabel(item.severity));
       const attempt = node("span", "ops-attempt", t("Attempt {0}", formatNumber(item.attempt_number || 1)));
       const outcomeClass = classifyAttempt(item);

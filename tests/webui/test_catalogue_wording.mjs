@@ -16,7 +16,7 @@ test("German action, health and backup wording", () => {
   // Fits its button on one line.
   assert.equal(de["Preview JSON import"], "JSON-Import prüfen");
   // The verb no longer has to follow the path that comes after it.
-  assert.match(de["Use this only for an external application that posts normalized events to"], /sie sendet normalisierte Ereignisse an$/);
+  assert.match(de["Use this for an external application that posts normalized events to"], /sie sendet normalisierte Ereignisse an$/);
   // No doubled "Sicherheitssicherung".
   assert.deepEqual(Object.values(de).filter((value) => value.includes("Sicherheitssicherung")), []);
 });

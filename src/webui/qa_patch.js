@@ -680,7 +680,7 @@ loadWorkspace = async function loadWorkspaceWithPagination() {
 function qaCreateTopShortcut() {
   const button = element("button", {
     className: "button secondary small qa-top-shortcut",
-    text: t("Top"),
+    text: t("Back to top"),
     type: "button",
     attributes: { "aria-label": t("Go to top") },
   });
@@ -832,7 +832,7 @@ function qaBindBottomShortcuts() {
 
     const button = element("button", {
       className: "button secondary small",
-      text: t("Bottom"),
+      text: t("Jump to bottom"),
       type: "button",
       attributes: {
         "data-qa-bottom": pagerId,

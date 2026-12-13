@@ -431,9 +431,7 @@
   }
 
   function deliveryTitle(item) {
-    const event = item?.event_name || item?.title || t("Untitled event");
-    if (item?.device_name) return `${item.device_name} | ${event}`;
-    return event;
+    return deliveryEventTitle(item);
   }
 
   function deliveryDescription(item) {
@@ -770,6 +768,11 @@
         element("span", { className: "delivery-history-title-cell" }, [
           element("strong", { text: deliveryTitle(item) }),
           element("small", { text: deliveryDescription(item) }),
+          // The same event sent to two destinations is two rows: each says
+          // where it went.
+          deliveryDestinationName(item)
+            ? element("small", { className: "delivery-history-destination", text: `→ ${deliveryDestinationName(item)}` })
+            : null,
         ]),
         // Severity, outcome and time: three columns of the one-line row, or
         // the second line of the two-line row when the list is narrow.

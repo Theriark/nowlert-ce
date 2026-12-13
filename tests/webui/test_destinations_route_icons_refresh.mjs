@@ -152,7 +152,8 @@ function iconKeys(container) {
   return container.children.map(card => {
     const row = card.descendants().find(node => node.classList.contains('destination-assigned-route-icons'));
     assert.ok(row, 'every destination card carries an icon row');
-    return row.children.map(icon => icon.dataset.sourceKey).join('+');
+    // The logos; the integration count after them carries no source key.
+    return row.children.filter(icon => icon.dataset?.sourceKey).map(icon => icon.dataset.sourceKey).join('+');
   });
 }
 

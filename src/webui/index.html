@@ -270,7 +270,7 @@
         </section>
 
         <section id="view-tokens" class="view" data-page="tokens" hidden>
-          <div class="section-toolbar"><div><h2 data-i18n>Event API tokens</h2><p data-i18n>Allow external applications to submit events to <code>/api/v2/events</code>. SMTP, HTTP integration webhooks, Redfish subscriptions, and WebUI login do not require these tokens.</p></div><button data-i18n class="button primary" type="button" data-action="new-token">+ New token</button></div>
+          <div class="section-toolbar"><div><h2 data-i18n>Event API tokens</h2><p data-i18n>Allow external applications to submit events to <code>/api/v2/events</code>. HTTP integration webhooks and Redfish subscriptions need a token too, one that allows their integration. SMTP and WebUI sign-in do not use these tokens.</p></div><button data-i18n class="button primary" type="button" data-action="new-token">+ New token</button></div>
           <div class="table-panel"><div class="table-scroll"><table><thead><tr><th data-i18n>Name</th><th data-i18n>Allowed integrations</th><th data-i18n>Rate limit</th><th data-i18n>Last used</th><th data-i18n>Status</th><th><span data-i18n class="sr-only">Actions</span></th></tr></thead><tbody id="token-table"></tbody></table></div><div id="token-empty" class="empty-state" hidden></div></div>
         </section>
 
@@ -399,7 +399,7 @@
           <div class="section-toolbar"><div><h2 data-i18n>Updates</h2><p data-i18n>Review the running version and any advertised Nowlert update.</p></div></div>
           <article class="panel update-panel">
             <div><strong data-i18n>Running version</strong><span id="running-version">—</span></div>
-            <div><strong data-i18n>Available version</strong><span data-i18n id="available-version">Not advertised</span></div>
+            <div><strong data-i18n>Available version</strong><span data-i18n id="available-version">Unknown</span></div>
             <p data-i18n id="update-status">Nowlert will show when a newer version is advertised.</p>
           </article>
         </section>
@@ -421,7 +421,7 @@
           <div class="data-tools-grid">
             <article class="panel data-tool-card">
               <div><p data-i18n class="eyebrow">Portable configuration</p><h3 data-i18n>Export user configuration</h3><p data-i18n>Downloads destinations, reusable routes, route assignments, destination filtering policies, and safe settings. Passwords, application tokens, destination credentials, users, delivery history, and audit history are excluded.</p></div>
-              <button data-i18n class="button secondary" type="button" data-action="export-platform">Download safe JSON</button>
+              <button data-i18n class="button secondary" type="button" data-action="export-platform">Download JSON</button>
             </article>
             <article class="panel data-tool-card">
               <div><p data-i18n class="eyebrow">Validated import</p><h3 data-i18n>Import user configuration</h3><p data-i18n>Choose a Nowlert user-configuration export. The file is validated automatically before anything can be applied. Credentials remain unset and credential-dependent destinations stay disabled until their secret is supplied again.</p></div>
@@ -493,7 +493,7 @@
                     <strong data-i18n>Export user configuration</strong>
                   </div>
                   <p data-i18n>Download destinations, reusable routes, route assignments, destination filtering policies, and safe settings.</p>
-                  <button class="button primary backup-icon-button data-tools-reference-download" type="button" data-action="export-platform"><span class="backup-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v12"></path><path d="M8 11l4 4 4-4"></path><path d="M4 19h16"></path></svg></span><span data-i18n>Download safe JSON</span></button>
+                  <button class="button primary backup-icon-button data-tools-reference-download" type="button" data-action="export-platform"><span class="backup-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v12"></path><path d="M8 11l4 4 4-4"></path><path d="M4 19h16"></path></svg></span><span data-i18n>Download JSON</span></button>
                 </div>
                 <div class="backup-tool-box data-tools-reference-card">
                   <div class="backup-tool-heading">
@@ -524,7 +524,7 @@
               <div class="panel-heading backup-panel-heading">
                 <div class="backup-section-title"><span class="backup-section-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><ellipse cx="12" cy="5" rx="7" ry="3"></ellipse><path d="M5 5v6c0 1.7 3.1 3 7 3s7-1.3 7-3V5"></path><path d="M5 11v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"></path></svg></span><h3 data-i18n>Stored copies</h3></div>
                 <div class="button-row backup-heading-actions">
-                  <button class="button primary backup-icon-button" type="button" data-action="create-remote-backup"><span class="backup-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5l11 7-11 7z"></path></svg></span><span data-i18n>Create remote</span></button>
+                  <button id="backup-create-remote" class="button primary backup-icon-button" type="button" data-action="create-remote-backup"><span class="backup-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5l11 7-11 7z"></path></svg></span><span data-i18n>Create remote</span></button>
                 </div>
               </div>
               <div class="table-scroll"><table class="backup-stored-table"><thead><tr><th data-i18n>Date &amp; time</th><th data-i18n>Destination</th><th data-i18n>Type</th><th data-i18n>Size</th><th data-i18n>Actions</th></tr></thead><tbody id="backup-stored-table"></tbody></table></div>
@@ -665,7 +665,7 @@
   <dialog id="token-dialog" class="modal" aria-labelledby="token-dialog-title">
     <form id="token-form" method="dialog">
       <div class="modal-heading"><div><p data-i18n class="eyebrow">Event API access</p><h2 data-i18n id="token-dialog-title">Issue Event API token</h2></div><button data-i18n-attrs="aria-label" class="icon-button" value="cancel" formnovalidate aria-label="Close">×</button></div>
-      <p data-i18n class="field-help">Use this only for an external application that posts normalized events to <code>/api/v2/events</code>. The token value is shown once.</p>
+      <p data-i18n class="field-help">Use this for an external application that posts normalized events to <code>/api/v2/events</code>, and for an HTTP integration webhook or Redfish subscription: tick its integration under Allowed integrations. The token value is shown once.</p>
       <div class="form-grid"><label class="wide"><span data-i18n>Name</span><input data-i18n-attrs="placeholder" id="token-name" required maxlength="120" placeholder="Home Assistant event sender"></label><fieldset class="wide token-source-field"><legend data-i18n>Allowed integrations</legend><small data-i18n id="token-sources-help">Tick each integration this application may submit. Administrators can choose All sources.</small><div id="token-source-choices" class="token-source-choices" role="group" data-i18n-attrs="aria-label" aria-label="Allowed integrations" aria-describedby="token-sources-help token-sources-count"></div><small id="token-sources-count" class="token-source-count" aria-live="polite"></small><select id="token-sources" multiple hidden tabindex="-1" aria-hidden="true"></select></fieldset><label class="wide"><span data-i18n>Custom source identifiers</span><input id="token-custom-sources" placeholder="home_lab, backup_service"><small data-i18n>Optional comma-separated identifiers for custom Event API producers.</small></label><label><span data-i18n>Requests per minute</span><input id="token-rate" type="number" min="1" max="10000" value="60" required></label></div>
       <p id="token-error" class="form-error" role="alert" hidden></p>
       <div class="modal-actions"><button data-i18n class="button secondary" value="cancel" formnovalidate>Cancel</button><button data-i18n class="button primary" value="default">Issue token</button></div>
@@ -675,7 +675,7 @@
   <dialog id="user-dialog" class="modal small-modal" aria-labelledby="user-dialog-title">
     <form id="user-form" method="dialog">
       <div class="modal-heading"><div><p data-i18n class="eyebrow">Local account</p><h2 data-i18n id="user-dialog-title">Add user</h2></div><button data-i18n-attrs="aria-label" class="icon-button" value="cancel" formnovalidate aria-label="Close">×</button></div>
-      <div class="stack compact"><label><span data-i18n>Username</span><input id="user-name" autocomplete="off" required maxlength="64"></label><label><span data-i18n>Temporary password</span><input id="user-password" type="password" autocomplete="new-password" minlength="12" required></label><label><span data-i18n>Role</span><select id="user-role"><option data-i18n value="user">User</option><option data-i18n value="admin">Administrator</option></select></label></div>
+      <div class="stack compact"><label><span data-i18n>Username</span><input id="user-name" autocomplete="off" required maxlength="64"></label><label><span data-i18n id="user-password-label">Initial password</span><input id="user-password" type="password" autocomplete="new-password" minlength="12" required aria-describedby="user-password-help"><small data-i18n id="user-password-help" class="field-help">Give it to the user privately. Nowlert does not ask them to change it, so tell them to set their own password under Security after their first sign-in.</small></label><label><span data-i18n>Role</span><select id="user-role"><option data-i18n value="user">User</option><option data-i18n value="admin">Administrator</option></select></label></div>
       <p id="user-error" class="form-error" role="alert" hidden></p>
       <div class="modal-actions"><button data-i18n class="button secondary" value="cancel" formnovalidate>Cancel</button><button data-i18n class="button primary" value="default">Create user</button></div>
     </form>
