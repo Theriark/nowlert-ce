@@ -5520,10 +5520,13 @@ async function readHealthMarker() {
 // 200 with status "ok" and another boot_id than before. Without a boot_id
 // (an older server), an uptime below the one read before. Anything else
 // (502, 503, 504, a 404 while the v1 API is off, a network error, the same
-// boot_id) means: not yet.
-function healthShowsNewProcess(before, status, body) {
+// boot_id) means: not yet. Without a marker (the health check did not
+// answer 200 just before, for example 503 while the database was busy),
+// the first 200 with status "ok" after Nowlert was seen away (sawDown: a
+// non-200 answer or a network error since the request) is the new process.
+function healthShowsNewProcess(before, status, body, sawDown = false) {
   if (status !== 200 || !body || typeof body !== "object" || body.status !== "ok") return false;
-  if (!before) return false;
+  if (!before || (!before.bootId && before.uptime === null)) return sawDown === true;
   const bootId = typeof body.boot_id === "string" ? body.boot_id : "";
   if (bootId && before.bootId) return bootId !== before.bootId;
   const uptime = Number(body.uptime_seconds);
@@ -5601,10 +5604,12 @@ async function waitForRestart(before, message, options = {}) {
   const limit = options.limit ?? RESTART_WAIT_LIMIT_MS;
   showRestartScreen(message);
   const started = now();
+  let sawDown = false;
   while (now() - started < limit) {
     await wait(interval);
     const { status, body } = await fetchHealth();
-    if (healthShowsNewProcess(before, status, body)) {
+    if (status !== 200) sawDown = true;
+    if (healthShowsNewProcess(before, status, body, sawDown)) {
       reload();
       return true;
     }

@@ -131,6 +131,39 @@ test("an older server without boot_id reloads on a lower uptime", async () => {
   assert.equal(sandbox.log.fetches, 3);
 });
 
+test("without a marker, the first ok after a 503 is the new process", async () => {
+  const sandbox = context([answer(200, NEW), answer(503, {error: "busy"}), answer(200, NEW), answer(200, NEW)]);
+  const done = await sandbox.waitForRestart(null, "", sandbox.options);
+  assert.equal(done, true);
+  assert.equal(sandbox.log.reloads, 1);
+  assert.equal(sandbox.log.fetches, 3, "an ok before Nowlert was seen away does not count");
+  assert.equal(sandbox.log.timeouts, 0);
+});
+
+test("without a marker, the first ok after a network error is the new process", async () => {
+  const sandbox = context([NETWORK, NETWORK, answer(200, {status: "ok"})]);
+  const done = await sandbox.waitForRestart(null, "", sandbox.options);
+  assert.equal(done, true);
+  assert.equal(sandbox.log.reloads, 1);
+  assert.equal(sandbox.log.fetches, 3);
+  // A marker without boot_id or uptime is no marker either.
+  const empty = context([answer(502, undefined), answer(200, NEW)]);
+  assert.equal(await empty.waitForRestart({bootId: "", uptime: null}, "", empty.options), true);
+  assert.equal(empty.log.fetches, 2);
+});
+
+test("with a marker, a 503 then the old process is still not the end", async () => {
+  const sandbox = context([answer(503, {error: "busy"}), answer(200, BEFORE)]);
+  const done = await sandbox.waitForRestart({bootId: BEFORE.boot_id, uptime: 5000}, "", sandbox.options);
+  assert.equal(done, false, "the same boot_id waits even after an outage");
+  assert.equal(sandbox.log.reloads, 0);
+  assert.equal(sandbox.log.timeouts, 1);
+  const {healthShowsNewProcess: ready} = context([answer(200, BEFORE)]);
+  assert.equal(ready({bootId: BEFORE.boot_id, uptime: 5000}, 200, NEW, true), true);
+  assert.equal(ready({bootId: BEFORE.boot_id, uptime: 5000}, 200, BEFORE, true), false);
+  assert.equal(ready(null, 200, NEW, false), false, "no marker and never seen away: wait");
+});
+
 test("every restore and the restart read the marker first and wait instead of a fixed reload", () => {
   for (const name of ["restoreBackup", "restoreExternalBackup", "restartPlatform"]) {
     const source = functionSource(name);
