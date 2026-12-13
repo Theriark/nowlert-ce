@@ -46,15 +46,15 @@ BACKUP_RESTORE_FAILED = (
     "The backup could not be read or restored. Check the permissions of the "
     "backup folder."
 )
-# Shown when a backup's files fail the integrity check before a restore
-# (Test Engineer P-7): nothing was changed.
+# Shown when a backup's files fail the integrity check before a restore:
+# nothing was changed.
 BACKUP_DAMAGED = "This snapshot is damaged and cannot be restored."
 # Acknowledging stopped partway (500); the warning stays, a retry finishes.
 ACKNOWLEDGE_INCOMPLETE = "Not every interrupted restore could be acknowledged. Try again."
 
 
 class AcknowledgeIncomplete(RuntimeError):
-    """Some kept-aside journals could not be archived (#736 review r2)."""
+    """Some kept-aside journals could not be archived."""
 
 
 # Acknowledging when there is no uncertain restore to acknowledge (404).
@@ -71,7 +71,7 @@ _JOURNAL_INVALID = "restore journal %s is invalid"
 
 # Leftovers of a restore that was cut short or could not clear away the
 # previous state. They can hold the previous secret files and configuration,
-# so they are swept at startup and before each restore (Test Engineer O-5).
+# so they are swept at startup and before each restore.
 _STATE_LEFTOVER = re.compile(
     r"^\.(?:restore-[0-9a-f]{32}|restore-journal-[0-9a-f]{32}\.tmp|restore-journal\.done"
     r"|rollback-[0-9a-f]{32}\.db(?:-journal|-wal|-shm)?|rollback-secrets-[0-9a-f]{32})$"
@@ -79,26 +79,26 @@ _STATE_LEFTOVER = re.compile(
 _ROLLBACK_DATABASE = re.compile(r"^\.rollback-[0-9a-f]{32}\.db$")
 # SQLite's files beside a database: part of it. A hot -journal left by a
 # crash is rolled into whatever database has the name on its next open, so
-# they always move with their own database (Test Engineer P-9).
+# they always move with their own database.
 _DATABASE_SIDE_FILES = ("-journal", "-wal", "-shm")
 _ROLLBACK_SECRETS = re.compile(r"^\.rollback-secrets-[0-9a-f]{32}$")
 _ROLLBACK_CONFIG = re.compile(r"^\.rollback-config-[0-9a-f]{32}\.yaml$")
 # Written beside the live database before a restore moves the first live
 # file, removed when the swap has finished or was rolled back. Found at
-# startup, it means the process stopped mid-swap (PR #734 review L1).
+# startup, it means the process stopped mid-swap.
 _RESTORE_JOURNAL = ".restore-journal.json"
 # A backup run's period key, as the scheduler writes it (daily:2026-12-08,
 # weekly:2026-W49, monthly:2026-12, manual:<hex>).
 _RUN_PERIOD = re.compile(r"(?:daily|weekly|monthly|manual):[A-Za-z0-9-]{1,40}")
 # The commit point of a restore: the journal renamed (atomic). A committed
-# journal is never undone, even if removing it fails (PR #734 re-review 5 L2).
+# journal is never undone, even if removing it fails.
 _RESTORE_JOURNAL_DONE = ".restore-journal.done"
 # A journal recovery could not vouch for (its end was not recorded): kept
-# aside as evidence, never replayed (PR #735 review F1).
+# aside as evidence, never replayed.
 _RESTORE_JOURNAL_UNCERTAIN = ".restore-journal-uncertain.json"
 # Each uncertain recovery keeps its own journal, so a second one before an
-# acknowledgement never overwrites the first (#736 review note 2). The fixed
-# name above is still read (kept by #735 before this change).
+# acknowledgement never overwrites the first. The fixed
+# name above is still read (used before this change).
 _UNCERTAIN_JOURNAL = re.compile(
     r"^\.restore-journal-uncertain(?:-[0-9]+-[0-9a-f]{8})?\.json$"
 )
@@ -106,9 +106,9 @@ _UNCERTAIN_JOURNAL = re.compile(
 _RESTORE_RECOVERY: dict[str, dict] = {}
 _CONFIG_LEFTOVER = re.compile(r"^\.(?:rollback-config|restore-config)-[0-9a-f]{32}\.yaml$")
 # An external restore stages its copy before it takes maintenance(), and a
-# backup checks its copy after releasing it (#747), so these are swept only
+# backup checks its copy after releasing it, so these are swept only
 # at startup, when no request runs: an external restore's staging copy and
-# an unfinished backup's folder (#747 review r4 note 1).
+# an unfinished backup's folder.
 _STAGE_LEFTOVER = re.compile(r"^\.(?:external-restore|local-restore|create)-[0-9a-f]{32}$")
 # Database path -> how many leftovers the last sweep could not remove; shown
 # by Health.
@@ -126,7 +126,7 @@ def restore_recovery(database_path) -> dict | None:
     {"outcome": "recovered" | "uncertain" | "failed", "safety_id": str | None}.
     An uncertain recovery stays reported for as long as its journal is kept
     aside (.restore-journal-uncertain.json), also after a restart, until an
-    administrator acknowledges it (item 413)."""
+    administrator acknowledges it."""
 
     recovery = _RESTORE_RECOVERY.get(str(database_path))
     if recovery is not None:
@@ -155,8 +155,7 @@ def _uncertain_journals(database_path: Path) -> list[Path]:
     found = []
     for path in candidates:
         # A concurrent acknowledgement may archive a journal between the
-        # listing and here: skip it rather than fail a Health read
-        # (#736 review r2 note 2).
+        # listing and here: skip it rather than fail a Health read.
         try:
             found.append((path.stat().st_mtime, path.name, path))
         except FileNotFoundError:
@@ -192,7 +191,7 @@ def _live_database_missing(database_path: Path) -> bool:
 
 
 def _sync_directory(path: Path, *, strict: bool = False) -> None:
-    """Make renames in a folder durable (PR #734 re-review 5 L1): without
+    """Make renames in a folder durable: without
     this, after a power loss a live file's move can reach the disk while
     the journal's rename does not. strict raises when it fails; file
     systems that cannot sync a folder (EINVAL) are accepted either way."""
@@ -269,7 +268,7 @@ def recover_interrupted_restore(
     Call at startup BEFORE the database is opened or created: a crash after
     the live database was moved aside leaves no nowlert.db, and creating a
     fresh one would start first-run setup while the real state sits in
-    .rollback-* (PR #734 review L1). config_path is the configured
+    .rollback-*. config_path is the configured
     config.yaml; a journal naming another file is refused. Returns
     "recovered", "failed" or None when there was nothing to do.
     """
@@ -310,8 +309,7 @@ def recover_interrupted_restore(
             unreadable = True
     if journal is not None and journal.get("rolled_back") is True:
         # The running process already put the previous state back and only
-        # could not close the journal: nothing to do, nothing to report
-        # (Test Engineer P-10).
+        # could not close the journal: nothing to do, nothing to report.
         try:
             journal_path.unlink()
             _sync_directory(state)
@@ -320,7 +318,7 @@ def recover_interrupted_restore(
         return None
     if journal is None:
         # No journal (an older version) or one that cannot be read: what is
-        # on disk decides (PR #734 re-review 5 note 1).
+        # on disk decides.
         rollback_database = _newest(state, _ROLLBACK_DATABASE, directory=False)
         rollback_secrets = _newest(state, _ROLLBACK_SECRETS, directory=True)
         if not _live_database_missing(database_path):
@@ -343,13 +341,13 @@ def recover_interrupted_restore(
             return None
         # The database is moved first and the secrets next: put back the
         # newest of each (a power loss may have kept one move and not the
-        # other's journal entry, PR #734 re-review 5 L1).
+        # other's journal entry).
         journal = {
             "rollback_database": rollback_database,
             "rollback_secrets": rollback_secrets,
             # Not written by a restore: side files beside the live name are
             # the previous database's own unless the restore moved its own
-            # aside (P-9).
+            # aside.
             "fallback": True,
         }
     safety_id = journal.get("safety_id")
@@ -360,7 +358,7 @@ def recover_interrupted_restore(
     # aside, and no earlier recovery run marked the journal: the running
     # process had already put it back and could not mark the journal rolled
     # back. Then this run cannot vouch for the state: say it may have
-    # changed (Test Engineer O-7).
+    # changed.
     rollback_name = journal.get("rollback_database")
     config = journal.get("config") if isinstance(journal.get("config"), dict) else {}
     uncertain = (
@@ -372,7 +370,7 @@ def recover_interrupted_restore(
         and journal.get("recovering") is not True
     )
     if uncertain:
-        # Hands off (PR #735 review F1): the running process already put the
+        # Hands off: the running process already put the
         # previous state back, so secrets or a config.yaml there now may have
         # been created since. Remove and move nothing; keep the journal aside
         # as evidence, so later starts neither repeat this nor keep the
@@ -444,8 +442,7 @@ def _put_previous_state_back(
         if not isinstance(config, dict) or configured_config is None:
             raise ValueError(_JOURNAL_INVALID % "config")
         config_path = Path(configured_config).absolute()
-        # Only the configured config.yaml, never a path the journal names
-        # (PR #734 re-review 5 note 2).
+        # Only the configured config.yaml, never a path the journal names.
         if Path(str(config.get("path") or "")).absolute() != config_path or config_path.is_symlink():
             raise ValueError(_JOURNAL_INVALID % "config")
         rollback_config = config.get("rollback")
@@ -456,8 +453,8 @@ def _put_previous_state_back(
 
     # Removing the backup's secrets or config.yaml is safe only while this
     # restore's state is still in place: the previous database is still
-    # aside, or this recovery marked the journal before it moved it back
-    # (PR #735 review F1). Otherwise they may have been created since.
+    # aside, or this recovery marked the journal before it moved it back.
+    # Otherwise they may have been created since.
     may_remove = journal.get("recovering") is True or (
         rollback_database is not None and (state / rollback_database).exists()
     )
@@ -467,7 +464,7 @@ def _put_previous_state_back(
             # A restore moves the side files aside before the database, so
             # any beside the live name now belong to the discarded database:
             # a hot -journal there would be rolled into the previous one on
-            # its next open (Test Engineer P-9). Without a journal (an older
+            # its next open. Without a journal (an older
             # version moved only the .db) they are the previous database's
             # own and stay, unless its own were moved aside too.
             if not journal.get("fallback") or _has_side_files(previous):
@@ -487,8 +484,8 @@ def _put_previous_state_back(
     ):
         # There were no secrets before and the journal records that the
         # backup's were installed: only then are they removed, so a replay
-        # can never delete secrets created later (re-review 6 F1). Not tied
-        # to the database move, so a rerun finishes it (note 3).
+        # can never delete secrets created later. Not tied
+        # to the database move, so a rerun finishes it.
         shutil.rmtree(secrets)
     if config_path is not None:
         if rollback_config is not None and (config_path.parent / rollback_config).exists():
@@ -526,12 +523,12 @@ class StateBackup:
     size_bytes: int
     config_included: bool = False
     application_version: str = ""
-    # The backup run (backup_schedule_runs.period_key) that made it (#747
-    # Code Reviewer r7 note 1): "" when no run did (a snapshot from the
+    # The backup run (backup_schedule_runs.period_key) that made it:
+    # "" when no run did (a snapshot from the
     # Backups page), None for a backup from before manifests recorded it.
     run_period: str | None = None
-    # "safety" for the snapshot a restore takes of the state it replaces
-    # (Gate 2 final walk L-1); "" otherwise and for older backups.
+    # "safety" for the snapshot a restore takes of the state it replaces;
+    # "" otherwise and for older backups.
     purpose: str = ""
 
     def public(self) -> dict:
@@ -574,7 +571,7 @@ class StateBackupStore:
         # Lock order: database.maintenance() first, then _lock. A read
         # request (GET /backups) holds its connection and then takes _lock;
         # taking _lock first and then waiting in maintenance() for that
-        # connection would hang every request (PR #732 review F3).
+        # connection would hang every request.
         self._lock = threading.RLock()
         self._verified: dict[str, tuple[tuple, StateBackup]] = {}
         self._recorded: dict[str, tuple] | None = None
@@ -587,7 +584,7 @@ class StateBackupStore:
         """The verified backups, and the incomplete ones: backup folders
         (real directories with a backup ID, never a symlink) that no longer
         validate, for example half removed by a failed delete or damaged.
-        Incomplete ones can only be deleted (Test Engineer P-5)."""
+        Incomplete ones can only be deleted."""
 
         self._require_admin(actor)
         backups = []
@@ -618,8 +615,7 @@ class StateBackupStore:
                         # hiccup, or a database file SQLite cannot open right
                         # now) says nothing about the backup itself: never
                         # offer only Delete for a backup that may be healthy.
-                        # Leave it out of this load and log it (Code Reviewer
-                        # notes on #734).
+                        # Leave it out of this load and log it.
                         log.warning("Backup %s could not be read for the list: %s", path.name, error)
                         continue
                     except (RuntimeError, TypeError, ValueError, sqlite3.DatabaseError):
@@ -763,14 +759,14 @@ class StateBackupStore:
         purpose: str | None = None,
     ) -> StateBackup:
         self._require_admin(actor)
-        # #747: maintenance() blocks every other connection, so it is held
+        # maintenance() blocks every other connection, so it is held
         # only while the database, the secrets and the configuration are
         # copied together. Checking the copy (an integrity check of the whole
         # database copy, about 40 s at 900,000 audit events) and publishing it
         # happen after it is released: they read only the copy.
         with self.database.maintenance(), self._lock:
             # One clock reading names the backup and dates its manifest, both
-            # at the moment the state is copied (#747 review r4 L2).
+            # at the moment the state is copied.
             created_at = int(self.clock())
             stamp = datetime.fromtimestamp(
                 created_at,
@@ -830,13 +826,11 @@ class StateBackupStore:
         try:
             # The copy is written to disk in small paced chunks before it is
             # checked: left in memory, its hundreds of MB are written out at
-            # once later, and every commit waits for that meanwhile (#747
-            # operator decision, after VM-09 r8).
+            # once later, and every commit waits for that meanwhile.
             # Inside a restore (its safety backup) the database is held
             # already: no commit can wait for this copy, so no pacing.
             flush_paced(database_target, paced=not self.database.maintenance_held())
-            # The whole backup durable before it is published (#747 review
-            # r10 note 2): secrets are synced as they are copied, the
+            # The whole backup durable before it is published: secrets are synced as they are copied, the
             # configuration and the folders here.
             if config_included:
                 _sync_file(temporary / "config" / "config.yaml")
@@ -855,12 +849,12 @@ class StateBackupStore:
                 "files": files,
             }
             # Always recorded, empty when no run made it: a restore of this
-            # backup closes exactly this run, or none (review r8 L2).
+            # backup closes exactly this run, or none.
             manifest["run_period"] = (
                 str(run_period) if run_period and _RUN_PERIOD.fullmatch(str(run_period)) else ""
             )
             # The safety snapshot a restore takes first says so, so the list
-            # can tell it from the snapshot it protects (Gate 2 final L-1).
+            # can tell it from the snapshot it protects.
             if purpose == "safety":
                 manifest["purpose"] = "safety"
             self._write_manifest(temporary / "manifest.json", manifest)
@@ -888,12 +882,11 @@ class StateBackupStore:
         self._validate_backup_identity(backup_id, confirmation)
         source = self.backup_directory / str(backup_id)
         if not source.exists() and not source.is_symlink():
-            # Like delete: a missing backup is not found, not a bad path
-            # (Test Engineer O-3).
+            # Like delete: a missing backup is not found, not a bad path.
             raise KeyError("backup not found")
         # Staged (paced, checked) before the database is held, as for an
-        # external backup: only the upgrade, the checks and the swap hold it
-        # (#747 review r10 note 1). The backup cannot change meanwhile: the
+        # external backup: only the upgrade, the checks and the swap hold it.
+        # The backup cannot change meanwhile: the
         # copy is made under _lock, which trimming and deleting take too.
         stage_root = self.backup_directory / f".local-restore-{uuid.uuid4().hex}"
         staged = stage_root / str(backup_id)
@@ -960,7 +953,7 @@ class StateBackupStore:
                 )
         except OSError as error:
             # Copying or reading the mounted backup failed: never show the
-            # container path (Test Engineer P-6).
+            # container path.
             log.warning("Backup %s could not be read or restored: %s", backup_id, error)
             raise ValueError(BACKUP_RESTORE_FAILED) from None
         finally:
@@ -969,7 +962,7 @@ class StateBackupStore:
     def acknowledge_uncertain_restore(self, actor: Actor) -> dict:
         """An administrator has checked the state after an uncertain
         recovery: archive its journal (kept for inspection, no longer
-        reported) and clear the Health warning (item 413)."""
+        reported) and clear the Health warning."""
 
         self._require_admin(actor)
         state = self.database.path.parent
@@ -1000,7 +993,7 @@ class StateBackupStore:
                 _RESTORE_RECOVERY.pop(str(self.database.path), None)
         safety_id = (evidence or recovery or {}).get("safety_id")
         if failure is not None:
-            # Stopped partway (#736 review r2 note 1): audit what was done
+            # Stopped partway: audit what was done
             # and what is left; the warning stays and a retry finishes it.
             remaining = len(_uncertain_journals(self.database.path))
             self._audit(
@@ -1033,8 +1026,8 @@ class StateBackupStore:
 
     def refresh_restore_leftovers(self) -> int | None:
         """For Run checks: look for leftovers again and sweep them, so a
-        fixed permission clears the Health warning without a restart (Test
-        Engineer P-8). Same rules as the other sweeps. Takes maintenance()
+        fixed permission clears the Health warning without a restart.
+        Same rules as the other sweeps. Takes maintenance()
         only when there is something to remove, and only if it is free now:
         while a backup or restore holds it, returns None and keeps the last
         count rather than holding up the health check."""
@@ -1056,7 +1049,7 @@ class StateBackupStore:
         state = self.database.path.parent
         # While a restore journal exists or the live database is missing,
         # the .rollback-* copies may be the only previous state: never remove
-        # them then (PR #734 review L1). Staging is still swept.
+        # them then. Staging is still swept.
         keep_rollback = (state / _RESTORE_JOURNAL).exists() or _live_database_missing(self.database.path)
         places = [(state, _STATE_LEFTOVER)]
         if self.config_path is not None:
@@ -1125,7 +1118,7 @@ class StateBackupStore:
         move_database: bool = False,
     ) -> dict:
         # Before anything is staged: an earlier restore's leftovers may hold
-        # old secrets (Test Engineer O-5). A failure only logs.
+        # old secrets. A failure only logs.
         self._sweep_restore_leftovers()
         try:
             return self._restore_checked(
@@ -1137,7 +1130,7 @@ class StateBackupStore:
             # Before the live state was touched (reading or staging the
             # backup): a read or permission problem.
             # The operating system's text names the container path: log it
-            # for the operator, show a fixed message (Test Engineer P-6).
+            # for the operator, show a fixed message.
             log.warning("Backup %s could not be read or restored: %s", backup_id, error)
             raise ValueError(BACKUP_RESTORE_FAILED) from None
 
@@ -1151,7 +1144,7 @@ class StateBackupStore:
                 handle.flush()
                 os.fsync(handle.fileno())
             os.replace(temporary, path)
-            # Durable before the first live file moves (re-review 5 L1).
+            # Durable before the first live file moves.
             _sync_directory(path.parent, strict=True)
         except Exception:
             temporary.unlink(missing_ok=True)
@@ -1173,12 +1166,12 @@ class StateBackupStore:
     ) -> None:
         """A backup copies the database while its own run row is still open.
         Restored as it is, that row would look interrupted at the next start
-        and the scheduled backup would run again at once (#747 Code Reviewer
-        r5 note 3). The run that made this backup is closed as such: the run
-        its manifest names (review r7 note 1), or none when the manifest says
-        no run made it (review r8 L2). Only for a backup from before
+        and the scheduled backup would run again at once.
+        The run that made this backup is closed as such: the run
+        its manifest names, or none when the manifest says
+        no run made it. Only for a backup from before
         manifests recorded it, the open run without a backup yet that
-        started last before the backup was created (review r6 note 2). Any
+        started last before the backup was created. Any
         other open row stays for the next start to close as interrupted."""
 
         connection = sqlite3.connect(database, timeout=DEFAULT_BUSY_TIMEOUT_SECONDS, isolation_level=None)
@@ -1222,8 +1215,8 @@ class StateBackupStore:
     def _finish_journal(path: Path) -> None:
         """Close the journal: rename it (atomic, synced), so a later start
         never replays it, even if removing it fails. Marks both the commit
-        of a restore (PR #734 re-review 5 L2) and the end of a rollback
-        (re-review 6 F1). Raises if it cannot be recorded."""
+        of a restore and the end of a rollback.
+        Raises if it cannot be recorded."""
 
         done = path.with_name(_RESTORE_JOURNAL_DONE)
         try:
@@ -1242,8 +1235,8 @@ class StateBackupStore:
     def _validate_source(self, source: Path, backup_id: str, *, local: bool = True) -> StateBackup:
         """Validate a backup before a restore touches anything.
 
-        Failed digests or a damaged database file are a damaged snapshot
-        (Test Engineer P-7); a file SQLite cannot open is a read problem.
+        Failed digests or a damaged database file are a damaged snapshot;
+        a file SQLite cannot open is a read problem.
         """
 
         try:
@@ -1294,8 +1287,8 @@ class StateBackupStore:
                 copy_paced(source / "nowlert.db", staged_database, paced=False)
             os.chmod(staged_database, 0o600)
             self._upgrade_database(staged_database)
-            # Every write happens here, on the staged copy (Test Engineer
-            # P-9): after the swap nothing writes to nowlert.db before the
+            # Every write happens here, on the staged copy:
+            # after the swap nothing writes to nowlert.db before the
             # commit, so a crash there leaves no hot journal on it.
             self._revoke_sessions(staged_database)
             self._close_backup_runs(
@@ -1348,7 +1341,7 @@ class StateBackupStore:
             # undone at the next start (recover_interrupted_restore).
             self._write_journal(journal_path, journal)
             try:
-                # Side files first (P-9): a crash between the two moves then
+                # Side files first: a crash between the two moves then
                 # never leaves the previous database's files beside the
                 # discarded one's name.
                 _move_side_files(self.database.path, rollback_database)
@@ -1360,7 +1353,7 @@ class StateBackupStore:
                 os.replace(staged_database, self.database.path)
                 installed_database = True
                 os.chmod(self.database.path, 0o600)
-                # Evidence first (re-review 6 F1): recovery removes the
+                # Evidence first: recovery removes the
                 # backup's secrets only when the journal says they went in.
                 journal["secrets_installed"] = True
                 self._write_journal(journal_path, journal)
@@ -1406,7 +1399,7 @@ class StateBackupStore:
                             self.config_path.unlink(missing_ok=True)
                     if rollback_config is not None:
                         # Re-installed (or never needed): a copy left behind
-                        # could be installed over a newer config later (P-10).
+                        # could be installed over a newer config later.
                         rollback_config.unlink(missing_ok=True)
                     # A rollback copy removed from outside is skipped above:
                     # never claim the previous state is back without it.
@@ -1420,7 +1413,7 @@ class StateBackupStore:
                 except Exception as rollback_failure:
                     # The live database or secrets were moved and could not
                     # all be put back: the administrator must restore the
-                    # safety snapshot (PR #734 review F1).
+                    # safety snapshot.
                     log.critical(
                         "Restore of backup %s failed (%s) and returning to the previous "
                         "state failed too (%s); the live state may be incomplete. Restore "
@@ -1428,7 +1421,7 @@ class StateBackupStore:
                         backup_id, failure, rollback_failure, safety.id,
                     )
                     # The journal stays: the next start tries again. Until
-                    # then Health shows it (re-review 5 L2).
+                    # then Health shows it.
                     _RESTORE_RECOVERY[str(self.database.path)] = {
                         "outcome": "failed", "safety_id": safety.id,
                     }
@@ -1438,7 +1431,7 @@ class StateBackupStore:
                 # The rollback is finished. First say so in the journal
                 # (atomic, synced): rolled back, nothing installed, no config
                 # copy to put back, so a replay can never change state
-                # created since (re-review 6 F1, Test Engineer P-10). Then
+                # created since. Then
                 # close it like a commit.
                 try:
                     journal.update(rolled_back=True, secrets_installed=False)
@@ -1504,7 +1497,7 @@ class StateBackupStore:
             shutil.rmtree(stage, ignore_errors=True)
 
         # The restore succeeded: clearing away the previous state only logs
-        # when it fails, and the result stays a success (PR #734 review F1).
+        # when it fails, and the result stays a success.
         try:
             rollback_database.unlink(missing_ok=True)
             _remove_side_files(rollback_database)
@@ -1557,7 +1550,7 @@ class StateBackupStore:
             except Exception:
                 # A backup a failed delete left half removed no longer
                 # validates; it is being deleted anyway, so remove what is
-                # left instead of refusing (Test Engineer P-5).
+                # left instead of refusing.
                 backup = self._partial_backup(path)
 
             try:
@@ -1567,7 +1560,7 @@ class StateBackupStore:
 
         if failure is not None:
             # The audit is a database write: never while holding _lock, which
-            # a backup waiting in maintenance() needs next (PR #733 review L1).
+            # a backup waiting in maintenance() needs next.
             self._audit(
                 actor,
                 "state.backup.delete",
@@ -1575,7 +1568,7 @@ class StateBackupStore:
                 {"backup_id": backup_id},
             )
             # The operating system's text names the container path: log it
-            # for the operator, show a fixed message (P-5).
+            # for the operator, show a fixed message.
             log.warning("Backup %s could not be deleted completely: %s", backup_id, failure)
             raise ValueError(BACKUP_DELETE_FAILED) from None
 
@@ -1710,7 +1703,7 @@ class StateBackupStore:
                 # The copy is a new private file, checked and written to disk
                 # (paced) once the database is released, and swept if a crash
                 # leaves it: so no journal and no sync while every connection
-                # waits for the copy (#747; at 37 MB the synced copy held
+                # waits for the copy (at 37 MB the synced copy held
                 # them for 6.6 s).
                 destination.execute("PRAGMA journal_mode = OFF")
                 destination.execute("PRAGMA synchronous = OFF")

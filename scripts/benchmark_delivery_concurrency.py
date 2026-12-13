@@ -247,11 +247,11 @@ def _benchmark_notification() -> Notification:
         transfer_speed="33.73 MiB/s",
         vm_total=3,
         vm_success=3,
-        successful_vms=["VM-01", "VM-02", "VM-03"],
+        successful_vms=["vm-web-01", "db-01", "vm-app-01"],
         vm_details={
-            "VM-01": {"size": "18 GiB"},
-            "VM-02": {"size": "12 GiB"},
-            "VM-03": {"size": "22 GiB"},
+            "vm-web-01": {"size": "18 GiB"},
+            "db-01": {"size": "12 GiB"},
+            "vm-app-01": {"size": "22 GiB"},
         },
         metadata={
             "provider": "Xen Orchestra",

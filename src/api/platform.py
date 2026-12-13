@@ -95,7 +95,7 @@ def _key_error_message(error: KeyError) -> str:
 # (secrets.rotate), and the configuration inventory and the health checks run
 # configuration_sync.synchronize(). They run without the shared read
 # connection (Database.reading), so maintenance() can wait for other requests
-# as usual instead of failing (PR #732 review F1, L1).
+# as usual instead of failing.
 _STATE_WRITING_GETS = (
     re.compile(r"/api/v2/email-mailboxes/[0-9a-f]{32}/folders"),
     re.compile(r"/api/v2/email-messages/[0-9a-f]{32}/preview"),
@@ -106,7 +106,7 @@ _STATE_WRITING_GETS = (
     # These also call synchronize(), which takes the configuration sync
     # lock; waiting for it while holding a read connection closes a cycle
     # with a request that holds the lock and waits for a connection behind
-    # a maintenance() waiter (PR #732 review F2).
+    # a maintenance() waiter.
     re.compile(r"/api/v2/preferences"),
     re.compile(r"/api/v2/integration-settings"),
     re.compile(r"/api/v2/backup-settings"),
@@ -114,7 +114,7 @@ _STATE_WRITING_GETS = (
 )
 
 
-# The database stayed locked past the busy timeout (catalogued; O-8).
+# The database stayed locked past the busy timeout (catalogued).
 DATABASE_BUSY = "Nowlert is busy right now. Try again in a moment."
 
 # Refusal for an API caller who asks to show them (catalogued): no field names.
@@ -174,8 +174,8 @@ class PlatformAPI:
             ),
         )
         try:
-            # Leftovers of an earlier restore can hold old secret files
-            # (Test Engineer O-5); a failure is logged and shown by Health.
+            # Leftovers of an earlier restore can hold old secret files;
+            # a failure is logged and shown by Health.
             self.backups.sweep_restore_leftovers(at_startup=True)
         except Exception as error:
             log.error("Restore leftovers could not be swept at startup: %s", error)
@@ -539,7 +539,7 @@ class PlatformAPI:
                 return self._backups_endpoint(method, actor)
             if path == "/api/v2/backups/uncertain-restore/acknowledge":
                 # An administrator has checked the state after a restore whose
-                # end was not recorded (item 413).
+                # end was not recorded.
                 self._require_admin(actor)
                 if method != "POST":
                     return self._method_not_allowed("POST")
@@ -588,7 +588,7 @@ class PlatformAPI:
         except (RestoreInterrupted, RestoreRollbackFailed) as error:
             # Server-side failures after the live state was touched, not a
             # request mistake: 500 so clients and monitoring treat them as
-            # errors (PR #734 review L1). They subclass ValueError, so they
+            # errors. They subclass ValueError, so they
             # are caught first.
             return APIResponse(
                 500,
@@ -2063,7 +2063,7 @@ class PlatformAPI:
     # (label_error_template_value) can be a few hundred characters long.
     _LABEL_VALUE_LENGTH_MAX = 500
     # Each template value binds two parameters, so at most 50 of them, as
-    # the WebUI sends, keep a query under SQLite's 999 (#740 review r4).
+    # the WebUI sends, keep a query under SQLite's 999.
     _TEMPLATE_VALUES_MAX = 50
 
     @classmethod
@@ -2108,8 +2108,8 @@ class PlatformAPI:
 
     @classmethod
     def _template_value(cls, item):
-        """A delivery error template with the values a search covers (#740
-        Test Engineer L-3): JSON [template, [[slot, text, mode], ...]], the
+        """A delivery error template with the values a search covers:
+        JSON [template, [[slot, text, mode], ...]], the
         template a known one, each slot one of its placeholders, the text the
         part of the value the search holds and the mode whether that is all
         of the value, its start or its end. Returns (template, {slot: (text,
@@ -2145,7 +2145,7 @@ class PlatformAPI:
             DELIVERY_LABEL_KEYS, "delivery",
         )
         # Only a known delivery error template: one made only of a
-        # placeholder ("{0}") would match every row (#740 review r3 note 1).
+        # placeholder ("{0}") would match every row.
         if not set(filters.get("label_error_template", ())) <= self._DELIVERY_ERROR_TEMPLATES:
             raise ValueError("delivery query is invalid")
         if "label_error_template_value" in filters:
@@ -2186,7 +2186,7 @@ class PlatformAPI:
                     **self.history.filter_options(actor),
                     # Every delivery error message the server can store, as
                     # catalogue keys, so the WebUI searches them by their
-                    # translation (#740 review r3 L1).
+                    # translation.
                     "error_templates": list(DELIVERY_ERROR_TEMPLATES),
                 },
             },
@@ -2258,7 +2258,7 @@ class PlatformAPI:
             return self._method_not_allowed("GET")
         store = self._audit_read_store()
         # The newest event ID the summary counted: the WebUI fetches it again
-        # once its list shows a newer event (#747 review r3 L1).
+        # once its list shows a newer event.
         return APIResponse(200, {"summary": {**store.summary_visible(actor), "newest_id": store.newest_visible_id(actor)}})
 
     def _audit_endpoint(self, method, actor) -> APIResponse:
@@ -2319,7 +2319,7 @@ class PlatformAPI:
         if method != "GET":
             return self._method_not_allowed("GET")
         # Run checks looks for restore leftovers again, so a fixed
-        # permission clears the warning without a restart (Test Engineer P-8).
+        # permission clears the warning without a restart.
         try:
             self.backups.refresh_restore_leftovers()
         except Exception as error:
@@ -2766,7 +2766,7 @@ class PlatformAPI:
 
     def _safety_backup_ids(self) -> set[str]:
         # Safety snapshots made before manifests recorded their purpose are
-        # named by the restore that took them (Gate 2 final walk L-1).
+        # named by the restore that took them.
         ids: set[str] = set()
         with self.database.connect() as connection:
             rows = connection.execute(
@@ -3289,7 +3289,7 @@ class PlatformAPI:
                 target = self.destinations.for_delivery_metadata(actor, destination_id)
                 if target.secret_id:
                     self.secrets.rotate(actor, target.secret_id, secret_value)
-                    # Never the value or a hash of it (#742 review r4 F1).
+                    # Never the value or a hash of it.
                     self.destinations._audit(actor, "destination.secret", destination_id, "success", {"rotated": True})
                 else:
                     secret = self.secrets.create(
@@ -3313,7 +3313,7 @@ class PlatformAPI:
                     # An automatic withdrawal is recorded below, with its
                     # reason; any other approval change by update itself.
                     private_network_audit=not approval_withdrawn,
-                    # A new credential is always recorded (#742 review r4 F1).
+                    # A new credential is always recorded.
                     credential_changed=secret_value is not None,
                 )
 
@@ -3953,7 +3953,7 @@ class PlatformAPI:
     def _name_audit_routes(self, items) -> None:
         """Route IDs a detail records (a destination's added or removed
         routes) come with the names of the routes that still exist, so the
-        list under their count names them (#742 Test Engineer r5 L-1). The
+        list under their count names them. The
         event already shows its viewer these IDs; a deleted route keeps its ID."""
 
         ids = sorted({
@@ -3999,7 +3999,7 @@ class PlatformAPI:
 
     def _name_private_network_events(self, items, usernames, actor) -> None:
         """Private-network approvals and withdrawals name their destination
-        and its owner (AUD-PN-1). On a destination private to another user
+        and its owner. On a destination private to another user
         the stored target (host:port) is left out: only who, when, approved
         or withdrawn, the destination name and the owner are shown."""
 
@@ -4028,7 +4028,7 @@ class PlatformAPI:
             )
             if private_to_another:
                 details.pop("target", None)
-            # Plain labels (#739 review L1): "Destination" and "Owner", no
+            # Plain labels: "Destination" and "Owner", no
             # owner ID; a reason code becomes a catalogued sentence.
             details.pop("owner_user_id", None)
             # The name stored with the event names a deleted destination.
@@ -4083,8 +4083,7 @@ class PlatformAPI:
     def _unexpected(self, path: str, error: Exception) -> APIResponse:
         if is_database_busy(error):
             # Another connection held the database past the busy timeout
-            # (heavy host I/O): a transient 503 the page can retry, not a 500
-            # (Test Engineer O-8).
+            # (heavy host I/O): a transient 503 the page can retry, not a 500.
             log.warning("Platform API request found the database busy path=%s: %s", path, error)
             return APIResponse(
                 503,

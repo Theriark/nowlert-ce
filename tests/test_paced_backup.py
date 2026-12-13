@@ -1,4 +1,4 @@
-"""#747 operator decision after VM-09 r8: a state backup writes its copy to
+"""A state backup writes its copy to
 disk in small paced chunks, so its hundreds of MB are never left in memory
 for the kernel to write out at once while every commit waits."""
 
@@ -147,7 +147,7 @@ def test_commits_alongside_a_backup_stay_fast(state):
     assert not errors
     assert commits
     # The backup holds every connection only while it copies into memory
-    # (about 0.1 s here, 6.6 s before #747 at this size), and its data is
+    # (about 0.1 s here, 6.6 s before paced copies at this size), and its data is
     # written out in small paced chunks: no commit waits anywhere near the
     # 2 s request bar, even on a shared, busy disk.
     assert max(commits) < 2.0, max(commits)
@@ -180,7 +180,7 @@ def test_a_slow_chunk_is_followed_by_a_longer_pause(tmp_path, monkeypatch):
 
 
 def test_without_sync_file_range_or_fdatasync_the_copy_is_still_synced(tmp_path, monkeypatch):
-    # #747 review r10 L1: macOS and Windows have neither; fsync is used.
+    # macOS and Windows have neither; fsync is used.
     monkeypatch.setattr(paced_io, "_sync_file_range", None)
     monkeypatch.delattr(os, "fdatasync", raising=False)
     monkeypatch.setattr(paced_io, "sleep", lambda seconds: None)
@@ -215,7 +215,7 @@ def test_a_backup_inside_a_restore_is_not_paced(state, monkeypatch):
 
 
 def test_a_new_backup_is_durable_before_it_is_published(state, tmp_path, monkeypatch):
-    # #747 review r10 note 2: the configuration file and every folder are
+    # The configuration file and every folder are
     # synced before os.replace publishes the backup (secrets are synced as
     # they are copied).
     database, admin = state
@@ -239,7 +239,7 @@ def test_a_new_backup_is_durable_before_it_is_published(state, tmp_path, monkeyp
 
 
 def test_a_local_restore_copies_before_it_holds_the_database(state, monkeypatch):
-    # #747 review r10 note 1: as for an external backup, the paced copy into
+    # As for an external backup, the paced copy into
     # the stage and its check run before maintenance(); under it the staged
     # database is moved, not copied or checked again.
     database, admin = state

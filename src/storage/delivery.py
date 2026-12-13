@@ -52,7 +52,7 @@ DELIVERY_LABEL_FIELDS = {
     "label_severity": "lower(severity) IN ({})",
     "label_outcome": "lower(outcome) IN ({})",
     "label_status": "lower(event_status) IN ({})",
-    # The message of a row's error code (Test Engineer L-1 on #740). A
+    # The message of a row's error code. A
     # stored message is matched by its template (label_error_template and
     # label_error_template_value, delivery_error_template_pattern).
     "label_error_code": "lower(error_code) IN ({})",
@@ -79,12 +79,12 @@ def _like_text(text: str) -> str:
 def delivery_error_template_pattern(template: str, values=None) -> str:
     """The LIKE pattern (ESCAPE '\\') of a catalogued message template:
     each {n} matches any value, the rest only itself ("destination returned
-    HTTP {0}" -> "destination returned HTTP %"). #740 Test Engineer L-2: one
+    HTTP {0}" -> "destination returned HTTP %"). One
     template finds every stored message made from it, however many values
     there are.
 
     values ({slot: (text, mode)}) narrows a placeholder to a value the search
-    covers (L-3): all of it ("418" -> "418"), its start ("41%") or its end
+    covers: all of it ("418" -> "418"), its start ("41%") or its end
     ("%18"). The text is matched literally, % and _ included."""
 
     pattern = []

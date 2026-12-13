@@ -1,4 +1,4 @@
-"""Test Engineer O-8: under heavy host I/O, page loads answered 500
+"""Under heavy host I/O, page loads answered 500
 "database is locked" (users.count, sessions.authenticate, transaction).
 
 SQLite runs in rollback-journal mode: a reader waits while a writer commits,
@@ -40,7 +40,7 @@ def _hold_exclusive(path, seconds):
 
 
 def test_a_reader_fails_with_database_is_locked_once_the_busy_timeout_runs_out(tmp_path):
-    # The mechanism behind O-8, with a short timeout.
+    # The mechanism behind those 500s, with a short timeout.
     database = Database(tmp_path / "nowlert.db", timeout_seconds=0.3)
     database.migrate()
     writer = _hold_exclusive(database.path, 1.5)
@@ -87,7 +87,7 @@ def test_a_lock_that_outlasts_the_timeout_answers_503_not_500(platform_api):  # 
 
 
 def test_only_a_wait_that_ran_out_answers_503(platform_api):  # noqa: F811
-    # #738 review note 1: SQLITE_LOCKED ("database table is locked") is a
+    # SQLITE_LOCKED ("database table is locked") is a
     # conflict inside one connection; waiting does not clear it, so it stays
     # a 500 with a reference.
     from storage.database import is_database_busy

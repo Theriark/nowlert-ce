@@ -185,16 +185,16 @@ def test_protect_resolves_payload_camera_name_from_raw_trigger_identifier():
     payload["alarm"]["sources"] = [
         {
             "deviceId": "ac:8b:a9:0d:d4:06",
-            "name": "CAM-ENTRANCE-01",
+            "name": "CAM-FRONTDOOR-01",
             "type": "include",
         }
     ]
 
     notification = ProtectParser().parse(payload)
 
-    assert notification.metadata["trigger_device"] == "CAM-ENTRANCE-01"
+    assert notification.metadata["trigger_device"] == "CAM-FRONTDOOR-01"
     assert notification.metadata["trigger_device_id"] == "AC8BA90DD406"
-    assert notification.body == "Motion detected by CAM-ENTRANCE-01"
+    assert notification.body == "Motion detected by CAM-FRONTDOOR-01"
 
 
 def test_protect_resolves_configured_camera_alias(monkeypatch):

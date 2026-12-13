@@ -55,8 +55,7 @@ class BackupScheduler:
             return
         # Nothing runs yet in this process: every open run row is left over
         # from before a crash or restart. If the database is busy now, the
-        # loop does it on its first tick instead of the start failing (#747
-        # r4 H-1).
+        # loop does it on its first tick instead of the start failing.
         try:
             self.close_interrupted_runs()
             self._closed_interrupted = True
@@ -129,8 +128,7 @@ class BackupScheduler:
             return None
         try:
             # Inside the try: if this lookup fails, the run is still finished
-            # and unregistered, so it cannot block manual backups (PR #733
-            # review note 1).
+            # and unregistered, so it cannot block manual backups.
             actor = self._administrator()
             if actor is None:
                 self._finish(period, "skipped_no_administrator", None, None)
@@ -173,7 +171,7 @@ class BackupScheduler:
                 if any(key in _ACTIVE_RUNS for key in open_runs):
                     raise ValueError("another backup is already running")
                 # Open rows no backup in this process is running: left by a
-                # crash or restart, so they no longer block (TE P-3).
+                # crash or restart, so they no longer block.
                 self._mark_interrupted(connection, open_runs)
                 connection.execute(
                     "INSERT INTO backup_schedule_runs(period_key, started_at) VALUES (?, ?)",
@@ -260,7 +258,7 @@ class BackupScheduler:
     def _free_interrupted_slot(self, connection, period: str) -> None:
         """A scheduled run that a restart interrupted did not make this
         period's backup: its row is kept under another key, so the backup
-        runs again now (#747 Test Engineer r4 H-1). At most
+        runs again now. At most
         INTERRUPTED_RETRIES times, so a backup that itself brings the
         process down does not run at every start."""
 

@@ -2,18 +2,142 @@
 
 ## Unreleased
 
+### Added
+
+- `GET /api/health` returns a `boot_id` that changes at every start, so the
+  WebUI can tell when a restart (for example after a restore) has finished.
+- Administrators can preview the WebUI's "busy" and "could not start"
+  messages from two audited diagnostics endpoints, without loading the
+  server.
+- `GET /api/v2/session` returns the deployment environment (`development`,
+  `stage`, `production`, or `null`) set with `NOWLERT_DEPLOYMENT_ENVIRONMENT`.
+- Search in your language: Delivery history, the Audit log
+  and Email activity also find what the rows show in the language you use:
+  outcomes, severities and statuses, action names, the reason sentence of a
+  withdrawal, source names, destination type names and the error a delivery
+  shows (in German, "Fehlgeschlagen" finds failed deliveries and
+  "zurückgegeben" finds every "Das Ziel hat HTTP … zurückgegeben", whatever
+  the status). Stored values keep matching.
+  Delivery history and the Audit log search every page on the server; the
+  target of a private-network event is still never searched. The Audit log
+  details show a destination type by its name ("Generic webhook").
+- Audit log: administrators see private-network approvals and
+  withdrawals on other users' private destinations, with who, when, the
+  destination name and its owner, never the URL, the delivery target or a
+  secret; regular users see what they saw before. The search never matches
+  the target of these events, and the details read Destination, Owner,
+  Changed and Reason (as a sentence), translated; the list row shows the
+  destination's name.
+- Destinations: an administrator approves or withdraws another account's
+  private-network target from its card: **Approve private network** where the
+  destination list marks a private target that is not approved, **Withdraw
+  private network** where it is approved (`private_network_target`,
+  `allow_private_network`; no button for a public target).
+  The confirmation names the destination and its owner; the action uses
+  `PUT /api/v2/destinations/{id}/private-network`, so the Audit log records
+  `destination.approve_private_network` or `withdraw_private_network`. The
+  delivery target is read first and never shown; then the list is read again,
+  and the approval is sent only if that target is still judged private and
+  not approved (otherwise a message says the target or the approval changed).
+  Other users get no action; an owner sees **Private network approved**.
+- Health checks: each check has `detail_parts`, a list
+  of `{"message": "<English template>", "values": [...]}`, so a name that
+  contains "; " stays whole. `detail` is unchanged for compatibility.
+- Private-network approval: an administrator can approve or
+  withdraw private-network delivery on any generic webhook or email
+  destination, also another account's private one, with
+  `PUT /api/v2/destinations/{id}/private-network`; it changes only that
+  setting and is audited (`destination.approve_private_network`,
+  `destination.withdraw_private_network`). When an owner's change withdraws
+  the approval, the update response says so
+  (`private_network_approval_withdrawn`, a catalogued `notice`) and the
+  withdrawal is audited.
+
 ### Changed
 
-- Audit log (NCE-134): with about 900,000 audit events, opening the Audit
+- Audit log: with about 900,000 audit events, opening the Audit
   log stays under about a second instead of several, and the page, the
   Dashboard and the Audit log ask for the summary once between them.
   Searching within the default seven-day window is fast; an all-time search
   over a very large log can take ten seconds or more, shows **Refreshing…**
   over the previous rows meanwhile, and no longer keeps other requests
   waiting. After a restart the health check's database check gives way to a
-  waiting change, so pages no longer stall behind it. Database schemas 20 and 21 add the Audit log and history time indexes this needs:
+  waiting change, so pages no longer stall behind it. Database schemas 20
+  and 21 add the Audit log and history time indexes this needs:
   about 160-180 MB more at 900,000 audit events, built once at the upgrade
   in about 6-8 seconds.
+- Data tools import: an import belongs to the administrator who applies it.
+  Every destination (private ones included), its filters and every route it
+  creates are owned by the importing administrator, whatever owner the export
+  names; before, they kept the exported owner, and the administrator could
+  neither edit nor delete them. Names that were unique only per exported owner
+  (each user's "Nowlert Mobile") are imported as "<name> (<exported owner>)",
+  then " (2)", with a preview warning, instead of stopping the import. Imported
+  private destinations become the administrator's, so share or recreate the
+  ones other users rely on.
+- State backups no longer hold up Nowlert while they run (pull request 747):
+  the copy
+  of the database is taken without syncing it (about 0.1 s with every
+  connection held, instead of several seconds) and then written to disk in
+  small paced chunks, as are restore and mirror copies, so the backup's
+  hundreds of MB never make other changes and requests wait. Keep the state
+  volume on a filesystem no other heavy writer shares (docs/deployment.md).
+- Restart during a backup (pull request 747): the scheduled backups,
+  housekeeping and mailbox synchronization keep running when an attempt fails
+  (for example "database is locked"); the error is logged and the job is tried
+  again, waiting longer after each failure in a row. A scheduled backup
+  interrupted by a restart runs again (at most twice per period) instead of
+  keeping the period's slot. Housekeeping deletes a short range of rows at a
+  time, pauses at least three times as long as each step and writes no more
+  than about 512 KB per second, for at most ten minutes per run, so a large
+  cleanup (after shortening a retention period) no longer blocks Nowlert or
+  answers "database is locked", even on a slow disk. What is left is removed by
+  further runs every 15 minutes, and Settings › Housekeeping shows how many old
+  records are still being removed. An Audit or Delivery history page that
+  cannot be loaded says why when the reason is known (Nowlert is busy, or did
+  not answer in time). After a restore Nowlert exits on purpose and is started
+  again by the container's restart policy: keep `restart: unless-stopped`.
+- Preview offers the message styles the editor offers: Slack and Microsoft
+  Teams show Modern Card and Classic Card, starting on the saved style,
+  instead of a single disabled "Native"; types without a style choice show
+  no style field.
+- Run SMTP notification routing off the aiosmtpd event loop while still waiting
+  for each message's routing result before returning SMTP 250, allowing
+  multiple SMTP transactions to progress concurrently without weakening
+  acceptance durability semantics.
+- Resolve delivery routes and their assigned destination metadata in one joined
+  SQLite read, preserving Route.destination_ids, route filters, wildcard
+  fallback, destination de-duplication, and event-local delivery snapshots
+  while removing the separate matching and expansion reads from the hot path.
+- Resolve enabled destination metadata during route expansion and carry the
+  event-local snapshot into delivery workers, avoiding a redundant SQLite
+  destination lookup on the scheduler hot path while keeping secret values
+  resolved only at delivery time.
+- Batch concurrent delivery-history inserts into durable SQLite transactions
+  and return committed attempt metadata without a redundant post-insert read,
+  reducing hot-path contention while preserving synchronous history durability.
+- Dispatch destination deliveries concurrently with bounded fair scheduling
+  (50 active globally, 10 per destination by default), allow independent
+  SQLite connections to overlap outside maintenance windows, and add a
+  repeatable delivery/Teams-render benchmark harness.
+- Complete Microsoft Teams Classic Card coverage for Xen Orchestra, Zabbix,
+  Grafana, Portainer, Proxmox, QNAP, Synology, TrueNAS, UniFi
+  Network/Protect/Drive, Home Assistant, Redfish, Supermicro, HPE iLO,
+  Dell iDRAC, and generic/Nowlert fallback while keeping Modern unchanged.
+- Make destination-card Send test a Nowlert-owned notification with the
+  Nowlert icon across Discord, Teams, Slack, and Generic Webhook, rendered in
+  each destination's selected presentation instead of inheriting route-source
+  branding.
+- Generic Webhook Classic now reuses the approved source-specific Discord
+  Classic presentation and exposes it as destination-neutral
+  `classic_card_v1` metadata inside the existing `nowlert.event.v1`
+  envelope, without changing Generic Webhook Modern or transport behavior.
+
+### Removed
+
+- Routes: the hidden legacy Routes view, its route
+  form and their handlers are removed; routes are assigned in Destinations >
+  Manage routes, which is unchanged.
 
 ### Fixed
 
@@ -27,84 +151,36 @@
   already has is used as it is, the preview says so and counts it apart from
   the routes the import creates, and destinations assigned to it keep that
   assignment.
-
-### Added
-
-- `GET /api/health` returns a `boot_id` that changes at every start, so the
-  WebUI can tell when a restart (for example after a restore) has finished.
-- Administrators can preview the WebUI's "busy" and "could not start"
-  messages from two audited diagnostics endpoints, without loading the
-  server.
-- `GET /api/v2/session` returns the deployment environment (`development`,
-  `stage`, `production`, or `null`) set with `NOWLERT_DEPLOYMENT_ENVIRONMENT`.
-
-- Gate 2 final card walk (9 Dec 2026): a restore's safety snapshot is
-  listed as **Automatic (before restore)** instead of Manual (the backup manifest records
-  it, and older ones are found from the restore's audit event), and the
-  Restore and Delete confirmations name a snapshot by its time and short ID
-  (L-1, NCE-147). The import preview's "ISSUES (206)" heading no longer
-  wraps (L-2, NCE-148). A filter saved but off reads "filter off" in the
+- Backups, import preview, Filtering, Email Alerts and sign-in: a restore's
+  safety snapshot is listed as **Automatic (before restore)** instead of
+  Manual (the backup manifest records it, and older ones are found from the
+  restore's audit event), and the Restore and Delete confirmations name a
+  snapshot by its time and short ID. The import preview's "ISSUES (206)"
+  heading no longer wraps. A filter saved but off reads "filter off" in the
   Filters column, not "filtering disabled", and Status notes "No integration
-  filter on" (L-3, NCE-149). The Email Alert rule editor offers only groups
-  the rule's owner has, and says so when there is none, instead of letting
-  Save fail (L-4, NCE-144). German and Czech label an event's Target and
-  Destination differently ("Zustellziel" / "Ziel") (L-5, NCE-139). A wrong
-  password shows the plain wrong-password sentence in every language, not
-  the generic error (L-6, NCE-135/150).
-- Data tools import (Gate 2 final walk Q-1, NCE-148, operator decision): an
-  import belongs to the administrator who applies it. Every destination
-  (private ones included), its filters and every route it creates are owned
-  by the importing administrator, whatever owner the export names; before,
-  they kept the exported owner, and the administrator could neither edit
-  nor delete them. Names that were unique only per exported owner (each
-  user's "Nowlert Mobile") are imported as "<name> (<exported owner>)", then
-  " (2)", with a preview warning, instead of stopping the import (#748
-  review F1). Imported private destinations become the administrator's, so
-  share or recreate the ones other users rely on.
-- State backups no longer hold up Nowlert while they run (#747): the copy
-  of the database is taken without syncing it (about 0.1 s with every
-  connection held, instead of several seconds) and then written to disk in
-  small paced chunks, as are restore and mirror copies, so the backup's
-  hundreds of MB never make other changes and requests wait. Keep the state
-  volume on a filesystem no other heavy writer shares (docs/deployment.md).
-- Restart during a backup (#747): the scheduled backups, housekeeping and
-  mailbox synchronization keep running when an attempt fails (for example
-  "database is locked"); the error is logged and the job is tried again,
-  waiting longer after each failure in a row. A scheduled backup interrupted
-  by a restart runs again (at most twice per period) instead of keeping the
-  period's slot. Housekeeping deletes a short range of rows at a time,
-  pauses at least three times as long as each step and writes no more than
-  about 512 KB per second, for at most ten minutes per run, so a large
-  cleanup (after shortening a retention period) no longer blocks Nowlert or
-  answers "database is locked", even on a slow disk. What is left is
-  removed by further runs every 15 minutes, and Settings › Housekeeping
-  shows how many old records are still being removed. An Audit or Delivery history page
-  that cannot be loaded says why when the reason is known (Nowlert is busy,
-  or did not answer in time). After a restore Nowlert exits on purpose and
-  is started again by the container's restart policy: keep `restart:
-  unless-stopped`.
-- Gate 2 re-walk (6 Dec 2026): delete and rotate confirmations name their
-  item: the destination, the destination filter, the Event API token (rotate,
-  revoke and delete) and the recovery snapshot, by its date (Test Engineer
-  L-2, RW-EN-08, RW-DE-04). Routing Flow **Recent Deliveries** is a list of
-  cards whenever its panel is too narrow for the table, instead of a table
-  scrolling sideways (L-1, RW-EN-04), and a filter card's destination name wraps, with a tooltip
-  (RW-EN-09). On phones the Backups status box no longer flips back to a
-  half-width box when the header updates (UI-EN-53). An unapproved
-  private-network card has a "Private-network target · approval needed" chip
-  and a secondary Approve (RW-EN-02). The Mailboxes Private pill, Filtering
-  cards and Email Alerts group buttons have room (UI-EN-26, RW-EN-05,
-  RW-PL-01, RW-EN-10); the page header's second row follows one rule at 768
-  and 390 (RW-EN-06); an empty Delivery history hides **Bottom** (RW-EN-03);
-  the Dashboard legend lines up (RW-DE-01); a clamped Audit health detail has
-  a tooltip and opens in full (RW-DE-03); the drawer no longer offers
-  "Collapse navigation" (RW-DE-05, RW-FR-03, RW-PL-03); Delivery history fits
-  a phone in French and Polish (RW-FR-01, -02, RW-PL-02); German Settings ›
-  Updates lines up at 390 (L-3); the host alias example is translated ("z. B.
-  Webserver 01", RW-DE-02); and key events on the document no longer throw
-  (RW-EN-07).
-- Routing Flow and Dashboard (Gate 2 UI-EN-16, -17, -18, -21, -43, -45,
-  UI-DE-09, -10, -17, -18, -20, UI-FR-07, UI-PL-05): fallback routes are named
+  filter on". The Email Alert rule editor offers only groups the rule's
+  owner has, and says so when there is none, instead of letting Save fail.
+  German and Czech label an event's Target and Destination differently
+  ("Zustellziel" / "Ziel"). A wrong password shows the plain wrong-password
+  sentence in every language, not the generic error.
+- Confirmations, Routing Flow and narrow layouts: delete and rotate
+  confirmations name their item: the destination, the destination filter,
+  the Event API token (rotate, revoke and delete) and the recovery snapshot,
+  by its date. Routing Flow **Recent Deliveries** is a list of cards
+  whenever its panel is too narrow for the table, instead of a table
+  scrolling sideways, and a filter card's destination name wraps, with a
+  tooltip. On phones the Backups status box no longer flips back to a
+  half-width box when the header updates. An unapproved private-network
+  card has a "Private-network target · approval needed" chip and a secondary
+  Approve. The Mailboxes Private pill, Filtering cards and Email Alerts group
+  buttons have room; the page header's second row follows one rule at 768
+  and 390 px; an empty Delivery history hides **Bottom**; the Dashboard
+  legend lines up; a clamped Audit health detail has a tooltip and opens in
+  full; the drawer no longer offers "Collapse navigation"; Delivery history
+  fits a phone in French and Polish; German Settings › Updates lines up at
+  390 px; the host alias example is translated ("z. B. Webserver 01"); and
+  key events on the document no longer throw.
+- Routing Flow and Dashboard: fallback routes are named
   by their input ("Fallback (HTTP)"); the filter card text is at least 11 px
   and its title wraps, with the full name as a tooltip; the phone layout drops
   the zoom controls and shows section headings. UniFi and Dell icons show
@@ -114,48 +190,46 @@
   retry legend reads "Retry scheduled", "info" activity reads "Information",
   health check names are translated, and the German Workspace Summary title
   fits on two lines.
-- Delivery history (Gate 2 UI-EN-21, -22, -23, -51, -52): one name,
+- Delivery history: one name,
   "Information", for the information severity; the details title wraps and
   its time stays whole; **Back to list** when the details are under the
   list; an empty date range offers **Show all dates** and hides the pager;
   on phones the filters fold behind a **Filters** button with a count of
   active filters.
-- Gate 2 UI walk, the lows: Users > Recent activity shows a change made on
-  the page at once (it was read every 30 s at most; Test Engineer L-8).
-  Filtering rows count like the filter's own list ("5 integrations · filter
-  on for 1"). Email Activity shows 50 messages, then **Show 50 more**, and
-  its menus use sentence case. An IMAP mailbox's storage note no longer
+- Users, Filtering, Email Activity, Security, Backups and destinations: Users >
+  Recent activity shows a change made on the page at once (it was read every 30
+  s at most). Filtering rows count like the filter's own list ("5 integrations
+  · filter on for 1"). Email Activity shows 50 messages, then **Show 50 more**,
+  and its menus use sentence case. An IMAP mailbox's storage note no longer
   talks about Gmail and Microsoft 365. The Housekeeping note no longer
-  contradicts its Save button. Security says "A health check needs
-  attention" for the system badge, never claims "All systems operational"
-  before the health checks have loaded (it says "Checking…", or that the
-  status is unavailable), wraps the badge only between words and shows "MFA
-  can be enabled" as a recommendation. Backup confirmations name the
-  destination and the snapshot's date instead of its ID, and start with a
-  capital letter in German and Dutch; English dates write "Sep" like the
-  other months. A destination's test error reads as a sentence, the
-  saved-secret hint shows for every type with a stored credential, Reply-To
-  is translated, and the value "test" reads "Test event". Integration
-  settings no longer say "Database". The sign-in page sends no Filtering
-  request and fits a phone without empty scrolling, and signing out clears
-  the page from the address. The Users status badge is a switch: a knob
-  and colour with the state word ("Enabled" / "Disabled") beside it, named
-  "Account enabled: <name>" whatever the state, with a focus ring; the
-  confirmation stays, and the Backups destination column reads "Mount
-  host". On phones the page header's second row starts
-  at the left edge; the Event API tokens heading sits in its panel; German
-  destination cards put their four actions in two rows; and several German
-  texts are corrected ("Zustand · Prüfung", "JSON-Import prüfen",
-  "Sicherheitskopie", the token help's word order). The profile menu
-  draws its icons as hidden SVGs instead of the text glyphs ◇ and ↪
-  (#743 Test Engineer L-3). Users shows 20 users per page instead of 6, and
-  the profile chip and restart dialog say "Administrator" like Account and
-  Users (L-4). Member since and the session line on Account are drawn again
-  once the regional settings have loaded, so they no longer show English
-  months in other languages (L-6). A long profile menu label ("Nowlert neu
-  starten", "Redémarrer Nowlert", "Uruchom ponownie Nowlert") wraps
-  between words inside the menu instead of running past its right edge.
-- Gate 2 UI walk, layout: the Audit log list fits its panel in every
+  contradicts its Save button. Security says "A health check needs attention"
+  for the system badge, never claims "All systems operational" before the
+  health checks have loaded (it says "Checking…", or that the status is
+  unavailable), wraps the badge only between words and shows "MFA can be
+  enabled" as a recommendation. Backup confirmations name the destination and
+  the snapshot's date instead of its ID, and start with a capital letter in
+  German and Dutch; English dates write "Sep" like the other months. A
+  destination's test error reads as a sentence, the saved-secret hint shows for
+  every type with a stored credential, Reply-To is translated, and the value
+  "test" reads "Test event". Integration settings no longer say "Database". The
+  sign-in page sends no Filtering request and fits a phone without empty
+  scrolling, and signing out clears the page from the address. The Users status
+  badge is a switch: a knob and colour with the state word ("Enabled" /
+  "Disabled") beside it, named "Account enabled: <name>" whatever the state,
+  with a focus ring; the confirmation stays, and the Backups destination column
+  reads "Mount host". On phones the page header's second row starts at the left
+  edge; the Event API tokens heading sits in its panel; German destination
+  cards put their four actions in two rows; and several German texts are
+  corrected ("Zustand · Prüfung", "JSON-Import prüfen", "Sicherheitskopie", the
+  token help's word order). The profile menu draws its icons as hidden SVGs
+  instead of the text glyphs ◇ and ↪. Users shows 20 users per page instead of
+  6, and the profile chip and restart dialog say "Administrator" like Account
+  and Users. Member since and the session line on Account are drawn again once
+  the regional settings have loaded, so they no longer show English months in
+  other languages. A long profile menu label ("Nowlert neu starten",
+  "Redémarrer Nowlert", "Uruchom ponownie Nowlert") wraps between words inside
+  the menu instead of running past its right edge.
+- Layout: the Audit log list fits its panel in every
   language (German, French and Polish rows had a fixed minimum width, so the
   action was cut to a few letters and time, user and resource disappeared);
   titles, names and health check titles wrap instead of being cut, and below
@@ -170,56 +244,49 @@
   security stat values stay inside their cards at tablet widths. Manage
   routes shows each route's owner on its own line, whole, with a tooltip,
   and its rows no longer overlap when there are more routes than the list
-  shows at once (#743 Test Engineer M-1). On phones the Backups Recovery
-  snapshots and Stored copies are cards with named actions instead of
-  tables that scroll sideways (M-2). The Audit search placeholder is
+  shows at once. On phones the Backups Recovery snapshots and Stored copies
+  are cards with named actions instead of tables that scroll sideways. The
+  Audit search placeholder is
   "Search audit events", which fits in every language; the fields it
-  searches are in its tooltip (L-1).
-- Gate 2 UI walk, behaviour: Manage routes has **Cancel** next to **Done**;
-  Cancel, × and Escape put back the routes ticked when the drawer opened
-  (× used to keep them, Test Engineer L-7), and Escape closes only the drawer.
-  Escape in the filter editor goes back to the integration list instead of
-  closing the wizard. The filter wizard's primary button reads **Save and
+  searches are in its tooltip.
+- Manage routes, filter editor and destination editor: Manage routes has
+  **Cancel** next to **Done**; Cancel, × and Escape put back the routes ticked
+  when the drawer opened (× used to keep them), and Escape closes only the
+  drawer. Escape in the filter editor goes back to the integration list instead
+  of closing the wizard. The filter wizard's primary button reads **Save and
   close** (it was **Close** beside **Cancel**). A destination name filled in
   for Nowlert Mobile is cleared when another type is chosen.
-- Gate 2 UI walk, accessibility: every dialog is named after its heading;
-  the filter editor's match, value and remove controls, the Email Alert rule
-  condition controls and the user search have names; filter placeholders
-  show example values ("e.g. web-01") instead of field keys; the navigation
-  drawer on narrow screens is a modal dialog that takes focus, keeps Tab
-  inside, and closes on Escape, its new × or a click beside it, returning
-  focus to ☰; Tab wraps within the open drawer, and a dialog opened from a
-  menu item (Restart Nowlert) gives focus back to the profile button, inside
-  the drawer when it is open, instead of the page body (Test Engineer r2
-  L-1); the profile menu moves with the arrow keys, Home and End; the
-  Email Activity "…" menu closes on Escape; Connect mailbox starts on
-  Provider and the destination editor on its first field; Email Alert rule
-  and group dialogs say "Add …" or "Edit <name>"; backup destination buttons
-  are named "Test/Edit/Delete <destination>"; and a token's Allowed
-  integrations is a checkbox list with a selected count instead of a
-  multiple select.
-- Preview offers the message styles the editor offers: Slack and Microsoft
-  Teams show Modern Card and Classic Card, starting on the saved style,
-  instead of a single disabled "Native"; types without a style choice show
-  no style field.
-
-- Gate 2 walk (backend): approving or withdrawing private-network delivery
-  in the destination editor, on creation, by import or by configuration is
-  recorded in the Audit log as an approval or withdrawal with its details,
-  as the dedicated action is; saving a destination records route and
-  filtering changes only when they change. Destination URL errors are
-  translated in full and name the field as the form does. A destination
-  type has one name everywhere ("Generic webhook"), also in search, and the
-  generic fallback sources read "Generic SMTP" and "Generic HTTP". Server
-  messages read as translated sentences, import errors with their item
-  ("Destination 1: ..."). Counted messages use each language's plural forms
-  ("1 destination", "5 miejsc docelowych"; no "(s)"). The delete
-  confirmation says that routes stop delivering to a deleted destination and
-  its history is kept. The Audit log shows action labels only, never raw
-  codes. A mailbox whose folder scan the provider refuses is no longer shown
-  Healthy. The dashboard counts audit issues as the Audit log does, and a
-  healthy database check reads "Integrity check passed".
-- Narrow windows and long languages (older layout findings): at 390 px in
+- Accessibility: every dialog is named after its heading; the filter editor's
+  match, value and remove controls, the Email Alert rule condition controls and
+  the user search have names; filter placeholders show example values ("e.g.
+  web-01") instead of field keys; the navigation drawer on narrow screens is a
+  modal dialog that takes focus, keeps Tab inside, and closes on Escape, its
+  new × or a click beside it, returning focus to ☰; Tab wraps within the open
+  drawer, and a dialog opened from a menu item (Restart Nowlert) gives focus
+  back to the profile button, inside the drawer when it is open, instead of the
+  page body; the profile menu moves with the arrow keys, Home and End; the
+  Email Activity "…" menu closes on Escape; Connect mailbox starts on Provider
+  and the destination editor on its first field; Email Alert rule and group
+  dialogs say "Add …" or "Edit <name>"; backup destination buttons are named
+  "Test/Edit/Delete <destination>"; and a token's Allowed integrations is a
+  checkbox list with a selected count instead of a multiple select.
+- Audit log, destination messages and search: approving or withdrawing
+  private-network delivery in the destination editor, on creation, by import or
+  by configuration is recorded in the Audit log as an approval or withdrawal
+  with its details, as the dedicated action is; saving a destination records
+  route and filtering changes only when they change. Destination URL errors are
+  translated in full and name the field as the form does. A destination type
+  has one name everywhere ("Generic webhook"), also in search, and the generic
+  fallback sources read "Generic SMTP" and "Generic HTTP". Server messages read
+  as translated sentences, import errors with their item ("Destination 1:
+  ..."). Counted messages use each language's plural forms ("1 destination", "5
+  miejsc docelowych"; no "(s)"). The delete confirmation says that routes stop
+  delivering to a deleted destination and its history is kept. The Audit log
+  shows action labels only, never raw codes. A mailbox whose folder scan the
+  provider refuses is no longer shown Healthy. The dashboard counts audit
+  issues as the Audit log does, and a healthy database check reads "Integrity
+  check passed".
+- Narrow windows and long languages: at 390 px in
   German the Preview dialog's output heading puts JSON and Copy on their own
   row instead of running past the dialog, the destination editor's Routing
   card shows each route's whole name (a long name wraps inside its pill), the
@@ -233,93 +300,76 @@
   Orchestra, Zabbix and Dell iDRAC, which the WebUI no longer offered, is
   removed: the API still refuses `show_ids: true`, and Dell iDRAC trusted
   clients stay per destination in Filtering.
-- Search in your language (SRCH-I18N-1): Delivery history, the Audit log
-  and Email activity also find what the rows show in the language you use:
-  outcomes, severities and statuses, action names, the reason sentence of a
-  withdrawal, source names, destination type names and the error a delivery
-  shows (in German, "Fehlgeschlagen" finds failed deliveries and
-  "zurückgegeben" finds every "Das Ziel hat HTTP … zurückgegeben", whatever
-  the status). Stored values keep matching.
-  Delivery history and the Audit log search every page on the server; the
-  target of a private-network event is still never searched. The Audit log
-  details show a destination type by its name ("Generic webhook").
-- Audit log (Test Engineer after #739): a private-network approval withdrawn
+- Audit log: a private-network approval withdrawn
   because the owner changed the delivery target now stores the owner and the
   destination's name, as approvals do, so once the destination is deleted
   the details still name both. Older events are not changed.
-- Audit log (AUD-PN-1): administrators see private-network approvals and
-  withdrawals on other users' private destinations, with who, when, the
-  destination name and its owner, never the URL, the delivery target or a
-  secret; regular users see what they saw before. The search never matches
-  the target of these events, and the details read Destination, Owner,
-  Changed and Reason (as a sentence), translated; the list row shows the
-  destination's name.
-- Start-up (Test Engineer O-10, L-2): if the start-up requests cannot be
+- Start-up: if the start-up requests cannot be
   answered, the WebUI shows "Nowlert could not start" with the reason and a
   Reload button instead of a blank page. It tells a server that could not be
   reached from one that answered with an error (with the server's reference
   when it has one).
-- Acknowledging an interrupted restore (#736 review r2): if archiving stops
+- Acknowledging an interrupted restore: if archiving stops
   partway, what was archived and what remains is recorded in the Audit log
   as "partial", the warning stays and a retry finishes; a journal archived
   by a concurrent acknowledgement no longer breaks a Health read.
-- Destination setting messages (#736 Test Engineer L-3): a setting that is
+- Destination setting messages: a setting that is
   not a yes or no, or not a whole number in range, is named in plain words
   ("Signing must be on or off", "The timeout must be between 1 and 30
   seconds", …), never by its field name; a signing key sent among the
   settings is pointed to the credential. When more than one interrupted
   restore is kept aside, the Health warning says how many.
-- More destination messages in plain words (#737 Test Engineer L-5): the
+- More destination messages in plain words: the
   email address fields ("The sender address must be a valid email
   address.", "Enter at least one To address.", …), the message styles, and
   a setting the destination type does not have ("“Use Components v2”
   applies only to Discord destinations.", …). An acknowledgement that
   stopped partway shows its message in the WebUI instead of "The action
-  failed." and reruns the checks (L-4).
-- Database under heavy disk I/O (Test Engineer O-8): page loads answered 500
+  failed." and reruns the checks.
+- Database under heavy disk I/O: page loads answered 500
   "database is locked" when a commit took longer than 5 seconds. A request
   now waits up to 30 seconds for another connection's lock, and only then
   answers 503 "Nowlert is busy right now. Try again in a moment." with
   Retry-After. The WebUI tries a read once more after Retry-After and
   otherwise shows that message; "database table is locked", which waiting
   does not clear, stays an error.
-- Webhook body template messages (#736 review L1) use plain words and give
+- Webhook body template messages use plain words and give
   the limit, for example "The body template must be a JSON object." or "An
   object in the body template has more than 64 keys."
-- Integrations (#736 review L2): Xen Orchestra job/run IDs and Zabbix
+- Integrations: Xen Orchestra job/run IDs and Zabbix
   problem IDs are always hidden; their switches are shown off and disabled
   with the reason instead of failing on save, and the API refusal no longer
   names a field.
-- Audit Health card (#736 Test Engineer M-1): the Acknowledge button has its
+- Audit Health card: the Acknowledge button has its
   own row under the status line and is as wide as its label, in every
   language and width. A private-network approval that is not a yes or no
-  is refused in plain words (L-2).
-- Restore recovery (#736 review note 2): each uncertain recovery keeps its
+  is refused in plain words.
+- Restore recovery: each uncertain recovery keeps its
   own journal, so a second one before an acknowledgement does not overwrite
   the first; Acknowledge archives them all.
-- Webhook custom transport messages (Test Engineer L-1): turning the
+- Webhook custom transport messages: turning the
   settings on with signing on and no key stored now says "Signing is on but
   no signing key is stored. Add a signing key of 16 to 4096 bytes, or turn
   signing off." The signing-key length error and the Discord refusal use
   plain words too; no message shows hmac_secret or other field names.
-- Restore recovery (item 413): the "state may have changed" Health warning
+- Restore recovery: the "state may have changed" Health warning
   stays, also after restarts, while the interrupted restore's journal is
   kept aside. An administrator acknowledges it from the Health card once the
   state is checked; the journal is archived and the action is audited.
-- Restore recovery (Test Engineer, O-7): when a restore was rolled back but
+- Restore recovery: when a restore was rolled back but
   that could not be recorded, the next start no longer says the previous
   state was put back. Health says the state may have changed since and to
   check it or restore the latest safety snapshot. That start changes
   nothing: secrets and config.yaml created since are kept, and the journal
   is kept aside for inspection.
-- Webhook custom transport WebUI (#731 reviews): the Custom transport
+- Webhook custom transport WebUI: the Custom transport
   section is a boxed card, its subtitle wraps, the editor heading no longer
   overflows, X-Nowlert-Signature never breaks, and the timeout is required
   only when "Turn on these settings when saving" is ticked. A pending
   webhook's Preview shows the fail-closed line even when it is disabled,
   and Preview says "nothing would be sent". The list served right after the
   YAML migration carries the owner's full transport view.
-- Backup deletion (Test Engineer, P-5): a delete that failed partway left a
+- Backup deletion: a delete that failed partway left a
   half-deleted backup the API could not remove any more: a retry answered
   "backup manifest is invalid". Deleting it again now removes what is left;
   a backup that fails its checks (for example a damaged one) can be deleted
@@ -333,11 +383,11 @@
   healthy backup is never offered for deletion only.
 - "Not found" answers (404) no longer put quotes around their message, for
   example `'backup not found'`.
-- Backup restore (Test Engineer, P-6 and O-3): restoring a missing backup
+- Backup restore: restoring a missing backup
   answers 404 "backup not found", as deleting does. When a backup cannot be
   read or restored, for example because of folder permissions, the restore
   answers a fixed message instead of one that shows the container path. The
-  system's text is logged for the operator. A restore that fails after the
+  system's text is written to the server log. A restore that fails after the
   live data was moved says it was interrupted and returned to the previous
   state, naming the safety snapshot. If even that return fails, it says the
   live data may be incomplete, names the safety snapshot to restore, and logs
@@ -377,8 +427,8 @@
   removed at the next start and never puts an old config.yaml back.
   The error no longer shows the container path; it says the backup could not
   be deleted completely and to delete it again, or to check the folder's
-  permissions. The system's text is logged for the operator.
-- Destinations list hang (Frontend and Test Engineer, HIGH): the API stopped
+  permissions. The system's text is written to the server log.
+- Destinations list hang: the API stopped
   answering, sign-in included, until a restart. It took two concurrent
   requests from the owner of a generic webhook with custom transport values,
   and the Destinations page sends two lists at once. Each request kept its
@@ -403,7 +453,7 @@
   change) that could hang the API the same way. A destination deleted while
   the list is read is left out instead of failing the list with 404; this is
   logged.
-- Lock order (Code Reviewer, follow-up to the destinations list hang): two
+- Lock order (follow-up to the destinations list hang): two
   older paths could also hang every request.
   - A backup or restore took the backup lock and then waited for every
     database connection, while an administrator opening Backups held a
@@ -413,14 +463,14 @@
   - The system route check took its lock and then opened a connection, which
     could wait behind a backup or credential change. It now takes a
     connection first, then the lock.
-- Backups after a crash (Test Engineer, P-3): a backup interrupted by a crash
+- Backups after a crash: a backup interrupted by a crash
   or restart left its run open, and every manual backup then answered
   "another backup is already running", even after a restart. Open runs that
   no backup is running are now closed as "interrupted": at start-up, and
   when the next backup starts. A backup that is really running still blocks
   a second one. Run one Nowlert process per state directory
   (docs/platform-state.md).
-- Health checks during a backup (Test Engineer, P-4): the SQLite integrity
+- Health checks during a backup: the SQLite integrity
   check held a database connection while it read the whole database, and a
   backup waited for it while blocking every other request (tens of seconds
   on a large database). The result is now reused for 10 minutes, only one
@@ -430,225 +480,48 @@
   restore clears the cached result. When another request is running the
   check at that moment, it says "database check deferred; showing again
   shortly" instead.
-- Filtering overview (Test Engineer, P-2): a destination deleted while the
+- Filtering overview: a destination deleted while the
   overview was read made it answer 404. The destination is now left out, as
   in the destinations list, and this is logged.
-
-### Migration note: generic webhook custom transport
-
-Ruben's decisions of 3 December 2026. Generic webhook settings `method`,
-`headers`, `body_template`, `timeout_seconds` and `sign_hmac` are honoured
-again (they were stored but not applied since 17 September 2026). Details are
-in docs/platform-outputs.md.
-
-- **What changes.** A new destination, or one its owner explicitly
-  activates, is delivered with its method, headers (settings, then credential headers), rendered
-  template (at most 64 KiB) and timeout. With `sign_hmac`, it also carries an
-  `X-Nowlert-Signature: sha256=<hex>` HMAC-SHA256 over the exact body, keyed
-  with the credential's `hmac_secret` (16 to 4096 bytes). `Content-Type`,
-  `X-Nowlert-*` and hop-by-hop headers cannot be set. Credentials such as
-  `Authorization` go only in the encrypted credential.
-- **What does not change.** Existing destinations that carry these settings
-  are not switched over. They are **pending review** and are delivered
-  exactly as before, as a plain `POST`, with one exception (below). The API reports the state
-  (`webhook_transport`, and `webhook_transport_state` on an administrator's
-  metadata-only entry for another account's private destination, without the
-  URL). The WebUI shows it too:
-  - a **Review needed** or **Custom transport** badge on the owner's card;
-  - **Review needed** on an administrator's metadata-only card;
-  - a **Custom transport** section in the owner's editor: its **Turn on these
-    settings when saving** checkbox turns all pending values on, and a
-    rename alone does not;
-  - the signing-key hint and the Discord warning, with a way to remove unused
-    values;
-  - in Preview, Discord URLs show the native Discord message.
-
-  Imports start pending review,
-  and exports never mark a destination as active.
-- **How to activate.** The owner reviews the settings and saves them with
-  `PATCH /api/v2/destinations/{id}`, naming a transport key or sending
-  `"custom_transport": true` in `settings`. A rename, an enable toggle or a
-  save of other settings does not activate it.
-- **Changes by anyone else.** If anyone other than the owner changes an
-  active destination's credential or its custom values, it goes back to
-  pending review. Such a change replaces the credential whole, so the
-  owner's signing key and credential headers never follow a URL someone else
-  chose. In this release only the owner can change a destination, so this
-  rule is a safeguard.
-- **Redirects.** A custom transport follows a redirect only within the same
-  origin, keeping its method, body and signature. A redirect to another
-  origin is refused (`redirect_refused`).
-- **Fail closed, and the one case that stops on upgrade.** `sign_hmac`
-  without an `hmac_secret` is never sent unsigned (Ruben, item 221):
-  - turning the custom transport on that way is refused with a 400;
-  - a destination that has `sign_hmac: true` and no signing key sends
-    nothing and reports `hmac_secret_missing` ("Signing is on, but the
-    webhook credential has no signing key; nothing was sent. Add a signing
-    key or switch signing off, then save.") in Delivery history, Send test,
-    Preview and the API's destination warnings;
-  - **on upgrade this includes pending rows.** Older releases sent them as
-    an unsigned plain `POST`; they now stop. Development had none.
-  - **To fix:** as the owner, either add a signing key with
-    `PATCH /api/v2/destinations/{id}` and
-    `{"secret": {"hmac_secret": "<16 to 4096 bytes>"}, "settings": {"custom_transport": true}}`,
-    or turn signing off with `{"settings": {"sign_hmac": false}}`, then save.
-    Either save is the owner's review, so the other custom settings take
-    effect too.
-- **Discord.** A Discord webhook URL stays native Discord delivery. Custom
-  transport settings for it are refused with a 400. Existing rows that carry
-  them keep working and do not use them; the API reports a `discord_url`
-  warning.
-- **Whole numbers.** Integer destination settings (a webhook's
-  `timeout_seconds`, an email `port`) refuse fractions such as `7.5` with a
-  400 instead of storing `7`. Digit strings such as `"7"` stay accepted.
-- **Destination permissions.** `/api/v2/users/{id}/destination-permissions`
-  still stores grants and answers 200. Each permission now carries
-  `"grants_apply": false`, because only the owner edits a destination in
-  this release.
-- **Hidden URL.** The webhook URL, signing key and credential headers are
-  never shown again, in the API, Preview, the administrator's metadata-only
-  entry or exports. This is a security feature and needs no action.
-- **Editing the URL.** A webhook `secret` is handled by its shape:
-  - a plain string, or an object with only `url`, is a URL-only edit and now
-    keeps the credential's `hmac_secret` and headers;
-  - an object without `url` updates only the keys it names, and `null`
-    removes a key;
-  - an object with `url` and other keys is a whole credential and replaces
-    the stored one exactly as before.
-
-### Security
-
-- Outbound delivery redirects (Code Reviewer, HIGH): Discord, Teams, Slack
-  and Generic webhook deliveries, the Discord image uploads and the older
-  YAML-configured Discord and Teams outputs no longer let the HTTP client
-  follow redirects. A redirect is followed only when its target passes the
-  same check as the destination URL (credential-free https, a public address
-  unless an administrator approved private-network delivery, Slack's own
-  hosts for Slack), for at most three hops; credential headers are not sent
-  to another origin. Anything else fails without retry as `redirect_refused`,
-  shown in Send test and Delivery history. Without an HTTP proxy, Nowlert
-  connects only to an address it has checked (the host is resolved once at
-  connect time and every answer checked; TLS still verifies the host name),
-  so a DNS answer that changes between the check and the connection fails as
-  `address_refused` before any TCP connect, the same for open and closed
-  ports (a failed lookup is reported as such and never retried unpinned); a redirect on the older YAML
-  outputs never reuses the unchecked first connection. Through a proxy from
-  the environment (`HTTPS_PROXY`/`HTTP_PROXY`), which stays supported, that
-  connection goes to the proxy, so only the URL and redirect checks apply
-  (logged once; see docs/deployment.md). The destination is still resolved
-  with the container's DNS for the address check, so a proxy-only network
-  without DNS for external names fails the check, as before. IPv4 addresses
-  embedded in NAT64
-  addresses (`64:ff9b::/96`) are judged as IPv4, so a private one is refused
-  unless private-network delivery is approved. Nowlert Mobile keeps refusing
-  every redirect.
-- Private-network destinations (round-11 PR-I, PR #706 review F3): before
-  this release the destination update path let an owner who is not an
-  administrator turn on `allow_private_network`. Database migration 19
-  (schema 19) turns it off on every destination whose owner is not an
-  administrator; an administrator re-approves the destinations that need
-  private-network delivery with `PUT /api/v2/destinations/{id}/private-network`
-  (round-11 PR-K; API only for now). Administrators' own destinations are
-  unchanged.
-- Data Tools export (round-11 finding F4): webhook header values and
-  `body_template` are no longer exported, every destination's settings pass
-  through the credential redactor, and the redacted paths are listed in
-  `settings_redacted`. Import accepts the redacted export, lists those
-  settings for re-entry and imports the destination disabled.
-- Data Tools export (round-11 PR-E, L3): a webhook `headers` value that is not
-  an object is dropped, and the credential sanitizer also hides
-  `user:password@` in URLs and `Basic` credentials.
-
-### Added
-
-- Destinations: an administrator approves or withdraws another account's
-  private-network target from its card: **Approve private network** where the
-  destination list marks a private target that is not approved, **Withdraw
-  private network** where it is approved (`private_network_target`,
-  `allow_private_network`; no button for a public target).
-  The confirmation names the destination and its owner; the action uses
-  `PUT /api/v2/destinations/{id}/private-network`, so the Audit log records
-  `destination.approve_private_network` or `withdraw_private_network`. The
-  delivery target is read first and never shown; then the list is read again,
-  and the approval is sent only if that target is still judged private and
-  not approved (otherwise a message says the target or the approval changed).
-  Other users get no action; an owner sees **Private network approved**.
-- Health checks (round-11 finding F3): each check has `detail_parts`, a list
-  of `{"message": "<English template>", "values": [...]}`, so a name that
-  contains "; " stays whole. `detail` is unchanged for compatibility.
-
-### Documentation
-
-- Screenshot privacy inventory: the five vendor captures that keep a mouse
-  pointer are "kept, accepted by Ruben 3 Dec 2026"; the three kept masks over
-  vendor text (L-46a/c/d) are "documented limit, within Ruben's 3 Dec
-  screenshot decision". `docs/webui.md` says plainly that there is no Routes
-  page by design and that routes are managed in Destinations > Manage routes.
-- Screenshots retaken on 28 November 2026 (pull requests 674, 677 and 685;
-  pull request 678 updated the capture index and the privacy guide text, no
-  capture) from Development as the neutral test administrator `nowlert-admin`:
-  the Settings and Audit log captures, then nine more after the round-3
-  readiness fixes (the 1440, 768 and 390 px Routing Flow captures, the 1440
-  and 768 px Email Alerts rules captures, both Security captures and the
-  Synology- and Zabbix-filtered Delivery history captures). The capture index
-  and the screenshot privacy review record each file; only record identifiers,
-  and on the unembedded Zabbix capture the fixture host labels, are masked
-  with solid black rectangles. The Settings and Audit log captures came from
-  Development `ea51fc67`, after the update card and the audit trend colours
-  changed; the nine others from `fd6bd11f`. The Users capture was retaken the
-  same evening from `1dd32db2`, after its Role column and Recent activity
-  labels changed (pull request 685).
-- Screenshot privacy review of 18 November 2026 (commit a381467, pull request
-  667): new 1440 px Dashboard and Routing Flow captures of Development, Live
-  with the month's data; solid black boxes replace the blur in four Zabbix and
-  Settings captures and cover the host-name fragment and blurred names in the
-  historical v3.1.0 Routing Flow and the end of the repository label in the
-  v3.1.0 Xen Orchestra card; the three token captures, opened and free of
-  token values, are linked again; the WebUI guide's pager wording, change list
-  and Backups note and the Docker Hub capture note are corrected; the open
-  privacy points are recorded as decided.
-
-### Fixed
-
-- Chinese edition name (Ruben's decision, 3 Dec 2026, item 216): the sidebar
+- Chinese edition name: the sidebar
   "COMMUNITY EDITION" and the first-run setup brand "Community Edition" stay in
   English, as in the other 18 languages; a catalogue test keeps both so.
-- Numbers in the installation language (#726 live finding L-1): counts,
+- Numbers in the installation language: counts,
   sizes, durations and percentages use the WebUI language, like dates and
   times. German Delivery history showed "3,402 Einträge" and now shows
   "3.402".
-- Filtering editor (#726 live finding L-2): the partial-choice hint
+- Filtering editor: the partial-choice hint
   ("Warning: Matches warn only") is a line under the choices, so the chip
   grid keeps its spacing; it describes the checkbox for screen readers.
-- Destinations (#726 live finding L-3): a card with two actions (an
+- Destinations: a card with two actions (an
   administrator's private view-only card, a read-only shared card) uses the
   whole row for Send test and Preview.
-- Destinations, administrator view (Gate 2, #725 screenshots): an
+- Destinations, administrator view: an
   administrator without destinations of their own no longer sees "No
   destinations" above other users' private view-only cards, and those cards
   sit in the same card grid as owner cards instead of spanning the whole row.
-- Delivery history selects (#724 live findings S-1, S-2): no filter, sort or
+- Delivery history selects: no filter, sort or
   Entries select cuts its text any more ("Alle Schweregrade", "Newest first",
   "100"). The filter bar uses four columns from 1440 px, three from 1181 px,
   two from 521 px and one below, without gaps. The sort select fits its
   longest option, and the Entries select has room for three digits.
-- Filtering vocabulary (#724 live finding V-1): values with the same label
-  ("warn" and "warning" from Prometheus, Proxmox, Synology and Home Assistant)
-  are one "Warning" choice. A saved rule with both values loads checked; a
-  rule with only one loads as a partial (indeterminate) choice with the hint
-  "Matches warn only" and saves that value unchanged until it is clicked,
-  which checks it for both. The Filtering overview chip and the Routing Flow
-  card and summary name such a partial value too ("Warning (warn)"). Translations that gave two values of one
-  integration the same label (for example German "Fehler" for both error and
-  failure) are now distinct, and `tests/test_vocabulary_labels.py` checks this
-  for every language.
-- Severity and status labels (Gate 2 P1): the 32 severity and status values
+- Filtering vocabulary: values with the same label ("warn" and "warning" from
+  Prometheus, Proxmox, Synology and Home Assistant) are one "Warning" choice. A
+  saved rule with both values loads checked; a rule with only one loads as a
+  partial (indeterminate) choice with the hint "Matches warn only" and saves
+  that value unchanged until it is clicked, which checks it for both. The
+  Filtering overview chip and the Routing Flow card and summary name such a
+  partial value too ("Warning (warn)"). Translations that gave two values of
+  one integration the same label (for example German "Fehler" for both error
+  and failure) are now distinct, and `tests/test_vocabulary_labels.py` checks
+  this for every language.
+- Severity and status labels: the 32 severity and status values
   of the integration catalogue that had no label ("informational", "timed_out",
   "downtimestart", "waiting_confirmation" and others) are translated in all 19
   languages, in the Delivery history pills and inspector, the Filtering editor
   and the Routing Flow filter cards. A new value without a label fails
   `tests/test_vocabulary_labels.py`.
-- Delivery history (Gate 2 G-2; #724 reviews F1 and R1): the list no longer
+- Delivery history: the list no longer
   scrolls sideways in any language, and no severity, outcome or source word
   breaks inside a word ("ACKNOWLEDGEMENT", "НЕ КЛАССИФИЦИРОВАНО"). From
   1400 px the inspector stays beside the list. When the list is too narrow
@@ -682,48 +555,49 @@ in docs/platform-outputs.md.
   is repainted when the routes change. A card painted before the routes request
   had answered (or after it failed) kept an empty icon row until the next full
   page reload.
-- Readiness fixes for v27.0.0 (pull request 670): the application reports
-  version 27.0.0 and never offers the running release as an update; health
-  checks warn on repeated mailbox synchronization failures and report the
-  selected backup target and schedule; a Generic webhook URL must be a
+- Version, health checks and validation (pull request 670): the application
+  reports version 27.0.0 and never offers the running release as an update;
+  health checks warn on repeated mailbox synchronization failures and report
+  the selected backup target and schedule; a Generic webhook URL must be a
   complete `https://` address; a new or renamed route may not reuse another
-  route's name; only a destination's owner or an administrator can send a
-  test; a wrong current password names the current-password field; regular
-  users see Regional settings and Integration behavior read-only; the
-  Preview dialog explains a destination without routes; editing a backup
-  destination clears its old Last test time.
-- Readiness fixes, round 2 (pull request 672): Discord, Microsoft Teams and
-  Slack destination URLs are validated like the Generic webhook URL (complete,
-  credential-free `https://`), on create, update and YAML-managed writes. Route
-  names are unique across all accounts for every writer (API, storage, seeded
-  built-in routes, configuration and portability import); built-in routes
-  seeded for a later account get numbered names such as "Checkmk HTTP (2)", and
-  start-up renames older duplicates the same way, keeping the oldest name.
-  Opening `/#routing-flow` (or another later-installed page) in a full page
-  load opens that page instead of the previous one. The Preview message points
-  to Manage routes; only administrators' browsers check GitHub for updates and
-  a failed check waits for the next 6-hour check; English and Português are
-  listed once; the Updates card shows the green tick only after a successful
-  check; Audit log trends are coloured by good or bad news; Scheduled backups
-  show Day of week only for weekly and Day of month only for monthly schedules.
+  route's name; only a destination's owner or an administrator can send a test;
+  a wrong current password names the current-password field; regular users see
+  Regional settings and Integration behavior read-only; the Preview dialog
+  explains a destination without routes; editing a backup destination clears
+  its old Last test time.
+- Destination URLs, route names and update checks (pull request 672): Discord,
+  Microsoft Teams and Slack destination URLs are validated like the Generic
+  webhook URL (complete, credential-free `https://`), on create, update and
+  YAML-managed writes. Route names are unique across all accounts for every
+  writer (API, storage, seeded built-in routes, configuration and portability
+  import); built-in routes seeded for a later account get numbered names such
+  as "Checkmk HTTP (2)", and start-up renames older duplicates the same way,
+  keeping the oldest name. Opening `/#routing-flow` (or another later-installed
+  page) in a full page load opens that page instead of the previous one. The
+  Preview message points to Manage routes; only administrators' browsers check
+  GitHub for updates and a failed check waits for the next 6-hour check;
+  English and Português are listed once; the Updates card shows the green tick
+  only after a successful check; Audit log trends are coloured by good or bad
+  news; Scheduled backups show Day of week only for weekly and Day of month
+  only for monthly schedules.
 - Delivery history (pull request 673): the Source column keeps a 156px minimum
   and breaks a source name only between words, so "Checkmk", "Prometheus" and
   "Supermicro" no longer break mid-word at 1440 px; two-word names such as
   "Home Assistant" still wrap between the words.
-- Readiness fixes, round 3 (pull requests 675 and 676): sign-in and account
-  errors read as sentences that say what to do; the Delivery history severity
-  filter groups equivalent words (Information also finds Informational and
-  Info, and so on) while each row keeps its own word; the Email Alerts cards
-  count the enabled rules of each classification, and enabling or disabling a
-  rule, group or mailbox confirms it; the token dialog title no longer repeats
-  "token" and Remove appears only with a profile picture; the Dell iDRAC logo
-  is visible in Routing Flow; a sidebar label that does not fit wraps instead
-  of being cut off; Backup destinations become cards at 900 px and narrower;
-  leaving Email Alerts drops `?emailTab=`; the destination URL error no longer
-  ends in four dots; the route picker names the owner of each route; creating a
-  user shows a confirmation; `PUT /api/v2/integration-settings/{xo,zabbix}`
-  refuses `show_ids: true`.
-- Readiness fixes, round 5 (pull requests 679 to 684): the interface is
+- Sign-in messages, Delivery history, Email Alerts and layout (pull requests
+  675 and 676): sign-in and account errors read as sentences that say what to
+  do; the Delivery history severity filter groups equivalent words (Information
+  also finds Informational and Info, and so on) while each row keeps its own
+  word; the Email Alerts cards count the enabled rules of each classification,
+  and enabling or disabling a rule, group or mailbox confirms it; the token
+  dialog title no longer repeats "token" and Remove appears only with a profile
+  picture; the Dell iDRAC logo is visible in Routing Flow; a sidebar label that
+  does not fit wraps instead of being cut off; Backup destinations become cards
+  at 900 px and narrower; leaving Email Alerts drops `?emailTab=`; the
+  destination URL error no longer ends in four dots; the route picker names the
+  owner of each route; creating a user shows a confirmation; `PUT
+  /api/v2/integration-settings/{xo,zabbix}` refuses `show_ids: true`.
+- Full interface translation (pull requests 679 to 684): the interface is
   translated into all twenty languages of the language list (page titles,
   Dashboard cards, Routing Flow, Filtering, Email Alerts, Delivery history
   filters, Audit log, Backups, Settings, dialogs, notifications and errors,
@@ -742,7 +616,8 @@ in docs/platform-outputs.md.
 - Backup health check: with a backup target selected and the schedule off, the
   detail reads "scheduled backups to NAME are disabled" instead of "scheduled
   backups are disabled to NAME" (pull request 686).
-- Readiness fixes, round 6 (pull request 687): the values the server sends are
+- Translated server values (pull request 687): the values the server sends
+  are
   translated too: status and outcome labels (Denied, Retry scheduled), Audit
   log resource names and every action label, Filtering field labels and the
   server's validation and error messages; a message with no translation shows
@@ -756,41 +631,42 @@ in docs/platform-outputs.md.
 - Modern Card image errors: a destination test that fails because the Slack or
   Microsoft Teams Modern Card image cannot be published shows a readable,
   translated message instead of the error code (pull request 688).
-- Readiness fixes, round 7 (pull request 689): names, titles and similar
-  values the API returned carried an invisible mark so that a page translating
-  in place would not translate them (replaced by opt-in translation in round
-  8); the WebUI test rendered every page with user data named like interface
-  words ("User", "Backups", "Delete", "Dashboard") and compared with neutral
-  names. Delivery error messages and codes, the Audit log labels with
-  underscores, the health check's "more destinations" and deleted-destination
-  lines, and backup kinds are translated; long translated badges wrap inside
-  their cell; an untranslated server message is replaced by the translated
-  general message, and the original goes to the browser console.
-- Readiness fixes after a live check of Development in German, Greek,
-  Russian, Portuguese and Japanese (pull request 690): Email Alerts conditions
-  read as whole translated sentences ("Betreff enthält „…“") with the user's
-  value kept as typed; the JSON file pickers show their own button and "No
-  file chosen" text, in the interface language, instead of the browser's; in
-  other languages than English the destination card buttons, Email Alerts
-  group buttons, Audit log detail tabs, Routing Flow filter figures and
-  mailbox badges take the width their words need, the Audit log seven-day
-  comparison sits under its figure and the latest health run shows two
-  figures per row, and the Delivery history severity and Audit log result
-  columns fit "Предупреждение"; the WebUI page test also names Email Alerts
-  condition values like interface words. Two parts of this fix were replaced
-  in round 8: an interface word inserted into a sentence before the language
-  had loaded is no longer an issue, because the catalogue now arrives with
-  the page, and a destination's channel name is no longer marked, because
-  nothing but interface text is translated.
+- User data and delivery errors in other languages (pull request 689): names,
+  titles and similar values the API returned carried an invisible mark so that
+  a page translating in place would not translate them (replaced by opt-in
+  translation in pull request 693); the WebUI test rendered every page with
+  user data named like interface words ("User", "Backups", "Delete",
+  "Dashboard") and compared with neutral names. Delivery error messages and
+  codes, the Audit log labels with underscores, the health check's "more
+  destinations" and deleted-destination lines, and backup kinds are translated;
+  long translated badges wrap inside their cell; an untranslated server message
+  is replaced by the translated general message, and the original goes to the
+  browser console.
+- Fixes found by checking the interface in German, Greek, Russian, Portuguese
+  and Japanese (pull request 690): Email Alerts conditions read as whole
+  translated sentences ("Betreff enthält „…“") with the user's value kept as
+  typed; the JSON file pickers show their own button and "No file chosen" text,
+  in the interface language, instead of the browser's; in other languages than
+  English the destination card buttons, Email Alerts group buttons, Audit log
+  detail tabs, Routing Flow filter figures and mailbox badges take the width
+  their words need, the Audit log seven-day comparison sits under its figure
+  and the latest health run shows two figures per row, and the Delivery history
+  severity and Audit log result columns fit "Предупреждение"; the WebUI page
+  test also names Email Alerts condition values like interface words. Two parts
+  of this fix were replaced by pull request 693: an interface word inserted
+  into a sentence before the language had loaded is no longer an issue, because
+  the catalogue now arrives with the page, and a destination's channel name is
+  no longer marked, because nothing but interface text is translated.
 - Backups (pull request 691): the translated file picker fits the
   fixed-height import box instead of pushing its button and file name out of
   view.
 - Audit log (pull request 692): a platform settings change names its
   resource in the interface language (Regional settings, Scheduled backups,
   Housekeeping), with the raw ID such as `platform:regional` in small type
-  under it, as the action code is shown; since round 8 the ID is shown whole
+  under it, as the action code is shown; since pull request 693 the ID is
+  shown whole
   and the event details name the resource the same way.
-- Readiness fixes, round 8 (pull request 693): translation is opt-in. The
+- Opt-in translation (pull request 693): translation is opt-in. The
   server sends the catalogue of the installation's language with the page,
   and only interface text is translated: the static page text marked
   `data-i18n` (and the attributes listed in `data-i18n-attrs`), the strings
@@ -798,7 +674,8 @@ in docs/platform-outputs.md.
   and the CSS content labels of narrow tables. Nothing on the page is
   translated by matching its text any more, so the user's own data (names,
   channels, event titles and descriptions, condition values) is shown exactly
-  as typed, and the invisible mark of round 7 is gone from the page, from
+  as typed, and the invisible mark added by pull request 689 is gone from
+  the page, from
   copied text and from edit fields. Saving another language reloads the page
   in it. Server messages (health check details, configuration validation
   errors, mailbox and backup destination errors, delivery errors, also in the
@@ -810,7 +687,8 @@ in docs/platform-outputs.md.
   user's data like catalogue keys and fails on any invisible marker in the
   page, its attributes or its fields.
 - Destination cards in other languages than English (pull request 694):
-  since round 8 the status and sharing chips read the state from their own
+  since the opt-in translation change (pull request 693) the status and
+  sharing chips read the state from their own
   translated words, so in German every destination showed "Deaktiviert ·
   Privat" and the toggle of an enabled destination disabled it. The chips now
   follow the destination record, and no WebUI logic reads state from shown
@@ -820,26 +698,28 @@ in docs/platform-outputs.md.
   fails on any comparison against shown text, and a browser test toggles a
   destination's status and sharing in German and Greek and checks the API
   state and the chip after each click.
-- Readiness fixes, round 9 (pull request 695): filter values such as hosts and
-  events and custom source IDs are shown exactly as typed, never title-cased or
-  translated; severity, status and outcome values read as Nowlert's translated
-  labels, also in the Delivery history filters ("Retry scheduled",
-  "Unspecified" were English); integration names, Filtering field labels and
-  operators, Routing Flow filter groups and rules, route-editor sources (the
-  route editor was removed later, in round 11) and Settings integration names
-  are translated; import preview errors and warnings and Audit log failure
-  messages are shown translated or replaced by a translated general message;
-  labels followed by a value use each language's own colon; long single words
-  such as the Greek "Retry scheduled" badge stay inside their column and pill;
-  the duplicate destination name check before saving follows the server's rule
-  (Unicode normalisation, spaces collapsed, case folded, only among the same
-  owner's destinations) and shows the typed name as it is.
+- Filter values and remaining English labels (pull request 695): filter values
+  such as hosts and events and custom source IDs are shown exactly as typed,
+  never title-cased or translated; severity, status and outcome values read as
+  Nowlert's translated labels, also in the Delivery history filters ("Retry
+  scheduled", "Unspecified" were English); integration names, Filtering field
+  labels and operators, Routing Flow filter groups and rules, route-editor
+  sources (the route editor was removed later, in pull request 713) and
+  Settings integration names are translated; import preview errors and warnings
+  and Audit log failure messages are shown translated or replaced by a
+  translated general message; labels followed by a value use each language's
+  own colon; long single words such as the Greek "Retry scheduled" badge stay
+  inside their column and pill; the duplicate destination name check before
+  saving follows the server's rule (Unicode normalisation, spaces collapsed,
+  case folded, only among the same owner's destinations) and shows the typed
+  name as it is.
 - Backups (pull request 696): "Download safe JSON" saved no file and showed
-  "The action failed." since round 8, because the export still called a
-  helper that round 8 removed. The export works again; a test now fails on
-  any call to, or use of, a function no WebUI script defines, and a browser
-  test clicks the button in English and German and checks the saved file.
-- Readiness fixes, round 10 (pull request 697): Routing Flow filter rules
+  "The action failed." since pull request 693, because the export still called
+  a helper that change removed. The export works again; a test now fails on any
+  call to, or use of, a function no WebUI script defines, and a browser test
+  clicks the button in English and German and checks the saved file.
+- Routing Flow filter rules, import preview and Audit log details (pull
+  request 697): Routing Flow filter rules
   are written from the structured rules, so "Allow"/"Block", field names
   (also "Group key" and other multi-word names, no longer title-cased before
   translation), "Filter details private" and "Managed by administrator" are
@@ -852,14 +732,14 @@ in docs/platform-outputs.md.
   text; a missing delivery source reads as "Unknown"; Audit log outcome
   filters use the translated labels; a custom source ID in a destination
   test event stays as written.
-- Routing Flow and health details, round 11 (pull request 699): a filter
+- Routing Flow and health details (pull request 699): a filter
   saved before per-rule policies no longer stops the Routing Flow cards and
   filter dialog drawing; a custom source ID ("warning") is shown as typed on
   the route card and in its dialog; filter card field names use the
   integration's field labels, translated; health details are drawn from
   `detail_parts`, so a name holding "; " stays whole and untranslated.
-- WebUI fixes, round 11: the route editor's source list (the editor was
-  removed later in round 11; see Routes below) is built from the translated
+- WebUI fixes: the route editor's source list (the editor was removed later;
+  see Routes under Removed) is built from the translated
   integration and input names, without a console warning per option; the
   destination name check before saving is always the one that follows the
   server's rule, so an administrator may reuse another owner's name; the
@@ -879,83 +759,70 @@ in docs/platform-outputs.md.
   until they arrive, and **Run checks** is also next to the cards. The German
   and Greek Dashboard summary title and health details wrap instead of running
   into the next tile or being cut off.
-- Import preview warnings (round-11 PR-E, M-2/L1): the destination warnings
+- Import preview warnings: the destination warnings
   and the v1 migration warnings are catalogued templates, translated in all 19
   languages, with names and setting paths kept as values; the catalogue
   extractor now collects `warnings.append(...)` texts.
-- Redacted webhook settings (round-11 PR-E, TE-R1): the import warning names
+- Redacted webhook settings: the import warning names
   the real recovery path. Custom webhook headers and body templates are
   API-only settings, restored with `PATCH /api/v2/destinations/<id>`
   (docs/data-portability.md, docs/webui.md).
-- Health checks (round-11 PR-E, L2/L5): a failed SQLite integrity result is a
+- Health checks: a failed SQLite integrity result is a
   value of `integrity check: {0}`, and `detail_parts` is capped like
   `detail`.
-- Slack destinations (round-11 PR-E): a Webhook URL outside
+- Slack destinations: a Webhook URL outside
   `hooks.slack.com` / `hooks.slack-gov.com` is refused when the destination is
   saved, with a translated message, instead of failing every delivery.
-- Routing Flow API (round-11 PR-E, gap 63): the server no longer builds
+- Routing Flow API: the server no longer builds
   English rule text; current rules are sent only as `policy_rules`.
-- Filtering overview (round-11 PR-E, PR #700 review): each destination's
+- Filtering overview: each destination's
   filter name is read once, and an administrator does not see another
   account's private named filter.
-- Webhook settings on editor saves (round-11 PR-H, PR #702 review): a
+- Webhook settings on editor saves: a
   destination update that leaves out a generic webhook's API-only settings
   (`method`, `headers`, `body_template`, `timeout_seconds`, `sign_hmac`)
   keeps the stored values, so a WebUI editor save no longer deletes headers
   or a body template restored through the API; `null` or `{}` (headers) and
   `null` or `""` (body template) clear them.
-- Private-network webhooks on editor saves (round-11 PR-I, PR #703 review):
-  `allow_private_network` is kept like the other API-only webhook settings,
-  so an administrator renaming a private-network webhook no longer breaks its
-  delivery; `false` turns it off. Turning it on stays administrator-only, and
-  that rule now also holds on the destination update path, which wrote the
-  setting without checking it; an owner who is not an administrator can save
-  a destination where an administrator turned it on. The approval covers one
-  target: when such an owner changes the webhook URL, or the SMTP server,
-  port or security of an email destination, `allow_private_network` is turned
-  off until an administrator approves again (PR #706 review F1). A refused
-  update no longer rotates the secret first (F2).
-- Dashboard and Audit health (round-11 PR-G): the Dashboard Storage line
+- Private-network webhooks on editor saves: `allow_private_network` is kept
+  like the other API-only webhook settings, so an administrator renaming a
+  private-network webhook no longer breaks its delivery; `false` turns it off.
+  Turning it on stays administrator-only, and that rule now also holds on the
+  destination update path, which wrote the setting without checking it; an
+  owner who is not an administrator can save a destination where an
+  administrator turned it on. The approval covers one target: when such an
+  owner changes the webhook URL, or the SMTP server, port or security of an
+  email destination, `allow_private_network` is turned off until an
+  administrator approves again. A refused update no longer rotates the secret
+  first.
+- Dashboard and Audit health: the Dashboard Storage line
   shows the run saved in the browser only as a placeholder, marked with its
   time and without a status, until the current checks replace it; the
   workspace summary pills wrap inside their tile, so the Greek "No tokens"
   pill no longer crosses into the next tile at 1440 px.
-- Private-network approval (round-11 PR-K): an administrator can approve or
-  withdraw private-network delivery on any generic webhook or email
-  destination, also another account's private one, with
-  `PUT /api/v2/destinations/{id}/private-network`; it changes only that
-  setting and is audited (`destination.approve_private_network`,
-  `destination.withdraw_private_network`). When an owner's change withdraws
-  the approval, the update response says so
-  (`private_network_approval_withdrawn`, a catalogued `notice`) and the
-  withdrawal is audited.
-- Private-network approval target (round-11 PR-L, PR #708 review): `GET
+- Private-network approval target: `GET
   /api/v2/destinations/{id}/private-network` shows the delivery target as
   `host:port` only, the approval audit records it, and a `PUT` with
-  `expected_target` answers 409 when the owner changed the target in between
-  (L1). An owner's update that withdraws the approval writes the record, with
+  `expected_target` answers 409 when the owner changed the target in
+  between. An owner's update that withdraws the approval writes the record, with
   the approval off, in one transaction before the new credential, so a failed
-  update no longer leaves the approval turned off (L2).
-- Private-network approval hardening (round-11 PR-M, PR #709 review):
-  approving now requires `expected_target`, and a destination whose target
-  cannot be read cannot be approved (L1); the target is checked again inside
-  the write transaction against the stored credential and settings, so a
-  change between the check and the write answers 409 (L2); odd legacy URLs
-  (user information, IPv6, invalid port) are covered by tests (L3).
-- Email destinations keep private-network approval (round-11 PR-N, final
-  sweep F-1): an owner's WebUI editor save of an email destination keeps an
-  administrator's `allow_private_network` approval, as a generic webhook's
-  does; changing the SMTP server, port or security withdraws it with
-  `private_network_approval_withdrawn: true` and the notice.
-- Destination saves (round-11 PR-O, F-2): when a save turns off an
+  update no longer leaves the approval turned off.
+- Private-network approval hardening: approving now requires `expected_target`,
+  and a destination whose target cannot be read cannot be approved; the target
+  is checked again inside the write transaction against the stored credential
+  and settings, so a change between the check and the write answers 409; odd
+  legacy URLs (user information, IPv6, invalid port) are covered by tests.
+- Email destinations keep private-network approval: an owner's WebUI editor
+  save of an email destination keeps an administrator's `allow_private_network`
+  approval, as a generic webhook's does; changing the SMTP server, port or
+  security withdraws it with `private_network_approval_withdrawn: true` and the
+  notice.
+- Destination saves: when a save turns off an
   administrator's private-network approval because the delivery target
   changed, the WebUI shows the server's notice, translated, after the save
   confirmation (destination editor, enable and sharing toggles, Filtering
   sharing toggle).
-- Routes (round-11 PR-O, F-3): the hidden legacy Routes view, its route
-  form and their handlers are removed; routes are assigned in Destinations >
-  Manage routes, which is unchanged.
-- Fresh installation (Gate 2 H-1): a quick start with an empty `secrets/`
+- Fresh installation: a quick start with an empty `secrets/`
   folder no longer stops at startup with "… secret file does not exist". The
   supplied Compose files and `.env.example` leave
   `NOWLERT_EMAIL_GMAIL_CLIENT_SECRET_FILE` and
@@ -964,33 +831,22 @@ in docs/platform-outputs.md.
   `/run/secrets/nowlert_email_microsoft_client_secret` when they exist. A
   mailbox client secret file that cannot be read now leaves that mailbox
   login off with a warning instead of stopping the service.
-- Email Alerts provider status (Gate 2 follow-up, PR #714 review L1): a
+- Email Alerts provider status: a
   Gmail or Microsoft 365 client secret, certificate or private key file that
   is configured but cannot be read is reported as
   `issue: credential_file_unreadable` in `GET /api/v2/email-mailbox-providers`
   and explained on the Email Alerts page, not only in the startup log; no
   path or file contents are shown. An unreadable Microsoft certificate file no
   longer stops the service either.
-- CI fresh-install check (PR #714 review L2): the throwaway run uses its own
+- CI fresh-install check: the throwaway run uses its own
   container name, so it cannot clash with a Nowlert container on the host.
-- Routes API (Gate 2 retest NEW-1): `POST` and `PATCH /api/v2/routes` refuse
+- Routes API: `POST` and `PATCH /api/v2/routes` refuse
   a non-empty `filters` object with 400 and a translated message instead of
   answering 200 and dropping the criteria (and echoing them back); an empty
   object is still accepted. Filtering is set per destination in Filtering;
   docs/platform-routing.md, docs/integrations-and-inputs.md and
   docs/platform-api.md now say so.
-- Fallback routes (Gate 2 retest NEW-2): README.md and the Xen Orchestra
-  guide no longer promise that a fallback route catches a catalogued
-  integration's events; built-in route names in
-  docs/integrations-and-inputs.md match the real names.
-- Docs (Gate 2 knowledge-pack review G-75, G-76): docs/README.md states the
-  capture index's counts and accounts (17 of 26 replaced, the 3 December
-  Audit log capture a crew administrator's with names masked); the
-  deployment guide and the Gmail and Microsoft 365 guides say mailbox
-  credential files are read only at start, so a fixed or rotated file needs
-  a restart, and provider status shows `credential_file_unreadable` until
-  then.
-- Send test results (Test Engineer L-1 after PR #722): an administrator's
+- Send test results: an administrator's
   Send test on another account's destination is now stored, so the card
   shows the last real outcome after a reload; storing it changes only the
   last-test fields and grants no edit rights. A result that cannot be stored
@@ -1000,51 +856,182 @@ in docs/platform-outputs.md.
   destination now carries the last test's outcome, time, HTTP status, error
   code and safe message (never its address, settings or credentials).
 
-### Changed
+### Security
 
-- Run SMTP notification routing off the aiosmtpd event loop while still waiting
-  for each message's routing result before returning SMTP 250, allowing
-  multiple SMTP transactions to progress concurrently without weakening
-  acceptance durability semantics.
-- Resolve delivery routes and their assigned destination metadata in one joined
-  SQLite read, preserving Route.destination_ids, route filters, wildcard
-  fallback, destination de-duplication, and event-local delivery snapshots
-  while removing the separate matching and expansion reads from the hot path.
-- Resolve enabled destination metadata during route expansion and carry the
-  event-local snapshot into delivery workers, avoiding a redundant SQLite
-  destination lookup on the scheduler hot path while keeping secret values
-  resolved only at delivery time.
-- Batch concurrent delivery-history inserts into durable SQLite transactions
-  and return committed attempt metadata without a redundant post-insert read,
-  reducing hot-path contention while preserving synchronous history durability.
-- Dispatch destination deliveries concurrently with bounded fair scheduling
-  (50 active globally, 10 per destination by default), allow independent
-  SQLite connections to overlap outside maintenance windows, and add a
-  repeatable delivery/Teams-render benchmark harness.
-- Complete Microsoft Teams Classic Card coverage for Xen Orchestra, Zabbix,
-  Grafana, Portainer, Proxmox, QNAP, Synology, TrueNAS, UniFi
-  Network/Protect/Drive, Home Assistant, Redfish, Supermicro, HPE iLO,
-  Dell iDRAC, and generic/Nowlert fallback while keeping Modern unchanged.
-- Make destination-card Send test a Nowlert-owned notification with the
-  Nowlert icon across Discord, Teams, Slack, and Generic Webhook, rendered in
-  each destination's selected presentation instead of inheriting route-source
-  branding.
-- Generic Webhook Classic now reuses the approved source-specific Discord
-  Classic presentation and exposes it as destination-neutral
-  `classic_card_v1` metadata inside the existing `nowlert.event.v1`
-  envelope, without changing Generic Webhook Modern or transport behavior.
+- Outbound delivery redirects: Discord, Teams, Slack and Generic webhook
+  deliveries, the Discord image uploads and the older YAML-configured Discord
+  and Teams outputs no longer let the HTTP client follow redirects. A redirect
+  is followed only when its target passes the same check as the destination URL
+  (credential-free https, a public address unless an administrator approved
+  private-network delivery, Slack's own hosts for Slack), for at most three
+  hops; credential headers are not sent to another origin. Anything else fails
+  without retry as `redirect_refused`, shown in Send test and Delivery history.
+  Without an HTTP proxy, Nowlert connects only to an address it has checked
+  (the host is resolved once at connect time and every answer checked; TLS
+  still verifies the host name), so a DNS answer that changes between the check
+  and the connection fails as `address_refused` before any TCP connect, the
+  same for open and closed ports (a failed lookup is reported as such and never
+  retried unpinned); a redirect on the older YAML outputs never reuses the
+  unchecked first connection. Through a proxy from the environment
+  (`HTTPS_PROXY`/`HTTP_PROXY`), which stays supported, that connection goes to
+  the proxy, so only the URL and redirect checks apply (logged once; see
+  docs/deployment.md). The destination is still resolved with the container's
+  DNS for the address check, so a proxy-only network without DNS for external
+  names fails the check, as before. IPv4 addresses embedded in NAT64 addresses
+  (`64:ff9b::/96`) are judged as IPv4, so a private one is refused unless
+  private-network delivery is approved. Nowlert Mobile keeps refusing every
+  redirect.
+- Private-network destinations: before this release the destination update path
+  let an owner who is not an administrator turn on `allow_private_network`.
+  Database migration 19 (schema 19) turns it off on every destination whose
+  owner is not an administrator; an administrator re-approves the destinations
+  that need private-network delivery with `PUT
+  /api/v2/destinations/{id}/private-network` (or **Approve private network** on
+  its card). Administrators' own destinations are unchanged.
+- Data Tools export: webhook header values and
+  `body_template` are no longer exported, every destination's settings pass
+  through the credential redactor, and the redacted paths are listed in
+  `settings_redacted`. Import accepts the redacted export, lists those
+  settings for re-entry and imports the destination disabled.
+- Data Tools export: a webhook `headers` value that is not
+  an object is dropped, and the credential sanitizer also hides
+  `user:password@` in URLs and `Basic` credentials.
+
+### Migration note: generic webhook custom transport
+
+Generic webhook settings `method`, `headers`, `body_template`,
+`timeout_seconds` and `sign_hmac` are honoured again (they were stored but not
+applied since 17 September 2026). Details are in docs/platform-outputs.md.
+
+- **What changes.** A new destination, or one its owner explicitly activates,
+  is delivered with its method, headers (settings, then credential headers),
+  rendered template (at most 64 KiB) and timeout. With `sign_hmac`, it also
+  carries an `X-Nowlert-Signature: sha256=<hex>` HMAC-SHA256 over the exact
+  body, keyed with the credential's `hmac_secret` (16 to 4096 bytes).
+  `Content-Type`, `X-Nowlert-*` and hop-by-hop headers cannot be set.
+  Credentials such as `Authorization` go only in the encrypted credential.
+- **What does not change.** Existing destinations that carry these settings
+  are not switched over. They are **pending review** and are delivered
+  exactly as before, as a plain `POST`, with one exception (below). The API
+  reports the state
+  (`webhook_transport`, and `webhook_transport_state` on an administrator's
+  metadata-only entry for another account's private destination, without the
+  URL). The WebUI shows it too:
+  - a **Review needed** or **Custom transport** badge on the owner's card;
+  - **Review needed** on an administrator's metadata-only card;
+  - a **Custom transport** section in the owner's editor: its **Turn on these
+    settings when saving** checkbox turns all pending values on, and a
+    rename alone does not;
+  - the signing-key hint and the Discord warning, with a way to remove unused
+    values;
+  - in Preview, Discord URLs show the native Discord message.
+
+  Imports start pending review,
+  and exports never mark a destination as active.
+- **How to activate.** The owner reviews the settings and saves them with
+  `PATCH /api/v2/destinations/{id}`, naming a transport key or sending
+  `"custom_transport": true` in `settings`. A rename, an enable toggle or a
+  save of other settings does not activate it.
+- **Changes by anyone else.** If anyone other than the owner changes an
+  active destination's credential or its custom values, it goes back to
+  pending review. Such a change replaces the credential whole, so the
+  owner's signing key and credential headers never follow a URL someone else
+  chose. In this release only the owner can change a destination, so this
+  rule is a safeguard.
+- **Redirects.** A custom transport follows a redirect only within the same
+  origin, keeping its method, body and signature. A redirect to another
+  origin is refused (`redirect_refused`).
+- **Fail closed, and the one case that stops on upgrade.** `sign_hmac`
+  without an `hmac_secret` is never sent unsigned:
+  - turning the custom transport on that way is refused with a 400;
+  - a destination that has `sign_hmac: true` and no signing key sends
+    nothing and reports `hmac_secret_missing` ("Signing is on, but the
+    webhook credential has no signing key; nothing was sent. Add a signing
+    key or switch signing off, then save.") in Delivery history, Send test,
+    Preview and the API's destination warnings;
+  - **on upgrade this includes pending rows.** Older releases sent them as
+    an unsigned plain `POST`; they now stop.
+  - **To fix:** as the owner, either add a signing key with `PATCH
+    /api/v2/destinations/{id}` and `{"secret": {"hmac_secret": "<16 to 4096
+    bytes>"}, "settings": {"custom_transport": true}}`, or turn signing off
+    with `{"settings": {"sign_hmac": false}}`, then save. Either save is the
+    owner's review, so the other custom settings take effect too.
+- **Discord.** A Discord webhook URL stays native Discord delivery. Custom
+  transport settings for it are refused with a 400. Existing rows that carry
+  them keep working and do not use them; the API reports a `discord_url`
+  warning.
+- **Whole numbers.** Integer destination settings (a webhook's
+  `timeout_seconds`, an email `port`) refuse fractions such as `7.5` with a
+  400 instead of storing `7`. Digit strings such as `"7"` stay accepted.
+- **Destination permissions.** `/api/v2/users/{id}/destination-permissions`
+  still stores grants and answers 200. Each permission now carries
+  `"grants_apply": false`, because only the owner edits a destination in
+  this release.
+- **Hidden URL.** The webhook URL, signing key and credential headers are
+  never shown again, in the API, Preview, the administrator's metadata-only
+  entry or exports. This is a security feature and needs no action.
+- **Editing the URL.** A webhook `secret` is handled by its shape:
+  - a plain string, or an object with only `url`, is a URL-only edit and now
+    keeps the credential's `hmac_secret` and headers;
+  - an object without `url` updates only the keys it names, and `null`
+    removes a key;
+  - an object with `url` and other keys is a whole credential and replaces
+    the stored one exactly as before.
+
+### Documentation
+
+- Screenshot privacy inventory: the five vendor captures that keep a mouse
+  pointer are recorded as kept on purpose; the three kept masks over vendor
+  text are recorded as a documented limit of the screenshot policy.
+  `docs/webui.md` says plainly that there is no Routes
+  page by design and that routes are managed in Destinations > Manage routes.
+- Screenshots retaken on 28 November 2026 (pull requests 674, 677 and 685; pull
+  request 678 updated the capture index and the privacy guide text, no capture)
+  from Development as the neutral test administrator `nowlert-admin`: the
+  Settings and Audit log captures, then nine more after the sign-in, Delivery
+  history and Email Alerts fixes of pull requests 675 and 676 (the 1440, 768
+  and 390 px Routing Flow captures, the 1440 and 768 px Email Alerts rules
+  captures, both Security captures and the Synology- and Zabbix-filtered
+  Delivery history captures). The capture index and the screenshot privacy
+  review record each file; only record identifiers, and on the unembedded
+  Zabbix capture the fixture host labels, are masked with solid black
+  rectangles. The Settings and Audit log captures came from Development
+  `ea51fc67`, after the update card and the audit trend colours changed; the
+  nine others from `fd6bd11f`. The Users capture was retaken the same evening
+  from `1dd32db2`, after its Role column and Recent activity labels changed
+  (pull request 685).
+- Screenshot privacy review of 18 November 2026 (commit a381467, pull request
+  667): new 1440 px Dashboard and Routing Flow captures of Development, Live
+  with the month's data; solid black boxes replace the blur in four Zabbix and
+  Settings captures and cover the host-name fragment and blurred names in the
+  historical v3.1.0 Routing Flow and the end of the repository label in the
+  v3.1.0 Xen Orchestra card; the three token captures, opened and free of
+  token values, are linked again; the WebUI guide's pager wording, change list
+  and Backups note and the Docker Hub capture note are corrected; the open
+  privacy points are recorded as decided.
+- Fallback routes: README.md and the Xen Orchestra
+  guide no longer promise that a fallback route catches a catalogued
+  integration's events; built-in route names in
+  docs/integrations-and-inputs.md match the real names.
+- Docs: docs/README.md states the
+  capture index's counts and accounts (17 of 26 replaced, the 3 December
+  Audit log capture a test administrator's with names masked); the
+  deployment guide and the Gmail and Microsoft 365 guides say mailbox
+  credential files are read only at start, so a fixed or rotated file needs
+  a restart, and provider status shows `credential_file_unreadable` until
+  then.
 
 ## 3.1.2 - 2026-08-20
 
 ### Changed
 
 - Improve the README first-screen Community Edition positioning and Quick Start
-  path while preserving the existing operator/deployment depth.
+  path while preserving the existing administrator/deployment depth.
 - Refresh production dependencies included in the v3.1.2 candidate, including
   `charset-normalizer` 3.5.1.
 - Synchronize the runtime version, production image defaults, README, Docker Hub
-  text, deployment examples, current operator guides, release notes, QA
-  checklist, and release tests on v3.1.2.
+  text, deployment examples, current administrator guides, release notes,
+  release checklist, and release tests on v3.1.2.
 - Keep the approved v3.1.0 screenshot set as the current visual baseline because
   v3.1.2 does not introduce a visual redesign.
 
@@ -1052,8 +1039,8 @@ in docs/platform-outputs.md.
 
 - Replace broken Docker Hub references to nonexistent v3.1.1 screenshots with
   the packaged approved v3.1.0 visual baseline.
-- Remove stale v3.1.1 current-release identity from operator documentation while
-  preserving historical v3.1.1 release records and upgrade/rollback context.
+- Remove stale v3.1.1 current-release identity from administrator documentation
+  while preserving historical v3.1.1 release records and upgrade/rollback context.
 
 ### Release engineering
 
@@ -1063,7 +1050,7 @@ in docs/platform-outputs.md.
   false-negative promotion failure.
 - Require release finalization to prove the requested `vMAJOR.MINOR.PATCH` tag
   equals `v` plus the version embedded in the exact source commit.
-- Require the matching release notes and QA checklist to exist on the release
+- Require the matching release notes and release checklist to exist on the release
   source before publication.
 - Extend release/documentation validation so stale current-guide version
   identity and a missing v3.1.2 changelog entry fail automated validation.
@@ -1085,7 +1072,7 @@ in docs/platform-outputs.md.
   explicit WebUI confirmation, and audit coverage.
 - Add administrator deletion of individual private state backups without
   affecting unrelated snapshots.
-- Add current v3.1.1 release notes, QA checklist, documentation index, and a
+- Add current v3.1.1 release notes, release checklist, documentation index, and a
   documentation validator that binds public docs/screenshots to the release.
 
 ### Changed
@@ -1198,7 +1185,7 @@ in docs/platform-outputs.md.
 - Reject Microsoft Teams messages larger than 28 KiB before sending and persist
   the safe `teams_payload_too_large` destination-test result.
 - Describe HTTP 202 Teams workflow responses as accepted rather than delivered
-  and ask operators to confirm that the card appeared in the channel.
+  and ask administrators to confirm that the card appeared in the channel.
 - Preserve HPE iLO source branding and keep generic destination-test payloads
   below the Microsoft Teams webhook limit.
 
@@ -1587,7 +1574,7 @@ in docs/platform-outputs.md.
 ### Security
 
 - Invalid external YAML never replaces the last known-good runtime state. The
-  WebUI reports the validation error until the operator repairs the file.
+  WebUI reports the validation error until an administrator repairs the file.
 - Nested credential objects are recursively redacted while non-secret token
   metadata remains visible.
 
@@ -1653,7 +1640,7 @@ in docs/platform-outputs.md.
   digest, expires it after 30 minutes, rate-limits attempts, and consumes it
   after creating the first administrator.
 - Added a responsive first-run WebUI that accepts the one-time container-output
-  token and lets the operator choose the initial administrator username and
+  token and lets the person installing Nowlert choose the initial administrator username and
   password without running an account-management command.
 
 ### Security

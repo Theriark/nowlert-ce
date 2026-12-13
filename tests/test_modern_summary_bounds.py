@@ -17,10 +17,10 @@ from models import Notification
 
 
 @pytest.mark.parametrize("source", ["email", "semaphore"])
-@pytest.mark.parametrize("category", ["Backup", "CE QA OpenAI synthetic", "Déploiement 日本語 " * 8])
+@pytest.mark.parametrize("category", ["Backup", "CE Lab OpenAI synthetic", "Déploiement 日本語 " * 8])
 def test_summary_values_stay_inside_cells_and_fixed_strip(monkeypatch, tmp_path, source, category):
     renderer = GenericFallbackDiscordModernImageRenderer(tmp_path)
-    item = Notification(source=source, title="CE QA OpenAI incident update", status="information",
+    item = Notification(source=source, title="CE Lab OpenAI incident update", status="information",
                         category=category, body="Synthetic incident: resolved", start_time="2026-10-15 12:49:36 UTC",
                         metadata={"classification": "information", "severity": "information",
                                   "group": category, "provider": "imap"})
@@ -129,7 +129,7 @@ def test_long_category_does_not_shrink_short_severity_and_time(tmp_path, rendere
     renderer = renderer_class(tmp_path)
     metrics = [
         ("status", "Severity", "critical", renderer.TEXT),
-        ("sync", "Category", "CE QA Mock Email Alerts 20261015 Production Incident", renderer.TEXT),
+        ("sync", "Category", "CE Lab Mock Email Alerts 20261015 Production Incident", renderer.TEXT),
         ("clock", "Event time", "\u2014", renderer.TEXT),
     ]
     left, right = renderer.CARD_SIDE_PADDING, renderer.WIDTH - renderer.CARD_SIDE_PADDING
@@ -149,5 +149,5 @@ def test_long_category_does_not_shrink_short_severity_and_time(tmp_path, rendere
     assert widths[0] >= needed("Severity", "critical")
     assert widths[2] >= needed("Event time", "\u2014")
     # The long category receives every remaining pixel instead of a fixed share.
-    assert widths[1] > needed("Category", "CE QA Mock") + 200
+    assert widths[1] > needed("Category", "CE Lab Mock") + 200
     assert cells[0][1] < cells[1][0] < cells[1][1] < cells[2][0] < cells[2][1] <= right

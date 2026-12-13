@@ -450,7 +450,7 @@ def test_v310_management_descriptions_content_headers_and_ranking_empty_states()
     )
     for copy in descriptions:
         assert copy in markup
-    # Round 11 (L-9): the hidden Routes view is gone.
+    # The hidden Routes view is gone.
     assert "Connect integrations and inputs to destinations with priorities and event filters." not in markup
 
     assert 'data-panel-header="destinations"' not in markup
@@ -674,7 +674,7 @@ def test_audit_context_and_explicit_health_checks():
     assert "item.actor_username" in script
     assert "item.actor_user_id" in script
     assert "item.resource_id" in script
-    # The readable label, never the raw action code (UI walk UI-EN-11).
+    # The readable label, never the raw action code.
     assert 'text: auditActionLabel(item.action)' in script
     assert 'text: item.action || "unknown"' not in script
     assert 'text: auditDetailsText(item.details)' in script
@@ -708,7 +708,7 @@ def test_admin_delete_controls():
         'actionButton(t("Delete"), "delete-user", item.id, "danger")'
         in script
     )
-    # Each row's Delete names its snapshot for screen readers (#734).
+    # Each row's Delete names its snapshot for screen readers.
     assert (
         'backupRowAction("delete-backup", item.id, t("Delete"), "trash", "danger"'
         in script
@@ -820,7 +820,7 @@ def test_20260918_webui_polish_regressions():
     assert "<h2 data-i18n>Security</h2>" in markup
 
 
-def test_20260918_round_two_screenshot_regressions():
+def test_20260918_screenshot_corrections_part_two():
     routing = (ROOT / "src" / "webui" / "routing_flow.js").read_text(encoding="utf-8")
     app = (ROOT / "src" / "webui" / "app.js").read_text(encoding="utf-8")
     headers = (ROOT / "src" / "webui" / "page_headers.js").read_text(encoding="utf-8")
@@ -870,7 +870,7 @@ def test_20260918_round_two_screenshot_regressions():
 
 
 
-def test_20260918_round_three_screenshot_regressions():
+def test_20260918_screenshot_corrections_part_three():
     reference = (ROOT / "src" / "webui" / "reference_acceptance.js").read_text(encoding="utf-8")
     styles = (ROOT / "src" / "webui" / "reference_acceptance.css").read_text(encoding="utf-8")
 
@@ -890,11 +890,11 @@ def test_20260918_round_three_screenshot_regressions():
     assert ".reference-users-activity-dialog" in styles
 
     # Only Updates is compressed in this pass; Regional settings selectors are
-    # not part of the round-three compact overrides.
-    round_three = styles[styles.index("/* 2026-09-18 round-three screenshot corrections. */"):]
-    assert ".reference-updates-card {" in round_three
-    assert ".reference-updates-card .reference-update-status-card" in round_three
-    assert ".reference-regional-card {" not in round_three
+    # not part of the third set of compact overrides.
+    part_three = styles[styles.index("/* 2026-09-18 round-three screenshot corrections. */"):]
+    assert ".reference-updates-card {" in part_three
+    assert ".reference-updates-card .reference-update-status-card" in part_three
+    assert ".reference-regional-card {" not in part_three
 
     # Security is forced after i18n/runtime layers, including later mutations.
     assert "function forceProfileTitle()" in reference
@@ -904,7 +904,7 @@ def test_20260918_round_three_screenshot_regressions():
 
     # Uploaded avatar images do not inherit the amber avatar gradient/glow.
     assert ".avatar.avatar-image {" in styles
-    assert "box-shadow: none !important;" in round_three
+    assert "box-shadow: none !important;" in part_three
     assert "#account-avatar.avatar-image" in styles
     assert "#profile-avatar.avatar-image" in styles
 
@@ -912,12 +912,12 @@ def test_20260918_round_three_screenshot_regressions():
     # compacted to align visually with Profile & access.
     assert "You are currently signed in on this device." not in reference
     assert "No suspicious activity detected." not in reference
-    assert "grid-template-columns: minmax(0, 1fr) 188px !important;" in round_three
-    assert "min-height: 31px !important;" in round_three
+    assert "grid-template-columns: minmax(0, 1fr) 188px !important;" in part_three
+    assert "min-height: 31px !important;" in part_three
 
 
 
-def test_20260918_round_four_footer_destination_and_security_regressions():
+def test_20260918_footer_destination_and_security_corrections():
     app = (ROOT / "src" / "webui" / "app.js").read_text(encoding="utf-8")
     cleanup = (ROOT / "src" / "webui" / "acceptance_cleanup.js").read_text(encoding="utf-8")
     destination = (ROOT / "src" / "webui" / "destination_overview_acceptance.js").read_text(encoding="utf-8")
@@ -942,26 +942,26 @@ def test_20260918_round_four_footer_destination_and_security_regressions():
 
     # The shared pager retains the accepted editable Page [n] of N status.
     assert "function referencePageNumbers(page, totalPages)" not in management
-    round_four = styles[styles.index("/* 2026-09-18 round-four screenshot corrections. */"):]
-    assert "background-image: none !important;" in round_four
-    assert "minmax(250px, 1.62fr)" in round_four
-    assert "height: 76px !important;" in round_four
-    assert "border-right: 1px solid rgba(148, 163, 184, 0.2) !important;" in round_four
-    assert "gap: 4px !important;" in round_four
+    part_four = styles[styles.index("/* 2026-09-18 round-four screenshot corrections. */"):]
+    assert "background-image: none !important;" in part_four
+    assert "minmax(250px, 1.62fr)" in part_four
+    assert "height: 76px !important;" in part_four
+    assert "border-right: 1px solid rgba(148, 163, 184, 0.2) !important;" in part_four
+    assert "gap: 4px !important;" in part_four
 
     # Security cards share the same row height and the posture column consumes
     # its full height rather than collapsing after the removed descriptions.
-    assert ".reference-account-grid {" in round_four
-    assert "align-items: stretch !important;" in round_four
-    assert ".reference-profile-card," in round_four
-    assert "align-self: stretch !important;" in round_four
-    assert "grid-template-rows: auto minmax(0, 1fr) auto !important;" in round_four
-    assert "grid-template-columns: minmax(0, 1fr) 236px !important;" in round_four
-    assert "grid-template-rows: minmax(0, 1fr) 1px minmax(0, 1fr) 1px minmax(0, 1fr) !important;" in round_four
+    assert ".reference-account-grid {" in part_four
+    assert "align-items: stretch !important;" in part_four
+    assert ".reference-profile-card," in part_four
+    assert "align-self: stretch !important;" in part_four
+    assert "grid-template-rows: auto minmax(0, 1fr) auto !important;" in part_four
+    assert "grid-template-columns: minmax(0, 1fr) 236px !important;" in part_four
+    assert "grid-template-rows: minmax(0, 1fr) 1px minmax(0, 1fr) 1px minmax(0, 1fr) !important;" in part_four
 
 
 
-def test_20260918_round_five_history_audit_settings_regressions():
+def test_20260918_history_audit_settings_corrections():
     delivery = (ROOT / "src" / "webui" / "destination_overview_acceptance.js").read_text(encoding="utf-8")
     delivery_css = (ROOT / "src" / "webui" / "destination_overview_acceptance.css").read_text(encoding="utf-8")
     management = (ROOT / "src" / "webui" / "management_consistency.js").read_text(encoding="utf-8")
@@ -977,13 +977,13 @@ def test_20260918_round_five_history_audit_settings_regressions():
 
     # The list card owns the outside border; the pager no longer draws a
     # second rounded box/bottom line inside Delivery History or Audit Log.
-    round_five = styles[styles.index("/* 2026-09-18 round-five screenshot corrections. */"):]
-    assert "border: 0 !important;" in round_five
-    assert "border-radius: 0 !important;" in round_five
-    assert "box-shadow: none !important;" in round_five
-    assert "grid-template-rows: 76px !important;" in round_five
-    assert "grid-template-rows: 14px 36px !important;" in round_five
-    assert "padding: 7px 9px 19px !important;" in round_five
+    part_five = styles[styles.index("/* 2026-09-18 round-five screenshot corrections. */"):]
+    assert "border: 0 !important;" in part_five
+    assert "border-radius: 0 !important;" in part_five
+    assert "box-shadow: none !important;" in part_five
+    assert "grid-template-rows: 76px !important;" in part_five
+    assert "grid-template-rows: 14px 36px !important;" in part_five
+    assert "padding: 7px 9px 19px !important;" in part_five
 
     # Regional settings remains the reference. Updates must not receive a
     # measured inline height because that can clip its nested cards while the
@@ -994,12 +994,12 @@ def test_20260918_round_five_history_audit_settings_regressions():
     assert "regional.getBoundingClientRect().height" not in reference
     assert "targetHeight" not in reference
     assert "requestAnimationFrame(alignSettingsReferenceCards);" in reference
-    assert ".reference-updates-card #update-check-metadata" in round_five
-    assert "display: none !important;" in round_five
+    assert ".reference-updates-card #update-check-metadata" in part_five
+    assert "display: none !important;" in part_five
 
 
 
-def test_round19_served_html_cache_busts_round18_acceptance_assets():
+def test_served_html_cache_busts_the_acceptance_assets():
     service = WebUIService(enabled_config(), root=ROOT)
     response = service.response("/")
     assert response is not None and response.status == 200
@@ -1101,7 +1101,7 @@ def test_private_destination_admin_card_tracks_owner_state_and_matches_read_only
     assert "pointer-events: none;" in management_css
 
     # Admin private cards keep the same action order and geometry as ordinary
-    # read-only cards; since #726 live finding L-3, a card with two actions
+    # read-only cards; a card with two actions
     # shares the row equally at every width instead of filling half of it.
     action_block = destination[
         destination.index('className: "resource-actions acceptance-private-actions"'):
@@ -1122,7 +1122,7 @@ def test_refresh_request_budget_and_dashboard_first_paint_regressions():
     assert 'if (state.user && view === "destinations") {' in app
 
     # The base workspace owns the initial Dashboard data request set, including
-    # filtering, and publishes one readiness event for layered presentation.
+    # filtering, and publishes one ready event for layered presentation.
     assert 'filters: [t("Filtering"), request("/filters"), (value) => {' in app
     assert "state.workspaceLoadedAt = Date.now();" in app
     assert 'new CustomEvent("nowlert:workspace-loaded"' in app
@@ -1194,7 +1194,7 @@ def test_routing_flow_intentional_abort_does_not_flash_stale():
 
 
 def test_audit_table_partial_tone_matches_the_workbench():
-    # #747 review r8 L3 / r9 note 2: the classic Audit table shows a
+    # The classic Audit table shows a
     # housekeeping run's "partial" in its own tone and any other "partial"
     # as a warning, like the Audit workbench (page_headers auditTone).
     script = (ROOT / "src" / "webui" / "app.js").read_text(encoding="utf-8")

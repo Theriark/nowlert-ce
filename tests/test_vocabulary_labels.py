@@ -105,7 +105,7 @@ def _collisions(where: str, texts: set[str], catalogue: dict[str, str]) -> list[
 
 
 def test_no_integration_shows_two_identical_labels_in_any_language():
-    """#724 live finding V-1 and Test Engineer R-1: in the Filtering editor,
+    """In the Filtering editor,
     values with the same English label (Prometheus "warn" and "warning", both
     "Warning") are one choice. Every other label shown in one integration's
     editor, across all of its enum fields (severities and statuses), must
@@ -132,7 +132,7 @@ def test_no_integration_shows_two_identical_labels_in_any_language():
 
 
 def test_delivery_history_severity_and_outcome_pills_differ_in_every_language():
-    """Test Engineer R-1: Delivery history shows a severity pill and an
+    """Delivery history shows a severity pill and an
     outcome pill side by side. A severity and an outcome with different
     English labels must not read the same in any catalogue (Russian "Ошибка"
     for both the error severity and the failed outcome)."""

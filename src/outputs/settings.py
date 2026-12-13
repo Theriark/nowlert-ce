@@ -95,7 +95,7 @@ def validate_public_https_url(value, field: str) -> str:
 
     field names the value as an identifier (a configuration path such as
     "outputs.discord.ops.webhook"), which stays as it is in every language;
-    a field the user sees gets whole sentences of its own (Gate 2 walk L-2).
+    a field the user sees gets whole sentences of its own.
     """
 
     problem = https_url_problem(value)
@@ -153,7 +153,7 @@ def validate_destination_secret_url(output_type, secret) -> None:
         valid = False
     if not valid:
         # Whole sentences, named as the form names the field, so every
-        # language translates all of it (Gate 2 walk L-2).
+        # language translates all of it.
         if kind == "discord":
             raise ValueError(
                 "Webhook URL must be a complete https:// address without a user name "
@@ -276,7 +276,7 @@ def merge_api_only_webhook_settings(stored_type, next_type, stored, requested):
     return merged
 
 
-# --- Generic webhook custom transport (Ruben's decisions, 3 Dec 2026) -------
+# --- Generic webhook custom transport ----------------------------------------
 #
 # A generic webhook's method, headers, body_template, timeout_seconds and
 # sign_hmac are honoured only once the destination's owner has saved it with
@@ -319,7 +319,7 @@ _TRANSPORT_HEADERS = {
 }
 
 # Catalogued (src/webui/i18n) messages of the custom transport.
-# Plain words, no field names (Test Engineer L-1 on #731).
+# Plain words, no field names.
 HMAC_SECRET_REQUIRED_ERROR = (
     "Signing is on but no signing key is stored. Add a signing key of 16 to "
     "4096 bytes, or turn signing off."
@@ -819,7 +819,7 @@ def _smtp_username(value) -> str:
 
 
 # Each email address field says what is wrong in plain words (catalogued in
-# src/webui/i18n), never its field name (#737 Test Engineer L-5).
+# src/webui/i18n), never its field name.
 _EMAIL_MESSAGES = {
     "from_address": {"invalid": "The sender address must be a valid email address."},
     "reply_to": {"invalid": "The reply-to address must be a valid email address."},
@@ -882,7 +882,7 @@ def _email_address(value, field: str) -> str:
 
 # What people see for a setting that is not a yes or no, or not a whole number
 # in range: plain words for each setting a user can reach, never its field name
-# (#736 Test Engineer L-3; catalogued in src/webui/i18n). Other keys keep the
+# (catalogued in src/webui/i18n). Other keys keep the
 # generic message, which names the key for API callers.
 _BOOLEAN_MESSAGES = {
     "components_v2": "Use Components v2 must be on or off (true or false).",
@@ -906,8 +906,8 @@ _MISPLACED_MESSAGES = {
 
 
 # A setting this destination type does not have (switching types, an import):
-# named by its label for every setting a WebUI form or an import can carry
-# (#737 Test Engineer L-5). Other keys keep the generic message, which names
+# named by its label for every setting a WebUI form or an import can carry.
+# Other keys keep the generic message, which names
 # the key for API callers.
 _NOT_APPLICABLE_MESSAGES = {
     "components_v2": "“Use Components v2” applies only to Discord destinations.",

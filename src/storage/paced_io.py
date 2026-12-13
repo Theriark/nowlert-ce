@@ -1,4 +1,4 @@
-"""Writing large files without stalling the database (#747).
+"""Writing large files without stalling the database.
 
 A file sync (fsync) on a filesystem waits while other unwritten data on that
 filesystem is written out. Every SQLite commit syncs the database file while
@@ -26,7 +26,7 @@ from pathlib import Path
 # meanwhile queues behind one small chunk at most. After each chunk a pause
 # of at least PAUSE_FACTOR times its writing time (and the rate) leaves the
 # disk to the database's own commits most of the time: on a slow disk the
-# copy slows down instead of them (#747: 8 MiB chunks took 1.5 s each on a
+# copy slows down instead of them (8 MiB chunks took 1.5 s each on a
 # busy disk, and commits waited behind them).
 CHUNK_BYTES = 1024 * 1024
 MAX_BYTES_PER_SECOND = 32 * 1024 * 1024
@@ -35,7 +35,7 @@ PAUSE_FACTOR = 2.0
 # sync_file_range(2): write one range of a file to disk and wait for it,
 # without the filesystem journal commit an fsync forces. Linux only; other
 # systems sync the file as a whole (fdatasync where Python has it, fsync on
-# macOS and Windows: #747 review r10 L1).
+# macOS and Windows).
 _SYNC_FILE_RANGE_WAIT_BEFORE = 1
 _SYNC_FILE_RANGE_WRITE = 2
 _SYNC_FILE_RANGE_WAIT_AFTER = 4

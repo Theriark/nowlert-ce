@@ -127,18 +127,18 @@ def test_teams_public_media_origin_is_derived_from_health_url():
     module = load_module()
     assert module.teams_public_media(
         argparse.Namespace(
-            health_url="https://ce-dev-nowlert.theriark.dev/api/health"
+            health_url="https://ce-dev.example.test/api/health"
         )
     ) == {
         "NOWLERT_TEAMS_PUBLIC_BASE_URL": (
-            "https://ce-dev-nowlert.theriark.dev"
+            "https://ce-dev.example.test"
         )
     }
 
     with pytest.raises(module.DokployError):
         module.teams_public_media(
             argparse.Namespace(
-                health_url="http://ce-dev-nowlert.theriark.dev/api/health"
+                health_url="http://ce-dev.example.test/api/health"
             )
         )
 

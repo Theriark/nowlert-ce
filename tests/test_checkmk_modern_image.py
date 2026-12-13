@@ -12,7 +12,7 @@ from outputs.discord import DiscordOutput
 ROOT = Path(__file__).resolve().parents[1]
 ERROR = (
     "[mgmt_snmp] SNMP Error: Timeout: No Response from monitored host (Exit-Code: 1)(!!), "
-    "[piggyback] Successfully processed from source VM-01, Successfully processed from source VM-06, "
+    "[piggyback] Successfully processed from source srv-01, Successfully processed from source srv-06, "
     "Missing monitoring data for plugins, "
     + ", ".join("mgmt_dell_idrac_" + plugin + "(!)" for plugin in
                 ("fans", "power", "power_unit", "amperage_current", "amperage_power", "cpu",

@@ -1,4 +1,4 @@
-"""Round-11 PR-H (CR702-L1): an editor save keeps API-only webhook settings."""
+"""An editor save keeps API-only webhook settings."""
 
 from __future__ import annotations
 
@@ -73,7 +73,7 @@ def test_editor_style_save_keeps_restored_headers_and_body_template(platform_api
     assert settings["headers"] == {"X-Auth": "restored-value"}
     assert settings["body_template"] == {"text": "${title}"}
     assert settings["method"] == "PUT"
-    # CR703-N1: the timeout and signing choice survive an editor save too.
+    # The timeout and signing choice survive an editor save too.
     assert settings["timeout_seconds"] == 25
     assert settings["sign_hmac"] is True
     # The owner's editor save keeps the custom transport turned on.
@@ -132,14 +132,14 @@ def test_merge_leaves_other_types_and_type_changes_alone():
         "message_style": "classic",
         "headers": {"X-Auth": "v"},
     }
-    # allow_private_network is kept like the other API-only settings
-    # (round-11 PR-I); who may turn it on is checked by the store.
+    # allow_private_network is kept like the other API-only settings;
+    # who may turn it on is checked by the store.
     assert merge_api_only_webhook_settings(
         "webhook", "webhook", {**stored, "allow_private_network": True}, requested
     )["allow_private_network"] is True
 
 
-# Round-11 PR-I (CR703-N2): allow_private_network survives editor saves; only
+# allow_private_network survives editor saves; only
 # an administrator may turn it on.
 
 def _private_webhook(platform, *, owner_user_id=None):
@@ -308,7 +308,7 @@ def test_only_an_administrator_can_turn_allow_private_network_on(platform_api): 
     assert _settings(platform_api, owned_id)["allow_private_network"] is False
 
 
-# PR #706 review F1-F3: an administrator's approval covers one delivery
+# An administrator's approval covers one delivery
 # target; a refused request writes nothing; flags set through the old bug
 # are cleared by migration 19.
 

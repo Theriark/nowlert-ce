@@ -35,8 +35,8 @@ def mobile_card_cases():
                     for index, notification in enumerate(parsed if isinstance(parsed, list) else [parsed]):
                         cases.append((str(relative) + ':' + str(index), notification))
     # Sources without an on-disk raw fixture reuse the established destination cases.
-    from test_round42_final_ee_classic_v1 import xo_success
-    from test_round44_zabbix_classic_cleanup import zabbix_notification
+    from test_discord_classic_xo_success import xo_success
+    from test_zabbix_discord_classic import zabbix_notification
     from test_teams_classic_prometheus import prometheus_notification
     from test_generic_fallback_classic import smtp_notification
     cases.extend([('xo:success', xo_success()), ('zabbix:problem', zabbix_notification('problem')),

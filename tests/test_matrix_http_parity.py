@@ -44,7 +44,7 @@ def test_platform_runtime_uses_application_token_auth_for_matrix_sources(monkeyp
     handler = object.__new__(native_http.HTTPHandler)
     handler.server = SimpleNamespace(api=API(), shared_secret="legacy-shared-secret")
     handler.headers = {"Authorization": "Bearer matrix-token"}
-    handler.client_address = ("10.42.20.67", 50000)
+    handler.client_address = ("192.0.2.67", 50000)
     monkeypatch.setattr(handler, "_authenticated", lambda path, query: False)
 
     assert handler._authenticated_application(
@@ -52,7 +52,7 @@ def test_platform_runtime_uses_application_token_auth_for_matrix_sources(monkeyp
         "/portainer/alerts",
         "",
     )
-    assert calls == [("portainer", "10.42.20.67", "Bearer matrix-token")]
+    assert calls == [("portainer", "192.0.2.67", "Bearer matrix-token")]
 
 
 @pytest.mark.parametrize("query,headers,accepted", [
@@ -79,9 +79,9 @@ def test_portainer_url_token_uses_scoped_authorization(query, headers, accepted)
     handler = object.__new__(native_http.HTTPHandler)
     handler.server = SimpleNamespace(api=API(), shared_secret="")
     handler.headers = headers
-    handler.client_address = ("10.42.20.67", 50000)
+    handler.client_address = ("192.0.2.67", 50000)
     assert handler._authenticated_application("portainer", "/portainer/alerts", query) is accepted
-    assert calls == [("portainer", "10.42.20.67")]
+    assert calls == [("portainer", "192.0.2.67")]
     assert headers == handler.headers
 
 
@@ -97,7 +97,7 @@ def test_portainer_url_token_is_not_accepted_on_other_sources():
     handler = object.__new__(native_http.HTTPHandler)
     handler.server = SimpleNamespace(api=API(), shared_secret="")
     handler.headers = {}
-    handler.client_address = ("10.42.20.67", 50000)
+    handler.client_address = ("192.0.2.67", 50000)
     assert not handler._authenticated_application("grafana", "/grafana/alerts", "token=portainer-only")
 
 

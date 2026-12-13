@@ -463,7 +463,7 @@ def test_route_filter_ui():
         encoding="utf-8"
     )
 
-    # Round 11 (L-9): the historical route form and its filter controls are
+    # The historical route form and its filter controls are
     # removed; the Filtering page is the operator surface for filters.
     assert 'id="route-severities"' not in markup
     assert 'id="route-statuses"' not in markup

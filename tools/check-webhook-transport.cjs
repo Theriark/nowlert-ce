@@ -1,5 +1,5 @@
-/* Optional browser acceptance for the generic webhook custom transport WebUI
- * (#729 follow-up): requires Playwright (or playwright-core), Chromium and
+/* Optional browser acceptance for the generic webhook custom transport WebUI:
+ * requires Playwright (or playwright-core), Chromium and
  * Python. CHECK_PYTHON selects a Python interpreter; CHROMIUM_EXECUTABLE
  * selects an installed browser; CHECK_SCREENSHOTS names a folder for
  * screenshots at 1440, 768 and 390. Runs the actual packaged shell (every

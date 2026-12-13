@@ -127,8 +127,8 @@ class UnifiedConfigurationService:
         if self.database.in_shared_read():
             # Never wait for the sync lock while holding a read connection:
             # the lock holder may be waiting for a connection behind a
-            # maintenance() waiter, which waits for this connection (PR #732
-            # review F2). Another request is synchronizing right now, so use
+            # maintenance() waiter, which waits for this connection.
+            # Another request is synchronizing right now, so use
             # the latest result.
             if not _SYNC_LOCK.acquire(blocking=False):
                 return self._last_status or ConfigurationSyncStatus(True, False, self._fingerprint or "", None)
@@ -1184,7 +1184,7 @@ class UnifiedConfigurationService:
                 )
         self._sync_secret(actor, destination_id, display, spec["output_type"], spec["secret_value"])
         # A configuration that approves or withdraws private-network delivery
-        # is recorded like the dedicated endpoint (Gate 2 walk M-1).
+        # is recorded like the dedicated endpoint.
         before = DestinationStore.private_network_allowed(row) if row is not None else False
         after = DestinationStore.private_network_allowed(spec["settings"])
         if before is not after:
@@ -1204,8 +1204,7 @@ class UnifiedConfigurationService:
         return self._destination_by_key(key)
 
     def _secret_event(self, actor, destination_id, details) -> None:
-        # Recorded like the API's credential changes, never with the value
-        # (#742 review r5 note 1).
+        # Recorded like the API's credential changes, never with the value.
         self.audit.write(actor, "destination.secret", "destination", destination_id, "success", details)
 
     def _sync_secret(self, actor, destination_id, name, output_type, value):
@@ -1363,7 +1362,7 @@ class UnifiedConfigurationService:
             secret_id = str(row["secret_id"]) if row["secret_id"] else None
             with self.database.transaction() as connection:
                 connection.execute("DELETE FROM destinations WHERE id = ?", (row["id"],))
-                # Its judged private-network target goes with it (#742 review).
+                # Its judged private-network target goes with it.
                 connection.execute(
                     "DELETE FROM settings_records WHERE namespace = ? AND setting_key = ?",
                     (PRIVATE_NETWORK_TARGET_NAMESPACE, str(row["id"])),

@@ -107,7 +107,7 @@ class PlatformOutputService:
     def _webhook_secret(self, actor, destination_id):
         """(known, credential bytes) of the owner's webhook; (False, None)
         when it cannot be read. A disabled row counts too: its Preview shows
-        the same fail-closed line as its card and editor (Test Engineer I-1),
+        the same fail-closed line as its card and editor,
         so the read checks apply but not "enabled"."""
 
         try:

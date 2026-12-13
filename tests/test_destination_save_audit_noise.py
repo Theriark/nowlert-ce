@@ -1,4 +1,4 @@
-"""Gate 2 walk L-1: saving a destination records only what changed. A save
+"""Saving a destination records only what changed. A save
 that keeps the same routes records no destination.routes_update, and saving
 a destination that is already disabled records no filter.destination.disable;
 turning it off still does, once."""
@@ -18,7 +18,7 @@ def _actions(platform, destination_id):
 def _save(platform, headers, destination_id, **changes):
     current = call(platform, "GET", f"/api/v2/destinations/{destination_id}", headers=headers).payload["destination"]
     # The editor sends the whole form: name, enabled, settings and the
-    # routes it shows, the stored ones (actual_route_ids, #742 TE L-1).
+    # routes it shows, the stored ones (actual_route_ids).
     payload = {"name": current["name"], "enabled": current["enabled"], "settings": current["settings"],
                "route_ids": current.get("actual_route_ids", current.get("route_ids", [])), **changes}
     response = call(platform, "PATCH", f"/api/v2/destinations/{destination_id}", payload, headers)
@@ -36,7 +36,7 @@ def test_a_save_without_changes_records_no_route_or_filter_event(platform_api): 
     _save(platform_api, headers, destination["id"])
 
     added = _actions(platform_api, destination["id"])[len(before):]
-    # Nothing at all (#742 Test Engineer L-1): no routes_update comparing
+    # Nothing at all: no routes_update comparing
     # stored with representative routes, no destination.update.
     assert added == []
 
@@ -65,7 +65,7 @@ def test_turning_a_destination_off_disables_filtering_once(platform_api):  # noq
 
 
 def test_an_editor_save_of_a_route_copy_records_nothing(platform_api):  # noqa: F811
-    # #742 Test Engineer L-1: the selector shows one representative route per
+    # The selector shows one representative route per
     # source (route_ids) while the destination is linked to another account's
     # copy (actual_route_ids). The editor sends the stored links back; that is
     # no change and records nothing.
@@ -112,7 +112,7 @@ def _events(platform, destination_id):
 
 
 def test_a_new_credential_alone_is_always_recorded(platform_api):  # noqa: F811
-    # #742 review r4 F1: a PATCH that only sends a new webhook URL changes
+    # A PATCH that only sends a new webhook URL changes
     # where alerts go; it is recorded (the credential rotated, the
     # destination saved), never with the value or a hash of it.
     import hashlib
@@ -130,7 +130,7 @@ def test_a_new_credential_alone_is_always_recorded(platform_api):  # noqa: F811
     assert [action for action, _details in added] == ["destination.secret", "destination.update"]
     # Only that it rotated (plus the request context every event carries).
     details = {key: value for key, value in added[0][1].items() if not key.startswith("request_")}
-    # Without the actor every event keeps (#746).
+    # Without the actor every event keeps.
     assert {key: value for key, value in details.items() if not key.startswith("actor_")} == {"rotated": True}
     text = repr(added)
     assert new_url not in text and "rotated-target" not in text
@@ -148,7 +148,7 @@ def test_a_patch_without_changes_still_records_nothing(platform_api):  # noqa: F
 
 
 def test_a_configuration_sync_records_credential_changes(platform_api):  # noqa: F811
-    # #742 review r5 note 1: like the API, never with the value.
+    # Like the API, never with the value.
     from storage.configuration_sync import UnifiedConfigurationService
 
     headers = login(platform_api)
@@ -175,7 +175,7 @@ def test_a_configuration_sync_records_credential_changes(platform_api):  # noqa:
 
 
 def test_the_audit_log_names_added_and_removed_routes(platform_api):  # noqa: F811
-    # #742 Test Engineer r5 L-1: the route IDs a routes_update records come
+    # The route IDs a routes_update records come
     # with the names of the routes that still exist; a deleted one keeps its ID.
     headers = login(platform_api)
     destination = create_destination(platform_api, headers)

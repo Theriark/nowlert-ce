@@ -5,8 +5,8 @@ platform model. They are written for operators evaluating or deploying Nowlert
 rather than for historical release compatibility.
 
 Every packaged screenshot has a row in the
-[screenshot privacy review](screenshot-privacy.md), which records when it was
-last inspected; captures that showed private account or deployment details
+[screenshot privacy policy](screenshot-privacy.md), which records whether
+private values in it are masked; captures that showed private account or deployment details
 carry solid black masks over those details, and the seven that could not be
 masked in place have sanitized copies. Addresses and site
 names in the examples and validation records are anonymized (validation records
@@ -58,7 +58,7 @@ installation.
 ## Current platform assumptions
 
 These guides describe the current development build that follows the v3.1.6
-release (version 27.0.0, database schema 19) and use the database-authoritative
+release (version 27.0.0, database schema 21) and use the database-authoritative
 platform model (`platform_database_v1`):
 
 - integrations are built into the image;

@@ -376,7 +376,10 @@ Nothing is switched over automatically:
   **Review needed** (or **Custom transport**) on its card, and **Edit** shows a
   **Custom transport** section with the stored method, timeout, headers, body
   template and signing. Ticking **Turn on these settings when saving** there
-  turns them on. Other users never see that section.
+  turns them on. Other users never see that section. On another account's
+  private webhook card, an administrator sees only the state badge **Review
+  needed** with the note that the owner has custom transport settings to review
+  and save, never the settings themselves or the URL.
 - **Changes by anyone else** to an active destination's credential, method,
   headers, template, timeout or signing send it back to pending review. Their
   credential change replaces the credential whole, so the owner's signing key

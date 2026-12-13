@@ -106,7 +106,7 @@ def test_filtering_webui_shows_active_filter_cards_and_reference_editor():
     assert "filtering-overview-list" in script
     assert "filtering-overview-rule" in script
     # The chip title lists every value; severity and status values are shown
-    # translated, like the chip itself (Gate 2 P1).
+    # translated, like the chip itself.
     assert 'title: [...new Set(values.map((item) => ruleValueText(integration, key, String(item))))].join(", ")' in script
     assert ".filtering-overview-rule::after" in styles
     assert 'content: ": " attr(title);' in styles
@@ -177,7 +177,7 @@ def test_filtering_overview_shows_only_active_filters_and_full_width_expand():
     assert '? badge(t("Disabled"), "warning")' in script
     assert ': badge(t("Active"), "success");' in script
     # Rows need integration filters, or a filter name (a named filter whose
-    # last integration filter was removed stays listed, round 11 L-3).
+    # last integration filter was removed stays listed).
     assert '.filter((policy) => Array.isArray(policy.integrations) && (policy.integrations.length > 0 || String(policy.filter_name || "").trim()))' in script
     assert "unconfiguredIntegrations.forEach" not in script
     assert 'configured ? t("Filter off") : t("No filter / All notifications")' in script

@@ -2,7 +2,7 @@
 labels the user sees in their language. The WebUI sends the stored values
 whose translated label contains the search (label_* parameters); the server
 ORs them with the raw search, so the match covers every page, keeps the
-user's visibility, and never reaches a private-network target (#739)."""
+user's visibility, and never reaches a private-network target."""
 
 from __future__ import annotations
 
@@ -89,7 +89,7 @@ def _valued(values, template=HTTP_TEMPLATE):
 
 
 def test_a_translated_error_message_finds_its_deliveries(platform_api):  # noqa: F811
-    # Test Engineer L-1 on #740: the error a row shows is the stored English
+    # The error a row shows is the stored English
     # message translated ("Das Ziel hat HTTP 500 zurückgegeben"); the WebUI
     # sends its template, with the value when the search covers it.
     headers = login(platform_api)
@@ -120,7 +120,7 @@ def _record_errors(platform, route, messages):
 
 
 def test_a_template_finds_every_stored_message_made_from_it(platform_api):  # noqa: F811
-    # #740 Test Engineer L-2: with more distinct messages than the WebUI can
+    # With more distinct messages than the WebUI can
     # send, a translated search missed rows (116 of 140). The WebUI sends the
     # catalogue template instead; any value matches its placeholder.
     headers = login(platform_api)
@@ -140,7 +140,7 @@ def test_a_template_finds_every_stored_message_made_from_it(platform_api):  # no
 
 
 def test_a_search_that_covers_a_value_finds_old_messages_in_every_language(platform_api):  # noqa: F811
-    # #740 Test Engineer L-3: "HTTP 418 zurückgegeben" found 0 rows in de
+    # "HTTP 418 zurückgegeben" found 0 rows in de
     # behind 275 newer messages, while en "HTTP 418" found 2. The WebUI sends
     # the template with the value; no list of stored messages is involved.
     headers = login(platform_api)
@@ -200,7 +200,7 @@ def test_a_template_matches_its_own_words_literally(platform_api):  # noqa: F811
 
 
 @pytest.mark.parametrize("query", [
-    # #740 review r3 note 1: a template made only of a placeholder would match
+    # A template made only of a placeholder would match
     # every row; the server takes only the delivery error templates it lists.
     {"label_error_template": "{0}"},
     {"label_error_template": "{0} {1}"},
@@ -228,7 +228,7 @@ def test_only_known_delivery_error_templates_are_accepted(platform_api, query): 
 
 
 def test_at_most_50_template_values_are_accepted(platform_api):  # noqa: F811
-    # #740 review r4 note 1: like the WebUI, the server takes at most 50, so
+    # Like the WebUI, the server takes at most 50, so
     # a query stays under SQLite's 999 bound parameters.
     headers = login(platform_api)
     values = [_valued([[0, str(400 + index), "whole"]]) for index in range(51)]
@@ -333,7 +333,7 @@ def test_audit_labels_cover_action_outcome_resource_and_destination_type(platfor
 
 
 def test_labels_never_match_another_owners_private_target(platform_api):  # noqa: F811
-    # #739 review F1 holds: a label value is compared with its own field
+    # A label value is compared with its own field
     # only, so not even a label naming the target finds these events.
     destination_id = _owner_destination(platform_api)
     assert _approve(platform_api, destination_id).status == 200
@@ -366,7 +366,7 @@ def test_label_search_survives_details_that_are_not_json(platform_api):  # noqa:
     assert payload["audit_events"] == []
 
 
-# #742 review r7 L2: the fixed values the Audit details show by name are
+# The fixed values the Audit details show by name are
 # found by that name, each compared with its own detail key only.
 VALUE_EVENTS = {
     "token.create": {"role": "application"},
@@ -429,7 +429,7 @@ def test_a_value_label_never_matches_another_key(platform_api):  # noqa: F811
 
 
 def test_a_failed_mailbox_authorization_is_found_by_its_message(platform_api):  # noqa: F811
-    # #742 review r8 L1: "oauth_<provider code>" is shown as one message; the
+    # "oauth_<provider code>" is shown as one message; the
     # WebUI sends the marker oauth_* for it, matched as a prefix only.
     from storage.audit_events import AuditEventStore
 

@@ -82,7 +82,7 @@ class AcceptanceDestinationAccessStore(DestinationAccessStore):
                 "enabled": bool(row["enabled"]),
                 "shared": False,
                 "metadata_only": True,
-                # The last Send test result (PR #725 L-1b), so the
+                # The last Send test result, so the
                 # administrator who ran it sees it after a reload. Outcome,
                 # time, HTTP status, error code and the stored safe message
                 # only: never the URL, settings or credentials.
@@ -377,8 +377,7 @@ class AcceptanceFilterStore(SystemDestinationFilterStore):
 
     def disable_for_destination(self, actor, destination_id: str) -> None:
         """Cascade an authorized Destination disable into Filtering state.
-        Nothing to do, and nothing recorded, when its filtering is already off
-        (Gate 2 walk L-1)."""
+        Nothing to do, and nothing recorded, when its filtering is already off."""
 
         if not self.destination_filtering_enabled(destination_id):
             return
@@ -484,7 +483,7 @@ class PlatformAPI(BasePlatformAPI):
             row = self.destination_access.destination_row(destination_id)
             self.destination_access.require_view(actor, row)
         # The editor sends "enabled" with every save: only turning an enabled
-        # destination off disables its filtering (Gate 2 walk L-1).
+        # destination off disables its filtering.
         was_enabled = None
         if action is None and method == "PATCH" and not self.yaml_resource_authority:
             try:
@@ -635,7 +634,7 @@ class PlatformAPI(BasePlatformAPI):
                     }
                 )
             except KeyError:
-                # Deleted while the list was read (Test Engineer P-2): leave
+                # Deleted while the list was read: leave
                 # it out. A row that still exists is a real error.
                 if destination_exists(self.database, destination.id):
                     raise

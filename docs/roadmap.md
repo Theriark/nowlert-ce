@@ -43,7 +43,7 @@ tracked release scope.
 - safer Integration Settings editing; and
 - version-aware deployment health gates.
 
-### v3.1.1 — QA and immutable promotion hardening
+### v3.1.1 — Release validation and immutable promotion hardening
 
 - administrator user deletion with safety/audit controls;
 - individual private state backup deletion;
@@ -64,7 +64,7 @@ tracked release scope.
 - production dependency refreshes;
 - fast-forward-only Stage source advancement with ref-propagation polling;
 - release tag/version equality enforced before publication;
-- v3.1.2 release notes and QA acceptance contract; and
+- v3.1.2 release notes and release validation contract; and
 - stable v3.1.2 image/tag references synchronized across deployment surfaces.
 
 ### v3.1.3 — Operator guides

@@ -99,7 +99,7 @@ def test_nonadmin_audit_pages_legacy_and_summary_stay_empty(audit_case):
             assert response.payload["pagination"]["total"] == 0
     summary = call(platform, "GET", "/api/v2/audit-events/summary", headers=user_headers)
     assert summary.status == 200
-    # newest_id (#747 review r3 L1) is the newest visible event: none here,
+    # newest_id is the newest visible event: none here,
     # so nothing hints at events the user cannot see.
     assert summary.payload["summary"] == {"total": 0, "current": {"success": 0, "warning": 0, "failed": 0, "other": 0}, "previous": {"success": 0, "warning": 0, "failed": 0, "other": 0}, "newest_id": 0}
 

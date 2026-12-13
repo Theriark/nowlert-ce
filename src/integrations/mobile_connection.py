@@ -24,21 +24,32 @@ def deployment_environment():
     return _ENVIRONMENT_ALIASES.get(value.strip().lower())
 
 
+# The public Nowlert Mobile service. Development and stage installations name
+# their own service with NOWLERT_MOBILE_ORIGIN.
+PRODUCTION_MOBILE_ORIGIN = "https://nowlert-mb.theriark.com"
+
+
 def mobile_origin():
+    """The Mobile service origin, chosen on the server only.
+
+    NOWLERT_MOBILE_ORIGIN wins when set. Otherwise production (also the
+    default when no environment is named) uses the public service; a
+    development or stage installation without NOWLERT_MOBILE_ORIGIN has no
+    Mobile service, so callers treat Mobile as unavailable (ValueError)."""
+
     explicit_environment = os.environ.get("NOWLERT_DEPLOYMENT_ENVIRONMENT")
-    aliases = _ENVIRONMENT_ALIASES
     if explicit_environment is not None:
         environment = deployment_environment()
     else:
-        environment = aliases.get(os.environ.get("DD_ENV", "production").strip().lower(), "production")
-    defaults = {
-        "development": "https://nowlert-mb-dev.theriark.dev",
-        "stage": "https://nowlert-mb-stg.theriark.dev",
-        "production": "https://nowlert-mb.theriark.com",
-    }
-    if environment not in defaults:
+        environment = _ENVIRONMENT_ALIASES.get(os.environ.get("DD_ENV", "production").strip().lower(), "production")
+    if environment is None:
         raise ValueError("Mobile deployment environment is invalid")
-    origin = os.environ.get("NOWLERT_MOBILE_ORIGIN", defaults[environment]).rstrip("/")
+    origin = os.environ.get("NOWLERT_MOBILE_ORIGIN")
+    if origin is None:
+        if environment != "production":
+            raise ValueError("Mobile origin is not configured for this deployment environment")
+        origin = PRODUCTION_MOBILE_ORIGIN
+    origin = origin.rstrip("/")
     parsed = urlsplit(origin)
     if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password or parsed.path or parsed.query or parsed.fragment:
         raise ValueError("Administrator Mobile origin must be an HTTPS origin")

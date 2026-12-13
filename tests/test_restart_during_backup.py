@@ -1,4 +1,4 @@
-"""Test Engineer r4 H-1 on #747: a restart during a backup.
+"""A restart during a backup.
 
 The background threads (scheduled backups, housekeeping, mailbox
 synchronization) died on "database is locked" and stayed dead; the
@@ -295,7 +295,7 @@ def test_housekeeping_lets_a_waiting_writer_in_between_batches(tmp_path, monkeyp
 
 
 def test_housekeeping_deletes_in_short_steps_with_a_pause_after_each(tmp_path, monkeypatch):
-    # #747 Test Engineer r5 H-2: old and recent events mixed in rowid order
+    # Old and recent events mixed in rowid order
     # (as when created_at does not follow insertion); only the old ones go,
     # a range of rowids per transaction, each followed by a pause at least
     # as long as the step.
@@ -394,7 +394,7 @@ def test_yield_to_writers_returns_at_once_without_writers_and_waits_for_one(tmp_
 
 
 def test_a_remote_error_logs_only_its_type(monkeypatch):
-    # #747 Code Reviewer r5 note 1: a requests error is an OSError too, and
+    # A requests error is an OSError too, and
     # its message can carry the URL or the server's answer.
     recorded = RecordingLog()
     monkeypatch.setattr(background, "log", recorded)
@@ -412,7 +412,7 @@ def test_a_remote_error_logs_only_its_type(monkeypatch):
 
 
 def test_restoring_a_scheduled_backup_does_not_start_another(state, monkeypatch):
-    # #747 Code Reviewer r5 note 3: the backup copies the database while its
+    # The backup copies the database while its
     # own run row is open; restored, that row is closed as the run that made
     # this backup, so the next start finds nothing interrupted to run again.
     database, admin, configuration = state
@@ -433,7 +433,7 @@ def test_restoring_a_scheduled_backup_does_not_start_another(state, monkeypatch)
 
 
 def test_a_restore_closes_only_the_run_that_made_the_backup(tmp_path):
-    # #747 Code Reviewer r6 note 2: the open run without a backup that
+    # The open run without a backup that
     # started last before the backup was created; a later open run, and a
     # run that already names a backup, are left as they are.
     path = tmp_path / "staged.db"
@@ -464,7 +464,7 @@ def test_a_restore_closes_only_the_run_that_made_the_backup(tmp_path):
 
 
 def test_a_restore_closes_the_run_its_manifest_names(state, monkeypatch):
-    # #747 Code Reviewer r7 note 1: a manual backup's manifest names its run,
+    # A manual backup's manifest names its run,
     # and restoring it closes exactly that run, even when another open run
     # started later but before the backup was created.
     database, admin, configuration = state
@@ -503,7 +503,7 @@ def test_a_manifest_run_period_must_look_like_one(state):
 
 
 def test_a_snapshot_no_run_made_closes_no_run(state):
-    # #747 Code Reviewer r8 L2: a snapshot from the Backups page (no run)
+    # A snapshot from the Backups page (no run)
     # records an empty run_period, and restoring it closes no run, even a
     # scheduled run that was open when the snapshot was copied.
     database, admin, _configuration = state

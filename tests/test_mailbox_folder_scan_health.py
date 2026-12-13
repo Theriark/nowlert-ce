@@ -1,4 +1,4 @@
-"""UI walk UI-EN-13: a mailbox whose folder scan the provider refuses (the
+"""A mailbox whose folder scan the provider refuses (the
 API answers 502) no longer shows Healthy: the failure is recorded on the
 mailbox like a synchronization failure, with its safe code and message.
 Folders tried with unsaved settings leave the saved mailbox's state alone.
@@ -75,7 +75,7 @@ class StrictListIMAP(FakeIMAP):
 
 
 def test_the_folder_scan_sends_a_quoted_empty_reference(tmp_path):
-    # Re-walk UI-EN-13: the saved IMAP connection synchronized (Healthy) while
+    # The saved IMAP connection synchronized (Healthy) while
     # every folder scan failed with 502, because the reference was unquoted.
     service, actor, mailbox = _mailbox(tmp_path, StrictListIMAP)
 
@@ -104,7 +104,7 @@ class DroppedIMAP(FakeIMAP):
 
 
 def test_a_refused_imap_sign_in_asks_for_the_password_not_the_server(tmp_path):
-    # #746 Test Engineer F-1: a wrong password was reported as an unreachable
+    # A wrong password was reported as an unreachable
     # server, so the dialog and the card pointed at the wrong fix.
     service, actor, mailbox = _mailbox(tmp_path, WrongPasswordIMAP)
 

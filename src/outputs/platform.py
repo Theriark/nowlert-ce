@@ -1027,7 +1027,7 @@ class WebhookPlatformAdapter(_HTTPAdapter):
 
         if self._pending_without_key(settings, secret_value):
             # A pending row that asks for signing but has no key is never
-            # sent unsigned (Ruben, item 221).
+            # sent unsigned.
             return _HMAC_SECRET_MISSING
         # Standard (and pending review): unchanged, a plain POST of the
         # event envelope.
@@ -1099,8 +1099,7 @@ class WebhookPlatformAdapter(_HTTPAdapter):
 
 
 # A pending-review row with sign_hmac on and no hmac_secret fails closed like
-# an active row (hmac_secret_missing): Ruben, 3 Dec 2026 (item 221). False
-# would keep the older plain unsigned POST for such rows.
+# an active row (hmac_secret_missing). False would keep the older plain unsigned POST for such rows.
 PENDING_SIGNING_WITHOUT_KEY_FAILS_CLOSED = True
 
 # Custom transport refusals (catalogued in src/webui/i18n). Never retried:
@@ -1132,7 +1131,7 @@ _WEBHOOK_BODY_TOO_LARGE = DeliveryResult(
 
 
 # The same refusals as Preview says them: nothing is sent by a Preview, so
-# "nothing would be sent" (Test Engineer I-2; catalogued in src/webui/i18n).
+# "nothing would be sent" (catalogued in src/webui/i18n).
 _PREVIEW_ERRORS = {
     _HMAC_SECRET_MISSING.error_code: "Signing is on, but no signing key is stored; nothing would be sent. Add a signing key or switch signing off, then save.",
     _WEBHOOK_SETTINGS_INVALID.error_code: "The webhook's method, headers or template are not allowed; nothing would be sent. Review and save the destination.",

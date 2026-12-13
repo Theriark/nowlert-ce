@@ -141,4 +141,4 @@ def test_v316_deployment_docs_contain_stage_final_promotion_chain():
     assert "ghcr.io/theriark/nowlert-ce:3.1.6" in deployment
     assert "docker.io/theriark/nowlert-ce:3.1.6" in deployment
     assert "no image rebuild" in normalized
-    assert "there is no additional ce dokploy `production` deployment workflow" in normalized
+    assert "there is no separate production deployment workflow" in normalized

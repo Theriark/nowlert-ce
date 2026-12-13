@@ -277,7 +277,7 @@ class AccessControlledAuditEventStore(AuditEventStore):
 
     # Private-network approval and withdrawal are administrator decisions:
     # administrators see them on every destination, also other users' private
-    # ones (AUD-PN-1, Ruben's decision on item 216). The API shows the
+    # ones. The API shows the
     # destination's name and owner, never its URL, target or a secret.
     PRIVATE_NETWORK_ACTIONS = (
         "destination.approve_private_network",
@@ -308,7 +308,7 @@ class AccessControlledAuditEventStore(AuditEventStore):
     # administrator; every other event is visible. Counting all events,
     # minus the destination ones, plus the visible destination ones reads
     # the indexes for the first two and applies the per-row rule only to the
-    # destination events (NCE-134).
+    # destination events.
     DESTINATION_EVENTS = "resource_type IN ('destination', 'destination_filter')"
 
     @classmethod
@@ -649,7 +649,7 @@ class SystemRoutingRouteStore(RoutingOnlyRouteStore):
         # Lock order: a database connection first, then the lock. Holding
         # the lock while waiting for a connection (behind a maintenance()
         # waiter) could deadlock against a read request that holds its
-        # connection and waits for this lock (PR #732 review F4). With a
+        # connection and waits for this lock. With a
         # connection held, this thread's further connections never wait.
         with self.database.connect() as _held, _SYSTEM_ROUTE_RECONCILE_LOCK:
             with self.database.connect() as connection:

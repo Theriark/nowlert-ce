@@ -21,7 +21,7 @@ def test_destination_editor_owns_route_assignment_ui():
 
 
 def test_routes_ui_is_traffic_definition_only():
-    # Round 11 (L-9): the hidden legacy Routes view and its route form are
+    # The hidden legacy Routes view and its route form are
     # gone; routes are assigned in Destinations > Manage routes only.
     source = DASHBOARD.read_text(encoding="utf-8")
     markup = (DASHBOARD.parent / "index.html").read_text(encoding="utf-8")

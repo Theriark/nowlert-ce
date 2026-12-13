@@ -1,4 +1,4 @@
-"""NCE-134: time what opening the Audit log reads, on a seeded log.
+"""Time what opening the Audit log reads, on a seeded log.
 
     python tools/bench_audit_log.py [events]   (default 900000)
 

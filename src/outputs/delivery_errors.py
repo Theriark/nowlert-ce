@@ -1,7 +1,7 @@
 # The delivery error messages the server can store (safe_error), as catalogue
 # keys: {n} stands for a value inserted into the message. The WebUI gets them
 # in the delivery history filter options and searches a stored message by its
-# translation (#740 Test Engineer L-2, Code Reviewer r3 L1); the server takes
+# translation; the server takes
 # only these as search templates. tests/test_delivery_error_templates.py fails
 # when a message an adapter stores, also an exception's message, is missing.
 # No docstrings here: tools/i18n_extract.mjs catalogues every literal of this

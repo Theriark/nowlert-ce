@@ -173,7 +173,7 @@ def notification():
         start_time="2026-07-21T22:00:00+00:00",
         metadata={
             "event_id": "grafana-42",
-            "host": "vm-09",
+            "host": "srv-09",
             "severity": "critical",
             "action_link": "https://monitoring.example.com/alerts/42",
             "api_key": "private-api-key",
@@ -287,7 +287,7 @@ def notification_for_source(source: str) -> Notification:
             "threshold": "40",
             "window": "5m",
             "node": "PVE-01",
-            "guest": "VM-100",
+            "guest": "srv-100",
             "vmid": "100",
             "storage": "local-zfs",
             "used_percent": "71",

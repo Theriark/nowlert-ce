@@ -81,18 +81,18 @@ def notification() -> Notification:
         vm_total=3,
         vm_success=2,
         vm_failed=1,
-        successful_vms=["VM-04 | Docker", "VM-08 | Zabbix"],
-        failed_vms=["VM-14 | Windows Server"],
+        successful_vms=["srv-04 | Docker", "srv-08 | Zabbix"],
+        failed_vms=["srv-14 | Windows Server"],
         vm_details={
-            "VM-04 | Docker": {
+            "srv-04 | Docker": {
                 "size": "18.33 GiB",
                 "speed": "27.95 MiB/s",
             },
-            "VM-08 | Zabbix": {
+            "srv-08 | Zabbix": {
                 "size": "7.23 GiB",
                 "speed": "26.99 MiB/s",
             },
-            "VM-14 | Windows Server": {
+            "srv-14 | Windows Server": {
                 "size": "23.66 GiB",
                 "speed": "34.25 MiB/s",
                 "error": "Body Timeout Error",

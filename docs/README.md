@@ -9,7 +9,7 @@ Use these guides for the current v3.1.6 release line and for the development
 build that follows it. v3.1.6 is the last stable release. The development
 build is the v27.0.0 release-candidate line (`v27.0.0-rc.N` pre-release tags,
 not a stable release); it reports application version 27.0.0 and already
-differs from the v3.1.6 release (database schema 19, Email Alerts, Nowlert
+differs from the v3.1.6 release (database schema 21, Email Alerts, Nowlert
 Mobile, multi-factor authentication and more).
 [Development after v3.1.6](releases/post-v3.1.6-development.md) lists those
 differences.
@@ -56,12 +56,12 @@ Home Assistant, TrueNAS, native application notifications and Gmail/Microsoft
 Current release material:
 
 - [v3.1.6 release notes](releases/v3.1.6.md)
-- [v3.1.6 QA checklist](releases/validation/v3.1.6-qa-checklist.md)
+- [v3.1.6 release checklist](releases/validation/v3.1.6-qa-checklist.md)
 - [Development after v3.1.6](releases/post-v3.1.6-development.md): what the
   `development` branch adds beyond v3.1.6 as the v27.0.0 release-candidate
   line; no stable v27.0.0 release exists yet.
 
-Historical notes under `releases/` and historical acceptance/QA checklists are
+Historical notes under `releases/` and historical acceptance and release checklists are
 version snapshots. They are intentionally preserved even when a newer release
 changes current documentation. The
 [v2.3.3 to v2.5.2 implementation sequence](version-history-2.3.3-to-2.5.2.md)
@@ -69,41 +69,30 @@ records, commit by commit, how the database-authoritative model replaced the
 unified YAML model between those releases.
 
 Release checklists are grouped in the [validation archive](releases/validation/README.md)
-to keep the operator documentation easy to browse. They record release QA;
+to keep the operator documentation easy to browse. They record release validation;
 they do not enable integrations or change runtime behavior.
 
 ## Screenshots
 
 Current captures of the development WebUI live under
 [`images/v27.0.0-rc.1/`](images/v27.0.0-rc.1/README.md) (the folder keeps the
-name of the first release candidate). The set was first taken on 21 to 23
-October 2026 from the Development deployment of the `development` branch, then
-application version 3.1.6 plus the development changes, with the crew's
-Development test accounts. Captures whose page changed were replaced later: 17
-of the 26 files in the main table of the folder index, plus the Synology
-Delivery history and 768 px Email Alerts rules captures, were replaced between
-31 October and 3 December 2026, the latest (the Audit log and the two Teams
-Preview captures) from the Development build `795e05dc` of application version
-27.0.0 on 3 December 2026. The eleven still current of those replaced on 28
-November 2026 are signed in as the neutral Development test administrator
-`nowlert-admin` (or, for the regular-user Security capture, the temporary user
-`nowlert-user`); the Audit log capture of 3 December 2026 is a crew
-administrator's, with its account and user names masked, and the other captures
-use the crew's Development test accounts. The captures not replaced still show
-the interface of October 2026 wherever their page has not changed since. They
-use test destinations and test events, at 1440, 768 and 390 pixel widths, for
-an administrator and for a regular user; the folder index records the date of
-every file and, where it was recorded, the Development build and account. File
-names follow `<page>-<state>-<role>-<width>.png`; the folder index lists every
-file with its page, role, viewport and capture time, and names the pages that
-were left out because they would show a mailbox identity, personal names or a
-private address. The [WebUI guide](webui.md) embeds these captures. Nowlert CE
-is a desktop web application, so the Preview of the repository README and the
-Docker Hub README shows the 1440 px Dashboard, Routing Flow, Destinations and
-sign-in captures at full width. The 768 and 390 px captures are secondary
-examples of the responsive layout in a narrow browser window; they do not show
-the Nowlert Mobile app, which is a separate product (see the [screenshot
-privacy review](guides/screenshot-privacy.md)).
+name of the first release candidate). They were taken on a development
+installation of the `development` branch with the project's test accounts:
+a test administrator account and a regular test user. They show test
+destinations and test events at 1440, 768 and 390 pixel widths; where an
+account name, user name or record identifier appeared, it is masked. Captures
+whose page changed were replaced, so each one shows its page as it looks in the
+current development build. File names follow
+`<page>-<state>-<role>-<width>.png`; the folder index lists every file with
+what it shows, the account role and the viewport width. Pages that would show a
+mailbox identity, personal names or a private address are not captured. The
+[WebUI guide](webui.md) embeds these captures. Nowlert CE is a desktop web
+application, so the Preview of the repository README and the Docker Hub README
+shows the 1440 px Dashboard, Routing Flow, Destinations and sign-in captures at
+full width. The 768 and 390 px captures are secondary examples of the
+responsive layout in a narrow browser window; they do not show the Nowlert
+Mobile app, which is a separate product (see the [screenshot privacy
+policy](guides/screenshot-privacy.md)).
 
 Every other raster under `images/` that shows the Nowlert WebUI or a delivered
 card is an older capture and is labeled as such where it is used.
@@ -128,7 +117,7 @@ The last three (the Delivery History page and the Discord and Microsoft Teams
 Xen Orchestra cards) were withdrawn on 22 October 2026 because they still
 showed deployment labels and were restored on 2 November 2026 with those
 labels masked; the [screenshot privacy review](guides/screenshot-privacy.md)
-records what each still shows. The two Xen Orchestra cards are embedded by the
+lists them. The two Xen Orchestra cards are embedded by the
 Xen Orchestra guides as historical examples.
 
 `v3.1.0-discord-idrac.png` and `v3.1.0-discord-unifi.png` are further v3.1.0
@@ -164,8 +153,8 @@ presentation. Their validation dates are historical observations, not claims
 about the current build.
 
 Every raster under `images/` has a row in the
-[screenshot privacy review](guides/screenshot-privacy.md) that records its
-status and the date of its last visual inspection; captures that showed
+[screenshot privacy policy](guides/screenshot-privacy.md) that records its
+status and whether private values in it are masked; captures that showed
 private details were withdrawn from the checkout and are listed there.
 `tests/test_screenshot_privacy_inventory.py` fails when a raster is missing
 from that inventory or carries EXIF or author metadata.

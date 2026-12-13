@@ -1,6 +1,6 @@
-"""#747 Code Reviewer r8 L1: schema 20 changed after copies had applied it.
-Those statements are schema 21 now, so a database at schema 20 from either
-earlier version of this PR ends with the same indexes as a new one."""
+"""Schema 20 changed after copies had applied it. Those statements are
+schema 21 now, so a database at either earlier schema 20 ends with the same
+indexes as a new one."""
 
 from __future__ import annotations
 

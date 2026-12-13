@@ -95,13 +95,13 @@ logger_module.log = logging.getLogger(
 sys.modules["logger"] = logger_module
 
 
-# #742 review r6: every detail key an audit event really records needs a
+# Every detail key an audit event really records needs a
 # catalogued label (AUDIT_DETAIL_LABELS in src/webui/app.js). The keys of
 # every event Nowlert's own code writes during the run are collected; a key
 # without a label fails the run at its end. Events a test writes itself
 # (with made-up keys) are left out.
 _RECORDED_AUDIT_KEYS: dict[str, str] = {}
-# Re-walk L-4: every action Nowlert's own code records must show a
+# Every action Nowlert's own code records must show a
 # catalogued label, or at least catalogued parts (auditActionLabel in
 # src/webui/app.js shows the parts translated).
 _RECORDED_AUDIT_ACTIONS: dict[str, str] = {}
@@ -174,8 +174,7 @@ def pytest_sessionfinish(session, exitstatus):
         session.exitstatus = 1
     if not _RECORDED_AUDIT_KEYS:
         # A full run (no file arguments, no -k or -m) always records events;
-        # nothing recorded means the recorder no longer sees them (#742
-        # review r7 note 1).
+        # nothing recorded means the recorder no longer sees them.
         config = session.config
         full_run = (
             config.args_source != pytest.Config.ArgsSource.ARGS
@@ -191,7 +190,7 @@ def pytest_sessionfinish(session, exitstatus):
     labels = set(re.findall(r"^\s*([a-z0-9_]+): t\(", block.group(1), re.M)) if block else set()
     missing = {key: caller for key, caller in _RECORDED_AUDIT_KEYS.items() if key not in labels}
     # A labelled key with a sensitive-looking name would show "Withheld":
-    # it must be one of the counts the audit store keeps (#742 review r7 L1).
+    # it must be one of the counts the audit store keeps.
     import storage.audit_events as audit_events
 
     withheld = {

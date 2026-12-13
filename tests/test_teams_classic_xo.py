@@ -36,32 +36,32 @@ def xo_notification(status="success") -> Notification:
             else 0
         ),
         vm_skipped=1 if status in {"skipped", "warning"} else 0,
-        successful_vms=["VM-01 | Admin", "VM-06 | XO-02"],
+        successful_vms=["srv-01 | Admin", "srv-06 | XO-02"],
         failed_vms=(
-            ["VM-14 | Windows Server"]
+            ["srv-14 | Windows Server"]
             if status in {"failure", "failed", "error", "critical"}
             else []
         ),
         skipped_vms=(
-            ["VM-12 | Maintenance Window"]
+            ["srv-12 | Maintenance Window"]
             if status in {"skipped", "warning"}
             else []
         ),
         vm_details={
-            "VM-01 | Admin": {
+            "srv-01 | Admin": {
                 "size": "45.01 GiB",
                 "speed": "33.73 MiB/s",
             },
-            "VM-06 | XO-02": {
+            "srv-06 | XO-02": {
                 "size": "3.42 GiB",
                 "speed": "28.11 MiB/s",
             },
-            "VM-14 | Windows Server": {
+            "srv-14 | Windows Server": {
                 "size": "23.66 GiB",
                 "speed": "34.25 MiB/s",
                 "error": "Body Timeout Error",
             },
-            "VM-12 | Maintenance Window": {
+            "srv-12 | Maintenance Window": {
                 "size": "5.50 GiB",
                 "error": (
                     "Backup policy excluded this VM during its "
@@ -171,7 +171,7 @@ def test_xo_classic_matches_rich_report_summary_details_and_footer():
         assert label in text
 
     assert "✅ Successful VMs" in text
-    assert "VM-01 | Admin" in text
+    assert "srv-01 | Admin" in text
     assert "45.01 GiB" in text
 
     footer = body[-1]
@@ -208,17 +208,17 @@ def test_xo_classic_keeps_failure_and_skipped_sections_dynamic():
     )
 
     assert "❌ Failed VM" in failed
-    assert "VM-14 | Windows Server" in failed
+    assert "srv-14 | Windows Server" in failed
     assert "Body Timeout Error" in failed
 
     assert "⚠️ Skipped VM" in skipped
-    assert "VM-12 | Maintenance Window" in skipped
+    assert "srv-12 | Maintenance Window" in skipped
     assert "maintenance window" in skipped
 
 
 def test_xo_classic_is_sanitized_and_bounded():
     item = xo_notification("failure")
-    item.vm_details["VM-14 | Windows Server"]["error"] = (
+    item.vm_details["srv-14 | Windows Server"]["error"] = (
         "token=private-token timeout"
     )
 

@@ -1,6 +1,6 @@
 """The delivery error templates (src/outputs/delivery_errors.py) list every
 message an adapter can store as a delivery's safe_error, so the WebUI can
-search each by its translation (#740 Code Reviewer r3 L1).
+search each by its translation.
 
 Two checks: every literal assigned to safe_error is listed (the catalogue
 extractor's own scan), and every other expression stored as safe_error is

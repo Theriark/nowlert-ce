@@ -1,4 +1,4 @@
-"""NCE-134: the Audit log opens in about a second with about 900k events.
+"""The Audit log opens in about a second with about 900k events.
 
 Schema 20 indexes the audit log. On the store the API uses
 (AccessControlledAuditEventStore), every event is visible to an
@@ -199,7 +199,7 @@ def test_opening_the_audit_log_at_full_size(tmp_path):
 
 
 def test_every_opening_api_call_is_fast_at_a_scaled_size(tmp_path):
-    # #747 test F-1: the calls the Audit log and Users pages make, through the
+    # The calls the Audit log and Users pages make, through the
     # platform API and its access-controlled store, one by one and the five
     # opening calls in parallel (CI: 60k events, generous budgets).
     timings = bench.run_api(60_000, str(tmp_path), repeat=1)
@@ -223,7 +223,7 @@ def test_every_opening_api_call_at_full_size(tmp_path):
 
 @pytest.mark.parametrize(("store_class", "actor"), CASES, ids=IDS)
 def test_the_newest_id_is_the_newest_visible_event(database, store_class, actor):
-    # #747 review r3 L1: the summary says which event it counted last; it is
+    # The summary says which event it counted last; it is
     # never an event the actor cannot see.
     store = store_class(database, clock=lambda: NOW)
     with database.transaction() as connection:

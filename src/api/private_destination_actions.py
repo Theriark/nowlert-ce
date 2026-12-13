@@ -43,12 +43,12 @@ class PlatformAPI(AcceptancePlatformAPI):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         # Every path that approves or withdraws private-network delivery
-        # records the target as this endpoint does (Gate 2 walk M-1).
+        # records the target as this endpoint does.
         self.destinations.private_network_target = self._private_network_target
 
     # Where the judged delivery target of each destination is kept: one
     # settings record per destination, {"target": fingerprint of host:port,
-    # "private": true, false or null, "at": time}. #742 review F1: the list
+    # "private": true, false or null, "at": time}. The list
     # only reads it, never resolves a host.
     _PRIVATE_TARGET_NAMESPACE = PRIVATE_NETWORK_TARGET_NAMESPACE
     # A lookup may take this long; a slower one counts as unknown (null).
@@ -56,13 +56,12 @@ class PlatformAPI(AcceptancePlatformAPI):
     # An unknown result is tried again after this long, in the background.
     _PRIVATE_TARGET_RETRY_SECONDS = 300
     # At most this many lookups run at once (a lookup stuck on a dead name
-    # server keeps its slot until it returns); one worker feeds them
-    # (#742 review r2 L1).
+    # server keeps its slot until it returns); one worker feeds them.
     _PRIVATE_TARGET_LOOKUPS = 2
 
     def _destinations_endpoint(self, method, payload, actor):
         """The destination list, with each destination's private-network
-        state where the caller may see it (Ruben's admin Approve button):
+        state where the caller may see it (the administrator's Approve button):
         allow_private_network and private_network_target (whether the saved
         target resolves to a non-public address, judged as
         validate_outbound_url judges it, or null while that is not known).
@@ -98,7 +97,7 @@ class PlatformAPI(AcceptancePlatformAPI):
     @staticmethod
     def _target_fingerprint(destination_id: str, target: str) -> str:
         # SHA-256 of the destination and its target: no per-installation
-        # secret exists to key an HMAC with (#742 review r2 note 3); the
+        # secret exists to key an HMAC with; the
         # destination ID keeps two destinations with one target apart.
         text = f"{destination_id}\n{str(target).casefold()}"
         return hashlib.sha256(text.encode("utf-8")).hexdigest()[:32]
@@ -155,7 +154,7 @@ class PlatformAPI(AcceptancePlatformAPI):
             sort_keys=True,
         )
         # Written only while the destination still exists: one deleted
-        # during the lookup leaves no record behind (#742 review note 2).
+        # during the lookup leaves no record behind.
         with self.database.transaction() as connection:
             connection.execute(
                 """
@@ -273,7 +272,7 @@ class PlatformAPI(AcceptancePlatformAPI):
 
     def _portability_import(self, method, payload, actor):
         """After an import, judge the imported destinations' targets in the
-        background (#742 review r2 note 1: only those)."""
+        background (only those)."""
 
         with self.database.connect() as connection:
             before = {str(row["id"]) for row in connection.execute("SELECT id FROM destinations")}
@@ -462,7 +461,7 @@ class PlatformAPI(AcceptancePlatformAPI):
             elif action == "test":
                 self._judge_private_target_later(destination_id)
             elif method == "DELETE" and action is None:
-                # #742 review r2 note 2: its judgement goes with it.
+                # Its judgement goes with it.
                 self._forget_private_targets()
         return response
 

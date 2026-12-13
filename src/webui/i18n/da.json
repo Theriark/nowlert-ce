@@ -1823,6 +1823,7 @@
  "Mobile is busy. Please try again shortly.": "Mobile er optaget. Prøv igen om lidt.",
  "Mobile message style must be saved without connection settings": "Mobile-meddelelsesstilen skal gemmes uden forbindelsesindstillinger",
  "Mobile message style requires a Mobile destination": "Mobile-meddelelsesstilen kræver en Mobile-destination",
+ "Mobile origin is not configured for this deployment environment": "Mobile-oprindelsen er ikke konfigureret til dette udrulningsmiljø",
  "Mobile returned an invalid connection status": "Mobile returnerede en ugyldig forbindelsesstatus",
  "Mobile returned an invalid connection. Please try again.": "Mobile returnerede en ugyldig forbindelse. Prøv igen.",
  "Mobile returned an invalid expiry. Please try again.": "Mobile returnerede et ugyldigt udløbstidspunkt. Prøv igen.",

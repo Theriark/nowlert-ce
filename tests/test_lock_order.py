@@ -1,4 +1,4 @@
-"""Lock order: the database before Python locks (PR #732 review F3, F4).
+"""Lock order: the database before Python locks.
 
 A read request (Database.reading) holds its connection for the whole
 request. Code that takes a Python lock and then waits on the database gate
@@ -47,7 +47,7 @@ def _database(tmp_path):
 
 
 def test_a_backup_does_not_hang_a_read_request_listing_backups(tmp_path):
-    # F3: create() took _lock and then maintenance(); GET /backups (inside
+    # Create() took _lock and then maintenance(); GET /backups (inside
     # reading(), holding its connection) calls list(), which takes _lock.
     database = _database(tmp_path)
     admin = UserStore(database).bootstrap_admin("administrator", "correct horse battery staple")
@@ -89,7 +89,7 @@ def test_a_backup_does_not_hang_a_read_request_listing_backups(tmp_path):
 
 
 def test_route_reconcile_does_not_hang_against_a_read_request(tmp_path):
-    # F4: _reconcile_catalogue_route_matrix took its lock and then opened a
+    # _reconcile_catalogue_route_matrix took its lock and then opened a
     # connection; a read request holds its connection and waits for the lock.
     database = _database(tmp_path)
     admin = UserStore(database).bootstrap_admin("administrator", "correct horse battery staple")
@@ -132,7 +132,7 @@ def test_route_reconcile_does_not_hang_against_a_read_request(tmp_path):
     assert errors == []
 
 
-# --- PR #733 Test Engineer P-4: the integrity check gives way ---------------
+# --- The integrity check gives way -----------------------------------------
 
 def test_a_health_check_gives_way_to_a_backup_and_new_requests_do_not_wait(tmp_path, monkeypatch):
     # The check holds a connection while it reads the whole database; a

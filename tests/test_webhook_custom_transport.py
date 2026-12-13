@@ -1,4 +1,4 @@
-"""Generic webhook custom transport: Ruben's decisions of 3 Dec 2026.
+"""Generic webhook custom transport.
 
 1. sign_hmac without a signing key fails closed: never sent unsigned.
 2. Destinations that carry method, headers, body_template, timeout_seconds or
@@ -149,7 +149,7 @@ def test_an_untouched_legacy_row_is_delivered_exactly_as_a_standard_row():
 
 
 def test_a_pending_row_signing_without_a_key_stops_with_the_error():
-    # Ruben (item 221): signing without a key is never sent unsigned, also
+    # Signing without a key is never sent unsigned, also
     # for a pending row; it fails closed with hmac_secret_missing.
     client = RecordingClient()
     result = adapter(client).deliver(destination(LEGACY), secret(), notification())
@@ -308,8 +308,8 @@ def test_a_cross_origin_redirect_is_refused_for_a_custom_transport():
 
 
 def test_a_cross_origin_redirect_to_a_private_host_is_refused_for_a_custom_transport():
-    # The origin rule refuses this before any address check (Code Reviewer
-    # note on #729): the private host is another origin.
+    # The origin rule refuses this before any address check: the private
+    # host is another origin.
     def resolver(host, port, **_kwargs):
         address = "10.0.0.5" if host == "internal.example.test" else "93.184.216.34"
         return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (address, port))]
@@ -397,7 +397,7 @@ def test_header_name_must_be_a_token():
 
 @pytest.mark.parametrize("timeout, valid", [
     (0, False), (1, True), (30, True), (31, False), (True, False),
-    # TE V-1: whole numbers only; a digit string stays accepted for older
+    # Whole numbers only; a digit string stays accepted for older
     # clients and YAML.
     (7.5, False), ("7.5", False), ("seven", False), (7.0, True), ("7", True),
 ])
@@ -488,7 +488,7 @@ def test_url_only_credential_merge_keeps_and_null_clears():
 
 
 def test_whole_credential_replaces_and_partial_updates_merge():
-    # Celeron (#729): whole vs partial is the shape of the secret sent.
+    # Whole vs partial is the shape of the secret sent.
     stored = {"url": URL, "hmac_secret": SIGNING_KEY, "headers": {"Authorization": "Bearer test-only"}}
     whole = {"url": "https://new.example.test/hook", "headers": {"X-Api-Key": "test-only"}}
     # url plus any other key: a full replace, exactly as sent.
@@ -583,7 +583,7 @@ def test_a_legacy_row_is_pending_review_and_an_owner_save_activates_it(platform)
     _patch(platform, destination_id, {"enabled": True})
     assert _view(platform, destination_id)["webhook_transport"]["state"] == "pending_review"
 
-    # A rename or a message_style-only save is not a review (CR F3).
+    # A rename or a message_style-only save is not a review.
     _patch(platform, destination_id, {"name": "Renamed webhook", "settings": {"message_style": "classic"}})
     assert _view(platform, destination_id)["webhook_transport"]["state"] == "pending_review"
 
@@ -780,13 +780,12 @@ def test_export_and_import_keep_the_pending_state(platform):
     plan = portability.preview_document(admin, document)
     pending_warnings = [text for text in plan.warnings if "pending review" in text]
     assert len(pending_warnings) == 2
-    # TE F-2: the warning covers signing rows, which send nothing without a key.
+    # The warning covers signing rows, which send nothing without a key.
     assert all("with signing on it sends nothing until a signing key is added" in text for text in pending_warnings)
     portability.apply_document(admin, document, plan.fingerprint)
 
     for name in ("Pending webhook", "Webhook"):
-        # The import belongs to the administrator who applied it (Gate 2
-        # final walk Q-1).
+        # The import belongs to the administrator who applied it.
         item = next(entry for entry in platform["api"]._destinations_endpoint("GET", None, admin).payload["destinations"] if entry["name"] == name)
         assert item["webhook_transport"]["state"] == "pending_review", name
         assert CUSTOM_TRANSPORT_KEY not in item["settings"]
@@ -940,7 +939,7 @@ def test_yaml_save_rules_match_the_api():
     )
 
 
-# --- Other users' edits on an active transport (Code Reviewer F1, F2) -------
+# --- Other users' edits on an active transport ------------------------------
 #
 # The shipped API (api/service.py: private_destination_actions) lets only the
 # owner change a destination, so another user's edit is refused outright.
@@ -998,7 +997,7 @@ def test_an_administrators_url_change_on_a_shared_active_row_takes_none_of_the_o
     # The credential was replaced whole: no signing key, no owner header.
     assert _credential(editable, destination_id) == {"url": "https://collector.example.test/x"}
     # And the custom transport went back to pending review. It still asks
-    # for signing and now has no key, so nothing is sent at all (item 221).
+    # for signing and now has no key, so nothing is sent at all.
     assert _view(editable, destination_id)["webhook_transport"]["state"] == "pending_review"
     editable["client"].calls.clear()
     result = editable["api"].outputs.test_delivery(
@@ -1055,10 +1054,10 @@ def test_a_pending_legacy_row_signing_without_a_key_records_the_error(platform):
     assert preview.metadata["error_code"] == "hmac_secret_missing"
 
 
-# --- Test Engineer pass on 228aeb7 (F-1, grant question) ---------------------
+# --- Discord URL previews and permission grants -----------------------------
 
 def test_preview_of_a_discord_url_follows_delivery_and_reports_no_signing_error():
-    # TE F-1: deliver() sends a Discord URL natively before any signing check,
+    # deliver() sends a Discord URL natively before any signing check,
     # so Preview must not report hmac_secret_missing for it.
     webhook = adapter()
     discord_secret = json.dumps({"url": DISCORD_URL}).encode()
@@ -1076,7 +1075,7 @@ def test_preview_of_a_discord_url_follows_delivery_and_reports_no_signing_error(
 
 
 def test_a_destination_permission_grant_says_it_does_not_apply(platform):
-    # TE question: in this release only the owner edits a destination, so a
+    # In this release only the owner edits a destination, so a
     # grant is stored (clients keep working) but reports grants_apply false.
     users = UserStore(platform["database"])
     editor = users.create("granted-editor", "granted editor secure password")
@@ -1107,7 +1106,7 @@ def test_the_editor_can_remove_unused_values_from_a_discord_row(platform):
 
 
 def test_only_the_owners_preview_reveals_a_discord_url(platform):
-    # CR note on #731: delivered_as says the private URL is a Discord one, so
+    # delivered_as says the private URL is a Discord one, so
     # another viewer's Preview (an administrator on a shared destination)
     # gets the generic preview without it.
     destination_id = _create(platform, LEGACY, {"url": DISCORD_URL}, shared=True, legacy=True)
@@ -1122,8 +1121,8 @@ def test_only_the_owners_preview_reveals_a_discord_url(platform):
 
 
 def test_a_pending_signing_row_without_a_key_can_be_renamed(platform):
-    # CR L1 on #731: a rename is not a review, and must succeed even for an
-    # item-221 row (signing on, no key).
+    # A rename is not a review, and must succeed even for a row with signing
+    # on and no key.
     destination_id = _create(platform, LEGACY, {"url": URL}, legacy=True)
     response = _patch(platform, destination_id, {"name": "Renamed pending", "settings": {"message_style": "classic"}})
     assert response.status == 200
@@ -1134,7 +1133,7 @@ def test_a_pending_signing_row_without_a_key_can_be_renamed(platform):
 
 
 def test_the_owner_sees_whether_a_signing_key_is_stored(platform):
-    # #731 Frontend defect 3: the editor's key help depends on it. A flag
+    # The editor's key help depends on it. A flag
     # only, for the owner; never the key.
     with_key = _create(platform, LEGACY, {"url": URL, "hmac_secret": SIGNING_KEY}, legacy=True)
     without_key = _create(platform, {"message_style": "modern", "method": "PUT"}, {"url": URL})
@@ -1145,7 +1144,7 @@ def test_the_owner_sees_whether_a_signing_key_is_stored(platform):
 
 
 def test_the_list_served_while_yaml_is_authoritative_has_the_owners_full_view(platform, monkeypatch):
-    # #731 Frontend re-shoot: the first GET after the YAML migration was
+    # The first GET after the YAML migration was
     # served by the YAML branch with only {state, warnings: []}; the next GET
     # had the warnings and signing_key_stored. Both lists now agree.
     api = platform["api"]
@@ -1181,10 +1180,10 @@ def test_the_list_served_while_yaml_is_authoritative_has_the_owners_full_view(pl
     assert from_yaml[discord]["warnings"] == ["discord_url"]
 
 
-# --- Test Engineer info items on d633d0b (I-1, I-2) -------------------------
+# --- Disabled pending rows and previews --------------------------------------
 
 def test_a_disabled_pending_row_previews_the_fail_closed_line_too(platform):
-    # I-1: the credential was read only for deliverable rows, so a disabled
+    # The credential was read only for deliverable rows, so a disabled
     # pending row without a key (e.g. right after an import) previewed a
     # plain POST, while its card and editor warned.
     owner = platform["owner"]
@@ -1200,7 +1199,7 @@ def test_a_disabled_pending_row_previews_the_fail_closed_line_too(platform):
 
 
 def test_preview_says_nothing_would_be_sent_and_delivery_says_nothing_was_sent():
-    # I-2: a Preview sends nothing, so its line is conditional.
+    # A Preview sends nothing, so its line is conditional.
     webhook = adapter()
     preview = webhook.preview(destination(active(LEGACY)), notification(), secret(), credential_known=True)
     assert preview.metadata["error"] == (
@@ -1211,7 +1210,7 @@ def test_preview_says_nothing_would_be_sent_and_delivery_says_nothing_was_sent()
     assert "nothing was sent" in delivery.safe_error
 
 
-# --- Test Engineer L-1 on #731: no field names in user-facing messages -------
+# --- No field names in user-facing messages ----------------------------------
 
 def test_no_user_facing_message_names_the_hmac_secret_field():
     # Every catalogued message (source and all 19 translations) is shown to
@@ -1240,7 +1239,7 @@ def test_a_signing_key_of_the_wrong_length_is_refused_in_plain_words():
 
 
 def test_the_body_template_checks_use_plain_words():
-    # #736 review L1: the Custom transport editor shows these.
+    # The Custom transport editor shows these.
     for template, message in (
         ([1], "The body template must be a JSON object."),
         ({"": "x"}, "A key in the body template is empty or longer than 128 characters."),
@@ -1253,7 +1252,7 @@ def test_the_body_template_checks_use_plain_words():
 
 
 def test_formatted_setting_messages_name_no_field_and_are_catalogued():
-    # #736 Test Engineer L-3: the messages formatted from a setting's key
+    # The messages formatted from a setting's key
     # (not a yes or no, not a whole number in range, a credential value among
     # the settings) are shown in plain words, and each is catalogued.
     import pathlib
@@ -1278,7 +1277,7 @@ def test_formatted_setting_messages_name_no_field_and_are_catalogued():
         ("slack", {"include_metadata": "yes"}),
         ("email", {"server": "smtp.example.test", "port": "x", "from_address": "a@example.test", "to": ["b@example.test"]}),
         ("email", {"server": "smtp.example.test", "port": 70000, "from_address": "a@example.test", "to": ["b@example.test"]}),
-        # #737 Test Engineer L-5: every formatted message a form or an import can reach.
+        # Every formatted message a form or an import can reach.
         ("webhook", {"message_style": "loud"}),
         ("slack", {"message_style": "loud"}),
         ("teams", {"message_style": "loud"}),

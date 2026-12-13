@@ -64,7 +64,7 @@ def test_webui_exposes_every_migrated_integration_setting():
         assert source in script
     # Xen Orchestra and Zabbix IDs are always hidden, and Dell iDRAC trusted
     # clients are set per destination in Filtering: the settings dialog has
-    # no branch for them (older layout findings, items 7 and B).
+    # no branch for them (older layouts).
     labels = script.split("const INTEGRATION_SETTING_LABELS = {", 1)[1].split("};", 1)[0]
     for source in ("xo", "zabbix", "dell_idrac"):
         assert f"{source}:" not in labels

@@ -29,16 +29,19 @@ still apply.
 
 ## Administrator reference
 
-CE selects the Mobile service on the server using
-`NOWLERT_DEPLOYMENT_ENVIRONMENT`: `development`, `stage`, or `production`
-(default). If the explicit environment is unset, CE uses the existing server
+CE selects the Mobile service on the server. By default it uses the public
+Nowlert Mobile service, `https://nowlert-mb.theriark.com`; a self-hosted
+installation keeps this default. Set `NOWLERT_MOBILE_ORIGIN` to use another
+Mobile service. It must be a credential-free HTTPS origin, and when set it is
+always used. No browser input or Host header selects it.
+
+`NOWLERT_DEPLOYMENT_ENVIRONMENT` names the installation: `development`,
+`stage`, or `production` (default). If it is unset, CE uses the existing server
 `DD_ENV` deployment setting. Recognized aliases include `dev`, `stg` and `prod`;
-unrecognized tracing environments use production. Each value selects the
-Nowlert Mobile service of that environment; a self-hosted installation keeps
-the default, production. The development Compose file selects development
-explicitly. Set `NOWLERT_MOBILE_ORIGIN` to override the origin for an
-installation. It must be a credential-free HTTPS origin. No browser input or
-Host header selects it.
+unrecognized tracing environments count as production. Development and stage
+installations must set `NOWLERT_MOBILE_ORIGIN`: without it, Mobile pairing is
+unavailable there rather than connecting to the production service. The
+development Compose file sets both.
 
 Pairing credentials are owner-scoped, short-lived and stored through CE's
 existing private secret files outside SQLite. The browser receives only the

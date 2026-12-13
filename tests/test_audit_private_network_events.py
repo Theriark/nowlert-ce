@@ -1,4 +1,4 @@
-"""AUD-PN-1 (Ruben's decision, item 216): administrators see private-network
+"""Administrators see private-network
 approvals and withdrawals on other users' private destinations in the Audit
 log, with who, when, approved or withdrawn, the destination name and the
 owner; never the URL, the target or a secret. Non-administrators see only
@@ -34,7 +34,7 @@ def test_an_administrator_sees_approvals_and_withdrawals_on_another_owners_priva
         assert isinstance(item["created_at"], int)
         assert item["details"]["destination"] == "Owner webhook"
         assert item["details"]["owner"] == "owner-user"
-        assert "owner_user_id" not in item["details"], "no owner ID (#739 review L1)"
+        assert "owner_user_id" not in item["details"], "no owner ID"
         assert "target" not in item["details"]
     # Never the URL, its host or a secret, anywhere in the answer.
     text = json.dumps(response.payload)
@@ -95,7 +95,7 @@ def test_an_administrators_own_destination_keeps_its_target_in_the_event(platfor
 
 
 def test_searching_never_reveals_another_owners_private_target(platform_api):  # noqa: F811
-    # #739 review F1: search matched the stored details, so repeated searches
+    # Search matched the stored details, so repeated searches
     # for a host or a port could rebuild a private target that the event
     # never shows. The target of these events is never searched.
     destination_id = _owner_destination(platform_api)
@@ -114,7 +114,7 @@ def test_searching_never_reveals_another_owners_private_target(platform_api):  #
 
 
 def test_an_automatic_withdrawal_keeps_its_owner_and_name_after_the_destination_is_deleted(platform_api):  # noqa: F811
-    # Test Engineer after #739: the withdrawal recorded when the owner moves
+    # The withdrawal recorded when the owner moves
     # the target stored no owner, so once the destination was deleted the
     # administrator's details named neither it nor its owner. It stores both
     # now, as an approval does.

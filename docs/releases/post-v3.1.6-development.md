@@ -8,23 +8,24 @@ documentation package, not in this note. A release candidate is not a stable
 release: `src/version.py` reports `27.0.0`, the version the candidates are
 released as, while the current stable release remains v3.1.6 and no stable
 v27.0.0 tag or image alias exists. This note records what the `development`
-branch contains beyond v3.1.6 so that operators, testers and documentation
-reviewers can tell current development behavior from the released line. When
-v27.0.0 is released, its numbered release note and QA checklist replace this
-note as the current release material.
+branch contains beyond v3.1.6 so that administrators, testers and
+documentation reviewers can tell current development behavior from the released
+line. When v27.0.0 is released, its numbered release note and release checklist
+replace this note as the current release material.
 
 ## Compatibility
 
-- Database schema: **20**. v3.1.6 shipped schema 9; migrations 10 to 20 run
+- Database schema: **21**. v3.1.6 shipped schema 9; migrations 10 to 21 run
   automatically on first start of a development image: remove notices,
   destination filtering, independent routes and destination assignments,
   history housekeeping runs, account MFA and routing flow telemetry, Email
   Alerts foundation, email mailbox sharing, one-time MFA recovery codes,
   source receipt identity, clearing unapproved private-network
-  destinations (an administrator re-approves them), and Audit log indexes.
+  destinations (an administrator re-approves them), Audit log indexes, and
+  time indexes for housekeeping.
 - Configuration model: **`platform_database_v1`**, unchanged.
 - Persistent state path: **`/nowlert/state`**, unchanged.
-- Schemas 20 and 21 add Audit log indexes (NCE-134) and time indexes on the
+- Schemas 20 and 21 add Audit log indexes and time indexes on the
   delivery, backup run and email history tables (housekeeping): about
   160-180 MB more at 900,000 audit events, built once during the upgrade in
   about 6-8 seconds (proportionally less on smaller logs). Allow for the
@@ -81,34 +82,35 @@ note as the current release material.
 - Resilient browser sessions with in-place re-authentication; refreshed
   translation source for the sidebar titles.
 - The Notices feature was removed.
-- Fixes after the 22 October 2026 Development walk (pull requests 619 and 620,
-  documented in 621): the Preview dialog's assigned routes drawer shows its
-  **Done** button and keeps the Active/Disabled badge in its own column; the
-  Users list and counts update immediately after create, enable/disable and
-  delete; an IMAP mailbox's name and visibility save without a folder scan and
-  a blank username keeps the stored one; the Email Alerts rules table becomes
-  stacked cards at 900 px and narrower.
-- Changes of 11 and 12 November 2026 (pull requests 651 to 658): the
-  Dashboard delivery chart shows deliveries per period of the chosen range
-  (per minute to per month) as stacked Delivered/Retry/Failed columns with
-  readable axes, instead of a running total; signing in no longer stalls on
-  **Connecting…** or shows **Some workspace data could not be loaded**;
-  layout fixes for 13-inch laptops and narrow windows (scrolling sidebar,
-  pinned table actions, visible dialog buttons, no overlapping text) and
-  clearer wording; the duplicate **Restart Nowlert** button on the Security
+- Fixes in the Preview dialog, Users, IMAP mailboxes and Email Alerts rules
+  (pull requests 619 and 620, documented in 621): the Preview dialog's assigned
+  routes drawer shows its **Done** button and keeps the Active/Disabled badge
+  in its own column; the Users list and counts update immediately after create,
+  enable/disable and delete; an IMAP mailbox's name and visibility save without
+  a folder scan and a blank username keeps the stored one; the Email Alerts
+  rules table becomes stacked cards at 900 px and narrower.
+- Dashboard chart, sign-in, layout and Security page changes (pull requests 651
+  to 658): the Dashboard delivery chart shows deliveries per period of the
+  chosen range (per minute to per month) as stacked Delivered/Retry/Failed
+  columns with readable axes, instead of a running total; signing in no longer
+  stalls on **Connecting…** or shows **Some workspace data could not be
+  loaded**; layout fixes for 13-inch laptops and narrow windows (scrolling
+  sidebar, pinned table actions, visible dialog buttons, no overlapping text)
+  and clearer wording; the duplicate **Restart Nowlert** button on the Security
   page is removed (the account menu keeps it); the Users page **Recent
-  activity** lists sign-ins and account changes; the Event API token
-  **Allowed integrations** list takes a plain click per integration.
-- Readiness fixes of 28 November 2026 (pull requests 670 and 671): the
-  application reports version 27.0.0; regular users see Regional settings and
-  Integration behavior read-only instead of Save and Edit controls that
-  failed; **Send test** is limited to a destination's owner and
-  administrators; a webhook URL must be a complete `https://` address; route
-  names are unique across accounts, ignoring case; a wrong current password
-  says "The current password is not correct." on the field; the Preview dialog
-  explains a destination without routes; editing a backup destination clears
-  its old **Last test** time.
-- Readiness fixes, round 2 (28 November 2026, pull request 672): Discord,
+  activity** lists sign-ins and account changes; the Event API token **Allowed
+  integrations** list takes a plain click per integration.
+- Fixes in permissions, validation and messages (pull requests 670 and 671):
+  the application reports version 27.0.0; regular users see Regional settings
+  and Integration behavior read-only instead of Save and Edit controls that
+  failed; **Send test** is limited to a destination's owner and administrators;
+  a webhook URL must be a complete `https://` address; route names are unique
+  across accounts, ignoring case; a wrong current password says "The current
+  password is not correct." on the field; the Preview dialog explains a
+  destination without routes; editing a backup destination clears its old
+  **Last test** time.
+- Fixes in destination URLs, route names, links and health cards (pull
+  request 672): Discord,
   Microsoft Teams and Slack URLs are validated like the Generic webhook URL;
   route names are unique for every writer, built-in routes of a later account
   get numbered names such as "Checkmk HTTP (2)" and older duplicates are
@@ -117,21 +119,21 @@ note as the current release material.
   card shows its green tick only after a successful check; Audit log trends are
   coloured by good or bad news; Scheduled backups show only the day field that
   applies.
-- Readiness fixes, round 3 (28 November 2026, pull requests 675 and 676):
-  sign-in and account errors read as sentences that say what to do; the
-  Delivery history severity filter groups equivalent words (Information also
-  finds Info and Informational) and keeps each event's own word; the Email
-  Alerts cards count enabled rules per classification and enabling or disabling
-  a rule, group or mailbox confirms it; the token dialog is titled "Event API
-  token: NAME" and **Remove** appears only with a profile picture; the Dell
-  iDRAC logo sits on a light tile in Routing Flow; a sidebar label that does
-  not fit wraps instead of being cut off; Backup destinations become cards at
-  900 px and narrower; leaving Email Alerts drops `?emailTab=`; the destination
-  URL error ends with one full stop; the route picker names each route's owner
-  ("Owner: you"); creating a user shows a confirmation; the Security page token
-  section is always headed **Event API tokens**; `PUT
+- Fixes in sign-in messages, Delivery history, Email Alerts and layout (pull
+  requests 675 and 676): sign-in and account errors read as sentences that say
+  what to do; the Delivery history severity filter groups equivalent words
+  (Information also finds Info and Informational) and keeps each event's own
+  word; the Email Alerts cards count enabled rules per classification and
+  enabling or disabling a rule, group or mailbox confirms it; the token dialog
+  is titled "Event API token: NAME" and **Remove** appears only with a profile
+  picture; the Dell iDRAC logo sits on a light tile in Routing Flow; a sidebar
+  label that does not fit wraps instead of being cut off; Backup destinations
+  become cards at 900 px and narrower; leaving Email Alerts drops `?emailTab=`;
+  the destination URL error ends with one full stop; the route picker names
+  each route's owner ("Owner: you"); creating a user shows a confirmation; the
+  Security page token section is always headed **Event API tokens**; `PUT
   /api/v2/integration-settings/{xo,zabbix}` refuses `show_ids: true`.
-- Readiness fixes, round 5 (28 November 2026, pull requests 679 to 684): every
+- Full interface translation (pull requests 679 to 684): every
   page, dialog, message and error is translated into all twenty interface
   languages, with whole singular and plural sentences for counts; changing the
   language keeps the saved timezone; the delivery health check names the
@@ -141,21 +143,22 @@ note as the current release material.
   and the Users table shows the role as Administrator or User. With a backup
   target selected and the schedule off, the backup health check reads
   "scheduled backups to NAME are disabled" (pull request 686).
-- Readiness fixes, round 6 (28 November 2026, pull request 687): status values,
-  Audit log resources and actions, Filtering field labels and server messages
-  are translated (an untranslated server message falls back to a translated
-  general message); counters, ages and weekday names too; health check details
-  show one part per line; and a test renders every main page in Portuguese.
+- Translation of status values and server messages (pull request 687): status
+  values, Audit log resources and actions, Filtering field labels and server
+  messages are translated (an untranslated server message falls back to a
+  translated general message); counters, ages and weekday names too; health
+  check details show one part per line; and a test renders every main page in
+  Portuguese.
 - Modern Card image errors (pull request 688): a failed destination test
   shows a readable, translated message instead of the error code.
-- Readiness fixes, round 7 (29 November 2026, pull request 689): the user's
-  own data (names, titles, subjects) was marked when it arrived from the API
-  so that the page's in-place translation left it alone (replaced in round
-  8); delivery error texts and codes, underscore Audit log labels, the health
-  check's "more destinations" and deleted-destination lines and backup kinds
-  are translated; long badges wrap; the page test uses user data named like
-  interface words.
-- Live check of Development in five languages (29 November 2026): Email
+- Translation of delivery errors, Audit log labels and health checks (pull
+  request 689): the user's own data (names, titles, subjects) was marked when
+  it arrived from the API so that the page's in-place translation left it alone
+  (replaced by opt-in translation in pull request 693); delivery error texts
+  and codes, underscore Audit log labels, the health check's "more
+  destinations" and deleted-destination lines and backup kinds are translated;
+  long badges wrap; the page test uses user data named like interface words.
+- Fixes found by checking the interface in five languages: Email
   Alerts conditions read as whole translated sentences with the user's value
   as typed, and the file pickers show their own button and "No file chosen"
   text in the interface language instead of the browser's (pull request
@@ -164,7 +167,7 @@ note as the current release material.
   longer languages (pull request 690); a platform settings change in the
   Audit log is named ("Regional settings") with its ID under the name (pull
   request 692).
-- Readiness fixes, round 8 (29 November 2026, pull request 693): translation
+- Opt-in translation (pull request 693): translation
   is opt-in. The page arrives with the catalogue of the installation's
   language, and only interface text is translated: the static page text marked
   `data-i18n` (with the attributes in `data-i18n-attrs`), the strings the
@@ -174,25 +177,28 @@ note as the current release material.
   language reloads the page in it. Server messages, configuration validation
   errors included, are shown translated or replaced by a translated general
   message.
-- Destination cards in other languages (29 November 2026, pull request 694):
-  the status and sharing chips follow the destination record again (after
-  round 8 they showed Disabled and Private in every other language than
-  English, and the toggle could disable an enabled destination); no logic
+- Destination cards in other languages (pull request 694): the status and
+  sharing chips follow the destination record again (after the opt-in
+  translation change they showed Disabled and Private in every other language
+  than English, and the toggle could disable an enabled destination); no logic
   reads state from shown text any more, and tests toggle a destination in
   German and Greek.
-- Readiness fixes, round 9 (29 November 2026, pull request 695): filter
-  values, hosts, events and custom source IDs are shown as typed; the
+- Fixes in filter values and remaining English labels (pull request 695):
+  filter values, hosts, events and custom source IDs are shown as typed; the
   remaining English labels (Delivery history filters, Filtering fields and
   operators, Routing Flow filter groups, the sources of the route editor that
-  round 11 later removed, import preview messages) are translated; long Greek
-  badges fit; the duplicate destination name check follows the server's rule.
+  pull request 713 later removed, import preview messages) are translated; long
+  Greek badges fit; the duplicate destination name check follows the server's
+  rule.
 - Backups (pull request 696): **Download safe JSON** saves its file again; a
   test fails on any call to a function no WebUI script defines.
-- Readiness fixes, round 10 (pull request 697): Routing Flow filter rules are
-  written from the structured rules and translated; import preview messages
-  keep the item they name; Audit log details translate the delivery error;
-  a missing delivery source reads as "Unknown".
-- Readiness fixes, round 11 (pull requests 698 to 713):
+- Routing Flow filter rules and import preview messages (pull request 697):
+  Routing Flow filter rules are written from the structured rules and
+  translated; import preview messages keep the item they name; Audit log
+  details translate the delivery error; a missing delivery source reads as
+  "Unknown".
+- Fixes in Routing Flow, Send test, Slack URLs and the legacy Routes view
+  (pull requests 698 to 713):
   - Routing Flow no longer stops drawing on a filter saved before per-rule
     policies, and shows custom source IDs as typed; health check details are
     drawn from the new structured `detail_parts`, so a name holding "; "
@@ -254,29 +260,29 @@ note as the current release material.
 
 - Live captures of this development interface are packaged under
   `docs/images/v27.0.0-rc.1/`: screenshots first taken on 21 to 23 October 2026
-  from the Development deployment with the crew's Development test accounts
-  and test data, at 1440, 768 and 390 pixel widths, listed in
-  [the folder index](../images/v27.0.0-rc.1/README.md) and embedded in the
-  [WebUI guide](../webui.md). Nowlert CE is a desktop web application: the
-  repository README and the Docker Hub README Preview show the 1440 px
-  Dashboard, Routing Flow, Destinations and sign-in captures, and the 768 and
-  390 px captures are secondary examples of the responsive layout in a narrow
-  browser window, not the separate Nowlert Mobile app. Captures whose page
-  changed were replaced: eight on 12 November 2026 (the four Dashboard
-  captures, Users, both Security captures and Filtering), the 1440 px
-  Dashboard and Routing Flow captures on 27 November 2026, and on
-  28 November 2026, from Development builds of version 27.0.0 signed in as the
-  neutral test administrator `nowlert-admin`, the Settings and Audit log
-  captures and then nine more after the round-3 readiness fixes (the three
-  Routing Flow captures, the 1440 and 768 px Email Alerts rules captures,
-  both Security captures and the Synology- and Zabbix-filtered Delivery
-  history captures), and in the evening the Users capture after its Role
-  column and Recent activity labels changed (pull request 685). The folder
-  index records the date of every file and, where it was recorded, the
-  Development build and account. The v3.1.0 set is historical; the v2.5.2 and
-  v1.9.6 captures show the retired product name and remain outdated.
+  from a development deployment with dedicated test accounts and test data, at
+  1440, 768 and 390 pixel widths, listed in [the folder
+  index](../images/v27.0.0-rc.1/README.md) and embedded in the [WebUI
+  guide](../webui.md). Nowlert CE is a desktop web application: the repository
+  README and the Docker Hub README Preview show the 1440 px Dashboard, Routing
+  Flow, Destinations and sign-in captures, and the 768 and 390 px captures are
+  secondary examples of the responsive layout in a narrow browser window, not
+  the separate Nowlert Mobile app. Captures whose page changed were replaced:
+  eight on 12 November 2026 (the four Dashboard captures, Users, both Security
+  captures and Filtering), the 1440 px Dashboard and Routing Flow captures on
+  27 November 2026, and on 28 November 2026, from Development builds of version
+  27.0.0 signed in as the neutral test administrator `nowlert-admin`, the
+  Settings and Audit log captures and then nine more after the sign-in,
+  Delivery history and Email Alerts fixes of pull requests 675 and 676 (the
+  three Routing Flow captures, the 1440 and 768 px Email Alerts rules captures,
+  both Security captures and the Synology- and Zabbix-filtered Delivery history
+  captures), and in the evening the Users capture after its Role column and
+  Recent activity labels changed (pull request 685). The folder index records
+  the date of every file and, where it was recorded, the Development build and
+  account. The v3.1.0 set is historical; the v2.5.2 and v1.9.6 captures show
+  the retired product name and remain outdated.
 - The version is already 27.0.0. Before v27.0.0 is released it still needs:
-  a numbered release note and QA checklist, independent visual review of
+  a numbered release note and release checklist, independent visual review of
   those captures, and the normal Development -> Stage -> Release CE path
   (the **Promote CE to Stage** and **Release CE** workflows,
   `.github/workflows/promote-stage.yml` and `.github/workflows/release.yml`)

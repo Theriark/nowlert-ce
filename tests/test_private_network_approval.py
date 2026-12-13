@@ -1,6 +1,5 @@
-"""Round-11 PR-K: administrator approval of private-network delivery on any
-destination, and a visible, audited withdrawal when an owner moves the
-delivery target (TE-M1, TE-L1, CR706-N2)."""
+"""Administrator approval of private-network delivery on any destination,
+and a visible, audited withdrawal when an owner moves the delivery target."""
 
 from __future__ import annotations
 
@@ -171,7 +170,7 @@ def test_private_network_approval_is_admin_only_and_typed(platform_api):  # noqa
 def test_owner_moving_an_approved_target_withdraws_it_end_to_end(  # noqa: F811
     platform_api, output_type, change
 ):
-    # TE-L1 + CR706-N2: approved through the API, then the owner changes the
+    # Approved through the API, then the owner changes the
     # target; the response says so and the withdrawal is audited.
     destination_id = _owner_destination(platform_api, output_type)
     assert _approve(platform_api, destination_id).status == 200
@@ -223,7 +222,7 @@ def test_withdrawal_notice_is_catalogued():
             assert NOTICE in json.loads(path.read_text(encoding="utf-8")), path.name
 
 
-# Round-11 PR-L (PR #708 review L1, L2).
+# Approval and the stored secret.
 
 def _secret_digest(platform, destination_id):
     with platform["database"].connect() as connection:
@@ -308,7 +307,7 @@ def test_approval_refuses_a_target_changed_since_it_was_read(platform_api):  # n
 
 
 def test_failed_update_leaves_the_approval_and_secret_unchanged(platform_api, monkeypatch):  # noqa: F811
-    # L2: the withdrawal is part of the update; a failure writes nothing.
+    # The withdrawal is part of the update; a failure writes nothing.
     from storage.validation import ConflictError
 
     destination_id = _owner_destination(platform_api)
@@ -333,7 +332,7 @@ def test_failed_update_leaves_the_approval_and_secret_unchanged(platform_api, mo
     assert _audit(platform_api, destination_id, "destination.withdraw_private_network") == []
 
 
-# Round-11 PR-M (PR #709 review L1-L3).
+# Approval through PUT and the API paths.
 
 def _put(platform, destination_id, body, headers=None):
     return call(
@@ -382,7 +381,7 @@ def test_a_destination_without_a_readable_target_cannot_be_approved(platform_api
 def test_target_moved_after_it_was_read_is_refused_inside_the_transaction(  # noqa: F811
     platform_api, monkeypatch
 ):
-    # L2: the owner's change lands after the endpoint read and compared the
+    # The owner's change lands after the endpoint read and compared the
     # target but before the approval is written.
     destination_id = _owner_destination(platform_api)
     platform = platform_api["service"].platform
@@ -442,7 +441,7 @@ def test_store_refuses_a_stale_target_state(platform_api):  # noqa: F811
     ],
 )
 def test_private_network_target_of_legacy_and_odd_urls(platform_api, url, expected):  # noqa: F811
-    # L3: secrets stored by older releases, written directly.
+    # Secrets stored by older releases, written directly.
     destination_id = _owner_destination(platform_api)
     platform = platform_api["service"].platform
     owner = platform_api["owner"]
@@ -458,7 +457,7 @@ def test_private_network_target_of_legacy_and_odd_urls(platform_api, url, expect
     assert "legacy-user" not in target and "legacy-pass" not in target and "token" not in target
 
 
-# Round-11 PR-N (final sweep F-1): an owner's editor save of an approved
+# An owner's editor save of an approved
 # email destination keeps the approval unless the target moves.
 
 def _editor_email_settings(**changes):

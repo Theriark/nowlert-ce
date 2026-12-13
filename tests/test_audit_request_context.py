@@ -24,7 +24,7 @@ def test_audit_request_scope_records_only_bounded_safe_request_metadata(tmp_path
         method="post",
         path="/api/v2/destinations/example?access_token=must-not-be-recorded",
         client="192.0.2.44",
-        user_agent="Nowlert QA/1.0",
+        user_agent="Nowlert Test/1.0",
     ):
         audit.write(
             admin.actor,
@@ -43,7 +43,7 @@ def test_audit_request_scope_records_only_bounded_safe_request_metadata(tmp_path
     assert event.details["request_method"] == "POST"
     assert event.details["request_path"] == "/api/v2/destinations/example"
     assert event.details["request_client"] == "192.0.2.44"
-    assert event.details["request_user_agent"] == "Nowlert QA/1.0"
+    assert event.details["request_user_agent"] == "Nowlert Test/1.0"
     assert "access_token" not in str(event.details)
     assert event.details["password"] == "<redacted>"
     assert event.details["response_status"] == 200
