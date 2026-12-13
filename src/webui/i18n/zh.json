@@ -360,6 +360,7 @@
  "America/New_York": "America/New_York",
  "America/Sao_Paulo": "America/Sao_Paulo",
  "America/Toronto": "America/Toronto",
+ "An administrator needs to check this.": "需要管理员检查此问题。",
  "an application with this name already exists with different settings": "已存在同名但设置不同的应用程序",
  "An Email Alerts group with this name already exists. Choose another name.": "同名的电子邮件告警组已存在。请选择其他名称。",
  "An Event API token with this name already exists. Choose another name.": "同名的事件 API 令牌已存在。请选择其他名称。",

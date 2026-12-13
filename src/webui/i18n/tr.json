@@ -360,6 +360,7 @@
  "America/New_York": "America/New_York",
  "America/Sao_Paulo": "America/Sao_Paulo",
  "America/Toronto": "America/Toronto",
+ "An administrator needs to check this.": "Bunu bir yöneticinin kontrol etmesi gerekiyor.",
  "an application with this name already exists with different settings": "bu ada sahip bir uygulama farklı ayarlarla zaten var",
  "An Email Alerts group with this name already exists. Choose another name.": "Bu ada sahip bir E-posta Uyarıları grubu zaten var. Başka bir ad seçin.",
  "An Event API token with this name already exists. Choose another name.": "Bu ada sahip bir Olay API belirteci zaten var. Başka bir ad seçin.",

@@ -499,11 +499,24 @@ function serverDetailPart(text, values = []) {
 // The translated parts of a health check's detail. The server sends
 // detail_parts (a fixed message and its values); a server without them sends
 // only detail, its parts joined with "; ".
+// The advice of the restore checks that only an administrator can follow
+// (src/storage/health.py). Anyone else sees that an administrator needs to
+// check it instead.
+const RESTORE_ADMIN_ADVICE = new Set([
+  "check it, or restore the latest safety snapshot {0}",
+  "check it, or restore the latest safety snapshot",
+  "restore the latest safety snapshot {0}",
+  "restore the latest safety snapshot",
+  "check the permissions of the state folder",
+]);
+
 function healthDetailTexts(check) {
   if (Array.isArray(check?.detail_parts)) {
-    return check.detail_parts
-      .filter((part) => part && typeof part.message === "string" && part.message)
-      .map((part) => serverDetailPart(part.message, Array.isArray(part.values) ? part.values : []));
+    const parts = check.detail_parts.filter((part) => part && typeof part.message === "string" && part.message);
+    const forAdmin = typeof isAdmin !== "function" || isAdmin();
+    const shown = forAdmin ? parts : parts.filter((part) => !RESTORE_ADMIN_ADVICE.has(part.message));
+    const texts = shown.map((part) => serverDetailPart(part.message, Array.isArray(part.values) ? part.values : []));
+    return shown.length < parts.length ? [...texts, t("An administrator needs to check this.")] : texts;
   }
   return String(check?.detail ?? "").split("; ").filter(Boolean).map((text) => serverDetailPart(text));
 }
@@ -6229,6 +6242,9 @@ function webhookTransportSaveParts() {
       || (values.body_template !== "" && values.body_template !== null) || values.sign_hmac;
     const on = field("activate").checked;
     if (!changed && !on) return { settings: {}, hmacSecret: field("hmac_secret").value };
+    // A create refuses an empty body template ("" means "remove" only when
+    // an existing destination is saved), so an empty one is left out.
+    if (values.body_template === "" || values.body_template === null) delete values.body_template;
     return { settings: { ...values, custom_transport: on }, hmacSecret: field("hmac_secret").value };
   }
   // A pending destination's values are sent only when the owner ticked

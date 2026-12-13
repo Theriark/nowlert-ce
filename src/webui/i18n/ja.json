@@ -360,6 +360,7 @@
  "America/New_York": "America/New_York",
  "America/Sao_Paulo": "America/Sao_Paulo",
  "America/Toronto": "America/Toronto",
+ "An administrator needs to check this.": "管理者による確認が必要です。",
  "an application with this name already exists with different settings": "同じ名前で設定の異なるアプリケーションが既に存在します",
  "An Email Alerts group with this name already exists. Choose another name.": "同じ名前のメールアラートグループが既に存在します。別の名前を選択してください。",
  "An Event API token with this name already exists. Choose another name.": "同じ名前のイベント API トークンが既に存在します。別の名前を選択してください。",

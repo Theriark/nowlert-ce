@@ -9017,10 +9017,16 @@ for (const language of ["en-GB", "de-DE"]) {
         await page.close();
       }
     }
-    const parts = [tr["a restore was interrupted"], tr["the state may have changed since"], tr["check it, or restore the latest safety snapshot {0}"].replace("{0}", SAFETY_ID)];
+    // The advice (check it, restore a snapshot) is for administrators; a
+    // user reads that an administrator needs to check it.
+    const facts = [tr["a restore was interrupted"], tr["the state may have changed since"]];
+    const parts = {
+      admin: [...facts, tr["check it, or restore the latest safety snapshot {0}"].replace("{0}", SAFETY_ID)],
+      user: [...facts, tr["An administrator needs to check this."]],
+    };
     for (const role of ["admin", "user"]) {
       assert.equal(seen[role].name, tr["Interrupted restore"], role);
-      assert.deepEqual(seen[role].parts, parts, role);
+      assert.deepEqual(seen[role].parts, parts[role], role);
       assert.equal(seen[role].status, tr["Warning"], role);
       assert.equal(seen[role].first, true, role);
     }
@@ -9040,8 +9046,8 @@ test("restore health rows translate every outcome, the plural and restore leftov
     {message: "check the permissions of the state folder", values: []},
   ]};
   const rows = {};
-  for (const [name, checks] of [["several", [interruptedRestoreCheck("uncertain", 3)]], ["recovered", [interruptedRestoreCheck("recovered")]], ["failed", [interruptedRestoreCheck("failed"), leftovers]]]) {
-    const {page} = await restoreHealthPage(binary, "de-DE", "user", checks);
+  for (const [name, checks, role] of [["several", [interruptedRestoreCheck("uncertain", 3)], "admin"], ["recovered", [interruptedRestoreCheck("recovered")], "admin"], ["failed", [interruptedRestoreCheck("failed"), leftovers], "admin"], ["failedUser", [interruptedRestoreCheck("failed"), leftovers], "user"]]) {
+    const {page} = await restoreHealthPage(binary, "de-DE", role, checks);
     try {
       rows[name] = await page.evaluate(`[...document.querySelectorAll("#dashboard-system-health .ops-health-row.is-restore-check")].map((row) => ({key: row.dataset.healthKey, name: row.querySelector("strong").textContent, parts: [...row.querySelectorAll(".ui-detail-part")].map((node) => node.textContent), status: row.querySelector(".ops-health-status").textContent.trim()}))`);
       assert.deepEqual(page.errors, []);
@@ -9058,7 +9064,10 @@ test("restore health rows translate every outcome, the plural and restore leftov
   assert.equal(rows.failed[1].name, tr["Restore leftovers"]);
   const forms = tr["{0} leftover item of an earlier restore could not be removed and may hold old secret files|{0} leftover items of an earlier restore could not be removed and may hold old secret files"].split("|");
   assert.equal(rows.failed[1].parts[0], forms[forms.length - 1].replace("{0}", "2"));
-  for (const row of [...rows.several, ...rows.recovered, ...rows.failed]) {
+  // A user gets the facts and that an administrator needs to check them.
+  assert.deepEqual(rows.failedUser[0].parts, [tr["a restore was interrupted"], tr["the previous state could not be put back"], tr["An administrator needs to check this."]]);
+  assert.deepEqual(rows.failedUser[1].parts, [forms[forms.length - 1].replace("{0}", "2"), tr["An administrator needs to check this."]]);
+  for (const row of [...rows.several, ...rows.recovered, ...rows.failed, ...rows.failedUser]) {
     for (const part of row.parts) assert.doesNotMatch(part, /^(a restore|the |check |restore the|safety snapshot)/, `untranslated: ${part}`);
   }
 });

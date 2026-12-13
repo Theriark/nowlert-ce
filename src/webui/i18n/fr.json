@@ -360,6 +360,7 @@
  "America/New_York": "America/New_York",
  "America/Sao_Paulo": "America/Sao_Paulo",
  "America/Toronto": "America/Toronto",
+ "An administrator needs to check this.": "Un administrateur doit le vérifier.",
  "an application with this name already exists with different settings": "une application portant ce nom existe déjà avec des paramètres différents",
  "An Email Alerts group with this name already exists. Choose another name.": "Un groupe d’alertes e-mail portant ce nom existe déjà. Choisissez un autre nom.",
  "An Event API token with this name already exists. Choose another name.": "Un jeton Event API portant ce nom existe déjà. Choisissez un autre nom.",

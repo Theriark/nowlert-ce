@@ -278,6 +278,22 @@ test('without a key the save is one request as before', async () => {
   assert.deepEqual(calls, [['/destinations', {method: 'POST', body: {name: 'New'}}]]);
 });
 
+// The create payloads the server-side test posts (tests/test_new_webhook_transport_payloads.py).
+const NEW_WEBHOOK_PAYLOADS = JSON.parse(readFileSync(new URL('./fixtures/new-webhook-transport-payloads.json', import.meta.url), 'utf8'));
+test('a new webhook sends exactly the create settings the server accepts', () => {
+  for (const item of NEW_WEBHOOK_PAYLOADS.cases) {
+    const {context, byId} = harness();
+    context.renderWebhookTransportSection(null);
+    const section = byId('destination-transport');
+    const field = (key) => section.querySelector(`[data-transport-field="${key}"]`);
+    for (const [key, value] of Object.entries(item.fields)) {
+      if (typeof value === 'boolean') field(key).checked = value;
+      else field(key).value = value;
+    }
+    assert.deepEqual(JSON.parse(JSON.stringify(context.webhookTransportSaveParts().settings)), item.settings, item.name);
+  }
+});
+
 test('a new webhook sends its signing key with its first credential, in one POST', async () => {
   const {context, calls} = sendHarness();
   await context.sendDestinationSave('', {name: 'New', secret: {url: 'https://hooks.example.test/new'}}, 'throwaway-test-signing-key');
@@ -387,8 +403,13 @@ test('a new webhook offers the section unticked, and keeps changed values off un
   field('headers').dispatch('input');
   assert.equal(field('activate').checked, false, 'a change never ticks Turn on here');
   assert.deepEqual(JSON.parse(JSON.stringify(context.webhookTransportSaveParts().settings)), {
-    method: 'PUT', timeout_seconds: 15, headers: {'X-Team': 'ops'}, body_template: '', sign_hmac: false, custom_transport: false,
+    method: 'PUT', timeout_seconds: 15, headers: {'X-Team': 'ops'}, sign_hmac: false, custom_transport: false,
   });
+  // A body template is sent as the object it is.
+  field('body_template').value = '{"text": "${title}"}';
+  assert.deepEqual(JSON.parse(JSON.stringify(context.webhookTransportSaveParts().settings.body_template)), {text: '${title}'});
+  field('body_template').value = '';
+  assert.equal('body_template' in context.webhookTransportSaveParts().settings, false, 'an empty template is left out of a create');
   // Ticked: turned on, with a signing key for the first credential.
   field('activate').checked = true;
   field('sign_hmac').checked = true;

@@ -360,6 +360,7 @@
  "America/New_York": "America/New_York",
  "America/Sao_Paulo": "America/Sao_Paulo",
  "America/Toronto": "America/Toronto",
+ "An administrator needs to check this.": "Järjestelmänvalvojan on tarkistettava tämä.",
  "an application with this name already exists with different settings": "Tämänniminen sovellus on jo olemassa eri asetuksilla",
  "An Email Alerts group with this name already exists. Choose another name.": "Tämänniminen sähköpostihälytysryhmä on jo olemassa. Valitse toinen nimi.",
  "An Event API token with this name already exists. Choose another name.": "Tämänniminen Event API -tunnus on jo olemassa. Valitse toinen nimi.",

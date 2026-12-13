@@ -367,7 +367,8 @@ Nothing is switched over automatically:
 
   A saved standard webhook has no Custom transport fields in the WebUI. Its
   owner sets custom values through the API, or creates a new generic webhook
-  in the WebUI: **Add destination** with the type **Generic webhook** shows
+  in the WebUI: **+ New destination** opens the **Add destination** editor;
+  with the type **Generic webhook** it shows
   the **Custom transport** section with **Turn on these settings when
   saving** unticked, and saving changed values that way sends
   `"custom_transport": false`, so the new webhook shows **Review needed**
