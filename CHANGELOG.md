@@ -55,6 +55,10 @@
 
 ### Changed
 
+- Regional settings: the default time zone is UTC. An installation that never
+  saved Regional settings now shows times in UTC, and its scheduled backups
+  and housekeeping run on UTC. To keep local time, choose your zone under
+  **Settings → Regional settings**. A zone you have already saved is kept.
 - Audit log: with about 900,000 audit events, opening the Audit
   log stays under about a second instead of several, and the page, the
   Dashboard and the Audit log ask for the summary once between them.
@@ -858,6 +862,13 @@
 
 ### Security
 
+- Event API tokens follow their sources everywhere: `/api/events`,
+  `/api/preview` and `/api/test-send` accept an event only for a source in
+  the token's scope, whatever its role. This also applies to tokens still
+  defined in `config.yaml`. An admin token there that lists sources is
+  limited to them. An admin token with no sources keeps every source (`*`),
+  as before; Nowlert logs a warning naming it, and moving it to the database
+  stores it with every source. List its sources to limit it.
 - Outbound delivery redirects: Discord, Teams, Slack and Generic webhook
   deliveries, the Discord image uploads and the older YAML-configured Discord
   and Teams outputs no longer let the HTTP client follow redirects. A redirect

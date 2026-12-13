@@ -53,7 +53,10 @@ body, whatever its role. When the event's source is checked again after
 parsing (for example, when the body names no source and the parsed event
 has one outside the scope), the answer is `403` with an empty body. This
 holds for every token, including `admin` tokens defined in `config.yaml` on
-installations that still use them; a scope of `*` allows every source.
+installations that still use them; a scope of `*` allows every source. An
+`admin` token in `config.yaml` with no `sources` keeps every source (`*`),
+as it always did, and Nowlert logs a warning naming it; list its sources to
+limit it.
 
 Event API tokens are not browser sessions and cannot manage v2 platform
 resources. Do not mix them with the `/api/v2` session authentication model.
