@@ -71,13 +71,22 @@ relationship as other CE destinations.
 Routes belong to one user and can be assigned to one or more owned or explicitly
 shared destinations.
 
+Each account owns its own copy of the built-in routes. Route names are unique
+across accounts, so copies after the first are numbered ("Grafana HTTP (6)").
+The route list (`GET /api/v2/routes`) adds a `display_name` without that number
+for the caller's own built-in routes and keeps `name` as stored. A regular user
+sees their own routes first. Another account's route is listed only while it is
+assigned to a destination the user owns or may edit, and without its owner's
+username. Matching depends on the destination's owner, not the route's owner,
+so a user's own copy routes exactly like another account's. See
+[platform-api.md](platform-api.md) for the fields.
+
 A route persists:
 
 - integration/source key;
 - normalized input type;
-- numeric priority;
-- enabled state; and
-- bounded filter criteria.
+- numeric priority; and
+- enabled state.
 
 Destination assignments are stored separately, so one route can feed several
 destinations.

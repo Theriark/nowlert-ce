@@ -133,6 +133,15 @@ class APIService:
         source = ""
         if path == "/api/events" and isinstance(payload, dict):
             source = str(payload.get("source") or "").casefold()
+        elif (
+            path in {"/api/preview", "/api/test-send"}
+            and isinstance(payload, dict)
+            and isinstance(payload.get("event"), dict)
+        ):
+            # Preview and test-send take the event's source through the same
+            # token scope check as /api/events: a token outside its scope is
+            # refused, whatever its role.
+            source = str(payload["event"].get("source") or "").casefold()
         admin_paths = {
             "/api/config",
             "/api/config/validate",
@@ -212,6 +221,8 @@ class APIService:
             parsed = self.dispatcher.parse_webhook("event_api", event)
             if parsed is None:
                 raise ValueError("invalid preview event")
+            if not principal.allows(parsed.source):
+                return 403, None
             parsed.metadata = dict(
                 getattr(parsed, "metadata", None) or {}
             )

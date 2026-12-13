@@ -8,7 +8,13 @@ import ssl
 from email.message import EmailMessage
 
 from models import Notification
-from outputs.platform_common import decode_secret, notification_context, validate_network_host
+from outputs.platform_common import (
+    DestinationHostNotFound,
+    decode_secret,
+    host_not_found_result,
+    notification_context,
+    validate_network_host,
+)
 from outputs.settings import normalize_output_settings
 from storage.delivery import DeliveryResult
 
@@ -73,6 +79,10 @@ class EmailOutput:
                         safe_error="SMTP accepted only some recipients. Nowlert will not retry automatically to avoid duplicate email.",
                     )
             return DeliveryResult(True)
+        except (DestinationHostNotFound, socket.gaierror):
+            # The SMTP server name did not resolve, checked before connecting
+            # or (private network allowed) by the connect itself.
+            return host_not_found_result()
         except smtplib.SMTPAuthenticationError:
             return DeliveryResult(False, error_code="smtp_authentication_failed",
                                   safe_error="SMTP authentication failed.")

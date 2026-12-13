@@ -19,8 +19,8 @@ The event source owns the visible timestamp.
   Nowlert receipt time.
 
 Regional timezone and clock-format preferences are managed through the current
-platform Settings UI/database model. The container `TZ` value remains the
-runtime fallback when no explicit platform preference is available.
+platform Settings UI/database model. When no preference has been saved,
+Nowlert uses UTC; the container `TZ` value sets only the log clock.
 
 Do not add the removed legacy `presentation` YAML section to a fresh
 configuration.

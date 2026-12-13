@@ -95,9 +95,9 @@ class BackupScheduler:
             zone = ZoneInfo(
                 str(
                     self.configuration.get(
-                        "presentation", "timezone", default="Europe/Lisbon"
+                        "presentation", "timezone", default="UTC"
                     )
-                    or "Europe/Lisbon"
+                    or "UTC"
                 )
             )
         except (ValueError, ZoneInfoNotFoundError):

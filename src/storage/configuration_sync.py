@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from api.schema import validate_config
-from api.security import TokenAuthenticator, hash_token
+from api.security import TokenAuthenticator, hash_token, legacy_token_sources
 from integrations.catalog import canonical_source, infer_input_type
 from outputs.settings import (
     OUTPUT_TYPES,
@@ -806,7 +806,7 @@ class UnifiedConfigurationService:
                     actor.user_id,
                     display_name,
                     digest,
-                    source_scopes=values.get("sources", []),
+                    source_scopes=legacy_token_sources(name, values),
                     role=values.get("role", "application"),
                     rate_limit_per_minute=values.get("rate_limit_per_minute", 60),
                     enabled=enabled,
@@ -820,7 +820,7 @@ class UnifiedConfigurationService:
                     actor.user_id,
                     display_name,
                     digest,
-                    source_scopes=values.get("sources", []),
+                    source_scopes=legacy_token_sources(name, values),
                     role=values.get("role", "application"),
                     rate_limit_per_minute=values.get("rate_limit_per_minute", 60),
                     enabled=enabled,

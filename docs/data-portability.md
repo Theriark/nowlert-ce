@@ -127,6 +127,21 @@ existing route and creates no copy. The preview lists such routes with
 creates. Destinations assigned to such a route are assigned to the existing
 one. The import result reports `routes_matched` next to `routes_created`.
 
+The same applies to your own custom routes, so you can import an export
+back into the installation it came from. When the importing account already
+owns a route with the same name (ignoring case), the same source, the same
+input and the same filters, the import uses that route and creates no copy:
+the preview marks it `"existing": true`, counts it in
+`summary.routes_existing` and warns "NAME: a route with the same source,
+input and filters already exists here; the import uses it and creates no
+copy", and the import result counts it in `routes_matched`. Destinations
+assigned to it are assigned to the existing route. Route names are unique
+across all accounts, so a route whose name is already taken by a route that
+differs in source, input or filters, or by another account's route, is
+still an error ("route N: a route named NAME already exists"). That error is
+reported once for the route: destinations that are assigned to it get no
+additional "route reference … does not exist" error.
+
 Apply succeeds only when preview has no blocking errors, the administrator
 explicitly confirms the operation, and the submitted document still produces
 the same fingerprint. Partial creation is rolled back.
@@ -145,9 +160,11 @@ Default retention is:
 - Email Alerts retained raw message content: **7 days**; and
 - Email Alerts processing history: **90 days**.
 
-The WebUI offers recommended fixed retention choices for each category and a
-`Keep forever` option. Housekeeping is either **Enabled** or **Disabled**; there
-is no manual run control. When enabled it runs once per local calendar day at
+Housekeeping is on the **Settings** page, visible to administrators only. The
+WebUI offers recommended fixed retention choices for each category and a
+`Keep forever` option. The status card at the top of the Housekeeping section
+reads **Housekeeping is enabled** or **Housekeeping is disabled**; select it
+to switch. There is no manual run control. When enabled it runs once per local calendar day at
 the configured time. The persisted `daily:YYYY-MM-DD` housekeeping run key
 prevents a container restart or image update from running cleanup twice on the
 same day. If Nowlert was offline at the configured time, it catches up once when

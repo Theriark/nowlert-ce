@@ -2871,6 +2871,7 @@
  "The delivery target of this destination cannot be read, so private-network delivery cannot be approved.": "Het bezorgdoel van deze bestemming kan niet worden gelezen, dus bezorging naar privénetwerken kan niet worden goedgekeurd.",
  "The destination configuration is invalid.": "De bestemmingsconfiguratie is ongeldig.",
  "The destination could not be reached.": "De bestemming is niet bereikbaar.",
+ "The destination host could not be found. Check its address.": "De host van de bestemming is niet gevonden. Controleer het adres.",
  "The destination is rate limiting requests; Nowlert will try again later.": "De bestemming begrenst verzoeken; Nowlert probeert het later opnieuw.",
  "The destination record and stored credential are removed. Existing backup files are not deleted.": "Het bestemmingsrecord en de opgeslagen referentie worden verwijderd. Bestaande back-upbestanden worden niet verwijderd.",
  "The destination record is removed. Existing backup files are not deleted.": "Het bestemmingsrecord wordt verwijderd. Bestaande back-upbestanden worden niet verwijderd.",
@@ -3291,6 +3292,7 @@
  "the importing account does not exist": "het account dat importeert bestaat niet",
  "{0} will be imported as {1}": "{0} wordt geïmporteerd als {1}",
  "{0}: a built-in route that already exists here as {1}; the import uses it and creates no copy": "{0}: een ingebouwde route die hier al bestaat als {1}; de import gebruikt die en maakt geen kopie",
+ "{0}: a route with the same source, input and filters already exists here; the import uses it and creates no copy": "{0}: hier bestaat al een route met dezelfde bron, invoer en filters; de import gebruikt die en maakt geen kopie",
  "Diagnostics preview": "Diagnosevoorbeeld",
  "Platform · Diagnostics preview": "Platform · Diagnosevoorbeeld"
 }

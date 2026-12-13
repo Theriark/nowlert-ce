@@ -55,6 +55,10 @@
 
 ### Changed
 
+- Regional settings: the default time zone is UTC. An installation that never
+  saved Regional settings now shows times in UTC, and its scheduled backups
+  and housekeeping run on UTC. To keep local time, choose your zone under
+  **Settings → Regional settings**. A zone you have already saved is kept.
 - Audit log: with about 900,000 audit events, opening the Audit
   log stays under about a second instead of several, and the page, the
   Dashboard and the Audit log ask for the summary once between them.
@@ -858,6 +862,13 @@
 
 ### Security
 
+- Event API tokens follow their sources everywhere: `/api/events`,
+  `/api/preview` and `/api/test-send` accept an event only for a source in
+  the token's scope, whatever its role. This also applies to tokens still
+  defined in `config.yaml`. An admin token there that lists sources is
+  limited to them. An admin token with no sources keeps every source (`*`),
+  as before; Nowlert logs a warning naming it, and moving it to the database
+  stores it with every source. List its sources to limit it.
 - Outbound delivery redirects: Discord, Teams, Slack and Generic webhook
   deliveries, the Discord image uploads and the older YAML-configured Discord
   and Teams outputs no longer let the HTTP client follow redirects. A redirect
@@ -1979,7 +1990,7 @@ applied since 17 September 2026). Details are in docs/platform-outputs.md.
 - Passed 506 automated parser, API, formatter, routing, security, and
   backwards-compatibility tests.
 - Validated generic API, Chromecast, MQTT, and Calendar event presentation in
-  the dedicated DEVELOPMENT-HOST development environment with successful Discord
+  the dedicated development host environment with successful Discord
   delivery and no formatter or delivery errors.
 - Covered equivalent generic and Home Assistant Microsoft Teams presentation
   through the regression suite.
@@ -2115,7 +2126,7 @@ applied since 17 September 2026). Details are in docs/platform-outputs.md.
 - Shared discovery sanitization helpers with regression coverage for private
   identifiers, credentials, URLs, and infrastructure metadata.
 - A Portainer BE 2.42.0 discovery runbook for development-only validation on
-  NOWLERT-HOST without API polling or permanent Portainer credentials.
+  the Nowlert host without API polling or permanent Portainer credentials.
 
 ### Changed
 
@@ -2346,7 +2357,7 @@ applied since 17 September 2026). Details are in docs/platform-outputs.md.
 - 169 automated tests passed.
 - 54 Python files passed cache-free syntax validation.
 - All nine synthetic TrueNAS fixtures were replayed successfully through SMTP.
-- Private TrueNAS 26 test-email and test-alert samples were replayed on NOWLERT-HOST.
+- Private TrueNAS 26 test-email and test-alert samples were replayed on the Nowlert host.
 - A fresh TrueNAS 26 Send Test Alert was detected, parsed, routed, formatted,
   and delivered successfully.
 - The Docker release-candidate image passed startup, SMTP, parsing, routing,

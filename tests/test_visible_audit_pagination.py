@@ -129,7 +129,7 @@ def test_summary_requires_session_and_preserves_safe_server_errors(audit_case, m
     platform, headers, _api, _rows, _expected = audit_case
     assert call(platform, "GET", "/api/v2/audit-events/summary").status == 401
     assert call(platform, "POST", "/api/v2/audit-events/summary", headers=headers).status == 405
-    def unavailable(_self, _actor):
+    def unavailable(_self, _actor, **_window):
         raise RuntimeError("synthetic private database detail")
     monkeypatch.setattr(AuditEventStore, "summary_visible", unavailable)
     response = call(platform, "GET", "/api/v2/audit-events/summary", headers=headers)

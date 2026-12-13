@@ -1,4 +1,4 @@
-# Configure the local HTTPS callback used by the iLO4 tutorial
+# Configure the HTTPS callback used by the iLO4 tutorial
 
 This deployment note documents the dedicated listener used for the verified
 iLO4 2.81 test. It complements the [illustrated Redfish tutorial](hardware-redfish-setup.md).
@@ -12,34 +12,25 @@ iLO4 → 192.0.2.10:18443 (Caddy TLS) → nowlert-ce:8080 → Discord
 ```
 
 The iLO4 client did not send SNI. The listener selected a default RSA certificate
-and forwarded the chunked request directly to the patched Nowlert image. The
-temporary buffering service remained present in the existing stack but was not
-part of this verified path.
+and forwarded the chunked request directly to Nowlert, with no buffering proxy
+in between.
 
-## 1. Use an image containing the native fix
+## 1. Use Nowlert CE 27.0.0 or later
 
-The immutable image tested on 2 October 2026 was:
-
-```text
-ghcr.io/theriark/nowlert-ce@sha256:41f95e7935dbfc891947dc866dec376ef257785da639e03010a4e4db27e208b0
-```
-
-This is the development build from commit
-`d1daf765b4c98a40f884610d75c97b1f4dfb7b51`. Stage/stable had not been promoted
-when this guide was captured. Check the release notes before choosing a later
-release. The image includes bounded chunked-body decoding and HTTP 200 responses
-for accepted iLO events; it does not install TLS certificates or controller subscriptions.
+Nowlert CE 27.0.0 and later include bounded chunked-body decoding and HTTP 200
+responses for accepted iLO events. The image does not install TLS certificates
+or controller subscriptions.
 
 ## 2. Add the listener to the existing Portainer stack
 
 Open **Stacks → nowlert-ce → Editor**. Preserve the existing services and named
-volumes. The following is the additional `redfish-tls` service used in the local
-test; merge it under the existing `services:` mapping. It assumes the Nowlert
+volumes. The following is the additional `redfish-tls` service; merge it under the existing `services:` mapping. It assumes the Nowlert
 service is named `nowlert-ce` and both services use the same Compose network.
 
 Replace the Docker host address and controller addresses everywhere they appear.
 Keep the bind directories on the Docker host, not on the computer running the
-browser. The tested base directory was `/docker/nowlert-ce`.
+browser. The example uses the Nowlert deployment directory `/opt/nowlert`;
+replace it with your own.
 
 ```yaml
   redfish-tls:
@@ -84,8 +75,8 @@ browser. The tested base directory was `/docker/nowlert-ce`.
           }
         }
     volumes:
-      - /docker/nowlert-ce/redfish-tls/data:/data
-      - /docker/nowlert-ce/redfish-tls/config:/config
+      - /opt/nowlert/redfish-tls/data:/data
+      - /opt/nowlert/redfish-tls/config:/config
     read_only: true
     tmpfs:
       - /tmp:size=16m,mode=1777
@@ -118,7 +109,7 @@ Review the written Compose example above, substituting your own bind address and
 2. Wait for Nowlert and the TLS listener to show **running**.
 3. Create the iLO subscription with callback
    `https://<docker-host>:18443/redfish/hpe` and the source-scoped token.
-4. Send the synthetic iLO event described in the Redfish tutorial.
+4. Send the iLO test event described in the Redfish tutorial.
 5. Check the listener's access log for the actual controller IP, POST path,
    `transfer_encoding: ["chunked"]`, and status **200**.
 6. Check Nowlert Delivery history for the Discord result, then read the subscription
@@ -128,5 +119,5 @@ Review the written Compose example above, substituting your own bind address and
 
 HTTP 200 at the receiver and HTTP 200 from Discord are separate results. The first
 acknowledges the controller request; the second confirms output delivery. Both
-were observed in the local test. No change to the main website's TLS listener
+were observed in the iLO4 test. No change to the main website's TLS listener
 was needed for this dedicated callback.

@@ -144,8 +144,8 @@ class ImportPlan:
                     "source": item["source"],
                     "input_type": item.get("input_type", ""),
                     "enabled": item["enabled"],
-                    # A built-in route the importer already has: used, not
-                    # created.
+                    # A route the importer already has (a built-in one, or
+                    # its own identical route): used, not created.
                     "existing": bool(item.get("existing_id")),
                 }
                 for item in self.routes
@@ -456,6 +456,10 @@ class PlatformPortabilityService:
                 errors.append(f"{label}: {error}")
 
         route_refs: dict[str, dict] = {}
+        # References of routes that failed validation: their error is
+        # reported once, so a destination that names one adds no second
+        # "route reference ... does not exist" error.
+        failed_route_refs: set[str] = set()
         for index, raw in enumerate(raw_routes, start=1):
             label = f"route {index}"
             try:
@@ -476,6 +480,21 @@ class PlatformPortabilityService:
                         "the import uses it and creates no copy"
                     )
                     continue
+                owned = self._matching_owned_route(item)
+                if owned is not None and not any(
+                    route.get("existing_id") == owned["id"] for route in routes
+                ):
+                    # The importer's own route with the same name, source,
+                    # input and filters, typically from re-importing an
+                    # export of this installation: used, not copied.
+                    item["existing_id"] = owned["id"]
+                    route_refs[item["ref"]] = item
+                    routes.append(item)
+                    warnings.append(
+                        f"{item['name']}: a route with the same source, input and filters "
+                        "already exists here; the import uses it and creates no copy"
+                    )
+                    continue
                 key = item["name_normalized"]
                 if key in planned_route_names:
                     raise ValueError(f"a route named {item['name']} already exists")
@@ -484,6 +503,10 @@ class PlatformPortabilityService:
                 routes.append(item)
             except (KeyError, TypeError, ValueError) as error:
                 errors.append(f"{label}: {error}")
+                if isinstance(raw, dict):
+                    failed = str(raw.get("ref") or f"legacy-route-{index}").strip()
+                    if failed and failed not in route_refs:
+                        failed_route_refs.add(failed)
 
         # Validate new Destination-owned relationships after both resource sets
         # have been parsed. Translate old Route.destination_ref documents into
@@ -492,6 +515,9 @@ class PlatformPortabilityService:
             validated = []
             for route_ref in destination.get("route_refs") or ():
                 route = route_refs.get(route_ref)
+                if route is None and route_ref in failed_route_refs:
+                    # Already reported as that route's own error.
+                    continue
                 if route is None:
                     errors.append(
                         f"destination {destination['name']}: route reference {route_ref!r} does not exist"
@@ -1205,6 +1231,38 @@ class PlatformPortabilityService:
             if not filters and is_built_in_route(row["name"], item["source"], item.get("input_type", ""), filters):
                 return {"id": str(row["id"]), "name": str(row["name"])}
         return None
+
+    def _matching_owned_route(self, item) -> dict | None:
+        """The importer's own route with the same name (ignoring case),
+        source, input, filters and enabled state, or None. A route of that
+        name that differs in any of these, or belongs to another account, is
+        no match (the same-name error reports it)."""
+
+        with self.database.connect() as connection:
+            row = connection.execute(
+                """
+                SELECT id, name, source, input_type, filters_json, enabled FROM routes
+                WHERE owner_user_id = ? AND name_normalized = ?
+                """,
+                (item["owner_id"], item["name_normalized"]),
+            ).fetchone()
+        if row is None:
+            return None
+        if str(row["source"]) != item["source"]:
+            return None
+        if str(row["input_type"] or "") != item.get("input_type", ""):
+            return None
+        if bool(row["enabled"]) != bool(item.get("enabled", True)):
+            return None
+        try:
+            # Both sides in the stored form (lists, values normalized).
+            stored = json.loads(str(row["filters_json"] or "{}")) or {}
+            imported = json.loads(RouteStore._filters(item["filters"] or {}))
+        except (TypeError, ValueError):
+            return None
+        if stored != imported:
+            return None
+        return {"id": str(row["id"]), "name": str(row["name"])}
 
     def _users(self) -> dict[str, dict]:
         with self.database.connect() as connection:

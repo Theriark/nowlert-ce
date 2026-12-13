@@ -48,13 +48,14 @@ test notifications as initial samples.
 
 ## SMTP discovery
 
-Point one development-only UniFi notification destination at NOWLERT-HOST's
-development SMTP service on port `8026`. Do not change the production SMTP
-destination. Use a narrow test notification or a low-volume health event, then
+Point one test UniFi notification destination at a separate test Nowlert
+instance on `<nowlert-host>`, for example the development Compose stack in this
+repository, which publishes SMTP on port `8026`. Do not change the production
+SMTP destination. Use a narrow test notification or a low-volume health event, then
 store the resulting original `.eml` under the matching private directory.
 
-Codex does not receive access to these originals. A human reviewer runs the
-local analyzer and shares only its sanitized output after inspection.
+Keep the originals on your own machine. Run the local analyzer yourself and
+share only its sanitized output, after inspecting it.
 
 From the repository root, print a sanitized structural summary without
 writing another file:
@@ -75,27 +76,29 @@ attachment metadata, parser defects, and likely UniFi application markers.
 
 ## Temporary HTTP discovery
 
-The capture server uses Python's standard library and defaults to loopback on
-the non-production port `18080`. Raw request saving is disabled by default:
+The capture server uses Python's standard library and binds to loopback by
+default. Its default port, `18080`, is the port a production Nowlert host
+publishes for HTTP, so the examples pass `--port 19080` to avoid a collision.
+Raw request saving is disabled by default:
 
 ```bash
-python scripts/capture_unifi_webhook.py --host 127.0.0.1 --port 18080
+python scripts/capture_unifi_webhook.py --host 127.0.0.1 --port 19080
 ```
 
 Allow GET only if an application needs it for discovery:
 
 ```bash
-python scripts/capture_unifi_webhook.py --host 127.0.0.1 --port 18080 --allow-get
+python scripts/capture_unifi_webhook.py --host 127.0.0.1 --port 19080 --allow-get
 ```
 
 To retain originals, explicitly select an already-private location:
 
 ```bash
-python scripts/capture_unifi_webhook.py --host 127.0.0.1 --port 18080 --output-dir private-samples/unifi/protect/http
+python scripts/capture_unifi_webhook.py --host 127.0.0.1 --port 19080 --output-dir private-samples/unifi/protect/http
 ```
 
-Use firewall rules and development-only application settings appropriate to
-the lab when a remote device must reach this listener. Do not reuse a
+When a remote device must reach this listener, restrict it with firewall rules
+and use test-only application settings. Do not reuse a
 production port or expose it broadly. Stop the server with Ctrl+C; SIGTERM is
 also handled gracefully.
 
@@ -109,18 +112,19 @@ data and must remain excluded from Git.
 
 The replay utility reads only the captured JSON body and content type. It does
 not resend Host, Authorization, Cookie, shared-secret, or other captured
-headers, and it accepts loopback destinations only.
+headers, and it accepts loopback destinations only. The examples replay into
+the capture server started above on port `19080`.
 
 Network example:
 
 ```bash
-python scripts/replay_unifi_webhook.py private-samples/unifi/network/http/network-client-disconnected-01.raw http://127.0.0.1:18080/unifi/network
+python scripts/replay_unifi_webhook.py private-samples/unifi/network/http/network-client-disconnected-01.raw http://127.0.0.1:19080/unifi/network
 ```
 
 Protect example:
 
 ```bash
-python scripts/replay_unifi_webhook.py private-samples/unifi/protect/http/protect-motion-01.raw http://127.0.0.1:18080/unifi/protect
+python scripts/replay_unifi_webhook.py private-samples/unifi/protect/http/protect-motion-01.raw http://127.0.0.1:19080/unifi/protect
 ```
 
 For Drive, use the existing saved-email replay mechanism:
@@ -133,7 +137,7 @@ These paths are documentation examples only and are never required by tests.
 
 ## Sanitization and review workflow
 
-1. Trigger one narrow, low-volume development notification.
+1. Trigger one narrow, low-volume test notification.
 2. Preserve its original only under `private-samples/unifi/`.
 3. Run the matching analyzer and redirect or write only sanitized output.
 4. Manually inspect every sanitized result for email addresses, URLs, webhook
@@ -147,6 +151,5 @@ These paths are documentation examples only and are never required by tests.
 7. Confirm `git status`, `git diff --cached`, and the privacy scan are clean
    before committing.
 
-Sanitization is defense in depth, not a guarantee. Human review is mandatory.
-The findings should be recorded on issue #32 without closing it until the full
-implementation and validation scope is complete.
+Sanitization is defense in depth, not a guarantee. Always review the output
+yourself before sharing it.

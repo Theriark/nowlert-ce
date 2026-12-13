@@ -11,10 +11,8 @@ Controller Event Service → authenticated HTTPS POST → Nowlert Redfish route 
 
 ## Before you begin
 
-- Run an image that includes native chunked-body support and the iLO HTTP 200
-  acknowledgement. The tested development commit is
-  `d1daf765b4c98a40f884610d75c97b1f4dfb7b51`; it was not yet promoted to stage/stable
-  when these screenshots were taken.
+- Run Nowlert CE 27.0.0 or later, which accepts chunked request bodies and
+  acknowledges iLO callbacks with HTTP 200.
 - Have a Discord webhook and a Nowlert account allowed to edit its destination.
 - Use a Redfish API client with a controller account permitted to create event
   subscriptions. These credentials authenticate setup calls to the controller;
@@ -22,14 +20,14 @@ Controller Event Service → authenticated HTTPS POST → Nowlert Redfish route 
 - Make the HTTPS callback reachable from the controllers' management network.
   Verify certificate and TLS compatibility on the actual firmware.
 
-Screenshots show the local example deployment. Substitute your own addresses,
-channel names, and controller contexts.
+Substitute your own addresses, channel names, and controller contexts for the
+ones in the screenshots.
 
 ## Validation status
 
-The token and receiver steps below were exercised on a local instance. Earlier synthetic
-events sent to all three vendor endpoints returned HTTP 204 and appeared as
-DELIVERED in Nowlert. These checks validate receiver authentication and routing;
+Test events sent directly to the three vendor endpoints are acknowledged with
+HTTP 204 for Dell iDRAC and Supermicro and HTTP 200 for HPE iLO, and appear as
+DELIVERED in Nowlert. Such checks validate receiver authentication and routing;
 they do **not** prove that a controller can reach the receiver.
 
 All three controllers accepted subscription creation with HTTP 201. The current
@@ -37,32 +35,29 @@ controller-originated validation results are:
 
 | Controller | Result |
 |---|---|
-| HPE iLO4 2.81 | Verified: controller test reached Nowlert through the dedicated local callback and was delivered to the Criticals Discord destination, HTTP 200, attempt 1. |
+| HPE iLO4 2.81 | Verified: controller test reached Nowlert through the dedicated callback listener and was delivered to the Criticals Discord destination, HTTP 200, attempt 1. |
 | Dell iDRAC8 2.86.86.86 | Verified on 3 October: a native User Login callback reached the isolated compatibility listener and delivered to Criticals, HTTP 200, attempt 1. The original listener still has no common cipher with this firmware. |
-| Supermicro 03.24 | Native Send Test Event delivered through the approved isolated HTTP relay, HTTP 200. TLS negotiation still stalls. |
+| Supermicro 03.24 | Native Send Test Event delivered through an isolated HTTP relay, HTTP 200. TLS negotiation still stalls. |
 
-The native-image HPE test was recorded on 2 October 2026 at 02:00 in Nowlert's delivery
-history. Earlier failed HPE subscriptions exhausted their delivery retries and
-were removed by the controller. Subscription creation and acceptance of a test
+An iLO subscription whose callbacks keep failing exhausts its delivery retries
+and is removed by the controller. Subscription creation and acceptance of a test
 action alone are not delivery proof.
 
-With the native image, the receiver acknowledged the controller's chunked request
+The receiver acknowledged the controller's chunked request
 with HTTP 200. The subscription still existed more than three minutes later,
 and the callback logs showed one request rather than repeated delivery retries.
 This observation validates the test window, not indefinite subscription health.
 
-![Synthetic Redfish receiver checks in Nowlert delivery history (Development, 3 December 2026)](../images/hardware-setup/hpe-native-image-delivery.png)
+![Redfish receiver test events in Nowlert delivery history](../images/hardware-setup/hpe-native-image-delivery.png)
 
-The screenshot above shows synthetic receiver checks, not a controller-originated
+The screenshot above shows receiver test events, not a controller-originated
 test. The callback log and subscription readback below document the native HPE
-test separately; a synthetic delivery alone does not verify controller emission.
+test separately; a receiver test alone does not verify controller emission.
 
 For this older iLO, the working callback was a dedicated, controller-restricted
-HTTPS listener on the local Docker host, port 18443. It accepts TLS connections
-without SNI. The development image at commit
-`d1daf765b4c98a40f884610d75c97b1f4dfb7b51` accepts chunked HTTP bodies natively
-and acknowledges `/redfish/hpe` with HTTP 200. Later images, including the
-current release candidate, keep both behaviours. The test used the TLS listener
+HTTPS listener on the Docker host, port 18443. It accepts TLS connections
+without SNI. Nowlert CE 27.0.0 and later accept chunked HTTP bodies natively
+and acknowledge `/redfish/hpe` with HTTP 200. The test used the TLS listener
 forwarding directly to Nowlert; no buffering adapter was involved. TLS
 certificates and the no-SNI listener are still an instance-specific
 configuration. The main website listener remains separate. Do not assume this
@@ -70,8 +65,8 @@ configuration also works for the controller configuration examples.
 
 ## 1. Issue a hardware token
 
-1. Open **Security → Event API tokens**.
-2. Under **Event API tokens**, choose **New token**. The **Issue Event API
+1. Open **Security** (select your account name at the bottom of the sidebar).
+2. Under **Event API tokens**, choose **+ New token**. The **Issue Event API
    token** dialog opens. Its help text says the token is for an external
    application that posts normalized events to `/api/v2/events` and that the
    value is shown once.
@@ -88,7 +83,7 @@ configuration also works for the controller configuration examples.
    and cannot show it again. Copy the value into your password manager, then
    choose **I saved it**.
 
-![Issue Event API token dialog with only the hardware integrations selected, before the token is issued (Development, 3 December 2026)](../images/hardware-setup/nowlert-token-scope.png)
+![Issue Event API token dialog with only the hardware integrations selected, before the token is issued](../images/hardware-setup/nowlert-token-scope.png)
 
 Although the dialog describes the normalized Event API, these source-scoped
 tokens also authenticate the corresponding vendor Redfish receivers.
@@ -100,7 +95,7 @@ listed; if it is lost, use **Rotate** to issue a new one. You paste the value
 into each controller's subscription as the `X-Nowlert-Token` header value
 (section 3).
 
-![Event API tokens list with the hardware token; the list never shows a token value (Development, 3 December 2026, temporary token deleted afterwards)](../images/hardware-setup/nowlert-token-list.png)
+![Event API tokens list with the hardware token; the list never shows a token value](../images/hardware-setup/nowlert-token-list.png)
 
 ## 2. Configure the destination and assign built-in routes
 
@@ -229,7 +224,7 @@ not verified. The Dell and Supermicro native deliveries described later in this
 guide were observed on 3 October through the separate compatibility listener and
 the isolated HTTP relay; TLS delivery to the original listener remains
 unverified for both controllers. The records use RFC 5737 documentation
-addresses and synthetic subscription identifiers.
+addresses and example subscription identifiers.
 
 ## 5. Test the full controller path
 
@@ -264,19 +259,19 @@ Follow the action target advertised by the device. The observed calls were:
   "EventID": "NOWLERT-TEST-UNIQUE-ID",
   "EventTimestamp": "2026-10-02T01:00:00Z",
   "Severity": "OK",
-  "Message": "SYNTHETIC CONTROLLER TEST: Nowlert delivery check. No hardware fault.",
+  "Message": "NOWLERT TEST EVENT: delivery check. No hardware fault.",
   "MessageID": "iLOEvents.2.0.ServerPowerOn",
   "MessageArgs": [],
   "OriginOfCondition": "/redfish/v1/Systems/1"
 }
 ```
 
-Replace the event ID and UTC timestamp for each test. This invokes a synthetic
+Replace the event ID and UTC timestamp for each test. This invokes a test
 event action; it does not power on the server. A successful action response means
 the controller accepted the request, not that the callback succeeded.
 
-After delivery, GET the subscription again after its retry window. The local iLO
-check waited more than three minutes and confirmed that the subscription remained.
+After delivery, GET the subscription again after its retry window (for iLO,
+wait more than three minutes) and confirm that the subscription remains.
 
 ## Troubleshooting
 
@@ -284,13 +279,13 @@ check waited more than three minutes and confirmed that the subscription remaine
 |---|---|
 | Subscription POST returns 201, but no event arrives | Test from the controller and inspect callback access/TLS logs; creation does not test connectivity. |
 | No common TLS cipher suite | Compare receiver and controller TLS capabilities. The verified iDRAC8 callback uses the separate compatibility listener described below. |
-| TLS handshake times out | Check the controller network, trust, firmware, and server handshake logs. The local Supermicro cause is still unresolved. |
-| iLO subscription disappears after a test | Inspect retries and acknowledgement status; use an image containing the native HTTP 200 fix. |
+| TLS handshake times out | Check the controller network, trust, firmware, and server handshake logs. Some Supermicro firmware stalls during TLS negotiation; see the HTTP relay below. |
+| iLO subscription disappears after a test | Inspect retries and acknowledgement status; use Nowlert CE 27.0.0 or later, which acknowledges iLO with HTTP 200. |
 | HTTP 401 | Check token scope, owner status, revocation, expiry, and rate limit. A rate-limited token currently returns 401, not 429. |
-| HTTP 400/413 | Check JSON/framing and body size. Current development images accept bounded chunked bodies natively. |
+| HTTP 400/413 | Check JSON/framing and body size. Nowlert CE 27.0.0 and later accept bounded chunked bodies natively. |
 | Callback succeeds but output is missing | Check the destination route, filters, enablement, and Delivery history. |
 
-For the dedicated local no-SNI TLS listener used in this iLO4 test, see
+For the dedicated no-SNI TLS listener used in this iLO4 test, see
 [Legacy iLO4 callback listener](ilo4-local-tls-listener.md). This separate deployment
 configuration is not automatically installed by the Nowlert image.
 
@@ -312,7 +307,7 @@ setup. iLO subsequently emitted ResourceAdded/ResourceRemoved events, and
 Dell's additional subscription was read back with all five advertised types.
 Supermicro's PATCH responses did not apply the requested list. Earlier all-five
 creation payloads were rejected, but the later HTTP subscription with the short
-context `CONTROLLER-C-ALL` was accepted and read back with all five types. This verifies
+context `NOWLERT-ALL` was accepted and read back with all five types. This verifies
 the saved subscription scope, not delivery of every event type.
 See the [coverage audit](centralized-event-coverage.md) for the observed results.
 
@@ -323,18 +318,15 @@ which can also suppress useful hardware recovery notifications.
 
 ## Dell native validation: 3 October 2026
 
-The local instance runs development commit
-`abdc92887fc508bf1f105697eb48772acda78b08`. iDRAC8 could not negotiate TLS
-with the original iLO listener. With explicit approval, a separate Nginx
-listener was deployed at `https://192.0.2.10:18445/redfish/dell`.
-Port 18444 was already occupied by Home Assistant and was preserved.
+iDRAC8 could not negotiate TLS with the original iLO listener, so a separate
+Nginx listener was deployed at `https://192.0.2.10:18445/redfish/dell`.
 
 The listener accepts TLS 1.2 with RSA/AES-CBC only, using an RSA certificate.
 It accepts the Dell and Supermicro controller IPs; each vendor path additionally
 accepts only its own controller IP. Each path injects a different source-scoped
 Nowlert Bearer token, stored privately. The website and iLO listener are unchanged.
-Legacy RSA key exchange lacks forward secrecy. This is an explicitly approved,
-private compatibility deployment, not a service automatically provided by the
+Legacy RSA key exchange lacks forward secrecy. This is a private compatibility
+deployment, not a service automatically provided by the
 Nowlert image or a recommended public website TLS configuration.
 
 A new Dell subscription was read back with all five advertised event types and
@@ -351,28 +343,27 @@ In Delivery history, select the Dell native test and verify its input, route, de
 
 ## Supermicro native validation: 3 October 2026
 
-TLS negotiation still stalled on both HTTPS listeners. With explicit approval,
-a separate HTTP relay was deployed at
+TLS negotiation still stalled on both HTTPS listeners, so a separate HTTP relay
+was deployed at
 `http://192.0.2.10:18446/redfish/supermicro`, accepting only the Supermicro
 controller IP. Hardware event contents travel unencrypted on the LAN. The
 controller sends no token; the relay injects a privately stored, Supermicro-only
 Nowlert token. Existing website and HTTPS listeners remain unchanged. This relay
 is deployment configuration, not automatically installed by the Nowlert image.
 
-The test subscription was created with this payload and read back successfully:
+Create the subscription with a payload like this one and read it back:
 
 ```json
 {
   "Destination": "http://192.0.2.10:18446/redfish/supermicro",
   "Protocol": "Redfish",
-  "Context": "CONTROLLER-C-ALL",
+  "Context": "NOWLERT-ALL",
   "EventTypes": ["StatusChange", "ResourceUpdated", "ResourceAdded", "ResourceRemoved", "Alert"]
 }
 ```
 
-Original subscriptions 1–3 were preserved. The test HTTPS subscription created
-for this investigation was replaced with the approved HTTP subscription; no
-additional Nowlert route was created.
+The controller's existing subscriptions were kept. No additional Nowlert route
+is needed.
 
 The controller's native `SendTestEvent` action returned HTTP 200. Receiver logs
 then recorded `192.0.2.12 POST /redfish/supermicro 204`. Nowlert shows **Send
@@ -396,8 +387,8 @@ UTC, each delivered to Discord on attempt 1 with HTTP 200 and no error.
 These callbacks originated from the controller, rather than a mock server or
 an HTTP client posting directly to Nowlert. They verify native transport and
 severity classification; they do not establish physical fault detection or a
-real hardware fault/recovery pair. The existing isolated HTTP relay is still
-required for this installation.
+real hardware fault/recovery pair. The isolated HTTP relay is still required
+for this controller.
 
 ![Controller-originated Supermicro Warning and Successful tests](../images/monitoring-setup/supermicro-native-test-pair.png)
 

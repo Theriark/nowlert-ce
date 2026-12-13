@@ -27,8 +27,9 @@ provider-specific copies of an otherwise identical rule.
    domain and subject before choosing conditions; display names alone are not
    reliable matching criteria.
 3. Under **Email Alerts → Groups**, create **No-IP** and **OpenAI status**, or reuse
-   the existing groups. Review their delivery settings and leave quiet windows
-   off while validating the first events.
+   the existing groups. A group has a name, a description, a **Quiet window
+   (minutes)** and a status; leave the quiet window at `0` while validating the
+   first events.
 4. Under **Email Alerts → Rules**, add the following rules with **Enabled** status
    and **All conditions (AND)**. Lower priority numbers are evaluated first.
 
@@ -39,22 +40,17 @@ provider-specific copies of an otherwise identical rule.
 | OpenAI status | OpenAI status - incident resolved | Information | 10 | Sender domain equals your verified status-email domain; Subject contains the verified OpenAI identifier; Body contains the verified resolution marker |
 | OpenAI status | OpenAI status - incident updates | Warning | 30 | Sender domain equals your verified status-email domain; Subject contains the verified OpenAI identifier |
 
-The No-IP pattern was verified against a real message from each connected
-mailbox. The OpenAI patterns were checked with representative samples; a native
-OpenAI incident/resolution pair has not yet been captured. Verify your real
-status subscription's sender and resolution wording before treating those
-patterns as proven for your mailbox. These are email classifications, not an
-inferred incident lifecycle. A resolution is Information in this setup.
+The OpenAI rows are placeholders: take the sender domain, subject identifier
+and resolution wording from a real status email in your own mailbox before
+relying on them. These are email classifications, not an inferred incident
+lifecycle. A resolution is Information in this setup.
 
-On 4 October 2026, [OpenAI's official status page](https://status.openai.com/)
-identified incident.io as its provider. The local rules still used the historical
-sample domain `statuspage.io` and resolution text `This incident has been
-resolved`; those values are not verified for the current subscription. Searches
-of the connected Microsoft mailbox across folders and Gmail including Spam and
-Trash found no existing status message. Both configured sync scopes are Inbox
-only. Confirm which subscribed account and folder receives the real notice
-before changing the sender conditions or synchronization scope; do not assume
-the status-page provider's website domain is also the email sender domain.
+[OpenAI's status page](https://status.openai.com/) is run by a third-party
+status provider, and older status emails used other sender domains and
+resolution text (for example `statuspage.io` and `This incident has been
+resolved`). Do not assume the status-page provider's website domain is also the
+email sender domain. A mailbox scans one label or folder, so confirm that the
+status email arrives in the label or folder the mailbox scans.
 
 The sender-domain condition distinguishes OpenAI incident subscriptions from
 OpenAI newsletters. The subject condition also prevents another vendor's
@@ -62,9 +58,12 @@ messages matching merely because they share a status-email provider. Body
 conditions retrieve message content only when an enabled rule requires it;
 attachments are not used for matching.
 
-5. Save each rule and preview representative messages. Check a No-IP reminder,
-   an expiry notice, an incident update and its resolution, plus unrelated
-   marketing and another vendor's status email as negative controls.
+5. Save each rule. The rule editor has no test action: after the next
+   synchronization, check the matched rule and classification of each message
+   in **Activity**, or use **Reprocess** on a message that arrived before the
+   rule existed. Check a No-IP reminder, an expiry notice, an incident update
+   and its resolution, plus unrelated marketing and another vendor's status
+   email as negative controls.
 6. In **Destinations**, edit the target, open **Manage routes**, select **Email
    Alerts**, click **Done**, and **Save changes**. Review destination filters so
    the desired classifications are permitted.
@@ -75,9 +74,9 @@ In Email Alerts → Activity, verify the intended mailbox, matched rule and Warn
 
 ## Verify the complete path
 
-A connection and a rule preview are only part of the acceptance check:
+A healthy connection and a matched rule are only part of the check:
 
-1. Receive a new relevant email in a selected folder/label.
+1. Receive a new relevant email in the scanned label or folder.
 2. Confirm mailbox synchronization remains healthy.
 3. In **Activity**, verify the actual message, matched group/rule and severity.
 4. In **Delivery history**, find the corresponding event and successful response
@@ -88,36 +87,23 @@ A connection and a rule preview are only part of the acceptance check:
 An expiry reminder does not confirm a hostname's current expiry or renew it.
 Check the No-IP account separately if you need to confirm or renew the hostname.
 
-## Validation and screenshot notes
+## Gmail Testing apps and screenshots
 
-On **4 October 2026**, the local deployment had both Gmail and Microsoft mailboxes
-connected and healthy, with successful background synchronization. Microsoft
-used a deployment-owned certificate. Real stored No-IP notices matched the
-warning rule. Four enabled No-IP/OpenAI rules were saved.
-
-The Gmail application remained in **Testing**, so its authorization is temporary:
-Google expires Gmail-scope refresh tokens from external Testing apps after seven
-days. Production publishing requirements and reauthorization remain outstanding.
+A Gmail application left in Google's **Testing** publishing status gives
+temporary authorization: Google expires Gmail-scope refresh tokens from external
+Testing apps after seven days, after which the mailbox must be authorized again.
+Publish the application for production use if the mailbox must stay connected.
 See [Google's token-expiry documentation](https://developers.google.com/identity/protocols/oauth2#expiration).
-
-This evidence confirms provider connection, synchronization and No-IP matching.
-Native OpenAI incident/resolution emails and email-to-destination delivery proof
-remain separate acceptance items. Do not advertise them as verified from these
-screenshots. The local certificate-support build is a development candidate;
-verify the feature in your chosen release image before deploying.
 
 ![Both provider connections Healthy with Credentials configured and a recent Last sync; both account labels masked](../images/email-setup/mailboxes-healthy-sanitized.png)
 
 Check each mailbox for Healthy, Credentials configured, and a recent Last sync; use your own account labels.
 
-The mailbox and activity captures above are sanitized copies of the
-4 October 2026 captures: every account label, the search text, the sender
-line and the hostname in the subject are covered by solid masks, and nothing
-else in the image was changed. The originals that still showed those labels
-were withdrawn on 15 October 2026 and stay out of the repository. The
-retained provider setup images illustrate API permissions; neither set
-establishes end-to-end delivery. See the
-[screenshot privacy review](screenshot-privacy.md) for the record.
+In the mailbox and activity captures above, every account label, the search
+text, the sender line and the hostname in the subject are covered by solid
+masks. The provider setup images illustrate API permissions; none of these
+captures shows end-to-end delivery, which you check in **Delivery history**. See
+the [screenshot policy](screenshot-privacy.md).
 
 For environment variables and secret mounts, see
 [deployment OAuth configuration](../deployment.md#email-alerts-oauth-applications).

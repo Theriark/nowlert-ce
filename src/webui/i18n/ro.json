@@ -2871,6 +2871,7 @@
  "The delivery target of this destination cannot be read, so private-network delivery cannot be approved.": "Ținta de livrare a acestei destinații nu poate fi citită, așa că livrarea în rețele private nu poate fi aprobată.",
  "The destination configuration is invalid.": "Configurația destinației este nevalidă.",
  "The destination could not be reached.": "Destinația nu a putut fi contactată.",
+ "The destination host could not be found. Check its address.": "Gazda destinației nu a fost găsită. Verificați adresa acesteia.",
  "The destination is rate limiting requests; Nowlert will try again later.": "Destinația limitează cererile; Nowlert va încerca din nou mai târziu.",
  "The destination record and stored credential are removed. Existing backup files are not deleted.": "Înregistrarea destinației și credențiala stocată sunt eliminate. Fișierele existente ale copiilor de siguranță nu sunt șterse.",
  "The destination record is removed. Existing backup files are not deleted.": "Înregistrarea destinației este eliminată. Fișierele de backup existente nu sunt șterse.",
@@ -3291,6 +3292,7 @@
  "the importing account does not exist": "contul care importă nu există",
  "{0} will be imported as {1}": "{0} va fi importat ca {1}",
  "{0}: a built-in route that already exists here as {1}; the import uses it and creates no copy": "{0}: o rută integrată care există deja aici ca {1}; importul o folosește și nu creează o copie",
+ "{0}: a route with the same source, input and filters already exists here; the import uses it and creates no copy": "{0}: aici există deja o rută cu aceeași sursă, intrare și filtre; importul o folosește și nu creează o copie",
  "Diagnostics preview": "Previzualizare diagnosticare",
  "Platform · Diagnostics preview": "Platformă · Previzualizare diagnosticare"
 }

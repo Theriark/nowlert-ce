@@ -118,25 +118,22 @@ smtp:
     password_file: ""
 ```
 
-Production Compose/Portainer example:
+The supplied `compose.production.yaml` already passes the variable through:
 
 ```yaml
 services:
   nowlert-ce:
-    image: theriark/nowlert-ce:3.1.6
     environment:
-      NOWLERT_SMTP_PASSWORD: "${NOWLERT_SMTP_PASSWORD}"
-    volumes:
-      - ./config:/nowlert/config
-      - ./config/tls:/nowlert/config/tls:ro
-      - ./logs:/nowlert/logs
-      - ./state:/nowlert/state
-    ports:
-      - "8025:8025"
-      - "18080:8080"
+      NOWLERT_SMTP_PASSWORD: "${NOWLERT_SMTP_PASSWORD:-}"
 ```
 
-Define `NOWLERT_SMTP_PASSWORD` through the deployment environment or Portainer
+Start from `compose.production.yaml` rather than a minimal service definition:
+it keeps the non-root `user`, `read_only` root filesystem, `cap_drop: [ALL]`,
+`no-new-privileges`, `tmpfs` and `init` settings, and mounts
+`NOWLERT_SECRETS_DIR` read-only at `/run/secrets`. Certificates under
+`config/tls` are already inside the mounted `config` directory.
+
+Define `NOWLERT_SMTP_PASSWORD` in `.env` or through the Portainer
 environment-variable interface. Do not commit it to the repository.
 
 ## Password from a Docker secret or mounted file
@@ -152,28 +149,29 @@ smtp:
     password_file: "/run/secrets/nowlert_smtp_password"
 ```
 
-Docker Swarm secret example:
+With the supplied `compose.production.yaml`, put the password in the host
+`secrets` directory as `nowlert_smtp_password`; that directory is already
+mounted read-only at `/run/secrets`.
+
+For Docker Swarm, add an external secret to the service from
+`compose.production.yaml` (keep its other settings):
 
 ```yaml
 services:
   nowlert-ce:
-    image: theriark/nowlert-ce:3.1.6
     secrets:
       - nowlert_smtp_password
-    volumes:
-      - ./config:/nowlert/config
-      - ./config/tls:/nowlert/config/tls:ro
-      - ./logs:/nowlert/logs
-      - ./state:/nowlert/state
 
 secrets:
   nowlert_smtp_password:
     external: true
 ```
 
-For standalone Docker or Portainer, mount a root-owned, read-only file at the
-configured path instead. Confirm the configured non-root container user can read
-it before rollout.
+The container runs as a non-root user (`NOWLERT_UID`/`NOWLERT_GID`, default
+`1000:1000`), so the file must be readable by that user: for example owned by
+that user with mode `0400` or `0600`. A file owned by root with mode `0600`
+cannot be read and startup fails. Swarm secrets are mounted readable by
+default; set the secret's `uid`, `gid` and `mode` if you narrow that.
 
 Exactly one usable source must be configured when authentication is enabled:
 `password_env` or `password_file`. Startup fails when both or neither are usable.
@@ -190,12 +188,18 @@ A self-signed certificate can be used for controlled testing, but each sender
 must explicitly trust it or support certificate-verification exceptions. Avoid
 disabling certificate verification globally.
 
-Recommended permissions:
+Recommended permissions, with the files owned by the container's runtime user
+(`NOWLERT_UID`/`NOWLERT_GID`, default `1000:1000`):
 
 ```bash
+sudo chown 1000:1000 config/tls/cert.pem config/tls/key.pem
 chmod 644 config/tls/cert.pem
 chmod 600 config/tls/key.pem
 ```
+
+The container does not run as root, so a key file owned by root with mode
+`0600` cannot be read, and startup fails with "smtp.tls.certfile and
+smtp.tls.keyfile could not be loaded."
 
 Restrict access to the private key and include certificate renewal in normal
 operations. Never deploy a certificate or key copied from the repository's

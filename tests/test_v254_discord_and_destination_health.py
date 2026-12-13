@@ -150,7 +150,7 @@ def xo_notification() -> Notification:
         status="information",
         title="Backup successful",
         body="Safe v2.5.4 Discord attachment test",
-        metadata={"severity": "information", "host": "DEVELOPMENT-HOST"},
+        metadata={"severity": "information", "host": "srv-01"},
     )
 
 

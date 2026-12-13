@@ -16,6 +16,12 @@ TEAMS_MODERN_IMAGE_UNAVAILABLE = (
     "and ensure the state directory is writable."
 )
 
+# The message of a delivery whose host name could not be resolved
+# (outputs/platform_common.host_not_found_result).
+DESTINATION_HOST_NOT_FOUND_MESSAGE = (
+    "The destination host could not be found. Check its address."
+)
+
 DELIVERY_ERROR_TEMPLATES = (
     "Accepted by Nowlert Mobile; device delivery, read and acknowledgement are separate.",
     "Check the Mobile URL, topic ID and publish key.",
@@ -47,4 +53,5 @@ DELIVERY_ERROR_TEMPLATES = (
     "The webhook's method, headers or template are not allowed; nothing was sent. Review and save the destination.",
     "destination returned HTTP {0}",
     TEAMS_MODERN_IMAGE_UNAVAILABLE,
+    DESTINATION_HOST_NOT_FOUND_MESSAGE,
 )

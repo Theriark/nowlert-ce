@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import logging
 import os
 import secrets
 import stat
@@ -22,8 +23,10 @@ class Principal:
     rate_limit_per_minute: int
 
     def allows(self, source: str) -> bool:
+        # Every token, admin included, submits only the sources in its scope
+        # ("*" for all), as platform tokens do.
         normalized = str(source or "").casefold()
-        return self.role == "admin" or "*" in self.sources or normalized in self.sources
+        return "*" in self.sources or normalized in self.sources
 
 
 def hash_token(value: str) -> str:
@@ -61,6 +64,39 @@ def verify_password(password: str, record: str) -> bool:
     return hmac.compare_digest(digest, expected)
 
 
+_ALL_SOURCES_NOTED: set[str] = set()
+_ALL_SOURCES_LOCK = threading.Lock()
+_ALL_SOURCES_WARNING = (
+    "API token %s is an admin token with no sources in config.yaml; it keeps "
+    "access to every source (*). List its sources to limit it."
+)
+
+
+def legacy_token_sources(name, settings: dict) -> list[str]:
+    """The sources of a token defined in config.yaml.
+
+    An admin token with no sources (missing or empty) was never limited
+    before tokens followed their sources, so it keeps every source ("*").
+    This is noted once per token, by name. An admin token that lists
+    sources, and every application token, is held to the sources listed.
+    """
+
+    sources = settings.get("sources") or []
+    if isinstance(sources, str):
+        sources = [sources]
+    sources = [str(item) for item in sources if str(item).strip()]
+    role = str(settings.get("role") or "application").casefold()
+    if role == "admin" and not sources:
+        label = str(name)[:128]
+        with _ALL_SOURCES_LOCK:
+            first = label not in _ALL_SOURCES_NOTED
+            _ALL_SOURCES_NOTED.add(label)
+        if first:
+            logging.getLogger("nowlert").warning(_ALL_SOURCES_WARNING, label)
+        return ["*"]
+    return sources
+
+
 class TokenAuthenticator:
     def __init__(self, configuration):
         self.configuration = configuration
@@ -83,9 +119,7 @@ class TokenAuthenticator:
             if not expected_hash or not hmac.compare_digest(candidate_hash, expected_hash):
                 continue
             role = str(settings.get("role") or "application").casefold()
-            sources = settings.get("sources") or []
-            if isinstance(sources, str):
-                sources = [sources]
+            sources = legacy_token_sources(name, settings)
             principal = Principal(
                 name=str(name)[:128],
                 role=role,

@@ -9,27 +9,15 @@ from the released v3.1.6 WebUI; see [development after
 v3.1.6](releases/post-v3.1.6-development.md) for the list of changes. v3.1.6 is
 the last stable release; the development build is the v27.0.0 release-candidate
 line and reports application version 27.0.0. The screenshots under
-`images/v27.0.0-rc.1/` were captured from the `development` branch with test
-accounts and test data on a development installation: most on 21 to 23 October
-2026; the Settings, the two Security and the Filtering captures on 31 October; the November WebUI changes on 12 November (PR 659); the
-1440 px Dashboard on 27 November; the Settings, Routing Flow, Email Alerts
-rules, Security, Zabbix Delivery history and Users captures on 28 November; and
-the Audit log and the two Teams Preview captures on 3 December 2026 (see the
-[folder index](images/v27.0.0-rc.1/README.md)). The WebUI changes merged since
-October are the Destinations empty-state fix (PR 641); sign-in, page speed and
-laptop layout, the Security page without its duplicate Restart button, the
-Delivery Performance chart, the Users activity list, the click-to-pick token
-integrations and the Email Alerts rule cards (PRs 651 to 658); Restart Nowlert
-in the administrator's account menu, the View filter dialog footer and the
-phone menu (PRs 663 to 665); and the fingerprinted script and stylesheet links
-that keep a browser from using an old file after an update (PR 666). The
-desktop (1440 px) captures are the reference views of each page; the [narrow
-browser windows](#narrow-browser-windows) section shows the responsive layout
-at 768 and 390 px. Each file name ends with the account role and the viewport
-width in pixels, and [the folder index](images/v27.0.0-rc.1/README.md)
-describes every capture. Older captures are listed as history in the
-[documentation index](README.md#historical-screenshots); this guide no longer
-embeds them.
+`images/v27.0.0-rc.1/` were taken on a development installation with test
+accounts and test data, between October and December 2026 (see the [folder
+index](images/v27.0.0-rc.1/README.md)). The desktop (1440 px) captures are the
+reference views of each page; the [narrow browser
+windows](#narrow-browser-windows) section shows the responsive layout at 768
+and 390 px. Each file name ends with the account role and the viewport width
+in pixels, and [the folder index](images/v27.0.0-rc.1/README.md) describes
+every capture. Older captures are listed as history in the [documentation
+index](README.md#historical-screenshots); this guide no longer embeds them.
 
 ## Activation
 
@@ -234,12 +222,12 @@ anything; **Send test delivery** is the separate action that delivers. **Manage
 routes** in the dialog opens the same assigned routes drawer as the editor:
 each route row shows its checkbox, integration icon, name and an **Active** or
 **Disabled** badge in its own column, and the **Done** button at the bottom of
-the drawer closes it. For Discord and generic webhooks the **Message style**
-selector offers **Modern Card** and **Classic Card** and opens on the style
-saved on the destination. For Microsoft Teams, Slack and the other types it
-shows a disabled **Native**: the generated payload then follows the style saved
-on the destination (for example the Modern Card layout for a Teams destination
-saved as Modern Card). Preview builds one sample for every selected route that
+the drawer closes it. For Discord, Microsoft Teams, Slack and generic webhooks
+the **Message style** selector offers **Modern Card** and **Classic Card** and
+opens on the style saved on the destination; the chosen style applies to both
+**Generate preview** and **Send test delivery** and is not saved on the
+destination. Email, Nowlert Mobile, MQTT and ntfy destinations show no style
+field, and their preview follows the destination's saved settings. Preview builds one sample for every selected route that
 supports the chosen severity, so with several routes the output lists one entry
 per route.
 
@@ -391,7 +379,12 @@ updates the form; **Save changes** (or **Add destination**) persists the
 assignments. **Cancel**, the drawer's **×** and Escape put back the routes
 that were ticked when the drawer opened; Escape closes only the drawer, not
 the editor. Each route shows its integration, input and priority, and its
-owner on a line of its own. There is no separate Sources page either.
+owner on a line of its own: **Owner: you** for your own routes and **Another
+account** for a route that belongs to someone else (administrators see that
+owner's username instead). A regular user's list shows only the routes they
+can use, their own first: another account's route appears only while it is
+assigned to a destination the user owns or may edit, and the list never shows
+another user's username. There is no separate Sources page either.
 
 Built-in integrations are packaged application capabilities. Routes are named
 after the integration and its input, for example **Xen Orchestra SMTP** or
@@ -399,8 +392,10 @@ after the integration and its input, for example **Xen Orchestra SMTP** or
 **Redfish**, and **Email Alerts**. Dedicated matching routes are evaluated
 before wildcard **Fallback** routes. Route names are unique across all
 accounts: each account owns its own copy of the built-in routes, and an account
-created after another one gets numbered names such as **Checkmk HTTP (2)**. The
-WebUI assigns routes to destinations (**Destinations** > **Manage routes**); it
+created after another one gets numbered names such as **Checkmk HTTP (2)**.
+The WebUI shows your own built-in routes by their display name without that
+number (**Grafana HTTP**, not **Grafana HTTP (6)**), and the route search
+matches that name. The WebUI assigns routes to destinations (**Destinations** > **Manage routes**); it
 has no page to create, rename or delete a route.
 
 ### Filtering
@@ -476,7 +471,7 @@ event and appear in Delivery history. See the
 
 Select your account name at the bottom of the sidebar, then open
 **Security → Event API tokens** to issue, rotate or revoke an Event API token.
-**New token** opens the **Issue Event API token** dialog, whose **Issue token**
+**+ New token** opens the **Issue Event API token** dialog, whose **Issue token**
 button creates the token.
 
 Event API tokens authorize external applications to submit
@@ -553,7 +548,7 @@ test host and database labels masked and is listed in the folder index;
 the Synology capture above is the packaged reference for this page. The
 historical v3.1.0 Delivery History capture is listed under
 [Historical screenshots](README.md#historical-screenshots) with its device-name
-prefix masked (see the [screenshot privacy review](guides/screenshot-privacy.md)).
+prefix masked (see the [screenshot policy](guides/screenshot-privacy.md)).
 
 If Nowlert cannot be reached when the page starts (for example while the
 database stays busy for longer than the server waits and the page retries), a
@@ -567,9 +562,12 @@ start-up screen stays until **Reload** is pressed.
 
 ### Audit log
 
-Audit log records protected mutations using bounded, secret-free detail. Users
-see activity allowed by the ownership model; administrators can inspect all
-retained audit events. Approvals and withdrawals of private-network delivery
+Audit log records protected mutations using bounded, secret-free detail. The
+**Audit log** page is for administrators only: its sidebar entry is hidden for
+other users, who are sent to the Dashboard if they open it, and the **Details**
+link of the Dashboard's System Health card is hidden for them too. Through the
+API (`GET /api/v2/audit-events`) a user sees only the events the ownership
+model allows; administrators can inspect all retained audit events. Approvals and withdrawals of private-network delivery
 are shown to administrators on every destination, also other users' private
 ones, with who, when, the destination name and its owner; never its URL or a
 secret. Filters, date range, sort and search (including the translated
@@ -667,11 +665,12 @@ once.
 The table's **Role** column reads **Administrator** or **User** and shows 20
 users per page. The sidebar profile chip uses the same authoritative account
 role as access control, so administrator accounts display **Administrator**
-and regular accounts display **User**, as on Account. The profile menu's
-icons are drawn as SVGs that screen readers skip. On Account, **Member
+and regular accounts display **User**, as on the **Security** page (open it
+from the profile menu). The profile menu's icons are drawn as SVGs that screen
+readers skip. On Security, **Member
 since** and the session line use the installation's language and time zone. The
 system badge under **Access status** reflects Nowlert's health checks: it says
-**Checking…** until they have loaded (Account reads them itself when it is
+**Checking…** until they have loaded (Security reads them itself when it is
 opened directly), **A health check needs attention** when one is not healthy,
 **Health status unavailable** when they cannot be read, and **All systems
 operational** only when every check is healthy.
@@ -683,8 +682,8 @@ operational** only when every check is healthy.
 Settings includes:
 
 - **Regional settings**: language (twenty interface languages, English and
-  Português among them), IANA timezone and 12/24-hour clock; the timezone
-  also controls timestamps generated by notification formatters. The page is
+  Português among them), IANA timezone (UTC until an administrator chooses
+  another) and 12/24-hour clock; the timezone also controls timestamps generated by notification formatters. The page is
   sent in the installation's language, sign-in page included. Only interface
   text is translated: the page's own labels, buttons, messages and errors,
   integration and filter field names, and Nowlert's own values such as

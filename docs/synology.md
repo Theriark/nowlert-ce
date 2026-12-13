@@ -117,7 +117,7 @@ For DSM custom providers that cannot add the header, the Synology endpoint also
 accepts one query token:
 
 ```text
-http://192.0.2.164:18082/synology/events?token=PASTE_64_CHARACTER_HEX_SECRET
+http://192.0.2.164:18080/synology/events?token=PASTE_64_CHARACTER_HEX_SECRET
 ```
 
 Use the private direct address, restrict the host port to the management
@@ -125,10 +125,11 @@ network, and avoid a reverse proxy that records query strings. Nowlert
 suppresses HTTP access logs. Duplicate query tokens and duplicate form fields
 are rejected.
 
-## Development validation
+## Test the receiver
 
-With host port `18082` mapped to container port `8080`, test the committed JSON
-fixture without printing the secret:
+With the production Compose file, host port `18080` maps to container port
+`8080`. From a source checkout, test the packaged JSON event without printing
+the secret:
 
 ```bash
 TOKEN=$(python3 - <<'PY'
@@ -143,26 +144,27 @@ PY
 curl -sS -o /dev/null -w 'missing_token=%{http_code}\n' \
   -H 'Content-Type: application/json' \
   --data @tests/fixtures/synology/backup_failure.json \
-  http://127.0.0.1:18082/synology/events
+  http://127.0.0.1:18080/synology/events
 
 curl -sS -o /dev/null -w 'authenticated=%{http_code}\n' \
   -H 'Content-Type: application/json' \
   -H "X-Nowlert-Token: ${TOKEN}" \
   --data @tests/fixtures/synology/backup_failure.json \
-  http://127.0.0.1:18082/synology/events
+  http://127.0.0.1:18080/synology/events
 
 unset TOKEN
 ```
 
 Expected responses are `401` and `204`.
 
-Replay the synthetic email fixture after the SMTP listener is ready:
+Replay the packaged test email after the SMTP listener is ready (port `8025`
+in the production Compose file):
 
 ```bash
 python3 scripts/replay_email.py \
   tests/fixtures/synology/storage_degraded.eml \
   --host 127.0.0.1 \
-  --port 8026
+  --port 8025
 ```
 
 ## Additional compatibility validation
@@ -180,10 +182,8 @@ When validating additional DSM versions and event families:
 7. ensure no production identifiers, tokens, URLs, or raw payloads enter the
    repository.
 
-Issue #43 records the completed baseline validation. New warning/failure
-templates or DSM-specific differences should be tracked as compatibility
-issues without changing the validated status of the existing SMTP and webhook
-contracts.
+The existing SMTP and webhook contracts are validated. Report new
+warning/failure templates or DSM-specific differences as compatibility issues.
 
 ## Rollback
 

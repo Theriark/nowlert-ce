@@ -15,7 +15,7 @@ the deployment's network controls.
 
 In TrueNAS **System → General Settings → Email → Configure**, select SMTP:
 
-| Field | Tested local value | For your deployment |
+| Field | Example value | For your deployment |
 |---|---|---|
 | Outgoing Mail Server | `192.0.2.10` | Reachable Nowlert host address |
 | Mail Server Port | `8025` | Published SMTP port, not the HTTP port |
@@ -23,10 +23,12 @@ In TrueNAS **System → General Settings → Email → Configure**, select SMTP:
 | SMTP Authentication | Disabled | Match the listener's authentication model |
 | From Email / Name | Existing TrueNAS sender retained | Your appliance's sender identity |
 
-Save. The demonstrated private listener does not provide STARTTLS. Plain SMTP
-was explicitly approved for this LAN; messages travel unencrypted. If encryption
-is required, configure a suitable SMTP TLS relay and match its security mode.
-Do not choose Auto/STARTTLS against a listener that cannot negotiate it.
+Save. The example uses Nowlert's default SMTP listener, which has STARTTLS and
+SMTP AUTH turned off, so messages travel unencrypted on the LAN. To encrypt
+them, enable STARTTLS (and optionally SMTP AUTH) on the Nowlert listener as
+described in [SMTP security](../smtp-security.md), then choose the matching
+**Security** and **SMTP Authentication** settings in TrueNAS. Do not choose
+Auto/STARTTLS against a listener that has TLS disabled.
 
 The host address must be reachable from TrueNAS. `localhost` refers to TrueNAS,
 not a separate Docker host. In Portainer, confirm the stack publishes
@@ -64,7 +66,7 @@ In Nowlert **Delivery history**, select the TrueNAS test and verify:
 
 | Detail | Observed result |
 |---|---|
-| Event | `CONTROLLER-D | test` / `This is a test alert` |
+| Event | `<your TrueNAS hostname> | test` / `This is a test alert` |
 | Input | SMTP |
 | Route | TrueNAS SMTP |
 | Destination | Storage / Discord |

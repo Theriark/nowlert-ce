@@ -1,10 +1,8 @@
 # Prepare Nowlert for application notifications
 
-Use this shared setup before following the application tutorials. The local
-configuration was checked on 2 October 2026 using development image
-`ghcr.io/theriark/nowlert-ce:sha-e86c536b65f8cecf3428d72a7e4b9dc1d727965d`.
-Use this image or a later image containing these integrations and the Metabase
-connection-probe fix. These tests do not establish stable-release availability.
+Use this shared setup before following the application tutorials. It applies
+to Nowlert CE 27.0.0 or later, which includes these integrations and the
+Metabase connection-probe fix.
 
 ## Assign the built-in routes
 
@@ -16,15 +14,15 @@ connection-probe fix. These tests do not establish stable-release availability.
    persists it. No extra route needs to be created.
 3. Enable the destination and selected route. Start without severity/status
    restrictions. An unassigned route must not deliver to that destination.
-4. Open **Security → Event API tokens → New token** and create an
-   application token scoped only to that source.
-   The local setup uses 300 requests/minute per application; choose a rate that
+4. Open **Security** (select your account name at the bottom of the sidebar) and, under **Event API tokens**, choose
+   **+ New token** to create an application token scoped only to that source.
+   The examples use 300 requests/minute per application; choose a rate that
    fits your event volume. The token needs no administrator permissions.
 5. Use a callback HTTPS address reachable from the application host/container,
    with a trusted certificate. Browser access alone does not prove reachability
    from that application's network.
 
-| Application | Built-in route | Token scope | Local destination |
+| Application | Built-in route | Token scope | Example destination |
 |---|---|---|---|
 | Checkmk | Checkmk HTTP | `checkmk` | Criticals |
 | Semaphore | Semaphore HTTP | `semaphore` | Operational |

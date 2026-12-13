@@ -8,9 +8,8 @@ to every mailbox in the tenant.
 
 ## Before you start
 
-Use a Nowlert build containing Email Alerts and the authentication method you
-intend to use. Certificate authentication must be present in the deployed build;
-a local development validation does not establish support in an older stable image.
+Use Nowlert CE 27.0.0 or later, which includes Email Alerts with both
+certificate and client-secret authentication.
 
 You need access to the intended Microsoft Entra tenant's **App registrations**,
 the mailbox to monitor, a reachable Nowlert HTTPS URL, and outbound container
@@ -28,7 +27,10 @@ hostname consistently, keeping the `/ui/` path and trailing slash.
    uses its own directory. Personal Outlook accounts require an audience that
    includes personal Microsoft accounts. Match the configured authority to that
    audience; do not use a different organization's tenant just because you are
-   already signed in there.
+   already signed in there. `NOWLERT_EMAIL_MICROSOFT_TENANT_ID` is the authority
+   Nowlert signs in with: your directory (tenant) ID for a single-tenant work
+   mailbox, `consumers` for personal Outlook accounts only, or `common` (the
+   default when the variable is unset) for an application that accepts both.
 3. In **Authentication**, add the **Web** platform and the exact callback
    `https://nowlert.example.com/ui/`. This is a server-side OAuth flow.
 4. In **API permissions → Add a permission → Microsoft Graph → Delegated
@@ -119,8 +121,9 @@ could not be read at start. See [deployment OAuth configuration](../deployment.m
    is entered only on Microsoft's sign-in page.
 4. On return, confirm **Credentials configured**, **Healthy**, and a recent
    **Last sync**. Click **Sync now** to verify another synchronization.
-5. Open the mailbox's **Edit** form and choose folders that include the notices
-   you want classified. Private visibility does not make the mailbox available
+5. Open the mailbox's **Edit** form, click **Scan folders** and choose the
+   **Inbox folder** that receives the notices you want classified. A mailbox
+   scans one folder. Private visibility does not make the mailbox available
    to other Nowlert users.
 
 ![Microsoft 365 and Gmail mailboxes both Healthy with Credentials configured and a recent Last sync; both account labels masked](../images/email-setup/mailboxes-healthy-sanitized.png)
@@ -138,11 +141,8 @@ and save the destination. Verify its centralized filters permit the intended
 classifications. Check a representative message in **Email Alerts → Activity**,
 then confirm the corresponding successful response in **Delivery history**.
 
-The local validation on **4 October 2026** confirmed Microsoft certificate-based
-OAuth and healthy mailbox synchronization. A real stored No-IP message also
-matched the warning rule. These checks establish connection and classification;
-they do not establish a native OpenAI incident/resolution pair or a destination
-delivery capture for this email walkthrough.
+A healthy mailbox and a matched rule establish connection and classification
+only; confirm destination delivery separately in **Delivery history**.
 
 ## Troubleshooting
 
@@ -154,5 +154,5 @@ delivery capture for this email walkthrough.
 | Tenant blocks client secrets | Use a supported certificate build and upload only the public certificate. |
 | Certificate authentication fails | Matching certificate/key, validity dates, correct Entra application and file ownership. |
 | Consent requires an administrator | Follow the tenant's delegated-consent policy; application-wide access is not a workaround. |
-| No matching activity | Selected folders, actual sender/subject conditions, enabled rule and ownership. |
-| Activity matches but delivery is absent | Email Alerts route, group delivery configuration, filters and Delivery history. |
+| No matching activity | Scanned Inbox folder, actual sender/subject conditions, enabled rule and ownership. |
+| Activity matches but delivery is absent | Email Alerts route, the group's status and quiet window, filters and Delivery history. |

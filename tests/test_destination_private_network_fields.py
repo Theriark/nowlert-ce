@@ -144,10 +144,14 @@ def test_a_target_changed_elsewhere_reads_unknown_until_judged(platform_api, mon
 # only what they imported; a deleted destination's judgement is removed.
 
 
-def _judging_threads():
+def _judging_threads(exclude=()):
     import threading
 
-    return [thread for thread in threading.enumerate() if thread.name.startswith("nowlert-private-target")]
+    return [
+        thread
+        for thread in threading.enumerate()
+        if thread.name.startswith("nowlert-private-target") and thread.ident not in exclude
+    ]
 
 
 def test_many_unjudged_destinations_keep_the_threads_bounded(platform_api, monkeypatch):  # noqa: F811
@@ -179,6 +183,9 @@ def test_many_unjudged_destinations_keep_the_threads_bounded(platform_api, monke
                 (*[values[column] for column in columns if column in values], first),
             )
         connection.execute("DELETE FROM settings_records WHERE namespace = ?", ("destination_private_network_target",))
+    # Count only the lookups this listing starts, not any left running by
+    # an earlier test.
+    earlier = {thread.ident for thread in _judging_threads()}
     release = threading.Event()
 
     def blocking(*args, **kwargs):
@@ -191,7 +198,7 @@ def test_many_unjudged_destinations_keep_the_threads_bounded(platform_api, monke
         assert all(item["private_network_target"] is None for item in payload["private_resources"] if item["id"] in ids)
         peak = 0
         for _ in range(30):
-            peak = max(peak, len(_judging_threads()))
+            peak = max(peak, len(_judging_threads(earlier)))
             clock.sleep(0.05)
         assert 1 <= peak <= module.PlatformAPI._PRIVATE_TARGET_LOOKUPS + 1, peak
     finally:

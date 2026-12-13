@@ -2871,6 +2871,7 @@
  "The delivery target of this destination cannot be read, so private-network delivery cannot be approved.": "この送信先の配信先を読み取れないため、プライベートネットワークへの配信を承認できません。",
  "The destination configuration is invalid.": "送信先の構成が無効です。",
  "The destination could not be reached.": "送信先に接続できませんでした。",
+ "The destination host could not be found. Check its address.": "送信先のホストが見つかりませんでした。アドレスを確認してください。",
  "The destination is rate limiting requests; Nowlert will try again later.": "送信先がリクエストをレート制限しています。Nowlert は後で再試行します。",
  "The destination record and stored credential are removed. Existing backup files are not deleted.": "送信先のレコードと保存済みの認証情報が削除されます。既存のバックアップファイルは削除されません。",
  "The destination record is removed. Existing backup files are not deleted.": "送信先のレコードが削除されます。既存のバックアップファイルは削除されません。",
@@ -3291,6 +3292,7 @@
  "the importing account does not exist": "インポートするアカウントが存在しません",
  "{0} will be imported as {1}": "{0} は {1} としてインポートされます",
  "{0}: a built-in route that already exists here as {1}; the import uses it and creates no copy": "{0}: ここに {1} として既に存在する組み込みルートです。インポートはそれを使用し、コピーは作成しません",
+ "{0}: a route with the same source, input and filters already exists here; the import uses it and creates no copy": "{0}: 同じソース、入力、フィルターを持つルートがここに既に存在します。インポートはそれを使用し、コピーは作成しません",
  "Diagnostics preview": "診断プレビュー",
  "Platform · Diagnostics preview": "プラットフォーム · 診断プレビュー"
 }

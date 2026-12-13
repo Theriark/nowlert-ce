@@ -772,7 +772,7 @@ def test_failed_lookup_gives_the_same_adapter_result_for_open_and_closed_ports(
         notification(),
     )
 
-    assert (result.success, result.error_code) == (False, "transport_unavailable")
+    assert (result.success, result.error_code) == (False, "destination_host_not_found")
     assert connect_log == []
 
 

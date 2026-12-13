@@ -2871,6 +2871,7 @@
  "The delivery target of this destination cannot be read, so private-network delivery cannot be approved.": "Leveringsmålet for dette målet kan ikke leses, så levering til private nettverk kan ikke godkjennes.",
  "The destination configuration is invalid.": "Destinasjonskonfigurasjonen er ugyldig.",
  "The destination could not be reached.": "Destinasjonen kunne ikke nås.",
+ "The destination host could not be found. Check its address.": "Fant ikke destinasjonens vert. Kontroller adressen.",
  "The destination is rate limiting requests; Nowlert will try again later.": "Destinasjonen begrenser forespørsler; Nowlert prøver igjen senere.",
  "The destination record and stored credential are removed. Existing backup files are not deleted.": "Destinasjonsoppføringen og den lagrede legitimasjonen fjernes. Eksisterende sikkerhetskopifiler slettes ikke.",
  "The destination record is removed. Existing backup files are not deleted.": "Målposten fjernes. Eksisterende sikkerhetskopifiler slettes ikke.",
@@ -3291,6 +3292,7 @@
  "the importing account does not exist": "kontoen som importerer finnes ikke",
  "{0} will be imported as {1}": "{0} importeres som {1}",
  "{0}: a built-in route that already exists here as {1}; the import uses it and creates no copy": "{0}: en innebygd rute som allerede finnes her som {1}; importen bruker den og lager ingen kopi",
+ "{0}: a route with the same source, input and filters already exists here; the import uses it and creates no copy": "{0}: en rute med samme kilde, inndata og filtre finnes allerede her; importen bruker den og lager ingen kopi",
  "Diagnostics preview": "Forhåndsvisning av diagnostikk",
  "Platform · Diagnostics preview": "Plattform · Forhåndsvisning av diagnostikk"
 }

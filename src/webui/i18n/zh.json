@@ -2871,6 +2871,7 @@
  "The delivery target of this destination cannot be read, so private-network delivery cannot be approved.": "无法读取该目标的投递目的地，因此无法批准专用网络投递。",
  "The destination configuration is invalid.": "目标配置无效。",
  "The destination could not be reached.": "无法访问目标。",
+ "The destination host could not be found. Check its address.": "找不到目标主机。请检查其地址。",
  "The destination is rate limiting requests; Nowlert will try again later.": "目标正在限制请求速率；Nowlert 将稍后重试。",
  "The destination record and stored credential are removed. Existing backup files are not deleted.": "将移除目标记录和已存储的凭据。现有备份文件不会被删除。",
  "The destination record is removed. Existing backup files are not deleted.": "将删除该目标记录。现有备份文件不会被删除。",
@@ -3291,6 +3292,7 @@
  "the importing account does not exist": "执行导入的账户不存在",
  "{0} will be imported as {1}": "{0} 将作为 {1} 导入",
  "{0}: a built-in route that already exists here as {1}; the import uses it and creates no copy": "{0}：内置路由已在此处以 {1} 存在；导入会使用它，不创建副本",
+ "{0}: a route with the same source, input and filters already exists here; the import uses it and creates no copy": "{0}：此处已存在来源、输入和筛选器都相同的路由；导入会使用它，不创建副本",
  "Diagnostics preview": "诊断预览",
  "Platform · Diagnostics preview": "平台 · 诊断预览"
 }

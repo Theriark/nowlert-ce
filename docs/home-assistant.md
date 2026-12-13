@@ -11,7 +11,8 @@ source-scoped Event API token.
 Tokens, destinations and routes are managed in the WebUI, not in
 `config.yaml` (which refuses `api.tokens` and `routing`):
 
-1. Under **Security → Event API tokens**, create an application token
+1. Open **Security** (select your account name at the bottom of the sidebar) and, under **Event API tokens**, choose
+   **+ New token** to create an application token
    that allows only **Home Assistant**. The value is shown once.
 2. Under **Destinations**, create the destination, edit it, open **Manage
    routes** and select the built-in **Home Assistant HTTP** route.
@@ -131,9 +132,18 @@ method names, and verbose object representations are not placed on the card.
 Explicit device, entity, area, and title values still take priority for
 purpose-built automations.
 
+## Central alert automations example
+
+[`examples/home-assistant-central-alerts.yaml`](examples/home-assistant-central-alerts.yaml)
+contains five ready-made automations that forward updates, repairs, system
+warnings and errors, persistent notifications and Home Assistant lifecycle
+events. Append its entries to `automations.yaml`, keeping your existing
+automations. It requires the `rest_command.nowlert_event` shown above and
+`system_log.fire_event: true`.
+
 Keep deployment-specific exclusions in the Home Assistant condition rather
 than in Nowlert's generic parser. For example, a site may suppress a known
-lab-only integration by adding another `and '<integration>' not in details`
+noisy test integration by adding another `and '<integration>' not in details`
 clause. Those exclusions should not be copied into the shared example.
 
 Tokens must remain in Home Assistant secrets or another protected mechanism.

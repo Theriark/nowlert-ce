@@ -260,7 +260,7 @@ class HousekeepingService:
             "platform", "regional", DEFAULT_REGIONAL_SETTINGS
         )
         try:
-            zone = ZoneInfo(str(regional.get("timezone") or "Europe/Lisbon"))
+            zone = ZoneInfo(str(regional.get("timezone") or "UTC"))
         except (ValueError, ZoneInfoNotFoundError):
             zone = ZoneInfo("UTC")
         timestamp = int(self.clock())

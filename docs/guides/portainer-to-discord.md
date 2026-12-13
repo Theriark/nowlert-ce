@@ -14,22 +14,23 @@ Portainer alert rule → internal Alertmanager → authenticated webhook
 
 - Portainer Business Edition with native Alerting; the illustrated installation
   runs 2.45.1 LTS.
-- A Nowlert image containing commit `f6e69534435e85c026ae2be1b90766f2c5727fc8`
-  or later. This fixes URL tokens being ignored by scoped Portainer authentication.
+- Nowlert CE 27.0.0 or later, which accepts the source-scoped token in the
+  Portainer webhook URL.
 - Connectivity from the Portainer server to the published Nowlert HTTP listener.
 
 ## 1. Assign the Portainer route
 
 In Nowlert, edit the desired destination, open **Manage routes**, select
-**Portainer HTTP**, choose **Done**, and save. This local installation uses the
-existing **Operational** Discord destination. Leave centralized filtering at
+**Portainer HTTP**, choose **Done**, and save. This example uses an
+**Operational** Discord destination. Leave centralized filtering at
 the desired delivery policy; do not narrow the source subscription by severity.
 
 ![Portainer HTTP selected on Operational](../images/portainer-setup/route-assignment.png)
 
 ## 2. Issue a scoped token
 
-Open **Security → Event API tokens → New token**. The **Issue Event
+Open **Security** (select your account name at the bottom of the sidebar) and, under **Event API tokens**, choose
+**+ New token**. The **Issue Event
 API token** dialog opens:
 
 1. In **Name**, enter `Portainer centralized alerts`.
@@ -81,7 +82,7 @@ reachability; it does not emit a webhook notification.
 ## 4. Enable all applicable rules
 
 Open **Alerting → Rules**, set **Items per page** to **All**, and enable every
-supported rule. The local 2.45.1 installation exposes 13 rules:
+supported rule. Portainer 2.45.1 exposes 13 rules:
 
 - Backup Failure, Brute Force Attack, High Authentication Failures (Single User),
   TLS Certificate Expired, and Environment Down.
@@ -96,7 +97,7 @@ supported rule. The local 2.45.1 installation exposes 13 rules:
 Kubernetes rules require a compatible Kubernetes environment; enabling them on
 a Docker-only installation does not create Kubernetes telemetry. Thresholds and
 evaluation periods still determine when Portainer emits an alert. Check
-**Silenced Alerts** for source-side suppression; this installation had none.
+**Silenced Alerts** for source-side suppression before relying on the stream.
 
 Native Alerting is not a complete Docker event or Portainer audit-log export.
 Enabling all rules forwards the available alert stream, not every container
@@ -107,24 +108,19 @@ that the source emits. Keep firing and resolved notifications available.
 
 Check **Active Alerts** in Portainer and **Delivery history** in Nowlert for the
 same alert. Inspect the destination response and verify receipt in Discord.
-A receiver-generated synthetic test proves authentication and routing but does
+A test request sent directly to the receiver proves authentication and routing but does
 not prove that Portainer emitted the callback. Do not label the manager's
 reachability Test as end-to-end delivery proof.
 
-### Local receiver and routing check
+### Receiver and routing check
 
-The fixed development image was deployed by immutable digest
-`sha256:797aee5c3962d2746da23fab3558a60bb6748579ea437aec0584f97b68eaafb9`.
-A clearly labelled synthetic Portainer envelope returned HTTP 204 and was
-delivered to Operational through Portainer HTTP, attempt 1, Discord HTTP 200.
-This verifies the receiver and destination path; it is not a Portainer-originated
-alert.
+A clearly labelled test Portainer envelope sent directly to the receiver returns
+HTTP 204 and is delivered to Operational through Portainer HTTP, attempt 1,
+Discord HTTP 200. This verifies the receiver and destination path; it is not a
+Portainer-originated alert. The capture below shows such test events delivered
+to a Discord destination.
 
-The capture below was retaken on Development on 3 December 2026 and shows the
-same kind of synthetic Portainer events delivered to the Discord test
-destination.
-
-![Synthetic Portainer receiver and routing proof (Development, 3 December 2026)](../images/portainer-setup/receiver-routing-proof.png)
+![Test Portainer events in the receiver and routing check](../images/portainer-setup/receiver-routing-proof.png)
 
 ### Verified native rule emission: 3 October 2026
 

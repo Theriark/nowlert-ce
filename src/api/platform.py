@@ -484,7 +484,7 @@ class PlatformAPI:
             if path == "/api/v2/audit-events":
                 return self._audit_endpoint(method, actor)
             if path == "/api/v2/audit-events/summary":
-                return self._audit_summary_endpoint(method, actor)
+                return self._audit_summary_endpoint(method, actor, query=request_url.query)
             audit_page_size = re.fullmatch(
                 r"/api/v2/audit-events/page/(\d+)/size/(\d+)", path
             )
@@ -2046,11 +2046,16 @@ class PlatformAPI:
             return self._method_not_allowed("GET")
         attempts = self.history.list_visible(actor, limit=100)
         route_names = self._delivery_route_names(attempts)
+        destinations = self._delivery_destinations(actor, attempts)
         return APIResponse(
             200,
             {
                 "deliveries": [
-                    self._delivery(item, route_names.get(item.route_id))
+                    self._delivery(
+                        item,
+                        route_names.get(item.route_id),
+                        destinations.get(item.destination_id),
+                    )
                     for item in attempts
                 ]
             },
@@ -2169,11 +2174,16 @@ class PlatformAPI:
             **filters,
         )
         route_names = self._delivery_route_names(attempts)
+        destinations = self._delivery_destinations(actor, attempts)
         return APIResponse(
             200,
             {
                 "deliveries": [
-                    self._delivery(item, route_names.get(item.route_id))
+                    self._delivery(
+                        item,
+                        route_names.get(item.route_id),
+                        destinations.get(item.destination_id),
+                    )
                     for item in attempts
                 ],
                 "pagination": {
@@ -2253,13 +2263,32 @@ class PlatformAPI:
     def _audit_read_store(self):
         return self.audit
 
-    def _audit_summary_endpoint(self, method, actor) -> APIResponse:
+    @classmethod
+    def _audit_until(cls, filters: dict) -> int | None:
+        """The optional until of an audit query: whole seconds since the
+        epoch, so a list and the summary can be asked for the same window."""
+        value = filters.pop("until", None)
+        if value is None:
+            return None
+        if not (value.isascii() and value.isdigit()) or len(value) > 12:
+            cls._paged_query_error("audit")
+        return int(value)
+
+    def _audit_summary_endpoint(self, method, actor, query="") -> APIResponse:
         if method != "GET":
             return self._method_not_allowed("GET")
+        until = self._audit_until(self._paged_query(query, {"until"}, {}, "audit"))
         store = self._audit_read_store()
+        window = store.window(store.SUMMARY_RANGE, until)
+        summary = store.summary_visible(actor, until=window["until"])
         # The newest event ID the summary counted: the WebUI fetches it again
-        # once its list shows a newer event.
-        return APIResponse(200, {"summary": {**store.summary_visible(actor), "newest_id": store.newest_visible_id(actor)}})
+        # once its list shows a newer event. The window is what the
+        # seven-day figures count: "events" (every outcome, "other"
+        # included) is the list's total for range=7d with the same until.
+        return APIResponse(200, {
+            "summary": {**summary, "newest_id": store.newest_visible_id(actor)},
+            "window": {**window, "events": sum(summary["current"].values())},
+        })
 
     def _audit_endpoint(self, method, actor) -> APIResponse:
         if method != "GET":
@@ -2276,17 +2305,22 @@ class PlatformAPI:
         if size is not None and int(size) in self._AUDIT_PAGE_SIZES:
             page_size = int(size)
         filters = self._paged_query(
-            query, {"search", "action", "outcome", "range", "sort", "category"},
+            query, {"search", "action", "outcome", "range", "sort", "category", "until"},
             AUDIT_LABEL_FIELDS, "audit",
         )
+        until = self._audit_until(filters)
         history_range = filters.pop("range", "all")
         if history_range not in {"all", "1d", "7d", "30d"} or filters.get("sort", "newest") not in {"newest", "oldest"}:
             raise ValueError("audit range or sort is invalid")
         if filters.get("category", "account") != "account":
             raise ValueError("audit category is invalid")
-        if history_range != "all":
-            filters["since"] = int(time.time()) - int(history_range[:-1]) * 86400
         audit = self._audit_read_store()
+        # The same window the summary counts (AuditEventStore.window): a
+        # range ends now, or at until when given, both ends included.
+        window = audit.window(history_range, until)
+        for key in ("since", "until"):
+            if window[key] is not None:
+                filters[key] = window[key]
         total = audit.count_visible(actor, **filters)
         total_pages = max(1, (total + page_size - 1) // page_size)
         current = min(max(1, int(page)), total_pages)
@@ -2306,6 +2340,7 @@ class PlatformAPI:
                     "total": total,
                     "total_pages": total_pages,
                 },
+                "window": window,
                 "filter_options": {
                     **audit.filter_options(actor),
                     # Stored reasons and the sentences shown for them, so a
@@ -3863,6 +3898,25 @@ class PlatformAPI:
             ).fetchall()
         return {str(row["id"]): str(row["name"]) for row in rows}
 
+    def _delivery_destinations(self, actor, attempts):
+        """Name and type of each attempt's destination, only for destinations
+        the requester may view (the destination store's own read rule: their
+        own and shared ones). Others, and deleted ones, are left out."""
+
+        result = {}
+        for destination_id in dict.fromkeys(
+            item.destination_id for item in attempts if item.destination_id
+        ):
+            try:
+                destination = self.destinations.get(actor, destination_id)
+            except Exception:
+                continue
+            result[str(destination_id)] = {
+                "name": str(destination.name),
+                "output_type": str(destination.output_type),
+            }
+        return result
+
     @staticmethod
     def _mobile_publish_key(secret):
         validate_mobile_publish_key(secret)
@@ -3904,7 +3958,9 @@ class PlatformAPI:
         return normalized_settings, data
 
     @staticmethod
-    def _delivery(item, route_name=None):
+    def _delivery(item, route_name=None, destination=None):
+        # destination: {"name", "output_type"} when the requester may view
+        # the destination (_delivery_destinations), else None.
         return {
             "id": item.id,
             "delivery_id": item.delivery_id,
@@ -3912,6 +3968,11 @@ class PlatformAPI:
             "route_id": item.route_id,
             "route_name": route_name,
             "destination_id": item.destination_id,
+            "destination_name": destination["name"] if destination else None,
+            "destination_type": destination["output_type"] if destination else None,
+            # One id per received event: the attempts for its destinations
+            # (and their retries) share it.
+            "source_event_id": item.source_event_id,
             "source": item.source,
             "title": item.title,
             "severity": item.severity,

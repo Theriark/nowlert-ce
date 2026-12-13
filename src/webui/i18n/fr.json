@@ -2871,6 +2871,7 @@
  "The delivery target of this destination cannot be read, so private-network delivery cannot be approved.": "La cible de livraison de cette destination ne peut pas être lue ; la livraison vers un réseau privé ne peut donc pas être approuvée.",
  "The destination configuration is invalid.": "La configuration de la destination n’est pas valide.",
  "The destination could not be reached.": "Impossible de joindre la destination.",
+ "The destination host could not be found. Check its address.": "L’hôte de la destination est introuvable. Vérifiez son adresse.",
  "The destination is rate limiting requests; Nowlert will try again later.": "La destination limite le débit des requêtes ; Nowlert réessaiera plus tard.",
  "The destination record and stored credential are removed. Existing backup files are not deleted.": "L’enregistrement de la destination et l’identifiant stocké sont supprimés. Les fichiers de sauvegarde existants ne sont pas supprimés.",
  "The destination record is removed. Existing backup files are not deleted.": "L’enregistrement de la destination est supprimé. Les fichiers de sauvegarde existants ne sont pas effacés.",
@@ -3291,6 +3292,7 @@
  "the importing account does not exist": "le compte qui importe n’existe pas",
  "{0} will be imported as {1}": "{0} sera importé sous le nom {1}",
  "{0}: a built-in route that already exists here as {1}; the import uses it and creates no copy": "{0} : une route intégrée qui existe déjà ici sous le nom {1} ; l'importation l'utilise et ne crée pas de copie",
+ "{0}: a route with the same source, input and filters already exists here; the import uses it and creates no copy": "{0} : une route avec la même source, la même entrée et les mêmes filtres existe déjà ici ; l'importation l'utilise et ne crée pas de copie",
  "Diagnostics preview": "Aperçu des diagnostics",
  "Platform · Diagnostics preview": "Plateforme · Aperçu des diagnostics"
 }

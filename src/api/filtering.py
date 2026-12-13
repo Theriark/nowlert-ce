@@ -21,6 +21,7 @@ from outputs.settings import (
     validate_destination_secret_url,
     webhook_transport_state,
 )
+from storage.default_routes import built_in_route_name, is_built_in_route
 from storage.destination_access import (
     AccessControlledAuditEventStore,
     AccessControlledDeliveryHistoryStore,
@@ -121,11 +122,23 @@ class PlatformAPI(BasePlatformAPI):
             return APIResponse(
                 200,
                 {
-                    "routes": [self._route(item) for item in routes],
-                    "actual_routes": [{**self._route(item), "enabled": item.enabled} for item in actual_routes],
+                    "routes": self._routes_for_actor(
+                        [self._route(item) for item in routes], actor
+                    ),
+                    "actual_routes": self._routes_for_actor(
+                        [{**self._route(item), "enabled": item.enabled} for item in actual_routes],
+                        actor,
+                    ),
                     "errors": errors + [error for error in actual_errors if error not in errors],
                 },
             )
+        if method == "GET":
+            response = super()._routes_endpoint(method, payload, actor)
+            if response.status < 300 and isinstance(response.payload, dict):
+                listed = response.payload.get("routes")
+                if isinstance(listed, list):
+                    response.payload["routes"] = self._routes_for_actor(listed, actor)
+            return response
         if method != "GET" and self.yaml_resource_authority:
             self._require_admin(actor)
         requested_enabled = None
@@ -135,6 +148,7 @@ class PlatformAPI(BasePlatformAPI):
                 requested_enabled = payload.get("enabled")
             payload = {**payload, "filters": {}}
         response = super()._routes_endpoint(method, payload, actor)
+        self._present_route_response(response, actor)
         if (
             requested_enabled is not None
             and response.status < 300
@@ -161,7 +175,64 @@ class PlatformAPI(BasePlatformAPI):
             and requested_enabled is not None
         ):
             response.payload["route"]["enabled"] = requested_enabled
+        self._present_route_response(response, actor)
         return response
+
+    def _present_route_response(self, response, actor) -> None:
+        if (
+            response.status < 300
+            and isinstance(response.payload, dict)
+            and isinstance(response.payload.get("route"), dict)
+        ):
+            response.payload["route"] = self._route_for_actor(response.payload["route"], actor)
+
+    @staticmethod
+    def _route_display_name(data) -> str:
+        """The route's name without the number that keeps it unique across
+        accounts ("Grafana HTTP (6)" shows as "Grafana HTTP"), for a built-in
+        route; any other route keeps its name."""
+
+        name = str(data.get("name") or "")
+        source = str(data.get("source") or "")
+        input_type = str(data.get("input_type") or "")
+        if not is_built_in_route(name, source, input_type, data.get("filters")):
+            return name
+        return built_in_route_name(source, input_type) or name
+
+    def _route_for_actor(self, data, actor):
+        """A route as the requester sees it: ``owned`` says whether it is
+        theirs, ``display_name`` drops the uniqueness number from their own
+        built-in routes, and a regular user is not told another account's
+        username. ``name`` is unchanged."""
+
+        owned = str(data.get("owner_user_id") or "") == str(actor.user_id)
+        view = {
+            **data,
+            "owned": owned,
+            "display_name": (
+                self._route_display_name(data) if owned else str(data.get("name") or "")
+            ),
+        }
+        if not owned and not actor.is_admin and "owner_username" in view:
+            view["owner_username"] = ""
+        return view
+
+    def _routes_for_actor(self, items, actor):
+        """Present a route list; a regular user gets their own routes first,
+        then the rest, each part ordered by display name. Administrators
+        keep the stored order (priority, then name)."""
+
+        views = [self._route_for_actor(item, actor) for item in items]
+        if actor.is_admin:
+            return views
+        return sorted(
+            views,
+            key=lambda item: (
+                not item["owned"],
+                item["display_name"].casefold(),
+                str(item.get("id") or ""),
+            ),
+        )
 
     @staticmethod
     def _refuse_route_filters(payload) -> None:
@@ -821,6 +892,36 @@ class PlatformAPI(BasePlatformAPI):
     def _audit_read_store(self):
         return AccessControlledAuditEventStore(self.database, clock=self.audit.clock)
 
+    def _dashboard_topology(self, actor) -> dict:
+        """The Dashboard's Integrations, Destinations and Routes, counted
+        from what the requesting account's own lists show (scope
+        "visible"), never the whole installation:
+
+        - destinations: enabled destinations in GET /destinations (own and
+          shared);
+        - routes: routes in GET /routes "actual_routes" (a regular user's own
+          routes, plus another account's route only while it is assigned to a
+          destination the user owns or may edit) that deliver to at least
+          one of those destinations;
+        - integrations: the distinct sources of those routes.
+        """
+        with self.database.connect() as connection:
+            enabled = {
+                str(row["id"])
+                for row in connection.execute(
+                    "SELECT id FROM destinations WHERE enabled = 1 AND (owner_user_id = ? OR shared = 1)",
+                    (actor.user_id,),
+                ).fetchall()
+            }
+        routes, _errors = self.routes.list_actual_visible_safe(actor)
+        active = [route for route in routes if enabled.intersection(route.destination_ids)]
+        return {
+            "scope": "visible",
+            "integrations": len({str(route.source).strip().lower() for route in active if str(route.source).strip()}),
+            "destinations": len(enabled),
+            "routes": len({route.id for route in active}),
+        }
+
     def _metrics_endpoint(self, method, actor, history_range) -> APIResponse:
         if method != "GET":
             return self._method_not_allowed("GET")
@@ -837,28 +938,7 @@ class PlatformAPI(BasePlatformAPI):
         since = until - windows[history_range]
         delivery = self.history.metrics(actor, since)
         dashboard = self.history.dashboard(actor, since, until, {"10m": 10, "1h": 12, "1d": 24, "1m": 31, "1y": 12}[history_range])
-        with self.database.connect() as connection:
-            route_row = connection.execute(
-                """
-                SELECT COUNT(DISTINCT routes.id) AS total,
-                       COUNT(DISTINCT routes.source) AS sources
-                FROM routes
-                JOIN route_destinations
-                  ON route_destinations.route_id = routes.id
-                JOIN destinations
-                  ON destinations.id = route_destinations.destination_id
-                WHERE destinations.enabled = 1
-                  AND (destinations.owner_user_id = ? OR destinations.shared = 1)
-                """,
-                (actor.user_id,),
-            ).fetchone()
-            destination_row = connection.execute(
-                """
-                SELECT COUNT(*) FROM destinations
-                WHERE enabled = 1 AND (owner_user_id = ? OR shared = 1)
-                """,
-                (actor.user_id,),
-            ).fetchone()
+        topology = self._dashboard_topology(actor)
         applications = self.tokens.list_for_owner(actor, actor.user_id)
         active_applications = sum(
             1 for item in applications if item.enabled and item.revoked_at is None
@@ -875,12 +955,14 @@ class PlatformAPI(BasePlatformAPI):
                 "metrics": {
                     "range": history_range,
                     "since": since,
-                    "sources": int(route_row["sources"] or 0),
-                    "destinations": int(destination_row[0] or 0),
-                    "routes": int(route_row["total"] or 0),
+                    "destinations": topology["destinations"],
+                    "routes": topology["routes"],
                     "applications": active_applications,
+                    # "sources" (from the delivery metrics) is the number of
+                    # sources with deliveries in the range.
                     **delivery,
                     **dashboard,
+                    "topology": topology,
                 }
             },
         )

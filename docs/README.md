@@ -56,7 +56,7 @@ Home Assistant, TrueNAS, native application notifications and Gmail/Microsoft
 Current release material:
 
 - [v3.1.6 release notes](releases/v3.1.6.md)
-- [v3.1.6 release checklist](releases/validation/v3.1.6-qa-checklist.md)
+- [v3.1.6 release checklist](releases/validation/v3.1.6-release-checklist.md)
 - [Development after v3.1.6](releases/post-v3.1.6-development.md): what the
   `development` branch adds beyond v3.1.6 as the v27.0.0 release-candidate
   line; no stable v27.0.0 release exists yet.
@@ -116,7 +116,7 @@ no longer embedded by the README or the WebUI guide:
 The last three (the Delivery History page and the Discord and Microsoft Teams
 Xen Orchestra cards) were withdrawn on 22 October 2026 because they still
 showed deployment labels and were restored on 2 November 2026 with those
-labels masked; the [screenshot privacy review](guides/screenshot-privacy.md)
+labels masked; the [screenshot policy](guides/screenshot-privacy.md)
 lists them. The two Xen Orchestra cards are embedded by the
 Xen Orchestra guides as historical examples.
 
@@ -140,7 +140,7 @@ The v1.9.6 Teams Xen Orchestra card was withdrawn on 23 October 2026 and
 restored on 2 November 2026 with its job, repository and VM names masked; the
 other v1.9.6 cards and the two further v2.5.2 captures were restored from Git
 history the same day, with their host and personal labels masked where present
-(see the [screenshot privacy review](guides/screenshot-privacy.md)).
+(see the [screenshot policy](guides/screenshot-privacy.md)).
 
 Only the Dell iDRAC Redfish guide still embeds one of them
 (`v2.5.2-discord-idrac.png`), explicitly labeled as outdated pending recapture.
@@ -163,7 +163,7 @@ Capture replacement images from test accounts and test data in the current
 development UI. Never publish captures that show passwords, destination URLs,
 API tokens, setup tokens, private hostnames, email addresses, or other
 secret/personal material. See the
-[screenshot privacy review](guides/screenshot-privacy.md).
+[screenshot policy](guides/screenshot-privacy.md).
 
 ## Documentation validation
 

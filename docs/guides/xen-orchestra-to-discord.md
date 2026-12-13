@@ -47,7 +47,8 @@ In the Nowlert WebUI:
 1. Open **Destinations**.
 2. Create a new **Discord** destination.
 3. Give it a clear name, for example `Infrastructure Discord`.
-4. Enter the Discord webhook secret when prompted.
+4. Paste the Discord webhook URL into **Webhook URL** under **Write-only
+   credentials**.
 5. Save the destination.
 
 Nowlert treats destination credentials as write-only secrets. Normal read views
@@ -160,28 +161,23 @@ Check three places:
 3. **Destination → Manage routes** — confirm the dedicated Xen Orchestra route
    is assigned. Use the delivery details to establish which route matched.
 
-This historical v3.1.0 example illustrates the older Xen Orchestra Discord
-card format; it is not a capture of current development, and its backup job
-name, repository and VM names are masked (see the
-[screenshot privacy review](screenshot-privacy.md)). The card delivered by
-your own test is the reference for the current format.
+This v3.1.0 example shows the older Xen Orchestra Discord card format; it is
+not a capture of the current card. The card delivered by your own test is the
+reference for the current format.
 
 ![Historical v3.1.0 Discord Xen Orchestra notification; job, repository and VM names and the organisation name in the footer masked](../images/v3.1.0-discord-xen-orchestra.png)
 
-The following Development capture (3 December 2026) shows Xen Orchestra
-backup reports received over SMTP and delivered: SMTP input, the Discord test
-destination, HTTP 200, and no error.
+The following capture shows Xen Orchestra backup reports received over SMTP
+and delivered: SMTP input, the Discord test destination, HTTP 200, and no error.
 This verifies an actual report, beyond the plugin's success indication. The
 backup job label in the Message body is masked; the job name shown by your own
 deployment is the one you configured in Xen Orchestra.
 
-![Xen Orchestra SMTP backup reports delivered by Nowlert on Development; the backup job labels are masked](../images/hardware-setup/xen-orchestra-delivery.png)
+![Xen Orchestra SMTP backup reports delivered by Nowlert; the backup job labels are masked](../images/hardware-setup/xen-orchestra-delivery.png)
 
-The configuration captures above were taken from the saved plugin forms on
-2 October 2026; no configuration was changed to take them. Their SMTP password
-field is empty, and browser session URLs are excluded. The delivery screenshot
-shows the previously received real backup report, rather than claiming a new
-test was sent during documentation capture.
+The configuration captures above show the saved plugin forms. Their SMTP
+password field is empty, and browser session URLs are excluded. The delivery
+screenshot shows a real backup report received by Nowlert.
 
 ## Troubleshooting
 

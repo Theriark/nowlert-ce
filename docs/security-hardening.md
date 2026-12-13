@@ -1,9 +1,9 @@
 # Security hardening and scan review
 
-Run security review against the exact `development` commit and deployed image,
-then repeat it for the immutable Stage candidate before release. Default-branch
-results can refer to an older released build. Code-quality counts are separate
-from security findings; a passing functional suite is not security approval.
+Review security against the exact source commit and image digest you run.
+Results for the default branch can refer to an older released build.
+Code-quality counts are separate from security findings, and a passing
+functional test suite is not a security review.
 
 ## Dependency and build controls
 
@@ -13,9 +13,12 @@ Runtime dependencies are pinned. `urllib3` must be at least 2.8.0 for
 and [CVE-2026-97689](https://github.com/urllib3/urllib3/security/advisories/GHSA-vxq7-64xx-v4gw).
 Check the installed image version as well as `requirements.txt`. Static and
 runtime reports can describe the same advisory and must not be added as unique
-vulnerabilities. Docker GitHub Actions use full commit pins, with the upstream
-release series recorded beside each pin. Only the Development image-publishing
-job receives package-write permission.
+vulnerabilities. Every GitHub Action in the repository workflows is pinned to a
+full commit SHA, with the upstream release series recorded beside each pin.
+Workflows run with read-only repository access by default. Package-write
+permission is granted only where images or registry tags are published: the
+image-publishing job of `ci.yml`, and the `promote-stage.yml` and `release.yml`
+workflows, which also need repository write access for tags and releases.
 
 Both container images default to a non-root UID and include an HTTP healthcheck.
 Existing volume ownership and deployment-level user/capability overrides must
@@ -39,8 +42,9 @@ Links open with `noopener noreferrer`.
 `src/storage/mfa.py` deliberately uses HMAC-SHA1 for the
 [RFC 6238 TOTP protocol](https://www.rfc-editor.org/rfc/rfc6238.html).
 It is not password hashing or unkeyed SHA1. Changing it would invalidate enrolled
-authenticator configurations. The single `datadog/python-weakhash` instance is
-annotated with that rationale and covered by RFC timestamp vectors. Recovery
+authenticator configurations. The single weak-hash scanner finding there is
+annotated in the code with that rationale, and the code is covered by the RFC
+test vectors. Recovery
 codes use SHA256 and remain independent one-time credentials. No broad SAST
 ruleset is disabled.
 
@@ -60,10 +64,10 @@ the share. A listed archive is not proof of content integrity. Restore verifies
 all file digests and database integrity on the staged local copy before changing
 live state; local listing, backup creation and mirroring retain full checks.
 
-## Release evidence
+## Reviewing a version
 
-Keep the candidate SHA, image digest, scan timestamps and reviewed disposition of
-each finding together. Verify SMTP TLS, authentication/MFA, actionable validation,
-email links, backups, and startup on migrated volumes. Do not call a candidate
+Keep the source commit, image digest, scan timestamps and the decision on each
+finding together. Check SMTP TLS, authentication and MFA, validation messages,
+email links, backups, and startup on migrated volumes. Do not treat a version as
 security-cleared while dependency findings, unreviewed code alerts or deployment
-privilege decisions remain unresolved.
+privilege decisions remain open.

@@ -36,26 +36,23 @@ workflows teams already use.
 
 The current stable release is **v3.1.6**, published as the image
 `theriark/nowlert-ce:3.1.6`. That image does not contain the newer features
-this README marks as development or v27.0.0 release-candidate changes (for
-example Email Alerts, the Email and Nowlert Mobile destinations and the
-WebUI shown in the Preview).
+this README marks as development or v27.0.0 changes (for example Email
+Alerts, the Email and Nowlert Mobile destinations and the WebUI shown in the
+Preview).
 
 The supplied `.env.example` and Compose file already name the next release
 image, `theriark/nowlert-ce:27.0.0`, which is published only when v27.0.0 is
-released. Until then, install the stable release by setting
-`NOWLERT_IMAGE=theriark/nowlert-ce:3.1.6` in `.env` (step 1).
+released. Until then, set `NOWLERT_IMAGE=theriark/nowlert-ce:3.1.6` in `.env`
+(step 1); otherwise `docker compose pull` fails because the image does not
+exist yet.
 
-v27.0.0 is not released yet. Its release candidates are GitHub pre-release
-tags (`v27.0.0-rc.N`), each bound to one immutable image built by Continuous
-Integration from the tagged `development` commit. The current release
-candidate is the latest GitHub pre-release of `Theriark/nowlert-ce`; its
-exact version, source commit and image digest are recorded in that
-pre-release and in the matching documentation package, not in this page.
-Candidates are for testing and inspection, not stable releases. The release
-workflow publishes Docker Hub tags only for a stable release, so there is no
-`theriark/nowlert-ce` tag for a candidate; see
-[Releases](https://github.com/Theriark/nowlert-ce/releases) for the current
-candidate.
+v27.0.0 is not released yet. Its release candidates are annotated Git tags
+(`v27.0.0-rc.N`); each tag records its source commit and image digest, and
+the same image is tagged `ghcr.io/theriark/nowlert-ce:27.0.0-rc.N`.
+Candidates are for testing and inspection, not a stable release, and Docker
+Hub carries no `theriark/nowlert-ce` tag for them; see
+[Releases](https://github.com/Theriark/nowlert-ce/releases) and the
+repository tags for the current candidate.
 
 ## 1. Clone and prepare configuration
 
@@ -101,9 +98,17 @@ theriark/nowlert-ce:27.0.0
 
 ## 3. Create the first administrator
 
-On an empty platform database, the container log prints a short-lived,
-single-use setup token. Open the WebUI and use that token to choose the first
-administrator username and password.
+On an empty platform database, the container log prints a single-use setup
+token under `SECURE FIRST-RUN SETUP REQUIRED`. The token is valid for 30
+minutes (the log shows its expiry time in UTC) and is replaced by a new one
+each time the container restarts, until the first administrator exists.
+
+Open the WebUI at `http://<host>:18080/` (the host port is
+`NOWLERT_HTTP_PORT` in `.env`) and use that token to choose the first
+administrator username and password. The log line asks for HTTPS; plain HTTP
+is fine on a trusted private network, and
+[Browser and API Security](#-browser-and-api-security) covers HTTPS through a
+reverse proxy.
 
 There is no default password.
 
@@ -111,7 +116,8 @@ There is no default password.
 
 Nowlert CE does not contain a Theriark-owned OAuth secret. Each self-hosted
 operator registers its own Google and/or Microsoft OAuth application for its
-Nowlert URL. Put the public client ID in `.env` and the client secret in the
+Nowlert URL. Put the public client ID in `.env` (for Microsoft 365 also
+`NOWLERT_EMAIL_MICROSOFT_TENANT_ID`) and the client secret in the
 `secrets` folder as `nowlert_email_gmail_client_secret` or
 `nowlert_email_microsoft_client_secret`; Nowlert reads these files from
 `/run/secrets` when they exist. Set `NOWLERT_EMAIL_*_CLIENT_SECRET_FILE` only
@@ -119,9 +125,15 @@ when the file is at another path; if that file cannot be read, Nowlert still
 starts, logs a warning and leaves that mailbox login off. Mailbox users then
 only see **Continue to Google** or **Continue to Microsoft**.
 
-See [Container deployment and release
-flow](docs/deployment.md#email-alerts-oauth-applications) for the redirect URI
-requirements.
+Mailbox login also needs an HTTPS redirect URI. By default it is
+`<webui.public_url>/ui/`, so set `webui.public_url` in `config/config.yaml`
+to the HTTPS address users open (it is empty by default), or set
+`NOWLERT_EMAIL_OAUTH_REDIRECT_URI`. Without a client ID, client secret and
+redirect URI, the Email Alerts page reports that OAuth is not configured by
+the Nowlert administrator; a redirect URI that is not HTTPS is refused. See
+[Email Alerts OAuth
+applications](docs/deployment.md#email-alerts-oauth-applications) for the
+details.
 
 ---
 
@@ -141,28 +153,18 @@ requirements.
 
 ## What changed in v3.1.6
 
-v3.1.6 was a release-automation maintenance patch. Its release notes describe
-that published snapshot; development changes are not stable-release claims.
+v3.1.6 was a maintenance release. Its release notes describe that published
+version; changes made since then are not part of a stable release yet.
 
 Current development uses database schema **21** with `platform_database_v1`.
 See the [current configuration contract](docs/current-configuration-model.md)
 for migration and backup guidance before upgrading.
 
-Highlights:
-
-- keeps Stage as the final live runtime acceptance gate;
-- keeps the release chain Development → Stage → main → Release;
-- moves the Development image build, immutable-image verification, and
-  Development deployment directly into Continuous Integration after a green
-  `development` push;
-- moves stable GHCR/Docker Hub alias publication into Finalize CE Release;
-- reduces the active workflow set to Continuous Integration, Promote CE to
-  Stage, and Finalize CE Release; and
-- preserves the build-once immutable image model with no rebuild during
-  promotion or release publication.
+v3.1.6 changed how releases are built and published; it did not change how
+Nowlert runs.
 
 See [v3.1.6 release notes](docs/releases/v3.1.6.md) and the
-[v3.1.6 release checklist](docs/releases/validation/v3.1.6-qa-checklist.md).
+[v3.1.6 release checklist](docs/releases/validation/v3.1.6-release-checklist.md).
 
 ---
 
@@ -170,8 +172,7 @@ See [v3.1.6 release notes](docs/releases/v3.1.6.md) and the
 
 Nowlert CE is a desktop web application. The captures below show its current
 WebUI at desktop width (1440 × 900 px) as it looks on the v27.0.0
-release-candidate line. They were taken on a development installation of
-the `development` branch with test accounts and test data. The
+release-candidate line, with sample data. The
 [capture index](docs/images/v27.0.0-rc.1/README.md) describes every
 capture.
 
@@ -195,13 +196,10 @@ destinations with their status, sharing, owner and last test result.
 
 ![Nowlert CE Destinations at 1440 px with Discord, webhook, Slack and Teams destination cards](docs/images/v27.0.0-rc.1/destinations-list-admin-1440.png)
 
-In this Destinations capture, the account chip at the bottom of the sidebar
-shows an administrator, and the owner chips on the destination cards show the
-usernames of the test accounts that created each destination; usernames are
-free text typed when an account is created, and the only account roles are
-administrator and user. No credential, token, private address or personal data
-is shown. The [screenshot privacy policy](docs/guides/screenshot-privacy.md)
-lists every image.
+The account chip at the bottom of the sidebar shows who is signed in, and the
+owner chip on each destination card shows the username of the account that
+created it. No credential, token, private address or personal data is shown;
+see the [screenshot policy](docs/guides/screenshot-privacy.md).
 
 ## Sign in
 
@@ -538,18 +536,10 @@ WebUI <-> /api/v2 <-> SQLite + owner-scoped secret files
 
 ## Build once, promote the same image
 
-A Development build produces an immutable GHCR digest. Stage deploys that exact
-digest without rebuild and is the final live runtime acceptance gate. Release
-finalization and stable registry publication reuse the same approved digest;
-they do not rebuild from a branch or release tag.
-
-## Branches represent approved source state
-
-- `development` is cumulative active work;
-- `stage` is the source commit approved by the Stage promotion gate; and
-- `main` holds what was last released: `stage` is merged into `main` right
-  before the release workflow runs, and `main` is never merged into
-  `development`.
+Each version is built once into an immutable image. Release candidates and
+the stable release publish that same image digest; nothing is rebuilt from a
+branch or tag on the way to a release, so the image you run is the image that
+was tested.
 
 ## Configuration is split by responsibility
 
@@ -707,38 +697,21 @@ See [Data portability and migration](docs/data-portability.md).
 
 ---
 
-# 🚢 Release and Promotion Model
+# 🚢 Releases
 
-The CE release chain is intentionally immutable:
+Each release is one immutable image, published to Docker Hub as
+`theriark/nowlert-ce:<version>` and to GitHub Container Registry as
+`ghcr.io/theriark/nowlert-ce:<version>`; `latest` follows the newest stable
+release. A version tag is never moved to another image. Release candidates
+are annotated Git tags (`v<version>-rc.N`) whose image is tagged
+`ghcr.io/theriark/nowlert-ce:<version>-rc.N`; the release publishes that same
+image.
 
-```text
-development
-   |
-   | Continuous Integration
-   v
-Development exact digest
-   |
-   | Promote CE to Stage (no rebuild)
-   v
-stage branch == approved source SHA
-   |
-   | merge stage into main (merge commit with Stage's files)
-   v
-main carries the approved Stage source
-   |
-   | release/finalization gates
-   v
-version tag + stable aliases for the same digest
-```
+Pin a version (or its digest) in `.env` rather than relying on `latest`, and
+keep a matched backup before each upgrade; see [Deployment](docs/deployment.md).
 
-The promotion and release workflows reject a source commit or image digest
-that does not match what the environment runs: Stage promotion takes the
-image CE Development runs, and the release takes the `stage` head, the digest
-Stage runs and the candidate tag that seals both. Stable registry aliases are
-created from the already-approved immutable image; they do not rebuild the
-application from the release tag.
-
-Operational workflow details are in [Deployment](docs/deployment.md).
+Maintainers promote a candidate with `promote-stage.yml` and publish a
+release with `release.yml`.
 
 ---
 
@@ -751,7 +724,7 @@ Current priorities are intentionally conservative:
 - preserve schema migration and rollback coverage;
 - keep the production container non-root and capability-minimal;
 - expand integrations and destinations only behind explicit contracts/tests;
-- improve drift detection and release evidence.
+- improve configuration drift detection.
 
 See the full [roadmap](docs/roadmap.md).
 
