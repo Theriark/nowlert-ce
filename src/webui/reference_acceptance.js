@@ -1076,7 +1076,7 @@ function ensurePreviewReferenceLayout() {
   function memberSince(user) {
     const value = user?.created_at || user?.created || user?.member_since; if (!value) return t("Unavailable");
     const number = Number(value); const date = new Date(Number.isFinite(number) ? (number < 10000000000 ? number * 1000 : number) : value); if (Number.isNaN(date.getTime())) return t("Unavailable");
-    return englishMonthAbbreviation(new Intl.DateTimeFormat(state.preferences?.language || "en-GB", { year: "numeric", month: "short", day: "2-digit", timeZone: state.preferences?.timezone || "Europe/Lisbon" }).format(date));
+    return englishMonthAbbreviation(new Intl.DateTimeFormat(state.preferences?.language || "en-GB", { year: "numeric", month: "short", day: "2-digit", timeZone: state.preferences?.timezone || "UTC" }).format(date));
   }
 
   function setReferenceMfaStatusIcon(icon, enabled) {

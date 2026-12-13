@@ -332,7 +332,7 @@ const state = {
   historyRange: "1h",
   auditPageSize: 25,
   avatarEditor: { image: null, scale: 1, x: 0, y: 0, dragging: false, pointerX: 0, pointerY: 0 },
-  preferences: { timezone: "Europe/Lisbon", language: "en-GB", time_format: "24" },
+  preferences: { timezone: "UTC", language: "en-GB", time_format: "24" },
   pendingImport: null,
   sessionExpiresAt: null,
   sessionIdleExpiresAt: null,
@@ -1095,7 +1095,7 @@ function formatTime(value) {
     hour: "2-digit",
     minute: "2-digit",
     hour12: state.preferences.time_format === "12",
-    timeZone: state.preferences.timezone || "Europe/Lisbon",
+    timeZone: state.preferences.timezone || "UTC",
   }).format(date));
 }
 
@@ -4824,7 +4824,7 @@ function renderPreferences() {
   renderSessionExpiryLabel();
   if (!isAdmin()) return;
   byId("preference-language").value = state.preferences.language || "en-GB";
-  byId("preference-timezone").value = state.preferences.timezone || "Europe/Lisbon";
+  byId("preference-timezone").value = state.preferences.timezone || "UTC";
   byId("preference-time-format").value = state.preferences.time_format || "24";
   document.documentElement.lang = state.preferences.language || "en-GB";
 }

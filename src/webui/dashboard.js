@@ -61,7 +61,7 @@
     return new Intl.DateTimeFormat(state.preferences.language || "en-GB", {
       ...options,
       hour12: state.preferences.time_format === "12",
-      timeZone: state.preferences.timezone || "Europe/Lisbon",
+      timeZone: state.preferences.timezone || "UTC",
     }).format(date);
   }
 
