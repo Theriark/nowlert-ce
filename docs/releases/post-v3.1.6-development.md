@@ -270,8 +270,8 @@ replace this note as the current release material.
   the separate Nowlert Mobile app. Captures whose page changed were replaced:
   eight on 12 November 2026 (the four Dashboard captures, Users, both Security
   captures and Filtering), the 1440 px Dashboard and Routing Flow captures on
-  27 November 2026, and on 28 November 2026, from Development builds of version
-  27.0.0 signed in as the neutral test administrator `nowlert-admin`, the
+  27 November 2026, and on 28 November 2026, from development builds of version
+  27.0.0 signed in as the test administrator, the
   Settings and Audit log captures and then nine more after the sign-in,
   Delivery history and Email Alerts fixes of pull requests 675 and 676 (the
   three Routing Flow captures, the 1440 and 768 px Email Alerts rules captures,
