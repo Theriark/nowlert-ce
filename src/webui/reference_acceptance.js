@@ -199,6 +199,12 @@
   function beginPreviewScenario(destinationId) {
     previewScenarioDestinationId = String(destinationId || "");
     previewAssignedRouteIds = assignedRouteIds(previewScenarioDestinationId);
+    // An assignment can name a route this account can no longer see (a stale
+    // route_ids entry). Such an id resolves to no row, so it must not count:
+    // the summary, the drawer counter and the option list all agree on the
+    // resolved routes.
+    const resolvable = new Set((state.routes || []).map((route) => route?.id).filter(Boolean));
+    previewAssignedRouteIds = new Set([...previewAssignedRouteIds].filter((id) => resolvable.has(id)));
     previewRouteSelection = new Set(previewAssignedRouteIds);
     previewRouteMoreOpen = false;
     renderPreviewRouteSummary();
@@ -516,18 +522,25 @@
       const descriptor = typeof routeSourceDescriptor === "function"
         ? routeSourceDescriptor(route.source, route.input_type)
         : { integration: routeLabel(route), input: route.input_type || t("Input") };
+      // The same name and owner rules as the editor's Manage routes drawer:
+      // the display name (without the own-copy number), and the owner.
+      const label = typeof routeDisplayName === "function"
+        ? (routeDisplayName(route) || routeLabel(route))
+        : (route.name || routeLabel(route));
+      const owner = typeof routeOwnerLabel === "function" ? routeOwnerLabel(route, state.user) : "";
       const row = ref("label", "route-assignment-option reference-preview-route-option");
       const leading = ref("span", "route-assignment-option-leading reference-preview-route-leading");
       const check = document.createElement("input");
       check.type = "checkbox";
       check.checked = previewRouteSelection.has(route.id);
-      check.setAttribute("aria-label", t("Include {0} in preview", route.name || routeLabel(route)));
+      check.setAttribute("aria-label", t("Include {0} in preview", label));
       leading.append(check);
       if (typeof sourceIcon === "function") leading.append(sourceIcon(route.source));
       const copy = ref("span", "route-assignment-option-copy");
       copy.append(
-        ref("strong", "", route.name || routeLabel(route)),
+        ref("strong", "", label),
         ref("small", "", `${descriptor.integration} · ${descriptor.input}`),
+        owner ? ref("small", "route-assignment-option-owner", owner) : null,
       );
       const status = ref(
         "small",

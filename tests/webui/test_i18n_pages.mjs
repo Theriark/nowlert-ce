@@ -10001,3 +10001,72 @@ test("the Dashboard tiles name a regular account's visible totals and keep the a
   assert.deepEqual(seen["admin-en"], usual);
   assert.deepEqual(seen["user-old-server"], usual);
 });
+
+// NCE-241: a stale assignment (a route_ids entry that resolves to no route the
+// account can see) must not count anywhere, and the preview drawer shows the
+// same display names and owner labels as the editor's Manage routes drawer.
+test("the preview drawer counts resolved routes and shows display names and owners", {timeout: 240000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const staleId = "f1f2f3f4f5f6f7f8f9f0f1f2f3f4f5f6f7f8";
+  const baseRoute = (id, name, displayName, owned, ownerUsername) => ({
+    id, owner_user_id: "0d16bed75221c5fbe25c8b6ccec2f2b7", name, display_name: displayName, source: "checkmk",
+    input_type: "http", filters: {}, priority: 50, priority_name: "normal", enabled: true,
+    created_at: 1790000000, updated_at: 1790000000, destination_ids: ["e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3"],
+    destination_count: 1, owner_username: ownerUsername, owned,
+  });
+  const transform = (pathname, body) => {
+    if (pathname === "/api/v2/destinations") {
+      body.destinations = [{
+        id: "e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3", owner_user_id: "0d16bed75221c5fbe25c8b6ccec2f2b7",
+        name: "Discord – On-call", output_type: "discord", settings: {channel_name: "#oncall", components_v2: true},
+        shared: false, enabled: true, secret_configured: true, created_at: 1790000000, updated_at: 1790000000,
+        last_test_at: 1790000000, last_test_outcome: "success", last_test_response_status: 200,
+        last_test_error_code: "", last_test_safe_error: "", owner_username: "ana.ribeiro",
+        route_ids: ["a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1", "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2", staleId],
+      }];
+      body.private_resources = [];
+      body.errors = [];
+      return body;
+    }
+    if (pathname === "/api/v2/routes") {
+      body.routes = [
+        baseRoute("a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1", "Checkmk HTTP (4)", "Checkmk HTTP", true, ""),
+        baseRoute("b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2", "Zabbix HTTP (2)", "Zabbix HTTP", false, "operations"),
+      ];
+      if (Array.isArray(body.actual_routes)) body.actual_routes = structuredClone(body.routes);
+      return body;
+    }
+    return body;
+  };
+  const page = await webuiLows(binary, "en-GB", {transform});
+  let result;
+  try {
+    await page.open("destinations", "state.destinations && state.destinations.length && state.routes && state.routes.length");
+    result = await page.evaluate(`(async () => {
+      openPreview(state.destinations[0].id);
+      await new Promise((resolve) => setTimeout(resolve, 900));
+      const manage = [...document.querySelectorAll("#preview-dialog button")].find((button) => button.textContent.trim() === "Manage routes");
+      if (manage) { manage.click(); await new Promise((resolve) => setTimeout(resolve, 700)); }
+      const options = [...document.querySelectorAll("#reference-preview-route-options .route-assignment-option")];
+      return {
+        summary: document.getElementById("reference-preview-route-summary").textContent.trim(),
+        counter: document.getElementById("reference-preview-routes-count").textContent.trim(),
+        rows: options.map((row) => ({
+          label: row.querySelector("strong")?.textContent || "",
+          owner: row.querySelector(".route-assignment-option-owner")?.textContent || "",
+        })),
+        checkboxes: options.length,
+      };
+    })()`);
+  } finally {
+    await page.close();
+  }
+  assert.equal(result.summary, "2 of 2 routes selected", "the summary counts the resolved routes only");
+  assert.equal(result.counter, "2 of 2 selected", "the drawer counter agrees with the summary");
+  assert.equal(result.checkboxes, 2, "the stale assignment adds no row");
+  assert.deepEqual(result.rows.map((row) => row.label), ["Checkmk HTTP", "Zabbix HTTP"], "the rows show the display name without the own-copy number");
+  assert.match(result.rows[0].owner, /Owner: you/, "an own route is labelled Owner: you");
+  assert.match(result.rows[1].owner, /operations/, "another account's route is labelled with its owner");
+  assert.deepEqual(page.errors, []);
+});
