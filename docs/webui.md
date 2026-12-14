@@ -11,9 +11,8 @@ the last stable release; the development build is the v27.0.0 release-candidate
 line and reports application version 27.0.0. The screenshots under
 `images/v27.0.0-rc.1/` were taken on a development installation with test
 accounts and test data, between October and December 2026, except the regular
-account's Dashboard, Destinations and Security captures, the preview with the
-Manage routes drawer and the Settings capture, which are rendered by the
-interface's page tests against neutral sample data (see the [folder
+account's Security capture, which is rendered by the interface's page tests
+against neutral sample data (see the [folder
 index](images/v27.0.0-rc.1/README.md)). The desktop (1440 px) captures are the
 reference views of each page; the [narrow browser
 windows](#narrow-browser-windows) section shows the responsive layout at 768
