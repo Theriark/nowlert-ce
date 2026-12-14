@@ -260,7 +260,7 @@ replace this note as the current release material.
 
 - Live captures of this development interface are packaged under
   `docs/images/v27.0.0-rc.1/`: screenshots first taken on 21 to 23 October 2026
-  from a development deployment with dedicated test accounts and test data, at
+  from a development deployment with sample accounts and sample data, at
   1440, 768 and 390 pixel widths, listed in [the folder
   index](../images/v27.0.0-rc.1/README.md) and embedded in the [WebUI
   guide](../webui.md). Nowlert CE is a desktop web application: the repository
