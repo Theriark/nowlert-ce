@@ -51,7 +51,7 @@ export const SHARED_GLOBALS = {
     routeAssignmentEnsureDestinationPicker routeAssignmentRenderOptions routeAssignmentSelection
   `,
   "destination_routes.js": `
-    destinationRouteSourcesForItem
+    destinationRouteSourcesForItem routeDisplayName routeOwnerLabel
   `,
   "qa_patch.js": `
     qaAuditPage qaAuditPagination qaDeliveryPagination qaLoadAuditPage qaLoadDeliveryPage
