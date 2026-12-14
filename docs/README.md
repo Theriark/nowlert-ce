@@ -79,8 +79,10 @@ Current captures of the development WebUI live under
 name of the first release candidate). They were taken on a development
 installation of the `development` branch with the project's test accounts:
 a test administrator account and a regular test user. They show test
-destinations and test events at 1440, 768 and 390 pixel widths; where an
-account name, user name or record identifier appeared, it is masked. Captures
+destinations and test events at 1440, 768 and 390 pixel widths. Account names,
+user names, record identifiers, destination names and channel labels are
+neutral sample data and are shown as they are; an e-mail address, a host name
+or another private value is masked. Captures
 whose page changed were replaced, so each one shows its page as it looks in the
 current development build. File names follow
 `<page>-<state>-<role>-<width>.png`; the folder index lists every file with
@@ -123,27 +125,10 @@ Xen Orchestra guides as historical examples.
 `v3.1.0-discord-idrac.png` and `v3.1.0-discord-unifi.png` are further v3.1.0
 captures that current guides do not embed.
 
-The following captures predate the Nowlert name (they show the retired product
-name) and are outdated. They are retained only for history and must not be
-used to illustrate current behavior:
-
-- `v2.5.2-api-access.png`, `v2.5.2-destinations.png`,
-  `v2.5.2-discord-idrac.png`, `v2.5.2-discord-zabbix.png`,
-  `v2.5.2-inputs.png`, `v2.5.2-overview.png`, `v2.5.2-routes.png`,
-  `v2.5.2-routing-flow.png`, `v2.5.2-settings.png`, `v2.5.2-sources.png`,
-  `v2.5.2-teams.png`
-- `discord-xen-orchestra-v1.9.6.png`, `teams-xen-orchestra-v1.9.6.png`,
-  `discord-unifi-v1.9.6.png`, `teams-qnap-v1.9.6.png`, `xo-discord.png`,
-  `xo-teams.png`
-
-The v1.9.6 Teams Xen Orchestra card was withdrawn on 23 October 2026 and
-restored on 2 November 2026 with its job, repository and VM names masked; the
-other v1.9.6 cards and the two further v2.5.2 captures were restored from Git
-history the same day, with their host and personal labels masked where present
-(see the [screenshot policy](guides/screenshot-privacy.md)).
-
-Only the Dell iDRAC Redfish guide still embeds one of them
-(`v2.5.2-discord-idrac.png`), explicitly labeled as outdated pending recapture.
+The older v2.5.2 and v1.9.6 captures, which predate the Nowlert name, and
+the October 2026 hardware-lab captures under `images/historical/` were
+removed on 13 December 2026; the
+[screenshot privacy review](guides/screenshot-privacy.md) lists them.
 
 ## Screenshot rules
 

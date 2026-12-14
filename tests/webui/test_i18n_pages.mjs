@@ -416,7 +416,7 @@ async function toggleDestination(binary, language) {
   return steps;
 }
 
-// Backups → Data tools → "Download safe JSON" saves a file with the export.
+// Backups → Data tools → "Download JSON" saves a file with the export.
 async function exportDownload(binary, language) {
   const exportDocument = {schema: "nowlert.portable", version: 1, destinations: [{name: "Backups"}]};
   const setup = {language, mode: "neutral", names: new Map(), exportDocument};
@@ -3779,9 +3779,14 @@ for (const language of AUDIT_LIST_LANGUAGES) {
               while (walker.nextNode()) {
                 const node = walker.currentNode;
                 if (!node.textContent.trim()) continue;
-                const range = document.createRange();
-                range.selectNodeContents(node);
-                for (const rect of range.getClientRects()) {
+                // Text cut with an ellipsis (an account name) is clipped to
+                // its element: that element must stay in the cell.
+                const clipped = node.parentElement;
+                const style = getComputedStyle(clipped);
+                const rects = style.textOverflow === "ellipsis" && style.overflow === "hidden"
+                  ? [clipped.getBoundingClientRect()]
+                  : (() => { const range = document.createRange(); range.selectNodeContents(node); return [...range.getClientRects()]; })();
+                for (const rect of rects) {
                   if (rect.width && (rect.right > box.right + 0.5 || rect.left < box.left - 0.5)) {
                     out.push(node.textContent.trim() + " leaves its cell (" + (cell.className || cell.tagName) + ")");
                   }
@@ -4065,9 +4070,18 @@ test("a 60-character username widens no Audit column", {timeout: 120000}, async 
       if (JSON.stringify(edges(longRow)) !== JSON.stringify(edges(normal))) out.push("columns differ: " + JSON.stringify(edges(longRow)) + " vs " + JSON.stringify(edges(normal)));
       for (const cell of longRow.children) {
         const box = cell.getBoundingClientRect();
-        const range = document.createRange();
-        range.selectNodeContents(cell);
-        for (const rect of range.getClientRects()) if (rect.width && rect.right > box.right + 0.5) out.push("text leaves " + cell.className);
+        // A name cut with an ellipsis is clipped to its element.
+        const clipped = [...cell.querySelectorAll("*")].filter((node) => getComputedStyle(node).textOverflow === "ellipsis" && getComputedStyle(node).overflow === "hidden");
+        const rects = [];
+        for (const node of clipped) rects.push(node.getBoundingClientRect());
+        const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+        while (walker.nextNode()) {
+          if (clipped.some((node) => node.contains(walker.currentNode))) continue;
+          const range = document.createRange();
+          range.selectNodeContents(walker.currentNode);
+          rects.push(...range.getClientRects());
+        }
+        for (const rect of rects) if (rect.width && rect.right > box.right + 0.5) out.push("text leaves " + cell.className);
       }
       longRow.click();
       await new Promise((resolve) => setTimeout(resolve, 300));
@@ -4560,8 +4574,15 @@ for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL"]) {
             const action = row.querySelector(".audit-log-action-cell");
             if (!pageInside(action, scroll)) problems.push("an action runs out of the list");
             if (action.getBoundingClientRect().width < Math.min(150, row.getBoundingClientRect().width * 0.4)) problems.push("the action cell is only " + Math.round(action.getBoundingClientRect().width) + "px");
-            for (const node of row.querySelectorAll(".audit-log-action-copy strong, .audit-log-user-cell strong, .audit-log-resource-cell strong")) {
+            for (const node of row.querySelectorAll(".audit-log-action-copy strong, .audit-log-resource-cell strong")) {
               if (node.getClientRects().length && pageCut(node)) problems.push("cut: " + node.textContent.trim());
+            }
+            // An account name stays on one line; when it is cut, the whole
+            // name is its tooltip.
+            const userName = row.querySelector(".audit-log-user-cell strong");
+            if (userName && userName.getClientRects().length) {
+              if (userName.getBoundingClientRect().height > parseFloat(getComputedStyle(userName).fontSize) * 1.9) problems.push("user name wraps: " + userName.textContent.trim());
+              if (pageCut(userName) && userName.title !== userName.textContent.trim()) problems.push("user name cut without a tooltip: " + userName.textContent.trim());
             }
             const time = row.querySelector(".audit-log-time");
             if (!time.getClientRects().length || !pageInside(time, row)) problems.push("no time in a row");
@@ -6869,7 +6890,9 @@ for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL"]) {
             }
             const save = document.querySelector("#view-settings #preferences-form button[type=submit]");
             if (save && save.getClientRects().length) {
-              if (pageLines(save) > 1) problems.push("Save settings takes " + pageLines(save) + " lines");
+              // The label beside the save icon is one line.
+              const saveLabel = save.querySelector(":scope > span:not(.backup-action-icon)") || save;
+              if (pageLines(saveLabel) > 1) problems.push("Save settings takes " + pageLines(saveLabel) + " lines");
               const card = save.closest("article").getBoundingClientRect(), box = save.getBoundingClientRect();
               if (box.left < card.left || box.right > card.right) problems.push("Save settings runs out of its card");
             }
@@ -9123,3 +9146,858 @@ for (const language of ["en-GB", "de-DE"]) {
     assert.ok(results.incomplete.toasts.some((item) => item.error && item.text === tr["Not every interrupted restore could be acknowledged. Try again."]), JSON.stringify(results.incomplete));
   });
 }
+
+// ---------------------------------------------------------------------------
+// Settings, Security, Backups, Audit log, Delivery history, Dashboard,
+// Filtering, Routing Flow, Destinations, Email Alerts and Users.
+// I18N_PAGES_SHOTS=<folder> saves each page (or the part checked) at 1440,
+// 768 and 390px.
+// ---------------------------------------------------------------------------
+
+const REVIEW_WIDTHS = [1440, 768, 390];
+// A regular user's session (the stub's other account).
+function reviewSession(role) {
+  return (request, url, response) => {
+    if (role === "admin" || request.method !== "GET" || url.pathname !== "/api/v2/session") return false;
+    const body = structuredClone(STUB["/api/v2/session"].body);
+    const now = Math.floor(Date.now() / 1000);
+    Object.assign(body, {expires_at: now + 86400, idle_expires_at: now + 3600});
+    Object.assign(body.user, {role: "user", username: "jordan.lee", id: "0d16bed75221c5fbe25c8b6ccec2f2b7"});
+    response.writeHead(200, {"Content-Type": "application/json"});
+    response.end(JSON.stringify(body));
+    return true;
+  };
+}
+// The whole page (or the element "selector" with a margin) as one picture.
+async function reviewShot(page, name, selector = "") {
+  if (!process.env.I18N_PAGES_SHOTS) return;
+  await sleep(300);
+  const {width, height, mobile} = await page.evaluate(`({width: innerWidth, height: innerHeight, mobile: innerWidth < 500})`);
+  let clip;
+  if (selector) {
+    clip = await page.evaluate(`(() => {
+      const node = document.querySelector(${JSON.stringify(selector)});
+      if (!node) return null;
+      // The sticky page header would cover the top of the part.
+      for (const bar of document.querySelectorAll(".topbar")) bar.style.visibility = "hidden";
+      node.scrollIntoView({block: "start"});
+      const box = node.getBoundingClientRect();
+      return {x: Math.max(0, box.left + scrollX - 8), y: Math.max(0, box.top + scrollY - 8), width: Math.min(innerWidth, box.width + 16), height: box.height + 16, scale: 1};
+    })()`);
+  }
+  if (!clip) {
+    // Grow the viewport to the content, so the page's own scroller shows all.
+    const full = await page.evaluate(`(() => { let extra = 0; for (const el of document.querySelectorAll("body *")) { const style = getComputedStyle(el); if (/(auto|scroll)/.test(style.overflowY) && el.scrollHeight > el.clientHeight + 2 && el.clientHeight > 300 && !el.closest("dialog")) extra = Math.max(extra, el.scrollHeight - el.clientHeight); } return Math.min(7000, Math.max(document.documentElement.scrollHeight, innerHeight + extra)); })()`);
+    await page.browser.send("Emulation.setDeviceMetricsOverride", {width, height: full, deviceScaleFactor: 1, mobile}, page.sessionId);
+    await sleep(700);
+  }
+  const shot = await page.browser.send("Page.captureScreenshot", clip ? {format: "png", clip, captureBeyondViewport: true} : {format: "png"}, page.sessionId);
+  writeFileSync(join(process.env.I18N_PAGES_SHOTS, `${name}.png`), Buffer.from(shot.data, "base64"));
+  if (!clip) {
+    await page.browser.send("Emulation.setDeviceMetricsOverride", {width, height, deviceScaleFactor: 1, mobile}, page.sessionId);
+    await sleep(400);
+  } else {
+    await page.evaluate(`document.querySelectorAll(".topbar").forEach((bar) => { bar.style.visibility = ""; })`);
+  }
+}
+async function reviewWidth(page, width) {
+  await page.browser.send("Emulation.setDeviceMetricsOverride", {width, height: width < 500 ? 844 : 900, deviceScaleFactor: 1, mobile: width < 500}, page.sessionId);
+  await sleep(700);
+}
+
+// Settings › Updates: Check for updates can be tapped at every width (at
+// 390px the status panel used to cover it), a failed check reads as a failed
+// attempt, a version nobody advertised reads Unknown, and Save settings has
+// a drawn icon instead of a text glyph.
+test("Settings: Check for updates stays tappable and a failed check reads as failed at every width", {timeout: 240000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const page = await webuiLows(binary, "en-GB");
+  const seen = {};
+  try {
+    await page.open("settings", "document.getElementById('platform-check-updates') && document.querySelector('.reference-update-checked')");
+    await page.evaluate(`(() => {
+      state.versionStatus = {running: "27.0.0", available: "", update_available: false, checked_at: Date.UTC(2026, 11, 13, 7, 51) / 1000, check_error: "GitHub returned HTTP 403"};
+      renderUpdates();
+    })()`);
+    await sleep(600);
+    for (const width of REVIEW_WIDTHS) {
+      await reviewWidth(page, width);
+      seen[width] = await page.evaluate(`(() => {
+        const button = document.getElementById("platform-check-updates");
+        button.scrollIntoView({block: "center"});
+        const box = button.getBoundingClientRect();
+        const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+        const save = document.querySelector('#preferences-form button[type="submit"]');
+        return {
+          tappable: Boolean(hit && (hit === button || button.contains(hit))),
+          visible: box.width > 40 && box.height > 20,
+          checked: document.getElementById("reference-update-last-checked").textContent.trim(),
+          available: document.getElementById("available-version").textContent.trim(),
+          saveText: save.textContent.trim(),
+          saveIcon: Boolean(save.querySelector("svg")),
+        };
+      })()`);
+      await reviewShot(page, `settings-updates-${width}`, "#settings-updates");
+      await reviewShot(page, `settings-${width}`);
+    }
+    assert.deepEqual(page.errors, []);
+  } finally {
+    await page.close();
+  }
+  for (const width of REVIEW_WIDTHS) {
+    assert.equal(seen[width].tappable, true, `${width}px: Check for updates is covered`);
+    assert.equal(seen[width].visible, true, `${width}px`);
+    assert.match(seen[width].checked, /^Last attempt .+ failed$/, `${width}px`);
+    assert.equal(seen[width].available, "Unknown");
+    assert.equal(seen[width].saveText, "Save settings");
+    assert.equal(seen[width].saveIcon, true);
+  }
+});
+
+// Security › Access status: a regular user's account card carries no system
+// health; an administrator gets it as a "System notice" link to the Audit log.
+test("Security: the account card shows system health only to administrators, as a notice", {timeout: 240000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const seen = {};
+  for (const role of ["user", "admin"]) {
+    const page = await webuiLows(binary, "en-GB", {handle: reviewSession(role)});
+    try {
+      await page.open("account", "document.getElementById('reference-access-status-value')");
+      await sleep(800);
+      for (const width of REVIEW_WIDTHS) {
+        await reviewWidth(page, width);
+        seen[`${role}-${width}`] = await page.evaluate(`(() => {
+          const badge = document.getElementById("reference-system-status");
+          return {
+            shown: Boolean(badge && badge.getClientRects().length),
+            href: badge?.getAttribute("href") || "",
+            caption: badge?.querySelector(".reference-system-status-caption")?.textContent.trim() || "",
+            status: document.querySelector(".reference-access-status-copy p")?.textContent.trim(),
+          };
+        })()`);
+        await reviewShot(page, `security-${role}-${width}`);
+      }
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+  }
+  for (const width of REVIEW_WIDTHS) {
+    assert.equal(seen[`user-${width}`].shown, false, `${width}px: a user sees no system health on the account card`);
+    assert.equal(seen[`user-${width}`].status, "Your account is in good standing.");
+    assert.equal(seen[`admin-${width}`].shown, true, `${width}px`);
+    assert.equal(seen[`admin-${width}`].href, "#audit");
+    assert.equal(seen[`admin-${width}`].caption, "System notice");
+  }
+});
+
+// Event API tokens: the help and the dialog say HTTP webhooks and Redfish
+// need a token; deleting a token names it.
+test("Security: the token help says webhooks and Redfish need a token, and Delete names the token", {timeout: 240000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const token = {id: "a1b2c3d4e5f60718293a4b5c6d7e8f90", name: "Grafana alerts", source_scopes: ["grafana"], rate_limit_per_minute: 60, enabled: true, created_at: 1795851400, last_used_at: null, version: 1, owner_user_id: "fac6a8c8b707507a724c136584acb7ee"};
+  const handle = (request, url, response) => {
+    if (request.method !== "GET" || url.pathname !== "/api/v2/tokens") return false;
+    response.writeHead(200, {"Content-Type": "application/json"});
+    response.end(JSON.stringify({tokens: [token]}));
+    return true;
+  };
+  const page = await webuiLows(binary, "en-GB", {handle});
+  const seen = {};
+  try {
+    await page.open("account", "document.querySelector('[data-action=\"delete-token\"]')");
+    seen.help = await page.evaluate(`[...document.querySelectorAll("#view-account p")].map((node) => node.textContent.replace(/\\s+/g, " ").trim()).find((text) => text.startsWith("Allow external applications")) || ""`);
+    for (const width of REVIEW_WIDTHS) {
+      await reviewWidth(page, width);
+      await reviewShot(page, `security-tokens-${width}`, "#account-api-tokens");
+      await page.evaluate(`document.querySelector('[data-action="new-token"]').click()`);
+      await sleep(500);
+      seen.dialog = await page.evaluate(`document.querySelector("#token-dialog .field-help").textContent.replace(/\\s+/g, " ").trim()`);
+      await reviewShot(page, `security-token-dialog-${width}`, "#token-dialog");
+      await page.evaluate(`document.getElementById("token-dialog").close()`);
+      await page.evaluate(`document.querySelector('[data-action="delete-token"]').click()`);
+      await sleep(500);
+      seen.confirm = await page.evaluate(`({title: document.getElementById("confirm-title").textContent, message: document.getElementById("confirm-message").textContent})`);
+      await reviewShot(page, `security-token-delete-${width}`, "#confirm-dialog");
+      await page.evaluate(`resolveConfirm(false)`);
+    }
+    assert.deepEqual(page.errors, []);
+  } finally {
+    await page.close();
+  }
+  assert.match(seen.help, /HTTP integration webhooks and Redfish subscriptions need a token too/);
+  assert.doesNotMatch(seen.help, /do not require/);
+  assert.match(seen.dialog, /HTTP integration webhook or Redfish subscription/);
+  assert.equal(seen.confirm.title, "Delete Event API token “Grafana alerts”?");
+  assert.equal(seen.confirm.message, "The token “Grafana alerts” stops working immediately and cannot be recovered.");
+});
+
+// Backups with every destination disabled: the header and the summary say
+// no destination is enabled (never "All systems healthy" or "Ready"), Create
+// remote says why it is off, a disabled destination is marked in the
+// schedule, NAS paths read as entered, and Delete names the snapshot.
+function noDestinationBackups(pathname, body) {
+  if (pathname === "/api/v2/backups" && Array.isArray(body.backups)) body.backups[0] = {...body.backups[0], backup_type: "safety"};
+  if (pathname === "/api/v2/backup-targets" && Array.isArray(body.targets)) {
+    for (const item of body.targets) item.enabled = false;
+    const nfs = body.targets.find((item) => item.type === "nfs");
+    if (nfs) Object.assign(nfs, {remote_path: "/volume1/nowlert-backups", local_path: "/nowlert/state/mounts/3f0c2b8e9a41d7c65e2b0f1a9d8c7b6a5e4f3d21"});
+    const smb = body.targets.find((item) => item.type === "smb");
+    if (smb) Object.assign(smb, {share_name: "backups", remote_path: "nowlert/2026", local_path: "/nowlert/state/mounts/9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a02"});
+  }
+  return body;
+}
+test("Backups: no destination enabled reads as such, paths read as entered, and Delete names the snapshot", {timeout: 240000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const page = await webuiLows(binary, "en-GB", {transform: noDestinationBackups});
+  const seen = {};
+  try {
+    await page.open("backups", "document.querySelector('#backup-recovery-table [data-action=\"delete-backup\"]') && document.querySelector('#backup-target-table code')");
+    seen.state = await page.evaluate(`(() => {
+      const remote = document.getElementById("backup-create-remote");
+      return {
+        header: document.getElementById("backup-system-status").textContent.trim(),
+        tile: document.getElementById("backup-summary-health").textContent.trim(),
+        remoteDisabled: remote.disabled,
+        remoteTitle: remote.title,
+        paths: [...document.querySelectorAll("#backup-target-table code")].map((node) => node.textContent.trim()),
+        schedule: [...document.querySelectorAll("#backup-target option")].map((node) => node.textContent.trim()),
+        exportLabel: document.querySelector(".data-tools-reference-download").textContent.trim(),
+      };
+    })()`);
+    for (const width of REVIEW_WIDTHS) {
+      await reviewWidth(page, width);
+      seen[width] = await page.evaluate(`(() => {
+        const badge = document.querySelector("#backup-recovery-table .backup-safety-badge");
+        const lines = new Set([...(() => { const range = document.createRange(); range.selectNodeContents(badge); return range.getClientRects(); })()].filter((rect) => rect.width > 0).map((rect) => Math.round(rect.top))).size;
+        const paths = [...document.querySelectorAll("#backup-target-table code")];
+        const button = document.querySelector(".data-tools-reference-download");
+        const card = button.closest(".data-tools-reference-card");
+        const text = card.querySelector(":scope > p");
+        return {
+          badgeLines: lines,
+          pathsOneLine: paths.every((node) => node.getBoundingClientRect().height < parseFloat(getComputedStyle(node).fontSize) * 2),
+          exportGap: Math.round(button.getBoundingClientRect().top - text.getBoundingClientRect().bottom),
+        };
+      })()`);
+      await reviewShot(page, `backups-${width}`);
+      await page.evaluate(`document.querySelector('#backup-recovery-table [data-action="delete-backup"]').click()`);
+      await sleep(400);
+      seen.confirm = await page.evaluate(`document.getElementById("confirm-message").textContent`);
+      await reviewShot(page, `backups-delete-${width}`, "#confirm-dialog");
+      await page.evaluate(`resolveConfirm(false)`);
+    }
+    assert.deepEqual(page.errors, []);
+  } finally {
+    await page.close();
+  }
+  assert.equal(seen.state.header, "● No backup destination enabled");
+  assert.equal(seen.state.tile, "Local only");
+  assert.equal(seen.state.remoteDisabled, true);
+  assert.equal(seen.state.remoteTitle, "Enable a backup destination first.");
+  assert.ok(seen.state.paths.includes("/volume1/nowlert-backups") && seen.state.paths.includes("/backups/nowlert/2026"), JSON.stringify(seen.state.paths));
+  assert.ok(seen.state.schedule.filter((text) => text.endsWith("· Disabled")).length >= 2, JSON.stringify(seen.state.schedule));
+  assert.equal(seen.state.exportLabel, "Download JSON");
+  assert.match(seen.confirm, /^This permanently deletes the local recovery snapshot of .+ \([0-9a-f]+\)\. It cannot be restored after deletion\.$/);
+  for (const width of REVIEW_WIDTHS) {
+    assert.ok(seen[width].pathsOneLine, `${width}px: a backup path wraps`);
+    assert.ok(seen[width].exportGap < 40, `${width}px: ${seen[width].exportGap}px gap above the export button`);
+  }
+  assert.equal(seen[390].badgeLines, 1, "the safety badge is one line at 390px");
+});
+
+// Audit log: one Run checks, Jump to bottom and Back to top, a two-row pager
+// on phones, account names on one line, no "Platform-level action" as an ID,
+// and health details as sentences.
+test("Audit log: one Run checks, a compact pager and one-line account names at every width", {timeout: 240000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const longName = "operations-administrator-north-wing";
+  const transform = (pathname, body) => {
+    if (pathname.startsWith("/api/v2/audit-events/page/") && Array.isArray(body.audit_events)) {
+      for (const item of body.audit_events) if (item.actor_username) item.actor_username = longName;
+    }
+    if (pathname === "/api/v2/health-checks") {
+      body.checks.push({key: "email_mailboxes", name: "Email mailboxes", status: "warning", detail: "2 of 3 mailboxes cannot synchronize; reconnect them under Email Alerts",
+        detail_parts: [{message: "{1} of {0} mailbox cannot synchronize|{1} of {0} mailboxes cannot synchronize", values: ["3", "2"]}, {message: "reconnect them under Email Alerts", values: []}]});
+    }
+    return body;
+  };
+  const page = await webuiLows(binary, "en-GB", {transform});
+  const seen = {};
+  try {
+    await page.open("audit", "document.querySelector('#view-audit .audit-log-row') && document.querySelector('.audit-health-card.is-warning')");
+    await page.evaluate(`document.querySelector("#view-audit .audit-log-row").click()`);
+    await sleep(600);
+    for (const width of REVIEW_WIDTHS) {
+      await reviewWidth(page, width);
+      seen[width] = await page.evaluate(`(() => {
+        const visible = (node) => Boolean(node && node.getClientRects().length && getComputedStyle(node).display !== "none");
+        const runs = [...document.querySelectorAll('[data-action="run-health-checks"], [data-audit-health-run]')].filter(visible);
+        const pager = document.querySelector('#view-audit .qa-pagination-row[data-qa-pager="audit-pagination"]');
+        const controls = [...pager.querySelectorAll("button, select, input")].filter(visible);
+        // Rows: controls whose vertical centres are within 20px share one.
+        const centres = controls.map((node) => { const box = node.getBoundingClientRect(); return box.top + box.height / 2; }).sort((a, b) => a - b);
+        const rows = centres.filter((centre, index) => index === 0 || centre - centres[index - 1] > 20).length;
+        const inside = controls.every((node) => { const box = node.getBoundingClientRect(), outer = pager.getBoundingClientRect(); return box.left >= outer.left - 1 && box.right <= outer.right + 1; });
+        const names = [...document.querySelectorAll("#view-audit .audit-log-user-cell strong")].filter(visible);
+        const detail = [...document.querySelectorAll("#view-audit .audit-health-card.is-warning .ui-detail-part")];
+        return {
+          runs: runs.map((node) => node.textContent.trim()),
+          bottom: [...document.querySelectorAll("[data-qa-bottom]")].filter(visible).map((node) => node.textContent.trim()),
+          top: pager.querySelector(".qa-top-shortcut")?.textContent.trim(),
+          pagerRows: rows,
+          pagerInside: inside,
+          namesOneLine: names.every((node) => node.getBoundingClientRect().height < parseFloat(getComputedStyle(node).fontSize) * 1.9 && node.title === node.textContent.trim()),
+          resourceId: [...document.querySelectorAll(".audit-refine-row")].find((row) => row.querySelector(".audit-refine-label")?.textContent === "Resource ID")?.querySelector("strong")?.textContent,
+          sentences: detail.map((part) => getComputedStyle(part, "::after").content),
+        };
+      })()`);
+      await reviewShot(page, `audit-${width}`);
+    }
+    assert.deepEqual(page.errors, []);
+  } finally {
+    await page.close();
+  }
+  for (const width of REVIEW_WIDTHS) {
+    assert.deepEqual(seen[width].runs, ["Run checks"], `${width}px: one Run checks`);
+    assert.deepEqual(seen[width].bottom, ["Jump to bottom"], `${width}px`);
+    assert.equal(seen[width].top, "Back to top");
+    assert.ok(seen[width].pagerRows <= (width < 560 ? 3 : 2), `${width}px: the pager takes ${seen[width].pagerRows} rows`);
+    assert.equal(seen[width].pagerInside, true, `${width}px: a pager control runs out of the pager`);
+    assert.equal(seen[width].namesOneLine, true, `${width}px: an account name wraps or has no tooltip`);
+    assert.notEqual(seen[width].resourceId, "Platform-level action");
+    assert.deepEqual(seen[width].sentences, ['"."', '"."'], `${width}px`);
+  }
+});
+
+// Delivery history and Dashboard Recent Activity: a title names the device
+// once, each row says which destination it went to, and Recent Activity
+// dates each event. The sidebar's selected Delivery history is one line.
+test("Delivery history and Recent Activity name the destination and date each event", {timeout: 240000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const transform = (pathname, body) => {
+    if ((pathname === "/api/v2/deliveries" || pathname.startsWith("/api/v2/deliveries/page/")) && Array.isArray(body.deliveries) && body.deliveries[0]) {
+      Object.assign(body.deliveries[0], {device_name: "platform/api", event_name: "platform/api | Deploy to production passed"});
+    }
+    return body;
+  };
+  const page = await webuiLows(binary, "en-GB", {transform});
+  const seen = {};
+  try {
+    await page.open("deliveries", "document.querySelector('#view-deliveries .delivery-history-row')");
+    for (const width of REVIEW_WIDTHS) {
+      await reviewWidth(page, width);
+      seen[`deliveries-${width}`] = await page.evaluate(`(() => {
+        const row = document.querySelector("#view-deliveries .delivery-history-row");
+        const nav = document.querySelector('#primary-nav .nav-item[data-view="deliveries"] .nav-label');
+        return {
+          title: row.querySelector(".delivery-history-title-cell strong").textContent,
+          destination: row.querySelector(".delivery-history-destination")?.textContent || "",
+          navLines: nav && nav.getClientRects().length ? pageLinesOf(nav) : 0,
+        };
+        function pageLinesOf(node) { const range = document.createRange(); range.selectNodeContents(node); return new Set([...range.getClientRects()].filter((rect) => rect.width > 0).map((rect) => Math.round(rect.top))).size; }
+      })()`);
+      await reviewShot(page, `deliveries-${width}`);
+    }
+    await page.open("dashboard", "document.querySelector('#dashboard-deliveries .ops-activity-row')");
+    for (const width of REVIEW_WIDTHS) {
+      await reviewWidth(page, width);
+      seen[`dashboard-${width}`] = await page.evaluate(`(() => {
+        const row = document.querySelector("#dashboard-deliveries .ops-activity-row");
+        const meta = row.querySelector(".ops-activity-meta");
+        return {title: row.querySelector("strong").textContent, meta: meta?.textContent || "", metaShown: Boolean(meta && meta.getClientRects().length)};
+      })()`);
+      await reviewShot(page, `dashboard-${width}`);
+    }
+    assert.deepEqual(page.errors, []);
+  } finally {
+    await page.close();
+  }
+  for (const width of REVIEW_WIDTHS) {
+    assert.equal(seen[`deliveries-${width}`].title, "platform/api | Deploy to production passed");
+    assert.match(seen[`deliveries-${width}`].destination, /^→ \S/);
+    assert.equal(seen[`dashboard-${width}`].title, "platform/api · Deploy to production passed");
+    assert.equal(seen[`dashboard-${width}`].metaShown, true, `${width}px`);
+    assert.match(seen[`dashboard-${width}`].meta, / → .+ · \d{2} \w{3} \d{4}, \d{2}:\d{2}$/, `${width}px: ${seen[`dashboard-${width}`].meta}`);
+  }
+  assert.equal(seen["deliveries-1440"].navLines, 1, "the selected Delivery history is one line in the sidebar");
+});
+
+// Filtering with destination filtering on and no integration filter on: the
+// chip is amber like its note, and the Filters column shows no green tick.
+// The normalization heading keeps its width on phones.
+test("Filtering: an active filter with no integration filter on gives one amber signal", {timeout: 240000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const transform = (pathname, body) => {
+    if (pathname === "/api/v2/filters" && body.filters?.[0]) {
+      const policy = body.filters[0];
+      const integration = {...policy.integrations[0], configured: true, filter_enabled: false};
+      body.filters[0] = {...policy, filtering_enabled: true, can_manage_filters: true, owned: true, configured_count: 1, active_count: 0, integrations: [integration]};
+    }
+    return body;
+  };
+  const page = await webuiLows(binary, "en-GB", {transform});
+  const seen = {};
+  try {
+    await page.open("filtering", "document.querySelector('#view-filtering .filtering-status-note')");
+    for (const width of REVIEW_WIDTHS) {
+      await reviewWidth(page, width);
+      seen[width] = await page.evaluate(`(() => {
+        const note = document.querySelector("#view-filtering .filtering-status-note");
+        const row = note.closest("tr");
+        const chip = row.querySelector(".filtering-status-control");
+        const check = row.querySelector(".filtering-overview-header-check");
+        const title = [...document.querySelectorAll("#view-filtering h3")].find((node) => node.textContent.includes("Normalization"));
+        return {
+          chipWarning: chip.classList.contains("warning") && !chip.classList.contains("success"),
+          check: check?.textContent,
+          titleWidth: Math.round(title.getBoundingClientRect().width),
+          headingWidth: Math.round(title.closest(".panel-heading").getBoundingClientRect().width),
+        };
+      })()`);
+      await reviewShot(page, `filtering-${width}`);
+    }
+    assert.deepEqual(page.errors, []);
+  } finally {
+    await page.close();
+  }
+  for (const width of REVIEW_WIDTHS) {
+    assert.equal(seen[width].chipWarning, true, `${width}px`);
+    assert.equal(seen[width].check, "○");
+  }
+  assert.ok(seen[390].titleWidth > seen[390].headingWidth * 0.6, `the heading is squeezed: ${seen[390].titleWidth}px of ${seen[390].headingWidth}px`);
+});
+
+// Routing Flow with no filter node: the Filters column says why it is empty.
+test("Routing Flow explains an empty Filters column", {timeout: 240000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const page = await webuiLows(binary, "en-GB");
+  const seen = {};
+  try {
+    await page.open("routing-flow", "document.querySelector('.rf-node.rf-destination')");
+    for (const width of REVIEW_WIDTHS) {
+      await reviewWidth(page, width);
+      seen[width] = await page.evaluate(`(() => {
+        const note = document.querySelector(".rf-filter-empty");
+        const heading = document.querySelector('.rf-column-heading[data-kind="filter"]');
+        const filters = document.querySelectorAll(".rf-node.rf-filter").length;
+        const box = note?.getBoundingClientRect();
+        const column = heading?.getBoundingClientRect();
+        return {
+          filters,
+          text: note?.textContent || "",
+          shown: Boolean(note && note.getClientRects().length && getComputedStyle(note).display !== "none"),
+          inColumn: Boolean(box && column && box.left >= column.left - 1 && box.right <= column.right + 1),
+          routeCount: document.querySelector(".rf-node.rf-destination .rf-last")?.textContent || "",
+        };
+      })()`);
+      await reviewShot(page, `routing-flow-${width}`);
+    }
+    assert.deepEqual(page.errors, []);
+  } finally {
+    await page.close();
+  }
+  for (const width of [1440, 768]) {
+    assert.equal(seen[width].filters, 0);
+    assert.equal(seen[width].shown, true, `${width}px`);
+    assert.equal(seen[width].inColumn, true, `${width}px`);
+    assert.equal(seen[width].text, "No integration filter is on, so events go straight to their destinations.");
+    assert.match(seen[width].routeCount, /^Enabled · \d+ routes? assigned$/);
+  }
+  assert.equal(seen[390].shown, false, "stacked on a phone, an empty Filters column is not shown");
+});
+
+// Destinations: a viewer's status and sharing chips keep their colours
+// (not dimmed like a disabled button), and the integration logos are 24px.
+test("Destinations: read-only chips keep their colours and logos are readable", {timeout: 240000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const seen = {};
+  for (const role of ["admin", "user"]) {
+    const page = await webuiLows(binary, "en-GB", {handle: reviewSession(role)});
+    try {
+      await page.open("destinations", "document.querySelector('#destination-list .destination-status-control')");
+      for (const width of REVIEW_WIDTHS) {
+        await reviewWidth(page, width);
+        seen[`${role}-${width}`] = await page.evaluate(`(() => {
+          const chips = [...document.querySelectorAll("#destination-list :is(.destination-status-control, .destination-sharing-control)")];
+          const icons = [...document.querySelectorAll("#destination-list .destination-assigned-route-icons .source-product-icon")];
+          return {
+            dimmed: chips.filter((chip) => Number(getComputedStyle(chip).opacity) < 1).length,
+            smallIcons: icons.filter((icon) => icon.getBoundingClientRect().height < 24).length,
+            icons: icons.length,
+          };
+        })()`);
+        await reviewShot(page, `destinations-${role}-${width}`);
+      }
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+  }
+  for (const key of Object.keys(seen)) {
+    assert.equal(seen[key].dimmed, 0, `${key}: dimmed chips`);
+    assert.ok(seen[key].icons > 0, key);
+    assert.equal(seen[key].smallIcons, 0, `${key}: logos under 24px`);
+  }
+});
+
+// Manage routes with the server's display_name and owned fields: a regular
+// user sees "Grafana HTTP" (not "Grafana HTTP (6)"), "Owner: you" on their
+// own route and "Another account" on another account's route; an
+// administrator still sees the owner's username. Without the fields the
+// stored name and owner ID decide, as before.
+function displayNameRoutes(role) {
+  return (pathname, body) => {
+    if (pathname !== "/api/v2/routes") return body;
+    for (const list of [body.routes, body.actual_routes]) {
+      if (!Array.isArray(list) || list.length < 2) continue;
+      Object.assign(list[0], {name: "Grafana HTTP (6)", display_name: "Grafana HTTP", owned: true, owner_username: role === "admin" ? "jordan.lee" : ""});
+      Object.assign(list[1], {name: "Checkmk HTTP", display_name: "Checkmk HTTP", owned: false, owner_username: role === "admin" ? "operations" : ""});
+    }
+    return body;
+  };
+}
+test("Manage routes shows display names and owners from the server, for a user and an administrator", {timeout: 240000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const seen = {};
+  for (const role of ["user", "admin"]) {
+    const page = await webuiLows(binary, "en-GB", {handle: reviewSession(role), transform: displayNameRoutes(role)});
+    try {
+      await page.open("destinations", "state.destinations && state.destinations.length && (state.actualRoutes || state.routes || []).length");
+      for (const width of REVIEW_WIDTHS) {
+        await reviewWidth(page, width);
+        seen[`${role}-${width}`] = await page.evaluate(`(async () => {
+          const own = state.destinations.find((item) => ownResource(item)) || state.destinations[0];
+          if (!document.getElementById("destination-dialog").open) { openDestination(own.id); await new Promise((r) => setTimeout(r, 800)); }
+          document.getElementById("destination-routes-toggle").click();
+          await new Promise((r) => setTimeout(r, 500));
+          const options = [...document.querySelectorAll("#destination-route-options .route-assignment-option")];
+          const find = (name) => options.find((option) => option.querySelector("strong")?.textContent === name);
+          const grafana = find("Grafana HTTP");
+          const checkmk = find("Checkmk HTTP");
+          return {
+            numbered: options.some((option) => option.querySelector("strong")?.textContent === "Grafana HTTP (6)"),
+            grafanaOwner: grafana?.querySelector(".route-assignment-option-owner")?.textContent || "",
+            grafanaLabel: grafana?.querySelector("input")?.getAttribute("aria-label") || "",
+            checkmkOwner: checkmk?.querySelector(".route-assignment-option-owner")?.textContent || "",
+            overflow: options.filter((option) => [...option.querySelectorAll("small")].some((small) => small.getBoundingClientRect().bottom > option.getBoundingClientRect().bottom + 1)).length,
+          };
+        })()`);
+        await reviewShot(page, `manage-routes-${role}-${width}`, "#destination-routes-fieldset");
+        await page.evaluate(`document.getElementById("destination-routes-done").click()`);
+      }
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+  }
+  for (const width of REVIEW_WIDTHS) {
+    for (const role of ["user", "admin"]) {
+      const item = seen[`${role}-${width}`];
+      assert.equal(item.numbered, false, `${role} ${width}px`);
+      assert.equal(item.grafanaOwner, "Owner: you", `${role} ${width}px`);
+      assert.equal(item.grafanaLabel, "Assign Grafana HTTP");
+      assert.equal(item.overflow, 0, `${role} ${width}px: a route's lines run over its row`);
+    }
+    assert.equal(seen[`user-${width}`].checkmkOwner, "Another account");
+    assert.equal(seen[`admin-${width}`].checkmkOwner, "Owner: operations");
+  }
+});
+
+// Email Alerts for a user without a group: Add rule is off, and the empty
+// list says why and offers + Add group.
+test("Email Alerts: without a group the empty rule list says why Add rule is off", {timeout: 240000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const transform = (pathname, body) => {
+    if (pathname === "/api/v2/email-rules") body.rules = [];
+    if (pathname === "/api/v2/email-groups") body.groups = [];
+    return body;
+  };
+  const page = await webuiLows(binary, "en-GB", {handle: reviewSession("user"), transform});
+  const seen = {};
+  try {
+    await page.open("email-alerts", "document.querySelector('.email-rules-panel .empty-state')");
+    for (const width of REVIEW_WIDTHS) {
+      await reviewWidth(page, width);
+      seen[width] = await page.evaluate(`(() => ({
+        disabled: document.getElementById("email-primary-action").disabled,
+        reason: document.querySelector(".email-rules-panel .empty-state span")?.textContent || "",
+        group: document.querySelector(".email-rules-panel .email-empty-add-group")?.textContent || "",
+      }))()`);
+      await reviewShot(page, `email-alerts-user-${width}`);
+    }
+    await page.evaluate(`document.querySelector(".email-rules-panel .email-empty-add-group").click()`);
+    await sleep(500);
+    seen.dialog = await page.evaluate(`Boolean(document.querySelector("dialog[open]"))`);
+    assert.deepEqual(page.errors, []);
+  } finally {
+    await page.close();
+  }
+  for (const width of REVIEW_WIDTHS) {
+    assert.equal(seen[width].disabled, true);
+    assert.equal(seen[width].reason, "Every rule belongs to a group. Add a group first, then add rules to it.");
+    assert.equal(seen[width].group, "+ Add group");
+  }
+  assert.equal(seen.dialog, true, "+ Add group opens the group editor");
+});
+
+// Users › + New user: an "Initial password" with help on who changes it.
+test("Users: the new user dialog explains the initial password", {timeout: 240000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const page = await webuiLows(binary, "en-GB");
+  const seen = {};
+  try {
+    await page.open("users", "document.querySelector('[data-action=\"new-user\"]')");
+    for (const width of REVIEW_WIDTHS) {
+      await reviewWidth(page, width);
+      await page.evaluate(`openUser()`);
+      await sleep(400);
+      seen[width] = await page.evaluate(`(() => {
+        const input = document.getElementById("user-password");
+        const help = document.getElementById(input.getAttribute("aria-describedby"));
+        return {label: document.getElementById("user-password-label").textContent, help: help?.textContent || "", helpShown: Boolean(help && help.getClientRects().length)};
+      })()`);
+      await reviewShot(page, `users-new-user-${width}`, "#user-dialog");
+      await page.evaluate(`document.getElementById("user-dialog").close()`);
+    }
+    await page.evaluate(`openUser(state.users.find((item) => item.id !== state.user.id).id)`);
+    seen.reset = await page.evaluate(`document.getElementById("user-password-label").textContent`);
+    assert.deepEqual(page.errors, []);
+  } finally {
+    await page.close();
+  }
+  for (const width of REVIEW_WIDTHS) {
+    assert.equal(seen[width].label, "Initial password");
+    assert.equal(seen[width].helpShown, true, `${width}px`);
+    assert.match(seen[width].help, /Nowlert does not ask them to change it/);
+  }
+  assert.equal(seen.reset, "New password");
+});
+
+// The first sign-in of an account (its first and last sign-in are the same
+// moment) reminds the user to change a password an administrator chose; a
+// later sign-in does not.
+test("the first sign-in reminds the user to change a password an administrator chose", {timeout: 240000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const seen = {};
+  for (const first of [true, false]) {
+    let signedIn = false;
+    const handle = (request, url, response) => {
+      if (url.pathname !== "/api/v2/session") return false;
+      if (request.method === "GET" && !signedIn) {
+        response.writeHead(401, {"Content-Type": "application/json"});
+        response.end(JSON.stringify({error: "authentication required"}));
+        return true;
+      }
+      const body = structuredClone(STUB["/api/v2/session"].body);
+      const now = Math.floor(Date.now() / 1000);
+      Object.assign(body, {expires_at: now + 86400, idle_expires_at: now + 3600});
+      Object.assign(body.user, {role: "user", username: "jordan.lee", id: "0d16bed75221c5fbe25c8b6ccec2f2b7", last_login_at: now, first_login_at: first ? now : now - 86400});
+      if (request.method === "POST") signedIn = true;
+      response.writeHead(200, {"Content-Type": "application/json"});
+      response.end(JSON.stringify(body));
+      return true;
+    };
+    const page = await webuiLows(binary, "en-GB", {handle});
+    try {
+      await reviewWidth(page, first ? 390 : 1440);
+      await page.open("dashboard", "!document.getElementById('login-view').hidden");
+      await page.evaluate(`(() => {
+        document.getElementById("login-username").value = "jordan.lee";
+        document.getElementById("login-password").value = "a-long-initial-password";
+        document.getElementById("login-form").requestSubmit();
+      })()`);
+      for (let tries = 0; tries < 60; tries += 1) {
+        await sleep(250);
+        if (await page.evaluate(`Boolean(state.workspaceLoadedAt)`)) break;
+      }
+      await sleep(1500);
+      seen[first] = await page.evaluate(`[...document.querySelectorAll("#toast-region .toast")].map((node) => node.textContent.trim())`);
+      if (first) {
+        for (const width of REVIEW_WIDTHS) {
+          await reviewWidth(page, width);
+          await reviewShot(page, `first-sign-in-${width}`);
+        }
+      }
+    } finally {
+      await page.close();
+    }
+  }
+  const notice = "Welcome to Nowlert. If an administrator chose your password, change it now under Security → Change password.";
+  assert.ok(seen[true].includes(notice), JSON.stringify(seen[true]));
+  assert.ok(!seen[false].includes(notice), JSON.stringify(seen[false]));
+});
+
+// The Audit log tiles and its "Last 7 days" list count the same window. With
+// the server's window fields, the summary is asked for the list's until and
+// the total tile shows the window's own event count; without them, nothing
+// changes (no until is sent and the tile says "All pages").
+test("the Audit summary follows the list's seven-day window when the server sends one", {timeout: 240000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const until = 1795900000;
+  const seen = {};
+  for (const withWindow of [true, false]) {
+    const summaries = [];
+    const handle = (request, url, response) => {
+      if (request.method !== "GET") return false;
+      if (url.pathname === "/api/v2/audit-events/summary") {
+        summaries.push(url.searchParams.get("until"));
+        const body = structuredClone(STUB["/api/v2/audit-events/summary"].body);
+        if (withWindow) body.window = {range: "7d", since: until - 7 * 86400, until: Number(url.searchParams.get("until") || until + 30), events: 412};
+        response.writeHead(200, {"Content-Type": "application/json"});
+        response.end(JSON.stringify(body));
+        return true;
+      }
+      return false;
+    };
+    const transform = (pathname, body) => {
+      if (withWindow && pathname.startsWith("/api/v2/audit-events/page/") && body.pagination) {
+        body.window = {range: "7d", since: until - 7 * 86400, until};
+      }
+      return body;
+    };
+    const page = await webuiLows(binary, "en-GB", {handle, transform});
+    try {
+      await page.open("audit", "document.querySelector('#view-audit .audit-log-row') && document.getElementById('audit-log-total-count')");
+      await sleep(1500);
+      seen[withWindow] = await page.evaluate(`({
+        note: document.getElementById("audit-log-total-count").closest(".audit-log-summary-card").querySelector(".audit-log-summary-copy small").textContent,
+        total: document.getElementById("audit-log-total-count").textContent,
+      })`);
+      seen[withWindow].summaries = summaries;
+      if (withWindow) {
+        for (const width of REVIEW_WIDTHS) {
+          await reviewWidth(page, width);
+          await reviewShot(page, `audit-window-${width}`, ".audit-log-summary-card:has(#audit-log-total-count)");
+        }
+      }
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+  }
+  assert.ok(seen[true].summaries.includes(String(until)), `the summary is asked for the list's until: ${JSON.stringify(seen[true].summaries)}`);
+  assert.equal(seen[true].note, "All pages · 412 events in the last 7 days");
+  assert.ok(seen[false].summaries.every((value) => value === null), JSON.stringify(seen[false].summaries));
+  assert.equal(seen[false].note, "All pages");
+  assert.equal(seen[false].total, "6,382");
+});
+
+// The Dashboard's Integrations, Destinations and Routes tiles use the
+// server's counts of what the account can see (metrics.topology) when they
+// come, and count the loaded routes and destinations otherwise.
+test("the Dashboard totals use the server's visible topology when it is sent", {timeout: 240000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const seen = {};
+  for (const withTopology of [true, false]) {
+    const transform = (pathname, body) => {
+      if (withTopology && pathname.startsWith("/api/v2/metrics/") && body.metrics) {
+        body.metrics.topology = {scope: "visible", integrations: 4, destinations: 7, routes: 9};
+      }
+      return body;
+    };
+    const page = await webuiLows(binary, "en-GB", {handle: reviewSession("user"), transform});
+    try {
+      await page.open("dashboard", "document.getElementById('ops-kpi-routes') && document.getElementById('ops-kpi-routes').textContent !== '—'");
+      await sleep(1200);
+      seen[withTopology] = await page.evaluate(`["ops-kpi-integrations", "ops-kpi-destinations", "ops-kpi-routes"].map((id) => document.getElementById(id).textContent)`);
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+  }
+  assert.deepEqual(seen[true], ["4", "7", "9"]);
+  // Without the field the page counts what it loaded, as before.
+  assert.notDeepEqual(seen[false], ["4", "7", "9"]);
+  assert.ok(seen[false].every((value) => /^\d+$/.test(value)), JSON.stringify(seen[false]));
+});
+
+// A regular account's visible topology counts the shared destinations it can
+// only view, while its routes and integrations are its own; the tiles say so
+// ("Destinations you can see", "Your routes"). An administrator, and a server
+// without the topology field, keep the usual labels. The labels fit their
+// tiles at every review width, in English and in German.
+test("the Dashboard tiles name a regular account's visible totals and keep the administrator's labels", {timeout: 480000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const read = `["integrations", "destinations", "routes"].map((key) => {
+    const copy = document.querySelector('#view-dashboard .ops-kpi-card[data-kpi="' + key + '"] .ops-kpi-copy');
+    return [copy.querySelector(":scope > span").textContent, copy.querySelector(":scope > small").textContent];
+  })`;
+  const fits = `(() => {
+    const problems = [];
+    const root = document.scrollingElement || document.documentElement;
+    if (root.scrollWidth > root.clientWidth) problems.push("the page scrolls sideways (" + root.scrollWidth + " > " + root.clientWidth + ")");
+    for (const key of ["integrations", "destinations", "routes"]) {
+      const card = document.querySelector('#view-dashboard .ops-kpi-card[data-kpi="' + key + '"]');
+      const box = card.getBoundingClientRect();
+      for (const node of card.querySelectorAll(".ops-kpi-copy > span, .ops-kpi-copy > small")) {
+        const rect = node.getBoundingClientRect();
+        if (node.scrollWidth > node.clientWidth + 1) problems.push(key + ": '" + node.textContent + "' is cut off");
+        if (rect.right > box.right + 1 || rect.left < box.left - 1) problems.push(key + ": '" + node.textContent + "' leaves its tile");
+      }
+    }
+    return problems;
+  })()`;
+  const cases = [
+    {name: "user-en", role: "user", language: "en-GB", topology: true},
+    {name: "user-de", role: "user", language: "de-DE", topology: true},
+    {name: "user-old-server", role: "user", language: "en-GB", topology: false},
+    {name: "admin-en", role: "admin", language: "en-GB", topology: true},
+  ];
+  const seen = {};
+  for (const item of cases) {
+    const transform = (pathname, body) => {
+      if (item.topology && pathname.startsWith("/api/v2/metrics/") && body.metrics) {
+        body.metrics.topology = {scope: "visible", integrations: 2, destinations: 3, routes: 2};
+      }
+      return body;
+    };
+    const page = await webuiLows(binary, item.language, {handle: reviewSession(item.role), transform});
+    try {
+      await page.open("dashboard", "document.getElementById('ops-kpi-routes') && document.getElementById('ops-kpi-routes').textContent !== '—'");
+      await sleep(1200);
+      seen[item.name] = await page.evaluate(read);
+      for (const width of REVIEW_WIDTHS) {
+        await reviewWidth(page, width);
+        assert.deepEqual(await page.evaluate(fits), [], `${item.name} at ${width}`);
+        await reviewShot(page, `dashboard-kpi-${item.name}-${width}`, ".ops-kpi-grid");
+      }
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+  }
+  assert.deepEqual(seen["user-en"], [
+    ["Your integrations", "Sources of your routes"],
+    ["Destinations you can see", "Yours and shared with you"],
+    ["Your routes", "Your enabled routes, each counted once"],
+  ]);
+  assert.deepEqual(seen["user-de"], [
+    ["Ihre Integrationen", "Quellen Ihrer Routen"],
+    ["Für Sie sichtbare Ziele", "Eigene und mit Ihnen geteilte"],
+    ["Ihre Routen", "Ihre aktivierten Routen, jede einmal gezählt"],
+  ]);
+  const usual = [
+    ["Integrations", "Used by active routes"],
+    ["Destinations", "Enabled destinations"],
+    ["Routes", "Enabled routes, each counted once"],
+  ];
+  assert.deepEqual(seen["admin-en"], usual);
+  assert.deepEqual(seen["user-old-server"], usual);
+});

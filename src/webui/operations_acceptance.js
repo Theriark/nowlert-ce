@@ -391,7 +391,9 @@
   // count is the number the Dashboard put in data-count (operations_dashboard.js).
   function workspaceSummaryStatus(key, count) {
     if (key === "tokens") return { label: count ? t("Healthy") : t("No tokens"), tone: count ? "healthy" : "neutral" };
-    if (key === "filters") return { label: count ? t("Active") : t("No filters"), tone: count ? "healthy" : "neutral" };
+    // Integration filters turned on, as Filtering counts them: a destination
+    // filter can be active with none of them on.
+    if (key === "filters") return { label: count ? t("Active") : t("None turned on"), tone: count ? "healthy" : "neutral" };
     if (key === "shared") return { label: count ? t("Shared") : t("Not shared"), tone: count ? "shared" : "neutral" };
     return { label: count ? t("Review") : t("Clear"), tone: count ? "review" : "healthy" };
   }
@@ -458,9 +460,12 @@
     const integrationNote = document.querySelector('[data-kpi="integrations"] .ops-kpi-copy small');
     const destinationNote = document.querySelector('[data-kpi="destinations"] .ops-kpi-copy small');
     const routeNote = document.querySelector('[data-kpi="routes"] .ops-kpi-copy small');
-    setUiText(integrationNote, t("Used by active routes"));
-    setUiText(destinationNote, t("Enabled destinations"));
-    setUiText(routeNote, t("Enabled routing rules"));
+    // A regular account's visible totals carry their own notes
+    // (renderKpiLabels in operations_dashboard.js marks those tiles).
+    const ownNote = (note) => note?.closest(".ops-kpi-card")?.dataset.kpiScope === "visible";
+    if (!ownNote(integrationNote)) setUiText(integrationNote, t("Used by active routes"));
+    if (!ownNote(destinationNote)) setUiText(destinationNote, t("Enabled destinations"));
+    if (!ownNote(routeNote)) setUiText(routeNote, t("Enabled routes, each counted once"));
 
     polishDashboardRange();
     ensureWorkspaceSummary();

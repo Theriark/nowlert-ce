@@ -59,3 +59,29 @@ test("malformed aggregate cannot become fabricated zero metrics", async () => {
   assert.equal(vm.runInContext("auditAnalytics", h.context), null);
   assert.equal(h.saved.length, 0);
 });
+
+// With the list's seven-day window known, the summary is asked for the same
+// until, and a summary for another until is not reused.
+test("the summary is asked for the list's until and refetched when it moves", async () => {
+  const calls = [];
+  const context = vm.createContext({
+    Date, Number, Promise, Error,
+    formatNumber: (value) => String(value),
+    qaAuditPagination: { total: summary.total },
+    state: { auditWindow: { range: "7d", since: 100, until: 700 } },
+    loadAuditSummary: async (options) => { calls.push(options.until); return { ...summary, window: { range: "7d", until: options.until, events: 9 } }; },
+    newestListedAuditId: () => 0,
+    persistAuditAnalytics() {},
+    applyAuditAnalytics() {},
+    document: { getElementById: () => null },
+  });
+  vm.runInContext(`let auditAnalytics = null; let analyticsPromise = null; const ANALYTICS_TTL_MS = 60000; ${fetcher}`, context);
+  await context.fetchAuditAnalytics();
+  await context.fetchAuditAnalytics();
+  context.state.auditWindow = { range: "7d", since: 200, until: 800 };
+  await context.fetchAuditAnalytics();
+  // Another range sends no until.
+  context.state.auditWindow = { range: "30d", since: 0, until: 900 };
+  await context.fetchAuditAnalytics(true);
+  assert.deepEqual(calls, [700, 800, null]);
+});

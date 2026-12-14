@@ -277,7 +277,11 @@ replace this note as the current release material.
   three Routing Flow captures, the 1440 and 768 px Email Alerts rules captures,
   both Security captures and the Synology- and Zabbix-filtered Delivery history
   captures), and in the evening the Users capture after its Role column and
-  Recent activity labels changed (pull request 685). The folder index records
+  Recent activity labels changed (pull request 685). On 13 December 2026 the
+  captures were retaken with neutral sample data, signed in as the sample
+  administrator `ana.ribeiro` and the sample regular user `joao.santos`, and
+  without the masks that earlier covered account names, owner chips,
+  destination names and channel labels. The folder index records
   the date of every file and, where it was recorded, the Development build and
   account. The v3.1.0 set is historical; the v2.5.2 and v1.9.6 captures show
   the retired product name and remain outdated.

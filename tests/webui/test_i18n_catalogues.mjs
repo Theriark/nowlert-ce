@@ -61,7 +61,7 @@ test("catalogue patterns keep names and numbers and translate known parts", () =
   const {t, translatable} = engine(pt);
   assert.equal(t("Dashboard"), pt.Dashboard);
   // A plural message takes the form for its count (the first value).
-  const route = "Enabled · {0} active route|Enabled · {0} active routes";
+  const route = "Enabled · {0} route assigned|Enabled · {0} routes assigned";
   assert.equal(t(route, 1), pt[route].split("|")[0].replace("{0}", "1"));
   assert.equal(t(route, 3), pt[route].split("|")[1].replace("{0}", "3"));
   // A value inserted into a pattern is never translated itself.

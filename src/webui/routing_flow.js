@@ -1092,11 +1092,20 @@
       [["delivered", "green"], ["pending", "amber"], ["failed", "red"]].forEach(([k, color]) => {
         const n = el("span", `rf-${color}`); n.append(dot(color), document.createTextNode(counted[k](Number(d.metrics[k]) || 0, metricText(d.metrics[k])))); counts.append(n);
       });
+      // Route assignments to this destination: a route that sends to two
+      // destinations counts on both cards, while the Dashboard counts each
+      // enabled route once, so the wording says which is which.
       const assigned = current.links.filter(link => link.destination_id === d.id).length;
-      node.append(top, counts, el("small", "rf-last", countText("Enabled · {0} active route|Enabled · {0} active routes", assigned)));
+      node.append(top, counts, el("small", "rf-last", countText("Enabled · {0} route assigned|Enabled · {0} routes assigned", assigned)));
     }
 
     const hasGraph = current.routes.length > 0 || current.destinations.length > 0;
+    // No filter node: the Filters column says why it is empty instead of
+    // leaving a gap that the lines cross.
+    const filterNote = hasGraph && !graph.querySelector(".rf-node.rf-filter, .rf-filter-card")
+      ? el("p", "rf-filter-empty", t("No integration filter is on, so events go straight to their destinations."))
+      : null;
+    if (filterNote) graph.append(filterNote);
     $("rf-empty").hidden = hasGraph;
     $("rf-empty").textContent = t("No enabled routes or destinations.");
     graph.hidden = !hasGraph;
@@ -1110,6 +1119,10 @@
       for (const route of layout.routeOrder) positionNode(nodeFor("route", route.id), columns.get("route"), layout.routeCenters.get(route.id), headerBottom);
       for (const item of layout.filterItems) positionNode(nodeFor("filter", item.id), columns.get("filter"), layout.filterCenters.get(item.id), headerBottom);
       for (const destination of layout.destinationOrder) positionNode(nodeFor("destination", destination.id), columns.get("destination"), layout.destinationCenters.get(destination.id), headerBottom);
+      if (filterNote) {
+        const column = columns.get("filter");
+        Object.assign(filterNote.style, { position: "absolute", left: `${column.left}px`, width: `${column.width}px`, top: `${headerBottom}px` });
+      }
     } else {
       graph.style.height = "";
       graph.dataset.layoutMode = "stacked";

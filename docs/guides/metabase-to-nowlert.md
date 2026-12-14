@@ -82,7 +82,7 @@ question that counts successful deliveries and use its native **Send now** test
 without saving a recurring alert. Delivery history records it as
 **Test / Delivered** with the destination's HTTP response.
 
-![Native question test delivered to Discord](../images/application-setup/metabase-native-question-delivered.png)
+![Metabase question alerts in Nowlert Delivery history with the selected alert's message, outcome and transport information](../images/application-setup/metabase-native-question-delivered.png)
 
 For another operational data source:
 

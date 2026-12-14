@@ -23,7 +23,7 @@ def test_operations_dashboard_matches_approved_information_architecture():
         "System Health",
         "Configuration",
         "API Tokens",
-        "Active Filters",
+        "Integration Filters",
         "Shared Destinations",
         "Audit Issues",
     ):

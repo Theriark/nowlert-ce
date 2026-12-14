@@ -21,11 +21,12 @@ Portainer alert rule → internal Alertmanager → authenticated webhook
 ## 1. Assign the Portainer route
 
 In Nowlert, edit the desired destination, open **Manage routes**, select
-**Portainer HTTP**, choose **Done**, and save. This example uses an
-**Operational** Discord destination. Leave centralized filtering at
+**Portainer HTTP**, choose **Done**, and save. The capture shows the route
+picker of a destination filtered to Portainer; the same steps apply to the
+destination you use, for example an **Operational** Discord destination. Leave centralized filtering at
 the desired delivery policy; do not narrow the source subscription by severity.
 
-![Portainer HTTP selected on Operational](../images/portainer-setup/route-assignment.png)
+![Manage routes filtered to Portainer with Portainer HTTP selected; another account's owner name is masked](../images/portainer-setup/route-assignment.png)
 
 ## 2. Issue a scoped token
 
@@ -48,7 +49,7 @@ integrations**, `60/min`, **Never used** and **Active**, never the value. You
 paste the value once, as the `token` query value of the webhook URL in section
 3.
 
-![Issue Event API token dialog with only Portainer selected, before the token is issued (captured October 2026)](../images/portainer-setup/token-scope.png)
+![Issue Event API token dialog with only Portainer ticked, before the token is issued](../images/portainer-setup/token-scope.png)
 
 The token authorizes event submission for Portainer, not administrator API access.
 The same token works on the native Portainer receiver in the fixed image.
@@ -120,8 +121,6 @@ Discord HTTP 200. This verifies the receiver and destination path; it is not a
 Portainer-originated alert. The capture below shows such test events delivered
 to a Discord destination.
 
-![Test Portainer events in the receiver and routing check](../images/portainer-setup/receiver-routing-proof.png)
-
 ### Verified native rule emission: 3 October 2026
 
 A controlled check temporarily set **High Authentication Failures (Single User)**
@@ -147,8 +146,6 @@ zero-threshold checks did not establish native emission.
 After restoration, Portainer emitted the matching `resolved` callback. Nowlert
 delivered it with HTTP **200** at Unix timestamp `1790995291`. Both native
 lifecycle deliveries are present in the record above.
-
-![Native firing and recovery in Nowlert; the account corner of the sidebar is masked](../images/monitoring-setup/portainer-native-delivery-lifecycle.png)
 
 In Delivery history, verify distinct Portainer firing and resolved attempts
 with successful destination responses; consult the dated validation record

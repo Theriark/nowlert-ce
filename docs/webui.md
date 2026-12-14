@@ -10,7 +10,10 @@ v3.1.6](releases/post-v3.1.6-development.md) for the list of changes. v3.1.6 is
 the last stable release; the development build is the v27.0.0 release-candidate
 line and reports application version 27.0.0. The screenshots under
 `images/v27.0.0-rc.1/` were taken on a development installation with test
-accounts and test data, between October and December 2026 (see the [folder
+accounts and test data, between October and December 2026, except the regular
+account's Dashboard, Destinations and Security captures, the preview with the
+Manage routes drawer and the Settings capture, which are rendered by the
+interface's page tests against neutral sample data (see the [folder
 index](images/v27.0.0-rc.1/README.md)). The desktop (1440 px) captures are the
 reference views of each page; the [narrow browser
 windows](#narrow-browser-windows) section shows the responsive layout at 768
@@ -46,7 +49,7 @@ On an empty platform database, container output includes a short-lived,
 single-use setup token. Open the WebUI and use it to choose the first
 administrator username and password. No default account exists.
 
-![Sign in page (development, signed out, 1440 px)](images/v27.0.0-rc.1/sign-in-empty-signed-out-1440.png)
+![Sign in page (signed out, 1440 px)](images/v27.0.0-rc.1/sign-in-empty-signed-out-1440.png)
 
 Use direct HTTP only on a trusted private network. Public or otherwise
 untrusted deployments should terminate TLS at a trusted reverse proxy and set:
@@ -148,12 +151,12 @@ pulse with a soft glow and are revealed when the Dashboard is entered or the
 data changes; reduced-motion preferences turn both off. The chart is drawn at
 the width of its card, so its labels stay readable at every window size.
 
-![Dashboard (development, administrator, 1440 px)](images/v27.0.0-rc.1/dashboard-live-admin-1440.png)
+![Dashboard (administrator, 1440 px)](images/v27.0.0-rc.1/dashboard-live-admin-1440.png)
 
 A regular account sees the same Dashboard with the shorter sidebar (no Audit
 log, Backups or Users entries) and the **User** role label on the profile chip:
 
-![Dashboard (development, regular user, 1440 px)](images/v27.0.0-rc.1/dashboard-live-user-1440.png)
+![Dashboard (regular user, 1440 px)](images/v27.0.0-rc.1/dashboard-live-user-1440.png)
 
 ### Routing Flow
 
@@ -171,7 +174,7 @@ integration, destination, status and attempt as labelled lines) instead of a
 table that scrolls sideways. A filter card's destination name wraps instead of
 being cut, and its tooltip gives the whole name.
 
-![Routing Flow (development, administrator, 1440 px)](images/v27.0.0-rc.1/routing-flow-live-admin-1440.png)
+![Routing Flow (administrator, 1440 px)](images/v27.0.0-rc.1/routing-flow-live-admin-1440.png)
 
 ### Destinations
 
@@ -179,7 +182,7 @@ The Destinations page configures delivery targets for **Discord**,
 **Microsoft Teams**, **Slack**, **Email**, **Nowlert Mobile** and **generic
 webhooks**. MQTT and ntfy are no longer offered by the destination editor.
 
-![Destinations (development, administrator, 1440 px)](images/v27.0.0-rc.1/destinations-list-admin-1440.png)
+![Destinations (administrator, 1440 px)](images/v27.0.0-rc.1/destinations-list-admin-1440.png)
 
 **+ New destination** opens the editor, titled **Add destination**, with the
 destination name, type, enabled and shared switches, a **Connection and
@@ -205,7 +208,7 @@ type:
   temporary code approved in the mobile app; see
   [Nowlert Mobile](integrations/nowlert-mobile.md).
 
-![Add destination editor for Microsoft Teams with the Message style selector (development, administrator, 1440 px)](images/v27.0.0-rc.1/destination-editor-teams-admin-1440.png)
+![Add destination editor for Microsoft Teams with the Message style selector (administrator, 1440 px)](images/v27.0.0-rc.1/destination-editor-teams-admin-1440.png)
 
 Destination owners can create, edit, preview, test, enable/disable,
 share/private, and delete their own destinations. Sharing preserves the
@@ -231,7 +234,7 @@ field, and their preview follows the destination's saved settings. Preview build
 supports the chosen severity, so with several routes the output lists one entry
 per route.
 
-![Preview dialog with the Manage routes drawer open (development, administrator, 1440 px)](images/v27.0.0-rc.1/destination-preview-routes-drawer-admin-1440.png)
+![Preview dialog with the Manage routes drawer open (administrator, 1440 px)](images/v27.0.0-rc.1/destination-preview-routes-drawer-admin-1440.png)
 
 For a Discord destination the header line of the generated card names the
 event state. When the event carries no state of its own, the header repeats
@@ -240,22 +243,23 @@ the selected severity instead of a generic **Information** label, so a
 in the **Severity** metric; Information and its synonyms still read
 Information, and Resolved, Critical and Warning events keep those words.
 
-![Preview dialog for a Discord destination at severity Debug, output scrolled to the header context line (development, administrator, 1440 px)](images/v27.0.0-rc.1/destination-preview-discord-debug-admin-1440.png)
+![Preview dialog for a Discord destination at severity Debug, output scrolled to the header context line (administrator, 1440 px)](images/v27.0.0-rc.1/destination-preview-discord-debug-admin-1440.png)
 
-Two Microsoft Teams destinations, one saved as Modern Card and one
-saved as Classic Card, with the preview output scrolled to the start of the
-Adaptive Card body: the Modern Card body is a single rendered **Image**, the
+The same Microsoft Teams destination previewed with **Modern Card** and with
+**Classic Card** selected, with the preview output scrolled to the start of the
+Adaptive Card body: the Modern Card body is a single rendered **Image** (its
+`url` value, which names the installation's host, is painted over), the
 Classic Card body starts with a **ColumnSet** of text:
 
 | Modern Card | Classic Card |
 |---|---|
-| ![Preview dialog for a Microsoft Teams destination saved as Modern Card, output scrolled to the card body (development, administrator, 1440 px)](images/v27.0.0-rc.1/destination-preview-teams-modern-admin-1440.png) | ![Preview dialog for a Microsoft Teams destination saved as Classic Card, output scrolled to the card body (development, administrator, 1440 px)](images/v27.0.0-rc.1/destination-preview-teams-classic-admin-1440.png) |
+| ![Preview dialog for a Microsoft Teams destination with Modern Card selected, output scrolled to the card body (administrator, 1440 px)](images/v27.0.0-rc.1/destination-preview-teams-modern-admin-1440.png) | ![Preview dialog for a Microsoft Teams destination with Classic Card selected, output scrolled to the card body (administrator, 1440 px)](images/v27.0.0-rc.1/destination-preview-teams-classic-admin-1440.png) |
 
 A regular account sees the destinations shared with it. Every destination in
 this capture belongs to another owner and stays **View only**; the signed-in
 account owns none of them:
 
-![Destinations (development, regular user, 1440 px)](images/v27.0.0-rc.1/destinations-list-user-1440.png)
+![Destinations (regular user, 1440 px)](images/v27.0.0-rc.1/destinations-list-user-1440.png)
 
 Credentials are write-only. The WebUI can indicate that a credential exists,
 but normal read APIs do not return the stored webhook URL, password, token, or
@@ -280,8 +284,9 @@ has a custom method, headers, body template, timeout or signing, the API
 reports its state and the WebUI shows it (see
 [platform-outputs.md](platform-outputs.md#custom-transport-method-headers-template-timeout-and-signature)):
 
-- **Review needed.** The settings were kept from an earlier release and are
-  not used yet; the destination is still sent as a plain `POST`. The owner's
+- **Review needed.** The settings are saved but not used yet (kept from an
+  earlier release, or saved with **Turn on these settings when saving**
+  unticked); the destination is still sent as a plain `POST`. The owner's
   card shows a **Review needed** badge. An administrator's metadata-only card
   for another account's private destination shows the same badge, never the
   URL or the settings.
@@ -422,7 +427,7 @@ destination in the filter editor: choose the destination, then **Dell iDRAC**,
 and fill **Trusted management client IPs** under **Session audit
 suppression** (see [Dell iDRAC](dell-idrac.md)).
 
-![Filtering with Integration behavior (development, administrator, 1440 px)](images/v27.0.0-rc.1/filtering-list-admin-1440.png)
+![Filtering with Integration behavior (administrator, 1440 px)](images/v27.0.0-rc.1/filtering-list-admin-1440.png)
 
 ### Email Alerts
 
@@ -446,7 +451,7 @@ listener. The page has four tabs:
 
 | Rules | Groups |
 |---|---|
-| ![Email Alerts, Rules tab (development, administrator, 1440 px)](images/v27.0.0-rc.1/email-alerts-rules-admin-1440.png) | ![Email Alerts, Groups tab (development, administrator, 1440 px)](images/v27.0.0-rc.1/email-alerts-groups-admin-1440.png) |
+| ![Email Alerts, Rules tab (administrator, 1440 px)](images/v27.0.0-rc.1/email-alerts-rules-admin-1440.png) | ![Email Alerts, Groups tab (administrator, 1440 px)](images/v27.0.0-rc.1/email-alerts-groups-admin-1440.png) |
 
 The Mailboxes and Activity tabs show the connected mailbox identity and fetched
 message subjects, so they are described here in writing instead of captured.
@@ -459,7 +464,7 @@ values are kept. A changed host, port, security, username, password or folder
 is still verified against the server before it is saved, so a mailbox whose
 server is unreachable can be renamed or shared but not repointed.
 
-![Edit mailbox dialog of the IMAP test mailbox (development, administrator, 1440 px)](images/v27.0.0-rc.1/email-alerts-mailbox-edit-imap-admin-1440.png)
+![Edit mailbox dialog of an IMAP mailbox; email address, IMAP host and username masked (administrator, 1440 px)](images/v27.0.0-rc.1/email-alerts-mailbox-edit-imap-admin-1440.png)
 
 Matching messages are routed through the Email Alerts route like any other
 event and appear in Delivery history. See the
@@ -475,8 +480,11 @@ Select your account name at the bottom of the sidebar, then open
 button creates the token.
 
 Event API tokens authorize external applications to submit
-`POST /api/v2/events`. They are not required for SMTP, dedicated vendor webhook
-endpoints, Redfish subscriptions, WebUI login, or destination delivery.
+`POST /api/v2/events`. HTTP integration webhooks and Redfish subscriptions
+need one too: a token whose **Allowed integrations** include that
+integration (or the legacy `http.shared_secret`), or the request is refused
+with `401`. They are not required for SMTP, WebUI login, or destination
+delivery.
 
 **Allowed integrations** is a list of checkboxes, one per integration, with
 the number selected under it; Tab reaches the list and Space ticks an
@@ -535,17 +543,12 @@ Pagination behavior is shared with Audit log:
 - page size persists; and
 - the header **Bottom** shortcut and page-change scroll behavior remain.
 
-![Delivery history filtered to the Synology source, newest first, first event selected (development, administrator, 1440 px)](images/v27.0.0-rc.1/delivery-history-synology-admin-1440.png)
+![Delivery history filtered to the Zabbix source, all dates, newest first, first event selected (administrator, 1440 px)](images/v27.0.0-rc.1/delivery-history-zabbix-admin-1440.png)
 
-The capture shows the synthetic Synology sample events of a development
-installation (device `synthetic-dsm-01`) with the **All dates** range and the
+The capture shows neutral Zabbix sample events of a development installation
+(`storage-03`, `storage-02`, `backup-01`) with the **All dates** range and the
 first event selected, so the detail pane on the right shows its message,
-outcome, transport information and timeline.
-
-The Zabbix-filtered capture of 28 November 2026
-(`delivery-history-zabbix-admin-1440.png` in the same folder) is kept with its
-test host and database labels masked and is listed in the folder index;
-the Synology capture above is the packaged reference for this page. The
+outcome, transport information and timeline. The
 historical v3.1.0 Delivery History capture is listed under
 [Historical screenshots](README.md#historical-screenshots) with its device-name
 prefix masked (see the [screenshot policy](guides/screenshot-privacy.md)).
@@ -620,12 +623,11 @@ destinations or about deleted ones. Each event shows a readable action label
 (for example **User · Create**), translated into the chosen language; the raw
 action code (`user.create`) is never shown, but searching for it still finds the
 event, so it can be compared across installations. The capture below was
-taken on a development installation with a test administrator account; its
-account name in the sidebar, the user names in the **User** column and the
-record identifiers under the user and the resource of each row are masked with solid black rectangles (see the [screenshot privacy
-review](guides/screenshot-privacy.md)).
+taken on a development installation with a sample administrator account; the
+account names and record identifiers in it are neutral sample data (see the
+[screenshot privacy review](guides/screenshot-privacy.md)).
 
-![Audit log with health checks, event list and event details (development, administrator, 1440 px); account and user names and record identifiers masked](images/v27.0.0-rc.1/audit-log-overview-admin-1440.png)
+![Audit log with health checks, event list and event details (administrator, 1440 px)](images/v27.0.0-rc.1/audit-log-overview-admin-1440.png)
 
 ### Users
 
@@ -638,6 +640,12 @@ Administrators can:
   account is removed, but the Audit log keeps the deleted user's username on
   their past events for the Audit log retention period, or indefinitely while
   that retention is off (see Audit log).
+
+**+ New user** asks for an **Initial password**, and **Reset password** for a
+new one. Give it to the user privately. Nowlert does not ask them to change
+it and it does not expire, so tell them to set their own password under
+**Security → Change password** after they sign in; at their first sign-in the
+WebUI reminds them to do so.
 
 The list and the account counts update as soon as a create, enable, disable
 or delete request succeeds; the background reload that follows only reconciles
@@ -669,13 +677,15 @@ and regular accounts display **User**, as on the **Security** page (open it
 from the profile menu). The profile menu's icons are drawn as SVGs that screen
 readers skip. On Security, **Member
 since** and the session line use the installation's language and time zone. The
-system badge under **Access status** reflects Nowlert's health checks: it says
-**Checking…** until they have loaded (Security reads them itself when it is
-opened directly), **A health check needs attention** when one is not healthy,
-**Health status unavailable** when they cannot be read, and **All systems
-operational** only when every check is healthy.
+**System notice** under **Access status** is shown to administrators only
+and opens the Audit log; it reflects Nowlert's health checks, not the account:
+it says **Checking…** until they have loaded (Security reads them itself when it
+is opened directly), **A health check needs attention** when one is not
+healthy, **Health status unavailable** when they cannot be read, and **All
+systems operational** only when every check is healthy. Regular users don't
+see it, because they cannot open the health checks.
 
-![Users filtered by search to the two neutral test accounts (development, administrator, 1440 px); record identifier masked](images/v27.0.0-rc.1/users-search-admin-1440.png)
+![Users list searched for a dot, showing an administrator and a regular user, with recent activity (administrator, 1440 px)](images/v27.0.0-rc.1/users-search-admin-1440.png)
 
 ### Settings
 
@@ -720,7 +730,7 @@ Integration behavior controls live under **Filtering**.
 Each settings record has an independent error boundary. One invalid record does
 not make unrelated settings or pages unavailable.
 
-![Settings with Regional settings, Updates and Housekeeping (development, administrator, 1440 px)](images/v27.0.0-rc.1/settings-regional-admin-1440.png)
+![Settings with Regional settings, Updates and Housekeeping (administrator, 1440 px)](images/v27.0.0-rc.1/settings-regional-admin-1440.png)
 
 ### Security
 
@@ -740,7 +750,7 @@ sidebar) opens the **Security** page for the signed-in account:
 
 | Administrator | Regular user |
 |---|---|
-| ![Security page (development, administrator, 1440 px)](images/v27.0.0-rc.1/security-profile-admin-1440.png) | ![Security page (development, regular user, 1440 px)](images/v27.0.0-rc.1/security-profile-user-1440.png) |
+| ![Security page (administrator, 1440 px)](images/v27.0.0-rc.1/security-profile-admin-1440.png) | ![Security page (regular user, 1440 px)](images/v27.0.0-rc.1/security-profile-user-1440.png) |
 
 ### Backups and Data tools
 
@@ -837,6 +847,7 @@ captured with an administrator account at 768 px and 390 px:
 | Routing Flow | ![Routing Flow at 768 px](images/v27.0.0-rc.1/routing-flow-live-admin-768.png) | ![Routing Flow at 390 px](images/v27.0.0-rc.1/routing-flow-live-admin-390.png) |
 | Destinations | ![Destinations at 768 px](images/v27.0.0-rc.1/destinations-list-admin-768.png) | ![Destinations at 390 px](images/v27.0.0-rc.1/destinations-list-admin-390.png) |
 | Email Alerts rules | ![Email Alerts rules as stacked cards at 768 px](images/v27.0.0-rc.1/email-alerts-rules-admin-768.png) | ![Email Alerts rules as stacked cards at 390 px, scrolled to the first full card](images/v27.0.0-rc.1/email-alerts-rules-admin-390.png) |
+| Sign in (signed out) | ![Sign in at 768 px](images/v27.0.0-rc.1/sign-in-empty-signed-out-768.png) | ![Sign in at 390 px](images/v27.0.0-rc.1/sign-in-empty-signed-out-390.png) |
 
 ## Browser security
 

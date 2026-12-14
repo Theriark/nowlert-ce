@@ -217,7 +217,7 @@
         </article>
         <article class="ops-kpi-card ops-kpi-config" data-kpi="routes">
           <div class="ops-kpi-icon">${iconMarkup("routes")}</div>
-          <div class="ops-kpi-copy"><span>Routes</span><strong id="ops-kpi-routes">—</strong><small>Active routing rules</small></div>
+          <div class="ops-kpi-copy"><span>Routes</span><strong id="ops-kpi-routes">—</strong><small>Enabled routes, each counted once</small></div>
           <div class="ops-kpi-delta"><strong>LIVE</strong><small>current state</small></div>
         </article>
         <article class="ops-kpi-card ops-kpi-success" data-kpi="success">
@@ -265,7 +265,7 @@
       <section class="panel ops-configuration" aria-label="Configuration summary">
         <div class="ops-config-heading"><h2>Configuration</h2><p>Key configuration items</p></div>
         <div class="ops-config-item"><span class="ops-config-icon">${iconMarkup("key")}</span><div><span>API Tokens</span><strong id="ops-config-tokens">—</strong><small>Active API tokens</small></div></div>
-        <div class="ops-config-item"><span class="ops-config-icon">${iconMarkup("filter")}</span><div><span>Active Filters</span><strong id="ops-config-filters">—</strong><small>Event filtering rules</small></div></div>
+        <div class="ops-config-item"><span class="ops-config-icon">${iconMarkup("filter")}</span><div><span>Integration Filters</span><strong id="ops-config-filters">—</strong><small>Turned on for an integration</small></div></div>
         <div class="ops-config-item"><span class="ops-config-icon">${iconMarkup("share")}</span><div><span>Shared Destinations</span><strong id="ops-config-shared">—</strong><small>Shared with other users</small></div></div>
         <div class="ops-config-item"><span class="ops-config-icon">${iconMarkup("audit")}</span><div><span>Audit Issues</span><strong id="ops-config-audit">—</strong><small>Requires attention</small></div></div>
       </section>
@@ -392,6 +392,18 @@
     return { integrations: integrations.size, destinations: destinations.length, routes: routes.length };
   }
 
+  // The server's counts of what this account can see (metrics.topology,
+  // scope "visible"); an older server sends none, and the page counts the
+  // enabled routes and destinations it has loaded.
+  function kpiTopology() {
+    const topology = state.metrics?.topology;
+    const keys = ["integrations", "destinations", "routes"];
+    if (topology && typeof topology === "object" && keys.every(key => Number.isFinite(Number(topology[key])) && topology[key] !== null && topology[key] !== "")) {
+      return Object.fromEntries(keys.map(key => [key, Number(topology[key])]));
+    }
+    return activeTopology();
+  }
+
   function successStats(attempts) {
     if (state.metrics?.history) return state.metrics.history;
     const delivered = attempts.filter(item => classifyAttempt(item) === "delivered").length;
@@ -402,9 +414,48 @@
     return { delivered, retry, failed, total, successRate };
   }
 
+  // A regular account's visible topology counts shared destinations it can
+  // only view, while its routes and integrations are its own (routes that
+  // only feed someone else's destination are left out). The tiles then say
+  // so, so "3 destinations" next to routes for 2 reads correctly. An
+  // administrator's tiles and an older server's counts keep their labels.
+  function kpiLabels(scoped) {
+    return scoped
+      ? {
+        integrations: [t("Your integrations"), t("Sources of your routes")],
+        destinations: [t("Destinations you can see"), t("Yours and shared with you")],
+        routes: [t("Your routes"), t("Your enabled routes, each counted once")],
+      }
+      : {
+        // The usual notes, as operations_acceptance.js writes them.
+        integrations: [t("Integrations"), t("Used by active routes")],
+        destinations: [t("Destinations"), t("Enabled destinations")],
+        routes: [t("Routes"), t("Enabled routes, each counted once")],
+      };
+  }
+
+  // data-kpi-scope="visible" tells operations_acceptance.js to leave these
+  // notes alone.
+  function renderKpiLabels() {
+    const scoped = state.metrics?.topology?.scope === "visible" && !isAdmin();
+    for (const [key, [label, hint]] of Object.entries(kpiLabels(scoped))) {
+      const card = document.querySelector(`#view-dashboard .ops-kpi-card[data-kpi="${key}"]`);
+      if (card) {
+        if (scoped) card.dataset.kpiScope = "visible";
+        else delete card.dataset.kpiScope;
+      }
+      const copy = card?.querySelector(".ops-kpi-copy");
+      const labelNode = copy?.querySelector(":scope > span");
+      const hintNode = copy?.querySelector(":scope > small");
+      setUiText(labelNode, label);
+      setUiText(hintNode, hint);
+    }
+  }
+
   function renderKpis(attempts) {
-    const topology = activeTopology();
+    const topology = kpiTopology();
     const stats = successStats(attempts);
+    renderKpiLabels();
     byId("ops-kpi-integrations").textContent = formatNumber(topology.integrations);
     byId("ops-kpi-destinations").textContent = formatNumber(topology.destinations);
     byId("ops-kpi-routes").textContent = formatNumber(topology.routes);
@@ -447,7 +498,7 @@
     return new Intl.DateTimeFormat(state.preferences.language || "en-GB", {
       ...options,
       hour12: state.preferences.time_format === "12",
-      timeZone: state.preferences.timezone || "Europe/Lisbon",
+      timeZone: state.preferences.timezone || "UTC",
     }).format(date);
   }
 
@@ -665,9 +716,15 @@
       const visual = sourceIcon(item.source);
       visual.classList.add("ops-activity-icon");
       const copy = node("div", "ops-activity-copy");
-      const title = item.device_name ? `${item.device_name} · ${item.event_name || item.title || t("Notification")}` : item.event_name || item.title || t("Notification");
+      const title = deliveryEventTitle(item, " · ", t("Notification"));
       const titleNode = node("strong", "", title);
-      copy.append(titleNode, node("small", "", sourceName(item.source)));
+      // The source, the destination and the date: Recent Activity lists the
+      // latest events whatever range the cards above show, so each row says
+      // when it happened.
+      const destination = deliveryDestinationName(item);
+      const when = item.completed_at || item.created_at;
+      const meta = [destination ? `${sourceName(item.source)} → ${destination}` : sourceName(item.source), when ? formatTime(when) : ""].filter(Boolean).join(" · ");
+      copy.append(titleNode, node("small", "ops-activity-meta", meta));
       const severity = node("span", `ops-severity severity-${String(item.severity || "info").toLowerCase()}`, severityLabel(item.severity));
       const attempt = node("span", "ops-attempt", t("Attempt {0}", formatNumber(item.attempt_number || 1)));
       const outcomeClass = classifyAttempt(item);

@@ -542,6 +542,15 @@ function emailConditionSummary(condition) {
 function emailRenderRuleTable() {
   const panel = element("div", { className: "table-panel email-table-panel email-rules-panel" });
   if (!emailAlertsState.rules.length) {
+    // Add rule stays disabled until a group exists; the empty state says why
+    // and offers the step that comes first.
+    if (!emailAlertsState.groups.length) {
+      empty(panel, t("No Email Alert rules"), t("Every rule belongs to a group. Add a group first, then add rules to it."));
+      const groups = element("button", { className: "button primary small email-empty-add-group", type: "button", text: t("+ Add group") });
+      groups.addEventListener("click", () => emailOpenGroup());
+      panel.querySelector(".empty-state")?.append(groups);
+      return panel;
+    }
     empty(panel, t("No Email Alert rules"), t("Create a rule to classify mailbox messages as Urgent, Warning, Information, or Ignore."));
     return panel;
   }
@@ -1175,7 +1184,7 @@ function emailActivityTime(value) {
     : new Date(Number.isNaN(number) ? value : number < 10_000_000_000 ? number * 1000 : number);
   if (!date || Number.isNaN(date.getTime())) return { time: t("Time unavailable"), date: "" };
   const language = state.preferences.language || "en-GB";
-  const timeZone = state.preferences.timezone || "Europe/Lisbon";
+  const timeZone = state.preferences.timezone || "UTC";
   const time = new Intl.DateTimeFormat(language, {
     hour: "2-digit", minute: "2-digit", hour12: state.preferences.time_format === "12", timeZone,
   }).format(date);

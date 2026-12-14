@@ -52,7 +52,7 @@ def test_data_tools_matches_reference_and_has_explicit_json_preview():
     assert 'id="backup-data-tools-panel" class="panel backup-dashboard-panel data-tools-reference-panel"' in markup
     assert "Export user configuration" in markup
     assert "Import user configuration" in markup
-    assert "Download safe JSON" in markup
+    assert "Download JSON" in markup
     assert 'id="backup-portable-file"' in markup
     assert 'data-action="preview-backup-portable-import"' in markup
     assert "Preview JSON import" in markup

@@ -33,7 +33,16 @@ def test_audit_log_refinement_matches_selected_interaction_contract():
     assert "fetchAuditAnalytics" in script
     # The summary request is shared with the Dashboard.
     assert "loadAuditSummary(" in script
-    assert 'request("/audit-events/summary")' in (ROOT / "src" / "webui" / "app.js").read_text(encoding="utf-8")
+    app = (ROOT / "src" / "webui" / "app.js").read_text(encoding="utf-8")
+    # The tiles ask for the list's seven-day window (until) and fall back to
+    # the plain summary when the list has no window.
+    assert "function loadAuditSummary({ force = false, newestListedId = 0, until = null } = {})" in app
+    assert 'until == null ? "/audit-events/summary" : `/audit-events/summary?until=${' in app
+    assert "request(path)" in app
+    assert "window: response.window || null" in app
+    assert "loadAuditSummary({ force, newestListedId: newestListedAuditId(), until })" in script
+    assert "function listWindowUntil()" in script
+    assert 'listWindow.range === "7d"' in script
     assert "/audit-events/page/${page}/size/500" not in script
     assert "vs. previous 7 days" in script
     assert "Last 7 days" in script

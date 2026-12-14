@@ -313,7 +313,13 @@
         "aria-controls": filterDetailDomId(policy.destination_id),
       },
     }, [
-      element("span", { className: "filtering-overview-header-check", text: "✓" }),
+      // A tick only when an integration filter is on; otherwise a plain
+      // circle, so "filters off" never carries a green tick.
+      element("span", {
+        className: `filtering-overview-header-check${active > 0 && policy.filtering_enabled !== false ? "" : " is-off"}`,
+        text: active > 0 && policy.filtering_enabled !== false ? "✓" : "○",
+        attributes: { "aria-hidden": "true" },
+      }),
       element("strong", { text: label }),
     ]);
     return control;

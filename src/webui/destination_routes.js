@@ -65,14 +65,23 @@ function destinationRouteSourcesForItem(item, routes, canonicalizeSource = (sour
 }
 
 // Each account owns its own copy of the built-in routes, and later copies get
-// numbered names ("Checkmk HTTP (2)"). Name the owner so a user can tell their
-// own copy from another account's; the picker shows it on its own line, so a
-// long name is never cut off.
+// numbered names ("Checkmk HTTP (2)"). The server sends display_name, the
+// name to show (an own built-in route without that number), and owned; an
+// older server sends neither, and the stored name is shown.
+function routeDisplayName(route) {
+  return String(route?.display_name || route?.name || "");
+}
+
+// Name the owner so a user can tell their own copy from another account's;
+// the picker shows it on its own line, so a long name is never cut off. A
+// regular user is not told another account's username ("Another account").
 function routeOwnerLabel(route, user) {
+  const name = String(route?.owner_username || "").trim();
+  if (route?.owned === true) return t("Owner: you");
+  if (route?.owned === false) return name ? t("Owner: {0}", name) : t("Another account");
   const ownerId = String(route?.owner_user_id || "");
   if (!ownerId) return "";
   if (user && ownerId === String(user.id || "")) return t("Owner: you");
-  const name = String(route?.owner_username || "").trim();
   return name ? t("Owner: {0}", name) : "";
 }
 
@@ -98,6 +107,7 @@ if (typeof module !== "undefined" && module.exports) {
     destinationRouteSelectionForItem,
     destinationRouteSourcesForItem,
     destinationRouteSummaryModel,
+    routeDisplayName,
     routeOwnerLabel,
   };
 }
@@ -516,13 +526,13 @@ if (typeof module !== "undefined" && module.exports) {
   }
 
   function routeAssignmentSummaryPill(route, extraClass = "") {
-    const label = route.name || routeAssignmentIntegrationName(route);
+    const label = routeDisplayName(route) || routeAssignmentIntegrationName(route);
     const button = element("button", {
       className: `destination-route-pill${extraClass ? ` ${extraClass}` : ""}`,
       type: "button",
       attributes: {
-        "aria-label": t("Remove {0} from this destination", route.name || label),
-        title: t("Remove {0} from this destination", route.name || label),
+        "aria-label": t("Remove {0} from this destination", label),
+        title: t("Remove {0} from this destination", label),
       },
       dataset: { routeId: route.id },
     });
@@ -720,7 +730,7 @@ if (typeof module !== "undefined" && module.exports) {
     const routes = (state.actualRoutes || state.routes || []).filter((item) => {
       if (!query) return true;
       const descriptor = routeSourceDescriptor(item.source, item.input_type);
-      return `${item.name} ${descriptor.integration} ${descriptor.input} ${item.priority_name || ""}`.toLowerCase().includes(query);
+      return `${item.name} ${item.display_name || ""} ${descriptor.integration} ${descriptor.input} ${item.priority_name || ""}`.toLowerCase().includes(query);
     });
 
     options.replaceChildren();
@@ -738,7 +748,8 @@ if (typeof module !== "undefined" && module.exports) {
       const descriptor = routeSourceDescriptor(route.source, route.input_type);
       const checkbox = element("input", { type: "checkbox", value: route.id });
       checkbox.checked = routeAssignmentSelection.has(route.id);
-      checkbox.setAttribute("aria-label", t("Assign {0}", route.name));
+      const label = routeDisplayName(route);
+      checkbox.setAttribute("aria-label", t("Assign {0}", label));
       const icon = element("span", { className: "route-assignment-source-icon" }, sourceIcon(route.source));
       const status = element("small", {
         className: `route-assignment-option-state ${route.enabled ? "enabled" : "disabled"}`,
@@ -753,11 +764,11 @@ if (typeof module !== "undefined" && module.exports) {
       const owner = routeOwnerLabel(route, state.user);
       const row = element("label", {
         className: "route-assignment-option",
-        title: [route.name, meta, owner].filter(Boolean).join("\n"),
+        title: [label, meta, owner].filter(Boolean).join("\n"),
       }, [
         leading,
         element("span", { className: "route-assignment-option-copy" }, [
-          userDataText("strong", route.name),
+          userDataText("strong", label),
           element("small", { text: meta }),
           owner ? element("small", { className: "route-assignment-option-owner", text: owner }) : null,
         ]),

@@ -31,7 +31,7 @@ export const SHARED_GLOBALS = {
   "app.js": `
     actionButton API APIError applyLanguage applyWebhookTransportToPayload auditActionLabel auditActorLabel auditDetailShown
     AUDIT_ACTOR_DETAIL_KEYS AUDIT_SETTINGS_RESOURCE_LABELS AUDIT_VALUE_LABELS INTEGRATION_SETTING_LABELS KNOWN_SOURCE_NAMES MAILBOX_ERROR_MESSAGES auditCodeMessage auditDetailItems auditDetailLabel loadAuditSummary auditResourceLabel auditResourceTitle badge byId capitalize cardSampleEvent enumValueLabels formatNumber formatPercent
-    clearError closeProfileMenu collectFields combinedFlowState confirmAction countText tPlural deliveryErrorSearchQuery deliveryErrorText
+    clearError closeProfileMenu collectFields combinedFlowState confirmAction countText tPlural deliveryDestinationName deliveryErrorSearchQuery deliveryErrorText deliveryEventTitle
     destinationDefinition destinationFlowLabels destinationFlowState ERROR_CODE_MESSAGES destinationTestDetail destinationTestResult element empty ensureFormFieldIdentity expireSession englishMonthAbbreviation filterSummaryLabel
     diagnosticsPreviewSection flowSignal formatBytes formatTime friendlyName healthCheckActionButton healthCheckName healthDetailParts healthDetailTexts I18N_CATALOGUE
     inputFlowState inputLabel integrationBySource integrationSettingSummary isAdmin labelSearchQuery loadWorkspace

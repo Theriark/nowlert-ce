@@ -173,3 +173,32 @@ test('range change cannot apply an old session response after logout and same-ac
   resolve({metrics: {oldSession: true}}); await pending;
   assert.equal(context.state.metrics, undefined);
 });
+
+test('resetAccountState clears the audit window with the rest of the account state', () => {
+  // The per-account reset in full: the consts it reads and the function itself,
+  // so the dynamically set fields (auditWindow among them) are covered too.
+  const source = read('app.js');
+  const start = source.indexOf('const ACCOUNT_STATE_KEEP');
+  const end = source.indexOf('\n}', source.indexOf('function resetAccountState()')) + 2;
+  assert.notEqual(start, -1);
+  assert.ok(end > start);
+  const context = vm.createContext({structuredClone});
+  vm.runInContext(`
+    let state = {user: null, routes: [], currentView: 'dashboard', historyRange: '1h', auditPageSize: 25};
+    const inflightGets = new Set();
+    const auditSummaryShared = {};
+    const destinationTestsPending = new Set();
+    let destinationStateSyncPromise = {};
+    ${source.slice(start, end)}
+    state.user = {id: 'u1'};
+    state.auditWindow = {range: '7d', since: 100, until: 700};
+    state.auditFilterOptions = {actions: ['create']};
+    resetAccountState();
+  `, context);
+  // The result object is built inside the vm, so compare field by field.
+  assert.equal(vm.runInContext("'auditWindow' in state", context), false);
+  assert.equal(vm.runInContext("'auditFilterOptions' in state", context), false);
+  assert.equal(vm.runInContext('state.user', context), null);
+  assert.equal(vm.runInContext('state.currentView', context), 'dashboard');
+  assert.equal(vm.runInContext('state.historyRange', context), '1h');
+});

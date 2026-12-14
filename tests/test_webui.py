@@ -597,8 +597,8 @@ def test_delivery_and_audit_direct_pagination_controls():
     # true document-bottom scrolling.
     assert "function qaCreateTopShortcut()" in script
     assert 'className: "button secondary small qa-top-shortcut"' in script
-    assert 'text: t("Top")' in script
-    assert 'text: t("Bottom")' in script
+    assert 'text: t("Back to top")' in script
+    assert 'text: t("Jump to bottom")' in script
     assert "function qaArrangePaginationFooter(" in script
     assert 'className: "qa-pagination-left"' in script
     assert "footer.append(label);" in script

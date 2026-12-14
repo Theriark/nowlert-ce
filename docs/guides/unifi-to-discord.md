@@ -77,14 +77,6 @@ threshold, not raw traffic telemetry. Other categories cover intrusion/firewall
 events, power faults, VPN changes, device lifecycle, configuration changes,
 network faults and WiFi issues.
 
-![Network alarms alongside existing rules](../images/unifi-setup/network-alarms.png)
-
-This capture is outdated pending recapture: the earlier forwarding alarms
-that carried the product's former name are painted over, and the alarm totals
-visible in it do not match the current alarm set described in this guide. Use
-it only as an illustration of where the alarms appear; the written steps and
-the coverage manifest are authoritative.
-
 ## 4. Protect: select triggers and eligible devices
 
 We created four forwarding alarms:
@@ -142,14 +134,13 @@ Person, Vehicle and Animal detections. In Nowlert's **Delivery history**, select
 the event and confirm its source, route, destination, **Delivered** outcome and
 HTTP 200 destination response.
 
-![Native Protect delivery](../images/unifi-setup/protect-delivery.png)
-
 Network emitted native intrusion and client-connection/high-traffic alarms.
-The Threat Detected example below reached Security through UniFi Network HTTP.
-Its **Failure** source status describes the reported condition; **Delivered**
-and HTTP 200 describe the successful notification delivery.
+In Delivery history, a UniFi Network event shows its source status next to the
+delivery outcome: a **Failure** source status describes the reported
+condition, while **Delivered** and HTTP 200 describe the successful
+notification delivery.
 
-![Native Network delivery](../images/unifi-setup/network-delivery.png)
+![UniFi Network events in Nowlert Delivery history with the selected event's message, outcome and transport information](../images/unifi-setup/network-delivery.png)
 
 Drive's alarm editor did not expose a Test Alarm control. We separately posted
 a representative default Drive payload using its restricted token: the
@@ -160,7 +151,7 @@ Drive delivery was verified separately on 3 October; see
 [Drive native validation](#drive-native-validation-3-october-2026). Do not
 provoke a storage fault or change production backup jobs merely to force a test.
 
-![Drive receiver test delivered to Storage](../images/unifi-setup/drive-receiver-delivery.png)
+![UniFi Drive events in Nowlert Delivery history with the selected event's message, outcome and transport information](../images/unifi-setup/drive-receiver-delivery.png)
 
 ## 7. Filter centrally
 
@@ -181,8 +172,6 @@ including any punctuation. Add every camera, doorbell, console, gateway and
 sensor you want named. New events use the saved names; old delivery records
 retain the names captured when they were received. These are saved aliases, not an automatic
 synchronization with future Protect name changes.
-
-![New Protect deliveries use the console's camera names](../images/unifi-setup/camera-names.png)
 
 ### Suppress animal and audio/burglar notifications
 

@@ -170,14 +170,16 @@ reference for the current format.
 The following capture shows Xen Orchestra backup reports received over SMTP
 and delivered: SMTP input, the Discord test destination, HTTP 200, and no error.
 This verifies an actual report, beyond the plugin's success indication. The
-backup job label in the Message body is masked; the job name shown by your own
-deployment is the one you configured in Xen Orchestra.
+job name shown by your own deployment is the one you configured in Xen
+Orchestra.
 
-![Xen Orchestra SMTP backup reports delivered by Nowlert; the backup job labels are masked](../images/hardware-setup/xen-orchestra-delivery.png)
+![Xen Orchestra SMTP backup reports in Nowlert Delivery history with the selected report's message, outcome and transport information](../images/hardware-setup/xen-orchestra-delivery.png)
 
-The configuration captures above show the saved plugin forms. Their SMTP
-password field is empty, and browser session URLs are excluded. The delivery
-screenshot shows a real backup report received by Nowlert.
+The configuration captures above were taken from the saved plugin forms on
+2 October 2026; no configuration was changed to take them. Their SMTP password
+field is empty, and browser session URLs are excluded. The delivery screenshot
+shows Xen Orchestra backup reports in Delivery history; no new test was sent
+for the capture.
 
 ## Troubleshooting
 

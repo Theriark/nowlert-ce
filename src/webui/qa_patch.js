@@ -608,6 +608,9 @@ function qaApplyAuditPage(response) {
   if (typeof state.auditPageSize === "number") state.auditPageSize = qaAuditPageSize;
   qaAuditPagination = response.pagination || qaAuditPagination;
   qaAuditPage = qaAuditPagination.page || 1;
+  // The list's time window ({range, since, until}); the Audit summary asks
+  // for the same until, so its seven-day total matches the list.
+  state.auditWindow = response.window && typeof response.window === "object" ? response.window : null;
   return response;
 }
 
@@ -680,7 +683,7 @@ loadWorkspace = async function loadWorkspaceWithPagination() {
 function qaCreateTopShortcut() {
   const button = element("button", {
     className: "button secondary small qa-top-shortcut",
-    text: t("Top"),
+    text: t("Back to top"),
     type: "button",
     attributes: { "aria-label": t("Go to top") },
   });
@@ -832,7 +835,7 @@ function qaBindBottomShortcuts() {
 
     const button = element("button", {
       className: "button secondary small",
-      text: t("Bottom"),
+      text: t("Jump to bottom"),
       type: "button",
       attributes: {
         "data-qa-bottom": pagerId,

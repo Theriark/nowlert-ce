@@ -47,7 +47,7 @@ def test_dashboard_workspace_summary_preserves_live_configuration_metrics():
     for key in ("tokens", "filters", "shared", "audit"):
         assert f'key: "{key}"' in script
 
-    for label in ("Healthy", "No filters", "Shared", "Review"):
+    for label in ("Healthy", "None turned on", "Shared", "Review"):
         assert f'"{label}"' in script
 
     assert 'status.setAttribute("data-summary-status", key)' in script

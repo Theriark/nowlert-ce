@@ -81,4 +81,3 @@ webhooks inside every application.
 
 See [Grafana's contact-point documentation](https://grafana.com/docs/grafana/latest/alerting/configure-notifications/manage-contact-points/).
 
-![Rendered API delivery readback; native firing and resolved attempts](../images/monitoring-setup/native-rule-delivery-readback.png)

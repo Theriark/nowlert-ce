@@ -48,11 +48,11 @@ with HTTP 200. The subscription still existed more than three minutes later,
 and the callback logs showed one request rather than repeated delivery retries.
 This observation validates the test window, not indefinite subscription health.
 
-![Redfish receiver test events in Nowlert delivery history](../images/hardware-setup/hpe-native-image-delivery.png)
+![HPE iLO Redfish events in Nowlert Delivery history with the selected event's message, outcome and transport information](../images/hardware-setup/hpe-native-image-delivery.png)
 
-The screenshot above shows receiver test events, not a controller-originated
-test. The callback log and subscription readback below document the native HPE
-test separately; a receiver test alone does not verify controller emission.
+The screenshot above shows HPE iLO events in Delivery history, not a
+controller-originated test. The callback log and subscription readback below document the native HPE
+test separately; a delivery record alone does not verify controller emission.
 
 For this older iLO, the working callback was a dedicated, controller-restricted
 HTTPS listener on the Docker host, port 18443. It accepts TLS connections
@@ -83,7 +83,7 @@ configuration also works for the controller configuration examples.
    and cannot show it again. Copy the value into your password manager, then
    choose **I saved it**.
 
-![Issue Event API token dialog with only the hardware integrations selected, before the token is issued](../images/hardware-setup/nowlert-token-scope.png)
+![Issue Event API token dialog with only Supermicro, HPE iLO and Dell iDRAC ticked, before the token is issued](../images/hardware-setup/nowlert-token-scope.png)
 
 Although the dialog describes the normalized Event API, these source-scoped
 tokens also authenticate the corresponding vendor Redfish receivers.
@@ -95,7 +95,7 @@ listed; if it is lost, use **Rotate** to issue a new one. You paste the value
 into each controller's subscription as the `X-Nowlert-Token` header value
 (section 3).
 
-![Event API tokens list with the hardware token; the list never shows a token value](../images/hardware-setup/nowlert-token-list.png)
+![Event API tokens list with the hardware token; the list never shows a token value (temporary token deleted afterwards)](../images/hardware-setup/nowlert-token-list.png)
 
 ## 2. Configure the destination and assign built-in routes
 
@@ -390,7 +390,7 @@ severity classification; they do not establish physical fault detection or a
 real hardware fault/recovery pair. The isolated HTTP relay is still required
 for this controller.
 
-![Controller-originated Supermicro Warning and Successful tests](../images/monitoring-setup/supermicro-native-test-pair.png)
+![Supermicro Redfish events in Nowlert Delivery history with the selected event's message, outcome and transport information](../images/monitoring-setup/supermicro-native-test-pair.png)
 
 Dell's Event Service remains enabled and healthy, and its route remains assigned.
 Full test requests returned HTTP 201, but no corresponding Warning/Successful

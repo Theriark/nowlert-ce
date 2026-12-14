@@ -175,6 +175,10 @@ test('Health warns while an incomplete or damaged snapshot exists', () => {
   vm.runInContext(sourceOf('backupSystemHealth'), context);
   assert.deepEqual(JSON.parse(JSON.stringify(context.backupSystemHealth())), {label: 'Attention', note: '1 incomplete or damaged snapshot', healthy: false});
   context.state.incompleteBackups = [];
+  // No backup destination enabled: only local snapshots protect the
+  // installation, which is never reported as healthy.
+  assert.deepEqual(JSON.parse(JSON.stringify(context.backupSystemHealth())), {label: 'Local only', note: 'No external destinations enabled', healthy: false, noDestination: true});
+  context.state.backupTargets = [{id: 'nas', enabled: true, last_test_outcome: 'success'}];
   assert.equal(context.backupSystemHealth().healthy, true);
 });
 
@@ -211,6 +215,7 @@ test('the health shield turns amber with Attention and back to green', () => {
   assert.equal(health.textContent, 'Attention');
   assert.ok(!classes.has('success') && classes.has('warning'), 'amber on Attention');
   context.state.incompleteBackups = [];
+  context.state.backupTargets = [{id: 'nas', type: 'nfs', enabled: true, last_test_outcome: 'success'}];
   context.renderBackupOverview();
   assert.ok(classes.has('success') && !classes.has('warning'), 'green when healthy');
 });

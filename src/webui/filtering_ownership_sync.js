@@ -318,7 +318,14 @@
     // Destination filtering on, but no integration filter switched on: it
     // filters nothing yet, so the status says so, as the save message does.
     const configuredCount = Number(policy.configured_count || policy.integrations?.length || 0);
+    // The chip turns amber with the note, so Status gives one signal, not a
+    // green Active beside an amber warning.
     if (policy.filtering_enabled && configuredCount > 0 && !Number(policy.active_count || 0)) {
+      const chip = statusCell.querySelector(".filtering-status-control");
+      chip?.classList.replace("success", "warning");
+      chip?.classList.add("is-idle");
+      const dot = chip?.querySelector(".filtering-status-dot");
+      if (dot) Object.assign(dot.style, {background: "#f0b93c", boxShadow: "none"});
       statusCell.append(node("small", "filtering-status-note", t("No integration filter on")));
     }
     sharingCell.replaceChildren(
