@@ -77,12 +77,12 @@ they do not enable integrations or change runtime behavior.
 Current captures of the development WebUI live under
 [`images/v27.0.0-rc.1/`](images/v27.0.0-rc.1/README.md) (the folder keeps the
 name of the first release candidate). They were taken on a development
-installation of the `development` branch with the project's test accounts:
-a test administrator account and a regular test user. They show test
-destinations and test events at 1440, 768 and 390 pixel widths. Account names,
-user names, record identifiers, destination names and channel labels are
-neutral sample data and are shown as they are; an e-mail address, a host name
-or another private value is masked. Captures
+installation with sample accounts and sample data at 1440, 768 and 390 pixel
+widths; the [capture index](images/v27.0.0-rc.1/README.md) notes the few that
+are rendered from neutral sample data instead. Account names, owner chips,
+record identifiers, destination names and channel labels are neutral sample
+data and are shown as they are; an e-mail address, a host name or another
+private value is masked. Captures
 whose page changed were replaced, so each one shows its page as it looks in the
 current development build. File names follow
 `<page>-<state>-<role>-<width>.png`; the folder index lists every file with
@@ -144,8 +144,8 @@ private details were withdrawn from the checkout and are listed there.
 `tests/test_screenshot_privacy_inventory.py` fails when a raster is missing
 from that inventory or carries EXIF or author metadata.
 
-Capture replacement images from test accounts and test data in the current
-development UI. Never publish captures that show passwords, destination URLs,
+Capture replacement images show sample accounts and sample data in the
+current development UI. Never publish captures that show passwords, destination URLs,
 API tokens, setup tokens, private hostnames, email addresses, or other
 secret/personal material. See the
 [screenshot policy](guides/screenshot-privacy.md).
