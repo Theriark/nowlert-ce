@@ -27,10 +27,13 @@ hostname consistently, keeping the `/ui/` path and trailing slash.
    uses its own directory. Personal Outlook accounts require an audience that
    includes personal Microsoft accounts. Match the configured authority to that
    audience; do not use a different organization's tenant just because you are
-   already signed in there. `NOWLERT_EMAIL_MICROSOFT_TENANT_ID` is the authority
-   Nowlert signs in with: your directory (tenant) ID for a single-tenant work
-   mailbox, `consumers` for personal Outlook accounts only, or `common` (the
-   default when the variable is unset) for an application that accepts both.
+   already signed in there. `NOWLERT_EMAIL_MICROSOFT_TENANT_ID` is required: it
+   is the authority Nowlert signs in with, and without it Microsoft 365 counts as
+   not configured ("Microsoft 365 tenant is not configured by the Nowlert
+   administrator"). Set it to your directory (tenant) ID for a single-tenant
+   work mailbox, `organizations` for work or school accounts in any
+   directory, `consumers` for personal Outlook accounts only, or `common` for an
+   application that accepts both.
 3. In **Authentication**, add the **Web** platform and the exact callback
    `https://nowlert.example.com/ui/`. This is a server-side OAuth flow.
 4. In **API permissions → Add a permission → Microsoft Graph → Delegated

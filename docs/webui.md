@@ -4,15 +4,11 @@ Current Nowlert packages a responsive, dependency-free management interface in
 the application image. The browser uses the authenticated same-origin
 `/api/v2` contract and never needs direct access to SQLite or secret files.
 
-This guide describes the current development interface, which already differs
-from the released v3.1.6 WebUI; see [development after
-v3.1.6](releases/post-v3.1.6-development.md) for the list of changes. v3.1.6 is
-the last stable release; the development build is the v27.0.0 release-candidate
-line and reports application version 27.0.0. The screenshots under
-`images/v27.0.0-rc.1/` were taken on a development installation with test
-accounts and test data, between October and December 2026, except the regular
-account's Security capture, which is rendered by the interface's page tests
-against neutral sample data (see the [folder
+This guide describes the Nowlert CE 27.0.0 web interface. For what changed
+since v3.1.6, see [changes after v3.1.6](releases/post-v3.1.6-development.md).
+The screenshots under `images/v27.0.0-rc.1/` show sample accounts and sample
+data; the regular account's Security capture is rendered by the interface's
+page tests against neutral sample data (see the [folder
 index](images/v27.0.0-rc.1/README.md)). The desktop (1440 px) captures are the
 reference views of each page; the [narrow browser
 windows](#narrow-browser-windows) section shows the responsive layout at 768

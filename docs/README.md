@@ -84,7 +84,7 @@ record identifiers, destination names and channel labels are neutral sample
 data and are shown as they are; an e-mail address, a host name or another
 private value is masked. Captures
 whose page changed were replaced, so each one shows its page as it looks in the
-current development build. File names follow
+current interface. File names follow
 `<page>-<state>-<role>-<width>.png`; the folder index lists every file with
 what it shows, the account role and the viewport width. Pages that would show a
 mailbox identity, personal names or a private address are not captured. The
