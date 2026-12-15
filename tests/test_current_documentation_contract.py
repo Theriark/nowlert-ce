@@ -51,7 +51,7 @@ REDACTED_IMAGES = (
     ("v3.1.0-teams-xen-orchestra.png", "docs/guides/xen-orchestra-to-teams.md"),
     ("hardware-setup/xen-orchestra-delivery.png", "docs/guides/xen-orchestra-to-discord.md"),
 )
-PRIVACY_PAGE = ROOT / "docs/guides/screenshot-privacy.md"
+PRIVACY_PAGE = ROOT / "docs/images/INVENTORY.md"
 
 
 @pytest.mark.parametrize("relative", SCHEMA_GUIDES)
@@ -101,7 +101,7 @@ def test_application_setup_uses_actual_token_navigation(relative):
 def test_exposed_captures_are_withdrawn_from_current_checkout(relative):
     assert not (ROOT / "docs/images" / relative).exists()
     for path in [ROOT / "README.md", ROOT / "DOCKERHUB_README.md", *(ROOT / "docs").rglob("*.md")]:
-        if "releases" not in path.parts and path.name != "screenshot-privacy.md":
+        if "releases" not in path.parts and path.name != "INVENTORY.md":
             assert relative not in path.read_text(encoding="utf-8"), path
 
 

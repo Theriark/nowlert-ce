@@ -21,6 +21,6 @@
     }
   ],
   "receiver_log": "192.0.2.11 POST /redfish/dell 204",
-  "drive_action": "Created empty admin-only NowlertNativeValidation20261003 share, subsequently deactivated",
+  "drive_action": "Created an empty admin-only share, subsequently deactivated",
   "limitations": "Informational native emissions verified; native fault/recovery pairs not verified."
 }

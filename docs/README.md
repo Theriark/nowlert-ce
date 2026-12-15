@@ -116,13 +116,13 @@ no longer embedded by the README or the WebUI guide:
 The last three (the Delivery History page and the Discord and Microsoft Teams
 Xen Orchestra cards) were withdrawn on 22 October 2026 because they still
 showed deployment labels and were restored on 2 November 2026 with those
-labels masked; the [screenshot policy](guides/screenshot-privacy.md)
+labels masked; the [image inventory](images/INVENTORY.md)
 lists them. The two Xen Orchestra cards are embedded by the
 Xen Orchestra guides as historical examples.
 
 `v3.1.0-destinations.png` and `v3.1.0-routing-flow.png` were withdrawn on
 15 December 2026: their blur-masked destination names stayed guessable; the
-[screenshot policy](guides/screenshot-privacy.md) lists them.
+[image inventory](images/INVENTORY.md) lists them.
 
 `v3.1.0-discord-idrac.png` and `v3.1.0-discord-unifi.png` are further v3.1.0
 captures that current guides do not embed.
@@ -130,7 +130,7 @@ captures that current guides do not embed.
 The older v2.5.2 and v1.9.6 captures, which predate the Nowlert name, and
 the October 2026 hardware-lab captures under `images/historical/` were
 removed on 13 December 2026; the
-[screenshot privacy review](guides/screenshot-privacy.md) lists them.
+[image inventory](images/INVENTORY.md) lists them.
 
 ## Screenshot rules
 
@@ -140,9 +140,9 @@ presentation. Their validation dates are historical observations, not claims
 about the current build.
 
 Every raster under `images/` has a row in the
-[screenshot privacy policy](guides/screenshot-privacy.md) that records its
-status and whether private values in it are masked; captures that showed
-private details were withdrawn from the checkout and are listed there.
+[image inventory](images/INVENTORY.md) that records its status and whether it
+contains masks; removed images are listed there too. The masking rules are in
+the [screenshot privacy policy](guides/screenshot-privacy.md).
 `tests/test_screenshot_privacy_inventory.py` fails when a raster is missing
 from that inventory or carries EXIF or author metadata.
 

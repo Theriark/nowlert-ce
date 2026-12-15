@@ -1,6 +1,7 @@
-"""Every raster under docs/images is accounted for in the screenshot privacy inventory.
+"""Every raster under docs/images is accounted for in the image inventory.
 
-The inventory lives in docs/guides/screenshot-privacy.md. A retained capture has
+The inventory lives in docs/images/INVENTORY.md; the masking policy is
+docs/guides/screenshot-privacy.md. A retained capture has
 a table row ``| `images/<path>` | retained | <record> |``; a withdrawn capture is
 a bullet ``- `images/<path>` — <reason>`` and must not exist in the checkout,
 except as an empty placeholder file left where the withdrawing tool could
@@ -24,6 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
 IMAGES = DOCS / "images"
 PRIVACY = DOCS / "guides" / "screenshot-privacy.md"
+INVENTORY = IMAGES / "INVENTORY.md"
 RASTER_SUFFIXES = {".png", ".jpg", ".jpeg", ".gif", ".webp"}
 RETAINED_ROW_RE = re.compile(r"^\| `(images/[^`]+)` \| retained \|", re.MULTILINE)
 WITHDRAWN_ROW_RE = re.compile(r"^- `(images/[^`]+)`", re.MULTILINE)
@@ -42,11 +44,11 @@ def rasters_on_disk() -> list[str]:
 
 
 def retained_inventory() -> set[str]:
-    return set(RETAINED_ROW_RE.findall(PRIVACY.read_text(encoding="utf-8")))
+    return set(RETAINED_ROW_RE.findall(INVENTORY.read_text(encoding="utf-8")))
 
 
 def withdrawn_inventory() -> set[str]:
-    return set(WITHDRAWN_ROW_RE.findall(PRIVACY.read_text(encoding="utf-8")))
+    return set(WITHDRAWN_ROW_RE.findall(INVENTORY.read_text(encoding="utf-8")))
 
 
 def current_documents() -> list[Path]:
@@ -115,7 +117,7 @@ def jpeg_has_exif(data: bytes) -> bool:
 
 
 def test_inventory_document_exists_with_entries():
-    assert PRIVACY.is_file()
+    assert PRIVACY.is_file() and INVENTORY.is_file()
     assert retained_inventory(), "the retained inventory must list the packaged rasters"
     assert withdrawn_inventory(), "the withdrawn capture record must not be empty"
 
@@ -146,7 +148,7 @@ def test_withdrawn_captures_are_not_referenced_by_current_documents():
     withdrawn = withdrawn_inventory()
     references = []
     for document in current_documents():
-        if document == PRIVACY:
+        if document == INVENTORY:
             continue
         text = document.read_text(encoding="utf-8")
         for relative in sorted(withdrawn):
@@ -205,5 +207,5 @@ def test_image_text_and_inventory_name_no_deployment_host():
 
 
 def test_inventory_checklist_asks_for_deployment_hosts_and_urls():
-    steps = PRIVACY.read_text(encoding="utf-8").split("## Adding or replacing an image", 1)[1]
+    steps = INVENTORY.read_text(encoding="utf-8").split("## Adding or replacing an image", 1)[1]
     assert "host name of the Development or Stage deployment" in " ".join(steps.split())
