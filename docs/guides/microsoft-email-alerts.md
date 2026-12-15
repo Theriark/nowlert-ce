@@ -126,7 +126,7 @@ could not be read at start. See [deployment OAuth configuration](../deployment.m
    scans one folder. Private visibility does not make the mailbox available
    to other Nowlert users.
 
-![Microsoft 365 and Gmail mailboxes both Healthy with Credentials configured and a recent Last sync; both account labels masked](../images/email-setup/mailboxes-healthy-sanitized.png)
+![Microsoft 365 mailbox Healthy with Credentials configured and a recent Last sync; the account name is masked](../images/email-setup/mailboxes-healthy-sanitized.png)
 
 Check each mailbox for Healthy, Credentials configured, and a recent Last sync; use your own account labels.
 

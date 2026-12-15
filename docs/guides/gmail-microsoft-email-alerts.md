@@ -93,7 +93,7 @@ Testing apps after seven days, after which the mailbox must be authorized again.
 Publish the application for production use if the mailbox must stay connected.
 See [Google's token-expiry documentation](https://developers.google.com/identity/protocols/oauth2#expiration).
 
-![Both provider connections Healthy with Credentials configured and a recent Last sync; both account labels masked](../images/email-setup/mailboxes-healthy-sanitized.png)
+![Microsoft 365 mailbox Healthy with Credentials configured and a recent Last sync; the account name is masked](../images/email-setup/mailboxes-healthy-sanitized.png)
 
 Check each mailbox for Healthy, Credentials configured, and a recent Last sync; use your own account labels.
 

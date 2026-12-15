@@ -54,7 +54,7 @@ problem, recovery and success behavior of each integration and its source limits
 | Metabase hourly failure alert and native delivery proof | [Saved alert, collection label masked](../images/application-setup/metabase-delivery-alert.jpg), [native question test](../images/application-setup/metabase-native-question-delivered.png) |
 | Gmail API enabled | [API status, account header omitted](../images/email-setup/gmail-api-enabled.jpg) |
 | Microsoft delegated mailbox permission | [Mail.Read, address concealed](../images/email-setup/microsoft-mail-read-redacted.png) |
-| Both mailbox connections healthy | [Mailboxes, account labels masked](../images/email-setup/mailboxes-healthy-sanitized.png); check each mailbox for Healthy, Credentials configured, and a recent Last sync |
+| Healthy mailbox connection | [Microsoft 365 mailbox card, account name masked](../images/email-setup/mailboxes-healthy-sanitized.png); check each mailbox for Healthy, Credentials configured, and a recent Last sync |
 | Real No-IP warning classification | In Email Alerts → Activity, verify the matched rule and Warning classification, then check destination delivery separately |
 | Home Assistant enabled alert automations | [Automation entities, sidebar label masked](../images/home-assistant-setup/enabled-automations-sanitized.png) |
 | Home Assistant native notification test | [Action, sidebar label masked](../images/home-assistant-setup/native-test-sanitized.png), [delivery proof](../images/home-assistant-setup/native-delivery-proof.png) |
