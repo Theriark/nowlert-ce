@@ -96,6 +96,8 @@ the credential file reported unreadable (`credential_file_unreadable` in
    **Inbox label** to monitor. A mailbox scans one label, so choose the label
    that receives the real No-IP notices.
 
+The mailbox card looks the same for every provider; here a Microsoft 365 mailbox:
+
 ![Microsoft 365 mailbox Healthy with Credentials configured and a recent Last sync; the account name is masked](../images/email-setup/mailboxes-healthy-sanitized.png)
 
 Check each mailbox for Healthy, Credentials configured, and a recent Last sync; use your own account labels.
