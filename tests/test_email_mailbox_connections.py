@@ -1467,4 +1467,10 @@ def test_signing_in_needs_the_instance_tenant_but_a_stored_tenant_keeps_syncing(
     assert refused.value.code == "provider_not_configured"
     assert str(refused.value) == TENANT_NOT_CONFIGURED
     # ...but the stored tenant is kept, so token refresh and sync still use it.
-    assert unset.store.get_mailbox(actor, mailbox.id).settings["tenant"] == "organizations"
+    stored = unset.store.get_mailbox(actor, mailbox.id)
+    assert stored.settings["tenant"] == "organizations"
+    credentials = unset._credentials(actor, stored)
+    credentials = {**credentials, **unset._oauth_application("microsoft_365", credentials)}
+    assert unset.microsoft._token_url(stored, credentials) == (
+        "https://login.microsoftonline.com/organizations/oauth2/v2.0/token"
+    )
