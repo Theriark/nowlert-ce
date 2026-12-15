@@ -58,6 +58,18 @@ These images were removed from the repository: no current document embeds
 them, or they showed an outdated screen or test data that could not be
 captured again. No current document may reference them.
 
+- `images/monitoring-setup/drive-backup-trigger-catalogue.png` (15 December 2026:
+  the UniFi Drive console it shows is unreachable for a re-take and the uncropped
+  capture could not be brought to the standard size, so the image and its embed
+  were dropped; the guide text stands without it)
+- `images/zabbix-setup/native-problem-accepted.png`,
+  `images/zabbix-setup/native-recovery-accepted.png` and
+  `images/hardware-setup/xen-orchestra-backup-test.png` (15 December 2026:
+  they showed external consoles — the Zabbix media test dialog and the Xen
+  Orchestra backup-test controls — that cannot be re-captured from the
+  governed browser, could not be brought to a readable size by cropping, and
+  in the backup-test case carried clipped help text in the pixels, so the
+  images were dropped; the guide text stands without them)
 - `images/v3.1.0-destinations.png` and `images/v3.1.0-routing-flow.png`
   (15 December 2026: their blur-masked destination names stayed guessable and
   the readable test and lab wording around them could not be re-masked by
@@ -142,7 +154,6 @@ whether no current guide embeds it.
 | `images/hardware-setup/portainer-tls-forwarding.png` | retained | current; private values masked |
 | `images/hardware-setup/supermicro-subscription-record.png` | retained | current; private values masked |
 | `images/hardware-setup/xen-orchestra-backup-reports.png` | retained | current; private values masked |
-| `images/hardware-setup/xen-orchestra-backup-test.png` | retained | current; private values masked |
 | `images/hardware-setup/xen-orchestra-delivery.png` | retained | current; no mask needed; retaken with neutral sample data |
 | `images/hardware-setup/xen-orchestra-transport-auth.png` | retained | current; private values masked |
 | `images/hardware-setup/xen-orchestra-transport-email.png` | retained | current; private values masked |
@@ -151,7 +162,6 @@ whether no current guide embeds it.
 | `images/home-assistant-setup/native-test-sanitized.png` | retained | current; private values masked |
 | `images/home-assistant-setup/transport-response-sanitized.png` | retained | current; private values masked |
 | `images/monitoring-setup/dell-native-delivery-sanitized.png` | retained | current; no mask needed |
-| `images/monitoring-setup/drive-backup-trigger-catalogue.png` | retained | current; private values masked |
 | `images/monitoring-setup/drive-native-delivery.png` | retained | current; private values masked |
 | `images/monitoring-setup/drive-native-test-share.png` | retained | current; private values masked |
 | `images/monitoring-setup/grafana-contact.png` | retained | current; private values masked |
@@ -207,8 +217,6 @@ whether no current guide embeds it.
 | `images/v27.0.0-rc.1/users-search-admin-1440.png` | retained | current; no mask needed; retaken with neutral sample data |
 | `images/zabbix-setup/action-operations.png` | retained | current; private values masked |
 | `images/zabbix-setup/media-enabled.png` | retained | current; private values masked |
-| `images/zabbix-setup/native-recovery-accepted.png` | retained | current; private values masked |
-| `images/zabbix-setup/native-problem-accepted.png` | retained | current; private values masked |
 | `images/zabbix-setup/recipient-media.png` | retained | current; private values masked |
 
 ## Validation records

@@ -99,7 +99,7 @@ Nowlert and the destination channel. See
 
 ![Saved backup-reports recipient](../images/hardware-setup/xen-orchestra-backup-reports.png)
 
-![Backup report test controls: provide an existing execution runId](../images/hardware-setup/xen-orchestra-backup-test.png)
+
 
 ![Transport authentication fields are empty on this private listener](../images/hardware-setup/xen-orchestra-transport-auth.png)
 

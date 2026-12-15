@@ -95,9 +95,7 @@ type test successful**, HTTP **202**, and lifecycle `firing` or `resolved`.
 Then check **Nowlert → Delivery history** and the destination itself. Acceptance
 by Nowlert alone does not prove delivery.
 
-![Native problem test accepted](../images/zabbix-setup/native-problem-accepted.png)
 
-![Native recovery test accepted](../images/zabbix-setup/native-recovery-accepted.png)
 
 Both tests in this deployment reached Discord: problem displayed **Failure**,
 recovery displayed **Successful**, with delivery HTTP **200** and no error code.

@@ -46,7 +46,6 @@ problem, recovery and success behavior of each integration and its source limits
 | Page or configuration step | Capture |
 |---|---|
 | Zabbix native webhook and recipient | [Enabled media](../images/zabbix-setup/media-enabled.png), [saved recipient](../images/zabbix-setup/recipient-media.png), [problem/recovery operations](../images/zabbix-setup/action-operations.png) |
-| Zabbix native media test acceptance | [Problem](../images/zabbix-setup/native-problem-accepted.png), [recovery](../images/zabbix-setup/native-recovery-accepted.png) |
 | Checkmk saved native notification rule | [All events/method](../images/application-setup/checkmk-all-events.jpg), [recipient, account masked](../images/application-setup/checkmk-single-recipient.png), [conditions/save behavior](../images/application-setup/checkmk-sending-conditions.jpg) |
 | Sonarr saved connection and all native triggers | [Connections](../images/application-setup/sonarr-all-events.png) |
 | Radarr saved connection and all native triggers | [Connections](../images/application-setup/radarr-all-events.jpg) |
@@ -61,7 +60,7 @@ problem, recovery and success behavior of each integration and its source limits
 | Home Assistant native notification test | [Action, sidebar label masked](../images/home-assistant-setup/native-test-sanitized.png), [delivery proof](../images/home-assistant-setup/native-delivery-proof.png) |
 | Home Assistant authenticated receiver acceptance | [HTTP 204 response, sidebar label masked](../images/home-assistant-setup/transport-response-sanitized.png) |
 | TrueNAS saved Info Email service | [Service, appliance hostname masked](../images/truenas-setup/info-alert-service.png) |
-| iLO resource noise suppressed centrally | [Rule](../images/hardware-setup/ilo-resource-filter.png), [filtered outcomes](../images/hardware-setup/ilo-resource-filter-proof.png) |
+| iLO resource noise suppressed centrally | [Rule](../images/hardware-setup/ilo-resource-filter.png), [Routing Flow counters](../images/hardware-setup/ilo-resource-filter-proof.png) |
 | Hardware token scope selection | In the **Issue Event API token** dialog, confirm **Allowed integrations** holds only Supermicro, HPE iLO and Dell iDRAC before choosing **Issue token**; written steps in [the hardware guide](hardware-redfish-setup.md); [Token form](../images/hardware-setup/nowlert-token-scope.png) |
 | Issued token list, credential value excluded | Under **Event API tokens** on the **Security** page (under your account name at the bottom of the sidebar), confirm the new row shows the token name, its allowed integrations, the rate limit and **Active**; the list never shows the value. [Token list](../images/hardware-setup/nowlert-token-list.png) |
 | Configured destination list | [Destinations](../images/hardware-setup/nowlert-destinations.png) |
@@ -78,7 +77,7 @@ problem, recovery and success behavior of each integration and its source limits
 | Xen Orchestra Discord edit form | [Operational destination](../images/hardware-setup/nowlert-xen-destination.png) |
 | Xen Orchestra SMTP route | [SMTP assignment](../images/hardware-setup/nowlert-xen-routes.png) |
 | Xen Orchestra transport-email | [Host, port, security](../images/hardware-setup/xen-orchestra-transport-email.png), [authentication fields](../images/hardware-setup/xen-orchestra-transport-auth.png) |
-| Xen Orchestra backup-reports | [Recipient](../images/hardware-setup/xen-orchestra-backup-reports.png), [test controls](../images/hardware-setup/xen-orchestra-backup-test.png) |
+| Xen Orchestra backup-reports | [Recipient](../images/hardware-setup/xen-orchestra-backup-reports.png), [delivery](../images/hardware-setup/xen-orchestra-delivery.png) |
 | Actual Xen Orchestra SMTP delivery | [Delivery history](../images/hardware-setup/xen-orchestra-delivery.png) |
 
 Controller subscriptions were configured through authenticated Redfish API
