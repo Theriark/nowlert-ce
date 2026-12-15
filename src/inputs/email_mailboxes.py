@@ -1245,9 +1245,10 @@ class MailboxConnectionService:
         provider_value = str(provider or "").strip().casefold()
         settings_input = dict(settings or {})
         if provider_value == "microsoft_365":
-            settings_input["tenant"] = self._microsoft_tenant_id(
-                fallback=settings_input.get("tenant") or "common"
-            )
+            # A new Microsoft 365 mailbox needs the instance tenant
+            # (NOWLERT_EMAIL_MICROSOFT_TENANT_ID), the same rule the provider
+            # status uses: without it the provider is not configured.
+            settings_input["tenant"] = self._microsoft_tenant_id()
         settings_value = self._settings(provider_value, settings_input)
         credential_value = self._credential(provider_value, credential or {})
         if provider_value in {"gmail", "microsoft_365"}:
@@ -1638,6 +1639,10 @@ class MailboxConnectionService:
             raise ValueError("OAuth is not used by this mailbox provider")
         credentials = self._credentials(actor, mailbox)
         application = self._oauth_application(mailbox.provider, credentials)
+        if mailbox.provider == "microsoft_365":
+            # Signing in needs the instance tenant too. A mailbox already
+            # connected keeps syncing with its stored tenant.
+            self._microsoft_tenant_id()
         oauth_credentials = {**credentials, **application}
         expires_at = int(self.clock()) + _OAUTH_STATE_TTL_SECONDS
         state = _signed_state(

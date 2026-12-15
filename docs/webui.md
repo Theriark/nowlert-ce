@@ -540,7 +540,7 @@ Pagination behavior is shared with Audit log:
 
 ![Delivery history filtered to the Zabbix source, all dates, newest first, first event selected (administrator, 1440 px)](images/v27.0.0-rc.1/delivery-history-zabbix-admin-1440.png)
 
-The capture shows neutral Zabbix sample events of a development installation
+The capture shows neutral Zabbix sample events
 (`storage-03`, `storage-02`, `backup-01`) with the **All dates** range and the
 first event selected, so the detail pane on the right shows its message,
 outcome, transport information and timeline. The
@@ -618,9 +618,9 @@ destinations or about deleted ones. Each event shows a readable action label
 (for example **User · Create**), translated into the chosen language; the raw
 action code (`user.create`) is never shown, but searching for it still finds the
 event, so it can be compared across installations. The capture below was
-taken on a development installation with a sample administrator account; the
+taken with a sample administrator account; the
 account names and record identifiers in it are neutral sample data (see the
-[screenshot privacy review](guides/screenshot-privacy.md)).
+[screenshot policy](guides/screenshot-privacy.md)).
 
 ![Audit log with health checks, event list and event details (administrator, 1440 px)](images/v27.0.0-rc.1/audit-log-overview-admin-1440.png)
 
