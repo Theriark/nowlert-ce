@@ -72,7 +72,7 @@ problem, recovery and success behavior of each integration and its source limits
 | Supermicro event subscription | [Redacted API readback](../images/hardware-setup/supermicro-subscription-record.png) |
 | Local Portainer stack | [Running services](../images/hardware-setup/portainer-stack-running.png) |
 | TLS listener configuration | [Listener, bind address and SNI masked](../images/hardware-setup/portainer-tls-config-sanitized.png), [forwarding and allowlist](../images/hardware-setup/portainer-tls-forwarding.png) |
-| Native Dell iDRAC event delivered | [Delivery history, controller address masked](../images/monitoring-setup/dell-native-delivery-sanitized.png) |
+| Native Dell iDRAC event delivered | [Delivery history, Dell iDRAC source filter](../images/monitoring-setup/dell-native-delivery-sanitized.png) |
 | Actual iLO callback acknowledgement | [Access log](../images/hardware-setup/portainer-hpe-callback.png) |
 | Hardware receiver delivery history | [Receiver delivery history](../images/hardware-setup/hpe-native-image-delivery.png); native iLO emission is evidenced by the callback log above |
 | Xen Orchestra Discord edit form | [Operational destination](../images/hardware-setup/nowlert-xen-destination.png) |

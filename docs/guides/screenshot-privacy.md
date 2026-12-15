@@ -58,6 +58,10 @@ These images were removed from the repository: no current document embeds
 them, or they showed an outdated screen or test data that could not be
 captured again. No current document may reference them.
 
+- `images/v3.1.0-destinations.png` and `images/v3.1.0-routing-flow.png`
+  (15 December 2026: their blur-masked destination names stayed guessable and
+  the readable test and lab wording around them could not be re-masked by
+  code, so the pair was withdrawn)
 - `images/historical/hardware-setup/hpe-native-image-delivery.png`
 - `images/historical/hardware-setup/nowlert-destinations.png`
 - `images/historical/hardware-setup/nowlert-token-list.png`
@@ -102,12 +106,10 @@ whether no current guide embeds it.
 |---|---|---|
 | `images/logo.png` | retained | current; no mask needed |
 | `images/v3.1.0-dashboard.png` | retained | historical; private values masked |
-| `images/v3.1.0-destinations.png` | retained | historical; private values masked |
 | `images/v3.1.0-delivery-history.png` | retained | historical; private values masked; not embedded |
 | `images/v3.1.0-discord-idrac.png` | retained | historical; private values masked; not embedded |
 | `images/v3.1.0-discord-unifi.png` | retained | historical; private values masked; not embedded |
 | `images/v3.1.0-discord-xen-orchestra.png` | retained | historical; private values masked |
-| `images/v3.1.0-routing-flow.png` | retained | historical; private values masked |
 | `images/v3.1.0-teams-xen-orchestra.png` | retained | historical; private values masked |
 | `images/application-setup/checkmk-all-events.jpg` | retained | current; no mask needed |
 | `images/application-setup/checkmk-sending-conditions.jpg` | retained | current; no mask needed |
@@ -148,7 +150,7 @@ whether no current guide embeds it.
 | `images/home-assistant-setup/native-delivery-proof.png` | retained | current; no mask needed; retaken with neutral sample data |
 | `images/home-assistant-setup/native-test-sanitized.png` | retained | current; private values masked |
 | `images/home-assistant-setup/transport-response-sanitized.png` | retained | current; private values masked |
-| `images/monitoring-setup/dell-native-delivery-sanitized.png` | retained | current; private values masked |
+| `images/monitoring-setup/dell-native-delivery-sanitized.png` | retained | current; no mask needed |
 | `images/monitoring-setup/drive-backup-trigger-catalogue.png` | retained | current; private values masked |
 | `images/monitoring-setup/drive-native-delivery.png` | retained | current; private values masked |
 | `images/monitoring-setup/drive-native-test-share.png` | retained | current; private values masked |

@@ -20,8 +20,6 @@ def test_stable_documentation_uses_v316_and_preserves_v252_assets():
     # the current captures live under docs/images/v27.0.0-rc.1/.
     historical_v310 = (
         "v3.1.0-dashboard.png",
-        "v3.1.0-routing-flow.png",
-        "v3.1.0-destinations.png",
     )
     for name in historical_v310:
         assert (ROOT / "docs" / "images" / name).is_file(), name

@@ -22,8 +22,6 @@ def test_v310_release_documentation_and_screenshots_remain_packaged():
 
     expected_images = (
         "v3.1.0-dashboard.png",
-        "v3.1.0-routing-flow.png",
-        "v3.1.0-destinations.png",
         "v3.1.0-discord-idrac.png",
         "v3.1.0-discord-unifi.png",
     )

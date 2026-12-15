@@ -95,7 +95,7 @@ address and save. Use **Test plugin** with a valid backup run ID, then check
 Nowlert and the destination channel. See
 [Xen Orchestra's backup-report documentation](https://docs.xen-orchestra.com/backups-and-dr/backup_reports).
 
-![Saved transport-email settings: host 192.0.2.10, SMTP port 8025](../images/hardware-setup/xen-orchestra-transport-email.png)
+![Saved transport-email settings: SMTP port 8025](../images/hardware-setup/xen-orchestra-transport-email.png)
 
 ![Saved backup-reports recipient](../images/hardware-setup/xen-orchestra-backup-reports.png)
 

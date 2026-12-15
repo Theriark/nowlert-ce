@@ -40,7 +40,7 @@ Open **Admin → Settings → Webhooks → Add a webhook**:
 Select **Send a test**. After Success, save the destination. A saved
 destination looks like this; its token is not shown:
 
-![Metabase saved Nowlert webhook destination](../images/application-setup/metabase-webhook.png)
+![Metabase saved Nowlert webhook destination; the webhook URL is masked](../images/application-setup/metabase-webhook.png)
 
 **This connection test sends an empty authenticated POST.** Nowlert acknowledges
 it with HTTP 204 without creating an event or destination delivery. An empty
