@@ -70,6 +70,11 @@ captured again. No current document may reference them.
   governed browser, could not be brought to a readable size by cropping, and
   in the backup-test case carried clipped help text in the pixels, so the
   images were dropped; the guide text stands without them)
+- `images/email-setup/noip-warning-activity-sanitized.png` (15 December 2026:
+  its text rendered 7–9 px at a 3422 px width and could be neither re-taken
+  — the standing rule keeps the M365 mailbox's content closed and no No-IP
+  notice arrives — nor made readable by cropping, so the image was dropped;
+  the guide text stands without it)
 - `images/v3.1.0-destinations.png` and `images/v3.1.0-routing-flow.png`
   (15 December 2026: their blur-masked destination names stayed guessable and
   the readable test and lab wording around them could not be re-masked by
@@ -135,7 +140,6 @@ whether no current guide embeds it.
 | `images/email-setup/gmail-api-enabled.jpg` | retained | current; no mask needed |
 | `images/email-setup/mailboxes-healthy-sanitized.png` | retained | current; private values masked |
 | `images/email-setup/microsoft-mail-read-redacted.png` | retained | current; private values masked |
-| `images/email-setup/noip-warning-activity-sanitized.png` | retained | current; private values masked |
 | `images/hardware-setup/dell-subscription-record.png` | retained | current; private values masked |
 | `images/hardware-setup/hpe-native-image-delivery.png` | retained | current; no mask needed; retaken with neutral sample data |
 | `images/hardware-setup/hpe-subscription-record.png` | retained | current; private values masked |

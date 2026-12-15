@@ -68,8 +68,6 @@ attachments are not used for matching.
    Alerts**, click **Done**, and **Save changes**. Review destination filters so
    the desired classifications are permitted.
 
-![Email Alerts Activity: a real No-IP expiry notice matched the No-IP hostname expiring rule as Warning; the search text, the hostname in the subject, the sender line and the mailbox label are masked](../images/email-setup/noip-warning-activity-sanitized.png)
-
 In Email Alerts → Activity, verify the intended mailbox, matched rule and Warning classification; then check destination delivery separately.
 
 ## Verify the complete path

@@ -118,8 +118,6 @@ Then check **Delivery history** for the same event and a successful destination
 response. A matched rule in Activity shows classification, not end-to-end
 delivery.
 
-![Email Alerts Activity: a real No-IP expiry notice matched the No-IP hostname expiring rule as Warning; the search text, the hostname in the subject, the sender line and the mailbox label are masked](../images/email-setup/noip-warning-activity-sanitized.png)
-
 In Email Alerts → Activity, verify the intended mailbox, matched rule and Warning classification; then check destination delivery separately.
 
 A matched expiry reminder does not establish the hostname's current expiry or
