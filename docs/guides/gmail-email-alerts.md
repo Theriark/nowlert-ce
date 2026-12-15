@@ -96,7 +96,9 @@ the credential file reported unreadable (`credential_file_unreadable` in
    **Inbox label** to monitor. A mailbox scans one label, so choose the label
    that receives the real No-IP notices.
 
-![Gmail and Microsoft 365 mailboxes both Healthy with Credentials configured and a recent Last sync; both account labels masked](../images/email-setup/mailboxes-healthy-sanitized.png)
+The mailbox card looks the same for every provider; here a Microsoft 365 mailbox:
+
+![Microsoft 365 mailbox Healthy with Credentials configured and a recent Last sync; the account name is masked](../images/email-setup/mailboxes-healthy-sanitized.png)
 
 Check each mailbox for Healthy, Credentials configured, and a recent Last sync; use your own account labels.
 
@@ -117,8 +119,6 @@ Confirm the mailbox, sender domain, matched rule and resulting classification.
 Then check **Delivery history** for the same event and a successful destination
 response. A matched rule in Activity shows classification, not end-to-end
 delivery.
-
-![Email Alerts Activity: a real No-IP expiry notice matched the No-IP hostname expiring rule as Warning; the search text, the hostname in the subject, the sender line and the mailbox label are masked](../images/email-setup/noip-warning-activity-sanitized.png)
 
 In Email Alerts → Activity, verify the intended mailbox, matched rule and Warning classification; then check destination delivery separately.
 

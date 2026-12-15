@@ -68,8 +68,6 @@ attachments are not used for matching.
    Alerts**, click **Done**, and **Save changes**. Review destination filters so
    the desired classifications are permitted.
 
-![Email Alerts Activity: a real No-IP expiry notice matched the No-IP hostname expiring rule as Warning; the search text, the hostname in the subject, the sender line and the mailbox label are masked](../images/email-setup/noip-warning-activity-sanitized.png)
-
 In Email Alerts → Activity, verify the intended mailbox, matched rule and Warning classification; then check destination delivery separately.
 
 ## Verify the complete path
@@ -95,7 +93,7 @@ Testing apps after seven days, after which the mailbox must be authorized again.
 Publish the application for production use if the mailbox must stay connected.
 See [Google's token-expiry documentation](https://developers.google.com/identity/protocols/oauth2#expiration).
 
-![Both provider connections Healthy with Credentials configured and a recent Last sync; both account labels masked](../images/email-setup/mailboxes-healthy-sanitized.png)
+![Microsoft 365 mailbox Healthy with Credentials configured and a recent Last sync; the account name is masked](../images/email-setup/mailboxes-healthy-sanitized.png)
 
 Check each mailbox for Healthy, Credentials configured, and a recent Last sync; use your own account labels.
 

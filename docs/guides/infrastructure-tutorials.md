@@ -46,7 +46,6 @@ problem, recovery and success behavior of each integration and its source limits
 | Page or configuration step | Capture |
 |---|---|
 | Zabbix native webhook and recipient | [Enabled media](../images/zabbix-setup/media-enabled.png), [saved recipient](../images/zabbix-setup/recipient-media.png), [problem/recovery operations](../images/zabbix-setup/action-operations.png) |
-| Zabbix native media test acceptance | [Problem](../images/zabbix-setup/native-problem-accepted.png), [recovery](../images/zabbix-setup/native-recovery-accepted.png) |
 | Checkmk saved native notification rule | [All events/method](../images/application-setup/checkmk-all-events.jpg), [recipient, account masked](../images/application-setup/checkmk-single-recipient.png), [conditions/save behavior](../images/application-setup/checkmk-sending-conditions.jpg) |
 | Sonarr saved connection and all native triggers | [Connections](../images/application-setup/sonarr-all-events.png) |
 | Radarr saved connection and all native triggers | [Connections](../images/application-setup/radarr-all-events.jpg) |
@@ -55,13 +54,13 @@ problem, recovery and success behavior of each integration and its source limits
 | Metabase hourly failure alert and native delivery proof | [Saved alert, collection label masked](../images/application-setup/metabase-delivery-alert.jpg), [native question test](../images/application-setup/metabase-native-question-delivered.png) |
 | Gmail API enabled | [API status, account header omitted](../images/email-setup/gmail-api-enabled.jpg) |
 | Microsoft delegated mailbox permission | [Mail.Read, address concealed](../images/email-setup/microsoft-mail-read-redacted.png) |
-| Both mailbox connections healthy | [Mailboxes, account labels masked](../images/email-setup/mailboxes-healthy-sanitized.png); check each mailbox for Healthy, Credentials configured, and a recent Last sync |
-| Real No-IP warning classification | [Activity, search text, hostname, sender and mailbox label masked](../images/email-setup/noip-warning-activity-sanitized.png); then check destination delivery separately |
+| Healthy mailbox connection | [Microsoft 365 mailbox card, account name masked](../images/email-setup/mailboxes-healthy-sanitized.png); check each mailbox for Healthy, Credentials configured, and a recent Last sync |
+| Real No-IP warning classification | In Email Alerts → Activity, verify the matched rule and Warning classification, then check destination delivery separately |
 | Home Assistant enabled alert automations | [Automation entities, sidebar label masked](../images/home-assistant-setup/enabled-automations-sanitized.png) |
 | Home Assistant native notification test | [Action, sidebar label masked](../images/home-assistant-setup/native-test-sanitized.png), [delivery proof](../images/home-assistant-setup/native-delivery-proof.png) |
 | Home Assistant authenticated receiver acceptance | [HTTP 204 response, sidebar label masked](../images/home-assistant-setup/transport-response-sanitized.png) |
 | TrueNAS saved Info Email service | [Service, appliance hostname masked](../images/truenas-setup/info-alert-service.png) |
-| iLO resource noise suppressed centrally | [Rule](../images/hardware-setup/ilo-resource-filter.png), [filtered outcomes](../images/hardware-setup/ilo-resource-filter-proof.png) |
+| iLO resource noise suppressed centrally | [Rule](../images/hardware-setup/ilo-resource-filter.png), [Routing Flow counters](../images/hardware-setup/ilo-resource-filter-proof.png) |
 | Hardware token scope selection | In the **Issue Event API token** dialog, confirm **Allowed integrations** holds only Supermicro, HPE iLO and Dell iDRAC before choosing **Issue token**; written steps in [the hardware guide](hardware-redfish-setup.md); [Token form](../images/hardware-setup/nowlert-token-scope.png) |
 | Issued token list, credential value excluded | Under **Event API tokens** on the **Security** page (under your account name at the bottom of the sidebar), confirm the new row shows the token name, its allowed integrations, the rate limit and **Active**; the list never shows the value. [Token list](../images/hardware-setup/nowlert-token-list.png) |
 | Configured destination list | [Destinations](../images/hardware-setup/nowlert-destinations.png) |
@@ -72,14 +71,13 @@ problem, recovery and success behavior of each integration and its source limits
 | Supermicro event subscription | [Redacted API readback](../images/hardware-setup/supermicro-subscription-record.png) |
 | Local Portainer stack | [Running services](../images/hardware-setup/portainer-stack-running.png) |
 | TLS listener configuration | [Listener, bind address and SNI masked](../images/hardware-setup/portainer-tls-config-sanitized.png), [forwarding and allowlist](../images/hardware-setup/portainer-tls-forwarding.png) |
-| Native Dell iDRAC event delivered | [Delivery history, controller address masked](../images/monitoring-setup/dell-native-delivery-sanitized.png) |
+| Native Dell iDRAC event delivered | [Delivery history, Dell iDRAC source filter](../images/monitoring-setup/dell-native-delivery-sanitized.png) |
 | Actual iLO callback acknowledgement | [Access log](../images/hardware-setup/portainer-hpe-callback.png) |
 | Hardware receiver delivery history | [Receiver delivery history](../images/hardware-setup/hpe-native-image-delivery.png); native iLO emission is evidenced by the callback log above |
 | Xen Orchestra Discord edit form | [Operational destination](../images/hardware-setup/nowlert-xen-destination.png) |
 | Xen Orchestra SMTP route | [SMTP assignment](../images/hardware-setup/nowlert-xen-routes.png) |
 | Xen Orchestra transport-email | [Host, port, security](../images/hardware-setup/xen-orchestra-transport-email.png), [authentication fields](../images/hardware-setup/xen-orchestra-transport-auth.png) |
-| Xen Orchestra backup-reports | [Recipient](../images/hardware-setup/xen-orchestra-backup-reports.png), [test controls](../images/hardware-setup/xen-orchestra-backup-test.png) |
-| Actual Xen Orchestra SMTP delivery | [Delivery history](../images/hardware-setup/xen-orchestra-delivery.png) |
+| Xen Orchestra backup-reports | [Recipient](../images/hardware-setup/xen-orchestra-backup-reports.png), [delivery history](../images/hardware-setup/xen-orchestra-delivery.png) |
 
 Controller subscriptions were configured through authenticated Redfish API
 calls, not through their SMTP WebUI forms. Their illustrated records are

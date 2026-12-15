@@ -220,9 +220,8 @@ delivers notifications to.
 
 The [WebUI guide](docs/webui.md) describes every page, and the
 [capture index](docs/images/v27.0.0-rc.1/README.md) lists every current
-capture. Older captures of earlier interfaces (v3.1.0 and v2.5.2) are kept
-only as history; the [documentation index](docs/README.md#historical-screenshots)
-lists them.
+capture. Older captures of the v3.1.0 interface are kept only as history; the
+[documentation index](docs/README.md#historical-screenshots) lists them.
 
 ---
 

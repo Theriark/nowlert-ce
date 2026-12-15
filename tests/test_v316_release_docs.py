@@ -8,8 +8,6 @@ from version import VERSION
 ROOT = Path(__file__).resolve().parents[1]
 HISTORICAL_SCREENSHOTS = (
     "v3.1.0-dashboard.png",
-    "v3.1.0-routing-flow.png",
-    "v3.1.0-destinations.png",
 )
 CURRENT_PREVIEW = (
     "v27.0.0-rc.1/dashboard-live-admin-1440.png",

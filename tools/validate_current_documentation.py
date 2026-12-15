@@ -58,8 +58,6 @@ UNCHANGED_RUNTIME_GUIDES = (
 
 HISTORICAL_SCREENSHOTS = (
     "v3.1.0-dashboard.png",
-    "v3.1.0-routing-flow.png",
-    "v3.1.0-destinations.png",
 )
 
 # The README and Docker Hub preview show the desktop (1440 px) captures of the

@@ -39,7 +39,7 @@ in a narrow browser window, not the Nowlert Mobile app.
 | `email-alerts-rules-admin-768.png` | Email Alerts, Rules tab as stacked rule cards, below the enabled-rule counts | administrator | 768 |
 | `filtering-list-admin-1440.png` | Filtering: four shared destinations (**Discord – Operations**, Slack, Teams, Webhook) with their filter names (**Operations alerts**, **Slack alerts**, **Teams alerts**, **Webhook alerts**), status and sharing badges, pinned **Actions** column, Integration behavior cards | administrator | 1440 |
 | `routing-flow-live-admin-1440.png` | Routing Flow, **Last 1 month**: counters, integration cards and the **Discord – On-call**, Nowlert Mobile and **Discord – Operations** destination cards (no active filter in the topology) | administrator | 1440 |
-| `routing-flow-live-admin-390.png` | Routing Flow, **Last 24 hours**, top of the page (counters in one column, first integration cards) | administrator | 390 |
+| `routing-flow-live-admin-390.png` | Routing Flow, **Last 1 month**, top of the page (counters in one column, first integration cards) | administrator | 390 |
 | `routing-flow-live-admin-768.png` | Routing Flow, **Last 1 month**: counters in two rows, then the integration and destination columns | administrator | 768 |
 | `security-profile-admin-1440.png` | Security for the administrator `ana.ribeiro`: **Choose picture** without **Remove**, the **A health check needs attention** notice, **Event API tokens** heading, **+ New token** | administrator | 1440 |
 | `security-profile-user-1440.png` | Security for the regular user `joao.santos`: profile with Access status Active, MFA status Disabled, one active session, Security posture Fair, and an empty **Event API tokens** list with **+ New token** | regular user | 1440 |

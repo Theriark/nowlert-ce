@@ -74,7 +74,7 @@ use a separate unfiltered destination if those events are operationally useful.
 
 ![Saved narrow iLO block rule](../images/hardware-setup/ilo-resource-filter.png)
 
-![Native iLO events filtered centrally](../images/hardware-setup/ilo-resource-filter-proof.png)
+![Routing Flow counters for the year: 1,155 delivered and 133 filtered out as destination decisions](../images/hardware-setup/ilo-resource-filter-proof.png)
 
 ## Avoid duplicate alerts across monitoring tools
 

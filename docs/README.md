@@ -109,8 +109,6 @@ the v3.1.0 interface. They do not describe the current development UI and are
 no longer embedded by the README or the WebUI guide:
 
 - `v3.1.0-dashboard.png`
-- `v3.1.0-routing-flow.png`
-- `v3.1.0-destinations.png`
 - `v3.1.0-delivery-history.png`
 - `v3.1.0-discord-xen-orchestra.png`
 - `v3.1.0-teams-xen-orchestra.png`
@@ -121,6 +119,10 @@ showed deployment labels and were restored on 2 November 2026 with those
 labels masked; the [screenshot policy](guides/screenshot-privacy.md)
 lists them. The two Xen Orchestra cards are embedded by the
 Xen Orchestra guides as historical examples.
+
+`v3.1.0-destinations.png` and `v3.1.0-routing-flow.png` were withdrawn on
+15 December 2026: their blur-masked destination names stayed guessable; the
+[screenshot policy](guides/screenshot-privacy.md) lists them.
 
 `v3.1.0-discord-idrac.png` and `v3.1.0-discord-unifi.png` are further v3.1.0
 captures that current guides do not embed.

@@ -28,7 +28,6 @@ WITHDRAWN_IMAGES = (
 )
 SANITIZED_COPIES = (
     ("email-setup/mailboxes-healthy-sanitized.png", "docs/guides/gmail-email-alerts.md"),
-    ("email-setup/noip-warning-activity-sanitized.png", "docs/guides/gmail-email-alerts.md"),
     ("hardware-setup/portainer-tls-config-sanitized.png", "docs/guides/ilo4-local-tls-listener.md"),
     ("monitoring-setup/dell-native-delivery-sanitized.png", "docs/guides/hardware-redfish-setup.md"),
     ("home-assistant-setup/enabled-automations-sanitized.png", "docs/guides/home-assistant-to-discord.md"),
