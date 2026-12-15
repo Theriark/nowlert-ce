@@ -99,8 +99,6 @@ Nowlert and the destination channel. See
 
 ![Saved backup-reports recipient](../images/hardware-setup/xen-orchestra-backup-reports.png)
 
-
-
 ![Transport authentication fields are empty on this private listener](../images/hardware-setup/xen-orchestra-transport-auth.png)
 
 The illustrated private deployment uses `alerts@example.com` as the recipient

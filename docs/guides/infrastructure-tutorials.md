@@ -77,8 +77,7 @@ problem, recovery and success behavior of each integration and its source limits
 | Xen Orchestra Discord edit form | [Operational destination](../images/hardware-setup/nowlert-xen-destination.png) |
 | Xen Orchestra SMTP route | [SMTP assignment](../images/hardware-setup/nowlert-xen-routes.png) |
 | Xen Orchestra transport-email | [Host, port, security](../images/hardware-setup/xen-orchestra-transport-email.png), [authentication fields](../images/hardware-setup/xen-orchestra-transport-auth.png) |
-| Xen Orchestra backup-reports | [Recipient](../images/hardware-setup/xen-orchestra-backup-reports.png), [delivery](../images/hardware-setup/xen-orchestra-delivery.png) |
-| Actual Xen Orchestra SMTP delivery | [Delivery history](../images/hardware-setup/xen-orchestra-delivery.png) |
+| Xen Orchestra backup-reports | [Recipient](../images/hardware-setup/xen-orchestra-backup-reports.png), [delivery history](../images/hardware-setup/xen-orchestra-delivery.png) |
 
 Controller subscriptions were configured through authenticated Redfish API
 calls, not through their SMTP WebUI forms. Their illustrated records are

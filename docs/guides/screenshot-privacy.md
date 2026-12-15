@@ -143,7 +143,7 @@ whether no current guide embeds it.
 | `images/hardware-setup/dell-subscription-record.png` | retained | current; private values masked |
 | `images/hardware-setup/hpe-native-image-delivery.png` | retained | current; no mask needed; retaken with neutral sample data |
 | `images/hardware-setup/hpe-subscription-record.png` | retained | current; private values masked |
-| `images/hardware-setup/ilo-resource-filter-proof.png` | retained | current; private values masked |
+| `images/hardware-setup/ilo-resource-filter-proof.png` | retained | current; no mask needed; retaken with neutral sample data |
 | `images/hardware-setup/ilo-resource-filter.png` | retained | current; private values masked |
 | `images/hardware-setup/nowlert-destinations.png` | retained | current; no mask needed; retaken with neutral sample data |
 | `images/hardware-setup/nowlert-hardware-destination.png` | retained | current; private values masked |
