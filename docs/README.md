@@ -84,7 +84,7 @@ record identifiers, destination names and channel labels are neutral sample
 data and are shown as they are; an e-mail address, a host name or another
 private value is masked. Captures
 whose page changed were replaced, so each one shows its page as it looks in the
-current development build. File names follow
+current interface. File names follow
 `<page>-<state>-<role>-<width>.png`; the folder index lists every file with
 what it shows, the account role and the viewport width. Pages that would show a
 mailbox identity, personal names or a private address are not captured. The
@@ -105,7 +105,7 @@ The captures below show earlier interfaces. They are kept as history only;
 no current document uses them to illustrate the current WebUI.
 
 Historical v3.1.0 screenshots live under `images/` as versioned examples of
-the v3.1.0 interface. They do not describe the current development UI and are
+the v3.1.0 interface. They do not describe the current interface and are
 no longer embedded by the README or the WebUI guide:
 
 - `v3.1.0-dashboard.png`
@@ -147,7 +147,7 @@ private details were withdrawn from the checkout and are listed there.
 from that inventory or carries EXIF or author metadata.
 
 Capture replacement images show sample accounts and sample data in the
-current development UI. Never publish captures that show passwords, destination URLs,
+current interface. Never publish captures that show passwords, destination URLs,
 API tokens, setup tokens, private hostnames, email addresses, or other
 secret/personal material. See the
 [screenshot policy](guides/screenshot-privacy.md).

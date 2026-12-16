@@ -4,15 +4,11 @@ Current Nowlert packages a responsive, dependency-free management interface in
 the application image. The browser uses the authenticated same-origin
 `/api/v2` contract and never needs direct access to SQLite or secret files.
 
-This guide describes the current development interface, which already differs
-from the released v3.1.6 WebUI; see [development after
-v3.1.6](releases/post-v3.1.6-development.md) for the list of changes. v3.1.6 is
-the last stable release; the development build is the v27.0.0 release-candidate
-line and reports application version 27.0.0. The screenshots under
-`images/v27.0.0-rc.1/` were taken on a development installation with test
-accounts and test data, between October and December 2026, except the regular
-account's Security capture, which is rendered by the interface's page tests
-against neutral sample data (see the [folder
+This guide describes the Nowlert CE 27.0.0 web interface. For what changed
+since v3.1.6, see [changes after v3.1.6](releases/post-v3.1.6-development.md).
+The screenshots under `images/v27.0.0-rc.1/` show sample accounts and sample
+data; the regular account's Security capture is rendered by the interface's
+page tests against neutral sample data (see the [folder
 index](images/v27.0.0-rc.1/README.md)). The desktop (1440 px) captures are the
 reference views of each page; the [narrow browser
 windows](#narrow-browser-windows) section shows the responsive layout at 768
@@ -544,7 +540,7 @@ Pagination behavior is shared with Audit log:
 
 ![Delivery history filtered to the Zabbix source, all dates, newest first, first event selected (administrator, 1440 px)](images/v27.0.0-rc.1/delivery-history-zabbix-admin-1440.png)
 
-The capture shows neutral Zabbix sample events of a development installation
+The capture shows neutral Zabbix sample events
 (`storage-03`, `storage-02`, `backup-01`) with the **All dates** range and the
 first event selected, so the detail pane on the right shows its message,
 outcome, transport information and timeline. The
@@ -622,9 +618,9 @@ destinations or about deleted ones. Each event shows a readable action label
 (for example **User · Create**), translated into the chosen language; the raw
 action code (`user.create`) is never shown, but searching for it still finds the
 event, so it can be compared across installations. The capture below was
-taken on a development installation with a sample administrator account; the
+taken with a sample administrator account; the
 account names and record identifiers in it are neutral sample data (see the
-[screenshot privacy review](guides/screenshot-privacy.md)).
+[screenshot policy](guides/screenshot-privacy.md)).
 
 ![Audit log with health checks, event list and event details (administrator, 1440 px)](images/v27.0.0-rc.1/audit-log-overview-admin-1440.png)
 

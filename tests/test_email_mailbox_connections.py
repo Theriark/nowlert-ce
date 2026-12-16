@@ -400,6 +400,8 @@ def test_microsoft_365_delta_sync_uses_provider_web_link(tmp_path):
         database,
         http=MicrosoftHTTP(),
         clock=lambda: now,
+        # A new Microsoft 365 mailbox needs the instance tenant.
+        oauth_applications={"gmail": {}, "microsoft_365": {"tenant_id": "organizations"}},
     )
     mailbox = service.create_mailbox(
         actor,
@@ -1410,3 +1412,65 @@ def test_provider_status_has_no_issue_when_the_credential_file_is_readable(tmp_p
     assert status["gmail"]["configured"] is True
     assert "issue" not in status["gmail"]
     assert "file-secret" not in json.dumps(status)
+
+
+TENANT_NOT_CONFIGURED = "Microsoft 365 tenant is not configured by the Nowlert administrator"
+
+
+def _microsoft_service(database, tenant_id=None):
+    application = {
+        "client_id": "client",
+        "client_secret": "secret",
+        "redirect_uri": "https://nowlert.example/ui/",
+    }
+    if tenant_id is not None:
+        application["tenant_id"] = tenant_id
+    return MailboxConnectionService(
+        database,
+        oauth_applications={"gmail": {}, "microsoft_365": application},
+    )
+
+
+def test_a_new_microsoft_mailbox_needs_the_instance_tenant(tmp_path):
+    # Without NOWLERT_EMAIL_MICROSOFT_TENANT_ID the provider reports not
+    # configured, and creating a mailbox is refused the same way: there is
+    # no "common" fallback, even when the request names a tenant.
+    database = Database(tmp_path / "state" / "nowlert.db")
+    database.migrate()
+    actor = user(database)
+    service = _microsoft_service(database)
+    assert service.provider_status()["microsoft_365"]["configured"] is False
+    for settings in ({"folder": "inbox"}, {"tenant": "common", "folder": "inbox"}):
+        with pytest.raises(MailboxConnectionError) as refused:
+            service.create_mailbox(
+                actor, actor.user_id, "microsoft_365", "alerts@example.test",
+                name="Alerts", settings=settings,
+            )
+        assert refused.value.code == "provider_not_configured"
+        assert str(refused.value) == TENANT_NOT_CONFIGURED
+
+
+def test_signing_in_needs_the_instance_tenant_but_a_stored_tenant_keeps_syncing(tmp_path):
+    database = Database(tmp_path / "state" / "nowlert.db")
+    database.migrate()
+    actor = user(database)
+    configured = _microsoft_service(database, tenant_id="organizations")
+    mailbox = configured.create_mailbox(
+        actor, actor.user_id, "microsoft_365", "alerts@example.test",
+        name="Alerts", settings={"folder": "inbox"},
+    )
+    assert mailbox.settings["tenant"] == "organizations"
+    # The instance tenant is removed later: a new sign-in is refused...
+    unset = _microsoft_service(database)
+    with pytest.raises(MailboxConnectionError) as refused:
+        unset.oauth_start(actor, mailbox.id)
+    assert refused.value.code == "provider_not_configured"
+    assert str(refused.value) == TENANT_NOT_CONFIGURED
+    # ...but the stored tenant is kept, so token refresh and sync still use it.
+    stored = unset.store.get_mailbox(actor, mailbox.id)
+    assert stored.settings["tenant"] == "organizations"
+    credentials = unset._credentials(actor, stored)
+    credentials = {**credentials, **unset._oauth_application("microsoft_365", credentials)}
+    assert unset.microsoft._token_url(stored, credentials) == (
+        "https://login.microsoftonline.com/organizations/oauth2/v2.0/token"
+    )

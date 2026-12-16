@@ -591,7 +591,7 @@ transport security, state location, and WebUI publication settings.
 Do **not** recreate legacy WebUI-managed YAML sections such as `outputs`,
 `routing`, `api.tokens`, `notifications`, `presentation`, `home_assistant`,
 `redfish`, `platform.backups`, or `webui.language` in a fresh configuration,
-whether for the v3.1.6 release or a current development build.
+whether for the v3.1.6 release or a later version.
 
 See [Current configuration model](docs/current-configuration-model.md).
 

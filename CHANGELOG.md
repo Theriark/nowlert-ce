@@ -55,6 +55,9 @@
 
 ### Changed
 
+- Microsoft 365 mailboxes: creating or re-connecting one now requires
+  `NOWLERT_EMAIL_MICROSOFT_TENANT_ID`; existing mailboxes keep syncing with their
+  stored tenant.
 - Regional settings: the default time zone is UTC. An installation that never
   saved Regional settings now shows times in UTC, and its scheduled backups
   and housekeeping run on UTC. To keep local time, choose your zone under

@@ -154,7 +154,7 @@ database-authoritative in private platform state.
 Do not add the legacy WebUI-managed `outputs`, `routing`, `api.tokens`,
 `notifications`, `presentation`, `home_assistant`, `redfish`,
 `platform.backups`, or `webui.language` sections to a fresh configuration,
-whether for the v3.1.6 release or a current development build.
+whether for the v3.1.6 release or a later version.
 
 ## Built-in integrations
 
