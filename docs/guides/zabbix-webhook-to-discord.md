@@ -77,15 +77,16 @@ recipients too.
 ## 5. Test from Zabbix
 
 In **Alerts → Media types**, click **Test** for Nowlert CE. Replace unresolved
-macros in the test form with controlled values:
+macros in the test form with example values. The test sends a real message to
+the configured destination, so point it at your own channel:
 
 | Parameter | Problem test | Recovery test |
 |---|---|---|
-| `subject` | `[SIMULATED CONDITION] Zabbix native webhook problem` | `[SIMULATED CONDITION] Zabbix native webhook recovery` |
-| `message` | `Controlled notification test; no host fault introduced.` | `Controlled notification recovery; no host fault introduced.` |
-| `host_name` | `SIMULATION-ZABBIX` | `SIMULATION-ZABBIX` |
-| `event_id` | A unique test identifier | The same test identifier |
-| `event_name` | `Nowlert native webhook test` | `Nowlert native webhook test` |
+| `subject` | `Disk space low on db-01` | `Disk space back to normal on db-01` |
+| `message` | `Free disk space on db-01 is below 10%.` | `Free disk space on db-01 is back above 10%.` |
+| `host_name` | `db-01` | `db-01` |
+| `event_id` | A unique identifier | The same identifier |
+| `event_name` | `Disk space low` | `Disk space low` |
 | `event_value` | `1` | `0` |
 | `event_nseverity` | `4` | `4` |
 | `event_source` | `0` | `0` |

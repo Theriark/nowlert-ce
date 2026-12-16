@@ -87,12 +87,12 @@ second copy of a condition already evaluated by Checkmk or Grafana.
 
 ## Verify firing and recovery from Prometheus
 
-Temporarily add a clearly labeled test alert using `expr: vector(1)` and
-`for: 0s`. After Prometheus shows it firing and Nowlert records its delivery,
-change its expression to `vector(0) > 0`. Verify the resolved notification, then
-remove the disposable test rule and reload.
+Temporarily add an alert rule named `NowlertDeliveryCheck` using
+`expr: vector(1)` and `for: 0s`. After Prometheus shows it firing and Nowlert
+records its delivery, change its expression to `vector(0) > 0`. Verify the
+resolved notification, then remove the rule and reload.
 
-The local native test passed through **Prometheus → Alertmanager → Nowlert →
+The `NowlertDeliveryCheck` rule passed through **Prometheus → Alertmanager → Nowlert →
 Operational**, delivering both firing and resolved notifications with HTTP 200.
 The temporary rule was removed. The [token-free delivery readback](../images/monitoring-setup/records/prometheus-native-validation.json)
 records these attempts. This validates the native evaluation/sending pipeline;

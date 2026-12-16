@@ -49,8 +49,8 @@ existing automations. They forward:
 | Persistent notifications | Added, updated, removed, and current notifications |
 | Lifecycle | Home Assistant startup and shutdown |
 
-The tested installation also has a sixth automation for its existing validation
-helper. That deployment-specific helper is not required by these automations.
+The installation in the screenshots also has a sixth, deployment-specific
+automation; its name is masked, and these automations do not need it.
 
 ```yaml
 # Append these entries to automations.yaml; preserve existing automations.
@@ -212,7 +212,7 @@ helper. That deployment-specific helper is not required by these automations.
   max: 10
 ```
 
-![Home Assistant Tools, States tab filtered by nowlert: the six local automations are on; the personal dashboard label in the sidebar is masked](../images/home-assistant-setup/enabled-automations-sanitized.png)
+![Home Assistant Tools, States tab filtered by nowlert: the six local automations are on; masked are the personal dashboard label in the sidebar, the account area at the bottom of the sidebar, the name of the sixth, deployment-specific automation (its entity ID, its name in the list and its friendly name in the attributes) and the six automation ID values in the attributes column](../images/home-assistant-setup/enabled-automations-sanitized.png)
 
 In Home Assistant, filter automation entities by nowlert and confirm the required alert automations are enabled.
 
@@ -251,7 +251,7 @@ Confirm Input **HTTP**, destination **Security** (or yours), route
 A direct `rest_command.nowlert_event` test also returns HTTP 204 when the receiver
 accepts the payload. This is receiver acceptance, separate from destination delivery.
 
-![Home Assistant rest_command.nowlert_event test action with the HTTP 204 response and its headers; the personal dashboard label in the sidebar is masked](../images/home-assistant-setup/transport-response-sanitized.png)
+![Home Assistant rest_command.nowlert_event test action with the HTTP 204 response and its headers; masked are the personal dashboard label in the sidebar, the account area at the bottom of the sidebar and the action's title value](../images/home-assistant-setup/transport-response-sanitized.png)
 
 Verify the action response reports HTTP 204 for receiver acceptance; this is separate from destination delivery.
 

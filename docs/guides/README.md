@@ -52,7 +52,7 @@ installation.
 
 ## Validation and lifecycle references
 
-- [Controlled integration delivery validation](controlled-integration-validation.md)
+- [Simulated integration callbacks](simulated-integration-callbacks.md)
 - [Problems, recovery and successful operations: notification lifecycle](notification-lifecycle.md)
 
 ## Current platform assumptions

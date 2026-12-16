@@ -1,5 +1,5 @@
 {
-  "run": "SIMULATION-TVBOX-84478a22",
+  "run": "tv-box-filter",
   "simulated_callbacks": 30,
   "filtered_counter_increase": 30,
   "destination_attempts": 0,

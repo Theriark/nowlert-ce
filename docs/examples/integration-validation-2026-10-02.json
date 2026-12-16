@@ -1,11 +1,11 @@
 {
   "validation_date": "2026-10-02",
-  "scope": "Controlled conditions; four synthetic callbacks and native Zabbix media tests. Not controller-origin or trigger-action proof.",
+  "scope": "Four simulated callbacks and native Zabbix media tests. Not controller-origin or trigger-action proof.",
   "deliveries": [
     {
       "source": "portainer",
-      "title": "SIMULATION 20261002 T223937 Z High authentication failures for a single user",
-      "event_name": "SIMULATION 20261002 T223937 Z High authentication failures for a single user",
+      "title": "High authentication failures for a single user",
+      "event_name": "High authentication failures for a single user",
       "event_status": "firing",
       "outcome": "delivered",
       "response_status": 200,
@@ -14,8 +14,8 @@
     },
     {
       "source": "portainer",
-      "title": "SIMULATION 20261002 T223937 Z High authentication failures for a single user",
-      "event_name": "SIMULATION 20261002 T223937 Z High authentication failures for a single user",
+      "title": "High authentication failures for a single user",
+      "event_name": "High authentication failures for a single user",
       "event_status": "resolved",
       "outcome": "delivered",
       "response_status": 200,
@@ -24,8 +24,8 @@
     },
     {
       "source": "dell_idrac",
-      "title": "[SIMULATED callback SIMULATION-20261002T223937Z] Physical disk 0:1:2 is reporting a predictive failure",
-      "event_name": "[SIMULATED callback SIMULATION-20261002T223937Z] Physical disk 0:1:2 is reporting a predictive failure",
+      "title": "Physical disk 0:1:2 is reporting a predictive failure",
+      "event_name": "Physical disk 0:1:2 is reporting a predictive failure",
       "event_status": "warning",
       "outcome": "delivered",
       "response_status": 200,
@@ -34,8 +34,8 @@
     },
     {
       "source": "dell_idrac",
-      "title": "[SIMULATED callback SIMULATION-20261002T223937Z] Physical disk 0:1:2 status returned to normal",
-      "event_name": "[SIMULATED callback SIMULATION-20261002T223937Z] Physical disk 0:1:2 status returned to normal",
+      "title": "Physical disk 0:1:2 status returned to normal",
+      "event_name": "Physical disk 0:1:2 status returned to normal",
       "event_status": "success",
       "outcome": "delivered",
       "response_status": 200,
@@ -44,8 +44,8 @@
     },
     {
       "source": "supermicro",
-      "title": "[SIMULATED callback SIMULATION-20261002T223937Z] CPU 1 temperature exceeded the warning threshold",
-      "event_name": "[SIMULATED callback SIMULATION-20261002T223937Z] CPU 1 temperature exceeded the warning threshold",
+      "title": "CPU 1 temperature exceeded the warning threshold",
+      "event_name": "CPU 1 temperature exceeded the warning threshold",
       "event_status": "warning",
       "outcome": "delivered",
       "response_status": 200,
@@ -54,8 +54,8 @@
     },
     {
       "source": "supermicro",
-      "title": "[SIMULATED callback SIMULATION-20261002T223937Z] CPU 1 temperature returned to normal",
-      "event_name": "[SIMULATED callback SIMULATION-20261002T223937Z] CPU 1 temperature returned to normal",
+      "title": "CPU 1 temperature returned to normal",
+      "event_name": "CPU 1 temperature returned to normal",
       "event_status": "success",
       "outcome": "delivered",
       "response_status": 200,
@@ -64,8 +64,8 @@
     },
     {
       "source": "unifi_drive",
-      "title": "Backup task failed [SIMULATED callback SIMULATION-20261002T224106Z]",
-      "event_name": "Backup task failed [SIMULATED callback SIMULATION-20261002T224106Z]",
+      "title": "Backup task failed",
+      "event_name": "Backup task failed",
       "event_status": "failure",
       "outcome": "delivered",
       "response_status": 200,
@@ -74,8 +74,8 @@
     },
     {
       "source": "unifi_drive",
-      "title": "Backup task completed [SIMULATED callback SIMULATION-20261002T224106Z]",
-      "event_name": "Backup task completed [SIMULATED callback SIMULATION-20261002T224106Z]",
+      "title": "Backup task completed",
+      "event_name": "Backup task completed",
       "event_status": "success",
       "outcome": "delivered",
       "response_status": 200,
@@ -84,8 +84,8 @@
     },
     {
       "source": "zabbix",
-      "title": "[SIMULATED CONDITION] Zabbix native webhook problem",
-      "event_name": "[SIMULATED CONDITION] Zabbix native webhook problem",
+      "title": "Disk space low on db-01",
+      "event_name": "Disk space low on db-01",
       "event_status": "failure",
       "outcome": "delivered",
       "response_status": 200,
@@ -94,8 +94,8 @@
     },
     {
       "source": "zabbix",
-      "title": "[SIMULATED CONDITION] Zabbix native webhook recovery",
-      "event_name": "[SIMULATED CONDITION] Zabbix native webhook recovery",
+      "title": "Disk space back to normal on db-01",
+      "event_name": "Disk space back to normal on db-01",
       "event_status": "success",
       "outcome": "delivered",
       "response_status": 200,

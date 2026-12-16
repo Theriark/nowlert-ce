@@ -28,12 +28,12 @@ These configurations apply to Nowlert CE 27.0.0 or later.
 | [Sonarr](sonarr-to-nowlert.md) | Native POST webhook, scoped header, all 13 triggers | Native tests delivered; enabled-trigger screenshot included. |
 | [Radarr](radarr-to-nowlert.md) | Native POST webhook, scoped header, all 12 triggers | Native tests delivered; enabled-trigger screenshot included. |
 | [Metabase](metabase-to-nowlert.md) | Bearer webhook, real failed-delivery question, hourly alert | Healthy run suppressed; separate native question test delivered to Discord, HTTP 200. |
-| [Grafana](grafana-to-nowlert.md) | Native Bearer webhook contact point, resolved notifications enabled, distinct telemetry query-health rule | Controlled Grafana-managed rule firing and recovery delivered, HTTP 200. |
-| [Prometheus](prometheus-to-nowlert.md) | Alertmanager webhook, private token file, resolved notifications enabled, configuration-reload health rule | Controlled Prometheus rule firing and recovery delivered through Alertmanager, HTTP 200. |
+| [Grafana](grafana-to-nowlert.md) | Native Bearer webhook contact point, resolved notifications enabled, distinct telemetry query-health rule | Disposable Grafana-managed rule firing and recovery delivered, HTTP 200. |
+| [Prometheus](prometheus-to-nowlert.md) | Alertmanager webhook, private token file, resolved notifications enabled, configuration-reload health rule | Disposable Prometheus rule firing and recovery delivered through Alertmanager, HTTP 200. |
 | [Zabbix](zabbix-webhook-to-discord.md) | Importable 7.4 Webhook media, all-severity recipient, existing problem/recovery action | Native media problem and recovery tests delivered, HTTP 200. Real trigger/action lifecycle remains untested. |
 | [GitHub Actions reference](../github-actions.md) | Public HTTPS callback required | Reference only; no repository hooks are configured in this walkthrough. |
 
-[Controlled integration validation](controlled-integration-validation.md) records
+[Simulated integration callbacks](simulated-integration-callbacks.md) records
 successful simulated problem/recovery callbacks for Portainer, UniFi Drive,
 Dell and Supermicro, plus live verification of the Network Accessed/firewall
 filter. These simulations do not replace native source-emission proof.
@@ -56,9 +56,9 @@ problem, recovery and success behavior of each integration and its source limits
 | Microsoft delegated mailbox permission | [Mail.Read, address concealed](../images/email-setup/microsoft-mail-read-redacted.png) |
 | Healthy mailbox connection | [Microsoft 365 mailbox card, account name masked](../images/email-setup/mailboxes-healthy-sanitized.png); check each mailbox for Healthy, Credentials configured, and a recent Last sync |
 | Real No-IP warning classification | In Email Alerts → Activity, verify the matched rule and Warning classification, then check destination delivery separately |
-| Home Assistant enabled alert automations | [Automation entities, sidebar label masked](../images/home-assistant-setup/enabled-automations-sanitized.png) |
+| Home Assistant enabled alert automations | [Automation entities; sidebar dashboard label and account area, one deployment-specific automation name and the automation IDs masked](../images/home-assistant-setup/enabled-automations-sanitized.png) |
 | Home Assistant native notification test | [Action, sidebar label and notification ID masked](../images/home-assistant-setup/native-test-sanitized.png), [delivery proof](../images/home-assistant-setup/native-delivery-proof.png) |
-| Home Assistant authenticated receiver acceptance | [HTTP 204 response, sidebar label masked](../images/home-assistant-setup/transport-response-sanitized.png) |
+| Home Assistant authenticated receiver acceptance | [HTTP 204 response; sidebar dashboard label and account area and the action title masked](../images/home-assistant-setup/transport-response-sanitized.png) |
 | TrueNAS saved Info Email service | [Service; top-bar account area, Override Admin Email address and sidebar hostname masked](../images/truenas-setup/info-alert-service.png) |
 | iLO resource noise suppressed centrally | [Rule](../images/hardware-setup/ilo-resource-filter.png), [Routing Flow counters](../images/hardware-setup/ilo-resource-filter-proof.png) |
 | Hardware token scope selection | In the **Issue Event API token** dialog, confirm **Allowed integrations** holds only Supermicro, HPE iLO and Dell iDRAC before choosing **Issue token**; written steps in [the hardware guide](hardware-redfish-setup.md); [Token form](../images/hardware-setup/nowlert-token-scope.png) |
