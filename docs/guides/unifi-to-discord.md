@@ -96,7 +96,7 @@ deployment's forwarding alarm. The Schedule trigger is a timer, not a source
 event subscription. This setup forwards available alarm events, not video or
 every raw telemetry sample; thumbnails were left off.
 
-![Protect forwarding alarms and the detail panel; the location-labelled alarm names and the history entries in the detail panel are masked](../images/unifi-setup/protect-alarms.png)
+![Protect forwarding alarms and the detail panel; five areas are masked: the whole left-hand column, the location-labelled alarm names, the top-right corner of the page, the list column between Last Triggered and the detail panel, and the history entries in the detail panel](../images/unifi-setup/protect-alarms.png)
 
 In Protect Alarm Manager, confirm the four forwarding alarms are enabled and
 inspect each trigger and eligible-device scope. Use your own camera/location
