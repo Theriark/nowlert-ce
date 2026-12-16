@@ -49,7 +49,7 @@ verify its resolved notification. Remove the disposable rule and test policy
 afterward. This tests Grafana's evaluator and sender without introducing a
 physical infrastructure fault.
 
-Our controlled native rule delivered both **Firing** and **Resolved** to
+A disposable native rule delivered both **Firing** and **Resolved** to
 Operational with HTTP 200. The temporary rule and policy were removed.
 The [token-free delivery readback](../images/monitoring-setup/records/grafana-native-validation.json)
 records these two attempts. These are native rule tests, not laptop-generated

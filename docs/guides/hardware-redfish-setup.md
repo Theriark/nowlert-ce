@@ -256,10 +256,10 @@ Follow the action target advertised by the device. The observed calls were:
 ```json
 {
   "EventType": "Alert",
-  "EventID": "NOWLERT-TEST-UNIQUE-ID",
+  "EventID": "replace-with-a-unique-id",
   "EventTimestamp": "2026-10-02T01:00:00Z",
   "Severity": "OK",
-  "Message": "NOWLERT TEST EVENT: delivery check. No hardware fault.",
+  "Message": "Delivery check from the controller. No hardware fault.",
   "MessageID": "iLOEvents.2.0.ServerPowerOn",
   "MessageArgs": [],
   "OriginOfCondition": "/redfish/v1/Systems/1"
