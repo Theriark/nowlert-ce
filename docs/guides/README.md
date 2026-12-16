@@ -5,10 +5,10 @@ platform model. They are written for operators evaluating or deploying Nowlert
 rather than for historical release compatibility.
 
 Every packaged screenshot has a row in the
-[screenshot privacy policy](screenshot-privacy.md), which records whether
-private values in it are masked; captures that showed private account or deployment details
-carry solid black masks over those details, and the seven that could not be
-masked in place have sanitized copies. Addresses and site
+[image inventory](../images/INVENTORY.md), which records whether it contains
+masks; private account or deployment details carry solid black masks, as the
+[screenshot privacy policy](screenshot-privacy.md) requires, and the seven
+captures that could not be masked in place have sanitized copies. Addresses and site
 names in the examples and validation records are anonymized (validation records
 use RFC 5737 documentation addresses); substitute your own values.
 

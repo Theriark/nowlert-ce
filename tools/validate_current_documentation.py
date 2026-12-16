@@ -220,7 +220,7 @@ for relative in (
     if f"Current development uses database schema **{schema}**" not in text:
         raise SystemExit(f"ERROR: current development schema drift in {relative}; expected {schema}")
 
-privacy = (ROOT / "docs/guides/screenshot-privacy.md").read_text(encoding="utf-8")
+privacy = (ROOT / "docs/images/INVENTORY.md").read_text(encoding="utf-8")
 for asset in re.findall(r"^- `(images/[^`]+)`", privacy, re.MULTILINE):
     withdrawn_path = ROOT / "docs" / asset
     # An empty placeholder may remain where the withdrawing tool could
@@ -228,7 +228,7 @@ for asset in re.findall(r"^- `(images/[^`]+)`", privacy, re.MULTILINE):
     if withdrawn_path.exists() and withdrawn_path.stat().st_size > 0:
         raise SystemExit(f"ERROR: withdrawn private capture remains: {asset}")
     for document in FILES:
-        if document.name != "screenshot-privacy.md" and "releases" not in document.relative_to(ROOT).parts:
+        if document.name != "INVENTORY.md" and "releases" not in document.relative_to(ROOT).parts:
             if asset in document.read_text(encoding="utf-8"):
                 raise SystemExit(f"ERROR: withdrawn capture reference in {document.relative_to(ROOT)}: {asset}")
 
@@ -237,10 +237,10 @@ for path in sorted((ROOT / "docs" / "images").rglob("*")):
     if path.is_file() and path.suffix.lower() in RASTER_SUFFIXES and path.stat().st_size > 0:
         relative = path.relative_to(ROOT / "docs").as_posix()
         if relative not in inventory:
-            raise SystemExit(f"ERROR: raster without a screenshot-privacy inventory row: {relative}")
+            raise SystemExit(f"ERROR: raster without an image inventory row: {relative}")
 for relative in sorted(inventory):
     if not (ROOT / "docs" / relative).is_file():
-        raise SystemExit(f"ERROR: screenshot-privacy inventory row without a file: {relative}")
+        raise SystemExit(f"ERROR: image inventory row without a file: {relative}")
 
 for document in FILES:
     if "releases" in document.relative_to(ROOT).parts:

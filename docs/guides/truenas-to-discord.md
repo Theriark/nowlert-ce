@@ -43,7 +43,7 @@ Open **System → Alert Settings**. Add or edit an **E-Mail** alert service:
 - Override Admin Email: `alerts@example.com`, or your accepted alert recipient.
 - Save the service.
 
-![Saved Info email alert service; the appliance hostname in the sidebar is masked](../images/truenas-setup/info-alert-service.png)
+![Saved Info email alert service; three areas are masked: the account area at the top right of the top bar, the Override Admin Email address and the appliance hostname in the sidebar](../images/truenas-setup/info-alert-service.png)
 
 Save an enabled Email alert service at Info level with your intended recipient, then send its native test.
 

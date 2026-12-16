@@ -54,11 +54,10 @@ UniFi's own email/mobile notifications.
 
 Use a hostname and certificate that the console can resolve and trust. In this
 deployment the site's plain HTTP address redirected requests to HTTPS, so the
-Network and Protect webhooks use the HTTPS destination directly. The saved
-Drive callback is the exception: it uses the published container port over
-private-LAN HTTP, as recorded in
-[Drive native validation](#drive-native-validation-3-october-2026). Check the
-listener configuration before relying on plain HTTP.
+Network and Protect webhooks use the HTTPS destination directly. A Drive
+callback can use the published container port over private-LAN HTTP instead;
+plain HTTP encrypts neither the callback nor its token, so check the listener
+configuration before relying on it and prefer HTTPS for new deployments.
 
 ## 3. Network: cover every available event category
 
@@ -97,7 +96,7 @@ deployment's forwarding alarm. The Schedule trigger is a timer, not a source
 event subscription. This setup forwards available alarm events, not video or
 every raw telemetry sample; thumbnails were left off.
 
-![Protect forwarding alarms and the detail panel; the location-labelled alarm names and the history entries in the detail panel are masked](../images/unifi-setup/protect-alarms.png)
+![Protect forwarding alarms and the detail panel; five areas are masked: the whole left-hand column, the location-labelled alarm names, the top-right corner of the page, the list column between Last Triggered and the detail panel, and the history entries in the detail panel](../images/unifi-setup/protect-alarms.png)
 
 In Protect Alarm Manager, confirm the four forwarding alarms are enabled and
 inspect each trigger and eligible-device scope. Use your own camera/location
@@ -145,9 +144,9 @@ a representative default Drive payload using its restricted token: the
 receiver returned HTTP 204 and the notification reached Storage with HTTP 200.
 This validates parsing, authentication, route assignment and destination
 delivery. It is **not evidence that UNAS emitted a native callback**. Native
-Drive delivery was verified separately on 3 October; see
-[Drive native validation](#drive-native-validation-3-october-2026). Do not
-provoke a storage fault or change production backup jobs merely to force a test.
+Drive delivery can be checked separately; see
+[Check a native Drive alarm](#check-a-native-drive-alarm). Do not provoke a
+storage fault or change production backup jobs merely to force an alarm.
 
 ![UniFi Drive events in Nowlert Delivery history with the selected event's message, outcome and transport information](../images/unifi-setup/drive-receiver-delivery.png)
 
@@ -223,24 +222,18 @@ emitted. Review event coverage again after a UniFi upgrade or hardware change.
 See [Ubiquiti's Alarm Manager documentation](https://help.ui.com/hc/en-us/articles/27721287753239-UniFi-Alarm-Manager-Customize-Alerts-Integrations-and-Automations-Across-UniFi)
 and [Protect webhook documentation](https://help.ui.com/hc/en-us/articles/25478744592023-Send-UniFi-Protect-Alerts-to-Web-Services-using-Webhooks).
 
-## Drive native validation: 3 October 2026
+## Check a native Drive alarm
 
-The saved **Shared Drive Created** alarm was exercised by creating an empty,
-admin-only share named `NowlertNativeValidation20261003`. No production share
-or file was modified. This installation's saved Drive callback uses the private
-LAN endpoint `http://192.0.2.10:18080/unifi/drive` with its scoped token
-header; it differs from the HTTPS example above. Private HTTP does not encrypt
-the callback or the token. Prefer compatible HTTPS for new deployments.
+The saved **Shared Drive Created** alarm fires when a share is created, so it
+can show the whole path without touching existing data. In Drive, create an
+empty, admin-only share (for example `Team Archive`). Nowlert receives
+**Shared Drive Created** and delivers it through the **UniFi Drive HTTP** route
+to the Discord destination; **Delivery history** shows the attempt and
+Discord's response, such as **HTTP 200**. Deactivate the empty share
+afterwards.
 
-The native alarm produced **Shared Drive Created** in Nowlert at 02:37
-Europe/London, delivered through **UniFi Drive HTTP** to **Storage**, attempt 1,
-Discord **HTTP 200**. This proves native informational Drive emission. It does
-not prove a disk fault, backup failure, or recovery pair. Prior failure/recovery
-receiver tests remain labelled simulations.
+![Shared Drive Created delivered through the UniFi Drive HTTP route with HTTP 200; the account label in the sidebar is masked](../images/monitoring-setup/drive-native-delivery.png)
 
-![Empty share used for native Drive validation](../images/monitoring-setup/drive-native-test-share.png)
-
-![Native Drive alarm delivered to Storage](../images/monitoring-setup/drive-native-delivery.png)
-
-The empty validation share was deactivated after capture; it contains zero files
-and zero folders. The existing forwarding alarm remains enabled.
+A **Shared Drive Created** delivery shows that native informational Drive
+alarms reach Nowlert. It does not show a disk fault, a backup failure or a
+recovery pair.

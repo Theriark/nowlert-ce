@@ -202,6 +202,7 @@ the only account roles are administrator and user. The account names, owner
 chips, destination names and channel labels in these captures are neutral
 sample data of a development installation, so nothing in them is masked. No
 credential, token, private address or personal data is shown. The [screenshot privacy policy](docs/guides/screenshot-privacy.md)
+states the masking rules and the [image inventory](docs/images/INVENTORY.md)
 lists every image.
 
 ## Sign in

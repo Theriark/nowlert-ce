@@ -235,10 +235,10 @@ action: persistent_notification.create
 data:
   title: Centralized notification delivery test
   message: Native Home Assistant notification forwarded to the centralized alert receiver.
-  notification_id: nowlert_tutorial_validation
+  notification_id: nowlert_delivery_check
 ```
 
-![Home Assistant Tools, Actions tab in YAML mode with the persistent_notification.create test action; the personal dashboard label in the sidebar is masked](../images/home-assistant-setup/native-test-sanitized.png)
+![Home Assistant Tools, Actions tab in YAML mode with the persistent_notification.create test action; the personal dashboard label in the sidebar and the notification ID value are masked](../images/home-assistant-setup/native-test-sanitized.png)
 
 Run the YAML action above in Home Assistant and then verify its corresponding delivery in Nowlert.
 
@@ -260,7 +260,7 @@ Dismiss only the disposable test notification afterward:
 ```yaml
 action: persistent_notification.dismiss
 data:
-  notification_id: nowlert_tutorial_validation
+  notification_id: nowlert_delivery_check
 ```
 
 ## Troubleshooting
