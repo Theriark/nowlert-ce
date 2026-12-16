@@ -42,17 +42,17 @@ alone does not establish that a real rule or recovery notification works.
 
 ![Grafana native contact-point test succeeded](../images/monitoring-setup/grafana-native-test.png)
 
-For the full lifecycle, create a clearly named disposable Grafana-managed rule
-with a math expression `1 > 0`, using a dedicated test notification policy.
-After its firing notification arrives, change the expression to `0 > 0` and
-verify its resolved notification. Remove the disposable rule and test policy
-afterward. This tests Grafana's evaluator and sender without introducing a
+For the full lifecycle, create a disposable Grafana-managed rule named
+**Nowlert delivery check** with a math expression `1 > 0`, using a dedicated
+notification policy. After its firing notification arrives, change the
+expression to `0 > 0` and verify its resolved notification. Remove the rule and
+its policy afterward. This tests Grafana's evaluator and sender without introducing a
 physical infrastructure fault.
 
-A disposable native rule delivered both **Firing** and **Resolved** to
-Operational with HTTP 200. The temporary rule and policy were removed.
+The **Nowlert delivery check** rule delivered both **Firing** and **Resolved**
+to Operational with HTTP 200. The temporary rule and policy were removed.
 The [token-free delivery readback](../images/monitoring-setup/records/grafana-native-validation.json)
-records these two attempts. These are native rule tests, not laptop-generated
+records these two attempts. These are native rule deliveries, not laptop-generated
 callbacks and not evidence of a physical device fault.
 
 ## Avoid duplicate monitoring

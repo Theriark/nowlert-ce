@@ -1,10 +1,10 @@
-# Controlled integration delivery validation
+# Simulated integration callbacks
 
 When a source cannot easily be made to emit a real fault and its recovery, you
 can check the Nowlert side with simulated callbacks. This example exercised four
-integrations on a Nowlert test installation. Each request used a payload in the
+integrations on a Nowlert installation. Each request used a payload in the
 application's native format, a temporary source-scoped token, and the real
-selected route and destination. The temporary test tokens were revoked
+selected route and destination. The temporary tokens were revoked
 afterwards.
 
 | Integration | Conditions exercised | Assigned destination | Receiver | Delivery |

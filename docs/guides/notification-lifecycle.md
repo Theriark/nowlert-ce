@@ -24,7 +24,7 @@ an accepted request alone does not prove a Discord or Teams message arrived.
 | Xen Orchestra | Failed/partial backup report | Completed backup report | Completion of one backup is a successful operation, not a recovery for every earlier backup failure. |
 | Grafana / Prometheus / Zabbix | Native firing/problem state | Native resolved/recovery state | Enable recovery delivery in the source's notification configuration. |
 
-## Installation audit: 2 October 2026
+## What an existing installation shows
 
 Checkmk's broad native rule forwards all notification types. Receiver logs showed
 HTTP 400 for long-form WARNING and CRITICAL states; those aliases are now accepted

@@ -121,9 +121,9 @@ Discord HTTP 200. This verifies the receiver and destination path; it is not a
 Portainer-originated alert. The capture below shows such test events delivered
 to a Discord destination.
 
-### Verified native rule emission: 3 October 2026
+### Check native rule emission
 
-A controlled check temporarily set **High Authentication Failures (Single User)**
+A check temporarily set **High Authentication Failures (Single User)**
 to a positive threshold of **1**, retaining its five-minute window and Warning
 severity. Two deliberately invalid logins for the existing administrator caused
 Portainer to create an active alert. No password or production workload changed.
@@ -136,9 +136,9 @@ Nowlert recorded **High Authentication Failures (Single User) [warning]** as
 directly to the receiver. The [token-free delivery record](../images/monitoring-setup/records/portainer-native-validation.json)
 contains the evidence.
 
-The threshold was restored to **10** over **5 minutes**, still enabled. Use
-temporary thresholds only in an approved controlled test; restore the saved
-production values immediately afterwards. The earlier nonexistent-user and
+The threshold was restored to **10** over **5 minutes**, still enabled. Change
+thresholds only temporarily and with approval; restore the saved production
+values immediately afterwards. The earlier nonexistent-user and
 zero-threshold checks did not establish native emission.
 
 ![Production threshold restored](../images/monitoring-setup/portainer-threshold-restored-new.png)

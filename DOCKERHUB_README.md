@@ -54,7 +54,7 @@ images; this does not claim that development changes have been published.
 
 Nowlert CE is a desktop web application. These captures show the WebUI of the
 v27.0.0 release-candidate line at desktop width (1440 × 900 px), taken on a
-development installation with test accounts and test data. The stable `3.1.6` image has an
+development installation with sample accounts and sample data. The stable `3.1.6` image has an
 older WebUI.
 
 ### Dashboard

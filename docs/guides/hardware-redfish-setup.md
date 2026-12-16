@@ -316,7 +316,7 @@ and use a narrow destination block rule. The [coverage audit](centralized-event-
 shows the saved rule and actual filtered outcomes. Avoid filtering every Ok event,
 which can also suppress useful hardware recovery notifications.
 
-## Dell native validation: 3 October 2026
+## Dell: a separate TLS listener
 
 iDRAC8 could not negotiate TLS with the original iLO listener, so a separate
 Nginx listener was deployed at `https://192.0.2.10:18445/redfish/dell`.
@@ -341,7 +341,7 @@ validation before being advertised as tested.
 
 In Delivery history, select the Dell native test and verify its input, route, destination and Delivered outcome without publishing controller addresses.
 
-## Supermicro native validation: 3 October 2026
+## Supermicro: an HTTP relay
 
 TLS negotiation still stalled on both HTTPS listeners, so a separate HTTP relay
 was deployed at
@@ -376,19 +376,19 @@ hardware fault/recovery pair. The TLS stall's root cause remains unresolved.
 Its earlier Destination PATCH returned HTTP 200 but readback retained the old
 URL; always check the saved subscription rather than relying on PATCH status.
 
-### Controller-native severity tests: 4 October 2026
+### Check severities with the controller's test event
 
-The same Supermicro controller's `EventService.SendTestEvent` action was invoked
-twice, with explicit Warning and OK severities and messages identifying them as
-test events with no hardware fault. Both action responses were HTTP 200. Nowlert
-recorded the Warning event at 04:23:36 UTC and the Successful event at 04:24:06
-UTC, each delivered to Discord on attempt 1 with HTTP 200 and no error.
+Invoke the controller's `EventService.SendTestEvent` action twice, once with
+Warning and once with OK severity, and give each a message that says there is
+no hardware fault. Each action should return HTTP 200. In Nowlert **Delivery
+history**, the Warning event and the Successful event should each be delivered
+to Discord on attempt 1 with HTTP 200 and no error.
 
-These callbacks originated from the controller, rather than a mock server or
-an HTTP client posting directly to Nowlert. They verify native transport and
-severity classification; they do not establish physical fault detection or a
-real hardware fault/recovery pair. The isolated HTTP relay is still required
-for this controller.
+These callbacks come from the controller itself, not from a mock server or an
+HTTP client posting directly to Nowlert. They show native transport and severity
+classification; they do not show physical fault detection or a real hardware
+fault/recovery pair. On this controller the isolated HTTP relay above is still
+required.
 
 ![Supermicro Redfish events in Nowlert Delivery history with the selected event's message, outcome and transport information](../images/monitoring-setup/supermicro-native-test-pair.png)
 

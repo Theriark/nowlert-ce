@@ -184,7 +184,7 @@ The configured certificate should match the hostname used by sending
 appliances. Use a certificate issued by an authority the appliances trust
 whenever possible.
 
-A self-signed certificate can be used for controlled testing, but each sender
+A self-signed certificate can be used for testing, but each sender
 must explicitly trust it or support certificate-verification exceptions. Avoid
 disabling certificate verification globally.
 

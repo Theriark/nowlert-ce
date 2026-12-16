@@ -77,7 +77,8 @@ recipients too.
 ## 5. Test from Zabbix
 
 In **Alerts → Media types**, click **Test** for Nowlert CE. Replace unresolved
-macros in the test form with example values:
+macros in the test form with example values. The test sends a real message to
+the configured destination, so point it at your own channel:
 
 | Parameter | Problem test | Recovery test |
 |---|---|---|
