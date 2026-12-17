@@ -95,11 +95,11 @@ rules:
 
 Newer versions add further Kubernetes and add-on rules; Portainer 3.1.0 lists
 16, including Image Vulnerabilities and the add-on store's Bytes Near Capacity
-and Key Count Near Capacity rules. High Authentication Failures (Single User)
-and the two add-on store rules are Warning; the others show Critical (Image
-Vulnerabilities is set per severity, and the CPU, memory and network rules
-also have warning and info thresholds). Enable the rules your version lists
-that apply to your environments.
+and Key Count Near Capacity rules. On a default install these rules use
+Critical, except High Authentication Failures (Single User) and the add-on
+store rules (Warning). An admin can change a rule's severity to Critical,
+Warning or Info. Enable the rules your version lists that apply to your
+environments.
 
 ![Enabled Portainer alert rules in Portainer 2.45.1, each with its Critical or Warning severity badge; the account area at the top right is masked](../images/portainer-setup/all-rules-enabled.png)
 
