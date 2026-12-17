@@ -709,8 +709,8 @@
     }
     const sharedLabel = repeated(titles.values());
     for (const route of routes) {
-      const title = titles.get(route.id);
-      if (sharedLabel(title) && route.name) titles.set(route.id, t("{0}: {1}", title, route.name));
+      const label = titles.get(route.id);
+      if (sharedLabel(label) && route.name) titles.set(route.id, t("{0}: {1}", label, route.name));
     }
     return titles;
   }
@@ -1088,11 +1088,11 @@
 
     const titles = routeTitles(ordered.routeOrder);
     for (const r of ordered.routeOrder) {
-      const title = titles.get(r.id);
-      const node = createNode("route", r.id, t("{0}: {1}. View details", title, r.name));
+      const label = titles.get(r.id);
+      const node = createNode("route", r.id, t("{0}: {1}. View details", label, r.name));
       node.append(sourceIcon(r.source));
       const text = el("div", "rf-node-copy");
-      text.append(el("strong", "", title), userData(el("small", "", r.name)), el("span", "rf-green", t("Enabled · {0}", r.input_type || t("Any input"))));
+      text.append(el("strong", "", label), userData(el("small", "", r.name)), el("span", "rf-green", t("Enabled · {0}", r.input_type || t("Any input"))));
       node.append(text);
     }
 
