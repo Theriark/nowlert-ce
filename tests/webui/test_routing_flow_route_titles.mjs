@@ -120,7 +120,7 @@ test("a title that already holds the route's name says so, so the node gives the
 test("the route node gives the route's name once", () => {
   const start = SOURCE.indexOf("    const titles = routeTitles(ordered.routeOrder);");
   const loop = SOURCE.slice(start, SOURCE.indexOf("\n    }\n", start));
-  assert.match(loop, /const name = routeDisplayName\(r\);/);
+  assert.match(loop, /const name = \(typeof routeDisplayName === "function" \? routeDisplayName\(r\) : r\.name\);/);
   assert.match(loop, /createNode\("route", r\.id, t\("\{0\}: \{1\}\. View details", plain\.label, name\)\)/);
   assert.match(loop, /if \(!named\) text\.append\(userData\(el\("small", "", name\)\)\)/);
 });

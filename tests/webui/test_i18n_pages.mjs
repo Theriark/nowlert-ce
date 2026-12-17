@@ -7905,7 +7905,8 @@ for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL", "ru-RU"]) {
 test("clamped Audit health details have a tooltip and expand", {timeout: 120000}, async (t) => {
   const binary = needChrome(t);
   if (!binary) return;
-  const long = "NFS backup destination nas-backup-01 could not be written: permission denied on /mnt/backups/nowlert while creating the snapshot staging folder; check the export options.";
+  // Longer than the eight lines a card shows.
+  const long = "NFS backup destination nas-backup-01 could not be written: permission denied on /mnt/backups/nowlert while creating the snapshot staging folder; check the export options. The previous attempt on nas-backup-02 failed the same way: permission denied on /mnt/backups/nowlert-secondary while creating the snapshot staging folder; check that the container user may write to both exports.";
   const transform = (pathname, body) => {
     if (pathname === "/api/v2/health-checks") body.checks = (body.checks || []).map((check, index) => index === 0 ? {...check, status: "warning", detail: long, detail_parts: undefined} : check);
     return body;

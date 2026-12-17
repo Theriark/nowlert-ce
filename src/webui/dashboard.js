@@ -411,7 +411,7 @@ function routeAssignmentRenderOptions() {
   const routes = (state.routes || []).filter((item) => {
     if (!query) return true;
     const descriptor = routeSourceDescriptor(item.source, item.input_type);
-    return `${item.name} ${routeDisplayName(item)} ${descriptor.integration} ${descriptor.input} ${item.priority_name || ""}`.toLowerCase().includes(query);
+    return `${item.name} ${(typeof routeDisplayName === "function" ? routeDisplayName(item) : item.name)} ${descriptor.integration} ${descriptor.input} ${item.priority_name || ""}`.toLowerCase().includes(query);
   });
   options.replaceChildren();
   if (!routes.length) {
@@ -425,7 +425,7 @@ function routeAssignmentRenderOptions() {
     const row = element("label", { className: "route-assignment-option" }, [
       checkbox,
       element("span", { className: "route-assignment-option-copy" }, [
-        userDataText("strong", routeDisplayName(route)),
+        userDataText("strong", (typeof routeDisplayName === "function" ? routeDisplayName(route) : route.name)),
         element("small", {}, [descriptor.integration, " · ", descriptor.input, " · ", capitalize(route.priority_name || "normal")]),
       ]),
       status,
@@ -587,7 +587,7 @@ renderFlow = function renderAssignmentFlow() {
           title: routeStatus.detail,
         }, [
           flowSignal(firstStatus, `${inputStatus.detail}; ${routeStatus.detail}`),
-          element("div", {}, [element("strong", { text: routeDisplayName(route) }), element("small", { text: countText("{0} destination|{0} destinations", route.destination_count) })]),
+          element("div", {}, [element("strong", { text: (typeof routeDisplayName === "function" ? routeDisplayName(route) : route.name) }), element("small", { text: countText("{0} destination|{0} destinations", route.destination_count) })]),
           flowSignal(destinationStatus.state, destinationStatus.detail, true),
         ]),
         element("div", {
