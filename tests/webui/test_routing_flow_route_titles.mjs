@@ -42,7 +42,10 @@ function titlesFor(catalogue = {}) {
     functionSource("routeTitles"),
     "this.routeTitles = routeTitles;",
   ].join("\n"), context);
-  return (routes) => Object.fromEntries(context.routeTitles(routes));
+  // The title each node shows; detailsFor gives the whole entry.
+  const titles = (routes) => Object.fromEntries([...context.routeTitles(routes)].map(([id, entry]) => [id, entry.label]));
+  titles.detailsFor = (routes) => Object.fromEntries(context.routeTitles(routes));
+  return titles;
 }
 
 const ROUTES = [
@@ -83,4 +86,26 @@ test("the input wording follows the installation language", () => {
   const titles = titlesFor(de)(ROUTES.slice(0, 2));
   assert.equal(titles.z1, `Zabbix (${de.HTTP ?? "HTTP"})`);
   assert.equal(titles.z2, `Zabbix (${de.SMTP ?? "SMTP"})`);
+});
+
+test("a title that already holds the route's name says so, so the node gives the name once", () => {
+  const details = titlesFor().detailsFor([
+    {id: "a", source: "grafana", input_type: "http", name: "Operations"},
+    {id: "b", source: "grafana", input_type: "http", name: "Storage"},
+    {id: "c", source: "grafana", input_type: "smtp", name: "Mail"},
+  ]);
+  assert.deepEqual(JSON.parse(JSON.stringify(details)), {
+    a: {label: "Grafana (HTTP): Operations", plain: {label: "Grafana (HTTP)"}, named: true},
+    b: {label: "Grafana (HTTP): Storage", plain: {label: "Grafana (HTTP)"}, named: true},
+    c: {label: "Grafana (SMTP)", plain: {label: "Grafana (SMTP)"}, named: false},
+  });
+});
+
+// The node: the label once in the title; the small name line only when the
+// title does not already hold the name; the accessible label names it once.
+test("the route node gives the route's name once", () => {
+  const start = SOURCE.indexOf("    const titles = routeTitles(ordered.routeOrder);");
+  const loop = SOURCE.slice(start, SOURCE.indexOf("\n    }\n", start));
+  assert.match(loop, /createNode\("route", r\.id, t\("\{0\}: \{1\}\. View details", plain\.label, r\.name\)\)/);
+  assert.match(loop, /if \(!named\) text\.append\(userData\(el\("small", "", r\.name\)\)\)/);
 });

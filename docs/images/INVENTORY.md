@@ -24,7 +24,7 @@ Paths are relative to `docs/`.
 | `images/application-setup/metabase-webhook.png` | retained | current; masked |
 | `images/application-setup/radarr-all-events.jpg` | retained | current; no mask |
 | `images/application-setup/semaphore-native-test.png` | retained | current; masked |
-| `images/application-setup/sonarr-all-events.png` | retained | current; masked |
+| `images/application-setup/sonarr-all-events.png` | retained | current; no mask |
 | `images/email-setup/gmail-api-enabled.jpg` | retained | current; no mask |
 | `images/email-setup/mailboxes-healthy-sanitized.png` | retained | current; masked |
 | `images/email-setup/microsoft-mail-read-redacted.png` | retained | current; masked |
