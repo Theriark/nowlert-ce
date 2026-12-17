@@ -73,7 +73,9 @@
   box-sizing: border-box;
   display: block;
   max-height: calc(100vh - 32px);
-  min-width: min(610px, calc(100vw - 32px));
+  /* The dialog is at most 100vw - 32px wide including its 1px borders, so
+     the form inside may take 2px less (it scrolled 2px sideways at 390). */
+  min-width: min(610px, calc(100vw - 34px));
   overflow-y: auto;
   padding: 18px 20px 16px;
   position: relative;

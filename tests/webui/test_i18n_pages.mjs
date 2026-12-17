@@ -10237,8 +10237,8 @@ const OVERFLOW_SCAN = `(roots) => {
 // whole on its Audit card; the delivery chart legend and its empty note,
 // the Email Alerts rule actions, the Audit pager and the Security posture
 // stay inside their boxes; the backup destination dialog never scrolls
-// sideways; and the built-in Email Alerts route is named in the interface
-// language in Manage routes.
+// sideways; the destination Preview fits a 390px screen; and the built-in
+// Email Alerts route is named in the interface language in Manage routes.
 const GATE3_LANGUAGES = (process.env.I18N_GATE3_LANGUAGES || [...ALL_LANGUAGES, "en-US", "pt-BR"].join(",")).split(",").filter(Boolean);
 test("labels fit their boxes and the Email Alerts route is translated in every language at 1440, 768 and 390", {timeout: 3600000}, async (t) => {
   const binary = needChrome(t);
@@ -10299,6 +10299,25 @@ test("labels fit their boxes and the Email Alerts route is translated in every l
         await page.evaluate(`document.getElementById("backup-target-dialog").close(); true`);
       }
       await page.open("destinations", "state.destinations && state.destinations.length && state.routes && state.routes.length");
+      // Preview of every destination at 390: no sideways scroll, no label
+      // outside its box.
+      await page.browser.send("Emulation.setDeviceMetricsOverride", {width: 390, height: 1000, deviceScaleFactor: 1, mobile: true}, page.sessionId);
+      await sleep(600);
+      for (const item of await page.evaluate(`(async () => {
+        const scan = ${OVERFLOW_SCAN};
+        const found = [];
+        for (const destination of state.destinations) {
+          openPreview(destination.id);
+          await new Promise((resolve) => setTimeout(resolve, 900));
+          const dialog = document.getElementById("preview-dialog");
+          for (const box of [dialog, ...dialog.querySelectorAll("form, .preview-actions")]) {
+            if (box.scrollWidth > box.clientWidth + 1) found.push(destination.output_type + " preview scrolls sideways " + (box.id || box.className) + " " + box.scrollWidth + "/" + box.clientWidth);
+          }
+          for (const text of scan([dialog])) found.push(destination.output_type + " preview " + text);
+          dialog.close();
+        }
+        return found;
+      })()`)) problems.push(`${language} 390 preview: ${item}`);
       drawerNames[language] = await page.evaluate(`(async () => {
         openDestination(state.destinations.find((item) => ownResource(item))?.id || state.destinations[0].id);
         await new Promise((resolve) => setTimeout(resolve, 500));
