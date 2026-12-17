@@ -10070,3 +10070,67 @@ test("the preview drawer counts resolved routes and shows display names and owne
   assert.match(result.rows[1].owner, /operations/, "another account's route is labelled with its owner");
   assert.deepEqual(page.errors, []);
 });
+
+// Routing Flow route nodes of one integration on two inputs ("Zabbix" on
+// HTTP and on SMTP, likewise Semaphore and Synology) name their input in
+// the title shown on the node, so no two nodes read the same. The title is
+// visible without hovering or clicking, shown in full and inside its node,
+// at 1440, 768 and 390px, in all 20 interface languages.
+const DUPLICATE_ROUTE_SOURCES = [["zabbix", "http"], ["zabbix", "smtp"], ["semaphore", "http"], ["semaphore", "smtp"], ["synology", "http"], ["synology", "smtp"]];
+function duplicateRouteData(pathname, body) {
+  if (!pathname.startsWith("/api/v2/routing-flow/")) return body;
+  const template = body.routes.find((route) => body.links.some((link) => link.route_id === route.id && link.enabled));
+  const linkTemplate = body.links.find((link) => link.route_id === template.id);
+  DUPLICATE_ROUTE_SOURCES.forEach(([source, input], index) => {
+    const id = `d${String(index).padStart(31, "0")}`;
+    body.routes.push({...template, id, source, input_type: input, name: `${source} ${input}`, enabled: true});
+    body.links.push({...linkTemplate, route_id: id, filter_ids: [], policies: [], direct: true});
+  });
+  return body;
+}
+function routeTitleLayout() {
+  const nodes = [...document.querySelectorAll(".rf-node.rf-route")].filter((node) => node.getClientRects().length);
+  const titles = nodes.map((node) => node.querySelector(".rf-node-copy strong"));
+  const problems = [];
+  for (const title of titles) {
+    if (!title || !title.getClientRects().length || getComputedStyle(title).visibility === "hidden") { problems.push("a route title is not shown"); continue; }
+    const box = title.getBoundingClientRect();
+    const node = title.closest(".rf-node").getBoundingClientRect();
+    if (title.scrollWidth > title.clientWidth + 1) problems.push(`"${title.textContent}" is cut off`);
+    if (box.right > node.right + 1 || box.left < node.left - 1) problems.push(`"${title.textContent}" runs outside its node`);
+  }
+  return {titles: titles.map((title) => title?.textContent.trim() || ""), problems};
+}
+test("Routing Flow route nodes of one integration on two inputs name the input, in all 20 languages at 1440, 768 and 390px", {timeout: 900000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const problems = [];
+  for (const language of ALL_LANGUAGES) {
+    const catalogue = PAGE_CATALOGUE(language);
+    const page = await webuiLows(binary, language, {transform: duplicateRouteData});
+    try {
+      await page.open("routing-flow", "document.querySelectorAll('.rf-node.rf-route').length >= 6");
+      for (const width of [1440, 768, 390]) {
+        await pageWidth(page, width, width < 500 ? 844 : 900);
+        const layout = await page.evaluate(`(${routeTitleLayout})()`);
+        for (const [source, input] of DUPLICATE_ROUTE_SOURCES) {
+          // The integration's name as the page shows it, then its input in the installation language.
+          const name = await page.evaluate(`sourceName(${JSON.stringify(source)})`);
+          const expected = `${name} (${catalogue[input.toUpperCase()]})`;
+          if (!layout.titles.includes(expected)) problems.push(`${language} ${width}px: no node titled "${expected}" in ${JSON.stringify(layout.titles)}`);
+        }
+        const seen = new Set();
+        for (const title of layout.titles) {
+          if (seen.has(title)) problems.push(`${language} ${width}px: two nodes read "${title}"`);
+          seen.add(title);
+        }
+        problems.push(...layout.problems.map((problem) => `${language} ${width}px: ${problem}`));
+        if (language === "en-GB" || language === "de-DE") await pageShot(page, `routing-flow-route-titles-${language}-${width}`);
+      }
+      problems.push(...page.errors.map((error) => `${language}: script error ${error}`));
+    } finally {
+      await page.close();
+    }
+  }
+  assert.deepEqual(problems, []);
+});

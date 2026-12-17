@@ -689,6 +689,31 @@
   function routeTitle(route) {
     return route.source === "*" ? routeSourceDescriptor("*", route.input_type).label : sourceName(route.source);
   }
+  // The titles on the route nodes. Routes of one integration on different
+  // inputs read the same by name alone ("Zabbix" twice), so a title shared
+  // by several nodes names the input too ("Zabbix (HTTP)", like Fallback);
+  // if that still repeats (one integration and input on several routes),
+  // the route's own name follows it ("Zabbix (HTTP): Operations").
+  function routeTitles(routes) {
+    const titles = new Map(routes.map(route => [route.id, routeTitle(route)]));
+    const repeated = values => {
+      const counts = new Map();
+      for (const value of values) counts.set(value, (counts.get(value) || 0) + 1);
+      return value => counts.get(value) > 1;
+    };
+    const sharedTitle = repeated(titles.values());
+    for (const route of routes) {
+      if (route.source !== "*" && sharedTitle(titles.get(route.id))) {
+        titles.set(route.id, routeSourceDescriptor(route.source, route.input_type || "").label);
+      }
+    }
+    const sharedLabel = repeated(titles.values());
+    for (const route of routes) {
+      const title = titles.get(route.id);
+      if (sharedLabel(title) && route.name) titles.set(route.id, t("{0}: {1}", title, route.name));
+    }
+    return titles;
+  }
   function activeFlowGraph() {
     if (!data) return { routes: [], destinations: [], filters: [], links: [] };
     const enabledRoutes = data.routes.filter(route => route.enabled);
@@ -1061,11 +1086,13 @@
       const head = el("div", "rf-column-heading", label); head.dataset.kind = kind; graph.append(head); headingNodes.set(kind, head);
     });
 
+    const titles = routeTitles(ordered.routeOrder);
     for (const r of ordered.routeOrder) {
-      const node = createNode("route", r.id, t("{0}: {1}. View details", routeTitle(r), r.name));
+      const title = titles.get(r.id);
+      const node = createNode("route", r.id, t("{0}: {1}. View details", title, r.name));
       node.append(sourceIcon(r.source));
       const text = el("div", "rf-node-copy");
-      text.append(el("strong", "", routeTitle(r)), userData(el("small", "", r.name)), el("span", "rf-green", t("Enabled · {0}", r.input_type || t("Any input"))));
+      text.append(el("strong", "", title), userData(el("small", "", r.name)), el("span", "rf-green", t("Enabled · {0}", r.input_type || t("Any input"))));
       node.append(text);
     }
 
