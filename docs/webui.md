@@ -7,8 +7,8 @@ the application image. The browser uses the authenticated same-origin
 This guide describes the Nowlert CE 27.0.0 web interface. For what changed
 since v3.1.6, see [changes after v3.1.6](releases/post-v3.1.6-development.md).
 The screenshots under `images/v27.0.0-rc.1/` show sample accounts and sample
-data; the regular account's Security capture is rendered by the interface's
-page tests against neutral sample data (see the [folder
+data. One capture, the regular account's Security page, was generated from
+sample data instead of a live session (see the [folder
 index](images/v27.0.0-rc.1/README.md)). The desktop (1440 px) captures are the
 reference views of each page; the [narrow browser
 windows](#narrow-browser-windows) section shows the responsive layout at 768
@@ -71,7 +71,12 @@ The confirmation names the instance from the server's
 `NOWLERT_DEPLOYMENT_ENVIRONMENT` setting: `development`, `stage` or
 `production` (or `dev`, `stg`, `staging`, `prod`) is shown as **CE
 Development**, **CE Stage** or **CE Production**, and **This instance** is
-shown when the variable is unset or has another value. After a restart, and
+shown when the variable is unset or has another value. The same setting also
+decides whether Nowlert Mobile pairing is available: a value that is set but
+not one of these names turns it off, and `development` or `stage` needs
+`NOWLERT_MOBILE_ORIGIN` (see
+[Nowlert Mobile](integrations/nowlert-mobile.md#administrator-reference)).
+After a restart, and
 after a restore, the page shows **Restarting…** and reloads by itself once
 Nowlert answers again from its new start, so it never reloads into a proxy
 error page; if Nowlert has not answered after two minutes, it says so and
@@ -180,7 +185,8 @@ webhooks**. MQTT and ntfy are no longer offered by the destination editor.
 ![Destinations (administrator, 1440 px)](images/v27.0.0-rc.1/destinations-list-admin-1440.png)
 
 **+ New destination** opens the editor, titled **Add destination**, with the
-destination name, type, enabled and shared switches, a **Connection and
+destination name, type and enabled switch (administrators also get the
+**Shared with users** switch), a **Connection and
 presentation** section and the write-only credential fields for the chosen
 type:
 
@@ -206,8 +212,10 @@ type:
 ![Add destination editor for Microsoft Teams with the Message style selector (administrator, 1440 px)](images/v27.0.0-rc.1/destination-editor-teams-admin-1440.png)
 
 Destination owners can create, edit, preview, test, enable/disable,
-share/private, and delete their own destinations. Sharing preserves the
-creator's owner identity. Administrators can inspect, preview, and test another
+share/private, and delete their own destinations. The editor's **Shared with
+users** switch is for administrators only; the owner of a destination shares it
+or makes it private with the **Shared**/**Private** toggle on its card.
+Sharing preserves the creator's owner identity. Administrators can inspect, preview, and test another
 user's destination, while its configuration remains view-only. The test action
 sends a Nowlert-owned notification rendered in the destination's selected
 message style. While the test runs, which can take many seconds when an email
@@ -447,8 +455,9 @@ listener. The page has four tabs:
 |---|---|
 | ![Email Alerts, Rules tab (administrator, 1440 px)](images/v27.0.0-rc.1/email-alerts-rules-admin-1440.png) | ![Email Alerts, Groups tab (administrator, 1440 px)](images/v27.0.0-rc.1/email-alerts-groups-admin-1440.png) |
 
-The Mailboxes and Activity tabs show the connected mailbox identity and fetched
-message subjects, so they are described here in writing instead of captured.
+The Activity tab shows fetched message subjects, so it is described here in
+writing instead of captured. The Mailboxes tab is shown through its edit dialog
+below, with the mailbox list behind it masked.
 
 **Edit** on an IMAP mailbox opens the same form as the connection with the
 stored name, address, visibility, host, port and security filled in. A change
@@ -502,7 +511,7 @@ keeps the severity word its event carried, except that Info and Informational
 read **Information**, as in the filter and the details.
 
 The page opens on the last 7 days. When nothing falls in the chosen range, the
-list says so and offers **Show all dates**, and the pager and **Bottom** are
+list says so and offers **Show all dates**, and the pager and **Jump to bottom** are
 hidden. On phones (560 px and narrower) the source, severity, outcome and date
 filters fold behind a **Filters** button whose badge counts the active ones;
 the search stays visible, with the short placeholder **Search deliveries** (the
@@ -532,10 +541,10 @@ Pagination behavior is shared with Audit log:
 - **First / Previous / Next / Last** remain available;
 - the editable page number is embedded in `Page n of N · X items`;
 - pressing Enter in that field performs direct navigation;
-- **Top** sits on the left side of the bottom control row;
+- **Back to top** sits on the left side of the bottom control row;
 - **Entries** sits on the right side of the same row;
 - page size persists; and
-- the header **Bottom** shortcut and page-change scroll behavior remain.
+- the header **Jump to bottom** shortcut and page-change scroll behavior remain.
 
 ![Delivery history filtered to the Zabbix source, all dates, newest first, first event selected (administrator, 1440 px)](images/v27.0.0-rc.1/delivery-history-zabbix-admin-1440.png)
 
@@ -590,8 +599,8 @@ the Overview and the Related tab. Events written before this release show
 The page shows the health checks, the filterable event list and the details of
 the selected event. Each time the page is opened it runs the health checks
 again; until they answer, the last run saved in the browser is shown with a
-note giving its time. **Run checks**, in the page header and next to the health
-cards, runs them again at any time. The SQLite integrity result is reused for
+note giving its time. **Run checks**, next to the health cards, runs them
+again at any time. The SQLite integrity result is reused for
 up to 10 minutes. During a backup, restore or credential change, the database
 check shows that recent result, or "deferred while a backup or restore runs"
 when there is none. After a restore that was interrupted and whose end was not
@@ -638,8 +647,8 @@ Administrators can:
 **+ New user** asks for an **Initial password**, and **Reset password** for a
 new one. Give it to the user privately. Nowlert does not ask them to change
 it and it does not expire, so tell them to set their own password under
-**Security → Change password** after they sign in; at their first sign-in the
-WebUI reminds them to do so.
+**Security → Password & sessions** (**Update password**) after they sign in;
+at their first sign-in the WebUI reminds them to do so.
 
 The list and the account counts update as soon as a create, enable, disable
 or delete request succeeds; the background reload that follows only reconciles
@@ -739,7 +748,8 @@ sidebar) opens the **Security** page for the signed-in account:
 - multi-factor authentication, opened from the **MFA status** card: **Enable
   MFA** with an authenticator app, one-time recovery codes to store safely
   (**I saved these codes**), **Regenerate recovery codes**, and **Disable
-  MFA** after confirming the current password and an authenticator code; and
+  MFA** after confirming the current password and an authenticator or
+  recovery code; and
 - **Event API tokens**, as described above.
 
 | Administrator | Regular user |
@@ -851,7 +861,9 @@ The WebUI relies on server-enforced security boundaries:
 - optional Secure cookie mode;
 - CSRF protection for unsafe session requests;
 - restrictive content-security and frame policies;
-- no credential, CSRF, token, or API-response persistence in localStorage;
+- no credentials, CSRF tokens or API tokens in browser storage; localStorage
+  keeps the last health-check result (per account) and the update status so
+  pages open quickly, and Sign out removes both;
 - active-user keepalive for the 2-hour idle timeout without background-tab
   polling keeping an unattended session alive;
 - a five-minute session-expiry warning and in-place re-authentication that keeps
@@ -864,7 +876,8 @@ The WebUI relies on server-enforced security boundaries:
 
 ## Persistent configuration model
 
-SMTP, HTTP and Redfish listeners are configured through bootstrap settings.
+The SMTP and HTTP listeners are configured through bootstrap settings; Redfish
+events arrive on the HTTP listener and have no listener section of their own.
 Binding, TLS, authentication and process-level enablement changes require a
 Nowlert restart. Email Alerts is not a listener: its mailboxes are connected in
 the WebUI (see [Email Alerts](#email-alerts)). There is no separate Inputs
@@ -877,6 +890,6 @@ transport security, state location, and WebUI publication. See
 
 ## Current persistent schema
 
-Current development uses database schema **21** and
+Nowlert CE 27.0.0 uses database schema **21** and
 `platform_database_v1`. Take a verified recovery snapshot before an upgrade
-and keep an off-host copy until acceptance passes.
+and keep an off-host copy until you have confirmed the upgrade.

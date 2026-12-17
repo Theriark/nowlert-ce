@@ -92,8 +92,9 @@ The live troubleshooting configuration also enabled TLS handshake diagnostics;
 they are optional and omitted from this normal-use example.
 
 This example issues an internal certificate. Confirm trust and compatibility with
-your controller before relying on it. It does not establish compatibility with
-iDRAC8 or the older Supermicro controller; their callback tests remain unresolved.
+your controller before relying on it. It does not serve iDRAC8 or the older
+Supermicro controller: their verified callbacks use a separate TLS compatibility
+listener and an HTTP relay (see the [hardware Redfish guide](hardware-redfish-setup.md)).
 
 ![Portainer stack with the Nowlert and TLS listener containers running](../images/hardware-setup/portainer-stack-running.png)
 

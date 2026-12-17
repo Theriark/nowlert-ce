@@ -9,8 +9,13 @@ catalogued integration, so that email is not delivered.
 Configure the BMC Redfish Event Service subscription URL as:
 
 ```text
-http://nowlert.example:8080/redfish/supermicro
+https://nowlert.example.com/redfish/supermicro
 ```
+
+Use the HTTPS address that fronts Nowlert, as in the
+[hardware Redfish setup guide](guides/hardware-redfish-setup.md). With the
+production Compose file and no HTTPS front end, the plain HTTP listener is
+host port `18080` (for example `http://192.0.2.164:18080/redfish/supermicro`).
 
 Use `X-Nowlert-Token` when the BMC supports custom subscription headers. If
 it cannot send a header, place the endpoint behind a trusted reverse proxy that
@@ -26,6 +31,7 @@ complete flow.
 
 Thermal, fan, power, memory, storage, security, firmware, network, chassis, and
 availability categories share a consistent server-hardware presentation.
-Real BMC firmware compatibility is pending representative hardware
-validation.
+Native delivery from a Supermicro BMC (firmware 03.24) is verified. Other BMC
+firmware can differ in registries, fields and TLS support, so start with the
+BMC's test event.
 

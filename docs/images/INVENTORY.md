@@ -107,15 +107,14 @@ Paths are relative to `docs/`.
 
 ## Replaced images
 
-These paths were replaced by masked copies and are no longer published.
+These paths are no longer published; each names the image that replaced it.
 
-- `images/email-setup/mailboxes-healthy-redacted.png` — replaced by a masked copy.
-- `images/email-setup/noip-warning-redacted.png` — replaced by a masked copy.
-- `images/hardware-setup/portainer-tls-config.png` — replaced by a masked copy.
-- `images/monitoring-setup/dell-native-delivery.png` — replaced by a masked copy.
-- `images/home-assistant-setup/enabled-automations.png` — replaced by a masked copy.
-- `images/home-assistant-setup/native-test.png` — replaced by a masked copy.
-- `images/home-assistant-setup/transport-response.png` — replaced by a masked copy.
+- `images/email-setup/mailboxes-healthy-redacted.png` — replaced by `images/email-setup/mailboxes-healthy-sanitized.png`.
+- `images/hardware-setup/portainer-tls-config.png` — replaced by `images/hardware-setup/portainer-tls-config-sanitized.png`.
+- `images/monitoring-setup/dell-native-delivery.png` — replaced by `images/monitoring-setup/dell-native-delivery-sanitized.png`.
+- `images/home-assistant-setup/enabled-automations.png` — replaced by `images/home-assistant-setup/enabled-automations-sanitized.png`.
+- `images/home-assistant-setup/native-test.png` — replaced by `images/home-assistant-setup/native-test-sanitized.png`.
+- `images/home-assistant-setup/transport-response.png` — replaced by `images/home-assistant-setup/transport-response-sanitized.png`.
 
 ## Removed images
 
@@ -132,6 +131,7 @@ interface.
 - `images/zabbix-setup/native-problem-accepted.png`
 - `images/zabbix-setup/native-recovery-accepted.png`
 - `images/hardware-setup/xen-orchestra-backup-test.png`
+- `images/email-setup/noip-warning-redacted.png`
 - `images/email-setup/noip-warning-activity-sanitized.png`
 - `images/v3.1.0-destinations.png`
 - `images/v3.1.0-routing-flow.png`
@@ -180,13 +180,13 @@ and no authentication value. Keep that convention when adding a record.
 
 ## Adding or replacing an image
 
-1. Capture on a development installation with sample accounts, sample device
-   names and documentation addresses such as `192.0.2.0/24`; keep raw
-   captures outside the repository.
+1. Capture with sample accounts, sample device names and documentation
+   addresses such as `192.0.2.0/24`; keep raw captures outside the
+   repository.
 2. Check the full image at readable size, including account chrome, sidebars,
    message previews, URLs, logs and profile pictures. Read every URL in
-   generated payloads, JSON and logs too: the host name of the Development or
-   Stage deployment, or a card key or other identifier in a query string, must
+   generated payloads, JSON and logs too: the private host name of an
+   installation, or a card key or other identifier in a query string, must
    be masked like any other private value.
 3. Mask any private value with a solid black box with hard edges, and confirm
    that no value is still readable.

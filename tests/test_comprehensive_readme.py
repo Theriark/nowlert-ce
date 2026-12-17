@@ -48,7 +48,6 @@ def test_readme_remains_comprehensive_and_current():
         "Fallback routes run only",
         "Build once, promote the same image",
         "development",
-        "stage",
         "main",
     ):
         assert value in readme

@@ -56,7 +56,7 @@ an artificial failure.
 
 In **Destinations** in the Nowlert WebUI:
 
-1. select **New destination** (the editor opens titled **Add destination**);
+1. select **+ New destination** (the editor opens titled **Add destination**);
 2. choose the type **Microsoft Teams** (workflow or incoming webhook delivery);
 3. give it a clear name such as `Infrastructure - Teams`;
 4. enter the Teams workflow or incoming webhook URL in the write-only
@@ -76,9 +76,10 @@ In **Destinations**, edit the Teams destination and open **Manage routes**.
 Select **Xen Orchestra SMTP**, choose **Done**, then **Save changes**. Keep the
 destination and route enabled. No extra route needs to be created.
 
-Use **Filtering** to narrow destination-specific events when needed. If Xen
-Orchestra has a dedicated matching route, a wildcard fallback route is not used
-as an additional fan-out path.
+Use **Filtering** to narrow destination-specific events when needed. Xen
+Orchestra is a named integration, so a wildcard (Fallback) route never matches
+its events. Only an assigned **Xen Orchestra SMTP** route delivers them;
+without one, the event is not delivered.
 
 ## 5. Send a real safe notification
 
@@ -138,9 +139,8 @@ it in **Delivery history**.
 Then check **Delivery history** in Nowlert for that test message and confirm:
 
 - source/integration is Xen Orchestra;
-- the expected route and Teams destination were selected;
-- the delivery outcome is successful; and
-- no fallback route produced a duplicate delivery.
+- the expected route and Teams destination were selected; and
+- the delivery outcome is successful.
 
 Then compare the delivered Teams card with the original Xen Orchestra message.
 The useful operational fields should be visible without having to scan the full
@@ -183,9 +183,10 @@ problems from destination credential/network problems.
 
 ### Duplicate notifications
 
-Check for multiple dedicated Xen Orchestra routes that target the same or
-different destinations. Wildcard routes are fallback-only and should not add a
-second delivery when a dedicated Xen Orchestra route matched.
+Check for multiple destinations that have **Xen Orchestra SMTP** assigned, or
+for more than one Xen Orchestra route that targets the same destination. A
+wildcard (Fallback) route never matches Xen Orchestra events, so it cannot be
+the source of a duplicate.
 
 ## Next step
 

@@ -28,9 +28,9 @@ Create or update one contact point named `Nowlert CE`:
 | Disable resolved message | Off |
 
 Save the contact point, then select it in the notification policy that covers
-your desired rules. The local installation initially had no alert rules or
-notification integrations; its default policy now uses this contact point.
-Existing policies must be reviewed before changing their receiver.
+your desired rules. On a Grafana instance with no other notification
+integrations, the default policy can use this contact point directly. Review
+existing policies before changing their receiver.
 
 ![Saved native webhook contact point; credentials excluded](../images/monitoring-setup/grafana-contact.png)
 
@@ -49,17 +49,17 @@ expression to `0 > 0` and verify its resolved notification. Remove the rule and
 its policy afterward. This tests Grafana's evaluator and sender without introducing a
 physical infrastructure fault.
 
-The **Nowlert delivery check** rule delivered both **Firing** and **Resolved**
-to Operational with HTTP 200. The temporary rule and policy were removed.
-The [token-free delivery readback](../images/monitoring-setup/records/grafana-native-validation.json)
-records these two attempts. These are native rule deliveries, not laptop-generated
-callbacks and not evidence of a physical device fault.
+In Nowlert **Delivery history**, expect one **Firing** and one **Resolved**
+delivery to your destination, each with HTTP 200. The
+[token-free delivery readback](../images/monitoring-setup/records/grafana-native-validation.json)
+shows such a pair. These are native rule deliveries sent by Grafana itself, not
+callbacks posted by hand, and not evidence of a physical device fault.
 
 ## Avoid duplicate monitoring
 
-Choose an owner for each condition. In this installation, Checkmk retains the
-host and device checks. Grafana's sole permanent rule is **Grafana telemetry
-query unavailable or stale**:
+Choose an owner for each condition. For example, let Checkmk own the host and
+device checks and give Grafana one permanent rule, **Grafana telemetry query
+unavailable or stale**:
 
 - Query: `time() - timestamp(up{job="prometheus"})`.
 - Condition: result greater than 120 seconds for two minutes.

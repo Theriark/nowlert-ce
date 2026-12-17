@@ -994,46 +994,92 @@ applied since 17 September 2026). Details are in docs/platform-outputs.md.
 
 ### Documentation
 
-- Screenshot privacy inventory: the five vendor captures that keep a mouse
-  pointer are recorded as kept on purpose; the three kept masks over vendor
-  text are recorded as a documented limit of the screenshot policy.
-  `docs/webui.md` says plainly that there is no Routes
-  page by design and that routes are managed in Destinations > Manage routes.
-- Screenshots retaken on 28 November 2026 (pull requests 674, 677 and 685; pull
-  request 678 updated the capture index and the privacy guide text, no capture)
-  from Development as the neutral test administrator `nowlert-admin`: the
-  Settings and Audit log captures, then nine more after the sign-in, Delivery
-  history and Email Alerts fixes of pull requests 675 and 676 (the 1440, 768
-  and 390 px Routing Flow captures, the 1440 and 768 px Email Alerts rules
-  captures, both Security captures and the Synology- and Zabbix-filtered
-  Delivery history captures). The capture index and the screenshot privacy
-  review record each file; only record identifiers, and on the unembedded
-  Zabbix capture the fixture host labels, are masked with solid black
-  rectangles. The Settings and Audit log captures came from Development
-  `ea51fc67`, after the update card and the audit trend colours changed; the
-  nine others from `fd6bd11f`. The Users capture was retaken the same evening
-  from `1dd32db2`, after its Role column and Recent activity labels changed
-  (pull request 685).
-- Screenshot privacy review of 18 November 2026 (commit a381467, pull request
-  667): new 1440 px Dashboard and Routing Flow captures of Development, Live
-  with the month's data; solid black boxes replace the blur in four Zabbix and
-  Settings captures and cover the host-name fragment and blurred names in the
-  historical v3.1.0 Routing Flow and the end of the repository label in the
-  v3.1.0 Xen Orchestra card; the three token captures, opened and free of
-  token values, are linked again; the WebUI guide's pager wording, change list
-  and Backups note and the Docker Hub capture note are corrected; the open
-  privacy points are recorded as decided.
+- `docs/webui.md` says plainly that there is no Routes page by design and
+  that routes are managed in Destinations > Manage routes.
+- The WebUI screenshots were retaken with sample accounts and sample data.
+  Private values are covered with solid black boxes, and the
+  [image inventory](docs/images/INVENTORY.md) lists every published image and
+  whether it is masked.
 - Fallback routes: README.md and the Xen Orchestra
   guide no longer promise that a fallback route catches a catalogued
   integration's events; built-in route names in
   docs/integrations-and-inputs.md match the real names.
-- Docs: docs/README.md states the
-  capture index's counts and accounts (17 of 26 replaced, the 3 December
-  Audit log capture a test administrator's with names masked); the
-  deployment guide and the Gmail and Microsoft 365 guides say mailbox
+- The deployment guide and the Gmail and Microsoft 365 guides say mailbox
   credential files are read only at start, so a fixed or rotated file needs
   a restart, and provider status shows `credential_file_unreadable` until
   then.
+
+## 3.1.6 - 2026-09-13
+
+### Changed
+
+- Release publication is simplified: the 3.1.6 image is built once, accepted
+  unchanged and published as the stable `3.1.6` and `latest` tags on GHCR and
+  Docker Hub without a rebuild.
+
+### Compatibility
+
+- No change to event ingestion, parsers, routing, destinations,
+  authentication, backups or the WebUI.
+- Database schema remains 9 and the configuration model remains
+  `platform_database_v1`; no migration is needed from 3.1.5. Existing
+  `NOWLERT_*` variables and the `/api/v2` contract are unchanged.
+- Rollback to the 3.1.5 image needs no data change.
+
+## 3.1.5 - 2026-09-13
+
+### Changed
+
+- Repository maintenance: obsolete automation from earlier release processes
+  is removed, and the contribution and roadmap documents describe the current
+  release process. Earlier release notes are kept unchanged as records.
+
+### Compatibility
+
+- No change to event ingestion, parsers, routing, destinations,
+  authentication, backups or the WebUI.
+- Database schema remains 9 and the configuration model remains
+  `platform_database_v1`; no migration is needed from 3.1.4. Existing
+  `NOWLERT_*` variables and the `/api/v2` contract are unchanged.
+- Rollback to the 3.1.4 image needs no data change.
+
+## 3.1.4 - 2026-09-12
+
+### Changed
+
+- Release maintenance: each release image is built once and its stable
+  version and `latest` tags on GHCR and Docker Hub are copies of that same
+  accepted image, not rebuilds.
+
+### Compatibility
+
+- No change to event ingestion, parsers, routing, destinations,
+  authentication, backups or the WebUI.
+- Database schema remains 9 and the configuration model remains
+  `platform_database_v1`; no migration is needed from 3.1.3. Existing
+  `NOWLERT_*` variables and the `/api/v2` contract are unchanged.
+- Rollback to the 3.1.3 image needs no data change.
+
+## 3.1.3 - 2026-08-21
+
+### Added
+
+- Practical end-to-end guides: Xen Orchestra by SMTP to Discord and to
+  Microsoft Teams, direct homelab SMTP ingestion without mailbox forwarding
+  rules, Dell iDRAC by Redfish, and Zabbix through the authenticated Event API
+  to Discord. The guides use the current WebUI-managed destinations, routes
+  and tokens.
+- A `docs/integrations/` index and a `docs/guides/` index. The existing
+  integration-guide paths are kept, so existing links still work.
+
+### Compatibility
+
+- Documentation-only release: no change to event ingestion, parsers, routing,
+  destinations, authentication, the database schema or backups.
+- Database schema remains 9 and the configuration model remains
+  `platform_database_v1`; no migration is needed from 3.1.2. Existing
+  `NOWLERT_*` variables and the `/api/v2` contract are unchanged.
+- Rollback to the 3.1.2 image needs no data change.
 
 ## 3.1.2 - 2026-08-20
 

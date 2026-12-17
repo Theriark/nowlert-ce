@@ -6,15 +6,15 @@ shows something it should not.
 
 ## Policy
 
-- Screenshots of Nowlert are taken on a development installation with sample
-  accounts and sample data. Screenshots of other products (for example a
-  monitoring console or a chat client) come from a lab installation. None comes
-  from a customer installation.
-- Account names, destination names, filter names and channel labels in the
-  screenshots are neutral sample data and are shown unmasked.
-- Private values are masked before an image is published: URLs and host names,
-  tokens and keys, IP and e-mail addresses, credentials, personal names,
-  profile pictures and device names.
+- Screenshots of Nowlert use sample accounts and sample data; one capture is
+  generated from sample data instead of a live session. Screenshots of other
+  products (for example a monitoring console or a chat client) are taken on the
+  project's own installations. None comes from a customer installation.
+- Sample values are shown unmasked: account names, sample host names, record
+  identifiers, and destination, filter and channel names.
+- Real or private values are masked before an image is published: real URLs and
+  private host names, tokens and keys, IP and e-mail addresses, credentials,
+  personal names, profile pictures and device names.
 - Every mask is a solid black box with hard edges that changes nothing else in
   the image. Blur, pixelation, grey or tinted boxes and partial masks are not
   used.

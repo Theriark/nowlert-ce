@@ -50,6 +50,24 @@ empty `NOWLERT_MOBILE_ORIGIN` counts as unset. The development Compose file
 sets `NOWLERT_DEPLOYMENT_ENVIRONMENT` to `development` and passes
 `NOWLERT_MOBILE_ORIGIN` through from your shell or `.env`.
 
+The production Compose file (`compose.production.yaml`) does not pass
+`NOWLERT_MOBILE_ORIGIN`, `NOWLERT_DEPLOYMENT_ENVIRONMENT` or `DD_ENV` into the
+container, so a production installation started from it uses the public
+Nowlert Mobile service, and setting these variables in `.env` alone has no
+effect. To use another Mobile service, add them to the service's environment,
+for example in a Compose override file:
+
+```yaml
+# compose.override.yaml
+services:
+  nowlert-ce:
+    environment:
+      NOWLERT_MOBILE_ORIGIN: "https://mobile.example.com"
+```
+
+Start it with
+`docker compose -f compose.production.yaml -f compose.override.yaml up -d`.
+
 Pairing credentials are owner-scoped, short-lived and stored through CE's
 existing private secret files outside SQLite. The browser receives only the
 temporary human code, CE connection reference and safe approval status. CE

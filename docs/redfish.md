@@ -14,8 +14,9 @@ formatters, and Microsoft Teams formatters.
 | `/redfish/dell` | `dell_idrac` | Explicit Dell iDRAC adapter |
 
 Requests must use `POST` with `Content-Type: application/json`. Authentication
-may use the existing global `http.shared_secret` or an enabled Event API token
-whose `sources` contains the normalized source. Send the token in
+may use the global `http.shared_secret` or an enabled Event API token whose
+**Allowed integrations** (or custom source identifiers) include the normalized
+source. Send the token in
 `X-Nowlert-Token` or as `Authorization: Bearer TOKEN`.
 
 The native HTTP input accepts both `Content-Length` and
@@ -28,7 +29,8 @@ section; trailers cannot supply or replace them.
 
 Chunked request support does not require a buffering proxy. Older controllers
 can still require a separately configured HTTPS listener for firmware-specific
-TLS or SNI compatibility; this HTTP fix does not change website TLS settings.
+TLS or SNI compatibility; the HTTP listener does not change website TLS
+settings.
 
 The dedicated `/redfish/hpe` endpoint acknowledges accepted events with an empty
 HTTP 200 response for older iLO event clients. This also applies to deduplicated
@@ -64,9 +66,10 @@ shown in cards or access logs.
 
 ## Validation status
 
-The adapters are validated with synthetic standard envelopes. Vendor firmware
-versions can change registries and fields; real Supermicro, HPE, and Dell
-delivery remains a post-release compatibility gate.
+Native controller deliveries are verified from HPE iLO4, Dell iDRAC8 and a
+Supermicro BMC; the [hardware Redfish setup guide](guides/hardware-redfish-setup.md)
+lists the firmware versions and listener setup. Other firmware versions can
+change registries and fields.
 Use a non-critical test event first and compare the received card with the
 source controller event log.
 

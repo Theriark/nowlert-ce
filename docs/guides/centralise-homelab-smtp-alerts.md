@@ -58,8 +58,8 @@ smtp:
   port: 8025
 ```
 
-`smtp.enabled` is kept for compatibility but is not read: the SMTP listener
-always starts with the process. Control exposure with the port mapping and
+The SMTP listener always starts with the process; it has no on/off switch (an
+`smtp.enabled` key in an older `config.yaml` is ignored). Control exposure with the port mapping and
 firewall instead.
 
 Expose the configured port only to the systems that need to send events. Host
@@ -99,7 +99,7 @@ See [SMTP security](../smtp-security.md) for the full secure rollout procedure.
 
 ## 3. Create destinations in the WebUI
 
-Open **Destinations**, select **New destination** and create the collaboration
+Open **Destinations**, select **+ New destination** and create the collaboration
 targets you actually use. The destination editor offers these types:
 
 - Discord;
@@ -111,7 +111,7 @@ targets you actually use. The destination editor offers these types:
 - MQTT; and
 - ntfy.
 
-For Microsoft Teams, Slack, Nowlert Mobile and generic webhook, choose the
+For Discord, Microsoft Teams, Slack, Nowlert Mobile and generic webhook, choose the
 **Message style** (**Modern Card** or **Classic Card**) under **Connection and
 presentation**. Destination credentials such as the **Webhook URL** are stored
 as owner-scoped write-only secrets rather than being returned by normal read
@@ -129,9 +129,11 @@ QNAP SMTP              -> Storage Teams
 TrueNAS SMTP           -> Infrastructure Discord
 ```
 
-Use **Filtering** for destination-specific noise rules. Dedicated integration
-routes are evaluated first. Wildcard routes are fallback-only and run only when
-no enabled dedicated route matches.
+Use **Filtering** for destination-specific noise rules. Xen Orchestra, QNAP
+and TrueNAS are named integrations, so a wildcard (Fallback) SMTP route never
+matches their events. Only an assigned dedicated route delivers them; without
+one, the event is not delivered. A wildcard route catches only senders that
+have no built-in route of their own.
 
 This is useful for keeping one SMTP listener while still giving each product a
 clear routing policy.

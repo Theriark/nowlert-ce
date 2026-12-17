@@ -129,13 +129,12 @@ required_pairs = (
     (compose, "${NOWLERT_IMAGE:-theriark/nowlert-ce:27.0.0}"),
     (release, "# Nowlert CE v3.1.6 release notes"),
     (checklist, "# Nowlert CE v3.1.6 release checklist"),
-    (deployment, "ghcr.io/theriark/nowlert-ce:3.1.6"),
-    (deployment, "docker.io/theriark/nowlert-ce:3.1.6"),
-    (deployment, "Maintainers promote a candidate with `promote-stage.yml` and publish a release\nwith `release.yml`."),
+    (deployment, "ghcr.io/theriark/nowlert-ce:27.0.0"),
+    (deployment, "docker.io/theriark/nowlert-ce:27.0.0"),
     (deployment, "a version tag is never moved"),
     (api, "DELETE | `/api/v2/users/{id}`"),
     (api, "DELETE | `/api/v2/backups/{id}`"),
-    (docs_index, "current v3.1.6 release line"),
+    (docs_index, "These guides describe Nowlert CE 27.0.0"),
     (docs_index, "Historical v3.1.0"),
     (guide_index, "xen-orchestra-to-discord.md"),
     (guide_index, "xen-orchestra-to-teams.md"),
@@ -157,6 +156,8 @@ for stale in (
     "Release CE owns the only Stage -> `main`",
     "only `promote-stage.yml` moves it",
     "only `release.yml` changes it",
+    "promote-stage.yml",
+    "NOWLERT_IMAGE=theriark/nowlert-ce:3.1.6",
 ):
     if stale in deployment:
         raise SystemExit(f"ERROR: deployment guide still describes the internal release pipeline: {stale}")
@@ -217,8 +218,8 @@ for relative in (
     "docs/current-configuration-model.md", "docs/webui.md",
 ):
     text = (ROOT / relative).read_text(encoding="utf-8")
-    if f"Current development uses database schema **{schema}**" not in text:
-        raise SystemExit(f"ERROR: current development schema drift in {relative}; expected {schema}")
+    if f"uses database schema **{schema}**" not in text:
+        raise SystemExit(f"ERROR: current schema drift in {relative}; expected {schema}")
 
 privacy = (ROOT / "docs/images/INVENTORY.md").read_text(encoding="utf-8")
 for asset in re.findall(r"^- `(images/[^`]+)`", privacy, re.MULTILINE):

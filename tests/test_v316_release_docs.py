@@ -122,9 +122,10 @@ def test_v316_deployment_docs_describe_releases_for_customers():
     release = (ROOT / "docs" / "releases" / "v3.1.6.md").read_text(encoding="utf-8")
     checklist = (ROOT / "docs" / "releases" / "validation" / "v3.1.6-release-checklist.md").read_text(encoding="utf-8")
     normalized = " ".join(deployment.split()).casefold()
-    # The deployment guide is for people who run Nowlert: it names the
-    # maintainers' workflows once and leaves the pipeline to the workflows.
-    assert "maintainers promote a candidate with `promote-stage.yml` and publish a release with `release.yml`" in normalized
+    # The deployment guide is for people who run Nowlert: the maintainers'
+    # release pipeline stays in the workflows.
+    assert "promote-stage.yml" not in deployment
+    assert "release candidate" not in normalized
     assert "gh workflow run" not in deployment
     assert "gate script" not in normalized
     assert "finalize-release.yml" not in deployment
@@ -133,5 +134,8 @@ def test_v316_deployment_docs_describe_releases_for_customers():
     assert "production reference" not in release.casefold()
     assert "production reference" not in checklist.casefold()
     assert "a version tag is never moved" in normalized
-    assert "without a rebuild" in normalized
-    assert "nowlert_image=theriark/nowlert-ce:3.1.6" in normalized
+    assert "each release is built once" in normalized
+    # Never tell a reader to pin an image older than the installed schema.
+    assert "nowlert_image=theriark/nowlert-ce:3.1.6" not in normalized
+    assert "the current release is 27.0.0" in normalized
+    assert "is a downgrade, and it is not supported once the database has been migrated" in normalized

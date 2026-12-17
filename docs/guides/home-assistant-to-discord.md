@@ -265,7 +265,7 @@ data:
 
 ## Troubleshooting
 
-- HTTP 401/403: check the scoped token, source permission, and secret reference.
+- HTTP 401: check the scoped token, source permission, rate limit, and secret reference.
 - HTTP 400: inspect the payload contract. A persistent notification ID is **not**
   a Home Assistant entity ID; leave `entity_id` empty for notification events.
 - No log events: verify `system_log.fire_event` and enabled automations. This

@@ -53,7 +53,7 @@ and [account audience configuration](https://learn.microsoft.com/en-us/entra/ide
 
 Use one of the following methods. Both use the same delegated mailbox consent.
 
-### Certificate method used in the validated installation
+### Certificate method
 
 1. Generate a matching RSA private key and PEM X.509 certificate in the host's
    restricted secrets directory. Retain existing credentials during rotation.
@@ -74,16 +74,21 @@ Use one of the following methods. Both use the same delegated mailbox consent.
    read-only. Do not make the private key world-readable.
 3. In Entra **Certificates & secrets → Certificates → Upload certificate**, upload
    only the **public certificate**. The private key stays on the Docker host.
-4. Add these variables to the existing Nowlert service:
+4. Set these variables in the `.env` file next to `compose.production.yaml`.
+   The production Compose file already passes them to the Nowlert service, so
+   do not add an `environment:` block of your own:
 
-   ```yaml
-   environment:
-     NOWLERT_EMAIL_MICROSOFT_CLIENT_ID: YOUR_APPLICATION_CLIENT_ID
-     NOWLERT_EMAIL_MICROSOFT_TENANT_ID: YOUR_DIRECTORY_TENANT_ID
-     NOWLERT_EMAIL_MICROSOFT_CERTIFICATE_FILE: /run/secrets/nowlert_email_microsoft_certificate
-     NOWLERT_EMAIL_MICROSOFT_PRIVATE_KEY_FILE: /run/secrets/nowlert_email_microsoft_private_key
-     NOWLERT_EMAIL_MICROSOFT_REDIRECT_URI: https://nowlert.example.com/ui/
+   ```dotenv
+   NOWLERT_EMAIL_MICROSOFT_CLIENT_ID=YOUR_APPLICATION_CLIENT_ID
+   NOWLERT_EMAIL_MICROSOFT_TENANT_ID=YOUR_DIRECTORY_TENANT_ID
+   NOWLERT_EMAIL_MICROSOFT_REDIRECT_URI=https://nowlert.example.com/ui/
    ```
+
+   The secrets directory is mounted at `/run/secrets`, and Nowlert reads
+   `/run/secrets/nowlert_email_microsoft_certificate` and
+   `/run/secrets/nowlert_email_microsoft_private_key` whenever they exist. Set
+   `NOWLERT_EMAIL_MICROSOFT_CERTIFICATE_FILE` and
+   `NOWLERT_EMAIL_MICROSOFT_PRIVATE_KEY_FILE` only for other paths.
 
 Certificate configuration takes precedence over a client secret. Invalid,
 expired or mismatched certificate material fails closed; it does not silently
@@ -96,13 +101,14 @@ removing the old credential. See [Microsoft certificate credentials](https://lea
 If your tenant permits it, create an application client secret under
 **Certificates & secrets**. Store its **value**, not its secret ID, in the protected
 host file mounted at `/run/secrets/nowlert_email_microsoft_client_secret`.
+Nowlert reads that path whenever it exists, so `NOWLERT_EMAIL_MICROSOFT_CLIENT_SECRET_FILE`
+is needed only for a different path. Set the other values in `.env`; the
+production Compose file already passes them to the service:
 
-```yaml
-environment:
-  NOWLERT_EMAIL_MICROSOFT_CLIENT_ID: YOUR_APPLICATION_CLIENT_ID
-  NOWLERT_EMAIL_MICROSOFT_TENANT_ID: YOUR_DIRECTORY_TENANT_ID
-  NOWLERT_EMAIL_MICROSOFT_CLIENT_SECRET_FILE: /run/secrets/nowlert_email_microsoft_client_secret
-  NOWLERT_EMAIL_MICROSOFT_REDIRECT_URI: https://nowlert.example.com/ui/
+```dotenv
+NOWLERT_EMAIL_MICROSOFT_CLIENT_ID=YOUR_APPLICATION_CLIENT_ID
+NOWLERT_EMAIL_MICROSOFT_TENANT_ID=YOUR_DIRECTORY_TENANT_ID
+NOWLERT_EMAIL_MICROSOFT_REDIRECT_URI=https://nowlert.example.com/ui/
 ```
 
 Recreate the existing Nowlert service to load configuration, preserving its
@@ -154,7 +160,7 @@ only; confirm destination delivery separately in **Delivery history**.
 | Provider not configured | Client ID, correct tenant, readable credential files and service recreation. |
 | Wrong tenant/account at sign-in | Intended directory, supported account audience and configured tenant authority. |
 | Redirect mismatch | Web-platform callback exactly matches Nowlert, including `/ui/` and the trailing slash. |
-| Tenant blocks client secrets | Use a supported certificate build and upload only the public certificate. |
+| Tenant blocks client secrets | Use the certificate method and upload only the public certificate. |
 | Certificate authentication fails | Matching certificate/key, validity dates, correct Entra application and file ownership. |
 | Consent requires an administrator | Follow the tenant's delegated-consent policy; application-wide access is not a workaround. |
 | No matching activity | Scanned Inbox folder, actual sender/subject conditions, enabled rule and ownership. |

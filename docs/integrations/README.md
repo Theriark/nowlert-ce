@@ -1,12 +1,8 @@
 # Integration setup guides
 
-This index provides the stable `docs/integrations/` entry point referenced by
-the Nowlert CE README and current documentation.
-
-The product-specific setup notes currently remain in their existing top-level
-`docs/` files; this index links to them without moving historical paths or
-breaking inbound links. Integrations whose only documentation is an end-to-end
-guide link to that guide.
+This page lists the setup notes for each integration Nowlert CE supports.
+Integrations whose only documentation is an end-to-end guide link to that
+guide.
 
 ## Hardware / Redfish
 
@@ -14,7 +10,7 @@ guide link to that guide.
 - [Dell iDRAC](../dell-idrac.md)
 - [HPE iLO](../hpe-ilo.md)
 - [Supermicro](../supermicro.md)
-- [Illustrated hardware setup and validation status](../guides/hardware-redfish-setup.md)
+- [Connect Supermicro, Dell iDRAC, and HPE iLO to Nowlert CE](../guides/hardware-redfish-setup.md)
 
 ## Monitoring
 
@@ -54,7 +50,7 @@ SMTP listener. IMAP mailboxes are described in the
 
 - [Gmail email alerts](../guides/gmail-email-alerts.md)
 - [Microsoft 365 / Outlook email alerts](../guides/microsoft-email-alerts.md)
-- [Shared email rules and delivery validation](../guides/gmail-microsoft-email-alerts.md)
+- [Gmail and Microsoft Email Alerts: rules and delivery](../guides/gmail-microsoft-email-alerts.md)
 
 ## Application notifications
 
@@ -64,7 +60,7 @@ SMTP listener. IMAP mailboxes are described in the
 - [Metabase](../metabase.md)
 - [GitHub Actions](../github-actions.md)
 
-[Illustrated application setup and validation status](../guides/infrastructure-tutorials.md)
+[Illustrated infrastructure tutorials](../guides/infrastructure-tutorials.md)
 
 ## Destinations with their own setup notes
 

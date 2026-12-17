@@ -20,7 +20,7 @@ use RFC 5737 documentation addresses); substitute your own values.
 - [Sonarr](sonarr-to-nowlert.md)
 - [Radarr](radarr-to-nowlert.md)
 - [Metabase](metabase-to-nowlert.md)
-- [GitHub Actions: reference setup, local configuration deferred](../github-actions.md)
+- [GitHub Actions (needs an HTTPS callback GitHub can reach)](../github-actions.md)
 
 These integrations include automated receiver tests. The guides describe native
 application tests; live delivery is verified separately when configuring each
@@ -80,4 +80,3 @@ For authoritative platform behaviour, also see:
 - [Platform routing](../platform-routing.md)
 - [SMTP security](../smtp-security.md)
 - [Current configuration model](../current-configuration-model.md)
-- [Development after v3.1.6](../releases/post-v3.1.6-development.md)
