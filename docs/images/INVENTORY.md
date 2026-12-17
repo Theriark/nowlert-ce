@@ -34,12 +34,8 @@ Paths are relative to `docs/`.
 | `images/hardware-setup/ilo-resource-filter-proof.png` | retained | current; no mask |
 | `images/hardware-setup/ilo-resource-filter.png` | retained | current; no mask |
 | `images/hardware-setup/nowlert-destinations.png` | retained | current; no mask |
-| `images/hardware-setup/nowlert-hardware-destination.png` | retained | current; no mask |
-| `images/hardware-setup/nowlert-hardware-routes.png` | retained | current; no mask |
 | `images/hardware-setup/nowlert-token-list.png` | retained | current; no mask |
 | `images/hardware-setup/nowlert-token-scope.png` | retained | current; no mask |
-| `images/hardware-setup/nowlert-xen-destination.png` | retained | current; no mask |
-| `images/hardware-setup/nowlert-xen-routes.png` | retained | current; no mask |
 | `images/hardware-setup/portainer-hpe-callback.png` | retained | current; masked |
 | `images/hardware-setup/portainer-stack-running.png` | retained | current; masked |
 | `images/hardware-setup/portainer-tls-config-sanitized.png` | retained | current; masked |
@@ -59,7 +55,6 @@ Paths are relative to `docs/`.
 | `images/monitoring-setup/grafana-native-test.png` | retained | current; masked |
 | `images/monitoring-setup/portainer-native-active-alert.png` | retained | current; masked |
 | `images/monitoring-setup/portainer-threshold-restored-new.png` | retained | current; masked |
-| `images/monitoring-setup/supermicro-native-delivery.png` | retained | current; masked |
 | `images/monitoring-setup/supermicro-native-test-pair.png` | retained | current; no mask |
 | `images/portainer-setup/alert-manager-enabled.png` | retained | current; masked |
 | `images/portainer-setup/all-rules-enabled.png` | retained | current; masked |
@@ -84,7 +79,7 @@ Paths are relative to `docs/`.
 | `images/v27.0.0-rc.1/destination-editor-teams-admin-1440.png` | retained | current; no mask |
 | `images/v27.0.0-rc.1/destination-preview-teams-classic-admin-1440.png` | retained | current; no mask |
 | `images/v27.0.0-rc.1/destination-preview-teams-modern-admin-1440.png` | retained | current; no mask |
-| `images/v27.0.0-rc.1/destination-preview-routes-drawer-admin-1440.png` | retained | current; no mask |
+| `images/v27.0.0-rc.1/destination-preview-routes-drawer-admin-1440.png` | retained | current; masked |
 | `images/v27.0.0-rc.1/destination-preview-discord-debug-admin-1440.png` | retained | current; no mask |
 | `images/v27.0.0-rc.1/destinations-list-admin-1440.png` | retained | current; no mask |
 | `images/v27.0.0-rc.1/destinations-list-admin-390.png` | retained | current; no mask |
@@ -127,6 +122,11 @@ These paths were replaced by masked copies and are no longer published.
 These images are no longer published; they no longer represent the current
 interface.
 
+- `images/monitoring-setup/supermicro-native-delivery.png`
+- `images/hardware-setup/nowlert-xen-routes.png`
+- `images/hardware-setup/nowlert-xen-destination.png`
+- `images/hardware-setup/nowlert-hardware-routes.png`
+- `images/hardware-setup/nowlert-hardware-destination.png`
 - `images/monitoring-setup/drive-backup-trigger-catalogue.png`
 - `images/monitoring-setup/drive-native-test-share.png`
 - `images/zabbix-setup/native-problem-accepted.png`

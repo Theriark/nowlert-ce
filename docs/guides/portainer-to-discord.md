@@ -118,8 +118,7 @@ reachability Test as end-to-end delivery proof.
 A clearly labelled test Portainer envelope sent directly to the receiver returns
 HTTP 204 and is delivered to Operational through Portainer HTTP, attempt 1,
 Discord HTTP 200. This verifies the receiver and destination path; it is not a
-Portainer-originated alert. The capture below shows such test events delivered
-to a Discord destination.
+Portainer-originated alert.
 
 ### Check native rule emission
 

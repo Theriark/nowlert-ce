@@ -35,8 +35,8 @@ controller-originated validation results are:
 
 | Controller | Result |
 |---|---|
-| HPE iLO4 2.81 | Verified: controller test reached Nowlert through the dedicated callback listener and was delivered to the Criticals Discord destination, HTTP 200, attempt 1. |
-| Dell iDRAC8 2.86.86.86 | Verified on 3 October: a native User Login callback reached the isolated compatibility listener and delivered to Criticals, HTTP 200, attempt 1. The original listener still has no common cipher with this firmware. |
+| HPE iLO4 2.81 | Verified: controller test reached Nowlert through the dedicated callback listener and was delivered to the hardware Discord destination, HTTP 200, attempt 1. |
+| Dell iDRAC8 2.86.86.86 | Verified on 3 October: a native User Login callback reached the isolated compatibility listener and delivered to the hardware Discord destination, HTTP 200, attempt 1. The original listener still has no common cipher with this firmware. |
 | Supermicro 03.24 | Native Send Test Event delivered through an isolated HTTP relay, HTTP 200. TLS negotiation still stalls. |
 
 An iLO subscription whose callbacks keep failing exhausts its delivery retries
@@ -100,7 +100,9 @@ into each controller's subscription as the `X-Nowlert-Token` header value
 ## 2. Configure the destination and assign built-in routes
 
 1. Open **Destinations**, then **New destination** and choose **Discord**.
-2. Enter a name, channel label, and Discord webhook URL. Keep the destination active.
+2. Enter a name (for example **Discord – Operations**, the destination in the
+   delivery captures below), a channel label and the Discord webhook URL. Keep
+   the destination active.
 3. Open **Manage routes**. Select **HPE iLO Redfish**, **Dell iDRAC Redfish**, and
    **Supermicro Redfish** for a shared hardware channel, or assign each route to
    its own destination. Search `Redfish` to find them.
@@ -108,10 +110,6 @@ into each controller's subscription as the `X-Nowlert-Token` header value
 
 The image supplies these routes on a fresh instance. Assign them rather than
 creating duplicate routes. Start with broad filters for the first test.
-
-![Hardware Discord destination; stored webhook hidden](../images/hardware-setup/nowlert-hardware-destination.png)
-
-![Three vendor Redfish routes selected; generic fallback not selected](../images/hardware-setup/nowlert-hardware-routes.png)
 
 ## 3. Choose the callback endpoint
 
@@ -332,7 +330,8 @@ Nowlert image or a recommended public website TLS configuration.
 A new Dell subscription was read back with all five advertised event types and
 the new callback URL. Original subscriptions were preserved. Receiver logs show
 `192.0.2.11 POST /redfish/dell 204`; Nowlert shows **User Login**, Redfish input,
-**Criticals**, **Delivered**, attempt 1, **HTTP 200** at 02:37 Europe/London.
+the hardware Discord destination, **Delivered**, attempt 1, **HTTP 200** at 02:37
+Europe/London.
 This is a controller-originated informational event, not a hardware failure or
 recovery test. Other severity/lifecycle combinations still need their own native
 validation before being advertised as tested.
@@ -367,11 +366,9 @@ is needed.
 
 The controller's native `SendTestEvent` action returned HTTP 200. Receiver logs
 then recorded `192.0.2.12 POST /redfish/supermicro 204`. Nowlert shows **Send
-Test Event**, Redfish input, **Criticals**, **Delivered**, attempt 1, **HTTP 200**
-at 02:56 Europe/London. This proves controller-native test delivery, not a real
+Test Event**, Redfish input, the hardware Discord destination, **Delivered**,
+attempt 1, **HTTP 200** at 02:56 Europe/London. This proves controller-native test delivery, not a real
 hardware fault/recovery pair. The TLS stall's root cause remains unresolved.
-
-![Native Supermicro test delivered to Criticals](../images/monitoring-setup/supermicro-native-delivery.png)
 
 Its earlier Destination PATCH returned HTTP 200 but readback retained the old
 URL; always check the saved subscription rather than relying on PATCH status.
