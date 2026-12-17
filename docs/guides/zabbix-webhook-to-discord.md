@@ -97,9 +97,8 @@ Then check **Nowlert → Delivery history** and the destination itself. Acceptan
 by Nowlert alone does not prove delivery.
 
 When both tests reach Discord, the problem displays **Failure** and the
-recovery displays **Successful**, with delivery HTTP **200** and no error code.
-The [token-free delivery records](../examples/integration-validation-2026-10-02.json)
-include both results. These are requests emitted by Zabbix's native media test
+recovery displays **Successful**, with delivery HTTP **200** and no error code;
+both appear in **Delivery history**. These are requests emitted by Zabbix's native media test
 with simulated conditions. They verify its transport, parsing, routing and
 Discord delivery; they do not prove a real trigger/action lifecycle. To verify
 that last step, use a dedicated disposable test item/trigger and drive it through

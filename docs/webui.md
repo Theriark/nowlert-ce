@@ -185,8 +185,8 @@ webhooks**. MQTT and ntfy are no longer offered by the destination editor.
 ![Destinations (administrator, 1440 px)](images/v27.0.0-rc.1/destinations-list-admin-1440.png)
 
 **+ New destination** opens the editor, titled **Add destination**, with the
-destination name, type and enabled switch (administrators also get the
-**Shared with users** switch), a **Connection and
+destination name, type, enabled switch and **Shared with users** switch, a
+**Connection and
 presentation** section and the write-only credential fields for the chosen
 type:
 
@@ -212,9 +212,9 @@ type:
 ![Add destination editor for Microsoft Teams with the Message style selector (administrator, 1440 px)](images/v27.0.0-rc.1/destination-editor-teams-admin-1440.png)
 
 Destination owners can create, edit, preview, test, enable/disable,
-share/private, and delete their own destinations. The editor's **Shared with
-users** switch is for administrators only; the owner of a destination shares it
-or makes it private with the **Shared**/**Private** toggle on its card.
+share/private, and delete their own destinations. An owner shares a destination
+or makes it private from its card (**Shared**/**Private**) or from the editor's
+**Shared with users** switch; administrators can do the same.
 Sharing preserves the creator's owner identity. Administrators can inspect, preview, and test another
 user's destination, while its configuration remains view-only. The test action
 sends a Nowlert-owned notification rendered in the destination's selected
