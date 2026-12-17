@@ -713,8 +713,9 @@
     const sharedLabel = repeated(titles.values());
     return new Map(routes.map(route => {
       const label = titles.get(route.id);
-      return sharedLabel(label) && route.name
-        ? [route.id, { label: t("{0}: {1}", label, route.name), plain: { label }, named: true }]
+      const name = routeDisplayName(route);
+      return sharedLabel(label) && name
+        ? [route.id, { label: t("{0}: {1}", label, name), plain: { label }, named: true }]
         : [route.id, { label, plain: { label }, named: false }];
     }));
   }
@@ -770,7 +771,7 @@
       const destinationNames = targets.map(link => current.destinations.find(d => d.id === link.destination_id)?.name).filter(Boolean);
       setDialogTitle(sourceName(route.source), sourceIcon(route.source));
       dialogBody.append(
-        detailRow(t("Route"), route.name),
+        detailRow(t("Route"), routeDisplayName(route)),
         detailRow(t("Integration"), sourceName(route.source)),
         detailRow(t("Input / protocol"), route.input_type || t("Any input")),
         detailRow(t("Active destinations"), destinationNames.join(", ") || t("None")),
@@ -1095,11 +1096,12 @@
       const { label, plain, named } = titles.get(r.id);
       // A title that already holds the route's name ("Grafana (HTTP): Operations")
       // gives it once: in the label, and not again in the small line.
-      const node = createNode("route", r.id, t("{0}: {1}. View details", plain.label, r.name));
+      const name = routeDisplayName(r);
+      const node = createNode("route", r.id, t("{0}: {1}. View details", plain.label, name));
       node.append(sourceIcon(r.source));
       const text = el("div", "rf-node-copy");
       text.append(el("strong", "", label));
-      if (!named) text.append(userData(el("small", "", r.name)));
+      if (!named) text.append(userData(el("small", "", name)));
       text.append(el("span", "rf-green", t("Enabled · {0}", r.input_type || t("Any input"))));
       node.append(text);
     }

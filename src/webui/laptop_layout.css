@@ -1115,6 +1115,13 @@ html:not([lang^="en"]) #view-destinations .destination-reference-card .resource-
   }
   #view-dashboard .ops-chart-summary .ops-summary-label { white-space: nowrap; }
 }
+/* Narrower, the legend wraps onto rows of at least 92px items, and an item
+   is never narrower than its longest word: in fixed 92px columns
+   "Προγραμματίστηκε επανάληψη" ran out of the card at 390px. */
+@media (max-width: 1359px) {
+  #view-dashboard .ops-chart-summary { display: flex !important; flex-wrap: wrap; column-gap: 10px; }
+  #view-dashboard .ops-chart-summary > .ops-summary-metric { flex: 1 1 92px; min-width: min-content; }
+}
 
 /* A clamped health check detail opens in full on click or Enter;
    its whole text is also the tooltip. Only a detail cut short is a button. */
@@ -1403,6 +1410,15 @@ html:not([lang^="en"]) #view-destinations .destination-reference-card .resource-
   #view-audit#view-audit#view-audit .qa-pagination-row > .qa-pagination-footer { grid-column: 1 / span 2 !important; grid-row: 3 !important; justify-content: flex-start !important; justify-self: start !important; }
   #view-deliveries#view-deliveries#view-deliveries .qa-pagination-row > .qa-pagination-left,
   #view-audit#view-audit#view-audit .qa-pagination-row > .qa-pagination-left { grid-column: 3 / span 2 !important; grid-row: 3 !important; }
+  /* First and Last show « and » (their names stay "First page" and "Last
+     page"), so Previous and Next keep their words in every language
+     ("Προηγούμενο", "Ensimmäinen" ran out of equal quarters). */
+  #view-deliveries#view-deliveries#view-deliveries .qa-pagination-row,
+  #view-audit#view-audit#view-audit .qa-pagination-row { grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto !important; }
+  :is(#view-deliveries, #view-audit) .qa-pagination-row :is(.qa-page-first, .qa-page-last) { font-size: 0 !important; min-width: 2.6rem !important; padding-inline: 0 !important; }
+  :is(#view-deliveries, #view-audit) .qa-pagination-row .qa-page-first::before { content: "«"; font-size: 1rem; }
+  :is(#view-deliveries, #view-audit) .qa-pagination-row .qa-page-last::before { content: "»"; font-size: 1rem; }
+  :is(#view-deliveries, #view-audit) .qa-pagination-row :is(.qa-page-previous, .qa-page-next) { padding-inline: 6px !important; }
 }
 
 /* Audit log: one Run checks, the primary button beside the health cards; the
@@ -1411,8 +1427,11 @@ html:not([lang^="en"]) #view-destinations .destination-reference-card .resource-
 
 /* Audit log health cards: each part of a check's detail reads as a sentence
    ("2 of 3 mailboxes cannot synchronize. Reconnect them under Email
-   Alerts."), and up to four lines show before the detail is cut. */
-#view-audit .audit-health-card-copy small.audit-health-card-detail { -webkit-line-clamp: 4; }
+   Alerts."), and up to eight lines show before the detail is cut: the
+   mailbox check's three sentences take up to seven lines in German on the
+   narrow 1440px cards, and only a longer detail (a long list of names) is
+   cut and opens in full. */
+#view-audit .audit-health-card-copy small.audit-health-card-detail { -webkit-line-clamp: 8; }
 #view-audit .audit-health-card-detail .ui-detail-part::first-letter { text-transform: uppercase; }
 #view-audit .audit-health-card-detail .ui-detail-part:not([data-ends])::after { content: "."; }
 #view-audit .audit-health-card-detail .ui-detail-part:not([data-ends]):is(:lang(zh), :lang(ja))::after { content: "。"; }
@@ -1505,3 +1524,24 @@ html:not([lang^="en"]) #view-destinations .destination-reference-card .resource-
 
 /* Email Alerts › no group yet: the empty state offers + Add group. */
 .email-rules-panel .empty-state > .email-empty-add-group { display: flex; justify-self: center; margin: 14px auto 0; width: max-content; }
+
+/* Account › Security: the posture column is as wide as before, or as its
+   longest word where that is wider ("Удовлетворительно" at 20px ran out of
+   the 220px column). */
+@media (min-width: 821px) {
+  #view-account#view-account .reference-posture-block { grid-template-columns: 38px minmax(min-content, 1fr) !important; }
+}
+@media (min-width: 821px) and (max-width: 1180px) {
+  #view-account#view-account .reference-password-card { grid-template-columns: minmax(0, 1fr) minmax(236px, min-content) !important; }
+}
+@media (min-width: 1181px) {
+  #view-account#view-account .reference-password-card { grid-template-columns: minmax(0, 1fr) minmax(220px, min-content) !important; }
+}
+
+/* Dialog headings on phones: a long compound word ("Lägg till
+   säkerhetskopieringsdestination") is hyphenated, or broken where the
+   browser cannot hyphenate, instead of making the dialog scroll sideways. */
+@media (max-width: 560px) {
+  dialog.modal .modal-heading > div { min-width: 0; }
+  dialog.modal .modal-heading h2 { hyphens: auto; overflow-wrap: anywhere; }
+}

@@ -186,6 +186,33 @@
     }
   }
 
+  // "No deliveries in this period" is one line centred on the plot. Where it
+  // is wider than the plot (Greek at 390px) it is centred on the chart, and
+  // where it is wider than the chart it takes two lines, broken at the space
+  // nearest its middle.
+  function fitEmptyNote(note, width, middle) {
+    const room = width - 24;
+    const measure = () => (typeof note.getComputedTextLength === "function" ? note.getComputedTextLength() : 0);
+    const plot = Number(note.getAttribute("x")) || width / 2;
+    const half = measure() / 2;
+    if (plot - half >= 12 && plot + half <= width - 12) return;
+    note.setAttribute("x", width / 2);
+    if (measure() <= room) return;
+    const text = note.textContent;
+    const spaces = [...text.matchAll(/ /g)].map((match) => match.index);
+    if (!spaces.length) return;
+    const split = spaces.reduce((best, index) => (Math.abs(index - text.length / 2) < Math.abs(best - text.length / 2) ? index : best));
+    note.textContent = "";
+    [text.slice(0, split), text.slice(split + 1)].forEach((line, index) => {
+      const part = document.createElementNS(SVG_NS, "tspan");
+      part.setAttribute("x", width / 2);
+      part.setAttribute("dy", index ? "1.3em" : "-0.65em");
+      part.textContent = line;
+      note.append(part);
+    });
+    note.setAttribute("y", middle);
+  }
+
   function svgIcon(name, className = "") {
     const item = document.createElementNS(SVG_NS, "svg");
     item.setAttribute("viewBox", "0 0 24 24");
@@ -608,8 +635,9 @@
     axisTitle.setAttribute("text-anchor", "start"); axisTitle.setAttribute("class", "ops-chart-axis-title");
     axisTitle.textContent = deliveriesPerTitle(unit);
     svg.append(axisTitle);
+    let emptyNote = null;
     if (!peak) {
-      const emptyNote = document.createElementNS(SVG_NS, "text");
+      emptyNote = document.createElementNS(SVG_NS, "text");
       emptyNote.setAttribute("x", padding.left + plotWidth / 2); emptyNote.setAttribute("y", padding.top + plotHeight / 2);
       emptyNote.setAttribute("text-anchor", "middle"); emptyNote.setAttribute("class", "ops-chart-axis ops-chart-empty-note");
       emptyNote.textContent = t("No deliveries in this period");
@@ -663,6 +691,7 @@
       svg.append(label);
     }
     container.append(svg);
+    if (emptyNote) fitEmptyNote(emptyNote, width, padding.top + plotHeight / 2);
 
     const reducedMotion = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (shouldAnimate && !reducedMotion && typeof revealRect.animate === "function") {

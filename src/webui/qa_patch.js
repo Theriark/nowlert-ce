@@ -407,13 +407,13 @@ function qaPager(containerId, pagination, onPage) {
     containerId === "audit-pagination";
 
   const previous = element("button", {
-    className: "button secondary small",
+    className: "button secondary small qa-page-previous",
     text: t("Previous"),
     type: "button",
     disabled: page <= 1,
   });
   const next = element("button", {
-    className: "button secondary small",
+    className: "button secondary small qa-page-next",
     text: t("Next"),
     type: "button",
     disabled: page >= totalPages,
@@ -452,14 +452,14 @@ function qaPager(containerId, pagination, onPage) {
   }
 
   const first = element("button", {
-    className: "button secondary small",
+    className: "button secondary small qa-page-first",
     text: t("First"),
     type: "button",
     disabled: page <= 1,
     attributes: { "aria-label": t("First page") },
   });
   const last = element("button", {
-    className: "button secondary small",
+    className: "button secondary small qa-page-last",
     text: t("Last"),
     type: "button",
     disabled: page >= totalPages,

@@ -3258,7 +3258,7 @@
  "weekly backups to {0}: the last scheduled backup failed": "εβδομαδιαία αντίγραφα ασφαλείας προς {0}: το τελευταίο προγραμματισμένο αντίγραφο ασφαλείας απέτυχε",
  "weekly backups to {0}: the target is disabled": "εβδομαδιαία αντίγραφα ασφαλείας προς {0}: ο στόχος είναι απενεργοποιημένος",
  "Welcome to Nowlert": "Καλώς ήρθατε στο Nowlert",
- "Welcome to Nowlert. If an administrator chose your password, change it now under Security → Change password.": "Καλώς ορίσατε στο Nowlert. Αν τον κωδικό σας τον επέλεξε διαχειριστής, αλλάξτε τον τώρα στην Ασφάλεια → Αλλαγή κωδικού πρόσβασης.",
+ "Welcome to Nowlert. If an administrator chose your password, change it now under Security → Password & sessions.": "Καλώς ορίσατε στο Nowlert. Αν τον κωδικό σας τον επέλεξε διαχειριστής, αλλάξτε τον τώρα στην Ασφάλεια → Κωδικός πρόσβασης και περίοδοι σύνδεσης.",
  "Wi-Fi": "Wi-Fi",
  "Wi-Fi band": "Ζώνη Wi-Fi",
  "Wi-Fi channel": "Κανάλι Wi-Fi",

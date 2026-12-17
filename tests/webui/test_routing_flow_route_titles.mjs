@@ -8,6 +8,8 @@ import vm from "node:vm";
 
 const SOURCE = readFileSync(new URL("../../src/webui/routing_flow.js", import.meta.url), "utf8");
 const APP = readFileSync(new URL("../../src/webui/app.js", import.meta.url), "utf8");
+const ROUTES_SOURCE = readFileSync(new URL("../../src/webui/destination_routes.js", import.meta.url), "utf8");
+const ROUTE_DISPLAY_NAME = ROUTES_SOURCE.slice(ROUTES_SOURCE.indexOf("function routeDisplayName("), ROUTES_SOURCE.indexOf("\n}\n", ROUTES_SOURCE.indexOf("function routeDisplayName(")) + 3);
 
 function appFunction(name) {
   const start = APP.indexOf(`\nfunction ${name}(`) + 1;
@@ -38,6 +40,7 @@ function titlesFor(catalogue = {}) {
     appFunction("inputLabel"),
     appFunction("sourceName"),
     appFunction("routeSourceDescriptor"),
+    ROUTE_DISPLAY_NAME,
     functionSource("routeTitle"),
     functionSource("routeTitles"),
     "this.routeTitles = routeTitles;",
@@ -88,6 +91,17 @@ test("the input wording follows the installation language", () => {
   assert.equal(titles.z2, `Zabbix (${de.SMTP ?? "SMTP"})`);
 });
 
+test("the built-in Email Alerts route is named in the installation language", () => {
+  const de = JSON.parse(readFileSync(new URL("../../src/webui/i18n/de.json", import.meta.url), "utf8"));
+  const titles = titlesFor(de)([
+    {id: "e1", source: "email", input_type: "email", name: "Email Alerts", display_name: "Email Alerts"},
+    {id: "e2", source: "email", input_type: "email", name: "Email Alerts (2)", display_name: "Email Alerts (2)"},
+  ]);
+  assert.ok(!Object.values(titles).some((title) => title.includes("Email Alerts")), JSON.stringify(titles));
+  assert.ok(titles.e1.endsWith(`: ${de["Email Alerts"]}`), titles.e1);
+  assert.ok(titles.e2.endsWith(`: ${de["Email Alerts"]} (2)`), titles.e2);
+});
+
 test("a title that already holds the route's name says so, so the node gives the name once", () => {
   const details = titlesFor().detailsFor([
     {id: "a", source: "grafana", input_type: "http", name: "Operations"},
@@ -106,6 +120,7 @@ test("a title that already holds the route's name says so, so the node gives the
 test("the route node gives the route's name once", () => {
   const start = SOURCE.indexOf("    const titles = routeTitles(ordered.routeOrder);");
   const loop = SOURCE.slice(start, SOURCE.indexOf("\n    }\n", start));
-  assert.match(loop, /createNode\("route", r\.id, t\("\{0\}: \{1\}\. View details", plain\.label, r\.name\)\)/);
-  assert.match(loop, /if \(!named\) text\.append\(userData\(el\("small", "", r\.name\)\)\)/);
+  assert.match(loop, /const name = routeDisplayName\(r\);/);
+  assert.match(loop, /createNode\("route", r\.id, t\("\{0\}: \{1\}\. View details", plain\.label, name\)\)/);
+  assert.match(loop, /if \(!named\) text\.append\(userData\(el\("small", "", name\)\)\)/);
 });

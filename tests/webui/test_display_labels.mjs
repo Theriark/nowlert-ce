@@ -38,6 +38,27 @@ test("Manage routes shows the display name and whose route it is", () => {
   assert.equal(routeOwnerLabel({}, user), "");
 });
 
+test("the built-in Email Alerts route is shown in the interface language; the stored name stays", () => {
+  const require = createRequire(import.meta.url);
+  const previous = globalThis.t;
+  const german = {"Email Alerts": "E-Mail-Alarme"};
+  globalThis.t = (text) => german[text] ?? text;
+  try {
+    const {routeDisplayName} = require("../../src/webui/destination_routes.js");
+    const builtIn = {name: "Email Alerts (3)", display_name: "Email Alerts", source: "email", input_type: "email", filters: {}};
+    assert.equal(routeDisplayName(builtIn), "E-Mail-Alarme");
+    assert.equal(builtIn.name, "Email Alerts (3)");
+    // Another account's copy keeps its number.
+    assert.equal(routeDisplayName({name: "Email Alerts (2)", display_name: "Email Alerts (2)", source: "email", input_type: "email"}), "E-Mail-Alarme (2)");
+    // A route someone named themselves, and the product-named built-ins, are shown as stored.
+    assert.equal(routeDisplayName({name: "Email Alerts for finance", source: "email", input_type: "email"}), "Email Alerts for finance");
+    assert.equal(routeDisplayName({name: "Email Alerts", source: "email", input_type: "email", filters: {severity: ["critical"]}}), "Email Alerts");
+    assert.equal(routeDisplayName({name: "Grafana HTTP", source: "grafana", input_type: "http"}), "Grafana HTTP");
+  } finally {
+    globalThis.t = previous;
+  }
+});
+
 test("an event title names the device and each part of the event once", () => {
   const context = vm.createContext({});
   vm.runInContext(`${ENGLISH_I18N_SOURCE}${appFunction("deliveryEventTitle")}`, context);

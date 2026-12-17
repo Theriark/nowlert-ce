@@ -3258,7 +3258,7 @@
  "weekly backups to {0}: the last scheduled backup failed": "{0} への週次バックアップ: 前回の定期バックアップが失敗しました",
  "weekly backups to {0}: the target is disabled": "{0} への週次バックアップ: バックアップ先が無効です",
  "Welcome to Nowlert": "Nowlert へようこそ",
- "Welcome to Nowlert. If an administrator chose your password, change it now under Security → Change password.": "Nowlert へようこそ。パスワードを管理者が設定した場合は、今すぐ「セキュリティ」→「パスワードを変更」で変更してください。",
+ "Welcome to Nowlert. If an administrator chose your password, change it now under Security → Password & sessions.": "Nowlert へようこそ。パスワードを管理者が設定した場合は、今すぐ「セキュリティ」→「パスワードとセッション」で変更してください。",
  "Wi-Fi": "Wi-Fi",
  "Wi-Fi band": "Wi-Fi 帯域",
  "Wi-Fi channel": "Wi-Fi チャンネル",

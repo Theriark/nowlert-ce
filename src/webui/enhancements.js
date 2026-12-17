@@ -183,7 +183,7 @@
   window.nowlertSourceTestSample = sourceTestSample;
 
   function cachedUpdateStatus() {
-    const raw = storageRead(window.localStorage, UPDATE_CACHE_KEY);
+    const raw = storageRead(window.sessionStorage, UPDATE_CACHE_KEY);
     if (!raw) return null;
     try {
       const value = JSON.parse(raw);
@@ -194,8 +194,39 @@
   }
 
   function saveUpdateStatus(value) {
-    storageWrite(window.localStorage, UPDATE_CACHE_KEY, JSON.stringify(value));
+    storageWrite(window.sessionStorage, UPDATE_CACHE_KEY, JSON.stringify(value));
   }
+
+  // The update status is kept in this tab's sessionStorage only and goes on
+  // sign-out and when the session expires; an older version's localStorage
+  // copy is removed.
+  function clearUpdateStatus() {
+    for (const storage of ["sessionStorage", "localStorage"]) {
+      try {
+        window[storage].removeItem(UPDATE_CACHE_KEY);
+      } catch (_error) {
+        // Some privacy-restricted browser contexts can disable storage.
+      }
+    }
+  }
+
+  try {
+    window.localStorage.removeItem(UPDATE_CACHE_KEY);
+  } catch (_error) {
+    // Some privacy-restricted browser contexts can disable storage.
+  }
+
+  const previousUpdateExpireSession = expireSession;
+  expireSession = function updateStatusExpireSession(options = {}) {
+    clearUpdateStatus();
+    return previousUpdateExpireSession(options);
+  };
+
+  const previousUpdateReauthentication = requireReauthentication;
+  requireReauthentication = function updateStatusReauthentication(...args) {
+    clearUpdateStatus();
+    return previousUpdateReauthentication(...args);
+  };
 
   // Settings "Update status" copy: a
   // failed GitHub check or a missing advertised version must never read as

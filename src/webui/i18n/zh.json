@@ -3258,7 +3258,7 @@
  "weekly backups to {0}: the last scheduled backup failed": "每周备份到 {0}：上次计划备份失败",
  "weekly backups to {0}: the target is disabled": "每周备份到 {0}：目标已禁用",
  "Welcome to Nowlert": "欢迎使用 Nowlert",
- "Welcome to Nowlert. If an administrator chose your password, change it now under Security → Change password.": "欢迎使用 Nowlert。如果您的密码是由管理员设置的，请立即在“安全”→“更改密码”中更改。",
+ "Welcome to Nowlert. If an administrator chose your password, change it now under Security → Password & sessions.": "欢迎使用 Nowlert。如果您的密码是由管理员设置的，请立即在“安全”→“密码和会话”中更改。",
  "Wi-Fi": "Wi-Fi",
  "Wi-Fi band": "Wi-Fi 频段",
  "Wi-Fi channel": "Wi-Fi 信道",

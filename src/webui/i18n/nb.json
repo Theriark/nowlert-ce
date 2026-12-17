@@ -3258,7 +3258,7 @@
  "weekly backups to {0}: the last scheduled backup failed": "ukentlige sikkerhetskopier til {0}: den siste planlagte sikkerhetskopieringen mislyktes",
  "weekly backups to {0}: the target is disabled": "ukentlige sikkerhetskopier til {0}: målet er deaktivert",
  "Welcome to Nowlert": "Velkommen til Nowlert",
- "Welcome to Nowlert. If an administrator chose your password, change it now under Security → Change password.": "Velkommen til Nowlert. Hvis en administrator har valgt passordet ditt, endrer du det nå under Sikkerhet → Endre passord.",
+ "Welcome to Nowlert. If an administrator chose your password, change it now under Security → Password & sessions.": "Velkommen til Nowlert. Hvis en administrator har valgt passordet ditt, endrer du det nå under Sikkerhet → Passord og økter.",
  "Wi-Fi": "Wi-Fi",
  "Wi-Fi band": "Wi-Fi-bånd",
  "Wi-Fi channel": "Wi-Fi-kanal",

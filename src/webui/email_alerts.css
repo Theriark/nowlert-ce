@@ -1736,16 +1736,19 @@
     padding-top: 10px;
   }
 
+  /* The three actions share the row, each at least as wide as its label
+     ("Απενεργοποίηση", "Devre dışı bırak" overflowed equal thirds); if
+     they do not fit on one row, they wrap. */
   #view-email-alerts#view-email-alerts .email-rules-table tbody td:nth-child(8) .email-rule-actions {
-    display: grid;
+    display: flex;
+    flex-wrap: wrap;
     gap: 8px;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   #view-email-alerts#view-email-alerts .email-rules-table tbody td:nth-child(8) .email-rule-action {
+    flex: 1 1 auto;
     justify-content: center;
     min-height: 36px;
-    width: 100%;
   }
 }
 

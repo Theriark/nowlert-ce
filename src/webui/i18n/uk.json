@@ -3258,7 +3258,7 @@
  "weekly backups to {0}: the last scheduled backup failed": "щотижневі резервні копії до {0}: остання запланована резервна копія не вдалася",
  "weekly backups to {0}: the target is disabled": "щотижневі резервні копії до {0}: ціль вимкнено",
  "Welcome to Nowlert": "Ласкаво просимо до Nowlert",
- "Welcome to Nowlert. If an administrator chose your password, change it now under Security → Change password.": "Ласкаво просимо до Nowlert. Якщо ваш пароль вибрав адміністратор, змініть його зараз у розділі «Безпека» → «Змінити пароль».",
+ "Welcome to Nowlert. If an administrator chose your password, change it now under Security → Password & sessions.": "Ласкаво просимо до Nowlert. Якщо ваш пароль вибрав адміністратор, змініть його зараз у розділі «Безпека» → «Пароль і сеанси».",
  "Wi-Fi": "Wi-Fi",
  "Wi-Fi band": "Діапазон Wi-Fi",
  "Wi-Fi channel": "Канал Wi-Fi",
