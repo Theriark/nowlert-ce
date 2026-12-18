@@ -45,6 +45,7 @@ function titlesFor(catalogue = {}, extra = {}) {
     ROUTE_DISPLAY_NAME,
     functionSource("routeTitle"),
     functionSource("routeTitles"),
+    functionSource("ownerTitle"),
     "this.routeTitles = routeTitles;",
   ].join("\n"), context);
   // The title each node shows; detailsFor gives the whole entry.
@@ -125,19 +126,41 @@ test("an input or route name that reads like the title is not repeated", () => {
   assert.deepEqual(zabbix, {h: "Zabbix (HTTP)", s: "Zabbix (SMTP)"});
 });
 
-test("titles that still read the same are told apart by their owner", () => {
-  const titles = titlesFor({}, {
-    routeOwnerLabel: (route) => (route.owned ? "Owner: you" : "Owner: operations"),
-  })([
-    {id: "mine", source: "email", input_type: "email", name: "Email Alerts", display_name: "Email Alerts", owned: true},
-    {id: "theirs", source: "email", input_type: "email", name: "email alerts", display_name: "email alerts", owned: false},
-  ]);
-  assert.deepEqual(titles, {mine: "Email Alerts: Owner: you", theirs: "Email Alerts: Owner: operations"});
-  // Without the owner helper (destination_routes.js not loaded) nothing breaks.
-  assert.deepEqual(titlesFor()([
-    {id: "mine", source: "email", input_type: "email", name: "Email Alerts", display_name: "Email Alerts"},
-    {id: "theirs", source: "email", input_type: "email", name: "email alerts", display_name: "email alerts"},
-  ]), {mine: "Email Alerts", theirs: "Email Alerts"});
+test("titles that still read the same name their owner in brackets", () => {
+  const routes = [
+    {id: "mine", source: "email", input_type: "email", name: "Email Alerts", display_name: "Email Alerts", owned: true, owner_username: "ana.ribeiro"},
+    {id: "theirs", source: "email", input_type: "email", name: "email alerts", display_name: "email alerts", owned: false, owner_username: "operations"},
+    {id: "hidden", source: "email", input_type: "email", name: "EMAIL ALERTS", display_name: "EMAIL ALERTS", owned: false, owner_username: ""},
+  ];
+  const titles = titlesFor()(routes);
+  assert.deepEqual(titles, {mine: "Email Alerts (you)", theirs: "Email Alerts (operations)", hidden: "Email Alerts (another account)"});
+  assert.ok(!Object.values(titles).some((title) => title.includes("::") || /:.*:/.test(title)), JSON.stringify(titles));
+  // In another language: the catalogue's patterns, never two colons.
+  const de = JSON.parse(readFileSync(new URL("../../src/webui/i18n/de.json", import.meta.url), "utf8"));
+  const german = titlesFor(de)(routes);
+  assert.deepEqual(german, {
+    mine: de["{0} (you)"].replace("{0}", de["Email Alerts"]),
+    theirs: de["{0} ({1})"].replace("{0}", de["Email Alerts"]).replace("{1}", "operations"),
+    hidden: de["{0} (another account)"].replace("{0}", de["Email Alerts"]),
+  });
+  // Without owner fields (an older server) the owner ID decides, and with
+  // neither the title stays as it is.
+  assert.deepEqual(titlesFor({}, {state: {user: {id: "u1"}, integrations: [{id: "email", name: "Email Alerts", sources: ["email"]}]}})([
+    {id: "mine", source: "email", input_type: "email", name: "Email Alerts", owner_user_id: "u1"},
+    {id: "other", source: "email", input_type: "email", name: "email alerts", owner_user_id: "u2"},
+  ]), {mine: "Email Alerts (you)", other: "Email Alerts"});
+});
+
+test("every catalogue gives the owner patterns their placeholders and no colon", () => {
+  for (const code of ["cs", "da", "de", "el", "es", "fi", "fr", "it", "ja", "nb", "nl", "pl", "pt", "ro", "ru", "sv", "tr", "uk", "zh"]) {
+    const catalogue = JSON.parse(readFileSync(new URL(`../../src/webui/i18n/${code}.json`, import.meta.url), "utf8"));
+    for (const [key, slots] of [["{0} (you)", ["{0}"]], ["{0} ({1})", ["{0}", "{1}"]], ["{0} (another account)", ["{0}"]]]) {
+      const value = catalogue[key];
+      assert.ok(value, `${code}: ${key}`);
+      for (const slot of slots) assert.ok(value.includes(slot), `${code}: ${key} -> ${value}`);
+      assert.ok(!/[:：]/.test(value), `${code}: ${key} -> ${value}`);
+    }
+  }
 });
 
 test("a title that already holds the route's name says so, so the node gives the name once", () => {

@@ -727,10 +727,20 @@
     const stillShared = repeated([...entries.values()].map(entry => entry.label));
     for (const route of routes) {
       const entry = entries.get(route.id);
-      const label = typeof routeOwnerLabel === "function" ? routeOwnerLabel(route, state.user) : "";
-      if (stillShared(entry.label) && label) entry.label = t("{0}: {1}", entry.label, label);
+      if (stillShared(entry.label)) entry.label = ownerTitle(route, entry.label);
     }
     return entries;
+  }
+  // A title with its owner in brackets: "Email Alerts (you)",
+  // "Email Alerts (operations)"; a regular user is not told another
+  // account's username ("Email Alerts (another account)").
+  function ownerTitle(route, label) {
+    const ownerId = String(route.owner_user_id || "");
+    const mine = route.owned === true || (route.owned === undefined && ownerId !== "" && ownerId === String(state.user?.id || ""));
+    if (mine) return t("{0} (you)", label);
+    const username = String(route.owner_username || "").trim();
+    if (username) return t("{0} ({1})", label, username);
+    return route.owned === false ? t("{0} (another account)", label) : label;
   }
   function activeFlowGraph() {
     if (!data) return { routes: [], destinations: [], filters: [], links: [] };
