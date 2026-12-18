@@ -19,10 +19,11 @@ the check is finished.
 ## 2. Prepare a native payload
 
 Use a body in the application's own format, with `Content-Type:
-application/json`. Nowlert recognises an integration by the shape of its native
-payload, so a hand-written body that does not keep that shape is not parsed as
-that integration. For example, a simulated UniFi Drive alarm must keep the
-native `Alarm "..." was triggered` text, or it is not parsed as a Drive alarm.
+application/json`. The receiver path you post to (step 3) selects the
+integration's parser, and the body must match that integration's native
+format; a body that does not is refused with **400** and nothing is routed. For
+example, a simulated UniFi Drive alarm posted to `/unifi/drive` must keep the
+native `alarm_id` field and the `Alarm "..." was triggered` text.
 
 Prepare one body for the problem and one for its recovery, so that you can
 check both lifecycle states.
@@ -56,7 +57,8 @@ The receiver answers:
   `/semaphore/events`);
 - **401** when the token is missing, wrong, not allowed for this integration or
   over its rate limit; and
-- **400** when the body is not sent as JSON.
+- **400** when the body is not valid JSON or does not match the native
+  format of the integration that owns the path.
 
 Acceptance by the receiver is not delivery.
 

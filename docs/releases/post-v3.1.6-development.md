@@ -1,22 +1,13 @@
-# Nowlert CE development after v3.1.6
+# Changes in Nowlert CE after v3.1.6
 
-**Release candidate line: v27.0.0.** The `development` branch is tested as
-`v27.0.0-rc.N` pre-release tags. The current release candidate is the latest
-GitHub pre-release of `Theriark/nowlert-ce`; its exact version, source commit
-and image digest are recorded in that pre-release and in the matching
-documentation package, not in this note. A release candidate is not a stable
-release: `src/version.py` reports `27.0.0`, the version the candidates are
-released as, while the current stable release remains v3.1.6 and no stable
-v27.0.0 tag or image alias exists. This note records what the `development`
-branch contains beyond v3.1.6 so that administrators, testers and
-documentation reviewers can tell current development behavior from the released
-line. When v27.0.0 is released, its numbered release note and release checklist
-replace this note as the current release material.
+This note describes what Nowlert CE 27.0.0 changes and adds beyond v3.1.6, so
+that administrators upgrading from v3.1.6 know what to expect. The version
+reported by the application (`src/version.py`) is `27.0.0`.
 
 ## Compatibility
 
 - Database schema: **21**. v3.1.6 shipped schema 9; migrations 10 to 21 run
-  automatically on first start of a development image: remove notices,
+  automatically on the first start of a 27.0.0 image: remove notices,
   destination filtering, independent routes and destination assignments,
   history housekeeping runs, account MFA and routing flow telemetry, Email
   Alerts foundation, email mailbox sharing, one-time MFA recovery codes,
@@ -32,7 +23,7 @@ replace this note as the current release material.
   space on the state volume and in recovery snapshots.
 - A database migrated to schema 21 cannot be used by a v3.1.6 image. Take a
   verified recovery snapshot before upgrading a v3.1.6 installation and keep an
-  off-host copy until acceptance passes.
+  off-host copy until you have confirmed that the upgraded installation works.
 
 ## New since v3.1.6
 
@@ -42,11 +33,10 @@ replace this note as the current release material.
   (private or shared), deterministic rules grouped into groups, an Activity
   view, and routing of classified messages through Nowlert.
 - New built-in integrations: Prometheus (Alertmanager), Checkmk, Semaphore,
-  Sonarr, Radarr, Metabase and GitHub Actions, each with receiver tests and
-  Event API token scopes.
-- Documented and validated flows for Zabbix, Grafana, Portainer, Home
-  Assistant, TrueNAS and UniFi Network/Protect/Drive, with controlled
-  integration delivery validation.
+  Sonarr, Radarr, Metabase and GitHub Actions, each with its own receiver
+  path and Event API token scopes.
+- Documented setup flows for Zabbix, Grafana, Portainer, Home Assistant,
+  TrueNAS and UniFi Network/Protect/Drive.
 
 ### Destinations and presentation
 
@@ -249,8 +239,7 @@ replace this note as the current release material.
   Destinations open two to three times faster, backups and the Audit log in
   well under a second. Repeated empty mailbox checks no longer fill the
   Audit log.
-- Runtime libraries updated after the Datadog Code Security scan of
-  `development`: Pillow 13.0.0, certifi 2026.10.23, ddtrace 4.17.0 and
+- Runtime libraries updated after a security scan: Pillow 13.0.0, certifi 2026.10.23, ddtrace 4.17.0 and
   opentelemetry-api 1.45.2.
 
 ## Documentation state
@@ -267,14 +256,11 @@ replace this note as the current release material.
   user `joao.santos`. One capture, the regular account's Security page, was
   generated from sample data instead of a live session. Account names, owner
   chips, destination names and channel labels are sample data and are not
-  masked. The folder index describes what each file shows, with its account
-  and width. The v3.1.0 set is historical.
-- The version is already 27.0.0. Before v27.0.0 is released it still needs:
-  a numbered release note and release checklist, independent visual review of
-  those captures, and the normal Development -> Stage -> Release CE path
-  (the **Promote CE to Stage** and **Release CE** workflows,
-  `.github/workflows/promote-stage.yml` and `.github/workflows/release.yml`)
-  described in [deployment](../deployment.md).
+  masked; an owner name that belongs to a person is masked. The folder index
+  describes what each file shows, with its account and width. The v3.1.0 set
+  is historical.
+- Installing and upgrading the 27.0.0 image is described in
+  [deployment](../deployment.md).
 
 See the [WebUI guide](../webui.md), the
 [integration setup index](../integrations/README.md) and the

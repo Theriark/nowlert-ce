@@ -50,12 +50,15 @@ Home Assistant, TrueNAS, native application notifications and Gmail/Microsoft
 
 ## Release documentation
 
-Current release material:
+Nowlert CE 27.0.0:
+
+- [Changes after v3.1.6](releases/post-v3.1.6-development.md): what
+  Nowlert CE 27.0.0 adds beyond v3.1.6.
+
+Previous release (release history):
 
 - [v3.1.6 release notes](releases/v3.1.6.md)
 - [v3.1.6 release checklist](releases/validation/v3.1.6-release-checklist.md)
-- [Changes after v3.1.6](releases/post-v3.1.6-development.md): what
-  Nowlert CE 27.0.0 adds beyond v3.1.6.
 
 Historical notes under `releases/` and historical acceptance and release checklists are
 version snapshots. They are intentionally preserved even when a newer release
@@ -76,8 +79,9 @@ name of the first release candidate). They show sample accounts and sample
 data at 1440, 768 and 390 pixel widths. One capture, the regular account's
 Security page, was generated from sample data instead of a live session; the
 [capture index](images/v27.0.0-rc.1/README.md) names it. Account names, owner chips,
-record identifiers, destination names and channel labels are neutral sample
-data and are shown as they are; an e-mail address, a host name or another
+record identifiers, destination names, channel labels and sample host names
+are neutral sample data and are shown as they are (an owner name that belongs
+to a person is masked); an e-mail address, a private host name or another
 private value is masked as described in the [screenshot privacy
 policy](guides/screenshot-privacy.md). Captures
 whose page changed were replaced, so each one shows its page as it looks in the

@@ -171,8 +171,12 @@ input(s) and route criteria apply to each integration.
 ## Routing model
 
 Nowlert evaluates enabled dedicated integration routes before wildcard fallback
-routes. Fallback routes run only when no dedicated route matches, and duplicate
-delivery to the same destination is suppressed.
+routes, and duplicate delivery to the same destination is suppressed. A
+fallback route never matches an event from a catalogued integration that has
+its own built-in route (for example iDRAC, Zabbix or Synology): such an event
+is delivered only through a dedicated route for that integration and input,
+and if none matches it is not delivered. Fallback routes carry events from
+sources outside the catalogue when no dedicated route matches them.
 
 Routes connect an integration to destinations and do not filter. Host, event,
 severity and status filters are set per destination in Filtering; there is no

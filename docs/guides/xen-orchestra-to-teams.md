@@ -28,7 +28,6 @@ The default listener is:
 
 ```yaml
 smtp:
-  enabled: true
   host: 0.0.0.0
   port: 8025
 ```

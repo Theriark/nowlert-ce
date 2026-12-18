@@ -43,10 +43,11 @@ An iLO subscription whose callbacks keep failing exhausts its delivery retries
 and is removed by the controller. Subscription creation and acceptance of a test
 action alone are not delivery proof.
 
-The receiver acknowledged the controller's chunked request
-with HTTP 200. The subscription still existed more than three minutes later,
-and the callback logs showed one request rather than repeated delivery retries.
-This observation validates the test window, not indefinite subscription health.
+Nowlert acknowledges the controller's chunked request with HTTP 200, so the
+controller does not retry it and keeps the subscription. Read the subscription
+back a few minutes after a test: if it is gone, its callbacks are failing. A
+subscription that is still present after a test does not prove its long-term
+health.
 
 ![HPE iLO Redfish events in Nowlert Delivery history with the selected event's message, outcome and transport information](../images/hardware-setup/hpe-native-image-delivery.png)
 
@@ -54,11 +55,11 @@ The screenshot above shows HPE iLO events in Delivery history, not a
 controller-originated test. The callback log and subscription readback below document the native HPE
 test separately; a delivery record alone does not verify controller emission.
 
-For this older iLO, the working callback was a dedicated, controller-restricted
-HTTPS listener on the Docker host, port 18443. It accepts TLS connections
-without SNI. Nowlert CE 27.0.0 and later accept chunked HTTP bodies natively
-and acknowledge `/redfish/hpe` with HTTP 200. The test used the TLS listener
-forwarding directly to Nowlert; no buffering adapter was involved. TLS
+For this older iLO, use a dedicated, controller-restricted HTTPS listener on
+the Docker host (port 18443 in the examples) that accepts TLS connections
+without SNI and forwards directly to Nowlert; no buffering adapter is needed.
+Nowlert CE 27.0.0 and later accept chunked HTTP bodies natively and acknowledge
+`/redfish/hpe` with HTTP 200. TLS
 certificates and the no-SNI listener are still an instance-specific
 configuration. The main website listener remains separate. Do not assume this
 configuration also works for the controller configuration examples.
@@ -300,13 +301,17 @@ their documented listeners. A test event does not prove a real fault/recovery pa
 
 ## Expanded event coverage
 
-The subscription screenshots above capture the original Alert/StatusChange
-setup. iLO subsequently emitted ResourceAdded/ResourceRemoved events, and
-Dell's additional subscription was read back with all five advertised types.
-Supermicro's PATCH responses did not apply the requested list. Earlier all-five
-creation payloads were rejected, but the later HTTP subscription with the short
-context `NOWLERT-ALL` was accepted and read back with all five types. This verifies
-the saved subscription scope, not delivery of every event type.
+The subscription screenshots above show subscriptions to Alert and
+StatusChange events. To receive more, subscribe to all five event types the
+controllers advertise (StatusChange, ResourceUpdated, ResourceAdded,
+ResourceRemoved and Alert). With that scope, iLO also sends
+ResourceAdded/ResourceRemoved events, and Dell accepts an additional
+subscription with all five types. Supermicro 03.24 does not apply an
+event-type change sent with PATCH; create a new subscription with all five
+types and a short context such as `NOWLERT-ALL`, as in the
+[HTTP relay example](#supermicro-an-http-relay). Read each subscription back to
+confirm its saved types; a saved scope does not prove that every event type is
+delivered.
 See the [coverage audit](centralized-event-coverage.md) for the observed results.
 
 For repeated iLO ResourceAdded/ResourceRemoved messages, keep broad source intake
@@ -332,17 +337,16 @@ Create a Dell subscription with all five advertised event types and the new
 callback URL, then read it back. Existing subscriptions can stay in place. A
 controller-originated event then appears in the proxy log as
 `192.0.2.11 POST /redfish/dell 204`, and in Nowlert **Delivery history** with
-the Redfish input, the destination (here the hardware Discord destination), **Delivered**,
-attempt 1 and **HTTP 200**. The verified Dell delivery is an informational
-**User Login** event, not a hardware failure or recovery. Validate other
-severity/lifecycle combinations natively before relying on them.
+the Redfish input, the destination, **Delivered**,
+attempt 1 and **HTTP 200**. Dell events of every severity are delivered this
+way: an informational **User Login** event, and a physical-disk sequence
+(Warning "is reporting a predictive failure", Critical "has failed", OK "status
+returned to normal"), each shown as **Delivered** to Discord; the selected
+Critical event's response is **HTTP 200**.
 
-The capture below shows a Critical physical-disk event from Dell iDRAC in
-Delivery history, delivered the same way:
+![Delivery history filtered to the Dell iDRAC source: the physical-disk predictive-failure, failed and returned-to-normal events delivered to Discord, the selected Critical "Physical disk 0:1:2 has failed" event with HTTP 200](../images/monitoring-setup/dell-native-delivery-sanitized.png)
 
-![Native Dell iDRAC disk-failure event delivered through the Dell iDRAC Redfish route as Critical, HTTP 200](../images/monitoring-setup/dell-native-delivery-sanitized.png)
-
-In Delivery history, select the Dell native event and verify its input, route, destination and Delivered outcome without publishing controller addresses.
+In Delivery history, select your Dell event and check its input, route, destination and Delivered outcome without publishing controller addresses.
 
 ## Supermicro: an HTTP relay
 
@@ -394,8 +398,7 @@ fault/recovery pair. Supermicro 03.24 still needs the HTTP relay above.
 
 On iDRAC8, a test-event request can return HTTP 201 without a matching Warning
 or Successful delivery reaching Nowlert. Action acceptance is not delivery:
-confirm each test in **Delivery history**. For Dell, native informational
-delivery is verified; a native hardware fault/recovery pair is not.
+confirm each test in **Delivery history**, as shown for Dell above.
 
 When iDRAC's global `IPMILan.1#AlertEnable` setting is **Enabled**, logins by
 management clients produce informational `USR0030` login-audit events. A

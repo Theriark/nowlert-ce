@@ -55,18 +55,21 @@ because the first consent succeeded. See [Google's token-expiry guidance](https:
 
 ## 2. Configure the existing Nowlert service
 
-Place only the Google client-secret value in a protected file under the host's
-existing secrets directory. Mount that directory read-only at `/run/secrets`.
-The file must be readable by the container's service UID/GID; use restrictive
-permissions, not a world-readable file.
+Place only the Google client-secret value in a protected file named
+`nowlert_email_gmail_client_secret` in the host's secrets directory
+(`NOWLERT_SECRETS_DIR`, which the production Compose file mounts read-only at
+`/run/secrets`). The file must be readable by the container's service UID/GID;
+use restrictive permissions, not a world-readable file. Nowlert reads
+`/run/secrets/nowlert_email_gmail_client_secret` whenever it exists, so
+`NOWLERT_EMAIL_GMAIL_CLIENT_SECRET_FILE` is needed only for a different path.
 
-Add these entries to the existing service's environment:
+Set the other values in the `.env` file next to `compose.production.yaml`. The
+production Compose file already passes them to the Nowlert service, so do not
+add an `environment:` block of your own:
 
-```yaml
-environment:
-  NOWLERT_EMAIL_GMAIL_CLIENT_ID: YOUR_GOOGLE_CLIENT_ID
-  NOWLERT_EMAIL_GMAIL_CLIENT_SECRET_FILE: /run/secrets/nowlert_email_gmail_client_secret
-  NOWLERT_EMAIL_GMAIL_REDIRECT_URI: https://nowlert.example.com/ui/
+```dotenv
+NOWLERT_EMAIL_GMAIL_CLIENT_ID=YOUR_GOOGLE_CLIENT_ID
+NOWLERT_EMAIL_GMAIL_REDIRECT_URI=https://nowlert.example.com/ui/
 ```
 
 Recreate the Nowlert service to load the environment changes, preserving its

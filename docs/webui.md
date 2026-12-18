@@ -215,8 +215,8 @@ Destination owners can create, edit, preview, test, enable/disable,
 share/private, and delete their own destinations. An owner shares a destination
 or makes it private from its card (**Shared**/**Private**) or from the editor's
 **Shared with users** switch. Only the owner changes a destination's sharing;
-another account, even one allowed to edit a shared destination, cannot make it
-private.
+another account, an administrator or an account allowed to edit a shared
+destination included, cannot make it private.
 Sharing preserves the creator's owner identity. Administrators can inspect, preview, and test another
 user's destination, while its configuration remains view-only. The test action
 sends a Nowlert-owned notification rendered in the destination's selected
@@ -863,15 +863,18 @@ The WebUI relies on server-enforced security boundaries:
 - optional Secure cookie mode;
 - CSRF protection for unsafe session requests;
 - restrictive content-security and frame policies;
-- no credentials, CSRF tokens or API tokens in browser storage; localStorage
-  keeps the last health-check result (per account) and the update status so
-  pages open quickly, and Sign out removes both;
+- no credentials, CSRF tokens or API tokens in browser storage; the last
+  health-check result (per account) and the update status are kept in
+  sessionStorage for the current tab so pages open quickly, and Sign out or
+  re-authentication removes them; localStorage holds only display settings
+  (page sizes and the selected time range);
 - active-user keepalive for the 2-hour idle timeout without background-tab
   polling keeping an unattended session alive;
 - a five-minute session-expiry warning and in-place re-authentication that keeps
   the current page and form state available while credentials are revalidated;
-- timeout re-authentication preserves user-scoped sessionStorage display
-  snapshots for warm first paint, while explicit Sign out purges those caches;
+- other user-scoped sessionStorage display snapshots (for example the Backups
+  overview) survive a timeout re-authentication for a quick first paint, and
+  explicit Sign out purges them;
 - optional multi-factor authentication with one-time recovery codes;
 - write-only destination secrets; and
 - one-time Event API token display.

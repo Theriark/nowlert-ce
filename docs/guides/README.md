@@ -9,8 +9,8 @@ Every packaged screenshot has a row in the
 masks; private account or deployment details carry solid black masks, as the
 [screenshot privacy policy](screenshot-privacy.md) requires, and the seven
 captures that could not be masked in place have sanitized copies. Addresses and site
-names in the examples and validation records are anonymized (validation records
-use RFC 5737 documentation addresses); substitute your own values.
+names in the examples and records are anonymized (they use RFC 5737
+documentation addresses); substitute your own values.
 
 ## Native application notification setup
 
@@ -22,9 +22,8 @@ use RFC 5737 documentation addresses); substitute your own values.
 - [Metabase](metabase-to-nowlert.md)
 - [GitHub Actions (needs an HTTPS callback GitHub can reach)](../github-actions.md)
 
-These integrations include automated receiver tests. The guides describe native
-application tests; live delivery is verified separately when configuring each
-installation.
+Each guide explains how to send a test from the application itself and how to
+confirm the result in Nowlert **Delivery history**.
 
 ## Email Alerts (mailbox connections)
 
@@ -47,7 +46,7 @@ installation.
 - [Send Xen Orchestra alerts to Microsoft Teams](xen-orchestra-to-teams.md)
 - [Centralise homelab SMTP alerts without mailbox rules](centralise-homelab-smtp-alerts.md)
 - [Route Dell iDRAC Redfish events through Nowlert CE](dell-idrac-redfish-routing.md)
-- [Connect Supermicro, Dell iDRAC, and HPE iLO: illustrated setup and validation status](hardware-redfish-setup.md)
+- [Connect Supermicro, Dell iDRAC, and HPE iLO to Nowlert CE](hardware-redfish-setup.md)
 - [Configure the local HTTPS callback used by the iLO4 tutorial](ilo4-local-tls-listener.md)
 
 ## Validation and lifecycle references

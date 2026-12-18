@@ -46,21 +46,20 @@ connected mailboxes. Nowlert keeps those inputs
 inside the same routing and destination model after ingestion. The
 [integration catalogue](../integrations-and-inputs.md) is authoritative.
 
-## 1. Enable the SMTP listener
+## 1. Configure the SMTP listener
 
 The current process configuration contains listener/bootstrap settings only.
 A simple trusted-network listener looks like this:
 
 ```yaml
 smtp:
-  enabled: true
   host: 0.0.0.0
   port: 8025
 ```
 
 The SMTP listener always starts with the process; it has no on/off switch (an
-`smtp.enabled` key in an older `config.yaml` is ignored). Control exposure with the port mapping and
-firewall instead.
+`smtp.enabled` key in an older `config.yaml` is ignored). Control exposure with
+the port mapping and firewall instead.
 
 Expose the configured port only to the systems that need to send events. Host
 and network firewall allowlists remain important even when TLS/authentication
@@ -106,10 +105,8 @@ targets you actually use. The destination editor offers these types:
 - Microsoft Teams;
 - Slack;
 - Email (outbound SMTP);
-- Nowlert Mobile;
-- generic webhook;
-- MQTT; and
-- ntfy.
+- Nowlert Mobile; and
+- generic webhook.
 
 For Discord, Microsoft Teams, Slack, Nowlert Mobile and generic webhook, choose the
 **Message style** (**Modern Card** or **Classic Card**) under **Connection and

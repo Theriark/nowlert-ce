@@ -1,11 +1,12 @@
 """Who may change a destination's sharing.
 
 Through PATCH /api/v2/destinations/{id} only the destination's owner may change
-it: another account, even one that was given edit access to a shared
-destination, gets 403 and the destination and its grants stay as they are
+it: another account (an administrator, or one given edit access to a shared
+destination) gets 403 and the destination and its grants stay as they are
 (making it private would also remove every grant on it). The record update
 itself refuses a sharing change by anyone but the owner or an administrator,
-so no other access model can let an editor through either.
+so an access model in which edit grants apply cannot let an editor through
+either; the grants-applied tests below reach that guard over the API.
 """
 
 import json
@@ -148,3 +149,64 @@ def test_the_record_update_refuses_a_sharing_change_by_a_non_owner(platform_api)
         shared=True,
     )
     assert updated.shared is True
+
+
+def _grants_apply(platform, monkeypatch):
+    # The shipped access model lets only the owner edit a destination. Use the
+    # model where edit grants apply, so an editor's PATCH reaches the record
+    # update and its sharing guard.
+    from storage.destination_access import DestinationAccessStore
+
+    api = platform["service"].platform
+    monkeypatch.setattr(api, "destination_access", DestinationAccessStore(api.database, audit=api.audit))
+
+
+def test_with_edit_grants_applied_an_editor_still_cannot_make_it_private(platform_api, monkeypatch):  # noqa: F811
+    destination, admin_headers, _, _ = _owner_shared_destination_with_editor(platform_api)
+    _grants_apply(platform_api, monkeypatch)
+    before = _grants(platform_api, destination["id"])
+    editor_headers = login(platform_api, *ANOTHER)
+
+    # The editor's grant applies: a rename goes through...
+    renamed = call(
+        platform_api,
+        "PATCH",
+        "/api/v2/destinations/" + destination["id"],
+        {"name": "Renamed by the editor"},
+        editor_headers,
+    )
+    assert renamed.status == 200, renamed.payload
+
+    # ...but a sharing change is refused by the record update's guard.
+    refused = call(
+        platform_api,
+        "PATCH",
+        "/api/v2/destinations/" + destination["id"],
+        {"shared": False},
+        editor_headers,
+    )
+    assert refused.status == 403, refused.payload
+    assert refused.payload["error"] == REFUSED
+    current = call(platform_api, "GET", "/api/v2/destinations/" + destination["id"], headers=admin_headers)
+    assert current.payload["destination"]["shared"] is True
+    assert _grants(platform_api, destination["id"]) == before
+
+
+
+def test_an_administrator_cannot_change_sharing_of_another_accounts_destination(platform_api):  # noqa: F811
+    # In the shipped access model only the owner edits a destination, so an
+    # administrator's PATCH on another account's shared destination is refused
+    # and nothing changes.
+    destination, admin_headers, _, _ = _owner_shared_destination_with_editor(platform_api)
+    before = _grants(platform_api, destination["id"])
+    refused = call(
+        platform_api,
+        "PATCH",
+        "/api/v2/destinations/" + destination["id"],
+        {"shared": False},
+        admin_headers,
+    )
+    assert refused.status == 403, refused.payload
+    current = call(platform_api, "GET", "/api/v2/destinations/" + destination["id"], headers=admin_headers)
+    assert current.payload["destination"]["shared"] is True
+    assert _grants(platform_api, destination["id"]) == before

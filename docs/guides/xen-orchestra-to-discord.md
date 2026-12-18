@@ -32,7 +32,6 @@ The default SMTP listener is configured in `config.yaml`:
 
 ```yaml
 smtp:
-  enabled: true
   host: 0.0.0.0
   port: 8025
 ```
