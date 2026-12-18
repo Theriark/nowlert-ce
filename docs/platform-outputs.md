@@ -1,11 +1,9 @@
 # Platform output adapters and previews
 
-The platform output layer introduced in Nowlert v3.1.2 exposes database-authoritative
-destinations through a shared output-adapter layer. In current development and the
-v27.0.0 release candidates it covers Discord, Microsoft Teams, Slack, Email over SMTP,
-Nowlert Mobile, and generic outbound webhooks. The stable `3.1.6` image covers Discord,
-Microsoft Teams, Slack, generic outbound webhooks, MQTT, and ntfy; Email and Nowlert
-Mobile were added after v3.1.6, and MQTT and ntfy are no longer offered.
+The platform output layer delivers database-authoritative destinations through a
+shared output-adapter layer. In Nowlert CE 27.0.0 it covers Discord, Microsoft Teams,
+Slack, Email over SMTP, Nowlert Mobile, and generic outbound webhooks. MQTT and ntfy
+destinations are not offered.
 
 Adapters receive safe public destination metadata, an internally resolved
 owner-scoped secret, and the normalized `Notification` model.
@@ -61,9 +59,8 @@ cannot occupy the worker pool and block unrelated destinations.
 
 Delivery ordering is intentionally not guaranteed: a later fast notification
 may complete before an earlier slow notification. Retry delays and destination
-HTTP timeouts are unchanged. In this phase ingress remains synchronous with
-its own delivery summary; a durable immediate-ack queue is a separate future
-change.
+HTTP timeouts are unchanged. Ingress is synchronous: the request that sends an
+event returns its own delivery summary.
 
 Normal SQLite connections may overlap. Backup/restore and other maintenance
 operations retain exclusive database access and block new connections while
@@ -271,8 +268,10 @@ encrypted credential (the `secret` object, write-only and never exported):
  "headers": {"Authorization": "Bearer <token>"}}
 ```
 
-Credential headers follow the same name rules, with values of up to 2048
-characters, and are never sent to another origin (see Redirects below).
+Credential headers follow the same name rules with one difference: they may
+carry `Authorization`, `Cookie` and `Proxy-Authorization`, which settings
+headers refuse. Their values may be up to 2048 characters, and they are never
+sent to another origin (see Redirects below).
 Headers are applied in this order: the settings headers, then the credential
 headers, then `Content-Type: application/json`,
 `X-Nowlert-Idempotency-Key` and the signature, which nothing can replace.
@@ -329,8 +328,8 @@ See [platform-api.md](platform-api.md).
 
 ### Upgrading: pending review
 
-Releases from 17 September 2026 until this one stored these settings but did
-not apply them: every generic webhook was sent as the plain `POST` above.
+Earlier releases that accepted these settings stored them but did not apply
+them: every generic webhook was sent as the plain `POST` above.
 Nothing is switched over automatically:
 
 - A destination that carries a custom `method`, `headers`, `body_template`,

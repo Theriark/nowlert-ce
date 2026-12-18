@@ -293,8 +293,8 @@ Nowlert gives those events a consistent operational path.
 - database-authoritative routes;
 - integration + input route identity;
 - numeric priority with deterministic tie-breaking;
-- host and event include/exclude patterns;
-- included severity and status selection;
+- host, event, severity and status filtering per destination (Filtering), not
+  per route;
 - fallback-only wildcard routes;
 - duplicate-delivery suppression per destination;
 - enable/disable controls without rewriting `config.yaml`.
@@ -345,7 +345,7 @@ administrators may explicitly share destinations for route use.
 
 The bundled same-origin WebUI provides:
 
-- Dashboard/Overview analytics and routing flow;
+- Dashboard analytics and Routing Flow;
 - Destinations with built-in route assignments;
 - Filtering;
 - Security → Event API tokens (from the account menu: select your name at the bottom of the sidebar);
@@ -464,7 +464,8 @@ bounded metadata used by routing and presentation.
 ## Route
 
 A database record that connects an integration/input contract to a destination.
-Routes may constrain hosts, events, severities, and statuses.
+Routes do not filter; host, event, severity and status filters are set per
+destination in Filtering.
 
 ## Destination
 
@@ -712,9 +713,6 @@ image.
 
 Pin a version (or its digest) in `.env` rather than relying on `latest`, and
 keep a matched backup before each upgrade; see [Deployment](docs/deployment.md).
-
-Maintainers promote a candidate with `promote-stage.yml` and publish a
-release with `release.yml`.
 
 ---
 

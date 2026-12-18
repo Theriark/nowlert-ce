@@ -15,18 +15,19 @@ credentials.
 | Portainer | Edition | Transport | Validation |
 |---|---|---|---|
 | 2.42.0 | Business Edition | Alerting webhook | Firing and resolved events validated |
-| 2.42.0 | Business Edition | Alerting email | Discovery pending |
+| 2.42.0 | Business Edition | Alerting email | Not supported; use the webhook |
 
 The validated webhook is an Alertmanager-compatible envelope containing one or
 more alerts. Nowlert creates one normalized notification per alert. A
-`firing` alert labelled `critical` or `error` becomes a failure; any other
+`firing` alert labelled `critical`, `error`, `failure` or `failed` becomes a
+failure; any other
 firing alert becomes a warning. A `resolved` event maps to a successful
 recovery notification.
 
 ## Current platform setup
 
-For scoped tokens, built-in route assignment, current screenshots, and the
-URL-token authentication fix, use the [Portainer tutorial](guides/portainer-to-discord.md).
+For scoped tokens, built-in route assignment, current screenshots, and URL-token
+authentication, use the [Portainer tutorial](guides/portainer-to-discord.md).
 The configuration below describes the legacy shared-secret setup. A legacy
 shared secret is not a replacement for a Portainer-scoped platform token.
 

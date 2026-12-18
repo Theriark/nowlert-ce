@@ -73,8 +73,10 @@ Save an hourly alert on the failed-delivery question and suppress notifications 
 
 While deliveries are healthy, the scheduled evaluation and **Send now** return
 no rows and Metabase skips the alert as empty. That shows healthy suppression,
-not a failure alert reaching your destination. This query counts failed attempts, including
-those whose later retry succeeds; use it to investigate destination reliability.
+not a failure alert reaching your destination. This query counts deliveries
+whose final attempt failed. An attempt that is retried is recorded as
+`retry_scheduled`, not `failed`, so a delivery whose retry succeeds is not
+counted.
 Metabase does not emit an automatic recovery webhook when the result clears.
 
 To check the destination path without inventing a failure, save a separate
@@ -105,9 +107,9 @@ to demonstrate connectivity.
 ## Troubleshooting and filtering
 
 If saving fails with a private-host error, check the host policy above. If the
-empty test returns 400, the request did not carry a JSON (or form-encoded)
-`Content-Type`; Nowlert rejects such a request on any version, so check that
-nothing between Metabase and Nowlert strips the header. HTTP 401 means authentication or source scope needs correction. If the
+empty test returns 400, the request did not carry a JSON `Content-Type`
+(such as `application/json`); check that nothing between Metabase and Nowlert strips
+the header. HTTP 401 means authentication or source scope needs correction. If the
 connection test succeeds but no alerts arrive, confirm a saved question alert
 actually selects this webhook and its condition/schedule has been met.
 

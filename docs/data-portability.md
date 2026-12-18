@@ -96,15 +96,19 @@ on any destination, also another account's, with
 `PUT /api/v2/destinations/<id>/private-network` and
 `{"allow_private_network": true, "expected_target": "<host:port>"}`, after
 reading the target host and port with `GET` (`expected_target` is required to
-approve; the WebUI has no control for another account's destination; see
-[platform-api.md](platform-api.md)). Any other redacted setting (for example a
-Mobile base URL whose query held a token) is set again in the destination
-editor. The preview warning says which of the two applies.
+approve; see [platform-api.md](platform-api.md)). In the WebUI, an
+administrator does the same with **Approve private network** or **Withdraw
+private network** on another account's webhook or email destination card.
+Any other redacted setting (for example a setting whose name looks like a
+credential, or text the credential sanitizer changed) is set again in the
+destination editor. The preview warning says which of the two applies.
 
 Credential-dependent destinations imported from safe JSON remain disabled until
 an authorized owner supplies their credential through the normal write-only form.
-Administrator-only import preserves ownership; it does not grant access to another
-user's private destination.
+An import belongs to the administrator who applies it: every destination
+(private ones included) and every route it creates is owned by the importing
+administrator, whatever `owner` the export names. Share or recreate the
+destinations other users rely on (see [platform-api.md](platform-api.md)).
 
 The importer remains compatible with `nowlert.platform.v1` documents. Legacy
 v1 route-filter fields are accepted only for backward compatibility; new v2

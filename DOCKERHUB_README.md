@@ -33,14 +33,8 @@ Development builds and release candidates report version 27.0.0.
 
 ## v3.1.6 highlights
 
-- Stage remains the final runtime acceptance gate for CE releases.
-- Release chain remains Development → Stage → main → Release.
-- Continuous Integration now owns the Development build, immutable-image
-  verification, and Development deployment after a green `development` push.
-- Finalize CE Release now owns stable GHCR/Docker Hub alias publication.
-- The active workflow set is exactly Continuous Integration, Promote CE to
-  Stage, and Finalize CE Release.
-- The approved Development digest is promoted and published without rebuild.
+- Each release is one immutable image: the image that was tested is the one
+  published, without a rebuild.
 - The published release retained the `platform_database_v1` configuration model.
 
 v3.1.6 was a release-automation maintenance patch. These highlights describe
@@ -177,12 +171,16 @@ input(s) and route criteria apply to each integration.
 ## Routing model
 
 Nowlert evaluates enabled dedicated integration routes before wildcard fallback
-routes. Fallback routes run only when no dedicated route matches, and duplicate
-delivery to the same destination is suppressed.
+routes, and duplicate delivery to the same destination is suppressed. A
+fallback route never matches an event from a catalogued integration that has
+its own built-in route (for example iDRAC, Zabbix or Synology): such an event
+is delivered only through a dedicated route for that integration and input,
+and if none matches it is not delivered. Fallback routes carry events from
+sources outside the catalogue when no dedicated route matches them.
 
-The v3.1.6 route editor behavior is unchanged from v3.1.5: host/event patterns
-plus included severities and statuses are supported, and unselected
-severity/status values are implicitly excluded.
+Routes connect an integration to destinations and do not filter. Host, event,
+severity and status filters are set per destination in Filtering; there is no
+separate route editor.
 
 ## Security
 
@@ -217,14 +215,11 @@ rollback.
 
 ## Immutable release provenance
 
-Theriark's CE release workflow builds the candidate inside Continuous
-Integration on `development`, promotes the exact immutable digest to Stage,
-advances `main` only to the Stage-approved source commit, publishes stable GHCR
-and Docker Hub aliases from that approved digest, and creates the release tag on
-that same source.
-
-Stage is the final live runtime acceptance gate. The stable image is **not
-rebuilt from the release tag**.
+Each release is built once into an immutable image. The image that was tested
+is published to Docker Hub and GitHub Container Registry under its version
+tag, and the release tag records the same source. The stable image is **not
+rebuilt from the release tag**, and a version tag is never moved to another
+image.
 
 ## Documentation
 

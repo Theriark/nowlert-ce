@@ -96,10 +96,9 @@ type test successful**, HTTP **202**, and lifecycle `firing` or `resolved`.
 Then check **Nowlert → Delivery history** and the destination itself. Acceptance
 by Nowlert alone does not prove delivery.
 
-Both tests in this deployment reached Discord: problem displayed **Failure**,
-recovery displayed **Successful**, with delivery HTTP **200** and no error code.
-The [token-free delivery records](../examples/integration-validation-2026-10-02.json)
-include both results. These are requests emitted by Zabbix's native media test
+When both tests reach Discord, the problem displays **Failure** and the
+recovery displays **Successful**, with delivery HTTP **200** and no error code;
+both appear in **Delivery history**. These are requests emitted by Zabbix's native media test
 with simulated conditions. They verify its transport, parsing, routing and
 Discord delivery; they do not prove a real trigger/action lifecycle. To verify
 that last step, use a dedicated disposable test item/trigger and drive it through
@@ -115,7 +114,9 @@ must use literal values because Zabbix does not resolve event macros there.
 
 ## Troubleshooting
 
-- **401/403:** check the token, expiry/revocation, enabled owner, and `zabbix` scope.
+- **401:** check the token, expiry/revocation, enabled owner, and `zabbix` scope.
+- **429:** the token's rate limit was exceeded; raise the limit or reduce the
+  sending rate.
 - **400:** check required text and envelope fields; use literal test macro values.
 - **Timeout/TLS error:** test connectivity from the Zabbix server, DNS and trusted
   certificates. Do not disable verification to conceal an invalid certificate.

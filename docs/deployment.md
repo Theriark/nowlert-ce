@@ -4,11 +4,8 @@ Nowlert CE runs as one container image. Each release is built once and
 published under its version tag on Docker Hub (`theriark/nowlert-ce:<version>`)
 and GitHub Container Registry (`ghcr.io/theriark/nowlert-ce:<version>`);
 `latest` follows the newest stable release and a version tag is never moved.
-Release candidates are annotated Git tags (`v<version>-rc.N`) whose image is
-tagged `ghcr.io/theriark/nowlert-ce:<version>-rc.N`; the release publishes that
-same image without a rebuild.
-The current stable images are `ghcr.io/theriark/nowlert-ce:3.1.6` and
-`docker.io/theriark/nowlert-ce:3.1.6`.
+The current release is 27.0.0: `ghcr.io/theriark/nowlert-ce:27.0.0` and
+`docker.io/theriark/nowlert-ce:27.0.0`.
 
 ## Local development checkout
 
@@ -50,10 +47,16 @@ Set `NOWLERT_UID` and `NOWLERT_GID` in `.env` to the identity that owns the
 mounted directories.
 
 Check `NOWLERT_IMAGE` in `.env` before you pull. The supplied `.env.example`
-and `compose.production.yaml` name the next release image,
-`theriark/nowlert-ce:27.0.0`, which exists only once v27.0.0 is released.
-Until then, set `NOWLERT_IMAGE=theriark/nowlert-ce:3.1.6` (the current stable
-release), or the `pull` below fails.
+and `compose.production.yaml` name the current release image,
+`theriark/nowlert-ce:27.0.0`. Keep it at that tag, or set a later release tag
+(or its digest) when you upgrade.
+
+Never set `NOWLERT_IMAGE` to an image older than the one that last ran against
+your `state` directory. Moving an existing installation to an older image is a
+downgrade, and it is not supported once the database has been migrated: an
+older image refuses to start against a newer database schema ("database schema
+… is newer than supported schema …"). To go back to an older release, follow
+[Rollback](#rollback) and restore the matched backup taken before the upgrade.
 
 `TZ` sets the container's time zone (an IANA name such as `Europe/Berlin`;
 the default is `UTC`). It sets the clock used for the timestamps in Nowlert's
@@ -83,8 +86,8 @@ release as **Available version** (and as an update when it is newer), and
 that browser keeps the result for 6 hours. If the check fails, the card says
 "Update status unavailable" and keeps the previous value. Regular users'
 browsers never check and do not see the Updates card. With the variable empty
-(the default), the card shows "Not advertised" only until the first check
-succeeds. To pin the advertised version, keep administrators' browsers from
+(the default), **Available version** shows "Unknown" only until the first
+check succeeds. To pin the advertised version, keep administrators' browsers from
 reaching `api.github.com`.
 
 Validate and start the production Compose definition:
@@ -327,7 +330,7 @@ database file, and on a shared filesystem that sync waits while other
 writers' data is written out; requests then wait for seconds. Nowlert's own
 state backups write their copy in small paced chunks for the same reason.
 
-Current development uses database schema **21** and migrates supported older
+Nowlert CE 27.0.0 uses database schema **21** and migrates supported older
 state transactionally. A matched backup is required for safe rollback after
 state has changed; do not start an older image against a newer live database.
 
@@ -342,9 +345,6 @@ state has changed; do not start an older image against a newer live database.
    `docker compose -f compose.production.yaml up -d`.
 4. Check `docker logs --tail 100 nowlert-ce`, sign in, and send a test
    notification to one destination.
-
-Maintainers promote a candidate with `promote-stage.yml` and publish a release
-with `release.yml`.
 
 ## Rollback
 

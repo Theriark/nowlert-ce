@@ -75,10 +75,10 @@ Private state snapshots preserve database resources and owner-scoped secrets.
 Portable exports intentionally omit passwords, Event API token values, and
 destination credentials.
 
-Current development uses database schema **21**. Supported older databases are
+Nowlert CE 27.0.0 uses database schema **21**. Supported older databases are
 migrated transactionally; take a verified snapshot before upgrading.
-Historical rollback notes for older schema transitions remain in their original
-release/acceptance files.
+Rollback notes for older schema transitions remain in the release records of the
+version that introduced them.
 
 See [current-configuration-model.md](current-configuration-model.md),
 [platform-state.md](platform-state.md), and

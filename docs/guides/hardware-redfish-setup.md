@@ -36,17 +36,18 @@ controller-originated validation results are:
 | Controller | Result |
 |---|---|
 | HPE iLO4 2.81 | Verified: controller test reached Nowlert through the dedicated callback listener and was delivered to the hardware Discord destination, HTTP 200, attempt 1. |
-| Dell iDRAC8 2.86.86.86 | Verified on 3 October: a native User Login callback reached the isolated compatibility listener and delivered to the hardware Discord destination, HTTP 200, attempt 1. The original listener still has no common cipher with this firmware. |
+| Dell iDRAC8 2.86.86.86 | Verified: a native User Login callback reached the separate compatibility listener and was delivered to the hardware Discord destination, HTTP 200, attempt 1. The iLO listener has no TLS cipher in common with this firmware. |
 | Supermicro 03.24 | Native Send Test Event delivered through an isolated HTTP relay, HTTP 200. TLS negotiation still stalls. |
 
 An iLO subscription whose callbacks keep failing exhausts its delivery retries
 and is removed by the controller. Subscription creation and acceptance of a test
 action alone are not delivery proof.
 
-The receiver acknowledged the controller's chunked request
-with HTTP 200. The subscription still existed more than three minutes later,
-and the callback logs showed one request rather than repeated delivery retries.
-This observation validates the test window, not indefinite subscription health.
+Nowlert acknowledges the controller's chunked request with HTTP 200, so the
+controller does not retry it and keeps the subscription. Read the subscription
+back a few minutes after a test: if it is gone, its callbacks are failing. A
+subscription that is still present after a test does not prove its long-term
+health.
 
 ![HPE iLO Redfish events in Nowlert Delivery history with the selected event's message, outcome and transport information](../images/hardware-setup/hpe-native-image-delivery.png)
 
@@ -54,11 +55,11 @@ The screenshot above shows HPE iLO events in Delivery history, not a
 controller-originated test. The callback log and subscription readback below document the native HPE
 test separately; a delivery record alone does not verify controller emission.
 
-For this older iLO, the working callback was a dedicated, controller-restricted
-HTTPS listener on the Docker host, port 18443. It accepts TLS connections
-without SNI. Nowlert CE 27.0.0 and later accept chunked HTTP bodies natively
-and acknowledge `/redfish/hpe` with HTTP 200. The test used the TLS listener
-forwarding directly to Nowlert; no buffering adapter was involved. TLS
+For this older iLO, use a dedicated, controller-restricted HTTPS listener on
+the Docker host (port 18443 in the examples) that accepts TLS connections
+without SNI and forwards directly to Nowlert; no buffering adapter is needed.
+Nowlert CE 27.0.0 and later accept chunked HTTP bodies natively and acknowledge
+`/redfish/hpe` with HTTP 200. TLS
 certificates and the no-SNI listener are still an instance-specific
 configuration. The main website listener remains separate. Do not assume this
 configuration also works for the controller configuration examples.
@@ -99,7 +100,7 @@ into each controller's subscription as the `X-Nowlert-Token` header value
 
 ## 2. Configure the destination and assign built-in routes
 
-1. Open **Destinations**, then **New destination** and choose **Discord**.
+1. Open **Destinations**, then **+ New destination** and choose **Discord**.
 2. Enter a name (for example **Discord – Operations**, the destination in the
    delivery captures below), a channel label and the Discord webhook URL. Keep
    the destination active.
@@ -217,11 +218,11 @@ omitted `HttpHeaders` from its GET response; the omission alone does not prove
 the token was absent from the submitted configuration.
 
 Both records (and their source files under `images/hardware-setup/records/`)
-date from 2 October, when end-to-end delivery to the original TLS listener was
-not verified. The Dell and Supermicro native deliveries described later in this
-guide were observed on 3 October through the separate compatibility listener and
-the isolated HTTP relay; TLS delivery to the original listener remains
-unverified for both controllers. The records use RFC 5737 documentation
+show the subscriptions to the original TLS listener, to which end-to-end
+delivery is not verified. The Dell and Supermicro native deliveries described
+later in this guide go through the separate compatibility listener and the
+HTTP relay; TLS delivery to the original listener is not verified for either
+controller. The records use RFC 5737 documentation
 addresses and example subscription identifiers.
 
 ## 5. Test the full controller path
@@ -300,13 +301,17 @@ their documented listeners. A test event does not prove a real fault/recovery pa
 
 ## Expanded event coverage
 
-The subscription screenshots above capture the original Alert/StatusChange
-setup. iLO subsequently emitted ResourceAdded/ResourceRemoved events, and
-Dell's additional subscription was read back with all five advertised types.
-Supermicro's PATCH responses did not apply the requested list. Earlier all-five
-creation payloads were rejected, but the later HTTP subscription with the short
-context `NOWLERT-ALL` was accepted and read back with all five types. This verifies
-the saved subscription scope, not delivery of every event type.
+The subscription screenshots above show subscriptions to Alert and
+StatusChange events. To receive more, subscribe to all five event types the
+controllers advertise (StatusChange, ResourceUpdated, ResourceAdded,
+ResourceRemoved and Alert). With that scope, iLO also sends
+ResourceAdded/ResourceRemoved events, and Dell accepts an additional
+subscription with all five types. Supermicro 03.24 does not apply an
+event-type change sent with PATCH; create a new subscription with all five
+types and a short context such as `NOWLERT-ALL`, as in the
+[HTTP relay example](#supermicro-an-http-relay). Read each subscription back to
+confirm its saved types; a saved scope does not prove that every event type is
+delivered.
 See the [coverage audit](centralized-event-coverage.md) for the observed results.
 
 For repeated iLO ResourceAdded/ResourceRemoved messages, keep broad source intake
@@ -316,39 +321,46 @@ which can also suppress useful hardware recovery notifications.
 
 ## Dell: a separate TLS listener
 
-iDRAC8 could not negotiate TLS with the original iLO listener, so a separate
-Nginx listener was deployed at `https://192.0.2.10:18445/redfish/dell`.
+iDRAC8 2.86.86.86 cannot negotiate TLS with the listener used for iLO, so Dell
+callbacks need their own compatibility listener, for example a reverse proxy at
+`https://192.0.2.10:18445/redfish/dell`.
 
-The listener accepts TLS 1.2 with RSA/AES-CBC only, using an RSA certificate.
-It accepts the Dell and Supermicro controller IPs; each vendor path additionally
-accepts only its own controller IP. Each path injects a different source-scoped
-Nowlert Bearer token, stored privately. The website and iLO listener are unchanged.
-Legacy RSA key exchange lacks forward secrecy. This is a private compatibility
-deployment, not a service automatically provided by the
-Nowlert image or a recommended public website TLS configuration.
+Configure that listener for TLS 1.2 with RSA/AES-CBC only, using an RSA
+certificate. Restrict it to the controller IPs that use it, and restrict each
+vendor path to its own controller IP. Have each path inject its own
+source-scoped Nowlert Bearer token, stored privately on the proxy host. Leave the
+website and iLO listeners unchanged. Legacy RSA key exchange lacks forward
+secrecy. This is a private compatibility deployment, not a service provided by
+the Nowlert image and not a recommended public website TLS configuration.
 
-A new Dell subscription was read back with all five advertised event types and
-the new callback URL. Original subscriptions were preserved. Receiver logs show
-`192.0.2.11 POST /redfish/dell 204`; Nowlert shows **User Login**, Redfish input,
-the hardware Discord destination, **Delivered**, attempt 1, **HTTP 200** at 02:37
-Europe/London.
-This is a controller-originated informational event, not a hardware failure or
-recovery test. Other severity/lifecycle combinations still need their own native
-validation before being advertised as tested.
+Create a Dell subscription with all five advertised event types and the new
+callback URL, then read it back. Existing subscriptions can stay in place. A
+controller-originated event then appears in the proxy log as
+`192.0.2.11 POST /redfish/dell 204`, and in Nowlert **Delivery history** with
+the Redfish input, the destination, **Delivered**,
+attempt 1 and **HTTP 200**. Native Dell delivery is verified for an
+informational **User Login** event. A real hardware fault/recovery pair from a
+Dell controller is not verified.
 
-![Native Dell iDRAC disk-failure event delivered through the Dell iDRAC Redfish route as Critical, HTTP 200](../images/monitoring-setup/dell-native-delivery-sanitized.png)
+The capture below shows a physical-disk sequence (Warning "is reporting a
+predictive failure", Critical "has failed", OK "status returned to normal")
+sent to the Redfish receiver from sample Redfish payloads, to show how these
+events look in Delivery history and Discord; the selected Critical event's
+response is **HTTP 200**.
 
-In Delivery history, select the Dell native test and verify its input, route, destination and Delivered outcome without publishing controller addresses.
+![Delivery history filtered to the Dell iDRAC source: a physical-disk predictive-failure, failed and returned-to-normal sequence sent from sample Redfish payloads, the selected Critical "Physical disk 0:1:2 has failed" event with HTTP 200](../images/monitoring-setup/dell-native-delivery-sanitized.png)
+
+In Delivery history, select your Dell event and check its input, route, destination and Delivered outcome without publishing controller addresses.
 
 ## Supermicro: an HTTP relay
 
-TLS negotiation still stalled on both HTTPS listeners, so a separate HTTP relay
-was deployed at
+On Supermicro 03.24, TLS negotiation stalls on both HTTPS listeners, so
+Supermicro callbacks need a separate HTTP relay, for example at
 `http://192.0.2.10:18446/redfish/supermicro`, accepting only the Supermicro
 controller IP. Hardware event contents travel unencrypted on the LAN. The
 controller sends no token; the relay injects a privately stored, Supermicro-only
-Nowlert token. Existing website and HTTPS listeners remain unchanged. This relay
-is deployment configuration, not automatically installed by the Nowlert image.
+Nowlert token. Existing website and HTTPS listeners stay unchanged. This relay
+is deployment configuration, not installed by the Nowlert image.
 
 Create the subscription with a payload like this one and read it back:
 
@@ -361,17 +373,17 @@ Create the subscription with a payload like this one and read it back:
 }
 ```
 
-The controller's existing subscriptions were kept. No additional Nowlert route
-is needed.
+The controller's existing subscriptions can stay in place. No additional
+Nowlert route is needed.
 
-The controller's native `SendTestEvent` action returned HTTP 200. Receiver logs
-then recorded `192.0.2.12 POST /redfish/supermicro 204`. Nowlert shows **Send
+The controller's native `SendTestEvent` action returns HTTP 200. The relay log
+then records `192.0.2.12 POST /redfish/supermicro 204`, and Nowlert shows **Send
 Test Event**, Redfish input, the hardware Discord destination, **Delivered**,
-attempt 1, **HTTP 200** at 02:56 Europe/London. This proves controller-native test delivery, not a real
-hardware fault/recovery pair. The TLS stall's root cause remains unresolved.
+attempt 1 and **HTTP 200**. This proves controller-native test delivery, not a
+real hardware fault/recovery pair.
 
-Its earlier Destination PATCH returned HTTP 200 but readback retained the old
-URL; always check the saved subscription rather than relying on PATCH status.
+This firmware can answer a Destination PATCH with HTTP 200 and keep the old URL;
+always check the saved subscription rather than relying on PATCH status.
 
 ### Check severities with the controller's test event
 
@@ -384,22 +396,19 @@ to Discord on attempt 1 with HTTP 200 and no error.
 These callbacks come from the controller itself, not from a mock server or an
 HTTP client posting directly to Nowlert. They show native transport and severity
 classification; they do not show physical fault detection or a real hardware
-fault/recovery pair. On this controller the isolated HTTP relay above is still
-required.
+fault/recovery pair. Supermicro 03.24 still needs the HTTP relay above.
 
 ![Supermicro Redfish events in Nowlert Delivery history with the selected event's message, outcome and transport information](../images/monitoring-setup/supermicro-native-test-pair.png)
 
-Dell's Event Service remains enabled and healthy, and its route remains assigned.
-Full test requests returned HTTP 201, but no corresponding Warning/Successful
-delivery pair was identified in Nowlert. Action acceptance must not be reported
-as successful delivery. Dell's native informational delivery remains the verified
-result; its hardware fault/recovery pair is still pending.
+On iDRAC8, a test-event request can return HTTP 201 without a matching Warning
+or Successful delivery reaching Nowlert. Action acceptance is not delivery:
+confirm each test in **Delivery history**, as shown for Dell above.
 
-The follow-up readback confirmed that Dell's global `IPMILan.1#AlertEnable`
-setting is **Enabled**. A bounded callback trace following another accepted
-critical test request observed one callback containing three informational
-`USR0030` login events, with no test message or requested critical test event.
-Those are login-audit events, not evidence of a critical/recovery pair. The saved
-Nowlert noise rule targets `USR0030` from the trusted management client; do not
-enable duplicate routes or remove that noise rule to compensate for a test event
-that has not been observed arriving.
+When iDRAC's global `IPMILan.1#AlertEnable` setting is **Enabled**, logins by
+management clients produce informational `USR0030` login-audit events. A
+callback after a test request may carry these instead of the requested test
+event; they are not evidence of a critical/recovery pair. To keep login audits
+from trusted management clients out of a destination, use **Session audit
+suppression** in that destination's Dell iDRAC filter (see
+[Dell iDRAC](../dell-idrac.md)); do not add duplicate routes or remove that rule
+to compensate for a test event that has not arrived.

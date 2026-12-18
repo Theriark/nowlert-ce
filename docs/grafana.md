@@ -39,20 +39,18 @@ database; `config.yaml` refuses `outputs` and `routing` sections. In the WebUI:
 The [Grafana Alerting guide](guides/grafana-to-nowlert.md) covers the contact
 point and the source-scoped token.
 
-## Test without Grafana
+## Test the contact point
 
-Install the development dependencies and run the regression suite:
-
-```bash
-python3 -m pip install -r requirements-dev.txt
-python3 -m pytest -q
-```
+In Grafana, use **Test → Send test notification** on the contact point, then
+check the corresponding delivery under **Delivery history** in Nowlert. The
+[Grafana Alerting guide](guides/grafana-to-nowlert.md) shows the expected
+result.
 
 ## Known limitations
 
-- Tests use synthetic payloads and do not prove compatibility with every
-  Grafana release, Grafana Cloud template, or custom contact-point template.
+- The mapping may not match every Grafana release, Grafana Cloud template, or
+  custom contact-point template.
 - Labels and values are preserved as readable text rather than interpreted as
   a complete Grafana data model.
 - Grouped notifications expose their count and preserve per-alert labelled
-  fields, but do not yet create a separate card section for every alert.
+  fields, but do not create a separate card section for every alert.

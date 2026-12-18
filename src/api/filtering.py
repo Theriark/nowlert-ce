@@ -641,6 +641,18 @@ class PlatformAPI(BasePlatformAPI):
             raise PermissionError(
                 "only administrators can allow private-network destinations"
             )
+        # Sharing is the owner's choice, or an administrator's (recorded in
+        # destination.update below). Another account with edit access may not
+        # change it: making a shared destination private also removes every
+        # access grant on it.
+        if (
+            bool(shared) != bool(destination.shared)
+            and not actor.is_admin
+            and str(destination.owner_user_id) != actor.user_id
+        ):
+            raise PermissionError(
+                "Only the destination's owner or an administrator can change its sharing."
+            )
         display, normalized = normalized_name(next_name, "destination name")
         encoded_settings = self.destinations._settings(next_type, next_settings)
         # A save that changes nothing writes and records nothing.

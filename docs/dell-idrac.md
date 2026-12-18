@@ -9,8 +9,13 @@ email is not delivered.
 Use this Redfish Event Service destination:
 
 ```text
-http://nowlert.example:8080/redfish/dell
+https://nowlert.example.com/redfish/dell
 ```
+
+Use the HTTPS address that fronts Nowlert, as in the
+[hardware Redfish setup guide](guides/hardware-redfish-setup.md). With the
+production Compose file and no HTTPS front end, the plain HTTP listener is
+host port `18080` (for example `http://192.0.2.164:18080/redfish/dell`).
 
 Authenticate with a source-scoped header token where supported. Otherwise use
 a trusted token-injecting reverse proxy. The adapter recognizes storage, power,
@@ -47,5 +52,6 @@ security events continue through normal routing. Suppressed events are logged
 as handled so the BMC does not retry them.
 
 Nowlert does not call the iDRAC API, poll Lifecycle Controller data, or need
-permanent administrative credentials. Real validation across iDRAC releases
-remains pending and should begin with a harmless test alert.
+permanent administrative credentials. Native delivery from Dell iDRAC8
+(firmware 2.86.86.86) is verified. Other iDRAC releases can differ in
+registries and fields, so begin with a harmless test alert.

@@ -2106,6 +2106,7 @@
  "only the destination owner can change sharing",
  "Only the destination owner can connect Mobile",
  "Only the destination owner or an administrator can send a test.",
+ "Only the destination's owner or an administrator can change its sharing.",
  "only the mailbox owner can change sharing",
  "Only the mailbox owner can change visibility",
  "Only the unchanged, fingerprinted document will be accepted. This creates new resources and never overwrites existing names.",

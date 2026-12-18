@@ -209,7 +209,7 @@ def test_image_text_and_inventory_name_no_deployment_host():
 
 def test_inventory_checklist_asks_for_deployment_hosts_and_urls():
     steps = INVENTORY.read_text(encoding="utf-8").split("## Adding or replacing an image", 1)[1]
-    assert "host name of the Development or Stage deployment" in " ".join(steps.split())
+    assert "private host name of an installation" in " ".join(steps.split())
 
 
 # A mask is a solid black box (docs/guides/screenshot-privacy.md). The Notes

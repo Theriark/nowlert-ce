@@ -52,7 +52,7 @@ paste the value once, as the `token` query value of the webhook URL in section
 ![Issue Event API token dialog with only Portainer ticked, before the token is issued](../images/portainer-setup/token-scope.png)
 
 The token authorizes event submission for Portainer, not administrator API access.
-The same token works on the native Portainer receiver in the fixed image.
+The same token works on the native Portainer receiver.
 
 ## 3. Configure the webhook channel
 
@@ -164,7 +164,7 @@ above.
 
 | Symptom | Check |
 |---|---|
-| HTTP 401 | Use the Portainer-scoped token and the image containing the URL-token fix. Do not disable authentication. |
+| HTTP 401 | Use the Portainer-scoped token as the `token` query value, on Nowlert CE 27.0.0 or later. Do not disable authentication. |
 | HTTP 400 | Send the native Portainer Alerting envelope, not a stack deployment webhook or arbitrary Alertmanager JSON. |
 | Manager connected, no events | Check enabled rules, thresholds, evaluation periods, environment compatibility, and silences. |
 | Event received, no destination delivery | Check Portainer HTTP assignment and centralized destination filtering. |

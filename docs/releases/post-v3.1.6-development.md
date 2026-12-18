@@ -1,22 +1,13 @@
-# Nowlert CE development after v3.1.6
+# Changes in Nowlert CE after v3.1.6
 
-**Release candidate line: v27.0.0.** The `development` branch is tested as
-`v27.0.0-rc.N` pre-release tags. The current release candidate is the latest
-GitHub pre-release of `Theriark/nowlert-ce`; its exact version, source commit
-and image digest are recorded in that pre-release and in the matching
-documentation package, not in this note. A release candidate is not a stable
-release: `src/version.py` reports `27.0.0`, the version the candidates are
-released as, while the current stable release remains v3.1.6 and no stable
-v27.0.0 tag or image alias exists. This note records what the `development`
-branch contains beyond v3.1.6 so that administrators, testers and
-documentation reviewers can tell current development behavior from the released
-line. When v27.0.0 is released, its numbered release note and release checklist
-replace this note as the current release material.
+This note describes what Nowlert CE 27.0.0 changes and adds beyond v3.1.6, so
+that administrators upgrading from v3.1.6 know what to expect. The version
+reported by the application (`src/version.py`) is `27.0.0`.
 
 ## Compatibility
 
 - Database schema: **21**. v3.1.6 shipped schema 9; migrations 10 to 21 run
-  automatically on first start of a development image: remove notices,
+  automatically on the first start of a 27.0.0 image: remove notices,
   destination filtering, independent routes and destination assignments,
   history housekeeping runs, account MFA and routing flow telemetry, Email
   Alerts foundation, email mailbox sharing, one-time MFA recovery codes,
@@ -32,7 +23,7 @@ replace this note as the current release material.
   space on the state volume and in recovery snapshots.
 - A database migrated to schema 21 cannot be used by a v3.1.6 image. Take a
   verified recovery snapshot before upgrading a v3.1.6 installation and keep an
-  off-host copy until acceptance passes.
+  off-host copy until you have confirmed that the upgraded installation works.
 
 ## New since v3.1.6
 
@@ -42,11 +33,10 @@ replace this note as the current release material.
   (private or shared), deterministic rules grouped into groups, an Activity
   view, and routing of classified messages through Nowlert.
 - New built-in integrations: Prometheus (Alertmanager), Checkmk, Semaphore,
-  Sonarr, Radarr, Metabase and GitHub Actions, each with receiver tests and
-  Event API token scopes.
-- Documented and validated flows for Zabbix, Grafana, Portainer, Home
-  Assistant, TrueNAS and UniFi Network/Protect/Drive, with controlled
-  integration delivery validation.
+  Sonarr, Radarr, Metabase and GitHub Actions, each with its own receiver
+  path and Event API token scopes.
+- Documented setup flows for Zabbix, Grafana, Portainer, Home Assistant,
+  TrueNAS and UniFi Network/Protect/Drive.
 
 ### Destinations and presentation
 
@@ -146,9 +136,8 @@ replace this note as the current release material.
 - Translation of status values and server messages (pull request 687): status
   values, Audit log resources and actions, Filtering field labels and server
   messages are translated (an untranslated server message falls back to a
-  translated general message); counters, ages and weekday names too; health
-  check details show one part per line; and a test renders every main page in
-  Portuguese.
+  translated general message); counters, ages and weekday names too; and
+  health check details show one part per line.
 - Modern Card image errors (pull request 688): a failed destination test
   shows a readable, translated message instead of the error code.
 - Translation of delivery errors, Audit log labels and health checks (pull
@@ -157,7 +146,7 @@ replace this note as the current release material.
   (replaced by opt-in translation in pull request 693); delivery error texts
   and codes, underscore Audit log labels, the health check's "more
   destinations" and deleted-destination lines and backup kinds are translated;
-  long badges wrap; the page test uses user data named like interface words.
+  and long badges wrap.
 - Fixes found by checking the interface in five languages: Email
   Alerts conditions read as whole translated sentences with the user's value
   as typed, and the file pickers show their own button and "No file chosen"
@@ -181,8 +170,7 @@ replace this note as the current release material.
   sharing chips follow the destination record again (after the opt-in
   translation change they showed Disabled and Private in every other language
   than English, and the toggle could disable an enabled destination); no logic
-  reads state from shown text any more, and tests toggle a destination in
-  German and Greek.
+  reads state from shown text any more.
 - Fixes in filter values and remaining English labels (pull request 695):
   filter values, hosts, events and custom source IDs are shown as typed; the
   remaining English labels (Delivery history filters, Filtering fields and
@@ -190,8 +178,7 @@ replace this note as the current release material.
   pull request 713 later removed, import preview messages) are translated; long
   Greek badges fit; the duplicate destination name check follows the server's
   rule.
-- Backups (pull request 696): **Download safe JSON** saves its file again; a
-  test fails on any call to a function no WebUI script defines.
+- Backups (pull request 696): **Download safe JSON** saves its file again.
 - Routing Flow filter rules and import preview messages (pull request 697):
   Routing Flow filter rules are written from the structured rules and
   translated; import preview messages keep the item they name; Audit log
@@ -252,45 +239,28 @@ replace this note as the current release material.
   Destinations open two to three times faster, backups and the Audit log in
   well under a second. Repeated empty mailbox checks no longer fill the
   Audit log.
-- Runtime libraries updated after the Datadog Code Security scan of
-  `development`: Pillow 13.0.0, certifi 2026.10.23, ddtrace 4.17.0 and
+- Runtime libraries updated after a security scan: Pillow 13.0.0, certifi 2026.10.23, ddtrace 4.17.0 and
   opentelemetry-api 1.45.2.
 
 ## Documentation state
 
-- Live captures of this development interface are packaged under
-  `docs/images/v27.0.0-rc.1/`: screenshots first taken on 21 to 23 October 2026
-  from a development deployment with sample accounts and sample data, at
+- Interface screenshots are packaged under `docs/images/v27.0.0-rc.1/` at
   1440, 768 and 390 pixel widths, listed in [the folder
   index](../images/v27.0.0-rc.1/README.md) and embedded in the [WebUI
   guide](../webui.md). Nowlert CE is a desktop web application: the repository
   README and the Docker Hub README Preview show the 1440 px Dashboard, Routing
   Flow, Destinations and sign-in captures, and the 768 and 390 px captures are
   secondary examples of the responsive layout in a narrow browser window, not
-  the separate Nowlert Mobile app. Captures whose page changed were replaced:
-  eight on 12 November 2026 (the four Dashboard captures, Users, both Security
-  captures and Filtering), the 1440 px Dashboard and Routing Flow captures on
-  27 November 2026, and on 28 November 2026, from development builds of version
-  27.0.0 signed in as the test administrator, the
-  Settings and Audit log captures and then nine more after the sign-in,
-  Delivery history and Email Alerts fixes of pull requests 675 and 676 (the
-  three Routing Flow captures, the 1440 and 768 px Email Alerts rules captures,
-  both Security captures and the Synology- and Zabbix-filtered Delivery history
-  captures), and in the evening the Users capture after its Role column and
-  Recent activity labels changed (pull request 685). On 13 December 2026 the
-  captures were retaken with neutral sample data, signed in as the sample
-  administrator `ana.ribeiro` and the sample regular user `joao.santos`, and
-  without the masks that earlier covered account names, owner chips,
-  destination names and channel labels. The folder index records
-  the date of every file and, where it was recorded, the Development build and
-  account. The v3.1.0 set is historical; the v2.5.2 and v1.9.6 captures show
-  the retired product name and remain outdated.
-- The version is already 27.0.0. Before v27.0.0 is released it still needs:
-  a numbered release note and release checklist, independent visual review of
-  those captures, and the normal Development -> Stage -> Release CE path
-  (the **Promote CE to Stage** and **Release CE** workflows,
-  `.github/workflows/promote-stage.yml` and `.github/workflows/release.yml`)
-  described in [deployment](../deployment.md).
+  the separate Nowlert Mobile app. The captures use sample accounts and
+  sample data: the sample administrator `ana.ribeiro` and the sample regular
+  user `joao.santos`. One capture, the regular account's Security page, was
+  generated from sample data instead of a live session. Account names, owner
+  chips, destination names and channel labels are sample data and are not
+  masked; an owner name that belongs to a person is masked. The folder index
+  describes what each file shows, with its account and width. The v3.1.0 set
+  is historical.
+- Installing and upgrading the 27.0.0 image is described in
+  [deployment](../deployment.md).
 
 See the [WebUI guide](../webui.md), the
 [integration setup index](../integrations/README.md) and the

@@ -3311,5 +3311,6 @@
  "{0}: a built-in route that already exists here as {1}; the import uses it and creates no copy": "{0}: vestavěná trasa, která zde už existuje jako {1}; import ji použije a nevytvoří kopii",
  "{0}: a route with the same source, input and filters already exists here; the import uses it and creates no copy": "{0}: trasa se stejným zdrojem, vstupem a filtry zde už existuje; import ji použije a nevytvoří kopii",
  "Diagnostics preview": "Náhled diagnostiky",
- "Platform · Diagnostics preview": "Platforma · Náhled diagnostiky"
+ "Platform · Diagnostics preview": "Platforma · Náhled diagnostiky",
+ "Only the destination's owner or an administrator can change its sharing.": "Sdílení cíle může změnit jen jeho vlastník nebo správce."
 }

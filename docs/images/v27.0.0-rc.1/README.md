@@ -2,12 +2,12 @@
 
 Screenshots of the Nowlert CE web interface used by the README, the Docker Hub
 README and the [WebUI guide](../../webui.md). The folder keeps the name of the
-first release candidate. The captures were taken on a development installation
-with sample accounts and sample data, except the regular account's Security
-capture, which is rendered by the interface's page tests against neutral
-sample data. Account names, owner chips, destination
-names and channel labels are neutral sample data and are not masked (an owner name that belongs to a person is masked); e-mail
-addresses, host names and other private values are masked as described in the
+first release candidate. The captures use sample accounts and sample data.
+One capture, the regular account's Security page, was generated from sample
+data instead of a live session. Account names, owner chips, destination names,
+channel labels, sample host names and record identifiers are sample data and
+are not masked (an owner name that belongs to a person is masked); e-mail
+addresses, private host names and other private values are masked as described in the
 [screenshot privacy](../../guides/screenshot-privacy.md) policy.
 
 File names follow `<page>-<state>-<role>-<width>.png`. Viewports are CSS

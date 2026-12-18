@@ -7,7 +7,7 @@ with your own.
 
 | Tutorial | What it demonstrates | Validation |
 |---|---|---|
-| [UniFi Network, Protect and Drive to Discord](unifi-to-discord.md) | Scoped header tokens, broad Network/Protect alarms, 78 event-specific Drive alarms, and central filtering | Native Network and Protect events delivered, HTTP 200. Native Drive Shared Drive Created delivered to Storage on 3 October, HTTP 200; fault/recovery pairs are not yet native-verified. |
+| [UniFi Network, Protect and Drive to Discord](unifi-to-discord.md) | Scoped header tokens, broad Network/Protect alarms, 78 event-specific Drive alarms, and central filtering | Native Network and Protect events delivered, HTTP 200. Native Drive Shared Drive Created delivered to Storage, HTTP 200; fault/recovery pairs are not yet native-verified. |
 | [Home Assistant to Discord](home-assistant-to-discord.md) | Scoped secret, broad alert automations, native notification test | Native notification and real integration errors delivered, HTTP 200. |
 | [TrueNAS to Discord](truenas-to-discord.md) | SMTP transport, Info-level Email service, native alert test | Native TrueNAS test delivered, HTTP 200. |
 | [Portainer to Discord](portainer-to-discord.md) | Scoped URL token, native webhook channel, all alert rules, and delivery checks | Native authentication warning and recovery delivered, both HTTP 200; production threshold restored. |
@@ -16,7 +16,7 @@ with your own.
 | [Hardware Redfish setup](hardware-redfish-setup.md) | Source-scoped token, vendor routes, subscription JSON, and safe test actions for iLO, iDRAC, and Supermicro | iLO4 controller event and iDRAC8 native informational event delivered, HTTP 200. Supermicro native test delivered through the isolated HTTP relay, HTTP 200. |
 | [Legacy iLO4 local TLS listener](ilo4-local-tls-listener.md) | Portainer deployment, no-SNI TLS callback, native chunked request, and HTTP 200 acknowledgement | Verified on iLO4 2.81 with Nowlert CE 27.0.0. |
 
-## Newly configured application tutorials
+## Application tutorials
 
 Start with [shared Nowlert route, token and delivery setup](application-notification-setup.md).
 These configurations apply to Nowlert CE 27.0.0 or later.
@@ -33,10 +33,10 @@ These configurations apply to Nowlert CE 27.0.0 or later.
 | [Zabbix](zabbix-webhook-to-discord.md) | Importable 7.4 Webhook media, all-severity recipient, existing problem/recovery action | Native media problem and recovery tests delivered, HTTP 200. Real trigger/action lifecycle remains untested. |
 | [GitHub Actions reference](../github-actions.md) | Public HTTPS callback required | Reference only; no repository hooks are configured in this walkthrough. |
 
-[Simulated integration callbacks](simulated-integration-callbacks.md) records
-successful simulated problem/recovery callbacks for Portainer, UniFi Drive,
-Dell and Supermicro, plus live verification of the Network Accessed/firewall
-filter. These simulations do not replace native source-emission proof.
+[Simulated integration callbacks](simulated-integration-callbacks.md) shows
+how to send a simulated problem/recovery callback to check a route, its filters
+and a destination before the source system is configured. A simulated callback
+does not prove that the source system emits the event.
 
 ## Screenshot coverage
 
@@ -69,7 +69,7 @@ problem, recovery and success behavior of each integration and its source limits
 | Supermicro event subscription | [Redacted API readback](../images/hardware-setup/supermicro-subscription-record.png) |
 | Local Portainer stack | [Running services](../images/hardware-setup/portainer-stack-running.png) |
 | TLS listener configuration | [Listener, bind address and SNI masked](../images/hardware-setup/portainer-tls-config-sanitized.png), [forwarding and allowlist](../images/hardware-setup/portainer-tls-forwarding.png) |
-| Native Dell iDRAC event delivered | [Delivery history, Dell iDRAC source filter](../images/monitoring-setup/dell-native-delivery-sanitized.png) |
+| Dell iDRAC disk events from sample Redfish payloads in Delivery history | [Delivery history, Dell iDRAC source filter](../images/monitoring-setup/dell-native-delivery-sanitized.png) |
 | Actual iLO callback acknowledgement | [Access log](../images/hardware-setup/portainer-hpe-callback.png) |
 | Hardware receiver delivery history | [Receiver delivery history](../images/hardware-setup/hpe-native-image-delivery.png); native iLO emission is evidenced by the callback log above |
 | Xen Orchestra transport-email | [Host, port, security](../images/hardware-setup/xen-orchestra-transport-email.png), [authentication fields](../images/hardware-setup/xen-orchestra-transport-auth.png) |

@@ -47,11 +47,11 @@ paths.
 
 ## Schema 21
 
-Current development uses database schema **21**.
+Nowlert CE 27.0.0 uses database schema **21**.
 
 The current schema covers:
 
-- local users, browser sessions, account MFA policy and enrollment state;
+- local users, browser sessions and each account's MFA enrollment state;
 - hashed Event API token records;
 - owner-scoped secret records;
 - private/shared destinations;
@@ -115,7 +115,10 @@ Local account protection includes:
 On the **Security** page, select the **MFA status** card to enroll an
 authenticator and manage MFA (screen readers announce the card as "Manage
 multi-factor authentication. Current status: Enabled" or "… Current status:
-Disabled"). Administrators can require MFA for local accounts. Enrollment
+Disabled"). Each account turns MFA on or off for itself; there is no
+administrator setting that requires MFA, and administrators cannot turn it on
+or off for another account. Turning MFA off needs the account's password and
+a current authenticator or recovery code. Enrollment
 returns ten one-time recovery codes, each containing 128 bits of randomness.
 Save them privately when displayed; only their hashes are stored.
 
@@ -123,8 +126,7 @@ Login, protected reauthentication and MFA disable accept an unused recovery
 code as an alternative to a TOTP code. Each recovery code can be used once.
 Existing enrolled users can select the **MFA status** card, then **Regenerate
 recovery codes**, with their password and a current TOTP code. Regeneration
-invalidates the entire previous recovery-code set. This describes current
-development behavior.
+invalidates the entire previous recovery-code set.
 
 ### Administrator user deletion
 
@@ -351,13 +353,13 @@ Before an upgrade:
    copy;
 3. preserve externally managed deployment secrets and the deployment
    definition;
-4. deploy the exact promoted image;
+4. deploy the image for the release you are moving to, pinned by tag or digest;
 5. verify login, routing, filtering, destinations, history, backups and health;
    and
-6. retain the recovery copy until acceptance passes.
+6. retain the recovery copy until those checks pass.
 
-Older schema/release transition notes remain in historical release and
-acceptance files; they are not the current deployment path.
+Notes on older schema and release transitions are kept in the release notes
+under `docs/releases/`; they are not the current deployment path.
 
 See [platform-api.md](platform-api.md),
 [platform-routing.md](platform-routing.md), and

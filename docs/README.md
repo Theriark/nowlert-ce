@@ -5,19 +5,16 @@ release records.
 
 ## Current documentation
 
-Use these guides for the current v3.1.6 release line and for the development
-build that follows it. v3.1.6 is the last stable release. The development
-build is the v27.0.0 release-candidate line (`v27.0.0-rc.N` pre-release tags,
-not a stable release); it reports application version 27.0.0 and already
-differs from the v3.1.6 release (database schema 21, Email Alerts, Nowlert
-Mobile, multi-factor authentication and more).
-[Development after v3.1.6](releases/post-v3.1.6-development.md) lists those
+These guides describe Nowlert CE 27.0.0, which uses database schema 21. The
+older v3.1.6 image has an older WebUI and lacks Email Alerts, Nowlert Mobile,
+multi-factor authentication and more;
+[changes after v3.1.6](releases/post-v3.1.6-development.md) lists the
 differences.
 
 | Guide | Purpose |
 |---|---|
 | [Current configuration model](current-configuration-model.md) | What belongs in `config.yaml` versus database-authoritative platform state |
-| [Deployment](deployment.md) | Docker/Compose operation, immutable promotion flow, upgrade and rollback |
+| [Deployment](deployment.md) | Docker/Compose operation, image versions, upgrade and rollback |
 | [WebUI](webui.md) | Current pages, permissions, route assignment, Email Alerts, history, security, users and backups |
 | [Integrations and inputs](integrations-and-inputs.md) | Built-in integration catalogue and SMTP/HTTP/Redfish/Email Alerts input model |
 | [Integration setup index](integrations/README.md) | Stable index for product-specific setup notes, including Email Alerts and Nowlert Mobile |
@@ -29,7 +26,7 @@ differences.
 | [Platform state](platform-state.md) | SQLite schema, local accounts, secrets, backup layout and recovery |
 | [Data portability](data-portability.md) | Credential-free export/import, private backups, restore and deletion |
 | [SMTP security](smtp-security.md) | STARTTLS, SMTP AUTH and trusted-network boundaries |
-| [Security hardening](security-hardening.md) | Dependency, container, error-message and exact-candidate scan controls |
+| [Security hardening](security-hardening.md) | Dependency, container, error-message and image scan controls |
 | [Presentation contract](presentation-contract.md) | Normalized notification presentation rules |
 | [Roadmap](roadmap.md) | Shipped milestones and current maintenance priorities |
 
@@ -53,13 +50,15 @@ Home Assistant, TrueNAS, native application notifications and Gmail/Microsoft
 
 ## Release documentation
 
-Current release material:
+Nowlert CE 27.0.0:
+
+- [Changes after v3.1.6](releases/post-v3.1.6-development.md): what
+  Nowlert CE 27.0.0 adds beyond v3.1.6.
+
+Previous release (release history):
 
 - [v3.1.6 release notes](releases/v3.1.6.md)
 - [v3.1.6 release checklist](releases/validation/v3.1.6-release-checklist.md)
-- [Development after v3.1.6](releases/post-v3.1.6-development.md): what the
-  `development` branch adds beyond v3.1.6 as the v27.0.0 release-candidate
-  line; no stable v27.0.0 release exists yet.
 
 Historical notes under `releases/` and historical acceptance and release checklists are
 version snapshots. They are intentionally preserved even when a newer release
@@ -74,30 +73,36 @@ they do not enable integrations or change runtime behavior.
 
 ## Screenshots
 
-Current captures of the development WebUI live under
+Current captures of the WebUI live under
 [`images/v27.0.0-rc.1/`](images/v27.0.0-rc.1/README.md) (the folder keeps the
-name of the first release candidate). They were taken on a development
-installation with sample accounts and sample data at 1440, 768 and 390 pixel
-widths; the [capture index](images/v27.0.0-rc.1/README.md) notes the few that
-are rendered from neutral sample data instead. Account names, owner chips,
-record identifiers, destination names and channel labels are neutral sample
-data and are shown as they are; an e-mail address, a host name or another
-private value is masked. Captures
+name of the first release candidate). They show sample accounts and sample
+data at 1440, 768 and 390 pixel widths. One capture, the regular account's
+Security page, was generated from sample data instead of a live session; the
+[capture index](images/v27.0.0-rc.1/README.md) names it. Account names, owner chips,
+record identifiers, destination names, channel labels and sample host names
+are neutral sample data and are shown as they are (an owner name that belongs
+to a person is masked); an e-mail address, a private host name or another
+private value is masked as described in the [screenshot privacy
+policy](guides/screenshot-privacy.md). Captures
 whose page changed were replaced, so each one shows its page as it looks in the
 current interface. File names follow
 `<page>-<state>-<role>-<width>.png`; the folder index lists every file with
-what it shows, the account role and the viewport width. Pages that would show a
-mailbox identity, personal names or a private address are not captured. The
+what it shows, the account role and the viewport width. A mailbox identity, a
+personal name or a private address is masked where a capture would show it,
+and the Email Alerts Activity tab, which shows fetched message subjects, is
+not captured. The
 [WebUI guide](webui.md) embeds these captures. Nowlert CE is a desktop web
 application, so the Preview of the repository README and the Docker Hub README
 shows the 1440 px Dashboard, Routing Flow, Destinations and sign-in captures at
 full width. The 768 and 390 px captures are secondary examples of the
 responsive layout in a narrow browser window; they do not show the Nowlert
-Mobile app, which is a separate product (see the [screenshot privacy
-policy](guides/screenshot-privacy.md)).
+Mobile app, which is a separate product (see
+[Nowlert Mobile](integrations/nowlert-mobile.md)).
 
-Every other raster under `images/` that shows the Nowlert WebUI or a delivered
-card is an older capture and is labeled as such where it is used.
+The other rasters under `images/` illustrate the setup guides that embed them.
+The [image inventory](images/INVENTORY.md) records whether each one shows the
+current interface or release history; the release-history captures are listed
+below.
 
 ## Historical screenshots
 

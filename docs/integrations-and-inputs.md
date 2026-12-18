@@ -8,10 +8,7 @@ presentation metadata, and supported route criteria. Inputs are the normalized
 transport types: **SMTP**, **HTTP**, **Redfish**, and **Email Alerts** (messages
 read from connected mailboxes, not an SMTP listener).
 
-The table follows the built-in catalogue of current development and the v27.0.0
-release candidates. The stable `3.1.6` image includes 15 of the 22 vendor
-integrations and has no Email Alerts input: Prometheus, Checkmk, Semaphore,
-Sonarr, Radarr, Metabase, and GitHub Actions were added after v3.1.6.
+The table follows the built-in catalogue of Nowlert CE 27.0.0.
 
 | Integration | Source key | Inputs | Default category |
 |---|---|---|---|

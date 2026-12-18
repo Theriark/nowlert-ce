@@ -299,6 +299,13 @@ destination's owner edits it or manages its filters, so a grant has no
 effect. Every listed permission and the `PUT` response carry
 `"grants_apply": false` to say so.
 
+Only a destination's owner changes its `shared` flag; an administrator changes
+it for the administrator's own destinations. Another account, including an
+administrator or an account allowed to edit a shared destination, gets `403`,
+and the destination and its access grants stay as they were. (The record
+update also refuses a sharing change by anyone who is neither the owner nor
+an administrator, whatever access model is in use.)
+
 `PATCH /api/v2/destinations/{id}` replaces `settings` with the object sent,
 with two exceptions for a destination that keeps its type: for a generic
 webhook, the API-only settings `method`, `headers`, `body_template`,
@@ -352,8 +359,10 @@ lands between the comparison and the write is refused too. The response is
 `destination.withdraw_private_network` with the owner's id and the target. It
 answers 403 for a non-administrator, 400 for another output type or a value
 that is not a boolean, and 400 while destinations are managed by the YAML
-configuration (edit the YAML instead). The WebUI has no control for this
-action; use the API. In the WebUI, an administrator's own email destination
+configuration (edit the YAML instead). In the WebUI, an administrator uses
+**Approve private network** (offered when the target is on a private network
+and not approved) or **Withdraw private network** (offered when it is approved)
+on another account's webhook or email destination card. In the WebUI, an administrator's own email destination
 has an **Allow private-network target** checkbox in its editor.
 
 `GET /api/v2/routes` returns two lists. `routes` has one route per

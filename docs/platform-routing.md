@@ -157,8 +157,7 @@ Typical fields include:
 - safe error code/text; and
 - timestamp.
 
-The current UI omits redundant visual status badges and standardizes paginated
-navigation with the Audit log. The underlying delivery semantics are unchanged.
+Delivery history is paginated the same way as the Audit log.
 
 ## Audit events
 
@@ -166,8 +165,8 @@ Protected token, destination, route, user, backup, settings, and operational
 mutations can write audit events. Sensitive keys and credential-like text are
 redacted/sanitized before persistence.
 
-Administrator workflows for user deletion and individual private-state backup
-deletion, introduced in v3.1.1, remain audited.
+Administrator user deletion and deletion of an individual private-state backup
+are audited.
 
 ## Ownership model
 

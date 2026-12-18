@@ -68,7 +68,8 @@ _ALL_SOURCES_NOTED: set[str] = set()
 _ALL_SOURCES_LOCK = threading.Lock()
 _ALL_SOURCES_WARNING = (
     "API token %s is an admin token with no sources in config.yaml; it keeps "
-    "access to every source (*). List its sources to limit it."
+    "access to every source (*). To limit it, create an Event API token with "
+    "the integrations it needs and revoke this one."
 )
 
 

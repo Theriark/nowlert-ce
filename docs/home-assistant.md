@@ -57,9 +57,8 @@ Optional aliases can identify equipment when a raw Home Assistant error only
 contains an address or integration name. Keep these deployment-specific names
 in Nowlert instead of duplicating them across automations. An administrator
 edits them under **Filtering → Integration behavior → Home Assistant → Edit**:
-for example the endpoint `192.0.2.10` as device "Building hub" (optionally with
-the service "Building automation" when the built-in integration label is not
-appropriate), and the component `homeassistant.components.ipp.coordinator` as
+for example the endpoint `192.0.2.10` as device "Building hub", and the
+component `homeassistant.components.ipp.coordinator` as
 device "Office printer" with endpoint `192.0.2.20`.
 
 Endpoint aliases match both a bare address and the host portion of an

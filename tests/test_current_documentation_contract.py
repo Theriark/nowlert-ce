@@ -57,8 +57,8 @@ PRIVACY_PAGE = ROOT / "docs/images/INVENTORY.md"
 @pytest.mark.parametrize("relative", SCHEMA_GUIDES)
 def test_current_schema_matches_migrations(relative):
     text = (ROOT / relative).read_text(encoding="utf-8")
-    match = re.search(r"Current development uses database schema \*\*(\d+)\*\*", text)
-    assert match, f"{relative} must identify the development schema separately from release history"
+    match = re.search(r"uses database schema \*\*(\d+)\*\*", text)
+    assert match, f"{relative} must identify the current schema separately from release history"
     assert int(match[1]) == LATEST_SCHEMA_VERSION
 
 
@@ -281,9 +281,8 @@ def test_integrations_and_inputs_table_matches_catalogue():
     assert sorted(rows) == sorted(expected)
     flat = _flat(text)
     assert "Nowlert v3.1.2" not in text
-    assert f"includes {len(expected) - 1 - len(ADDED_AFTER_V316)} of the {len(expected) - 1}" in flat
-    for name in ADDED_AFTER_V316:
-        assert name in flat.split("The stable `3.1.6` image", 1)[1], name
+    assert "The table follows the built-in catalogue of Nowlert CE 27.0.0." in flat
+    assert "release candidates" not in flat
 
 
 def test_current_input_lists_name_every_catalogue_input():
@@ -343,11 +342,16 @@ def test_front_page_destinations_match_current_output_types():
         for removed in V316_ONLY_DESTINATIONS:
             assert removed not in passage, (label, removed)
     # MQTT and ntfy may appear only in the sentence that qualifies the 3.1.6 image.
-    for relative, text in (("README.md", readme), ("DOCKERHUB_README.md", dockerhub),
-                           ("docs/platform-outputs.md", (ROOT / "docs/platform-outputs.md").read_text(encoding="utf-8"))):
+    for relative, text in (("README.md", readme), ("DOCKERHUB_README.md", dockerhub)):
         for paragraph in text.split("\n\n"):
             if any(name in paragraph for name in V316_ONLY_DESTINATIONS):
                 assert "3.1.6" in paragraph and "no longer offered" in paragraph, (relative, paragraph[:80])
+    # The output guide describes the current release: MQTT and ntfy appear only
+    # where it says they are not offered.
+    outputs = (ROOT / "docs/platform-outputs.md").read_text(encoding="utf-8")
+    for paragraph in outputs.split("\n\n"):
+        if any(name in paragraph for name in V316_ONLY_DESTINATIONS):
+            assert "not offered" in paragraph, ("docs/platform-outputs.md", paragraph[:80])
 
 
 def test_readme_integration_table_states_the_316_subset():

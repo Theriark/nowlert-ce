@@ -99,10 +99,10 @@ other private state.
 
 ## Current schema
 
-Current development uses database schema **21** with
+Nowlert CE 27.0.0 uses database schema **21** with
 `platform_database_v1`. Supported older state is migrated transactionally,
-including operational-history housekeeping and account MFA policy/enrollment
-metadata. This contract describes development, not a newly published release.
+including operational-history housekeeping and each account's MFA enrollment
+metadata.
 
 Take a verified recovery snapshot before upgrading and keep the off-host copy
-until acceptance checks pass.
+until you have checked that sign-in, routing and delivery work.

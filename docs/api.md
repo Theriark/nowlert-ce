@@ -1,6 +1,6 @@
 # Backend and event API
 
-Nowlert v1.9.0 introduced the token-authenticated administration and event API
+Nowlert has a token-authenticated administration and event API
 (`/api/...`). It reuses the existing dispatcher, notification model, router,
 formatters, and outputs; it is not a second delivery pipeline.
 
@@ -52,11 +52,12 @@ A token whose scope does not include that source gets `401` with an empty
 body, whatever its role. When the event's source is checked again after
 parsing (for example, when the body names no source and the parsed event
 has one outside the scope), the answer is `403` with an empty body. This
-holds for every token, including `admin` tokens defined in `config.yaml` on
-installations that still use them; a scope of `*` allows every source. An
-`admin` token in `config.yaml` with no `sources` keeps every source (`*`),
-as it always did, and Nowlert logs a warning naming it; list its sources to
-limit it.
+holds for every token, `admin` tokens included; a scope of `*` allows every
+source. When the one-way migration imports an older installation's
+`config.yaml` `admin` token that lists no `sources`, the imported token keeps
+every source (`*`) and Nowlert logs a warning naming it. A token's scope
+cannot be changed after it is created: to limit it, create a token with the
+sources it needs and revoke the imported one.
 
 Event API tokens are not browser sessions and cannot manage v2 platform
 resources. Do not mix them with the `/api/v2` session authentication model.

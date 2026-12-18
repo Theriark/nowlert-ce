@@ -1,15 +1,13 @@
 # QNAP notification support
 
-QNAP QTS and QuTS hero support was introduced in Nowlert `v1.3.0` and has
-been validated with real QNAP Notification Center delivery. The notification
-was detected, parsed, routed, formatted, and delivered successfully without
-committing production identifiers or payloads. The synthetic fixtures remain
-the public regression corpus; additional firmware, language, and customized
-template variants remain normal compatibility-hardening work.
+Nowlert receives QNAP QTS and QuTS hero Notification Center email through its
+SMTP listener. Real Notification Center delivery has been detected, parsed,
+routed, formatted and delivered. Other firmware versions, languages and
+customized templates can differ; report them as described below.
 
-## Initial event coverage
+## Event coverage
 
-The initial parser classifies these event families:
+The parser classifies these event families:
 
 - Notification Center test messages and generic notices
 - Failed logins and other security warnings
@@ -20,42 +18,8 @@ The initial parser classifies these event families:
 - UPS and power events
 
 Both plain-text and HTML messages are supported. Unknown labelled fields are
-retained in notification metadata so new QTS and QuTS hero variants can be
-studied without silently discarding useful values.
-
-## Test without a QNAP device
-
-Install the development dependencies and run the test suite:
-
-```bash
-python3 -m pip install -r requirements-dev.txt
-python3 -m pytest -q
-```
-
-The synthetic fixtures live in `tests/fixtures/qnap/`. They contain only
-reserved `.invalid` addresses and invented system names. They must never be
-replaced with unredacted production mail.
-
-With the development container listening on host port `8026`, replay a
-fixture through the complete SMTP pipeline:
-
-```bash
-python3 scripts/replay_email.py \
-  tests/fixtures/qnap/storage_warning.eml \
-  --host 127.0.0.1 \
-  --port 8026
-```
-
-Other useful examples are:
-
-```bash
-python3 scripts/replay_email.py tests/fixtures/qnap/failed_login.eml
-python3 scripts/replay_email.py tests/fixtures/qnap/hbs_backup_failure.eml
-python3 scripts/replay_email.py tests/fixtures/qnap/ups_power_event.eml
-```
-
-The replay utility intentionally performs no SMTP authentication. Its
-defaults are for the local development listener only.
+retained in notification metadata so new QTS and QuTS hero variants keep their
+useful values.
 
 ## Routing
 
@@ -68,28 +32,44 @@ built-in **QNAP SMTP** route. Never add real webhook URLs to
 
 ## Configure QNAP Notification Center
 
-The exact menu labels vary between QTS and QuTS hero releases. When a device
-is available, create an SMTP service account or custom SMTP server in
-Notification Center and use:
+The exact menu labels vary between QTS and QuTS hero releases. Create an SMTP
+service account or custom SMTP server in Notification Center and use:
 
-| Setting | Development | Production |
-|---------|-------------|------------|
-| SMTP server | Host running Nowlert | Host running Nowlert |
-| Port | `8026` when connecting to the published dev port | `8025` |
-| Authentication | Disabled for fixture replay | Optional SMTP AUTH after STARTTLS |
-| TLS | Disabled for fixture replay | Optional explicit STARTTLS |
-| Recipient | Any syntactically valid local notification address | Deployment-defined address |
+| Setting | Value |
+|---------|-------|
+| SMTP server | Host running Nowlert |
+| Port | `8025` (production Compose file) |
+| Authentication | Optional SMTP AUTH after STARTTLS |
+| TLS | Optional explicit STARTTLS |
+| Recipient | Any valid address; Nowlert does not use it to detect the source |
 
 Send Notification Center's test message first, then enable only the event
 classes that should be forwarded. Nowlert detects the source from a
 case-insensitive combination of sender, subject, and QNAP-specific body
 markers; it does not rely on the recipient address.
 
+## Test without a QNAP device
+
+From a source checkout, replay a packaged sample from `tests/fixtures/qnap/`
+to the SMTP listener:
+
+```bash
+python3 scripts/replay_email.py \
+  tests/fixtures/qnap/storage_warning.eml \
+  --host 127.0.0.1 \
+  --port 8025
+```
+
+`failed_login.eml`, `hbs_backup_failure.eml` and `ups_power_event.eml` are
+other useful samples. The samples contain only reserved `.invalid` addresses
+and invented system names. The replay utility does not use STARTTLS or SMTP
+AUTH, so it works only while both are disabled on the listener.
+
 ## Known limitations
 
 - Synthetic fixtures cannot represent every QTS, QuTS hero, language,
   firmware, application, or Notification Center template.
-- The initial labelled-field parser targets English-style field names.
+- The labelled-field parser targets English-style field names.
 - Category, status, and event-type inference is heuristic when a message does
   not provide explicit labels.
 - HTML styling is discarded; only operational text and labelled values are
@@ -105,6 +85,5 @@ usernames, serial numbers, storage identifiers, message IDs, and any other
 private data. Never include webhook URLs or credentials. Please state the
 QTS or QuTS hero version and the originating application when known.
 
-Real samples will be used to refine the provisional parser and expand the
-synthetic regression corpus; they should not be committed verbatim when they
-contain production data.
+Shared samples are used to improve the parser and the synthetic samples; they
+are never published verbatim when they contain production data.

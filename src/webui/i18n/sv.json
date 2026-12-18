@@ -3311,5 +3311,6 @@
  "{0}: a built-in route that already exists here as {1}; the import uses it and creates no copy": "{0}: en inbyggd rutt som redan finns här som {1}; importen använder den och skapar ingen kopia",
  "{0}: a route with the same source, input and filters already exists here; the import uses it and creates no copy": "{0}: en rutt med samma källa, indata och filter finns redan här; importen använder den och skapar ingen kopia",
  "Diagnostics preview": "Förhandsgranskning av diagnostik",
- "Platform · Diagnostics preview": "Plattform · Förhandsgranskning av diagnostik"
+ "Platform · Diagnostics preview": "Plattform · Förhandsgranskning av diagnostik",
+ "Only the destination's owner or an administrator can change its sharing.": "Endast destinationens ägare eller en administratör kan ändra dess delning."
 }
