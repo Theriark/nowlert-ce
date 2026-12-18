@@ -299,6 +299,10 @@ destination's owner edits it or manages its filters, so a grant has no
 effect. Every listed permission and the `PUT` response carry
 `"grants_apply": false` to say so.
 
+Only a destination's owner changes its `shared` flag; another account,
+including one allowed to edit a shared destination, gets `403`, and the
+destination and its access grants stay as they were.
+
 `PATCH /api/v2/destinations/{id}` replaces `settings` with the object sent,
 with two exceptions for a destination that keeps its type: for a generic
 webhook, the API-only settings `method`, `headers`, `body_template`,

@@ -214,7 +214,9 @@ type:
 Destination owners can create, edit, preview, test, enable/disable,
 share/private, and delete their own destinations. An owner shares a destination
 or makes it private from its card (**Shared**/**Private**) or from the editor's
-**Shared with users** switch; administrators can do the same.
+**Shared with users** switch. Only the owner changes a destination's sharing;
+another account, even one allowed to edit a shared destination, cannot make it
+private.
 Sharing preserves the creator's owner identity. Administrators can inspect, preview, and test another
 user's destination, while its configuration remains view-only. The test action
 sends a Nowlert-owned notification rendered in the destination's selected
