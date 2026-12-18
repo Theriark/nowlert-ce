@@ -338,13 +338,17 @@ callback URL, then read it back. Existing subscriptions can stay in place. A
 controller-originated event then appears in the proxy log as
 `192.0.2.11 POST /redfish/dell 204`, and in Nowlert **Delivery history** with
 the Redfish input, the destination, **Delivered**,
-attempt 1 and **HTTP 200**. Dell events of every severity are delivered this
-way: an informational **User Login** event, and a physical-disk sequence
-(Warning "is reporting a predictive failure", Critical "has failed", OK "status
-returned to normal"), each shown as **Delivered** to Discord; the selected
-Critical event's response is **HTTP 200**.
+attempt 1 and **HTTP 200**. Native Dell delivery is verified for an
+informational **User Login** event. A real hardware fault/recovery pair from a
+Dell controller is not verified.
 
-![Delivery history filtered to the Dell iDRAC source: the physical-disk predictive-failure, failed and returned-to-normal events delivered to Discord, the selected Critical "Physical disk 0:1:2 has failed" event with HTTP 200](../images/monitoring-setup/dell-native-delivery-sanitized.png)
+The capture below shows a physical-disk sequence (Warning "is reporting a
+predictive failure", Critical "has failed", OK "status returned to normal")
+sent to the Redfish receiver from sample Redfish payloads, to show how these
+events look in Delivery history and Discord; the selected Critical event's
+response is **HTTP 200**.
+
+![Delivery history filtered to the Dell iDRAC source: a physical-disk predictive-failure, failed and returned-to-normal sequence sent from sample Redfish payloads, the selected Critical "Physical disk 0:1:2 has failed" event with HTTP 200](../images/monitoring-setup/dell-native-delivery-sanitized.png)
 
 In Delivery history, select your Dell event and check its input, route, destination and Delivered outcome without publishing controller addresses.
 
