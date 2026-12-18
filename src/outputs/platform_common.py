@@ -14,7 +14,10 @@ from urllib.parse import urlsplit
 
 import requests
 
+from urllib3.exceptions import NameResolutionError
+
 from models import Notification
+from outputs.delivery_errors import DESTINATION_HOST_NOT_FOUND_MESSAGE
 from storage.delivery import DeliveryResult
 from storage.sanitize import sanitize_text
 
@@ -23,6 +26,15 @@ _SENSITIVE_KEY = re.compile(
     r"(?i)(authorization|cookie|password|secret|token|webhook|api[_-]?key)"
 )
 _PLACEHOLDER = re.compile(r"\$\{([a-z_][a-z0-9_]*)\}", re.IGNORECASE)
+
+# The delivery error code of a destination whose host name does not resolve
+# (DNS). A real configuration error keeps "invalid_destination".
+DESTINATION_HOST_NOT_FOUND = "destination_host_not_found"
+INVALID_DESTINATION = "invalid_destination"
+
+
+class DestinationHostNotFound(ValueError):
+    """The destination's host name could not be resolved."""
 
 
 def notification_context(notification: Notification) -> dict[str, str]:
@@ -129,6 +141,29 @@ def secret_url(secret_value: bytes | None) -> str:
     return str(decoded.get("url") or decoded.get("value") or "").strip()
 
 
+# NAT64 well-known prefix (RFC 6052): the last 32 bits are an IPv4 address.
+_NAT64_WELL_KNOWN = ipaddress.ip_network("64:ff9b::/96")
+
+
+def public_address(address) -> bool:
+    """True only for an address delivery may reach without private-network
+    approval. IPv4 embedded in IPv4-mapped (::ffff:a.b.c.d) and NAT64
+    (64:ff9b::/96) addresses is judged as that IPv4 address; Python already
+    treats 6to4 (2002::/16) and local-use NAT64 (64:ff9b:1::/48) as not
+    global."""
+
+    try:
+        ip = ipaddress.ip_address(str(address).split("%", 1)[0])
+    except ValueError:
+        return False
+    if ip.version == 6:
+        if ip.ipv4_mapped is not None:
+            ip = ip.ipv4_mapped
+        elif ip in _NAT64_WELL_KNOWN:
+            ip = ipaddress.IPv4Address(int(ip) & 0xFFFFFFFF)
+    return ip.is_global
+
+
 def validate_outbound_url(
     value: str,
     *,
@@ -157,12 +192,11 @@ def validate_outbound_url(
                 for item in resolver(parsed.hostname, parsed.port or 443, type=socket.SOCK_STREAM)
             }
         except (OSError, socket.gaierror) as error:
-            raise ValueError("destination hostname could not be resolved") from error
+            raise DestinationHostNotFound("destination hostname could not be resolved") from error
         if not addresses:
-            raise ValueError("destination hostname could not be resolved")
+            raise DestinationHostNotFound("destination hostname could not be resolved")
         for address in addresses:
-            ip = ipaddress.ip_address(address.split("%", 1)[0])
-            if not ip.is_global:
+            if not public_address(address):
                 raise ValueError("destination resolves to a non-public address")
     return text
 
@@ -182,12 +216,11 @@ def validate_network_host(
             for item in resolver(host, int(port), type=socket.SOCK_STREAM)
         }
     except (OSError, socket.gaierror) as error:
-        raise ValueError("destination hostname could not be resolved") from error
+        raise DestinationHostNotFound("destination hostname could not be resolved") from error
     if not addresses:
-        raise ValueError("destination hostname could not be resolved")
+        raise DestinationHostNotFound("destination hostname could not be resolved")
     for address in addresses:
-        ip = ipaddress.ip_address(address.split("%", 1)[0])
-        if not ip.is_global:
+        if not public_address(address):
             raise ValueError("destination resolves to a non-public address")
 
 
@@ -229,7 +262,66 @@ def http_delivery_result(response) -> DeliveryResult:
     )
 
 
+def refused_delivery_result(code: str) -> DeliveryResult:
+    """A delivery stopped because a redirect or the connected address is not
+    allowed (outputs/outbound_http.py). Never retried: retrying would meet
+    the same refusal."""
+
+    redirect = code == "redirect_refused"
+    return DeliveryResult(
+        False,
+        retryable=False,
+        error_code="redirect_refused" if redirect else "address_refused",
+        safe_error=(
+            "The destination redirected the delivery to an address that is not allowed; the redirect was not followed."
+            if redirect
+            else "The destination resolved to an address that is not allowed when Nowlert connected; nothing was sent."
+        ),
+    )
+
+
+def host_not_found_result() -> DeliveryResult:
+    """The host name did not resolve. Retried like any other unreachable
+    destination: a name-server failure can be temporary."""
+
+    return DeliveryResult(
+        False,
+        retryable=True,
+        error_code=DESTINATION_HOST_NOT_FOUND,
+        safe_error=DESTINATION_HOST_NOT_FOUND_MESSAGE,
+    )
+
+
+def is_name_resolution_failure(error: BaseException | None) -> bool:
+    """True when the error, or an error it wraps (requests -> urllib3 ->
+    socket), is a failed host-name lookup."""
+
+    seen = set()
+    pending = [error]
+    while pending and len(seen) < 32:
+        item = pending.pop()
+        if not isinstance(item, BaseException) or id(item) in seen:
+            continue
+        seen.add(id(item))
+        if isinstance(item, (DestinationHostNotFound, NameResolutionError, socket.gaierror)):
+            return True
+        pending.extend((item.__cause__, item.__context__, getattr(item, "reason", None)))
+        pending.extend(arg for arg in item.args if isinstance(arg, BaseException))
+    return False
+
+
+def invalid_destination_result(error: BaseException | None = None, **kwargs) -> DeliveryResult:
+    """invalid_destination for a configuration error; destination_host_not_found
+    when the only problem is that the host name did not resolve."""
+
+    if isinstance(error, DestinationHostNotFound):
+        return host_not_found_result()
+    return DeliveryResult(False, error_code=INVALID_DESTINATION, **kwargs)
+
+
 def request_failure(error: Exception) -> DeliveryResult:
+    if is_name_resolution_failure(error):
+        return host_not_found_result()
     retryable = isinstance(error, (requests.Timeout, requests.ConnectionError))
     return DeliveryResult(
         False,

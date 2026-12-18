@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from copy import deepcopy
 from urllib.parse import urlsplit
 
-from outputs.settings import OUTPUT_TYPES, normalize_output_settings
+from outputs.settings import OUTPUT_TYPES, normalize_output_settings, validate_mobile_publish_key
 
 
 _SECRET_KEY = re.compile(
@@ -348,8 +348,12 @@ def validate_config(data) -> list[str]:
                         for key, value in destination.items()
                         if key not in {"enabled", "name", "settings", "shared", "secret", "webhook"}
                     }
+                normalized_settings = None
                 try:
-                    normalize_output_settings(output_name, public_settings or {})
+                    normalized_settings = normalize_output_settings(
+                        output_name,
+                        public_settings or {},
+                    )
                 except (TypeError, ValueError) as error:
                     errors.append(f"{prefix}: {error}")
                 configured_secret = destination.get("secret")
@@ -359,11 +363,26 @@ def validate_config(data) -> list[str]:
                     settings.get("enabled", True) is True
                     and destination.get("enabled", True) is True
                 )
+                if output_name == "nowlert_mobile" and (destination_enabled or configured_secret is not None):
+                    try:
+                        validate_mobile_publish_key(configured_secret)
+                    except ValueError as error:
+                        errors.append(f"{prefix}: {error}")
                 if output_name == "teams":
                     if destination_enabled and configured_secret in (None, "", {}):
                         errors.append(f"{prefix}.webhook is required")
                     elif configured_secret not in (None, "", {}) and not _valid_https_url(configured_secret):
                         errors.append(f"{prefix}.webhook must be a valid HTTPS URL")
+                if (
+                    output_name == "email"
+                    and destination_enabled
+                    and isinstance(normalized_settings, dict)
+                    and normalized_settings.get("username")
+                    and not _smtp_password_configured(configured_secret)
+                ):
+                    errors.append(
+                        f"{prefix}.secret.password is required when username is configured"
+                    )
     if isinstance(routing, dict):
         for source, route in routing.items():
             if not isinstance(route, dict):
@@ -402,7 +421,7 @@ def validate_config(data) -> list[str]:
                         settings.get("enabled", True) is True
                         and target_settings.get("enabled", True) is True
                     )
-                    if route_enabled and target_enabled and output in {"discord", "teams", "slack", "webhook"} and configured_secret in (None, "", {}):
+                    if route_enabled and target_enabled and output in {"discord", "teams", "slack", "webhook", "nowlert_mobile"} and configured_secret in (None, "", {}):
                         errors.append(f"outputs.{output}.{target} credentials are required")
     return errors
 
@@ -434,3 +453,13 @@ def _valid_https_url(value) -> bool:
         )
     except ValueError:
         return False
+
+
+
+def _smtp_password_configured(value) -> bool:
+    if isinstance(value, dict):
+        candidate = value.get("password")
+        if candidate is None:
+            candidate = value.get("value")
+        return bool(str(candidate or "").strip())
+    return bool(str(value or "").strip())

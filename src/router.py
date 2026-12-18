@@ -355,7 +355,7 @@ class Router:
 
         match:
           hosts:
-            - "VM-07 | Palworld"
+            - "web-01"
         """
 
         input_type = str(destination.get("input") or "").strip().casefold()

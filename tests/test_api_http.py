@@ -6,7 +6,12 @@ import http.client
 import json
 import threading
 
+from io import BytesIO
+
 from pathlib import Path
+from urllib.parse import urlsplit
+
+from PIL import Image
 
 import inputs.http as http_module
 
@@ -14,6 +19,8 @@ from api.audit import AuditLog
 from api.security import hash_token
 from dispatcher import Dispatcher
 from inputs.http import HTTPServer
+from outputs.teams_modern_image import publish_teams_modern_image
+from version import VERSION
 
 
 class Configuration:
@@ -48,7 +55,7 @@ class RunningServer:
                     "client": {
                         "token_sha256": hash_token(secret),
                         "role": "application",
-                        "sources": ["home_assistant", "home_lab"],
+                        "sources": ["home_assistant", "home_lab", "prometheus"],
                         "rate_limit_per_minute": limit,
                     }
                 },
@@ -90,6 +97,22 @@ def request(port, method, path, payload=None, token=""):
     return status, json.loads(raw) if raw else None
 
 
+def raw_request(port, method, path):
+    connection = http.client.HTTPConnection(
+        "127.0.0.1",
+        port,
+        timeout=2,
+    )
+    connection.request(method, path)
+    response = connection.getresponse()
+    status = response.status
+    content_type = response.getheader("Content-Type")
+    cache_control = response.getheader("Cache-Control")
+    raw = response.read()
+    connection.close()
+    return status, content_type, cache_control, raw
+
+
 def event(source="home_lab"):
     return {
         "schema": "nowlert.event.v1",
@@ -111,6 +134,43 @@ def home_assistant_event():
     }
 
 
+def prometheus_event():
+    return {
+        "version": "4",
+        "groupKey": "synthetic-prometheus-group",
+        "truncatedAlerts": 0,
+        "status": "firing",
+        "receiver": "nowlert-critical",
+        "groupLabels": {"alertname": "HighRequestLatency"},
+        "commonLabels": {
+            "alertname": "HighRequestLatency",
+            "severity": "critical",
+            "instance": "api-01:9090",
+        },
+        "commonAnnotations": {
+            "summary": "High request latency",
+        },
+        "externalURL": "https://alertmanager.example.invalid",
+        "alerts": [
+            {
+                "status": "firing",
+                "labels": {
+                    "alertname": "HighRequestLatency",
+                    "severity": "critical",
+                    "instance": "api-01:9090",
+                },
+                "annotations": {
+                    "summary": "High request latency",
+                },
+                "startsAt": "2026-09-23T08:30:00Z",
+                "endsAt": "0001-01-01T00:00:00Z",
+                "generatorURL": "https://prometheus.example.invalid/graph",
+                "fingerprint": "synthetic-fingerprint-001",
+            }
+        ],
+    }
+
+
 def test_health_and_generic_event_transport(monkeypatch, tmp_path):
     with RunningServer(monkeypatch, tmp_path) as running:
         port = running.server.server_port
@@ -119,7 +179,7 @@ def test_health_and_generic_event_transport(monkeypatch, tmp_path):
         accepted = request(port, "POST", "/api/events", event(), running.secret)
 
     assert health[0] == 200
-    assert health[1]["version"] == "3.1.6"
+    assert health[1]["version"] == VERSION
     assert missing[0] == 401
     assert accepted == (202, {"accepted": True, "delivered": True})
     assert [item.source for item in running.router.items] == ["home_lab"]
@@ -139,6 +199,82 @@ def test_source_endpoint_uses_api_scope_without_global_secret(monkeypatch, tmp_p
 
     assert (missing[0], accepted[0]) == (401, 204)
     assert [item.source for item in running.router.items] == ["home_assistant"]
+
+
+def test_prometheus_endpoint_uses_api_scope_without_global_secret(monkeypatch, tmp_path):
+    with RunningServer(monkeypatch, tmp_path) as running:
+        port = running.server.server_port
+        missing = request(
+            port,
+            "POST",
+            "/prometheus/alerts",
+            prometheus_event(),
+        )
+        accepted = request(
+            port,
+            "POST",
+            "/prometheus/alerts",
+            prometheus_event(),
+            running.secret,
+        )
+
+    assert (missing[0], accepted[0]) == (401, 204)
+    assert [item.source for item in running.router.items] == ["prometheus"]
+
+
+def test_teams_modern_media_uses_path_below_public_health_prefix(
+    monkeypatch,
+    tmp_path,
+):
+    monkeypatch.setenv(
+        "NOWLERT_STATE_DIR",
+        str(tmp_path / "state"),
+    )
+    monkeypatch.setenv(
+        "NOWLERT_TEAMS_PUBLIC_BASE_URL",
+        "https://nowlert.example.test",
+    )
+
+    stream = BytesIO()
+    Image.new("RGB", (32, 24), (8, 12, 15)).save(
+        stream,
+        format="PNG",
+    )
+
+    with RunningServer(monkeypatch, tmp_path) as running:
+        url = publish_teams_modern_image(
+            http_module.config,
+            stream.getvalue(),
+        )
+        assert url is not None
+        parsed = urlsplit(url)
+        request_target = parsed.path + "?" + parsed.query
+
+        card = raw_request(
+            running.server.server_port,
+            "GET",
+            request_target,
+        )
+        missing = raw_request(
+            running.server.server_port,
+            "GET",
+            "/api/health?teams_modern_card="
+            + ("0" * 48)
+            + ".png",
+        )
+        health = request(
+            running.server.server_port,
+            "GET",
+            "/api/health",
+        )
+
+    assert card[0] == 200
+    assert card[1] == "image/png"
+    assert card[2] == "public, max-age=86400, immutable"
+    assert card[3].startswith(b"\x89PNG")
+    assert missing[0] == 404
+    assert health[0] == 200
+    assert health[1]["version"] == VERSION
 
 
 def test_api_rate_limit_returns_429(monkeypatch, tmp_path):

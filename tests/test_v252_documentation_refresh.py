@@ -16,17 +16,29 @@ def test_stable_documentation_uses_v316_and_preserves_v252_assets():
     assert "v3.1.6" in readme
     assert "v3.1.6" in dockerhub
 
-    current_visual_baseline = (
+    # Historical v3.1.0 captures stay packaged but are no longer the preview;
+    # the current captures live under docs/images/v27.0.0-rc.1/.
+    historical_v310 = (
         "v3.1.0-dashboard.png",
-        "v3.1.0-routing-flow.png",
-        "v3.1.0-destinations.png",
+    )
+    for name in historical_v310:
+        assert (ROOT / "docs" / "images" / name).is_file(), name
+        assert name not in readme and name not in dockerhub and name not in webui, name
+    assert "docs/images/v27.0.0-rc.1/" in readme
+    assert "images/v27.0.0-rc.1/" in webui
+
+    # Withdrawn on 22 October 2026 and restored with masked labels on
+    # 2 November 2026 (screenshot privacy review): history only, so the
+    # README, Docker Hub README and WebUI guide still do not embed them.
+    restored_v310 = (
         "v3.1.0-delivery-history.png",
         "v3.1.0-discord-xen-orchestra.png",
         "v3.1.0-teams-xen-orchestra.png",
     )
-    for name in current_visual_baseline:
-        assert (ROOT / "docs" / "images" / name).is_file(), name
-        assert name in readme or name in webui
+    for name in restored_v310:
+        path = ROOT / "docs" / "images" / name
+        assert path.is_file() and path.stat().st_size > 0, name
+        assert name not in readme and name not in dockerhub and name not in webui, name
 
     historical = (
         "v2.5.2-overview.png",
@@ -38,8 +50,9 @@ def test_stable_documentation_uses_v316_and_preserves_v252_assets():
         "v2.5.2-discord-idrac.png",
         "v2.5.2-teams.png",
     )
+    # Removed on 13 December 2026 (docs/guides/screenshot-privacy.md).
     for name in historical:
-        assert (ROOT / "docs" / "images" / name).is_file(), name
+        assert not (ROOT / "docs" / "images" / name).exists(), name
 
     assert "v2.5.2-overview.png" not in readme
     assert "teams-xen-orchestra-v1.9.6.png" not in readme
@@ -89,7 +102,7 @@ def test_current_docs_and_roadmap_exist():
         "docs/platform-state.md",
         "docs/releases/v3.1.6.md",
         "docs/roadmap.md",
-        "docs/v3.1.6-qa-checklist.md",
+        "docs/releases/validation/v3.1.6-release-checklist.md",
         "docs/webui.md",
     )
     for relative in required:

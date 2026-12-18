@@ -1,0 +1,15 @@
+{
+  "method": "GET",
+  "path": "/redfish/v1/EventService/Subscriptions/00000000-0000-4000-8000-000000000001",
+  "HTTP status": 200,
+  "response": {
+    "@odata.id": "/redfish/v1/EventService/Subscriptions/00000000-0000-4000-8000-000000000001",
+    "Destination": "https://192.0.2.10:18443/redfish/dell",
+    "Protocol": "Redfish",
+    "Context": "CONTROLLER-A-IPMI",
+    "EventTypes": [
+      "Alert",
+      "StatusChange"
+    ]
+  }
+}

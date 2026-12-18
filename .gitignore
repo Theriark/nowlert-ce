@@ -10,6 +10,7 @@ state/
 # Local config with secrets
 config/config.yaml
 .env
+secrets/
 
 # Python
 __pycache__/
@@ -25,6 +26,9 @@ env/
 # Test and integration artifacts
 tests/tmp/
 
+# Temporary implementation notes stay out of the repository
+/docs/notes/
+
 # OS/editor
 .DS_Store
 Thumbs.db
@@ -37,3 +41,4 @@ backup-release-files/
 # Nowlert local configuration backups and embedded platform state
 config/backups/
 config/platform-state/
+node_modules/

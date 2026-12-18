@@ -28,17 +28,18 @@ ROOT = Path(__file__).resolve().parents[1]
 TEAMS_PRODUCT_ASSETS = {
     "xo": "xen-orchestra.png",
     "grafana": "grafana.png",
+    "prometheus": "prometheus.png",
     "portainer": "portainer.png",
     "proxmox": "proxmox.png",
-    "qnap": "qnap.png",
-    "synology": "synology.png",
+    "qnap": "qnap-white.png",
+    "synology": "synology-white.png",
     "truenas": "truenas.png",
     "unifi_network": "unifi-network.png",
     "unifi_protect": "unifi-protect.png",
     "unifi_drive": "unifi-drive.png",
     "zabbix": "zabbix.png",
     "redfish": "redfish.png",
-    "supermicro": "supermicro.png",
+    "supermicro": "supermicro-white-fill.png",
     "hpe_ilo": "hpe-ilo.png",
     "dell_idrac": "dell-idrac.png",
     "home_assistant": "home-assistant.png",
@@ -209,6 +210,7 @@ def test_resolved_state_wins_over_previous_critical_severity():
         "zabbix",
         "qnap",
         "grafana",
+        "prometheus",
         "truenas",
         "unifi_network",
         "unifi_protect",
@@ -247,7 +249,7 @@ def test_every_discord_integration_uses_its_exact_official_product_asset(
     )
     embed = formatter.format(item)["embeds"][0]
 
-    icon_source = "nowlert" if source == "generic" else source
+    icon_source = "nowlert" if source in {"generic", "redfish"} else source
     expected = PresentationMixin.DISCORD_PRODUCT_ICONS.get(
         icon_source,
         filename,
@@ -327,18 +329,33 @@ def test_teams_product_assets_use_legible_aspect_safe_sizes(source, pixels):
     image = _header_image(header)
 
     assert image["width"] == f"{pixels}px"
-    assert image["height"] == f"{pixels}px"
+    if source in {"qnap", "synology", "supermicro"}:
+        assert "height" not in image  # Adaptive Cards preserve intrinsic aspect.
+    else:
+        assert image["height"] == f"{pixels}px"
+
+
+@pytest.mark.parametrize("source,width", (("qnap", 72), ("synology", 64), ("supermicro", 64)))
+def test_legacy_teams_header_preserves_native_wordmark_aspect(source, width):
+    image = _header_image(PresentationMixin()._teams_header("Synthetic alert", "Attention", source))
+    assert image["width"] == f"{width}px"
+    assert "height" not in image
 
 
 @pytest.mark.parametrize("filename", TEAMS_PRODUCT_ASSETS.values())
-def test_every_teams_product_asset_is_256px_transparent_png(filename):
+def test_every_teams_product_asset_is_transparent_png_with_expected_dimensions(filename):
     data = (ROOT / "assets" / "icons" / filename).read_bytes()
     assert data.startswith(b"\x89PNG\r\n\x1a\n")
     width, height, _depth, color_type, _compression, _filter, _interlace = (
         struct.unpack(">IIBBBBB", data[16:29])
     )
-    assert (width, height) == (256, 256)
-    assert color_type in {4, 6}
+    expected_dimensions = {
+        "qnap-white.png": (1460, 313),
+        "synology-white.png": (1200, 371),
+        "supermicro-white-fill.png": (680, 373),
+    }
+    assert (width, height) == expected_dimensions.get(filename, (256, 256))
+    assert color_type in {4, 6} or (filename == "supermicro-white-fill.png" and color_type == 3)
 
 
 def test_placeholder_unifi_badge_and_generated_sources_are_removed():
@@ -381,10 +398,89 @@ def test_xo_card_retains_real_duration_and_result_values():
     assert '"value": "✅ 3 of 3 VMs successful"' in rendered
 
     discord = DiscordOutput().source_formatters["xo"].format(item)["embeds"][0]
-    discord_rendered = json.dumps(discord, ensure_ascii=False)
-    assert "⏱️ **Duration:** 5 min" in discord_rendered
-    assert "📊 **Result:** ✅ 3 of 3 VMs successful" in discord_rendered
+    duration = next(
+        field for field in discord["fields"]
+        if field["name"] == "⏱️ Duration"
+    )
+    assert duration["value"] == "`5 min`"
+    assert discord["footer"] == {"text": "🦉 Nowlert CE • Classic Card"}
 
+
+
+def test_discord_classic_v1_xo_uses_compact_operator_contract():
+    item = _notification("xo")
+    item.status = "failure"
+    item.job_name = "[CRITICAL - 02] Operation Critical"
+    item.subject = "Backup report for [CRITICAL - 02] Operation Critical"
+    item.sender = "Xen Orchestra <xo@example.invalid>"
+    item.metadata["to"] = "nowlert@example.invalid"
+    item.repository = "UNAS-01 | NFS | Critical Backups"
+    item.mode = "full"
+    item.duration = "44 minutes"
+    item.transfer_size = "49.22 GiB"
+    item.transfer_speed = "27.95 MiB/s"
+    item.start_time = "2026-09-20 03:36:31 UTC"
+    item.end_time = "2026-09-20 04:20:31 UTC"
+    item.job_id = "job-id-123"
+    item.run_id = "run-id-456"
+    item.vm_success = 1
+    item.vm_failed = 1
+    item.vm_skipped = 1
+    item.vm_total = 3
+    item.successful_vms = ["srv-04 | Docker"]
+    item.failed_vms = ["srv-14 | Windows Server"]
+    item.skipped_vms = ["srv-12 | Maintenance Window"]
+    item.vm_details = {
+        "srv-04 | Docker": {
+            "size": "18.33 GiB",
+            "speed": "19.10 MiB/s",
+        },
+        "srv-14 | Windows Server": {
+            "size": "23.66 GiB",
+            "speed": "34.25 MiB/s",
+            "error": "Body Timeout Error",
+        },
+        "srv-12 | Maintenance Window": {
+            "size": "5.50 GiB",
+            "speed": "11.11 MiB/s",
+            "error": "Backup policy excluded this VM during its maintenance window",
+        },
+    }
+
+    embed = DiscordOutput().source_formatters["xo"].format(item)["embeds"][0]
+    fields = {field["name"]: field["value"] for field in embed["fields"]}
+
+    assert list(fields) == [
+        "⏱️ Duration",
+        "📦 Transfer Size",
+        "🚀 Transfer Speed",
+        "📁 Storage",
+        "✅ Successful VMs · 1",
+        "❌ Failed VMs · 1",
+        "⏭️ Skipped VMs · 1",
+        "🆔 Job ID",
+    ]
+    assert fields["📁 Storage"] == (
+        "`Critical Backups · UNAS-01 · NFS · Full`"
+    )
+    assert fields["✅ Successful VMs · 1"] == (
+        "**srv-04 | Docker** · `18.33 GiB`"
+    )
+    assert "Body Timeout Error" in fields["❌ Failed VMs · 1"]
+    assert "maintenance window" in fields["⏭️ Skipped VMs · 1"]
+
+    rendered = json.dumps(embed, ensure_ascii=False)
+    assert "19.10 MiB/s" not in rendered
+    assert "34.25 MiB/s" not in rendered
+    assert "11.11 MiB/s" not in rendered
+    assert "run-id-456" not in rendered
+    assert "job-id-123" in rendered
+    assert "📧 Email" not in rendered
+    assert "✉️ Subject" not in rendered
+    assert "⏱️ Timing" not in rendered
+    assert "🔢 Job Details" not in rendered
+    assert "Xen Orchestra <xo@example.invalid>" not in rendered
+    assert "nowlert@example.invalid" not in rendered
 
 def test_xo_result_explains_failed_and_skipped_counts():
     item = _notification("xo")
@@ -492,66 +588,58 @@ def test_every_teams_card_uses_the_shared_information_hierarchy(source):
         "portainer",
         "proxmox",
         "synology",
-        "redfish",
         "supermicro",
         "hpe_ilo",
         "dell_idrac",
         "home_assistant",
-        "generic",
     ],
 )
-def test_every_discord_card_uses_the_shared_information_hierarchy(source):
-    output = DiscordOutput()
-    formatter = (
-        output.default_formatter
-        if source == "generic"
-        else output.source_formatters[source]
-    )
+def test_dedicated_discord_classic_cards_use_v1_contract(source):
+    formatter = DiscordOutput().source_formatters[source]
     embed = formatter.format(_notification(source))["embeds"][0]
+    names = [str(field.get("name") or "") for field in embed["fields"]]
 
-    assert " • " in embed["title"]
+    assert embed["title"]
     assert not embed["description"].startswith("\u200b\n")
     assert not embed["description"].startswith("\n")
-    assert "\n\n" not in embed["description"]
-    assert embed["description"].count(" • ") == 2
-    assert [field["name"].split(" ", 1)[-1] for field in embed["fields"][:3]] == [
-        "Severity",
-        "Category",
-        "Event time",
-    ]
-    assert embed["description"].endswith("\n```")
-    assert (
-        f"\n{formatter.SEPARATOR}\n```\n"
-        in embed["description"]
-    )
-    assert len(formatter.SEPARATOR) == 47
-    assert embed["description"].count(formatter.SEPARATOR) == 1
-    assert all(field["inline"] is True for field in embed["fields"][:3])
-    assert embed["fields"][2]["value"] == (
-        "15 Jul 2026 • 01:20"
-        if source == "xo"
-        else "15 Jul 2026 • 01:15"
-    )
+    assert len(embed["title"]) <= 256
+    assert len(embed["description"]) <= 4096
     assert len(embed["fields"]) <= 25
     assert formatter._embed_text_size(embed) <= formatter.EMBED_TEXT_BUDGET
-    assert embed["fields"][-1]["value"].endswith(formatter.SEPARATOR)
     assert all(
-        "Event" != field["name"].split(" ", 1)[-1]
+        len(str(field.get("name") or "")) <= 256
+        and len(str(field.get("value") or "")) <= 1024
         for field in embed["fields"]
     )
-    field_separator_count = sum(
-        str(field["value"]).count(formatter.SEPARATOR)
-        for field in embed["fields"]
+    assert embed["footer"] == {"text": "🦉 Nowlert CE • Classic Card"}
+    assert not any(
+        role in name
+        for name in names
+        for role in ("Insight", "Context", "Recommended Action")
     )
-    has_details = any(
-        "📋 **Event details**" in str(field["value"])
-        for field in embed["fields"]
-    )
-    assert field_separator_count == (2 if has_details else 1)
-    assert embed["footer"]["text"] == f"Theriark • Nowlert v{VERSION}"
 
 
-def test_discord_details_follow_metrics_and_end_at_the_footer_rule():
+def test_redfish_classic_card_uses_fallback_information_hierarchy():
+    formatter = DiscordOutput().source_formatters["redfish"]
+    embed = formatter.format(_notification("redfish"))["embeds"][0]
+    fields = {field["name"]: field["value"] for field in embed["fields"]}
+
+    assert embed["title"] == "⚠️ Synthetic presentation warning — Warning"
+    assert embed["description"] == "Synthetic presentation event."
+    assert list(fields) == ["⚠️ Alert", "📍 Source", "⏱️ Timing"]
+    assert "**Severity:** `warning`" in fields["⚠️ Alert"]
+    assert "**Category:** `storage`" in fields["⚠️ Alert"]
+    assert "**Provider:** `Redfish`" in fields["📍 Source"]
+    assert "**System:** `synthetic-drive`" in fields["📍 Source"]
+    assert len(embed["fields"]) <= 25
+    assert formatter._embed_text_size(embed) <= formatter.EMBED_TEXT_BUDGET
+    assert embed["thumbnail"]["url"] == (
+        "nowlert-asset://discord/nowlert-owl-v3.1.0.png"
+    )
+    assert embed["footer"] == {"text": "🦉 Nowlert CE • Classic Card"}
+
+
+def test_discord_classic_v1_groups_proxmox_details_by_section():
     item = _notification("proxmox")
     item.metadata.update({
         "vmid": 101,
@@ -560,43 +648,38 @@ def test_discord_details_follow_metrics_and_end_at_the_footer_rule():
         "storage": "backup-nfs",
     })
     embed = DiscordOutput().source_formatters["proxmox"].format(item)["embeds"][0]
+    fields = {field["name"]: field["value"] for field in embed["fields"]}
 
-    details_index = next(
-        index
-        for index, field in enumerate(embed["fields"])
-        if "📋 **Event details**" in field["value"]
-    )
-    details = embed["fields"][details_index]
-
-    assert embed["fields"][details_index - 1]["name"].endswith("Event time")
-    assert details["name"] == "\u200b"
-    assert details["inline"] is False
-    assert details["value"].startswith(
-        f"{DiscordCardFormatter.SEPARATOR}\n📋 **Event details**\n"
-    )
-    assert "🆔 **VMID:** 101" in details["value"]
-    assert "💻 **Guest:** APP-01" in details["value"]
-    assert details["value"].endswith(DiscordCardFormatter.SEPARATOR)
-    assert not details["value"].endswith(
-        f"\n\n{DiscordCardFormatter.SEPARATOR}"
-    )
+    assert "🟧 Proxmox VE" in fields
+    assert "**Guest:** `APP-01`" in fields["🟧 Proxmox VE"]
+    assert "**VMID:** `101`" in fields["🟧 Proxmox VE"]
+    assert "💾 Storage" in fields
+    assert "**Storage:** `backup-nfs`" in fields["💾 Storage"]
+    assert "⏱️ Timing" in fields
+    assert "**Started:**" in fields["⏱️ Timing"]
+    assert "**Finished:**" in fields["⏱️ Timing"]
+    assert "**Duration:**" not in fields["⏱️ Timing"]
+    assert embed["footer"] == {"text": "🦉 Nowlert CE • Classic Card"}
 
 
-def test_discord_converts_source_time_and_never_invents_receipt_time():
+def test_discord_generic_classic_uses_source_time_without_inventing_receipt_time():
     item = _notification("generic")
     item.start_time = ""
     item.metadata["event_time"] = "2026-07-20T18:09:00+05:00"
     embed = DiscordOutput().default_formatter.format(item)["embeds"][0]
+    fields = {field["name"]: field["value"] for field in embed["fields"]}
 
-    assert embed["fields"][2]["value"] == "20 Jul 2026 • 13:09"
+    assert fields["⏱️ Timing"] == (
+        "**Started:** `20 Jul 2026 • 13:09`"
+    )
     assert "UTC" not in json.dumps(embed)
+    assert embed["footer"] == {"text": "🦉 Nowlert CE • Classic Card"}
 
     item.metadata["event_time"] = ""
     missing = DiscordOutput().default_formatter.format(item)["embeds"][0]
-    assert all(
-        field["name"].split(" ", 1)[-1] != "Event time"
-        for field in missing["fields"]
-    )
+    assert "⏱️ Timing" not in {
+        field["name"] for field in missing["fields"]
+    }
 
 
 def test_discord_rich_details_survive_the_shared_renderer():
@@ -613,8 +696,9 @@ def test_discord_rich_details_survive_the_shared_renderer():
         ensure_ascii=False,
     )
 
-    for value in ("VMID", "101", "APP-01", "vzdump-nightly", "backup-nfs", "4 min 31 sec"):
+    for value in ("VMID", "101", "APP-01", "backup-nfs"):
         assert value in rendered
+    assert "4 min 31 sec" not in rendered
 
 
 def test_xo_and_generic_formatters_are_selected_explicitly():
@@ -705,7 +789,7 @@ def test_every_discord_product_thumbnail_resolves_to_a_packaged_asset(
 
     assert resolved is not None
     resolved_filename, resolved_path, thumbnail = resolved
-    icon_source = "nowlert" if source == "generic" else source
+    icon_source = "nowlert" if source in {"generic", "redfish"} else source
     expected_relative = formatter.DISCORD_PRODUCT_ICONS.get(
         icon_source,
         formatter.PRODUCT_ICONS.get(icon_source, filename),

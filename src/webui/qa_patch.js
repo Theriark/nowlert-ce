@@ -1,7 +1,8 @@
 "use strict";
 
+if (window.history) window.history.scrollRestoration = "manual";
+
 const QA_PAGE_SIZE = 25;
-let qaRoutePage = 1;
 let qaDeliveryPage = 1;
 let qaAuditPage = 1;
 const QA_AUDIT_PAGE_SIZE_KEY = "nowlert.audit.pageSize";
@@ -56,6 +57,8 @@ function qaScrollPageBottom() {
       left: 0,
       behavior: "auto",
     });
+    const workspace = document.querySelector("#app-shell .workspace");
+    if (workspace) workspace.scrollTo({ top: workspace.scrollHeight, left: 0, behavior: "auto" });
   };
 
   // Apply immediately and again after layout settles so async table
@@ -74,6 +77,8 @@ function qaScrollPageTop() {
       left: 0,
       behavior: "auto",
     });
+    const workspace = document.querySelector("#app-shell .workspace");
+    if (workspace) workspace.scrollTo({ top: 0, left: 0, behavior: "auto" });
   };
 
   scroll();
@@ -100,15 +105,294 @@ navigate = function navigateWithPagedViewTop(view, historyMode = "push") {
 
 let qaAuditPageSize = qaReadAuditPageSize();
 let qaDeliveryPageSize = qaReadDeliveryPageSize();
+let qaDeliveryRequestId = 0;
+let qaAuditRequestId = 0;
 let qaDeliveryPagination = { page: 1, page_size: qaDeliveryPageSize, total: 0, total_pages: 1 };
 let qaAuditPagination = { page: 1, page_size: QA_PAGE_SIZE, total: 0, total_pages: 1 };
+// Another account: Delivery history and the Audit log start on their first
+// page, and pages still loading for the previous account are dropped.
+document.addEventListener("nowlert:account-reset", () => {
+  qaDeliveryPage = 1;
+  qaAuditPage = 1;
+  qaDeliveryRequestId += 1;
+  qaAuditRequestId += 1;
+  qaDeliveryPagination = { page: 1, page_size: qaDeliveryPageSize, total: 0, total_pages: 1 };
+  qaAuditPagination = { page: 1, page_size: QA_PAGE_SIZE, total: 0, total_pages: 1 };
+});
+
+const QA_WORKSPACE_CACHE_KEY = "nowlert.workspace-cache.v2";
+const QA_BACKUP_OVERVIEW_CACHE_KEY = "nowlert.backup-overview.v1";
+const QA_BACKUP_OVERVIEW_IDS = [
+  "backup-last-backup",
+  "backup-system-status",
+  "backup-summary-destinations",
+  "backup-summary-destinations-note",
+  "backup-summary-snapshots",
+  "backup-summary-snapshots-note",
+  "backup-summary-schedule",
+  "backup-summary-schedule-note",
+  "backup-summary-health",
+  "backup-summary-health-note",
+];
+// sessionStorage is already scoped to the current tab/session. Keep the latest
+// snapshot for first paint regardless of age; loadWorkspace() refreshes it from
+// the authoritative API immediately after the shell is shown.
+const QA_WORKSPACE_CACHE_FIELDS = [
+  "integrations",
+  "routeSourceOptions",
+  "integrationSettings",
+  "integrationSettingsErrors",
+  "filteringOverview",
+  "routingFlowSnapshots",
+  "destinations",
+  "privateDestinations",
+  "destinationErrors",
+  "destinationTestResults",
+  "routes",
+  "actualRoutes",
+  "deliveryFilterOptions",
+  "routeErrors",
+  "tokens",
+  "preferences",
+  "versionStatus",
+  "users",
+  "backups",
+  "externalBackups",
+  "externalBackupErrors",
+  "backupTargets",
+  "managedMounts",
+  "configuration",
+  "backupSettings",
+  "backupLastRun",
+  "housekeepingSettings",
+  "housekeepingStatus",
+  "sourceCategories",
+  "removedSources",
+];
+
+function qaWorkspaceCacheKey(userId) {
+  return `${QA_WORKSPACE_CACHE_KEY}:${String(userId || "")}`;
+}
+
+function qaBackupOverviewCacheKey(userId) {
+  return `${QA_BACKUP_OVERVIEW_CACHE_KEY}:${String(userId || "")}`;
+}
+
+// The language of the page's catalogue ("" for English).
+function qaBackupOverviewLanguage() {
+  return String(window.nowlertCatalogueLanguage || "");
+}
+
+function qaBackupOverviewSnapshot() {
+  const values = {};
+  for (const id of QA_BACKUP_OVERVIEW_IDS) {
+    const node = byId(id);
+    if (node) values[id] = node.textContent;
+  }
+  return {
+    schema: 1,
+    saved_at: Date.now(),
+    // The texts are in the page's language; another language must not reuse them.
+    language: qaBackupOverviewLanguage(),
+    values,
+    system_warning: Boolean(byId("backup-system-status")?.classList.contains("warning")),
+  };
+}
+
+function qaSaveBackupOverviewCache() {
+  if (
+    !state.user
+    || !state.user.id
+    || !isAdmin()
+    || Number(state.workspaceLoadedAt || 0) <= 0
+  ) return;
+  try {
+    window.sessionStorage.setItem(
+      qaBackupOverviewCacheKey(state.user.id),
+      JSON.stringify(qaBackupOverviewSnapshot()),
+    );
+  } catch (_error) {
+    // First-paint cache is optional; authoritative backup state still renders.
+  }
+}
+
+function qaRestoreBackupOverviewCache(session) {
+  const userId = session?.user?.id;
+  if (!userId || session?.user?.role !== "admin") return false;
+  let cached;
+  try {
+    cached = JSON.parse(
+      window.sessionStorage.getItem(qaBackupOverviewCacheKey(userId)) || "null",
+    );
+  } catch (_error) {
+    return false;
+  }
+  if (
+    !cached
+    || cached.schema !== 1
+    || !cached.values
+    || typeof cached.values !== "object"
+    || cached.language !== qaBackupOverviewLanguage()
+  ) return false;
+
+  for (const id of QA_BACKUP_OVERVIEW_IDS) {
+    if (!Object.hasOwn(cached.values, id)) continue;
+    const node = byId(id);
+    if (node) node.textContent = String(cached.values[id] ?? "");
+  }
+  byId("backup-system-status")?.classList.toggle(
+    "warning",
+    cached.system_warning === true,
+  );
+  return true;
+}
+
+function qaWorkspaceCacheSnapshot() {
+  const snapshot = {};
+  for (const field of QA_WORKSPACE_CACHE_FIELDS) {
+    snapshot[field] = state[field];
+  }
+  return snapshot;
+}
+
+function qaSaveWorkspaceCache() {
+  if (!state.user || !state.user.id) return;
+  try {
+    window.sessionStorage.setItem(
+      qaWorkspaceCacheKey(state.user.id),
+      JSON.stringify({
+        schema: 1,
+        user_id: String(state.user.id),
+        saved_at: Date.now(),
+        state: qaWorkspaceCacheSnapshot(),
+        delivery: {
+          page: qaDeliveryPage,
+          page_size: qaDeliveryPageSize,
+          pagination: qaDeliveryPagination,
+          rows: state.deliveries,
+        },
+        audit: {
+          page: qaAuditPage,
+          page_size: qaAuditPageSize,
+          pagination: qaAuditPagination,
+          rows: state.audit,
+        },
+      }),
+    );
+  } catch (_error) {
+    // Storage can be unavailable or full. Network refresh remains authoritative.
+  }
+}
+
+function qaHydrateWorkspaceCache(session, { render = true } = {}) {
+  const userId = session && session.user && session.user.id;
+  if (!userId) return false;
+
+  let cached;
+  try {
+    cached = JSON.parse(
+      window.sessionStorage.getItem(qaWorkspaceCacheKey(userId)) || "null",
+    );
+  } catch (_error) {
+    return false;
+  }
+
+  if (
+    !cached
+    || cached.schema !== 1
+    || String(cached.user_id || "") !== String(userId)
+    || !Number.isFinite(Number(cached.saved_at))
+    || !cached.state
+    || typeof cached.state !== "object"
+  ) {
+    return false;
+  }
+
+  for (const field of QA_WORKSPACE_CACHE_FIELDS) {
+    if (Object.hasOwn(cached.state, field)) state[field] = cached.state[field];
+  }
+
+  const requestedView = window.location.hash.slice(1);
+
+  if (cached.delivery && typeof cached.delivery === "object") {
+    const size = Number(cached.delivery.page_size || qaDeliveryPageSize);
+    if (QA_DELIVERY_PAGE_SIZES.includes(size)) qaDeliveryPageSize = size;
+    const savedPage = Math.max(1, Number(cached.delivery.page || 1));
+    qaDeliveryPage = 1;
+    if (cached.delivery.pagination) {
+      qaDeliveryPagination = {
+        ...cached.delivery.pagination,
+        page: 1,
+        page_size: qaDeliveryPageSize,
+      };
+    }
+    if (
+      savedPage === 1
+      && requestedView === "deliveries"
+      && Array.isArray(cached.delivery.rows)
+    ) {
+      state.deliveries = cached.delivery.rows;
+    }
+  }
+
+  if (cached.audit && typeof cached.audit === "object") {
+    const size = Number(cached.audit.page_size || qaAuditPageSize);
+    if (QA_AUDIT_PAGE_SIZES.includes(size)) qaAuditPageSize = size;
+    qaAuditPage = Math.max(1, Number(cached.audit.page || 1));
+    if (cached.audit.pagination) qaAuditPagination = cached.audit.pagination;
+    if (requestedView === "audit" && Array.isArray(cached.audit.rows)) {
+      state.audit = cached.audit.rows;
+    }
+    if (typeof state.auditPageSize === "number") state.auditPageSize = qaAuditPageSize;
+  }
+
+  state.workspaceErrors = [];
+  if (render) renderAll();
+  return true;
+}
+
+function qaClearWorkspaceCache() {
+  if (state.user && state.user.id) {
+    try {
+      window.sessionStorage.removeItem(qaWorkspaceCacheKey(state.user.id));
+      window.sessionStorage.removeItem(qaBackupOverviewCacheKey(state.user.id));
+    } catch (_error) {
+      // Storage unavailable.
+    }
+  }
+  state.filteringOverview = null;
+  state.routingFlowSnapshots = {};
+}
+
+const qaOriginalShowApp = showApp;
+showApp = function showAppWithWorkspaceCache(session) {
+  const hydrated = qaHydrateWorkspaceCache(session, { render: false });
+  const result = qaOriginalShowApp(session);
+  if (hydrated) renderAll();
+  if (state.currentView === "backups") qaRestoreBackupOverviewCache(session);
+  return result;
+};
+
+const qaOriginalRenderBackupOverview = renderBackupOverview;
+renderBackupOverview = function renderBackupOverviewWithFirstPaintCache(...args) {
+  const result = qaOriginalRenderBackupOverview(...args);
+  qaSaveBackupOverviewCache();
+  return result;
+};
+
+const qaOriginalExpireSession = expireSession;
+expireSession = function expireSessionWithWorkspaceCacheClear(options = {}) {
+  qaDeliveryRequestId += 1;
+  if (options.preserveCache !== true) qaClearWorkspaceCache();
+  return qaOriginalExpireSession(options);
+};
 
 function qaPager(containerId, pagination, onPage) {
   let container = byId(containerId);
   if (!container) {
     container = element("div", {
       className: "qa-pagination",
-      attributes: { id: containerId, "aria-label": "Pagination" },
+      attributes: { id: containerId, "aria-label": t("Pagination") },
     });
     return container;
   }
@@ -123,14 +407,14 @@ function qaPager(containerId, pagination, onPage) {
     containerId === "audit-pagination";
 
   const previous = element("button", {
-    className: "button secondary small",
-    text: "Previous",
+    className: "button secondary small qa-page-previous",
+    text: t("Previous"),
     type: "button",
     disabled: page <= 1,
   });
   const next = element("button", {
-    className: "button secondary small",
-    text: "Next",
+    className: "button secondary small qa-page-next",
+    text: t("Next"),
     type: "button",
     disabled: page >= totalPages,
   });
@@ -161,25 +445,25 @@ function qaPager(containerId, pagination, onPage) {
   // Routes retain the compact pager.
   if (!directNavigation) {
     const status = element("span", {
-      text: `Page ${page} of ${totalPages} - ${total} item${total === 1 ? "" : "s"}`,
+      text: tPlural("Page {0} of {1} · {2} item|Page {0} of {1} · {2} items", total, formatNumber(page), formatNumber(totalPages), formatNumber(total)),
     });
     container.append(previous, status, next);
     return container;
   }
 
   const first = element("button", {
-    className: "button secondary small",
-    text: "First",
+    className: "button secondary small qa-page-first",
+    text: t("First"),
     type: "button",
     disabled: page <= 1,
-    attributes: { "aria-label": "First page" },
+    attributes: { "aria-label": t("First page") },
   });
   const last = element("button", {
-    className: "button secondary small",
-    text: "Last",
+    className: "button secondary small qa-page-last",
+    text: t("Last"),
     type: "button",
     disabled: page >= totalPages,
-    attributes: { "aria-label": "Last page" },
+    attributes: { "aria-label": t("Last page") },
   });
 
   const pageInput = element("input", {
@@ -191,7 +475,7 @@ function qaPager(containerId, pagination, onPage) {
       max: String(totalPages),
       step: "1",
       inputmode: "numeric",
-      "aria-label": `Page number, 1 to ${totalPages}`,
+      "aria-label": t("Page number, 1 to {0}", formatNumber(totalPages)),
     },
   });
 
@@ -199,9 +483,9 @@ function qaPager(containerId, pagination, onPage) {
     "span",
     { className: "qa-page-status" },
     [
-      "Page ",
+      t("Page "),
       pageInput,
-      ` of ${totalPages} - ${total} item${total === 1 ? "" : "s"}`,
+      ` ${tPlural("of {0} · {1} item|of {0} · {1} items", total, formatNumber(totalPages), formatNumber(total))}`,
     ],
   );
 
@@ -261,7 +545,7 @@ function qaMountPager(viewId, containerId, pagination, onPage) {
   if (!view) return;
   let pager = byId(containerId);
   if (!pager) {
-    pager = element("div", { className: "qa-pagination", attributes: { id: containerId, "aria-label": "Pagination" } });
+    pager = element("div", { className: "qa-pagination", attributes: { id: containerId, "aria-label": t("Pagination") } });
     view.append(pager);
   }
   qaPager(containerId, pagination, onPage);
@@ -274,26 +558,6 @@ function qaMountPager(viewId, containerId, pagination, onPage) {
   }
 }
 
-const qaOriginalRenderRoutes = renderRoutes;
-renderRoutes = function renderRoutesWithPagination() {
-  qaOriginalRenderRoutes();
-  const rows = [...byId("route-table").children];
-  const total = rows.length;
-  const totalPages = Math.max(1, Math.ceil(total / QA_PAGE_SIZE));
-  qaRoutePage = Math.min(Math.max(1, qaRoutePage), totalPages);
-  const start = (qaRoutePage - 1) * QA_PAGE_SIZE;
-  rows.forEach((row, index) => { row.hidden = index < start || index >= start + QA_PAGE_SIZE; });
-  qaMountPager("view-routes", "route-pagination", {
-    page: qaRoutePage,
-    page_size: QA_PAGE_SIZE,
-    total,
-    total_pages: totalPages,
-  }, (page) => {
-    qaRoutePage = page;
-    renderRoutes();
-  });
-};
-
 const qaOriginalRenderDestinationFields = renderDestinationFields;
 renderDestinationFields = function renderDestinationFieldsWithCredentialState(settings = {}) {
   qaOriginalRenderDestinationFields(settings);
@@ -302,40 +566,98 @@ renderDestinationFields = function renderDestinationFieldsWithCredentialState(se
   if (!destination || !destination.secret_configured) return;
   const urlInput = byId("destination-secrets").querySelector('[data-field="url"]');
   if (!urlInput) return;
-  urlInput.placeholder = "Configured (hidden) - enter a new URL to replace it";
-  urlInput.setAttribute("aria-label", "Configured URL is hidden; enter a new URL to replace it");
-  const help = element("small", { className: "qa-credential-state", text: "A URL is already configured. It is hidden for security; leave this field empty to keep it, or enter a new URL to replace it." });
+  urlInput.placeholder = t("Saved and hidden");
+  urlInput.setAttribute("aria-label", t("Configured URL is hidden; enter a new URL to replace it"));
+  const help = element("small", { className: "qa-credential-state", text: t("A URL is already configured. It is hidden for security; leave this field empty to keep it, or enter a new URL to replace it.") });
   urlInput.parentElement.append(help);
 };
 
+function qaApplyDeliveryPage(response) {
+  state.deliveries = response.deliveries || [];
+  state.deliveryFilterOptions = response.filter_options || {};
+  qaDeliveryPagination = response.pagination || qaDeliveryPagination;
+  qaDeliveryPage = qaDeliveryPagination.page || 1;
+  return response;
+}
+
+// A list query as URL parameters; a list value (the label values of a
+// search, SRCH-I18N-1) repeats its key once per value.
+function qaQueryString(query) {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    for (const item of Array.isArray(value) ? value : [value]) params.append(key, item);
+  }
+  return params.toString();
+}
+
+async function qaFetchDeliveryPage(page) {
+  const requestId = ++qaDeliveryRequestId;
+  const requestedUser = state.user?.id;
+  const requestedSession = state.sessionGeneration;
+  const query = qaQueryString(window.nowlertDeliveryQuery?.() || {});
+  const response = await request(
+    `/deliveries/page/${Math.max(1, Number(page || 1))}/size/${qaDeliveryPageSize}${query ? `?${query}` : ""}`,
+  );
+  return requestId === qaDeliveryRequestId && requestedUser === state.user?.id && requestedSession === state.sessionGeneration
+    ? qaApplyDeliveryPage(response) : null;
+}
+
+function qaApplyAuditPage(response) {
+  state.audit = response.audit_events || [];
+  state.auditFilterOptions = response.filter_options || {};
+  if (typeof state.auditPageSize === "number") state.auditPageSize = qaAuditPageSize;
+  qaAuditPagination = response.pagination || qaAuditPagination;
+  qaAuditPage = qaAuditPagination.page || 1;
+  // The list's time window ({range, since, until}); the Audit summary asks
+  // for the same until, so its seven-day total matches the list.
+  state.auditWindow = response.window && typeof response.window === "object" ? response.window : null;
+  return response;
+}
+
+async function qaFetchAuditPage(page) {
+  const requestId = ++qaAuditRequestId;
+  const requestedUser = state.user?.id;
+  const requestedSession = state.sessionGeneration;
+  const query = qaQueryString(window.nowlertAuditQuery?.() || {});
+  // The rows on screen stay until the new page arrives; the list says it is
+  // refreshing meanwhile.
+  window.nowlertAuditRefreshing?.(true);
+  let response;
+  try {
+    response = await request(
+      `/audit-events/page/${Math.max(1, Number(page || 1))}/size/${qaAuditPageSize}${query ? `?${query}` : ""}`,
+    );
+  } finally {
+    window.nowlertAuditRefreshing?.(false);
+  }
+  return requestId === qaAuditRequestId && requestedUser === state.user?.id && requestedSession === state.sessionGeneration
+    ? qaApplyAuditPage(response) : null;
+}
+
+window.nowlertInitialDeliveryRequest = () => qaFetchDeliveryPage(qaDeliveryPage);
+window.nowlertInitialAuditRequest = () => qaFetchAuditPage(qaAuditPage);
+
 async function qaLoadDeliveryPage(page) {
   try {
-    const response = await request(
-      `/deliveries/page/${Math.max(1, Number(page || 1))}/size/${qaDeliveryPageSize}`,
-    );
-    state.deliveries = response.deliveries || [];
-    qaDeliveryPagination = response.pagination || qaDeliveryPagination;
-    qaDeliveryPage = qaDeliveryPagination.page || 1;
+    await qaFetchDeliveryPage(page);
     qaOriginalRenderDeliveries();
     qaMountPager("view-deliveries", "delivery-pagination", qaDeliveryPagination, qaLoadDeliveryPage);
+    qaSaveWorkspaceCache();
   } catch (error) {
-    toast(error.message || "Delivery history page could not be loaded.", "error");
+    toast(uiErrorMessage(error, t("Delivery history page could not be loaded.")), "error");
   }
 }
 
 async function qaLoadAuditPage(page) {
   try {
-    const response = await request(
-      `/audit-events/page/${Math.max(1, Number(page || 1))}/size/${qaAuditPageSize}`,
-    );
-    state.audit = response.audit_events || [];
-    if (typeof state.auditPageSize === "number") state.auditPageSize = qaAuditPageSize;
-    qaAuditPagination = response.pagination || qaAuditPagination;
-    qaAuditPage = qaAuditPagination.page || 1;
+    await qaFetchAuditPage(page);
     qaOriginalRenderAudit();
     qaMountPager("view-audit", "audit-pagination", qaAuditPagination, qaLoadAuditPage);
+    qaSaveWorkspaceCache();
   } catch (error) {
-    toast(error.message || "Audit page could not be loaded.", "error");
+    // The server's catalogued reason or the timeout, not only "could not be
+    // loaded".
+    toast(uiErrorMessage(error, t("Audit page could not be loaded.")), "error");
   }
 }
 
@@ -353,16 +675,17 @@ renderAudit = function renderAuditWithPagination() {
 
 const qaOriginalLoadWorkspace = loadWorkspace;
 loadWorkspace = async function loadWorkspaceWithPagination() {
-  await qaOriginalLoadWorkspace();
-  await Promise.all([qaLoadDeliveryPage(qaDeliveryPage), qaLoadAuditPage(qaAuditPage)]);
+  const result = await qaOriginalLoadWorkspace();
+  qaSaveWorkspaceCache();
+  return result;
 };
 
 function qaCreateTopShortcut() {
   const button = element("button", {
     className: "button secondary small qa-top-shortcut",
-    text: "Top",
+    text: t("Back to top"),
     type: "button",
-    attributes: { "aria-label": "Go to top" },
+    attributes: { "aria-label": t("Go to top") },
   });
 
   button.addEventListener("click", () => {
@@ -406,7 +729,7 @@ function qaArrangePaginationFooter(viewId, containerId) {
   footer.classList.add("qa-pagination-footer");
 
   // Remove the old location if this page was rendered before the
-  // NCE-35 layout was applied.
+  // unified pagination layout was applied.
   for (const shortcut of footer.querySelectorAll(".qa-top-shortcut")) {
     shortcut.remove();
   }
@@ -414,6 +737,7 @@ function qaArrangePaginationFooter(viewId, containerId) {
   if (footer.parentElement !== row) {
     row.append(footer);
   }
+  footer.hidden = false;
 }
 
 function qaBindAuditPageSize() {
@@ -447,13 +771,14 @@ function qaBindDeliveryPageSize() {
 
   const footer = element("div", {
     className: "audit-footer qa-delivery-footer qa-pagination-footer",
+    hidden: true,
   });
   const label = element("label");
-  const caption = element("span", { text: "Entries" });
+  const caption = element("span", { text: t("Entries") });
   const select = element("select", {
     attributes: {
       id: "delivery-page-size",
-      "aria-label": "Delivery History entries per page",
+      "aria-label": t("Delivery History entries per page"),
     },
   });
 
@@ -510,11 +835,11 @@ function qaBindBottomShortcuts() {
 
     const button = element("button", {
       className: "button secondary small",
-      text: "Bottom",
+      text: t("Jump to bottom"),
       type: "button",
       attributes: {
         "data-qa-bottom": pagerId,
-        "aria-label": "Go to bottom pagination controls",
+        "aria-label": t("Go to bottom pagination controls"),
       },
     });
 
@@ -533,15 +858,15 @@ document.addEventListener("DOMContentLoaded", () => {
   qaBindBottomShortcuts();
 });
 
+window.addEventListener("pagehide", qaSaveWorkspaceCache);
+
 function qaRefreshRouteChoiceAccessibility(select) {
   if (!select) return;
 
   for (const option of select.options) {
     option.setAttribute(
       "aria-label",
-      `${option.textContent.trim()}: ${
-        option.selected ? "included" : "not included"
-      }`,
+      option.selected ? t("{0}: included", option.textContent.trim()) : t("{0}: not included", option.textContent.trim()),
     );
   }
 }
@@ -742,39 +1067,6 @@ function qaBindRouteChoiceList(selectId) {
   qaRefreshRouteChoiceAccessibility(select);
 }
 
-function qaAddSelectActions(selectId) {
-  const select = byId(selectId);
-  if (!select || select.dataset.qaActions === "1") return;
-  select.dataset.qaActions = "1";
-
-  const actions = element("div", { className: "qa-select-actions" });
-  const all = element("button", {
-    className: "text-button",
-    text: "Select all",
-    type: "button",
-  });
-  const clear = element("button", {
-    className: "text-button",
-    text: "Clear",
-    type: "button",
-  });
-
-  all.addEventListener("click", () => {
-    for (const option of select.options) {
-      if (!option.disabled) option.selected = true;
-    }
-    select.dispatchEvent(new Event("change", { bubbles: true }));
-  });
-
-  clear.addEventListener("click", () => {
-    for (const option of select.options) option.selected = false;
-    select.dispatchEvent(new Event("change", { bubbles: true }));
-  });
-
-  actions.append(all, clear);
-  select.parentElement.append(actions);
-}
-
 function qaAddCounter(inputId, maximum) {
   const input = byId(inputId);
   if (!input || input.dataset.qaCounter === "1") return;
@@ -784,38 +1076,27 @@ function qaAddCounter(inputId, maximum) {
   const update = () => {
     const length = input.value.length;
     counter.textContent = `${length}/${maximum}`;
-    input.setCustomValidity(length > maximum ? `Maximum ${maximum} characters.` : "");
+    input.setCustomValidity(length > maximum ? t(`Maximum ${maximum} characters.`) : "");
   };
   input.addEventListener("input", update);
   input.parentElement.append(counter);
   update();
 }
 
-const qaOriginalOpenRoute = openRoute;
-openRoute = function openRouteWithChoiceState(id = "") {
-  qaOriginalOpenRoute(id);
-
-  qaRefreshRouteChoiceAccessibility(
-    byId("route-severities"),
-  );
-  qaRefreshRouteChoiceAccessibility(
-    byId("route-statuses"),
-  );
-};
-
 document.addEventListener("DOMContentLoaded", () => {
   qaAddCounter("preview-event-title", 256);
   qaAddCounter("preview-message", 4000);
   qaAddCounter("user-name", 64);
 
-  for (const id of [
-    "route-severities",
-    "route-statuses",
-  ]) {
-    qaAddSelectActions(id);
-    qaBindRouteChoiceList(id);
-  }
+  // Same click-to-toggle list for Event API token integrations (no Ctrl+click).
+  qaBindRouteChoiceList("token-sources");
 });
+
+const qaOriginalOpenToken = openToken;
+openToken = function openTokenWithChoiceState() {
+  qaOriginalOpenToken();
+  qaRefreshRouteChoiceAccessibility(byId("token-sources"));
+};
 
 /* Nowlert 3.1.0 empty-state icon restoration */
 (() => {
@@ -829,7 +1110,7 @@ document.addEventListener("DOMContentLoaded", () => {
       icon.className = 'empty-state-icon';
       const img = document.createElement('img');
       img.src = ICON_PATH;
-      img.alt = 'Nowlert';
+      img.alt = t('Nowlert');
       icon.appendChild(img);
       node.insertBefore(icon, node.firstChild);
     });
@@ -859,7 +1140,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
 
-/* NCE-34: preserve the Stage-approved Delivery History badge cleanup. */
+/* Preserve the Stage-approved Delivery History badge cleanup. */
 function qaNormalizeDeliveryBadges() {
   for (
     const meta
@@ -867,30 +1148,78 @@ function qaNormalizeDeliveryBadges() {
   ) {
     const seen = new Set();
 
-    for (const item of [...meta.querySelectorAll(".badge")]) {
-      const text = item.textContent.trim();
-      const key = text.toLowerCase();
-
-      if (!text || text === "—" || seen.has(key)) {
+    // Duplicates are found by the value each badge shows (data-badge-key),
+    // never by its translated words; an empty value ("level:") is dropped.
+    for (const item of [...meta.querySelectorAll(".badge[data-badge-key]")]) {
+      const key = item.dataset.badgeKey;
+      if (key.endsWith(":") || seen.has(key)) {
         item.remove();
         continue;
       }
-
       seen.add(key);
     }
   }
 }
 
-const qaNce34OriginalRenderDeliveries = renderDeliveries;
+const qaBadgeOriginalRenderDeliveries = renderDeliveries;
 renderDeliveries = function renderDeliveriesWithoutDuplicateBadges() {
-  qaNce34OriginalRenderDeliveries();
+  qaBadgeOriginalRenderDeliveries();
   qaNormalizeDeliveryBadges();
 };
 
-const qaNce34OriginalLoadDeliveryPage = qaLoadDeliveryPage;
+const qaBadgeOriginalLoadDeliveryPage = qaLoadDeliveryPage;
 qaLoadDeliveryPage = async function qaLoadDeliveryPageWithoutDuplicateBadges(
   page,
 ) {
-  await qaNce34OriginalLoadDeliveryPage(page);
+  await qaBadgeOriginalLoadDeliveryPage(page);
   qaNormalizeDeliveryBadges();
+};
+
+/* Discord destination presentation selector. */
+function qaApplyDiscordMessageStyle() {
+  const settings = byId("destination-settings");
+  const checkbox = settings && settings.querySelector(
+    'input[data-field="components_v2"]',
+  );
+  if (!checkbox) return;
+
+  const field = checkbox.closest("label");
+  if (!field) return;
+
+  const select = element("select", {
+    attributes: {
+      "aria-label": t("Message style"),
+    },
+  });
+  select.append(
+    element("option", { value: "modern", text: t("Modern Card") }),
+    element("option", { value: "classic", text: t("Classic Card") }),
+  );
+  select.value = checkbox.checked ? "modern" : "classic";
+  select.addEventListener("change", () => {
+    checkbox.checked = select.value === "modern";
+  });
+
+  checkbox.hidden = true;
+  checkbox.setAttribute("aria-hidden", "true");
+  field.className = "";
+  field.replaceChildren(
+    element("span", { text: t("Message style") }),
+    select,
+    element("small", {
+      text: t("Modern Card uses responsive structured sections; Classic Card uses the traditional Discord embed layout."),
+    }),
+    checkbox,
+  );
+
+  const help = byId("destination-help");
+  if (help) {
+    help.textContent = t("Choose how Nowlert notifications are presented in Discord.");
+  }
+}
+
+const qaMessageStyleOriginalRenderDestinationFields = renderDestinationFields;
+renderDestinationFields = function renderDestinationFieldsWithMessageStyle(settings = {}) {
+  qaMessageStyleOriginalRenderDestinationFields(settings);
+  qaApplyDiscordMessageStyle();
 };

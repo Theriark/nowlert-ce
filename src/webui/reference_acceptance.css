@@ -1,0 +1,3439 @@
+/* Final reference-screen acceptance layer. Loaded after management_consistency.css. */
+#view-filtering .filtering-overview-header::after {
+  content: none !important;
+  display: none !important;
+}
+
+/* Delivery History + Audit Log: one compact four-segment footer. */
+#view-deliveries .qa-pagination-row[data-qa-pager="delivery-pagination"],
+#view-audit .qa-pagination-row[data-qa-pager="audit-pagination"] {
+  align-items: stretch !important;
+  display: grid !important;
+  grid-template-columns: minmax(145px, .8fr) minmax(330px, 1.7fr) minmax(120px, .62fr) minmax(112px, .58fr) !important;
+  grid-template-rows: minmax(78px, auto) !important;
+  min-height: 78px !important;
+  overflow: hidden !important;
+  padding: 0 !important;
+  width: 100% !important;
+}
+#view-deliveries .qa-pagination-row[data-qa-pager="delivery-pagination"] > .qa-pagination,
+#view-audit .qa-pagination-row[data-qa-pager="audit-pagination"] > .qa-pagination { display: contents !important; }
+#view-deliveries .reference-pagination-range,
+#view-audit .reference-pagination-range {
+  border: 0 !important; border-right: 1px solid rgba(148,163,184,.18) !important;
+  grid-column: 1 !important; grid-row: 1 !important; justify-content: flex-start !important;
+  min-height: 100% !important; padding: 0 18px !important;
+}
+#view-deliveries .reference-pagination-pages,
+#view-audit .reference-pagination-pages {
+  border: 0 !important; border-right: 1px solid rgba(148,163,184,.18) !important;
+  gap: 7px !important; grid-column: 2 !important; grid-row: 1 !important;
+  justify-content: center !important; min-height: 100% !important; padding: 12px 14px !important;
+}
+#view-deliveries .reference-pagination-jump,
+#view-audit .reference-pagination-jump {
+  align-content: center !important; border: 0 !important; border-right: 1px solid rgba(148,163,184,.18) !important;
+  grid-column: 3 !important; grid-row: 1 !important; justify-content: stretch !important; min-width: 0 !important; padding: 10px 12px !important;
+}
+#view-deliveries .reference-pagination-input,
+#view-audit .reference-pagination-input { min-height: 42px !important; width: 68px !important; }
+#view-deliveries .qa-pagination-row[data-qa-pager="delivery-pagination"] > .qa-pagination-footer,
+#view-audit .qa-pagination-row[data-qa-pager="audit-pagination"] > .qa-pagination-footer {
+  align-items: center !important; border: 0 !important; display: flex !important;
+  grid-column: 4 !important; grid-row: 1 !important; justify-content: center !important;
+  margin: 0 !important; min-width: 0 !important; padding: 10px 12px !important; width: auto !important;
+}
+#view-deliveries .qa-pagination-footer label,
+#view-audit .qa-pagination-footer label,
+#view-deliveries .qa-pagination-footer select,
+#view-audit .qa-pagination-footer select { min-width: 0 !important; width: 100% !important; }
+
+/* Destination preview and assigned-routes drawer. */
+#preview-dialog.reference-preview-dialog {
+  --destination-surface: #10161c;
+  --destination-border: rgba(145, 167, 187, 0.18);
+  --destination-muted: #8f9dac;
+  background: var(--destination-surface) !important;
+  border: 1px solid rgba(238,184,36,.78) !important;
+  border-radius: 14px !important;
+  max-height: calc(100vh - 32px) !important;
+  max-width: min(1020px, calc(100vw - 32px)) !important;
+  overflow: hidden !important;
+  padding: 0 !important;
+  width: auto !important;
+}
+#preview-dialog.reference-preview-dialog::backdrop {
+  background: rgba(2,6,10,.76);
+  backdrop-filter: blur(4px);
+}
+#preview-dialog.reference-preview-dialog.reference-preview-routes-open {
+  width: min(1020px, calc(100vw - 32px)) !important;
+}
+.reference-preview-form {
+  box-sizing: border-box;
+  display: block;
+  max-height: calc(100vh - 32px);
+  /* The dialog is at most 100vw - 32px wide including its 1px borders, so
+     the form inside may take 2px less (it scrolled 2px sideways at 390). */
+  min-width: min(610px, calc(100vw - 34px));
+  overflow-y: auto;
+  padding: 18px 20px 16px;
+  position: relative;
+  transition: padding-right .18s ease;
+}
+.reference-preview-heading {
+  border-bottom: 1px solid rgba(148,163,184,.18) !important;
+  margin: 0 0 14px !important;
+  padding: 0 0 10px !important;
+}
+.reference-preview-heading h2 {
+  font-size: 1.05rem !important;
+  letter-spacing: -.01em;
+  margin: 0 !important;
+}
+.reference-preview-heading .icon-button {
+  height: 38px;
+  width: 38px;
+}
+.reference-preview-fields {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+}
+.reference-preview-field,.reference-preview-message {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.reference-preview-field > span,.reference-preview-message > span {
+  color: #eef1f4;
+  font-size: .72rem;
+  font-weight: 800;
+}
+.reference-preview-field input,.reference-preview-field select,.reference-preview-message textarea {
+  background: #0e151b !important;
+  border: 1px solid rgba(148,163,184,.28) !important;
+  border-radius: 8px !important;
+  color: #eef1f4 !important;
+  min-height: 44px !important;
+}
+.reference-preview-field input[readonly],.reference-preview-field select:disabled {
+  opacity: 1 !important;
+  -webkit-text-fill-color: #eef1f4;
+}
+.reference-preview-routing {
+  align-items: center;
+  background: rgba(14,21,27,.7);
+  border: 1px solid rgba(148,163,184,.28);
+  border-radius: 9px;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 42px minmax(0,1fr) auto;
+  margin-top: 14px;
+  min-height: 96px;
+  padding: 12px;
+}
+.reference-preview-routing-icon {
+  color: #f0c43f;
+  font-size: 1.45rem;
+  text-align: center;
+}
+.reference-preview-routing-copy {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+#reference-preview-route-summary {
+  color: #d8dee4;
+  font-size: .72rem;
+}
+.reference-preview-route-chips {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+  min-width: 0;
+}
+.reference-preview-route-chip,.reference-preview-route-more {
+  align-items: center;
+  border: 1px solid rgba(148,163,184,.28);
+  border-radius: 999px;
+  display: inline-flex;
+  gap: 6px;
+  min-height: 30px;
+  padding: 3px 9px;
+}
+.reference-preview-route-chip img {
+  height: 20px !important;
+  width: 20px !important;
+}
+.reference-preview-route-chip strong {
+  font-size: .72rem;
+}
+.reference-preview-route-chip .reference-preview-route-state.is-active {
+  align-items: center;
+  background: rgba(77, 211, 126, 0.12);
+  border: 1px solid rgba(77, 211, 126, 0.28);
+  border-radius: 999px;
+  color: #8fe47b;
+  display: inline-flex;
+  gap: 4px;
+  font-size: .64rem;
+  padding: 2px 6px;
+  white-space: nowrap;
+}
+.reference-preview-route-chip .reference-preview-route-state.is-disabled {
+  color: #e3b341;
+  font-size: .64rem;
+}
+.reference-preview-route-state .destination-status-dot {
+  height: .4rem;
+  width: .4rem;
+}
+.reference-preview-route-more-wrap {
+  display: inline-flex;
+  position: relative;
+}
+button.reference-preview-route-more {
+  background: transparent;
+  color: #d8dee4;
+  cursor: pointer;
+  font: inherit;
+}
+button.reference-preview-route-more:hover,
+button.reference-preview-route-more:focus-visible {
+  border-color: rgba(238,184,36,.58);
+  color: #f5efe2;
+  outline: none;
+}
+.reference-preview-route-more-menu {
+  background: #151d25;
+  border: 1px solid rgba(148,163,184,.28);
+  border-radius: 9px;
+  box-shadow: 0 14px 32px rgba(0,0,0,.38);
+  display: grid;
+  gap: 5px;
+  left: 0;
+  max-height: min(280px,45vh);
+  min-width: 250px;
+  overflow-y: auto;
+  padding: 7px;
+  position: absolute;
+  top: calc(100% + 7px);
+  z-index: 40;
+}
+.reference-preview-route-more-menu[hidden] {
+  display: none !important;
+}
+.reference-preview-route-more-menu .reference-preview-route-chip {
+  justify-content: flex-start;
+  width: 100%;
+}
+.reference-preview-manage-routes {
+  min-height: 44px !important;
+  padding-inline: 18px !important;
+}
+.reference-preview-message {
+  margin-top: 14px;
+}
+.reference-preview-message textarea {
+  min-height: 74px !important;
+  resize: vertical;
+}
+.reference-preview-message .qa-char-count {
+  color: #aab3bd;
+  font-size: .68rem;
+}
+.reference-preview-output {
+  border: 1px solid rgba(148,163,184,.28);
+  border-radius: 9px;
+  margin-top: 12px;
+  overflow: hidden;
+}
+.reference-preview-output-heading {
+  align-items: center;
+  border-bottom: 1px solid rgba(148,163,184,.18);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  justify-content: space-between;
+  padding: 8px 12px;
+}
+.reference-preview-output-title,.reference-preview-output-actions {
+  align-items: center;
+  display: flex;
+  gap: 10px;
+}
+/* The title keeps its longest word on one line; when that and the actions do
+   not fit side by side (German "Vorschauausgabe" at 390 px), the actions
+   move to their own row, on the right. */
+.reference-preview-output-title {
+  flex: 1 1 0;
+  min-width: min-content;
+}
+.reference-preview-output-actions {
+  margin-left: auto;
+}
+.reference-preview-code-icon {
+  color: #28d7e5;
+  font-size: 1rem;
+  font-weight: 900;
+}
+.reference-preview-json-label {
+  background: #17202a;
+  border-radius: 7px;
+  color: #bed0df;
+  padding: 5px 9px;
+}
+.reference-preview-result {
+  background: #071017 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-sizing: border-box;
+  display: block !important;
+  margin: 0 !important;
+  max-height: 210px !important;
+  min-height: 140px;
+  overflow: auto !important;
+  padding: 12px 14px !important;
+}
+.reference-preview-result[hidden] {
+  color: #66727d;
+  display: block !important;
+}
+.reference-preview-native-fields {
+  display: none !important;
+}
+.reference-preview-actions {
+  align-items: center;
+  border-top: 1px solid var(--destination-border);
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  margin: 12px -20px -16px !important;
+  padding: 12px 20px 16px;
+  position: static !important;
+}
+.reference-preview-actions .button {
+  min-height: 44px;
+  min-width: 0;
+}
+.reference-preview-actions #test-button {
+  background: transparent !important;
+  border: 1px solid #ef3340 !important;
+  color: #ff4b55 !important;
+  order: 1;
+}
+.reference-preview-actions #preview-button {
+  order: 2;
+}
+.reference-preview-route-drawer {
+  bottom: 0;
+  max-height: calc(100vh - 32px);
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 360px;
+  z-index: 12;
+}
+.reference-preview-route-drawer[hidden] {
+  display: none !important;
+}
+.reference-preview-route-options {
+  flex: 1 1 auto;
+  max-height: none;
+}
+.reference-preview-route-option {
+  cursor: default;
+}
+.reference-preview-route-leading img {
+  height: 21px !important;
+  object-fit: contain;
+  width: 21px !important;
+}
+.reference-preview-route-done {
+  min-height: 44px !important;
+}
+.reference-preview-routes-open.reference-preview-form {
+  padding-right: 380px;
+  width: min(1020px, calc(100vw - 32px));
+}
+
+/* Users. */
+.reference-users-page { max-width: none; width: 100%; }
+.reference-users-overview { display: grid; gap: 14px; grid-template-columns: minmax(0,3fr) minmax(330px,1fr); margin-bottom: 18px; }
+.reference-users-metrics { display: grid; gap: 14px; grid-template-columns: repeat(4,minmax(0,1fr)); }
+.reference-user-metric,.reference-users-recent { background: linear-gradient(145deg,rgba(20,30,40,.96),rgba(13,21,28,.98)); border: 1px solid rgba(116,151,186,.25); border-radius: 12px; box-shadow: 0 15px 40px rgba(0,0,0,.12); }
+.reference-user-metric { align-items: center; display: grid; gap: 12px; grid-template-columns: 52px minmax(0,1fr); min-height: 108px; padding: 14px; }
+.reference-user-metric-icon { align-items: center; background: rgba(82,113,159,.16); border: 1px solid rgba(116,151,186,.18); border-radius: 10px; color: #9dbbe4; display: flex; font-size: 1.35rem; height: 48px; justify-content: center; width: 48px; }
+.reference-user-metric:nth-child(2) .reference-user-metric-icon { background: rgba(52,211,153,.12); color: #70e58c; }
+.reference-user-metric-copy { display: grid; gap: 2px; }
+.reference-user-metric-copy > span,.reference-user-metric-copy small { color: #aab5c1; font-size: .72rem; }
+.reference-user-metric-copy strong { color: #f0f2f4; font-size: 1.55rem; }
+.reference-user-metric:nth-child(2) .reference-user-metric-copy strong,.reference-user-metric:nth-child(2) small { color: #72e38c; }
+.reference-users-recent { padding: 13px 16px; }
+.reference-users-recent-heading,.reference-users-recent-row { align-items: center; display: grid; gap: 10px; }
+.reference-users-recent-heading { grid-template-columns: 1fr auto; }
+.reference-users-recent-heading > span { color: #9dbbe4; font-size: .72rem; }
+.reference-users-recent-list { display: grid; gap: 8px; margin-top: 12px; }
+.reference-users-recent-row { grid-template-columns: 10px minmax(70px,.6fr) minmax(110px,1fr) auto; font-size: .72rem; }
+.reference-users-recent-row time,.reference-users-recent-row > span:nth-child(3) { color: #aab5c1; }
+.reference-users-recent-dot { background: #75a7ff; border-radius: 50%; height: 8px; width: 8px; }
+#view-users .table-panel { border: 1px solid rgba(148,163,184,.2); border-radius: 12px; overflow: hidden; }
+.reference-users-controls { align-items: center; display: flex; gap: 16px; justify-content: space-between; padding: 14px 18px; }
+.reference-users-controls > input { max-width: 370px; min-height: 42px; width: 100%; }
+.reference-users-filter-tabs { display: flex; gap: 8px; }
+.reference-user-filter { background: transparent; border: 1px solid rgba(148,163,184,.25); border-radius: 8px; color: #bec8d2; min-height: 38px; padding: 0 12px; }
+.reference-user-filter span { background: rgba(148,163,184,.13); border-radius: 999px; margin-left: 8px; padding: 2px 7px; }
+.reference-user-filter.is-active { border-color: #eeb824; box-shadow: 0 0 0 1px rgba(238,184,36,.15); color: #f5efe2; }
+#view-users table { min-width: 900px; }
+#view-users th,#view-users td { padding-block: .65rem; }
+.reference-user-check { width: 42px; }
+.reference-current-crown { color: #eeb824; margin-left: 7px; }
+.reference-users-footer { align-items: center; border-top: 1px solid rgba(148,163,184,.16); color: #aab5c1; display: flex; justify-content: space-between; min-height: 58px; padding: 8px 18px; }
+.reference-users-pager { align-items: center; display: flex; gap: 8px; }
+.reference-users-pager button,.reference-users-page-size { align-items: center; background: #111922; border: 1px solid rgba(148,163,184,.24); border-radius: 8px; color: #d9e0e6; display: inline-flex; height: 38px; justify-content: center; min-width: 38px; padding: 0 11px; }
+.reference-users-pager button.is-current { background: #eeb824; border-color: #f2c644; color: #17120a; font-weight: 900; }
+.reference-users-pager button:disabled { opacity: .35; }
+
+/* Settings. */
+.reference-settings-page { max-width: none; position: relative; width: 100%; }
+.reference-settings-brand { align-items: center; display: grid; gap: 3px; justify-items: center; position: absolute; right: 18px; top: -76px; }
+.reference-settings-brand strong { color: #c7bfb0; font-size: .75rem; letter-spacing: .4em; }
+.reference-settings-brand strong span { background: #f0bd2d; border-radius: 50%; display: inline-block; height: 8px; margin-right: 12px; width: 8px; }
+.reference-settings-brand small { color: #8e877b; font-size: .5rem; letter-spacing: .36em; }
+.reference-settings-grid { display: grid; gap: 22px; grid-template-columns: repeat(2,minmax(0,1fr)); }
+.reference-settings-grid > * { margin: 0 !important; min-height: 640px; }
+.reference-regional-card,.reference-updates-card { background: linear-gradient(145deg,rgba(22,31,39,.96),rgba(13,20,27,.98)) !important; border: 1px solid rgba(217,169,51,.28) !important; border-radius: 14px !important; padding: 28px !important; }
+.reference-regional-card > .panel-heading { align-items: center; border-bottom: 0; display: grid; gap: 18px; grid-template-columns: 70px minmax(0,1fr); margin: 0 !important; padding: 0 !important; }
+.reference-settings-card-icon { align-items: center; border: 1px solid rgba(238,184,36,.45); border-radius: 50%; color: #f0bd2d; display: flex; font-size: 2rem; height: 68px; justify-content: center; width: 68px; }
+.reference-regional-card h2,.reference-updates-card h2 { font-size: 1.6rem; margin: 0; }
+.reference-regional-card .panel-heading p,.reference-update-heading-copy p { color: #b8b3aa; margin: 4px 0 0; }
+.reference-regional-info { border-bottom: 1px solid rgba(217,169,51,.2); color: #b8b3aa; margin: 16px 0 20px; padding-bottom: 18px; }
+.reference-regional-card #preferences-form { display: grid; gap: 18px; grid-template-columns: 1fr; }
+.reference-regional-card #preferences-form > label { display: grid; gap: 6px; }
+.reference-preference-help { color: #9ca6af; font-size: .75rem; }
+.reference-regional-card select { min-height: 50px; }
+.reference-regional-card #preferences-form > .wide { align-items: center; display: flex; gap: 20px; }
+.reference-regional-card #preferences-form button { min-height: 54px; padding-inline: 24px; }
+.reference-preference-save-note { color: #9ca6af; font-size: .75rem; }
+.reference-updates-card { display: grid; gap: 20px; grid-template-rows: auto minmax(0,1fr); }
+.reference-updates-card > .section-toolbar { align-items: center; border-bottom: 1px solid rgba(217,169,51,.2); margin: 0; padding: 0 0 20px; }
+.reference-update-heading-copy { align-items: center; display: grid; gap: 18px; grid-template-columns: 70px minmax(0,1fr); }
+.reference-check-updates { min-height: 54px; }
+.reference-updates-card > .update-panel { display: grid; gap: 20px; grid-template-columns: 1fr !important; }
+.reference-update-status-card { align-items: center; background: rgba(35,161,80,.08); border: 1px solid rgba(80,205,113,.38); border-radius: 12px; display: grid; gap: 24px; grid-template-columns: 76px minmax(0,1fr); min-height: 138px; padding: 22px 30px; }
+.reference-update-status-icon { align-items: center; border: 2px solid #5bca72; border-radius: 50%; color: #a2e5ac; display: flex; font-size: 2.1rem; height: 68px; justify-content: center; width: 68px; }
+.reference-update-status-card strong { font-size: 1.2rem; }
+.reference-update-status-card p { color: #a9b6ab; margin: 6px 0 0; }
+.reference-update-version-grid { display: grid; gap: 18px; grid-template-columns: repeat(2,minmax(0,1fr)); }
+.reference-update-version-card { align-items: center; border: 1px solid rgba(148,163,184,.2); border-radius: 11px; display: grid; gap: 18px; grid-template-columns: 64px minmax(0,1fr); min-height: 150px; padding: 20px; }
+.reference-version-icon { align-items: center; background: rgba(255,255,255,.05); border-radius: 50%; color: #f0bd2d; display: flex; font-size: 1.6rem; height: 58px; justify-content: center; width: 58px; }
+.reference-update-version-card > div { display: grid; gap: 4px; }
+.reference-update-version-card #running-version,.reference-update-version-card #available-version { color: #f0bd2d; font-size: 2rem; font-weight: 900; }
+.reference-update-version-card small { color: #9ca6af; }
+.reference-update-checked { align-items: center; border: 1px solid rgba(148,163,184,.2); border-radius: 11px; display: grid; gap: 16px; grid-template-columns: 54px minmax(0,1fr); min-height: 96px; padding: 16px 22px; }
+.reference-update-checked-icon { align-items: center; border: 1px solid rgba(238,184,36,.45); border-radius: 50%; color: #e6c55b; display: flex; font-size: 1.4rem; height: 48px; justify-content: center; width: 48px; }
+.reference-update-checked > div { display: grid; gap: 4px; }
+.reference-update-checked small { color: #9ca6af; }
+
+/* Account security. */
+.reference-account-page { max-width: none; width: 100%; }
+.reference-account-grid { display: grid !important; gap: 18px !important; grid-template-columns: minmax(390px,.82fr) minmax(620px,1.18fr) !important; }
+.reference-profile-card,.reference-password-card { background: linear-gradient(145deg,rgba(22,31,39,.96),rgba(13,20,27,.98)) !important; border: 1px solid rgba(217,169,51,.22) !important; border-radius: 12px !important; min-width: 0; padding: 24px !important; }
+.reference-account-card-heading,.reference-password-heading { align-items: start; display: grid; gap: 12px; grid-template-columns: 5px minmax(0,1fr); }
+.reference-account-card-heading > span { background: #f0bd2d; border-radius: 999px; min-height: 28px; width: 5px; }
+.reference-account-card-heading h2,.reference-password-heading h2 { font-size: 1.2rem; margin: 0; }
+.reference-account-card-heading p,.reference-password-heading p { color: #aab5c1; margin: 4px 0 0; }
+.reference-profile-body { align-items: center; display: grid; gap: 22px; grid-template-columns: 120px minmax(0,1fr); padding: 34px 20px; }
+.reference-profile-body #account-avatar { grid-row: 1; }
+.reference-profile-body > div { min-width: 0; }
+.reference-account-meta { border-top: 1px solid rgba(148,163,184,.15); display: grid; gap: 12px; grid-template-columns: repeat(3,minmax(0,1fr)); padding-top: 20px; }
+.reference-account-meta-item { align-items: center; display: grid; gap: 12px; grid-template-columns: 42px minmax(0,1fr); }
+.reference-account-meta-icon { align-items: center; background: rgba(255,255,255,.05); border-radius: 50%; color: #f0bd2d; display: flex; height: 42px; justify-content: center; width: 42px; }
+.reference-account-meta-item > div { display: grid; gap: 3px; }
+.reference-account-meta-item small { color: #9ca6af; }
+.reference-password-card { display: grid; gap: 22px; grid-template-columns: minmax(0,1fr) 310px; }
+.reference-password-main { display: grid; gap: 14px; min-width: 0; }
+.reference-password-heading { border-bottom: 0 !important; grid-template-columns: 1fr; margin: 0 !important; padding: 0 !important; }
+.reference-password-main #password-form { gap: 12px; }
+.reference-password-main #password-form input { min-height: 42px; }
+.reference-password-main #password-form button { min-height: 48px; width: 100%; }
+.reference-security-posture { border-left: 1px solid rgba(148,163,184,.15); display: grid; gap: 14px; padding-left: 22px; }
+.reference-posture-block { align-items: start; display: grid; gap: 14px; grid-template-columns: 48px minmax(0,1fr); }
+.reference-posture-icon { align-items: center; background: rgba(50,205,108,.12); border-radius: 10px; color: #68dd80; display: flex; font-size: 1.4rem; height: 48px; justify-content: center; width: 48px; }
+.reference-posture-block > div { display: grid; gap: 3px; }
+.reference-posture-block small,.reference-posture-block p { color: #aab5c1; font-size: .72rem; margin: 0; }
+.reference-posture-block strong { font-size: 1.55rem; }
+.reference-good { color: #6fe286; }
+.reference-posture-divider { border-top: 1px solid rgba(148,163,184,.14); }
+.reference-security-posture ul { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.reference-security-posture li::before { color: #61dc7b; content: "✓"; margin-right: 8px; }
+.reference-api-tokens { margin-top: 18px; }
+.reference-api-tokens > .section-toolbar { align-items: end; margin-bottom: 8px; }
+.reference-api-tokens > .section-toolbar h2 { font-size: 1.7rem; }
+
+@media (max-width: 1180px) {
+  #view-deliveries .qa-pagination-row[data-qa-pager="delivery-pagination"],#view-audit .qa-pagination-row[data-qa-pager="audit-pagination"] { grid-template-columns: minmax(130px,.7fr) minmax(280px,1.5fr) 108px 102px !important; }
+  .reference-users-overview { grid-template-columns: 1fr; }
+  .reference-users-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .reference-account-grid,.reference-settings-grid { grid-template-columns: 1fr !important; }
+  .reference-settings-grid > * { min-height: 0; }
+}
+@media (max-width: 820px) {
+  #view-deliveries .qa-pagination-row[data-qa-pager="delivery-pagination"],#view-audit .qa-pagination-row[data-qa-pager="audit-pagination"] { grid-template-columns: 1fr !important; grid-template-rows: auto !important; }
+  #view-deliveries .reference-pagination-range,#view-audit .reference-pagination-range,#view-deliveries .reference-pagination-pages,#view-audit .reference-pagination-pages,#view-deliveries .reference-pagination-jump,#view-audit .reference-pagination-jump,#view-deliveries .qa-pagination-row[data-qa-pager="delivery-pagination"] > .qa-pagination-footer,#view-audit .qa-pagination-row[data-qa-pager="audit-pagination"] > .qa-pagination-footer { border-bottom: 1px solid rgba(148,163,184,.14) !important; border-right: 0 !important; grid-column: 1 !important; grid-row: auto !important; min-height: 58px !important; }
+  .reference-preview-fields { grid-template-columns: 1fr; }
+  .reference-preview-routing { grid-template-columns: 42px minmax(0,1fr); }
+  .reference-preview-manage-routes { grid-column: 1 / -1; }
+  .reference-preview-routes-open.reference-preview-form { padding-right: 28px; }
+  .reference-preview-route-drawer { position: fixed; width: min(520px,94vw); }
+  .reference-users-metrics,.reference-update-version-grid,.reference-account-meta { grid-template-columns: 1fr; }
+  .reference-users-controls { align-items: stretch; flex-direction: column; }
+  .reference-users-filter-tabs { flex-wrap: wrap; }
+  .reference-password-card { grid-template-columns: 1fr; }
+  .reference-security-posture { border-left: 0; border-top: 1px solid rgba(148,163,184,.15); padding-left: 0; padding-top: 20px; }
+  .reference-settings-brand { display: none; }
+}
+
+
+/* 2026-09-18 Users, Settings, and Security compact alignment. */
+.reference-users-recent-toggle {
+  background: transparent;
+  border: 0;
+  color: #9dbbe4;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.72rem;
+  padding: 2px 0;
+}
+.reference-users-recent-toggle:hover,
+.reference-users-recent-toggle:focus-visible {
+  color: #c7d9f5;
+  outline: none;
+  text-decoration: underline;
+}
+.reference-users-recent-list.is-expanded {
+  max-height: 320px;
+  overflow-y: auto;
+  padding-right: 6px;
+}
+.reference-settings-grid { align-items: stretch; gap: 16px; }
+.reference-settings-grid > * { min-height: 0; }
+.reference-regional-card,
+.reference-updates-card { padding: 20px !important; }
+.reference-regional-card > .panel-heading,
+.reference-update-heading-copy { gap: 14px; grid-template-columns: 54px minmax(0, 1fr); }
+.reference-settings-card-icon { font-size: 1.45rem; height: 52px; width: 52px; }
+.reference-regional-card h2,
+.reference-updates-card h2 { font-size: 1.32rem; }
+.reference-regional-info { margin: 12px 0 14px; padding-bottom: 14px; }
+.reference-regional-card #preferences-form { gap: 13px; }
+.reference-regional-card select { min-height: 44px; }
+.reference-regional-card #preferences-form > .wide { gap: 14px; }
+.reference-regional-card #preferences-form button,
+.reference-check-updates { min-height: 44px; }
+.reference-updates-card { gap: 14px; }
+.reference-updates-card > .section-toolbar { min-height: 58px; padding-bottom: 14px; }
+.reference-updates-card > .update-panel { gap: 14px; }
+.reference-update-status-card {
+  gap: 16px;
+  grid-template-columns: 54px minmax(0, 1fr);
+  min-height: 96px;
+  padding: 15px 18px;
+}
+.reference-update-status-icon { font-size: 1.5rem; height: 50px; width: 50px; }
+.reference-update-version-grid { gap: 14px; }
+.reference-update-version-card {
+  gap: 14px;
+  grid-template-columns: 48px minmax(0, 1fr);
+  min-height: 112px;
+  padding: 15px;
+}
+.reference-version-icon { font-size: 1.25rem; height: 44px; width: 44px; }
+.reference-update-version-card #running-version,
+.reference-update-version-card #available-version { font-size: 1.55rem; }
+.reference-update-checked {
+  grid-template-columns: 44px minmax(0, 1fr);
+  min-height: 76px;
+  padding: 12px 16px;
+}
+.reference-update-checked-icon { font-size: 1.1rem; height: 40px; width: 40px; }
+.reference-account-grid {
+  gap: 14px !important;
+  grid-template-columns: minmax(340px, 0.9fr) minmax(520px, 1.1fr) !important;
+}
+.reference-profile-card,
+.reference-password-card { padding: 18px !important; }
+.reference-account-card-heading,
+.reference-password-heading { gap: 9px; }
+.reference-account-card-heading h2,
+.reference-password-heading h2 { font-size: 1.05rem; }
+.reference-account-card-heading p,
+.reference-password-heading p { font-size: 0.75rem; }
+.reference-profile-body {
+  gap: 16px;
+  grid-template-columns: 92px minmax(0, 1fr);
+  padding: 18px 8px;
+}
+.reference-profile-body #account-avatar { height: 82px; width: 82px; }
+.reference-account-meta { gap: 8px; padding-top: 14px; }
+.reference-account-meta-item { gap: 8px; grid-template-columns: 34px minmax(0, 1fr); }
+.reference-account-meta-icon { height: 34px; width: 34px; }
+.reference-password-card {
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr) 250px;
+}
+.reference-password-main { gap: 10px; }
+.reference-password-main #password-form { gap: 9px; }
+.reference-password-main #password-form input { min-height: 38px; }
+.reference-password-main #password-form button { min-height: 42px; }
+.reference-security-posture { gap: 10px; padding-left: 16px; }
+.reference-posture-block { gap: 10px; grid-template-columns: 38px minmax(0, 1fr); }
+.reference-posture-icon { font-size: 1.1rem; height: 38px; width: 38px; }
+.reference-posture-block strong { font-size: 1.25rem; }
+.reference-api-tokens { margin-top: 14px; }
+.reference-api-tokens > .section-toolbar h2 { font-size: 1.4rem; }
+
+@media (max-width: 1180px) {
+  .reference-account-grid,
+  .reference-settings-grid { grid-template-columns: 1fr !important; }
+  .reference-settings-grid > * { min-height: 0; }
+}
+
+@media (max-width: 820px) {
+  .reference-password-card { grid-template-columns: 1fr; }
+  .reference-security-posture {
+    border-left: 0;
+    border-top: 1px solid rgba(148, 163, 184, 0.15);
+    padding-left: 0;
+    padding-top: 16px;
+  }
+}
+
+
+
+
+/* 2026-09-18 round-two screenshot corrections. */
+
+/* Delivery History and Audit Log footers: one full-width grid with continuous,
+   aligned separators and no inherited inset/gap from the legacy footer shells. */
+#view-deliveries .delivery-history-list-footer,
+#view-audit .audit-log-list-footer {
+  display: block !important;
+  gap: 0 !important;
+  min-height: 78px !important;
+  padding: 0 !important;
+}
+
+#view-deliveries .qa-pagination-row[data-qa-pager="delivery-pagination"],
+#view-audit .qa-pagination-row[data-qa-pager="audit-pagination"] {
+  box-sizing: border-box !important;
+  grid-template-columns: 20% 46% 18% 16% !important;
+  grid-template-rows: 78px !important;
+  height: 78px !important;
+  min-height: 78px !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+  padding: 0 !important;
+}
+
+#view-deliveries .reference-pagination-range,
+#view-audit .reference-pagination-range,
+#view-deliveries .reference-pagination-pages,
+#view-audit .reference-pagination-pages,
+#view-deliveries .reference-pagination-jump,
+#view-audit .reference-pagination-jump,
+#view-deliveries .qa-pagination-row[data-qa-pager="delivery-pagination"] > .qa-pagination-footer,
+#view-audit .qa-pagination-row[data-qa-pager="audit-pagination"] > .qa-pagination-footer {
+  align-self: stretch !important;
+  box-sizing: border-box !important;
+  height: 78px !important;
+  min-height: 78px !important;
+  margin: 0 !important;
+}
+
+#view-deliveries .reference-pagination-range,
+#view-audit .reference-pagination-range,
+#view-deliveries .reference-pagination-pages,
+#view-audit .reference-pagination-pages,
+#view-deliveries .reference-pagination-jump,
+#view-audit .reference-pagination-jump {
+  border-left: 0 !important;
+  border-right: 1px solid rgba(148, 163, 184, 0.18) !important;
+}
+
+#view-deliveries .qa-pagination-row[data-qa-pager="delivery-pagination"] > .qa-pagination-footer,
+#view-audit .qa-pagination-row[data-qa-pager="audit-pagination"] > .qa-pagination-footer {
+  border: 0 !important;
+  justify-self: stretch !important;
+  width: 100% !important;
+}
+
+#view-deliveries .reference-pagination-range,
+#view-audit .reference-pagination-range {
+  padding-inline: 18px !important;
+}
+
+#view-deliveries .reference-pagination-pages,
+#view-audit .reference-pagination-pages {
+  gap: 9px !important;
+  padding-inline: 12px !important;
+}
+
+#view-deliveries .reference-pagination-jump,
+#view-audit .reference-pagination-jump {
+  padding: 9px 12px !important;
+}
+
+#view-deliveries .qa-pagination-footer label,
+#view-audit .qa-pagination-footer label {
+  align-items: center !important;
+  justify-items: center !important;
+  width: 100% !important;
+}
+
+/* Destination owner metadata must use the same control scale as status/sharing. */
+#view-destinations .destination-owner-badge {
+  box-sizing: border-box !important;
+  font-size: 0.64rem !important;
+  height: auto !important;
+  line-height: 1 !important;
+  min-height: 2rem !important;
+  padding: 0.32rem 0.6rem !important;
+}
+#view-destinations .destination-owner-badge .destination-readonly-label {
+  font-size: inherit !important;
+  line-height: 1 !important;
+}
+
+/* Users footer: no punctuation tail, no per-page chip, and more breathing room. */
+.reference-users-footer {
+  min-height: 60px;
+}
+.reference-users-pager {
+  gap: 12px;
+}
+#reference-users-pages {
+  align-items: center;
+  display: inline-flex;
+  gap: 8px;
+}
+.reference-users-page-size {
+  display: none !important;
+}
+
+/* Settings: stop stretching the two cards to the same tall height and keep
+   every update icon vertically aligned with its content. */
+.reference-settings-grid {
+  align-items: start !important;
+  gap: 14px !important;
+}
+.reference-settings-grid > * {
+  align-self: start !important;
+  min-height: 0 !important;
+}
+.reference-regional-card,
+.reference-updates-card {
+  padding: 16px !important;
+}
+.reference-regional-card > .panel-heading,
+.reference-update-heading-copy {
+  align-items: center !important;
+  gap: 12px !important;
+  grid-template-columns: 44px minmax(0, 1fr) !important;
+}
+.reference-settings-card-icon {
+  align-self: center !important;
+  display: grid !important;
+  font-size: 1.18rem !important;
+  height: 42px !important;
+  justify-self: center !important;
+  line-height: 1 !important;
+  place-items: center !important;
+  width: 42px !important;
+}
+.reference-regional-card h2,
+.reference-updates-card h2 {
+  font-size: 1.18rem !important;
+}
+.reference-regional-info {
+  margin: 10px 0 12px !important;
+  padding-bottom: 12px !important;
+}
+.reference-regional-card #preferences-form {
+  gap: 10px !important;
+}
+.reference-regional-card #preferences-form > label {
+  gap: 4px !important;
+}
+.reference-regional-card select {
+  min-height: 40px !important;
+}
+.reference-regional-card #preferences-form > .wide {
+  gap: 12px !important;
+}
+.reference-regional-card #preferences-form button,
+.reference-check-updates {
+  min-height: 40px !important;
+}
+.reference-updates-card {
+  gap: 10px !important;
+  grid-template-rows: auto auto !important;
+}
+.reference-updates-card > .section-toolbar {
+  align-items: center !important;
+  display: grid !important;
+  gap: 12px !important;
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  min-height: 0 !important;
+  padding-bottom: 12px !important;
+}
+.reference-updates-card > .update-panel {
+  align-content: start !important;
+  gap: 10px !important;
+}
+.reference-update-status-card {
+  gap: 12px !important;
+  grid-template-columns: 42px minmax(0, 1fr) !important;
+  min-height: 74px !important;
+  padding: 12px 14px !important;
+}
+.reference-update-status-icon,
+.reference-version-icon,
+.reference-update-checked-icon {
+  align-self: center !important;
+  display: grid !important;
+  justify-self: center !important;
+  line-height: 1 !important;
+  place-items: center !important;
+}
+.reference-update-status-icon {
+  font-size: 1.15rem !important;
+  height: 38px !important;
+  width: 38px !important;
+}
+.reference-update-version-grid {
+  gap: 10px !important;
+}
+.reference-update-version-card {
+  gap: 10px !important;
+  grid-template-columns: 40px minmax(0, 1fr) !important;
+  min-height: 88px !important;
+  padding: 12px !important;
+}
+.reference-version-icon {
+  font-size: 1.05rem !important;
+  height: 36px !important;
+  width: 36px !important;
+}
+.reference-update-version-card #running-version,
+.reference-update-version-card #available-version {
+  font-size: 1.35rem !important;
+}
+.reference-update-checked {
+  gap: 10px !important;
+  grid-template-columns: 38px minmax(0, 1fr) !important;
+  min-height: 62px !important;
+  padding: 10px 12px !important;
+}
+.reference-update-checked-icon {
+  font-size: 1rem !important;
+  height: 34px !important;
+  width: 34px !important;
+}
+
+/* Security: Restart Nowlert is one admin-only item in the profile
+   (user icon) menu, so the Security page carries no restart control in its
+   header or body. The menu item draws the same inline glyph as the restart
+   dialog button and reads as a service action. */
+.profile-menu-popover .profile-menu-glyph {
+  align-items: center;
+  display: inline-flex;
+  flex: 0 0 auto;
+  justify-content: center;
+}
+.profile-menu-popover .profile-menu-glyph .button-glyph {
+  fill: none;
+  height: 1em;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+  width: 1em;
+}
+.profile-menu-popover #platform-restart {
+  color: #ffadb5;
+}
+
+/* Security cards: explicitly override the original identity-card flex layout.
+   This keeps Profile & access compact and prevents account metadata from
+   spreading horizontally into the avatar/name area. */
+.reference-account-grid {
+  align-items: start !important;
+  gap: 12px !important;
+  grid-template-columns: minmax(360px, 0.88fr) minmax(520px, 1.12fr) !important;
+}
+.reference-profile-card,
+.reference-password-card {
+  align-self: start !important;
+  min-height: 0 !important;
+  padding: 16px !important;
+}
+.reference-profile-card {
+  align-items: stretch !important;
+  display: grid !important;
+  gap: 0 !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+.reference-account-card-heading,
+.reference-password-heading {
+  gap: 8px !important;
+}
+.reference-account-card-heading h2,
+.reference-password-heading h2 {
+  font-size: 1rem !important;
+}
+.reference-account-card-heading p,
+.reference-password-heading p {
+  font-size: 0.72rem !important;
+  line-height: 1.4 !important;
+}
+.reference-account-card-heading > span {
+  min-height: 24px !important;
+  width: 4px !important;
+}
+.reference-profile-body {
+  align-items: center !important;
+  display: grid !important;
+  gap: 14px !important;
+  grid-template-columns: 76px minmax(0, 1fr) !important;
+  padding: 16px 4px 14px !important;
+}
+.reference-profile-body #account-avatar {
+  height: 72px !important;
+  width: 72px !important;
+}
+.reference-profile-copy {
+  align-content: center;
+  display: grid !important;
+  gap: 3px !important;
+  min-width: 0;
+}
+.reference-profile-copy #account-name {
+  font-size: 1rem !important;
+  margin: 0 !important;
+}
+.reference-profile-copy #account-role {
+  font-size: 0.78rem !important;
+  margin: 0 !important;
+}
+.reference-profile-copy #account-session {
+  display: block;
+  font-size: 0.7rem !important;
+  line-height: 1.35 !important;
+  margin-top: 2px;
+}
+.reference-profile-copy .avatar-form {
+  gap: 8px !important;
+  margin-top: 8px !important;
+}
+.reference-profile-copy .avatar-form .button {
+  min-height: 34px !important;
+}
+.reference-profile-copy .avatar-form .text-button {
+  min-height: 34px !important;
+}
+.reference-account-meta {
+  gap: 6px !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  padding-top: 12px !important;
+}
+.reference-account-meta-item {
+  align-items: center !important;
+  gap: 7px !important;
+  grid-template-columns: 30px minmax(0, 1fr) !important;
+  min-width: 0;
+}
+.reference-account-meta-icon {
+  height: 30px !important;
+  width: 30px !important;
+}
+.reference-account-meta-item small {
+  font-size: 0.64rem !important;
+}
+.reference-account-meta-item strong {
+  font-size: 0.78rem !important;
+  line-height: 1.25 !important;
+  overflow-wrap: normal !important;
+  word-break: normal !important;
+}
+.reference-password-card {
+  gap: 14px !important;
+  grid-template-columns: minmax(0, 1fr) 220px !important;
+}
+.reference-password-main {
+  gap: 8px !important;
+}
+.reference-password-main #password-form {
+  gap: 7px !important;
+}
+.reference-password-main #password-form input {
+  min-height: 36px !important;
+}
+.reference-password-main #password-form button {
+  min-height: 40px !important;
+}
+.reference-security-posture {
+  gap: 8px !important;
+  padding-left: 14px !important;
+}
+.reference-posture-block {
+  gap: 8px !important;
+  grid-template-columns: 34px minmax(0, 1fr) !important;
+}
+.reference-posture-icon {
+  font-size: 1rem !important;
+  height: 34px !important;
+  width: 34px !important;
+}
+.reference-posture-block strong {
+  font-size: 1.15rem !important;
+}
+.reference-security-posture ul {
+  gap: 6px !important;
+  font-size: 0.76rem !important;
+}
+.reference-api-tokens {
+  margin-top: 12px !important;
+}
+
+/* Restart confirmation reference supplied for CE Development. */
+#restart-dialog.restart-reference-dialog {
+  background:
+    radial-gradient(circle at 50% -10%, rgba(244, 197, 66, 0.07), transparent 15rem),
+    linear-gradient(145deg, #111a24, #0d151d) !important;
+  border: 1px solid rgba(238, 184, 36, 0.7) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55) !important;
+  max-width: 535px !important;
+  padding: 26px 28px 22px !important;
+  width: calc(100% - 32px) !important;
+}
+#restart-dialog.restart-reference-dialog::backdrop {
+  backdrop-filter: blur(5px);
+  background: rgba(2, 6, 10, 0.76);
+}
+#restart-dialog .restart-reference-heading {
+  align-items: start;
+  border-bottom: 1px solid rgba(238, 184, 36, 0.22);
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 16px;
+  padding-bottom: 16px;
+}
+#restart-dialog .restart-reference-title {
+  align-items: center;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 46px minmax(0, 1fr);
+}
+#restart-dialog .restart-reference-service-icon {
+  align-items: center;
+  background: rgba(238, 184, 36, 0.09);
+  border: 1px solid rgba(238, 184, 36, 0.34);
+  border-radius: 9px;
+  color: #f1c44f;
+  display: flex;
+  font-size: 1.35rem;
+  height: 44px;
+  justify-content: center;
+  width: 44px;
+}
+#restart-dialog .restart-reference-title .eyebrow {
+  color: #e8bd40;
+  font-size: 0.64rem;
+  letter-spacing: 0.22em;
+  margin: 0 0 4px;
+}
+#restart-dialog .restart-reference-title h2 {
+  font-size: 1.42rem;
+  margin: 0;
+}
+#restart-dialog .restart-reference-close {
+  background: rgba(14, 22, 30, 0.86);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: 8px;
+  height: 38px;
+  width: 38px;
+}
+#restart-dialog .restart-reference-copy {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 16px;
+}
+#restart-dialog .restart-reference-copy strong {
+  font-size: 1rem;
+  font-weight: 550;
+}
+#restart-dialog .restart-reference-copy p {
+  color: #9ca9b6;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  margin: 0;
+}
+#restart-dialog .restart-reference-reason {
+  display: grid;
+  gap: 7px;
+}
+#restart-dialog .restart-reference-reason > span {
+  color: #c7d0d9;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+#restart-dialog #restart-reason {
+  background: #101822;
+  border: 1px solid rgba(148, 163, 184, 0.32);
+  border-radius: 7px;
+  min-height: 84px;
+  padding: 12px;
+  resize: vertical;
+}
+#restart-dialog .restart-reference-count {
+  color: #7f8a96;
+  font-size: 0.62rem;
+  margin-top: 5px;
+  text-align: right;
+}
+#restart-dialog .restart-reference-context {
+  align-items: center;
+  background: rgba(14, 22, 30, 0.74);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  border-radius: 8px;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr);
+  margin-top: 16px;
+  padding: 12px 14px;
+}
+#restart-dialog .restart-reference-context-item {
+  align-items: center;
+  display: grid;
+  gap: 10px;
+  grid-template-columns: 34px minmax(0, 1fr);
+}
+#restart-dialog .restart-reference-context-icon {
+  align-items: center;
+  background: rgba(82, 113, 159, 0.12);
+  border: 1px solid rgba(116, 151, 186, 0.14);
+  border-radius: 50%;
+  color: #a6b6c9;
+  display: flex;
+  height: 32px;
+  justify-content: center;
+  width: 32px;
+}
+#restart-dialog .restart-reference-context-item > div {
+  display: grid;
+  gap: 1px;
+}
+#restart-dialog .restart-reference-context-item small {
+  color: #7f8a96;
+  font-size: 0.62rem;
+}
+#restart-dialog .restart-reference-context-item strong {
+  font-size: 0.78rem;
+}
+#restart-dialog .restart-reference-context-divider {
+  background: rgba(148, 163, 184, 0.2);
+  height: 32px;
+  width: 1px;
+}
+#restart-dialog .restart-reference-actions {
+  border-top: 0 !important;
+  gap: 12px !important;
+  margin-top: 18px !important;
+  padding-top: 0 !important;
+}
+#restart-dialog .restart-reference-actions .button {
+  min-height: 40px;
+  min-width: 102px;
+}
+#restart-dialog .restart-reference-actions .button.danger {
+  background: linear-gradient(180deg, rgba(210, 62, 69, 0.82), rgba(151, 43, 48, 0.82));
+  border-color: rgba(246, 92, 98, 0.72);
+  box-shadow: 0 0 18px rgba(239, 68, 68, 0.18);
+}
+
+@media (max-width: 1180px) {
+  .reference-account-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+@media (max-width: 820px) {
+  #view-deliveries .qa-pagination-row[data-qa-pager="delivery-pagination"],
+  #view-audit .qa-pagination-row[data-qa-pager="audit-pagination"] {
+    grid-template-columns: 1fr !important;
+    grid-template-rows: repeat(4, minmax(58px, auto)) !important;
+    height: auto !important;
+  }
+  #view-deliveries .reference-pagination-range,
+  #view-audit .reference-pagination-range,
+  #view-deliveries .reference-pagination-pages,
+  #view-audit .reference-pagination-pages,
+  #view-deliveries .reference-pagination-jump,
+  #view-audit .reference-pagination-jump,
+  #view-deliveries .qa-pagination-row[data-qa-pager="delivery-pagination"] > .qa-pagination-footer,
+  #view-audit .qa-pagination-row[data-qa-pager="audit-pagination"] > .qa-pagination-footer {
+    border-bottom: 1px solid rgba(148, 163, 184, 0.14) !important;
+    border-right: 0 !important;
+    height: auto !important;
+    min-height: 58px !important;
+  }
+  .reference-password-card {
+    grid-template-columns: 1fr !important;
+  }
+  .reference-account-meta {
+    grid-template-columns: 1fr !important;
+  }
+  #restart-dialog .restart-reference-context {
+    grid-template-columns: 1fr !important;
+  }
+  #restart-dialog .restart-reference-context-divider {
+    display: none;
+  }
+}
+
+
+/* 2026-09-18 round-three screenshot corrections. */
+
+/* Delivery/Audit pagination: draw the separators on the row itself. This keeps
+   every vertical line on exactly the same x position and full footer height,
+   independent of the nested pager/Entries content. */
+#view-deliveries .qa-pagination-row[data-qa-pager="delivery-pagination"],
+#view-audit .qa-pagination-row[data-qa-pager="audit-pagination"] {
+  background-image:
+    linear-gradient(rgba(148, 163, 184, 0.18), rgba(148, 163, 184, 0.18)),
+    linear-gradient(rgba(148, 163, 184, 0.18), rgba(148, 163, 184, 0.18)),
+    linear-gradient(rgba(148, 163, 184, 0.18), rgba(148, 163, 184, 0.18)) !important;
+  background-position: 20% 0, 66% 0, 84% 0 !important;
+  background-repeat: no-repeat !important;
+  background-size: 1px 100%, 1px 100%, 1px 100% !important;
+}
+#view-deliveries .reference-pagination-range,
+#view-audit .reference-pagination-range,
+#view-deliveries .reference-pagination-pages,
+#view-audit .reference-pagination-pages,
+#view-deliveries .reference-pagination-jump,
+#view-audit .reference-pagination-jump {
+  border-left: 0 !important;
+  border-right: 0 !important;
+}
+#view-deliveries .qa-pagination-row[data-qa-pager="delivery-pagination"] > .qa-pagination-footer,
+#view-audit .qa-pagination-row[data-qa-pager="audit-pagination"] > .qa-pagination-footer {
+  border-left: 0 !important;
+  border-right: 0 !important;
+}
+
+/* Users: View all opens a separate dialog. The overview card never grows. */
+.reference-users-activity-dialog {
+  background:
+    radial-gradient(circle at 70% -10%, rgba(244, 197, 66, 0.055), transparent 18rem),
+    linear-gradient(145deg, #111a24, #0d151d) !important;
+  border: 1px solid rgba(238, 184, 36, 0.38) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55) !important;
+  max-height: min(620px, calc(100vh - 48px)) !important;
+  max-width: 720px !important;
+  overflow: hidden !important;
+  padding: 0 !important;
+  width: calc(100% - 32px) !important;
+}
+.reference-users-activity-dialog::backdrop {
+  backdrop-filter: blur(5px);
+  background: rgba(2, 6, 10, 0.76);
+}
+.reference-users-activity-heading {
+  align-items: center;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+  display: flex;
+  justify-content: space-between;
+  padding: 16px 18px;
+}
+.reference-users-activity-heading h2 {
+  font-size: 1.12rem;
+  margin: 0;
+}
+.reference-users-activity-heading p {
+  color: #9ca6af;
+  font-size: 0.72rem;
+  margin: 3px 0 0;
+}
+.reference-users-activity-list {
+  display: grid;
+  gap: 0;
+  max-height: min(520px, calc(100vh - 150px));
+  overflow-y: auto;
+}
+.reference-users-activity-list .reference-users-recent-row {
+  border-bottom: 1px solid rgba(148, 163, 184, 0.11);
+  grid-template-columns: 10px minmax(120px, 0.7fr) minmax(180px, 1.3fr) auto;
+  min-height: 48px;
+  padding: 10px 18px;
+}
+.reference-users-activity-list .reference-users-recent-row:last-child {
+  border-bottom: 0;
+}
+.reference-users-activity-list .reference-users-recent-empty {
+  color: #9ca6af;
+  padding: 24px 18px;
+}
+.reference-users-recent-list.is-expanded {
+  max-height: none !important;
+  overflow: visible !important;
+  padding-right: 0 !important;
+}
+
+/* Settings: leave Regional settings untouched; only compress Updates until its
+   card bottom aligns with the regional card. */
+.reference-updates-card {
+  gap: 8px !important;
+  padding: 12px !important;
+}
+.reference-updates-card > .section-toolbar {
+  gap: 10px !important;
+  min-height: 0 !important;
+  padding-bottom: 8px !important;
+}
+.reference-updates-card .reference-update-heading-copy {
+  gap: 9px !important;
+  grid-template-columns: 38px minmax(0, 1fr) !important;
+}
+.reference-updates-card .reference-settings-card-icon {
+  font-size: 1.02rem !important;
+  height: 36px !important;
+  width: 36px !important;
+}
+.reference-updates-card .reference-update-heading-copy h2 {
+  font-size: 1.08rem !important;
+}
+.reference-updates-card .reference-update-heading-copy p {
+  font-size: 0.7rem !important;
+  line-height: 1.3 !important;
+  margin-top: 2px !important;
+}
+.reference-updates-card .reference-check-updates {
+  min-height: 36px !important;
+  padding: 0 12px !important;
+}
+.reference-updates-card > .update-panel {
+  gap: 8px !important;
+}
+.reference-updates-card .reference-update-status-card {
+  gap: 9px !important;
+  grid-template-columns: 34px minmax(0, 1fr) !important;
+  min-height: 58px !important;
+  padding: 9px 11px !important;
+}
+.reference-updates-card .reference-update-status-icon {
+  font-size: 1rem !important;
+  height: 32px !important;
+  width: 32px !important;
+}
+.reference-updates-card .reference-update-status-card strong {
+  font-size: 0.96rem !important;
+}
+.reference-updates-card .reference-update-status-card p {
+  font-size: 0.68rem !important;
+  margin-top: 2px !important;
+}
+.reference-updates-card .reference-update-version-grid {
+  gap: 8px !important;
+}
+.reference-updates-card .reference-update-version-card {
+  gap: 8px !important;
+  grid-template-columns: 34px minmax(0, 1fr) !important;
+  min-height: 70px !important;
+  padding: 9px 10px !important;
+}
+.reference-updates-card .reference-version-icon {
+  font-size: 0.95rem !important;
+  height: 30px !important;
+  width: 30px !important;
+}
+.reference-updates-card .reference-update-version-card > div {
+  gap: 2px !important;
+}
+.reference-updates-card .reference-update-version-card > div > strong:first-child,
+.reference-updates-card .reference-update-version-card small {
+  font-size: 0.66rem !important;
+}
+.reference-updates-card .reference-update-version-card #running-version,
+.reference-updates-card .reference-update-version-card #available-version {
+  font-size: 1.18rem !important;
+}
+.reference-updates-card .reference-update-checked {
+  gap: 8px !important;
+  grid-template-columns: 32px minmax(0, 1fr) !important;
+  min-height: 48px !important;
+  padding: 8px 10px !important;
+}
+.reference-updates-card .reference-update-checked-icon {
+  font-size: 0.9rem !important;
+  height: 28px !important;
+  width: 28px !important;
+}
+.reference-updates-card .reference-update-checked > div {
+  gap: 1px !important;
+}
+.reference-updates-card .reference-update-checked span,
+.reference-updates-card .reference-update-checked small {
+  font-size: 0.66rem !important;
+}
+
+/* Uploaded avatars: remove the inherited amber gradient/glow from <img> avatar
+   elements. The same neutral ring is used in Security and the sidebar. */
+.avatar.avatar-image {
+  background: #0d141b !important;
+  border: 1px solid rgba(148, 163, 184, 0.32) !important;
+  box-shadow: none !important;
+  box-sizing: border-box !important;
+  object-fit: cover !important;
+  padding: 0 !important;
+}
+#account-avatar.avatar-image {
+  border-color: rgba(148, 163, 184, 0.38) !important;
+}
+#profile-avatar.avatar-image {
+  border-color: rgba(148, 163, 184, 0.28) !important;
+}
+
+/* Security: compact Password & sessions so it finishes on the same visual row
+   as Profile & access. The two explanatory sentences were removed in JS. */
+.reference-password-card {
+  gap: 10px !important;
+  grid-template-columns: minmax(0, 1fr) 188px !important;
+  padding: 14px !important;
+}
+.reference-password-main {
+  gap: 6px !important;
+}
+.reference-password-heading h2 {
+  font-size: 0.98rem !important;
+}
+.reference-password-heading p {
+  font-size: 0.68rem !important;
+  line-height: 1.3 !important;
+  margin-top: 2px !important;
+}
+.reference-password-main #password-form {
+  gap: 5px !important;
+}
+.reference-password-main #password-form > label {
+  gap: 3px !important;
+}
+.reference-password-main #password-form > label > span {
+  font-size: 0.68rem !important;
+}
+.reference-password-main #password-form input {
+  min-height: 31px !important;
+  padding-block: 5px !important;
+}
+.reference-password-main #password-form button {
+  min-height: 34px !important;
+}
+.reference-security-posture {
+  align-content: start !important;
+  gap: 7px !important;
+  padding-left: 11px !important;
+}
+.reference-posture-block {
+  gap: 7px !important;
+  grid-template-columns: 30px minmax(0, 1fr) !important;
+}
+.reference-posture-icon {
+  font-size: 0.9rem !important;
+  height: 30px !important;
+  width: 30px !important;
+}
+.reference-posture-block > div {
+  gap: 1px !important;
+}
+.reference-posture-block small {
+  font-size: 0.64rem !important;
+}
+.reference-posture-block strong {
+  font-size: 1rem !important;
+  line-height: 1.1 !important;
+}
+.reference-security-posture ul {
+  gap: 4px !important;
+  font-size: 0.68rem !important;
+  line-height: 1.3 !important;
+}
+.reference-security-posture li::before {
+  margin-right: 6px !important;
+}
+
+@media (max-width: 820px) {
+  #view-deliveries .qa-pagination-row[data-qa-pager="delivery-pagination"],
+  #view-audit .qa-pagination-row[data-qa-pager="audit-pagination"] {
+    background-image: none !important;
+  }
+  .reference-users-activity-list .reference-users-recent-row {
+    grid-template-columns: 10px minmax(0, 1fr) auto;
+  }
+  .reference-users-activity-list .reference-users-recent-row > span:nth-child(3) {
+    grid-column: 2 / -1;
+  }
+  .reference-password-card {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+
+/* 2026-09-18 round-four screenshot corrections. */
+
+/* Destinations: suppress only the unfinished first paint. The workspace payload
+   now already carries private-destination metadata, so the accepted card set can
+   be assembled before this gate is released. */
+#view-destinations #destination-list.acceptance-destination-first-paint {
+  visibility: hidden !important;
+}
+
+/* Delivery History / Audit Log: fit the actual controls first, then draw the
+   separators with the four real grid cells. The compact pager intentionally
+   exposes only the current/nearby numeric pages; First/Previous/Next/Last and
+   direct page entry retain complete navigation. */
+#view-deliveries .qa-pagination-row[data-qa-pager="delivery-pagination"],
+#view-audit .qa-pagination-row[data-qa-pager="audit-pagination"] {
+  align-items: stretch !important;
+  background-image: none !important;
+  gap: 0 !important;
+  grid-template-columns:
+    minmax(132px, 0.82fr)
+    minmax(250px, 1.62fr)
+    minmax(106px, 0.64fr)
+    minmax(92px, 0.56fr) !important;
+  grid-template-rows: 76px !important;
+  height: 76px !important;
+  min-height: 76px !important;
+}
+
+#view-deliveries .reference-pagination-range,
+#view-audit .reference-pagination-range,
+#view-deliveries .reference-pagination-pages,
+#view-audit .reference-pagination-pages,
+#view-deliveries .reference-pagination-jump,
+#view-audit .reference-pagination-jump,
+#view-deliveries .qa-pagination-row[data-qa-pager="delivery-pagination"] > .qa-pagination-footer,
+#view-audit .qa-pagination-row[data-qa-pager="audit-pagination"] > .qa-pagination-footer {
+  align-self: stretch !important;
+  box-sizing: border-box !important;
+  height: 76px !important;
+  margin: 0 !important;
+  min-height: 76px !important;
+}
+
+#view-deliveries .reference-pagination-range,
+#view-audit .reference-pagination-range,
+#view-deliveries .reference-pagination-pages,
+#view-audit .reference-pagination-pages,
+#view-deliveries .reference-pagination-jump,
+#view-audit .reference-pagination-jump {
+  border-left: 0 !important;
+  border-right: 1px solid rgba(148, 163, 184, 0.2) !important;
+}
+
+#view-deliveries .reference-pagination-range,
+#view-audit .reference-pagination-range {
+  padding: 0 14px !important;
+}
+
+#view-deliveries .reference-pagination-pages,
+#view-audit .reference-pagination-pages {
+  gap: 4px !important;
+  justify-content: center !important;
+  padding: 0 8px !important;
+}
+
+#view-deliveries .reference-pagination-control,
+#view-audit .reference-pagination-control,
+#view-deliveries .reference-pagination-page,
+#view-audit .reference-pagination-page {
+  height: 36px !important;
+  min-width: 34px !important;
+  padding-inline: 7px !important;
+}
+
+#view-deliveries .reference-pagination-page,
+#view-audit .reference-pagination-page {
+  min-width: 30px !important;
+}
+
+#view-deliveries .reference-pagination-ellipsis,
+#view-audit .reference-pagination-ellipsis {
+  height: 36px !important;
+  min-width: 12px !important;
+}
+
+#view-deliveries .reference-pagination-jump,
+#view-audit .reference-pagination-jump {
+  align-content: center !important;
+  gap: 4px !important;
+  justify-items: center !important;
+  padding: 7px 9px !important;
+}
+
+#view-deliveries .reference-pagination-input,
+#view-audit .reference-pagination-input {
+  min-height: 36px !important;
+  width: 58px !important;
+}
+
+#view-deliveries .qa-pagination-row[data-qa-pager="delivery-pagination"] > .qa-pagination-footer,
+#view-audit .qa-pagination-row[data-qa-pager="audit-pagination"] > .qa-pagination-footer {
+  align-items: center !important;
+  border: 0 !important;
+  display: flex !important;
+  justify-content: center !important;
+  padding: 0 !important;
+  width: 100% !important;
+}
+
+#view-deliveries .qa-pagination-footer label,
+#view-audit .qa-pagination-footer label {
+  align-content: center !important;
+  box-sizing: border-box !important;
+  display: grid !important;
+  gap: 4px !important;
+  height: 76px !important;
+  justify-items: center !important;
+  margin: 0 !important;
+  min-width: 0 !important;
+  padding: 7px 9px !important;
+  width: 100% !important;
+}
+
+#view-deliveries .qa-pagination-footer select,
+#view-audit .qa-pagination-footer select {
+  min-height: 36px !important;
+  min-width: 0 !important;
+  width: 66px !important;
+}
+
+/* Security: both top cards share one row height. Profile & access stretches to
+   the Password & sessions card, while the right-hand security column uses the
+   full available height instead of collapsing into the top corner. */
+.reference-account-grid {
+  align-items: stretch !important;
+}
+
+.reference-profile-card,
+.reference-password-card {
+  align-self: stretch !important;
+  height: 100% !important;
+  min-height: 0 !important;
+}
+
+.reference-profile-card {
+  grid-template-rows: auto minmax(0, 1fr) auto !important;
+}
+
+.reference-profile-body {
+  align-self: stretch !important;
+  align-items: center !important;
+  padding-block: 22px !important;
+}
+
+.reference-password-card {
+  gap: 16px !important;
+  grid-template-columns: minmax(0, 1fr) 236px !important;
+  padding: 16px !important;
+}
+
+.reference-password-main {
+  gap: 9px !important;
+}
+
+.reference-password-heading h2 {
+  font-size: 1.02rem !important;
+}
+
+.reference-password-heading p {
+  font-size: 0.72rem !important;
+  line-height: 1.4 !important;
+  margin-top: 3px !important;
+}
+
+.reference-password-main #password-form {
+  gap: 8px !important;
+}
+
+.reference-password-main #password-form > label {
+  gap: 4px !important;
+}
+
+.reference-password-main #password-form > label > span {
+  font-size: 0.72rem !important;
+}
+
+.reference-password-main #password-form input {
+  min-height: 37px !important;
+  padding-block: 7px !important;
+}
+
+.reference-password-main #password-form button {
+  min-height: 42px !important;
+}
+
+.reference-security-posture {
+  align-content: stretch !important;
+  display: grid !important;
+  gap: 0 !important;
+  grid-template-rows: minmax(0, 1fr) 1px minmax(0, 1fr) 1px minmax(0, 1fr) !important;
+  height: 100% !important;
+  padding-left: 16px !important;
+}
+
+.reference-posture-block {
+  align-items: center !important;
+  align-self: stretch !important;
+  gap: 10px !important;
+  grid-template-columns: 38px minmax(0, 1fr) !important;
+}
+
+.reference-posture-icon {
+  font-size: 1.1rem !important;
+  height: 38px !important;
+  width: 38px !important;
+}
+
+.reference-posture-block > div {
+  align-content: center !important;
+  gap: 3px !important;
+}
+
+.reference-posture-block small {
+  font-size: 0.72rem !important;
+}
+
+.reference-posture-block strong {
+  font-size: 1.25rem !important;
+  line-height: 1.15 !important;
+}
+
+.reference-posture-divider {
+  align-self: center !important;
+  height: 1px !important;
+  width: 100% !important;
+}
+
+.reference-security-posture ul {
+  align-content: center !important;
+  align-self: stretch !important;
+  display: grid !important;
+  gap: 7px !important;
+  font-size: 0.76rem !important;
+  line-height: 1.35 !important;
+}
+
+.reference-security-posture li::before {
+  margin-right: 8px !important;
+}
+
+@media (max-width: 820px) {
+  #view-deliveries .qa-pagination-row[data-qa-pager="delivery-pagination"],
+  #view-audit .qa-pagination-row[data-qa-pager="audit-pagination"] {
+    grid-template-columns: 1fr !important;
+    grid-template-rows: repeat(4, minmax(58px, auto)) !important;
+    height: auto !important;
+  }
+
+  #view-deliveries .reference-pagination-range,
+  #view-audit .reference-pagination-range,
+  #view-deliveries .reference-pagination-pages,
+  #view-audit .reference-pagination-pages,
+  #view-deliveries .reference-pagination-jump,
+  #view-audit .reference-pagination-jump,
+  #view-deliveries .qa-pagination-row[data-qa-pager="delivery-pagination"] > .qa-pagination-footer,
+  #view-audit .qa-pagination-row[data-qa-pager="audit-pagination"] > .qa-pagination-footer,
+  #view-deliveries .qa-pagination-footer label,
+  #view-audit .qa-pagination-footer label {
+    border-bottom: 1px solid rgba(148, 163, 184, 0.14) !important;
+    border-right: 0 !important;
+    height: auto !important;
+    min-height: 58px !important;
+  }
+
+  .reference-password-card {
+    grid-template-columns: 1fr !important;
+  }
+
+  .reference-security-posture {
+    border-left: 0 !important;
+    border-top: 1px solid rgba(148, 163, 184, 0.15) !important;
+    grid-template-rows: auto 1px auto 1px auto !important;
+    padding-left: 0 !important;
+    padding-top: 16px !important;
+  }
+}
+
+
+/* 2026-09-18 round-five screenshot corrections. */
+
+/* Delivery History and Audit Log: the containing list card owns the outer
+   border. Remove the old pagination-row box so there is only one bottom edge,
+   then align the four footer cells against the same 76px track. */
+#view-deliveries .qa-pagination-row[data-qa-pager="delivery-pagination"],
+#view-audit .qa-pagination-row[data-qa-pager="audit-pagination"] {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  grid-template-rows: 76px !important;
+  height: 76px !important;
+  min-height: 76px !important;
+  overflow: visible !important;
+  padding: 0 !important;
+}
+
+#view-deliveries .delivery-history-list-footer,
+#view-audit .audit-log-list-footer {
+  border-bottom: 0 !important;
+  box-sizing: border-box !important;
+  min-height: 76px !important;
+  padding: 0 !important;
+}
+
+#view-deliveries .reference-pagination-range,
+#view-audit .reference-pagination-range,
+#view-deliveries .reference-pagination-pages,
+#view-audit .reference-pagination-pages,
+#view-deliveries .reference-pagination-jump,
+#view-audit .reference-pagination-jump,
+#view-deliveries .qa-pagination-row[data-qa-pager="delivery-pagination"] > .qa-pagination-footer,
+#view-audit .qa-pagination-row[data-qa-pager="audit-pagination"] > .qa-pagination-footer {
+  height: 76px !important;
+  min-height: 76px !important;
+}
+
+#view-deliveries .reference-pagination-jump,
+#view-audit .reference-pagination-jump {
+  align-content: start !important;
+  grid-template-rows: 14px 36px !important;
+  padding: 7px 9px 19px !important;
+}
+
+#view-deliveries .qa-pagination-footer label,
+#view-audit .qa-pagination-footer label {
+  align-content: start !important;
+  grid-template-rows: 14px 36px !important;
+  padding: 7px 9px 19px !important;
+}
+
+#view-deliveries .reference-pagination-label,
+#view-audit .reference-pagination-label,
+#view-deliveries .qa-pagination-footer label > span,
+#view-audit .qa-pagination-footer label > span {
+  line-height: 14px !important;
+  margin: 0 !important;
+}
+
+#view-deliveries .reference-pagination-input,
+#view-audit .reference-pagination-input,
+#view-deliveries .qa-pagination-footer select,
+#view-audit .qa-pagination-footer select {
+  align-self: start !important;
+  margin: 0 !important;
+}
+
+/* Settings: Regional settings remains the sizing reference. The duplicate
+   legacy last-checked line is hidden; JS sizes only Updates to Regional. */
+.reference-updates-card {
+  box-sizing: border-box !important;
+}
+.reference-updates-card #update-check-metadata {
+  display: none !important;
+}
+
+@media (max-width: 1180px) {
+  .reference-updates-card {
+    height: auto !important;
+  }
+}
+
+@media (max-width: 820px) {
+  #view-deliveries .qa-pagination-row[data-qa-pager="delivery-pagination"],
+  #view-audit .qa-pagination-row[data-qa-pager="audit-pagination"] {
+    height: auto !important;
+    overflow: hidden !important;
+  }
+
+  #view-deliveries .reference-pagination-jump,
+  #view-audit .reference-pagination-jump,
+  #view-deliveries .qa-pagination-footer label,
+  #view-audit .qa-pagination-footer label {
+    align-content: center !important;
+    grid-template-rows: auto auto !important;
+    padding: 8px 10px !important;
+  }
+}
+
+
+/* 2026-09-18 round-six refresh and Settings alignment corrections. */
+
+/* Regional settings uses Updates as the heading reference: same icon box,
+   title/copy scale, and top-row rhythm. The obsolete timezone sentence is not
+   part of the accepted layout. */
+.reference-regional-card > .panel-heading {
+  align-items: center !important;
+  border-bottom: 1px solid rgba(217, 169, 51, 0.2) !important;
+  gap: 9px !important;
+  grid-template-columns: 38px minmax(0, 1fr) !important;
+  min-height: 0 !important;
+  padding-bottom: 8px !important;
+}
+
+.reference-regional-card .reference-settings-card-icon {
+  font-size: 1.02rem !important;
+  height: 36px !important;
+  width: 36px !important;
+}
+
+.reference-regional-card h2 {
+  font-size: 1.08rem !important;
+}
+
+.reference-regional-card .panel-heading p {
+  font-size: 0.7rem !important;
+  line-height: 1.3 !important;
+  margin-top: 2px !important;
+}
+
+.reference-regional-info {
+  display: none !important;
+}
+
+/* The Delivery History page-size control is created before its pager exists.
+   Keep that construction-only node invisible until qaArrangePaginationFooter
+   moves it into the real footer row. */
+#view-deliveries > .qa-delivery-footer[hidden] {
+  display: none !important;
+}
+
+
+/* 2026-09-18 round-seven first-paint and Security token acceptance. */
+
+/* Settings: let the CSS grid establish the shared bottom edge. The old
+   measured inline height could clip nested Updates cards while fonts and
+   cached data were settling after F5. */
+.reference-settings-grid {
+  align-items: stretch !important;
+}
+.reference-settings-grid > .reference-regional-card,
+.reference-settings-grid > .reference-updates-card {
+  align-self: stretch !important;
+  height: auto !important;
+}
+.reference-updates-card {
+  min-height: 0 !important;
+  overflow: visible !important;
+}
+.reference-updates-card > .update-panel,
+.reference-updates-card .reference-update-status-card,
+.reference-updates-card .reference-update-version-grid,
+.reference-updates-card .reference-update-version-card,
+.reference-updates-card .reference-update-checked {
+  box-sizing: border-box !important;
+  min-width: 0 !important;
+}
+
+/* Security > API tokens reference layout. */
+.reference-api-tokens {
+  display: grid !important;
+  gap: 12px !important;
+  margin-top: 18px !important;
+}
+.reference-api-tokens > .section-toolbar {
+  align-items: center !important;
+  border-bottom: 1px solid rgba(217, 169, 51, 0.18) !important;
+  display: flex !important;
+  justify-content: space-between !important;
+  margin: 0 !important;
+  min-height: 62px !important;
+  padding: 0 0 12px !important;
+}
+.reference-api-tokens > .section-toolbar > div {
+  display: grid !important;
+  gap: 4px !important;
+}
+.reference-api-tokens > .section-toolbar h2 {
+  font-size: 1.45rem !important;
+  margin: 0 !important;
+}
+.reference-api-tokens > .section-toolbar p {
+  color: #c4bdb2 !important;
+  font-size: 0.86rem !important;
+  margin: 0 !important;
+}
+.reference-api-tokens > .section-toolbar [data-action="new-token"] {
+  min-height: 44px !important;
+  padding-inline: 18px !important;
+}
+.reference-api-tokens > .table-panel {
+  background:
+    radial-gradient(circle at 88% 0%, rgba(244, 197, 66, 0.045), transparent 32%),
+    linear-gradient(145deg, rgba(18, 25, 31, 0.98), rgba(12, 18, 23, 0.99)) !important;
+  border: 1px solid rgba(148, 163, 184, 0.2) !important;
+  border-radius: 13px !important;
+  overflow: hidden !important;
+}
+.reference-token-search-bar {
+  align-items: center;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+  display: flex;
+  min-height: 64px;
+  padding: 10px 16px;
+}
+.reference-token-search {
+  background: rgba(8, 13, 18, 0.62) !important;
+  border: 1px solid rgba(148, 163, 184, 0.25) !important;
+  border-radius: 9px !important;
+  color: #e5e8eb !important;
+  font-size: 0.86rem !important;
+  min-height: 42px !important;
+  padding: 0 13px !important;
+  width: min(380px, 100%) !important;
+}
+.reference-token-search::placeholder {
+  color: #8e969e !important;
+}
+.reference-api-tokens .table-scroll {
+  overflow-x: auto !important;
+}
+.reference-api-tokens table {
+  min-width: 880px !important;
+  width: 100% !important;
+}
+.reference-api-tokens thead {
+  background: rgba(217, 169, 51, 0.055) !important;
+}
+.reference-api-tokens th {
+  color: #f0ece4 !important;
+  font-size: 0.72rem !important;
+  letter-spacing: 0.09em !important;
+  padding: 13px 18px !important;
+  text-transform: uppercase !important;
+}
+.reference-api-tokens td {
+  border-top: 1px solid rgba(217, 169, 51, 0.12) !important;
+  padding: 12px 18px !important;
+  vertical-align: middle !important;
+}
+.reference-api-tokens tbody tr[hidden] {
+  display: none !important;
+}
+.reference-api-tokens td:first-child strong {
+  display: block !important;
+  font-size: 0.86rem !important;
+}
+.reference-api-tokens td:first-child small {
+  color: #b2aba1 !important;
+  display: block !important;
+  font-size: 0.72rem !important;
+  margin-top: 3px !important;
+}
+.reference-api-tokens th:last-child,
+.reference-api-tokens td:last-child {
+  text-align: right !important;
+}
+.reference-api-tokens .row-actions {
+  align-items: center !important;
+  display: flex !important;
+  gap: 8px !important;
+  justify-content: flex-end !important;
+}
+.reference-token-footer {
+  align-items: center;
+  border-top: 1px solid rgba(148, 163, 184, 0.14);
+  color: #cbd2d8;
+  display: flex;
+  justify-content: space-between;
+  min-height: 70px;
+  padding: 10px 18px;
+}
+.reference-token-range {
+  font-size: 0.84rem;
+}
+.reference-token-pager,
+.reference-token-pages {
+  align-items: center;
+  display: inline-flex;
+  gap: 8px;
+}
+.reference-token-pager button {
+  align-items: center;
+  background: #101820;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: 8px;
+  color: #dce2e7;
+  display: inline-flex;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 800;
+  height: 40px;
+  justify-content: center;
+  min-width: 40px;
+  padding: 0 10px;
+}
+.reference-token-pager button.is-current {
+  background: #f0bd2d;
+  border-color: #f4ca4e;
+  color: #17120a;
+}
+.reference-token-pager button:disabled {
+  cursor: default;
+  opacity: 0.32;
+}
+
+@media (max-width: 760px) {
+  .reference-api-tokens > .section-toolbar,
+  .reference-token-footer {
+    align-items: stretch !important;
+    flex-direction: column !important;
+  }
+  .reference-api-tokens > .section-toolbar [data-action="new-token"] {
+    align-self: start !important;
+  }
+  .reference-token-footer {
+    gap: 12px !important;
+  }
+}
+
+
+/* Profile reference and MFA states. */
+.reference-account-grid {
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 16px !important;
+}
+.reference-profile-card {
+  background: radial-gradient(circle at 78% 16%, rgba(45,128,193,.08), transparent 26rem), linear-gradient(145deg, rgba(4,24,38,.98), rgba(3,18,29,.99)) !important;
+  border: 1px solid rgba(202,164,45,.34) !important;
+  border-radius: 14px !important;
+  padding: 26px 28px 24px !important;
+}
+.reference-account-card-heading { grid-template-columns: 6px minmax(0,1fr) !important; gap: 18px !important; }
+.reference-account-card-heading > span { background:#ffc52b !important; min-height:46px !important; width:6px !important; }
+.reference-account-card-heading h2 { font-size:1.55rem !important; }
+.reference-account-card-heading p { color:#9dbbe4 !important; font-size:.98rem !important; margin-top:4px !important; }
+.reference-profile-top { display:grid; gap:24px; grid-template-columns:minmax(0,1.34fr) minmax(320px,.96fr); margin-top:24px; }
+.reference-profile-body,.reference-access-status { box-sizing:border-box; min-height:286px; }
+.reference-profile-body {
+  align-items:center !important; background:linear-gradient(145deg,rgba(6,30,47,.92),rgba(4,22,35,.96));
+  border:1px solid rgba(36,112,157,.52); border-radius:14px; display:grid !important; gap:30px !important;
+  grid-template-columns:170px minmax(0,1fr) !important; padding:34px 38px !important;
+}
+.reference-profile-body #account-avatar { border:2px solid rgba(82,179,245,.9) !important; box-shadow:0 0 24px rgba(25,150,236,.18); height:150px !important; width:150px !important; }
+.reference-profile-copy { gap:6px !important; }
+.reference-profile-copy #account-name { font-size:1.5rem !important; }
+.reference-profile-copy #account-role,.reference-profile-copy #account-session { color:#9dbbe4; }
+.reference-profile-copy #account-role { font-size:1rem !important; }
+.reference-profile-copy #account-session { font-size:.88rem !important; }
+.reference-profile-copy .avatar-form { align-items:center; display:flex !important; flex-wrap:wrap; gap:14px !important; margin-top:16px !important; }
+.reference-profile-copy .avatar-form .button,.reference-profile-copy .avatar-form .text-button { font-size:.88rem !important; min-height:44px !important; }
+.reference-access-status {
+  align-items:center; background:radial-gradient(circle at 32% 48%,rgba(244,196,45,.12),transparent 12rem),linear-gradient(145deg,rgba(9,29,42,.96),rgba(5,23,34,.98));
+  border:1px solid rgba(211,170,46,.72); border-radius:14px; display:grid; gap:30px; grid-template-columns:110px minmax(0,1fr); padding:34px;
+}
+.reference-access-status-icon { align-items:center; border:2px solid #ffc52b; border-radius:50%; box-shadow:0 0 24px rgba(255,197,43,.22); color:#ffc52b; display:flex; height:96px; justify-content:center; width:96px; }
+.reference-access-status-icon svg { fill:none; height:54px; stroke:currentColor; stroke-linecap:round; stroke-linejoin:round; stroke-width:1.7; width:54px; }
+.reference-access-status-copy { display:grid; gap:7px; }
+.reference-access-status-copy > small,.reference-access-status-copy > p { color:#9dbbe4; }
+.reference-access-status-copy > small { font-size:.92rem; }
+.reference-access-status-copy > strong { color:#f4f7fa; font-size:1.55rem; }
+.reference-access-status-copy > p { font-size:.9rem; margin:0 0 10px; }
+.reference-system-status { align-items:center; border:1px solid rgba(16,185,129,.62); border-radius:999px; color:#50e6ad; display:inline-flex; gap:10px; justify-self:start; padding:10px 18px; }
+.reference-system-status i { background:#2ee59d; border-radius:50%; box-shadow:0 0 12px rgba(46,229,157,.55); height:10px; width:10px; }
+.reference-system-status b { font-size:.86rem; font-weight:600; }
+.reference-system-status.is-warning { border-color:rgba(245,179,45,.62); color:#ffc54d; }
+.reference-system-status.is-warning i { background:#ffc54d; box-shadow:0 0 12px rgba(255,197,77,.45); }
+.reference-account-meta {
+  border-top:1px solid rgba(148,163,184,.16) !important; display:grid !important; gap:18px !important;
+  grid-template-columns:repeat(3,minmax(0,1fr)) !important; margin-top:24px; padding-top:24px !important;
+}
+.reference-account-meta-item {
+  align-items:center !important; background:linear-gradient(145deg,rgba(7,31,48,.94),rgba(4,23,36,.98)); border:1px solid rgba(37,103,144,.52);
+  border-radius:13px; display:grid !important; gap:18px !important; grid-template-columns:52px minmax(0,1fr) !important; min-height:112px; padding:18px 22px;
+}
+.reference-account-meta-icon { background:rgba(28,64,89,.45) !important; color:#ffc52b !important; font-size:1.25rem; height:52px !important; width:52px !important; }
+.reference-account-meta-copy { align-content:center; display:grid; gap:4px; min-width:0; }
+.reference-account-meta-item small { color:#9dbbe4 !important; font-size:.82rem !important; }
+.reference-account-meta-item strong { color:#f4f7fa; font-size:1.12rem !important; }
+.reference-account-meta-mfa.is-enabled .reference-account-meta-icon { background:rgba(14,117,81,.34) !important; border:1px solid rgba(45,225,150,.32); color:#34e69b !important; }
+.reference-mfa-action { background:transparent; border:0; color:#9dbbe4; cursor:pointer; font:inherit; font-size:.7rem; justify-self:start; padding:2px 0; }
+.reference-mfa-action:hover,.reference-mfa-action:focus-visible { color:#ffc52b; outline:none; text-decoration:underline; }
+.reference-password-card { margin-top:0 !important; }
+.reference-mfa-dialog { max-width:520px !important; }
+.reference-mfa-dialog .mfa-panel { display:grid; gap:16px; padding-top:8px; }
+.reference-mfa-dialog .mfa-panel[hidden] { display:none !important; }
+.reference-mfa-dialog .mfa-panel > p { color:#9fb0bf; line-height:1.55; margin:0; }
+.mfa-secret-box { background:rgba(3,24,37,.86); border:1px solid rgba(43,112,151,.6); border-radius:10px; display:grid; gap:8px; padding:12px; }
+.mfa-secret-box small { color:#9dbbe4; }
+.mfa-secret-box > div { align-items:center; display:flex; gap:10px; }
+.mfa-secret-box code { color:#ffc52b; flex:1 1 auto; font-size:.92rem; overflow-wrap:anywhere; }
+@media(max-width:1050px){.reference-profile-top{grid-template-columns:1fr}.reference-profile-body,.reference-access-status{min-height:0}}
+@media(max-width:720px){
+  .reference-profile-body{grid-template-columns:1fr !important;justify-items:start;padding:24px !important}
+  .reference-access-status{grid-template-columns:78px minmax(0,1fr);padding:24px}
+  .reference-access-status-icon{height:70px;width:70px}
+  .reference-account-meta{grid-template-columns:1fr !important}
+}
+
+
+/* Compact Profile two-column layout. */
+@media (min-width: 1181px) {
+  .reference-account-grid {
+    align-items: stretch !important;
+    gap: 12px !important;
+    grid-template-columns: minmax(360px, 0.88fr) minmax(520px, 1.12fr) !important;
+  }
+
+  .reference-profile-card,
+  .reference-password-card {
+    align-self: stretch !important;
+    box-sizing: border-box !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    padding: 16px !important;
+  }
+
+  .reference-profile-card {
+    display: grid !important;
+    gap: 0 !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: auto auto auto auto !important;
+  }
+
+  .reference-profile-body {
+    align-items: center !important;
+    display: grid !important;
+    gap: 14px !important;
+    grid-template-columns: 76px minmax(0, 1fr) !important;
+    min-height: 0 !important;
+    padding: 14px 4px 12px !important;
+  }
+
+  .reference-profile-body #account-avatar {
+    height: 72px !important;
+    width: 72px !important;
+  }
+
+  .reference-profile-copy {
+    align-content: center !important;
+    display: grid !important;
+    gap: 3px !important;
+  }
+
+  .reference-profile-copy #account-name {
+    font-size: 1rem !important;
+  }
+
+  .reference-profile-copy #account-role {
+    font-size: 0.78rem !important;
+  }
+
+  .reference-profile-copy #account-session {
+    font-size: 0.7rem !important;
+  }
+
+  .reference-profile-copy .avatar-form {
+    gap: 8px !important;
+    margin-top: 8px !important;
+  }
+
+  .reference-profile-copy .avatar-form .button,
+  .reference-profile-copy .avatar-form .text-button {
+    min-height: 34px !important;
+  }
+
+  .reference-access-status {
+    align-items: center !important;
+    background:
+      radial-gradient(circle at 8% 50%, rgba(244, 196, 45, 0.09), transparent 8rem),
+      linear-gradient(145deg, rgba(8, 29, 42, 0.96), rgba(5, 22, 34, 0.98)) !important;
+    border: 1px solid rgba(211, 170, 46, 0.5) !important;
+    border-radius: 10px !important;
+    display: grid !important;
+    gap: 10px !important;
+    grid-template-columns: 42px minmax(0, 1fr) !important;
+    min-height: 0 !important;
+    padding: 9px 11px !important;
+  }
+
+  .reference-access-status-icon {
+    height: 40px !important;
+    width: 40px !important;
+  }
+
+  .reference-access-status-icon svg {
+    height: 23px !important;
+    width: 23px !important;
+  }
+
+  .reference-access-status-copy {
+    align-items: center !important;
+    column-gap: 8px !important;
+    display: grid !important;
+    grid-template-columns: auto auto !important;
+    row-gap: 2px !important;
+  }
+
+  .reference-access-status-copy > small {
+    font-size: 0.64rem !important;
+  }
+
+  .reference-access-status-copy > strong {
+    font-size: 0.86rem !important;
+  }
+
+  .reference-access-status-copy > p {
+    display: none !important;
+  }
+
+  .reference-system-status {
+    grid-column: 1 / -1 !important;
+    gap: 6px !important;
+    justify-self: start !important;
+    padding: 4px 9px !important;
+  }
+
+  .reference-system-status i {
+    height: 7px !important;
+    width: 7px !important;
+  }
+
+  .reference-system-status b {
+    font-size: 0.64rem !important;
+  }
+
+  .reference-account-meta {
+    gap: 6px !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    margin-top: 12px !important;
+    padding-top: 12px !important;
+  }
+
+  .reference-account-meta-item {
+    gap: 7px !important;
+    grid-template-columns: 30px minmax(0, 1fr) !important;
+    min-height: 58px !important;
+    padding: 7px 8px !important;
+  }
+
+  .reference-account-meta-icon {
+    height: 30px !important;
+    width: 30px !important;
+  }
+
+  .reference-account-meta-item small {
+    font-size: 0.62rem !important;
+  }
+
+  .reference-account-meta-item strong {
+    font-size: 0.76rem !important;
+  }
+
+  .reference-mfa-action {
+    font-size: 0.62rem !important;
+    padding: 1px 0 !important;
+  }
+
+  .reference-password-card {
+    gap: 14px !important;
+    grid-template-columns: minmax(0, 1fr) 220px !important;
+  }
+
+  .reference-password-main {
+    gap: 8px !important;
+  }
+
+  .reference-password-main #password-form {
+    gap: 7px !important;
+  }
+
+  .reference-password-main #password-form input {
+    min-height: 36px !important;
+  }
+
+  .reference-password-main #password-form button {
+    min-height: 40px !important;
+  }
+
+  .reference-security-posture {
+    gap: 8px !important;
+    padding-left: 14px !important;
+  }
+}
+
+@media (max-width: 1180px) {
+  .reference-account-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .reference-profile-card,
+  .reference-password-card {
+    height: auto !important;
+  }
+}
+
+
+/* Profile reference alignment. */
+@media (min-width: 1181px) {
+  .reference-profile-card {
+    column-gap: 14px !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.08fr) minmax(250px, 0.92fr) !important;
+    grid-template-rows: auto minmax(142px, 1fr) auto !important;
+    row-gap: 0 !important;
+  }
+
+  .reference-profile-card .reference-account-card-heading {
+    grid-column: 1 / -1 !important;
+    grid-row: 1 !important;
+    margin-bottom: 8px !important;
+  }
+
+  .reference-profile-body {
+    align-self: stretch !important;
+    gap: 14px !important;
+    grid-column: 1 !important;
+    grid-row: 2 !important;
+    grid-template-columns: 96px minmax(0, 1fr) !important;
+    padding: 18px 8px 16px 4px !important;
+  }
+
+  .reference-profile-body #account-avatar {
+    height: 92px !important;
+    width: 92px !important;
+  }
+
+  .reference-profile-copy #account-name {
+    font-size: 1.08rem !important;
+  }
+
+  .reference-profile-copy #account-role {
+    font-size: 0.82rem !important;
+  }
+
+  .reference-profile-copy #account-session {
+    font-size: 0.72rem !important;
+  }
+
+  .reference-profile-copy .avatar-form {
+    align-items: center !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 9px !important;
+    margin-top: 10px !important;
+  }
+
+  .reference-access-status {
+    align-self: stretch !important;
+    gap: 14px !important;
+    grid-column: 2 !important;
+    grid-row: 2 !important;
+    grid-template-columns: 64px minmax(0, 1fr) !important;
+    padding: 18px 16px !important;
+  }
+
+  .reference-access-status-icon {
+    height: 62px !important;
+    width: 62px !important;
+  }
+
+  .reference-access-status-icon svg {
+    height: 34px !important;
+    width: 34px !important;
+  }
+
+  .reference-access-status-copy {
+    align-content: center !important;
+    display: grid !important;
+    gap: 3px !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .reference-access-status-copy > small {
+    font-size: 0.72rem !important;
+  }
+
+  .reference-access-status-copy > strong {
+    font-size: 1.08rem !important;
+  }
+
+  .reference-access-status-copy > p {
+    display: block !important;
+    font-size: 0.72rem !important;
+    margin: 0 0 6px !important;
+  }
+
+  .reference-system-status {
+    grid-column: 1 !important;
+    padding: 6px 10px !important;
+  }
+
+  .reference-account-meta {
+    gap: 10px !important;
+    grid-column: 1 / -1 !important;
+    grid-row: 3 !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    margin-top: 10px !important;
+    padding-top: 14px !important;
+  }
+
+  .reference-account-meta-item {
+    gap: 10px !important;
+    grid-template-columns: 38px minmax(0, 1fr) !important;
+    min-height: 72px !important;
+    padding: 11px 12px !important;
+  }
+
+  .reference-account-meta-icon {
+    height: 38px !important;
+    width: 38px !important;
+  }
+
+  .reference-account-meta-item small {
+    font-size: 0.7rem !important;
+  }
+
+  .reference-account-meta-item strong {
+    font-size: 0.88rem !important;
+  }
+}
+
+
+/* Security MFA and import preview refinements. */
+@media (min-width: 1181px) {
+  .reference-profile-body #account-avatar {
+    justify-self: end !important;
+  }
+}
+
+.reference-mfa-dialog {
+  max-width: 660px !important;
+}
+
+.reference-mfa-dialog .mfa-setup-grid {
+  align-items: stretch;
+  display: grid;
+  gap: 14px;
+  grid-template-columns: 180px minmax(0, 1fr);
+}
+
+.reference-mfa-dialog .mfa-qr-box {
+  align-items: center;
+  background: rgba(3, 24, 37, 0.86);
+  border: 1px solid rgba(43, 112, 151, 0.6);
+  border-radius: 10px;
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  min-height: 176px;
+  padding: 12px;
+}
+
+.reference-mfa-dialog .mfa-qr-box img {
+  background: #fff;
+  border-radius: 7px;
+  display: block;
+  height: 142px;
+  padding: 7px;
+  width: 142px;
+}
+
+.reference-mfa-dialog .mfa-qr-box img[hidden] {
+  display: none !important;
+}
+
+.reference-mfa-dialog .mfa-qr-box small {
+  color: #9dbbe4;
+  font-size: 0.68rem;
+  text-align: center;
+}
+
+.reference-mfa-dialog .mfa-secret-box {
+  align-content: center;
+  min-width: 0;
+}
+
+.reference-import-preview-dialog {
+  background:
+    radial-gradient(circle at 18% 0, rgba(27, 76, 108, 0.23), transparent 25rem),
+    linear-gradient(145deg, #0a141d, #071019) !important;
+  border: 1px solid rgba(224, 181, 48, 0.58) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 22px 64px rgba(0, 0, 0, 0.46) !important;
+  max-height: min(92vh, 920px) !important;
+  max-width: min(1080px, 96vw) !important;
+  overflow: auto !important;
+  padding: 18px !important;
+  width: min(1080px, 96vw) !important;
+}
+
+.reference-import-preview-dialog .reference-import-preview-heading {
+  border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+  margin-bottom: 10px;
+  padding-bottom: 10px;
+}
+
+.reference-import-preview-dialog .reference-import-preview-heading .eyebrow {
+  color: #f0bd2d;
+  font-size: 0.67rem;
+  letter-spacing: 0.16em;
+  margin-bottom: 4px;
+}
+
+.reference-import-preview-dialog .reference-import-preview-heading h2 {
+  font-size: 1.34rem;
+  margin: 0;
+}
+
+.reference-import-preview-dialog .reference-import-summary {
+  color: #aeb9c4;
+  font-size: 0.78rem;
+  margin: 0 0 12px;
+}
+
+.reference-import-metrics {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  margin-bottom: 12px;
+}
+
+.reference-import-metric {
+  align-items: center;
+  background: linear-gradient(145deg, rgba(10, 28, 41, 0.96), rgba(7, 20, 30, 0.98));
+  border: 1px solid rgba(62, 93, 117, 0.58);
+  border-radius: 8px;
+  display: grid;
+  gap: 8px;
+  grid-template-columns: 34px minmax(0, 1fr);
+  min-height: 72px;
+  padding: 9px 10px;
+}
+
+.reference-import-metric-icon {
+  align-items: center;
+  color: #7db4e8;
+  display: flex;
+  font-size: 1.35rem;
+  justify-content: center;
+}
+
+.reference-import-metric.is-error .reference-import-metric-icon,
+.reference-import-metric.is-error strong {
+  color: #ff666b;
+}
+
+.reference-import-metric.is-warning .reference-import-metric-icon,
+.reference-import-metric.is-warning strong {
+  color: #f0bd2d;
+}
+
+.reference-import-metric > div {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.reference-import-metric small {
+  color: #9fb0c0;
+  font-size: 0.66rem;
+  line-height: 1.15;
+}
+
+.reference-import-metric strong {
+  color: #eef4f8;
+  font-size: 1rem;
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reference-import-metric em {
+  border-radius: 999px;
+  font-size: 0.58rem;
+  font-style: normal;
+  justify-self: start;
+  margin-top: 2px;
+  padding: 2px 6px;
+}
+
+.reference-import-metric em.is-present,
+.reference-import-metric em.is-valid {
+  background: rgba(48, 185, 124, 0.18);
+  color: #68e0a6;
+}
+
+.reference-import-metric em.is-missing,
+.reference-import-metric em.is-invalid {
+  background: rgba(224, 80, 80, 0.18);
+  color: #ff8383;
+}
+
+.reference-import-workbench {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1.42fr) minmax(340px, 0.86fr);
+  min-height: 342px;
+}
+
+.reference-import-code-panel,
+.reference-import-issues-panel {
+  background: rgba(5, 17, 26, 0.9);
+  border: 1px solid rgba(48, 82, 108, 0.72);
+  border-radius: 8px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.reference-import-code-panel,
+.reference-import-issues-panel {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.reference-import-code-panel > header,
+.reference-import-issues-panel > header {
+  align-items: center;
+  background: rgba(11, 28, 41, 0.9);
+  border-bottom: 1px solid rgba(48, 82, 108, 0.55);
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  min-height: 42px;
+  padding: 8px 12px;
+}
+
+.reference-import-panel-title {
+  align-items: center;
+  color: #8eaaca;
+  display: inline-flex;
+  font-size: 0.63rem;
+  font-weight: 800;
+  gap: 8px;
+  letter-spacing: 0.08em;
+}
+
+.reference-import-panel-title b {
+  color: #65aee8;
+  font-size: 0.86rem;
+}
+
+.reference-import-panel-title.is-error,
+.reference-import-panel-title.is-error b {
+  color: #ff656b;
+}
+
+.reference-import-code-actions {
+  align-items: center;
+  display: inline-flex;
+  gap: 6px;
+}
+
+.reference-import-code-actions small {
+  background: rgba(37, 73, 105, 0.5);
+  border: 1px solid rgba(74, 111, 146, 0.5);
+  border-radius: 5px;
+  color: #a8c0d9;
+  font-size: 0.58rem;
+  padding: 4px 8px;
+}
+
+.reference-import-code-actions .icon-button {
+  height: 28px;
+  min-height: 28px;
+  width: 28px;
+}
+
+.reference-import-code-panel #import-result {
+  background: linear-gradient(145deg, #061520, #041019) !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  color: #cfe1ef !important;
+  font-size: 0.68rem !important;
+  line-height: 1.45 !important;
+  margin: 0 !important;
+  max-height: 360px !important;
+  min-height: 300px !important;
+  overflow: auto !important;
+  padding: 12px 14px !important;
+  white-space: pre !important;
+}
+
+.reference-import-issues-panel > header select {
+  background: #0d1821;
+  border: 1px solid #304150;
+  border-radius: 6px;
+  color: #dce5ec;
+  font-size: 0.66rem;
+  min-height: 30px;
+  padding: 4px 26px 4px 9px;
+}
+
+.reference-import-issue-list {
+  display: grid;
+  align-content: start;
+  max-height: 360px;
+  overflow: auto;
+  padding: 4px 10px;
+}
+
+.reference-import-issue {
+  align-items: center;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.11);
+  display: grid;
+  gap: 8px;
+  grid-template-columns: 18px 20px minmax(0, 1fr) auto;
+  min-height: 44px;
+  padding: 6px 0;
+}
+
+.reference-import-issue-index {
+  color: #82919e;
+  font-size: 0.62rem;
+  text-align: center;
+}
+
+.reference-import-issue-icon {
+  align-items: center;
+  background: rgba(234, 77, 82, 0.95);
+  border-radius: 50%;
+  color: #111820;
+  display: flex;
+  font-size: 0.68rem;
+  font-weight: 900;
+  height: 16px;
+  justify-content: center;
+  width: 16px;
+}
+
+.reference-import-issue.is-warning .reference-import-issue-icon {
+  background: #f0bd2d;
+}
+
+.reference-import-issue-text {
+  color: #cbd6df;
+  font-size: 0.64rem;
+  line-height: 1.28;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.reference-import-issue > small {
+  color: #ff6c71;
+  font-size: 0.58rem;
+}
+
+.reference-import-issue.is-warning > small {
+  color: #f0bd2d;
+}
+
+.reference-import-issues-more {
+  border-top: 1px solid rgba(148, 163, 184, 0.12);
+  color: #8ea0af;
+  font-size: 0.64rem;
+  margin: 0;
+  padding: 8px 12px;
+}
+
+.reference-import-preview-dialog .reference-import-actions {
+  border-top: 1px solid rgba(148, 163, 184, 0.15);
+  margin-top: 12px;
+  padding-top: 12px;
+}
+
+.reference-import-preview-dialog #import-apply:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+@media (max-width: 900px) {
+  .reference-mfa-dialog .mfa-setup-grid,
+  .reference-import-workbench {
+    grid-template-columns: 1fr;
+  }
+
+  .reference-import-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .reference-import-code-panel #import-result,
+  .reference-import-issue-list {
+    max-height: 280px !important;
+  }
+}
+
+
+/* Full-card MFA control and approved authenticator setup. */
+.reference-account-meta-mfa {
+  appearance: none;
+  -webkit-appearance: none;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  width: 100%;
+}
+
+.reference-account-meta-mfa:hover,
+.reference-account-meta-mfa:focus-visible {
+  border-color: rgba(241, 187, 38, 0.78) !important;
+  box-shadow: 0 0 0 1px rgba(241, 187, 38, 0.15), inset 0 0 22px rgba(241, 187, 38, 0.05);
+  outline: none;
+}
+
+.reference-account-meta-mfa.is-enabled .reference-mfa-action {
+  color: #ffcf3d;
+}
+
+.reference-account-meta-mfa.is-disabled .reference-mfa-action {
+  color: #82bfff;
+}
+
+.reference-mfa-dialog {
+  background:
+    radial-gradient(circle at 12% 0, rgba(28, 78, 108, 0.24), transparent 26rem),
+    linear-gradient(145deg, #0b151e, #071019) !important;
+  border: 1px solid rgba(206, 161, 39, 0.52) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 24px 72px rgba(0, 0, 0, 0.52) !important;
+  max-height: min(94vh, 760px) !important;
+  max-width: min(790px, calc(100vw - 32px)) !important;
+  overflow: auto !important;
+  padding: 20px !important;
+  width: min(790px, calc(100vw - 32px)) !important;
+}
+
+.reference-mfa-dialog .mfa-reference-heading {
+  align-items: start;
+  display: flex;
+  gap: 18px;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+
+.reference-mfa-dialog .mfa-reference-heading h2 {
+  color: #f2f5f7;
+  font-size: 1.65rem;
+  line-height: 1.15;
+  margin: 0 0 8px;
+}
+
+.reference-mfa-dialog .mfa-reference-heading p {
+  color: #9fb0bf;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  margin: 0;
+}
+
+.reference-mfa-dialog .mfa-reference-heading .icon-button {
+  flex: 0 0 auto;
+  height: 42px;
+  width: 42px;
+}
+
+.reference-mfa-dialog .mfa-reference-methods {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 1fr 1.08fr;
+}
+
+.reference-mfa-dialog .mfa-reference-choice {
+  background:
+    radial-gradient(circle at 10% 10%, rgba(31, 88, 122, 0.18), transparent 18rem),
+    rgba(6, 20, 30, 0.88);
+  border: 1px solid rgba(29, 93, 132, 0.76);
+  border-radius: 11px;
+  min-height: 284px;
+  padding: 18px;
+}
+
+.reference-mfa-dialog .mfa-reference-choice-heading {
+  align-items: start;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 54px minmax(0, 1fr);
+}
+
+.reference-mfa-dialog .mfa-reference-choice-icon,
+.reference-mfa-dialog .mfa-reference-code-icon {
+  align-items: center;
+  background: linear-gradient(145deg, #143249, #0a2030);
+  border: 1px solid rgba(47, 108, 148, 0.42);
+  border-radius: 50%;
+  color: #4caeff;
+  display: inline-flex;
+  font-size: 1.45rem;
+  height: 54px;
+  justify-content: center;
+  width: 54px;
+}
+
+.reference-mfa-dialog .mfa-reference-key-icon {
+  font-size: 1.8rem;
+  transform: rotate(-24deg);
+}
+
+.reference-mfa-dialog .mfa-reference-choice-heading strong,
+.reference-mfa-dialog .mfa-reference-code-heading strong {
+  color: #eef4f8;
+  display: block;
+  font-size: 1rem;
+  margin-top: 3px;
+}
+
+.reference-mfa-dialog .mfa-reference-choice-heading p,
+.reference-mfa-dialog .mfa-reference-code-heading p {
+  color: #9fb0bf;
+  font-size: 0.82rem;
+  line-height: 1.35;
+  margin: 4px 0 0;
+}
+
+.reference-mfa-dialog .mfa-reference-qr-card {
+  align-content: start;
+  display: grid;
+  justify-items: center;
+}
+
+.reference-mfa-dialog .mfa-reference-qr-card .mfa-reference-choice-heading {
+  justify-self: stretch;
+  width: 100%;
+}
+
+.reference-mfa-dialog .mfa-reference-qr {
+  background: #fff;
+  border: 1px solid #d5d9de;
+  border-radius: 8px;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.24);
+  display: block;
+  height: 154px;
+  margin-top: 10px;
+  padding: 8px;
+  width: 154px;
+}
+
+.reference-mfa-dialog .mfa-reference-qr[hidden] {
+  display: none !important;
+}
+
+.reference-mfa-dialog .mfa-reference-qr-card > small {
+  color: #8fa4b5;
+  font-size: 0.72rem;
+  margin-top: 8px;
+}
+
+.reference-mfa-dialog .mfa-reference-key-card {
+  display: grid;
+  grid-template-rows: auto 1fr;
+}
+
+.reference-mfa-dialog .mfa-reference-secret-row {
+  align-items: center;
+  align-self: center;
+  background: rgba(10, 20, 27, 0.9);
+  border: 1px solid #34424d;
+  border-radius: 9px;
+  display: grid;
+  gap: 9px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  margin-top: 24px;
+  padding: 10px 10px 10px 14px;
+}
+
+.reference-mfa-dialog .mfa-reference-secret-row code {
+  color: #ffca22;
+  font-size: 0.78rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reference-mfa-dialog .mfa-reference-secret-row .button {
+  height: 38px;
+  min-height: 38px;
+  padding: 0 12px;
+}
+
+.reference-mfa-dialog .mfa-reference-divider {
+  background: rgba(112, 133, 149, 0.22);
+  height: 1px;
+  margin: 22px 0 14px;
+  width: 100%;
+}
+
+.reference-mfa-dialog .mfa-reference-code-form {
+  display: grid;
+  gap: 12px;
+}
+
+.reference-mfa-dialog .mfa-reference-code-heading {
+  align-items: center;
+  display: grid;
+  gap: 14px;
+  grid-template-columns: 58px minmax(0, 1fr);
+}
+
+.reference-mfa-dialog .mfa-reference-code-icon {
+  color: #5eb7ff;
+  height: 58px;
+  width: 58px;
+}
+
+.reference-mfa-dialog .mfa-reference-code-digits {
+  display: flex;
+  gap: 14px;
+  justify-content: center;
+  margin: 2px 0 0 72px;
+}
+
+.reference-mfa-dialog .mfa-code-digit {
+  background: #0d171f;
+  border: 1px solid #41515d;
+  border-radius: 8px;
+  color: #f0f4f6;
+  font-size: 1.35rem;
+  font-weight: 750;
+  height: 54px;
+  padding: 0;
+  text-align: center;
+  width: 58px;
+}
+
+.reference-mfa-dialog .mfa-code-digit:focus {
+  border-color: #2d9ee9;
+  box-shadow: 0 0 0 2px rgba(45, 158, 233, 0.16);
+  outline: none;
+}
+
+.reference-mfa-dialog .mfa-reference-enable {
+  background: linear-gradient(180deg, #ffd13a, #f2ba21) !important;
+  border-color: #ffd13a !important;
+  color: #111820 !important;
+  font-size: 0.95rem;
+  font-weight: 850;
+  min-height: 48px;
+  width: 100%;
+}
+
+.reference-mfa-dialog .mfa-reference-disable {
+  display: grid;
+  gap: 18px;
+}
+
+.reference-mfa-dialog .mfa-reference-disable[hidden],
+.reference-mfa-dialog .mfa-reference-setup[hidden] {
+  display: none !important;
+}
+
+.reference-mfa-dialog .mfa-reference-disable .mfa-reference-code-heading {
+  margin-bottom: 4px;
+}
+
+@media (max-width: 720px) {
+  .reference-mfa-dialog .mfa-reference-methods {
+    grid-template-columns: 1fr;
+  }
+
+  .reference-mfa-dialog .mfa-reference-code-digits {
+    gap: 8px;
+    margin-left: 0;
+  }
+
+  .reference-mfa-dialog .mfa-code-digit {
+    flex: 1 1 0;
+    max-width: 54px;
+    min-width: 0;
+  }
+}
+
+
+/* Full issue scrolling and approved MFA status/disable references. */
+.reference-import-issue-list {
+  max-height: 360px !important;
+  min-height: 300px;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.reference-import-issues-more {
+  display: none !important;
+}
+
+.reference-account-meta-mfa {
+  align-items: center !important;
+  background:
+    radial-gradient(circle at 12% 50%, rgba(19, 69, 99, 0.22), transparent 9rem),
+    linear-gradient(145deg, rgba(5, 30, 46, 0.98), rgba(3, 22, 35, 0.99)) !important;
+  border: 2px solid rgba(237, 185, 34, 0.9) !important;
+  border-radius: 17px !important;
+  box-shadow:
+    inset 0 0 0 1px rgba(246, 200, 48, 0.08),
+    0 0 18px rgba(237, 185, 34, 0.08) !important;
+  gap: 16px !important;
+  grid-template-columns: 60px minmax(0, 1fr) !important;
+  min-height: 92px !important;
+  padding: 13px 17px !important;
+}
+
+.reference-account-meta-mfa:hover,
+.reference-account-meta-mfa:focus-visible {
+  border-color: #ffd02e !important;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 208, 46, 0.15),
+    0 0 22px rgba(255, 196, 31, 0.16) !important;
+}
+
+.reference-account-meta-mfa .reference-account-meta-icon {
+  align-items: center !important;
+  background: rgba(8, 34, 49, 0.82) !important;
+  border-radius: 50% !important;
+  display: inline-flex !important;
+  font-size: 2rem !important;
+  font-weight: 800 !important;
+  height: 58px !important;
+  justify-content: center !important;
+  line-height: 1 !important;
+  width: 58px !important;
+}
+
+.reference-account-meta-mfa.is-enabled .reference-account-meta-icon {
+  background: rgba(5, 69, 55, 0.26) !important;
+  border: 2px solid rgba(19, 177, 119, 0.72) !important;
+  box-shadow: 0 0 16px rgba(24, 219, 143, 0.12);
+  color: #24e2a0 !important;
+}
+
+.reference-account-meta-mfa.is-disabled .reference-account-meta-icon {
+  background: rgba(83, 32, 40, 0.3) !important;
+  border: 2px solid rgba(194, 71, 74, 0.72) !important;
+  box-shadow: 0 0 16px rgba(255, 91, 91, 0.1);
+  color: #ff6868 !important;
+}
+
+.reference-account-meta-mfa .reference-account-meta-copy {
+  gap: 4px !important;
+}
+
+.reference-account-meta-mfa .reference-account-meta-copy small {
+  color: #9bb5cf !important;
+  font-size: 0.82rem !important;
+  font-weight: 500 !important;
+}
+
+.reference-account-meta-mfa .reference-account-meta-copy strong {
+  color: #f6f7f8 !important;
+  font-size: 1.2rem !important;
+  font-weight: 850 !important;
+  line-height: 1.05 !important;
+}
+
+.reference-mfa-dialog.is-disable-mode {
+  max-height: min(94vh, 720px) !important;
+  max-width: min(1000px, calc(100vw - 32px)) !important;
+  padding: 28px 32px 26px !important;
+  width: min(1000px, calc(100vw - 32px)) !important;
+}
+
+.reference-mfa-dialog.is-disable-mode .mfa-reference-heading {
+  border-bottom: 0;
+  margin-bottom: 20px;
+}
+
+.reference-mfa-dialog.is-disable-mode .mfa-reference-heading h2 {
+  font-size: 1.8rem;
+  margin-bottom: 10px;
+}
+
+.reference-mfa-dialog.is-disable-mode .mfa-reference-heading p {
+  font-size: 1rem;
+}
+
+.reference-mfa-dialog.is-disable-mode #mfa-dialog-detail[hidden] {
+  display: none !important;
+}
+
+.reference-mfa-dialog .mfa-reference-disable {
+  gap: 20px !important;
+  padding-top: 0 !important;
+}
+
+.reference-mfa-dialog .mfa-reference-disable-summary {
+  align-items: center;
+  background:
+    radial-gradient(circle at 8% 50%, rgba(26, 94, 139, 0.18), transparent 14rem),
+    rgba(5, 28, 43, 0.92);
+  border: 1px solid rgba(33, 112, 159, 0.78);
+  border-radius: 11px;
+  display: grid !important;
+  gap: 18px !important;
+  grid-template-columns: 68px minmax(0, 1fr) !important;
+  margin: 0 !important;
+  min-height: 98px;
+  padding: 16px 20px;
+}
+
+.reference-mfa-dialog .mfa-reference-disable-icon {
+  background: rgba(9, 47, 70, 0.86) !important;
+  border: 1px solid rgba(35, 128, 184, 0.68) !important;
+  color: #52b9ff !important;
+  height: 58px !important;
+  width: 58px !important;
+}
+
+.reference-mfa-dialog .mfa-reference-disable-icon svg {
+  fill: none;
+  height: 27px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+  width: 27px;
+}
+
+.reference-mfa-dialog .mfa-reference-disable-summary strong {
+  color: #f2f5f8;
+  font-size: 1rem;
+  margin: 0 0 6px;
+}
+
+.reference-mfa-dialog .mfa-reference-disable-summary p {
+  color: #9fb5c6;
+  font-size: 0.9rem;
+  margin: 0;
+}
+
+.reference-mfa-dialog .mfa-reference-disable-form {
+  display: grid !important;
+  gap: 18px !important;
+}
+
+.reference-mfa-dialog .mfa-reference-disable-form label {
+  display: grid;
+  gap: 7px;
+}
+
+.reference-mfa-dialog .mfa-reference-disable-form label > span {
+  color: #d7e0e7;
+  font-size: 0.88rem;
+  font-weight: 750;
+}
+
+.reference-mfa-dialog .mfa-reference-disable-form input {
+  background: #11181e !important;
+  border: 1px solid rgba(95, 105, 113, 0.7) !important;
+  border-radius: 10px !important;
+  color: #f2f4f5 !important;
+  font-size: 1rem !important;
+  min-height: 55px !important;
+  padding: 0 14px !important;
+  width: 100% !important;
+}
+
+.reference-mfa-dialog .mfa-reference-disable-form input:focus {
+  border-color: rgba(64, 159, 222, 0.9) !important;
+  box-shadow: 0 0 0 2px rgba(64, 159, 222, 0.12) !important;
+  outline: none !important;
+}
+
+.reference-mfa-dialog .mfa-reference-disable-submit {
+  background: linear-gradient(180deg, rgba(63, 25, 32, 0.72), rgba(45, 22, 29, 0.84)) !important;
+  border: 1px solid rgba(225, 78, 78, 0.9) !important;
+  border-radius: 10px !important;
+  color: #ff7474 !important;
+  font-size: 1rem !important;
+  font-weight: 850 !important;
+  min-height: 55px !important;
+  width: 100% !important;
+}
+
+.reference-mfa-dialog .mfa-reference-disable-submit:hover,
+.reference-mfa-dialog .mfa-reference-disable-submit:focus-visible {
+  background: linear-gradient(180deg, rgba(80, 29, 36, 0.82), rgba(54, 24, 30, 0.92)) !important;
+  border-color: #ff6868 !important;
+  outline: none !important;
+}
+
+@media (max-width: 720px) {
+  .reference-mfa-dialog.is-disable-mode {
+    padding: 20px !important;
+  }
+
+  .reference-mfa-dialog .mfa-reference-disable-summary {
+    grid-template-columns: 54px minmax(0, 1fr) !important;
+    padding: 14px;
+  }
+
+  .reference-mfa-dialog .mfa-reference-disable-icon {
+    height: 48px !important;
+    width: 48px !important;
+  }
+}
+
+
+/* Exact MFA status glyphs. */
+.reference-account-meta-mfa-icon {
+  font-size: 0 !important;
+}
+
+.reference-account-meta-mfa-icon svg {
+  display: block;
+  height: 30px !important;
+  overflow: visible;
+  width: 30px !important;
+}
+
+.reference-account-meta-mfa-icon svg[data-mfa-glyph="check"] {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 3;
+}
+
+.reference-account-meta-mfa-icon svg[data-mfa-glyph="pause"] {
+  fill: currentColor;
+  stroke: none;
+}
+
+/* The reused built-in routes of an import: one warning row that counts them;
+   its names open below the count. */
+.reference-import-issue-details > summary {
+  cursor: pointer;
+  list-style-position: outside;
+  margin-left: 12px;
+}
+
+.reference-import-issue-details > summary:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid #f0bd2d;
+  outline-offset: 2px;
+}
+
+.reference-import-issue-names {
+  color: #9aa8b4;
+  display: block;
+  font-size: 0.6rem;
+  line-height: 1.5;
+  margin-top: 6px;
+  max-height: 120px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}

@@ -2,19 +2,27 @@
 
 from __future__ import annotations
 
+import secrets
 import time
 
 from pathlib import Path
 
+from api.private_destination_actions import PlatformAPI
 from api.audit import AuditLog
 from api.config_service import ConfigService
-from api.platform import PlatformAPI
 from api.response import APIResponse
 from api.security import RateLimiter, TokenAuthenticator
 from formatters.presentation import PresentationMixin
 from outputs.discord import DiscordOutput
 from outputs.teams import TeamsOutput
 from version import VERSION
+
+
+# Random per process start, unchanged for the process's life: after a
+# restart (a restore ends with one) the WebUI reloads once /api/health
+# answers with a different boot_id, so it never reloads into a proxy error
+# page while the service is still starting.
+BOOT_ID = secrets.token_hex(16)
 
 
 class APIService:
@@ -87,7 +95,26 @@ class APIService:
                 is not True
             ):
                 return APIResponse(404)
-            return self.platform.handle(method, path, payload, headers, client)
+            request_headers = headers or {}
+            user_agent = ""
+            if hasattr(request_headers, "items"):
+                for name, value in request_headers.items():
+                    if str(name).casefold() == "user-agent":
+                        user_agent = str(value or "")
+                        break
+            with self.platform.audit.request_scope(
+                method=method,
+                path=path,
+                client=client,
+                user_agent=user_agent,
+            ):
+                return self.platform.handle(
+                    method,
+                    path,
+                    payload,
+                    request_headers,
+                    client,
+                )
         status, response = self._handle_v1(method, path, payload, headers, client)
         return APIResponse(status, response)
 
@@ -101,10 +128,20 @@ class APIService:
                 "status": "ok",
                 "version": VERSION,
                 "uptime_seconds": int(time.monotonic() - self.started),
+                "boot_id": BOOT_ID,
             }
         source = ""
         if path == "/api/events" and isinstance(payload, dict):
             source = str(payload.get("source") or "").casefold()
+        elif (
+            path in {"/api/preview", "/api/test-send"}
+            and isinstance(payload, dict)
+            and isinstance(payload.get("event"), dict)
+        ):
+            # Preview and test-send take the event's source through the same
+            # token scope check as /api/events: a token outside its scope is
+            # refused, whatever its role.
+            source = str(payload["event"].get("source") or "").casefold()
         admin_paths = {
             "/api/config",
             "/api/config/validate",
@@ -153,6 +190,10 @@ class APIService:
             parsed = self.dispatcher.parse_webhook("event_api", payload)
             if parsed is None or not principal.allows(parsed.source):
                 return 403, None
+            parsed.metadata = dict(
+                getattr(parsed, "metadata", None) or {}
+            )
+            parsed.metadata.setdefault("_input_type", "HTTP")
             delivered = self.router.route(parsed)
             return 202, {"accepted": True, "delivered": bool(delivered)}
         if path == "/api/config":
@@ -180,6 +221,12 @@ class APIService:
             parsed = self.dispatcher.parse_webhook("event_api", event)
             if parsed is None:
                 raise ValueError("invalid preview event")
+            if not principal.allows(parsed.source):
+                return 403, None
+            parsed.metadata = dict(
+                getattr(parsed, "metadata", None) or {}
+            )
+            parsed.metadata.setdefault("_input_type", "HTTP")
             if path == "/api/test-send":
                 return 200, {"delivered": bool(self.router.route(parsed))}
             return 200, {"preview": self._preview(parsed, payload.get("output"))}

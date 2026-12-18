@@ -26,7 +26,7 @@ administrator credentials.
 
 ## What you need
 
-- a running Nowlert CE v3.1.2 instance;
+- a running current Nowlert CE instance;
 - HTTP/HTTPS reachability from iDRAC to the Nowlert HTTP listener or trusted
   reverse proxy;
 - a source-scoped Nowlert token that allows `dell_idrac`, unless you deliberately
@@ -92,20 +92,25 @@ Keep a dedicated hardware destination if that makes the operational ownership
 clearer. Destination credentials remain write-only and are not exposed in
 normal platform reads.
 
-## 4. Create a Dell iDRAC Redfish route
+## 4. Assign the built-in Dell iDRAC Redfish route
 
-In **Routes**, create:
+Edit the destination, open **Manage routes**, and select **Dell iDRAC Redfish**.
+Choose **Done**, then **Save changes**. Current images supply the integration
+routes on a fresh instance; creating a duplicate route is unnecessary.
 
-- **Integration:** Dell iDRAC
-- **Input:** Redfish
-- **Destination:** your hardware destination
-- **Enabled:** yes
+See the [illustrated hardware setup](hardware-redfish-setup.md) for screenshots,
+subscription payloads, and the tested firmware compatibility results. The local
+iDRAC8 was verified end to end on 3 October: a native User Login callback
+reached Nowlert through a separate compatibility TLS listener and was delivered
+with HTTP 200. The original listener still has no TLS cipher in common with
+this firmware.
 
 Start with broad matching for validation. Afterwards, use host/event/severity or
 status criteria to restrict delivery if required.
 
-Dedicated Dell iDRAC routes are evaluated before wildcard Redfish fallback
-routes. A fallback is considered only when no enabled dedicated route matches.
+Dell iDRAC is a named integration, so a wildcard Redfish fallback route never
+matches its events. Only an assigned **Dell iDRAC Redfish** route delivers
+them; without one, the event is not delivered.
 
 ## 5. Configure the Redfish subscription in iDRAC
 
@@ -145,19 +150,18 @@ and availability events.
 After a test event:
 
 1. confirm the destination received a Dell iDRAC-specific notification;
-2. check **Delivery History** for the intended route and destination;
+2. check **Delivery history** for the intended route and destination;
 3. compare the event text/severity with the iDRAC event log; and
 4. confirm repeated delivery of the exact same Redfish event does not create an
    unnecessary duplicate notification within the deduplication window.
 
-A public Discord example is included in the repository:
-
-![Nowlert Dell iDRAC Discord notification](../images/v2.5.2-discord-idrac.png)
+Current Discord cards use the Modern Card or Classic Card presentation
+selected on the destination.
 
 ## Authentication compatibility
 
-Current v3.x platform state is database-authoritative for Event API tokens,
-routes and destinations. Older documentation may show token or routing YAML from
+Current platform state is database-authoritative for Event API tokens, routes
+and destinations. Older documentation may show token or routing YAML from
 v1.x-era releases. Do not recreate those legacy WebUI-managed YAML sections in
 a current deployment.
 

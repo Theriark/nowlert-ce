@@ -1,0 +1,23 @@
+{
+  "_about": "Settings a new generic webhook's Custom transport section sends on create (app.js webhookTransportSaveParts, new mode). tests/webui/test_webhook_transport_ui.mjs checks the WebUI produces exactly these; tests/test_new_webhook_transport_payloads.py posts them to the create endpoint.",
+  "cases": [
+    {
+      "name": "kept off, empty body template",
+      "fields": {"method": "PUT", "timeout_seconds": "15", "headers": "{\"X-Team\": \"ops\"}", "body_template": "", "sign_hmac": false, "activate": false},
+      "settings": {"method": "PUT", "timeout_seconds": 15, "headers": {"X-Team": "ops"}, "sign_hmac": false, "custom_transport": false},
+      "state": "pending_review"
+    },
+    {
+      "name": "kept off, with a body template and signing, no key",
+      "fields": {"method": "POST", "timeout_seconds": "9", "headers": "", "body_template": "{\"text\": \"${title}\"}", "sign_hmac": true, "activate": false},
+      "settings": {"method": "POST", "timeout_seconds": 9, "headers": {}, "body_template": {"text": "${title}"}, "sign_hmac": true, "custom_transport": false},
+      "state": "pending_review"
+    },
+    {
+      "name": "turned on, empty body template",
+      "fields": {"method": "PATCH", "timeout_seconds": "20", "headers": "", "body_template": "", "sign_hmac": false, "activate": true},
+      "settings": {"method": "PATCH", "timeout_seconds": 20, "headers": {}, "sign_hmac": false, "custom_transport": true},
+      "state": "custom"
+    }
+  ]
+}

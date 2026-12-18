@@ -8,12 +8,14 @@ import uuid
 import base64
 import binascii
 import re
+import hmac
 
 from dataclasses import dataclass
 from typing import Callable
 
 from api.security import hash_password, verify_password
 from storage.database import Database
+from storage.mfa import generate_recovery_codes, recovery_code_hash
 from storage.ownership import Actor
 from storage.validation import ConflictError, normalized_identifier
 
@@ -31,6 +33,8 @@ class User:
     created_at: int
     updated_at: int
     avatar_data: str | None = None
+    mfa_enabled: bool = False
+    mfa_secret_id: str | None = None
 
     @property
     def actor(self) -> Actor:
@@ -119,7 +123,7 @@ class UserStore:
                 """
                 SELECT id, username, role, enabled, failed_login_count,
                        locked_until, last_login_at, first_login_at, created_at, updated_at,
-                       avatar_data
+                       avatar_data, mfa_enabled, mfa_secret_id
                 FROM users WHERE id = ?
                 """,
                 (str(user_id),),
@@ -140,7 +144,7 @@ class UserStore:
                 """
                 SELECT id, username, role, enabled, failed_login_count,
                        locked_until, last_login_at, first_login_at, created_at, updated_at,
-                       avatar_data
+                       avatar_data, mfa_enabled, mfa_secret_id
                 FROM users WHERE username_normalized = ?
                 """,
                 (normalized,),
@@ -155,7 +159,7 @@ class UserStore:
                 """
                 SELECT id, username, role, enabled, failed_login_count,
                        locked_until, last_login_at, first_login_at, created_at, updated_at,
-                       avatar_data
+                       avatar_data, mfa_enabled, mfa_secret_id
                 FROM users ORDER BY username_normalized
                 """
             ).fetchall()
@@ -374,6 +378,91 @@ class UserStore:
                 raise KeyError("user not found")
         return self.get(user_id)
 
+    def set_mfa_state(
+        self,
+        user_id: str,
+        secret_id: str | None,
+        enabled: bool,
+    ) -> User:
+        normalized_secret = str(secret_id) if secret_id else None
+        if enabled and not normalized_secret:
+            raise ValueError("MFA cannot be enabled without a secret")
+        if normalized_secret is not None and not re.fullmatch(
+            r"[0-9a-f]{32}", normalized_secret
+        ):
+            raise ValueError("MFA secret identifier is invalid")
+        with self.database.transaction() as connection:
+            cursor = connection.execute(
+                """
+                UPDATE users
+                SET mfa_secret_id = ?, mfa_enabled = ?, updated_at = ?
+                WHERE id = ?
+                """,
+                (
+                    normalized_secret,
+                    1 if enabled else 0,
+                    int(self.clock()),
+                    str(user_id),
+                ),
+            )
+            if cursor.rowcount != 1:
+                raise KeyError("user not found")
+            if not enabled:
+                connection.execute(
+                    "DELETE FROM mfa_recovery_codes WHERE user_id = ?", (str(user_id),)
+                )
+        return self.get(user_id)
+
+    def generate_mfa_recovery_codes(
+        self, user_id: str, secret_id: str, *, enroll: bool = False,
+    ) -> list[str]:
+        """Enable or rotate recovery credentials atomically with their MFA state."""
+
+        codes = generate_recovery_codes()
+        with self.database.transaction() as connection:
+            cursor = connection.execute(
+                """
+                UPDATE users SET mfa_enabled = 1, updated_at = ?
+                WHERE id = ? AND mfa_secret_id = ? AND mfa_enabled = ? AND enabled = 1
+                """,
+                (int(self.clock()), str(user_id), str(secret_id), 0 if enroll else 1),
+            )
+            if cursor.rowcount != 1:
+                raise ConflictError("MFA state changed; reopen MFA settings and try again")
+            connection.execute("DELETE FROM mfa_recovery_codes WHERE user_id = ?", (str(user_id),))
+            connection.executemany(
+                "INSERT INTO mfa_recovery_codes(user_id, code_hash) VALUES (?, ?)",
+                [(str(user_id), recovery_code_hash(code)) for code in codes],
+            )
+        return codes
+
+    def consume_mfa_recovery_code(self, user_id: str, code: str) -> bool:
+        """Delete a matching digest under the write lock so concurrent reuse fails."""
+
+        supplied_hash = recovery_code_hash(code)
+        if supplied_hash is None:
+            return False
+        with self.database.transaction() as connection:
+            rows = connection.execute(
+                """
+                SELECT codes.code_hash FROM mfa_recovery_codes AS codes
+                JOIN users ON users.id = codes.user_id
+                WHERE codes.user_id = ? AND users.mfa_enabled = 1 AND users.enabled = 1
+                """,
+                (str(user_id),),
+            ).fetchall()
+            matched = None
+            for row in rows:
+                if hmac.compare_digest(str(row["code_hash"]), supplied_hash):
+                    matched = str(row["code_hash"])
+            if matched is None:
+                return False
+            connection.execute(
+                "DELETE FROM mfa_recovery_codes WHERE user_id = ? AND code_hash = ?",
+                (str(user_id), matched),
+            )
+        return True
+
     @staticmethod
     def _user(row) -> User:
         return User(
@@ -398,6 +487,16 @@ class UserStore:
             avatar_data=(
                 str(row["avatar_data"])
                 if "avatar_data" in row.keys() and row["avatar_data"]
+                else None
+            ),
+            mfa_enabled=(
+                bool(row["mfa_enabled"])
+                if "mfa_enabled" in row.keys()
+                else False
+            ),
+            mfa_secret_id=(
+                str(row["mfa_secret_id"])
+                if "mfa_secret_id" in row.keys() and row["mfa_secret_id"]
                 else None
             ),
         )

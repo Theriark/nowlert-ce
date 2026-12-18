@@ -93,7 +93,6 @@ Implemented:
 - populate token scopes from the built-in integration catalogue
 - separate integration-settings card content and spacing
 - add independent input/route/destination flow health
-- keep durable production validation baselines
 
 ## v2.5.2 — final routing labels and notification assets
 

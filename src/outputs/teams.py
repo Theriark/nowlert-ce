@@ -8,13 +8,20 @@ Microsoft Teams output.
 
 from __future__ import annotations
 
+from formatters.teams_applications import ApplicationTeamsFormatter
+from parsers.application_alerts import NAMES as APPLICATION_NAMES
+
 import json
 
-import requests
+import requests  # noqa: F401  (tests patch requests.post)
 
 from urllib.parse import urlsplit
 
 from config import config
+from outputs.outbound_http import yaml_webhook_post
+from outputs.delivery_errors import TEAMS_MODERN_IMAGE_UNAVAILABLE
+from outputs.discord import DiscordOutput
+from outputs.teams_modern_image import publish_teams_modern_image
 from formatters.teams import TeamsFormatter
 from formatters.teams_generic import GenericTeamsFormatter
 from formatters.teams_grafana import GrafanaTeamsFormatter
@@ -26,6 +33,7 @@ from formatters.teams_hardware import (
 )
 from formatters.teams_home_assistant import HomeAssistantTeamsFormatter
 from formatters.teams_portainer import PortainerTeamsFormatter
+from formatters.teams_prometheus import PrometheusTeamsFormatter
 from formatters.teams_proxmox import ProxmoxTeamsFormatter
 from formatters.teams_qnap import QNAPTeamsFormatter
 from formatters.teams_synology import SynologyTeamsFormatter
@@ -61,6 +69,13 @@ def valid_teams_webhook(value) -> bool:
         return False
 
 
+class TeamsModernImageUnavailable(RuntimeError):
+    """The exact Teams Modern rendered image cannot be published."""
+
+    # Stored as the delivery's safe_error (outputs/delivery_errors.py).
+    MESSAGE = TEAMS_MODERN_IMAGE_UNAVAILABLE
+
+
 class TeamsOutput:
     MAX_PAYLOAD_BYTES = 28 * 1024
 
@@ -81,25 +96,128 @@ class TeamsOutput:
     def __init__(self):
 
         self.default_formatter = GenericTeamsFormatter()
+        self.classic_formatter = GenericTeamsFormatter(
+            card_style="classic"
+        )
+        self.discord_modern_output = DiscordOutput()
 
-        self.source_formatters = {
-            "xo": TeamsFormatter(),
-            "grafana": GrafanaTeamsFormatter(),
-            "portainer": PortainerTeamsFormatter(),
-            "proxmox": ProxmoxTeamsFormatter(),
-            "qnap": QNAPTeamsFormatter(),
-            "synology": SynologyTeamsFormatter(),
-            "truenas": TrueNASTeamsFormatter(),
-            "unifi_drive": UniFiDriveTeamsFormatter(),
-            "unifi_network": UniFiNetworkTeamsFormatter(),
-            "unifi_protect": UniFiProtectTeamsFormatter(),
-            "zabbix": ZabbixTeamsFormatter(),
-            "redfish": RedfishTeamsFormatter(),
-            "supermicro": SupermicroTeamsFormatter(),
-            "hpe_ilo": HPEILOTeamsFormatter(),
-            "dell_idrac": DellIDRACTeamsFormatter(),
-            "home_assistant": HomeAssistantTeamsFormatter(),
+        self.source_formatters = self._build_source_formatters()
+        self.classic_source_formatters = self._build_source_formatters(
+            card_style="classic"
+        )
+
+    @staticmethod
+    def _build_source_formatters(
+        *,
+        card_style: str = "modern",
+    ) -> dict[str, object]:
+        """Build isolated native formatter instances for one Teams style."""
+
+        return {
+            **{source: ApplicationTeamsFormatter(card_style=card_style) for source in APPLICATION_NAMES},
+            "xo": TeamsFormatter(card_style=card_style),
+            "grafana": GrafanaTeamsFormatter(card_style=card_style),
+            "portainer": PortainerTeamsFormatter(card_style=card_style),
+            "prometheus": PrometheusTeamsFormatter(card_style=card_style),
+            "proxmox": ProxmoxTeamsFormatter(card_style=card_style),
+            "qnap": QNAPTeamsFormatter(card_style=card_style),
+            "synology": SynologyTeamsFormatter(card_style=card_style),
+            "truenas": TrueNASTeamsFormatter(card_style=card_style),
+            "unifi_drive": UniFiDriveTeamsFormatter(card_style=card_style),
+            "unifi_network": UniFiNetworkTeamsFormatter(
+                card_style=card_style
+            ),
+            "unifi_protect": UniFiProtectTeamsFormatter(
+                card_style=card_style
+            ),
+            "zabbix": ZabbixTeamsFormatter(card_style=card_style),
+            "redfish": RedfishTeamsFormatter(card_style=card_style),
+            "supermicro": SupermicroTeamsFormatter(card_style=card_style),
+            "hpe_ilo": HPEILOTeamsFormatter(card_style=card_style),
+            "dell_idrac": DellIDRACTeamsFormatter(card_style=card_style),
+            "home_assistant": HomeAssistantTeamsFormatter(
+                card_style=card_style
+            ),
         }
+
+    def modern_image_payload(
+        self,
+        notification: Notification,
+    ) -> dict | None:
+        """Reuse the exact Discord Modern renderer for Microsoft Teams."""
+
+        try:
+            image = self.discord_modern_output.render_modern_image(
+                notification
+            )
+        except Exception:
+            log.exception(
+                "Failed to render the shared Modern image for Teams."
+            )
+            return None
+        if image is None:
+            return None
+
+        image_url = publish_teams_modern_image(config, image)
+        if not image_url:
+            log.error(
+                "Teams Modern image parity is unavailable because no "
+                "credential-free HTTPS media origin is configured or the "
+                "card-image cache is not writable."
+            )
+            return None
+
+        title = (
+            notification.title
+            or notification.subject
+            or notification.job_name
+            or "Nowlert notification"
+        )
+        alt_text = self.default_formatter._truncate(
+            f"{notification.source or 'Nowlert'}: {title}",
+            512,
+        )
+        return {
+            "type": "message",
+            "attachments": [
+                {
+                    "contentType": (
+                        "application/vnd.microsoft.card.adaptive"
+                    ),
+                    "content": {
+                        "$schema": (
+                            "http://adaptivecards.io/schemas/"
+                            "adaptive-card.json"
+                        ),
+                        "type": "AdaptiveCard",
+                        "version": "1.4",
+                        "msteams": {"width": "Full"},
+                        "body": [
+                            {
+                                "type": "Image",
+                                "url": image_url,
+                                "altText": alt_text,
+                                "size": "Stretch",
+                                "horizontalAlignment": "Center",
+                                "spacing": "None",
+                            }
+                        ],
+                    },
+                }
+            ],
+        }
+
+    def modern_payload(
+        self,
+        notification: Notification,
+        formatter=None,
+    ) -> tuple[dict, bool]:
+        """Return the exact shared Modern image or fail closed."""
+
+        image_payload = self.modern_image_payload(notification)
+        if image_payload is None:
+            raise TeamsModernImageUnavailable(TeamsModernImageUnavailable.MESSAGE)
+        return image_payload, True
 
     def send(
         self,
@@ -135,19 +253,16 @@ class TeamsOutput:
         )
 
         try:
-
-            payload = formatter.format(
-                notification,
+            # Legacy YAML-configured Teams outputs predate platform
+            # message_style and keep their native Teams renderer. Platform
+            # Modern destinations use modern_payload() and fail closed.
+            payload = formatter._sanitize_payload(
+                formatter.format(notification)
             )
-
-            payload = formatter._sanitize_payload(payload)
-
         except Exception:
-
             log.exception(
                 "Failed to format Teams notification."
             )
-
             return False
 
         payload_bytes = self.payload_size(payload)
@@ -179,7 +294,7 @@ class TeamsOutput:
 
         try:
 
-            response = requests.post(
+            response = yaml_webhook_post(
                 webhook,
                 json=payload,
                 timeout=15,

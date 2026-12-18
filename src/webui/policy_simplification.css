@@ -1,0 +1,250 @@
+.profile-menu-popover .profile-menu-item {
+  align-items: center;
+  display: grid;
+  grid-template-columns: 1.35rem minmax(0, 1fr);
+  gap: 0.65rem;
+  width: 100%;
+}
+
+.profile-menu-icon {
+  align-items: center;
+  display: inline-flex;
+  justify-content: center;
+  min-width: 1.35rem;
+}
+
+.profile-menu-label {
+  text-align: left;
+}
+
+/* "Restart Nowlert" is as wide as the label column of the 178 px
+   sidebar popover at 15 px, so it stays on one line and the row keeps the
+   height of Security and Sign out instead of wrapping onto two. */
+.profile-menu-popover #platform-restart .profile-menu-label {
+  white-space: nowrap;
+}
+
+.administration-tabs {
+  margin-bottom: 1rem;
+}
+
+.simplified-settings-groups {
+  align-items: start;
+  display: grid;
+  gap: 1.35rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 1.25rem;
+}
+
+.settings-subsection {
+  border-top: 0;
+  min-width: 0;
+  padding-top: 0;
+}
+
+.settings-subsection + .settings-subsection {
+  border-left: 1px solid var(--line, #343a40);
+  padding-left: 1.35rem;
+}
+
+.settings-subsection-heading {
+  margin-bottom: 0.9rem;
+  max-width: 760px;
+}
+
+.settings-subsection-heading h4 {
+  margin: 0 0 0.3rem;
+}
+
+.settings-subsection-heading p {
+  color: var(--muted, #aeb5bd);
+  margin: 0;
+}
+
+.settings-subsection-grid {
+  align-items: stretch;
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 370px));
+  justify-content: start;
+}
+
+.settings-resource-card {
+  min-height: 190px;
+}
+
+.settings-card-copy {
+  display: grid;
+  gap: 0.32rem;
+  min-width: 0;
+}
+
+.settings-card-description {
+  color: var(--text, #f0f2f4);
+  font-size: 0.72rem;
+  line-height: 1.45;
+}
+
+.settings-card-summary {
+  color: var(--muted, #aeb5bd);
+  line-height: 1.4;
+}
+
+@media (max-width: 900px) {
+  .simplified-settings-groups {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .settings-subsection + .settings-subsection {
+    border-left: 0;
+    border-top: 1px solid var(--line, #343a40);
+    padding-left: 0;
+    padding-top: 1.2rem;
+  }
+}
+
+@media (max-width: 760px) {
+  .settings-subsection-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .settings-resource-card {
+    min-height: 0;
+  }
+}
+
+#filter-destination-help {
+  margin-top: 0.65rem;
+}
+
+.filtering-source-policy {
+  background: color-mix(in srgb, var(--surface-raised, #1b2025) 82%, transparent);
+  border: 1px solid var(--line, #343a40);
+  border-radius: var(--radius-small, 8px);
+  display: grid;
+  gap: 0.8rem;
+  margin-top: 0.85rem;
+  padding: 0.85rem;
+}
+
+.filtering-source-policy-heading {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.filtering-source-policy-heading p {
+  color: var(--muted, #aeb5bd);
+  font-size: 0.68rem;
+  line-height: 1.45;
+  margin: 0;
+}
+
+.filtering-source-policy-field {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.filtering-source-policy-field > span {
+  font-size: 0.68rem;
+  font-weight: 750;
+}
+
+.filtering-source-policy-field textarea {
+  min-height: 5.5rem;
+  resize: vertical;
+}
+
+.filtering-source-policy-field small {
+  color: var(--muted, #aeb5bd);
+}
+
+/* Filtering keeps its destination table unchanged; only the embedded integration behavior block is restyled. */
+#filtering-deterministic-processing .simplified-settings-groups {
+  align-items: stretch;
+  gap: 1rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 1.25rem;
+}
+
+#filtering-deterministic-processing .settings-subsection,
+#filtering-deterministic-processing .settings-subsection-grid {
+  display: contents;
+}
+
+#filtering-deterministic-processing .settings-subsection-heading {
+  display: none;
+}
+
+#filtering-deterministic-processing .settings-subsection + .settings-subsection {
+  border: 0;
+  padding: 0;
+}
+
+#filtering-deterministic-processing .settings-resource-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 190px;
+  min-width: 0;
+  position: relative;
+}
+
+#filtering-deterministic-processing .settings-resource-card::before {
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+  content: "";
+  height: 2rem;
+  left: 1rem;
+  position: absolute;
+  top: 1rem;
+  width: 2rem;
+}
+
+#filtering-deterministic-processing .settings-subsection:first-child .settings-resource-card:nth-child(1)::before {
+  background-image: url("/ui/source-icons/unifi-protect.png");
+}
+
+#filtering-deterministic-processing .settings-subsection:first-child .settings-resource-card:nth-child(2)::before {
+  background-image: url("/ui/source-icons/home-assistant.png");
+}
+
+#filtering-deterministic-processing .settings-subsection:nth-child(2) .settings-resource-card:nth-child(1)::before {
+  background-image: url("/ui/source-icons/redfish.jpg");
+}
+
+#filtering-deterministic-processing .settings-resource-card > .resource-card-heading {
+  padding-left: 3rem;
+}
+
+#filtering-deterministic-processing .settings-resource-card > .resource-actions {
+  margin-top: auto;
+  width: 100%;
+}
+
+#filtering-deterministic-processing .settings-resource-card > .resource-actions .button {
+  justify-content: center;
+  width: 100%;
+}
+
+@media (max-width: 1000px) {
+  #filtering-deterministic-processing .simplified-settings-groups {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  #filtering-deterministic-processing .simplified-settings-groups {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Non-administrators see regional settings read-only (no Save button). */
+#preferences-form [hidden] {
+  display: none !important;
+}
+
+#preferences-form .regional-settings-admin-note,
+.settings-resource-card .settings-card-admin-note {
+  margin: 0;
+  color: var(--muted, #667085);
+}

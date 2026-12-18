@@ -1,0 +1,1547 @@
+/* Laptop and small-screen layout fixes (13-14" laptops at 125-150% scaling,
+   1024 px windows). Loaded last; earlier patch layers use !important, so the
+   overrides here do too. */
+
+/* Sidebar: the menu scrolls on short screens and the profile menu stays reachable. */
+/* align-content/grid-auto-rows keep short menus (normal users) from stretching their items to fill the sidebar. */
+.sidebar > #primary-nav { flex: 1 1 auto !important; min-height: 0 !important; overflow-y: auto !important; overscroll-behavior: contain; align-content: start !important; grid-auto-rows: min-content !important; }
+.sidebar > .sidebar-footer { flex: 0 0 auto !important; }
+@media (min-width: 761px) and (max-height: 780px) {
+  .sidebar > .brand.sidebar-brand > .sidebar-owl-button { width: 48px !important; height: 48px !important; }
+  .sidebar > .brand.sidebar-brand > .sidebar-owl-button img { width: 60px !important; height: 60px !important; }
+  .sidebar > .brand.sidebar-brand { padding-bottom: 6px !important; row-gap: 4px !important; }
+  .sidebar > #primary-nav .nav-item { min-height: 36px !important; padding-top: 6px !important; padding-bottom: 6px !important; }
+  .sidebar > #primary-nav { gap: 2px !important; }
+}
+
+/* Tables: the Actions column stays visible when a table is wider than the screen. */
+:is(table.filtering-table, table.email-rules-table, table.backup-destination-table, table.backup-recovery-table, table.backup-stored-table, #view-users table, #view-account table, #view-routes table) :is(th, td):last-child {
+  position: sticky !important; right: 0 !important; z-index: 2 !important;
+  background: rgb(15, 21, 28) !important;
+  box-shadow: -10px 0 12px -8px rgba(0, 0, 0, 0.75);
+}
+/* Some tables paint headers transparent with doubled-ID rules; keep the pinned
+   cells opaque so scrolled column titles do not show through them. */
+#view-filtering#view-filtering .filtering-table-panel .filtering-table :is(th, td):last-child,
+#view-email-alerts#view-email-alerts table.email-rules-table :is(th, td):last-child,
+#view-backups#view-backups :is(table.backup-destination-table, table.backup-recovery-table, table.backup-stored-table) :is(th, td):last-child,
+#view-users#view-users table :is(th, td):last-child,
+#view-account#view-account .reference-api-tokens :is(th, td):last-child,
+#view-routes#view-routes table :is(th, td):last-child { background: rgb(15, 21, 28) !important; }
+/* At 900px and narrower the Email Alerts rules are stacked cards, not a table. */
+@media (max-width: 900px) {
+  table.email-rules-table :is(th, td):last-child { position: static !important; box-shadow: none !important; }
+  #view-email-alerts#view-email-alerts table.email-rules-table :is(th, td):last-child { background: transparent !important; }
+}
+/* On phones a pinned column would take most of the width; let the whole table scroll. */
+@media (max-width: 700px) {
+  :is(table.filtering-table, table.email-rules-table, table.backup-destination-table, table.backup-recovery-table, table.backup-stored-table, #view-users table, #view-account table, #view-routes table) :is(th, td):last-child { position: static !important; box-shadow: none !important; }
+}
+@media (min-width: 901px) and (max-width: 1440px) {
+  table.email-rules-table { min-width: 0 !important; }
+  table.email-rules-table :is(th, td) { padding-left: 10px !important; padding-right: 10px !important; }
+  table.email-rules-table :is(th, td):nth-child(2) { min-width: 8.5rem; }
+  table.email-rules-table .email-rule-actions { flex-wrap: wrap !important; justify-content: flex-start !important; max-width: 10.5rem; }
+}
+table.filtering-table th:nth-child(4) { width: 136px !important; }
+table.filtering-table th:nth-child(5) { width: 136px !important; }
+table.filtering-table th:nth-child(6) { width: 250px !important; }
+table.filtering-table .filtering-table-actions { flex-wrap: wrap !important; justify-content: flex-start !important; row-gap: 6px; }
+
+/* Dashboard: Recent Activity and rankings switch to two lines in narrow cards. */
+.ops-activity-list { container-type: inline-size; }
+@container (max-width: 560px) {
+  .ops-activity-row { grid-template-columns: 28px auto auto minmax(0, 1fr) !important; grid-template-rows: auto auto; gap: 6px 8px !important; align-items: center; }
+  .ops-activity-row > .ops-activity-icon { grid-column: 1; grid-row: 1 / span 2; }
+  .ops-activity-row > .ops-activity-copy { grid-column: 2 / -1; grid-row: 1; width: auto !important; min-width: 0; }
+  .ops-activity-row > .ops-activity-copy > strong { width: auto !important; }
+  .ops-activity-row > .ops-severity { grid-column: 2; grid-row: 2; }
+  .ops-activity-row > .ops-attempt { grid-column: 3; grid-row: 2; }
+  .ops-activity-row > .ops-outcome { grid-column: 4; grid-row: 2; justify-self: end; }
+  .ops-activity-row > .ops-activity-time { display: none !important; }
+}
+.ops-ranking { container-type: inline-size; grid-template-columns: minmax(0, 1fr) !important; }
+@container (max-width: 420px) {
+  .ops-ranking-row { grid-template-columns: 22px 28px minmax(0, 1fr) auto auto !important; grid-template-rows: auto auto; gap: 4px 8px !important; width: auto !important; }
+  .ops-ranking-row > .ops-rank { grid-column: 1; grid-row: 1 / span 2; }
+  .ops-ranking-row > .ops-ranking-icon { grid-column: 2; grid-row: 1 / span 2; }
+  .ops-ranking-row > .ops-ranking-name { grid-column: 3; grid-row: 1; white-space: normal !important; text-overflow: clip !important; overflow-wrap: anywhere; width: auto !important; }
+  .ops-ranking-row > .ops-ranking-count { grid-column: 4; grid-row: 1; text-align: right; }
+  .ops-ranking-row > .ops-ranking-percent { grid-column: 5; grid-row: 1; text-align: right; }
+  .ops-ranking-row > .ops-ranking-track { grid-column: 3 / -1; grid-row: 2; width: auto !important; }
+}
+.ops-kpi-card .ops-kpi-copy > small, .ops-config-item small { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
+.ops-kpi-card { grid-template-columns: 42px minmax(0, 1fr) !important; row-gap: 6px; }
+/* At 1280 wide the "vs. previous window" badge was wider than the card's
+   text column (120 px in a 105 px column) and the card (overflow: hidden) cut it
+   to "windo". Cap the badge at the column width and let its note wrap instead of
+   overflowing. The 10 px left margin an earlier layer gives the badge was meant
+   for a badge beside the value; under the value it only indents the badge and
+   takes width from the column, so it goes. (No flex-wrap here: a wrapping flex
+   container sizes itself to its widest part and still broke the note.) */
+.ops-kpi-card > .ops-kpi-delta { grid-column: 2 !important; justify-self: start; max-width: 100% !important; min-width: 0 !important; margin-left: 0 !important; box-sizing: border-box; }
+.ops-kpi-card > .ops-kpi-delta > small { white-space: normal !important; }
+/* Between 1181 and 1450 px five cards share a row and the text column is 105 to
+   138 px wide, while the one-line badge needs 120 px plus the width of the delta
+   value ("▲ +12.5%"), so it cannot be relied on to fit. Stack the note under the
+   value there, as the base design does above 1450 px. At 1180 px and below the
+   grid drops to three cards per row and the one-line badge fits. */
+@media (min-width: 1181px) and (max-width: 1450px) {
+  .ops-kpi-card > .ops-kpi-delta { flex-direction: column !important; align-items: flex-start !important; gap: 2px !important; }
+}
+.ops-config-item { grid-template-columns: 38px minmax(0, 1fr) !important; row-gap: 6px; }
+.ops-config-item > .ops-config-status { grid-column: 2 !important; justify-self: start; }
+.ops-chart-summary { grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)) !important; }
+.ops-chart-summary > * { min-width: 0; }
+
+/* Destination editor: route rows grow with their text instead of overlapping. */
+/* max-content: in a list taller than its box (many routes) auto rows were
+   shrunk towards their 40px minimum, so the three lines of a route (name,
+   meta, owner) ran into the next row. */
+.route-assignment-options { grid-auto-rows: max-content !important; align-content: start !important; }
+.route-assignment-option { height: auto !important; min-height: 40px !important; align-items: center !important; }
+.route-assignment-option-copy { min-width: 0; }
+.route-assignment-option-copy > strong { height: auto !important; min-height: 0 !important; white-space: normal !important; overflow-wrap: anywhere; }
+
+/* Dialogs taller than the screen keep Save/Cancel visible while the form scrolls. */
+dialog:not(#destination-dialog) form > .modal-actions {
+  position: sticky !important; bottom: -22.4px; z-index: 3;
+  background: rgb(32, 35, 39) !important;
+  margin-bottom: -22.4px !important; padding-bottom: 22.4px !important;
+}
+
+/* The Filtering dialog (New filter, Configure filter, View filter) is
+   not a form; its steps are plain sections, so the rule above never reached it
+   and the whole dialog scrolled with Close at the end of the content. The open
+   dialog is a column: the heading is pinned, the visible step is the only
+   scroll container, and the step footer (Close, Cancel, Save filter) sticks to
+   the bottom of that step. Only [open] is styled so a closed <dialog> keeps
+   its display: none. */
+#filtering-dialog[open] { display: flex !important; flex-direction: column !important; overflow: hidden !important; }
+#filtering-dialog > .modal-heading { flex: 0 0 auto !important; }
+#filtering-dialog > section { flex: 1 1 auto !important; min-height: 0 !important; overflow-y: auto !important; overscroll-behavior: contain; }
+#filtering-dialog > section > .modal-actions {
+  position: sticky !important; bottom: 0 !important; z-index: 3;
+  background: var(--surface-solid, rgb(32, 35, 39)) !important;
+  /* The footer keeps its 19.2px top margin; this flat shadow paints that gap so scrolled content does not show through it. */
+  box-shadow: 0 -19.2px 0 0 var(--surface-solid, rgb(32, 35, 39));
+}
+
+/* Backups: cards stack below 1180 px; the schedule fields wrap instead of truncating. */
+@media (max-width: 1180px) {
+  #view-backups .backup-dashboard-grid > .backup-dashboard-panel { grid-column: 1 / -1 !important; }
+}
+#view-backups .backup-schedule-form { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)) !important; }
+
+/* Destinations: action rows line up across cards in the same row. */
+#view-destinations .resource-grid { align-items: stretch !important; }
+#view-destinations .resource-card.destination-reference-card { display: flex !important; flex-direction: column !important; }
+#view-destinations .resource-card.destination-reference-card > .resource-meta { margin-top: auto !important; }
+
+/* Delivery history filter bar. No select may cut its text: "Alle Schweregrade" needs about 190px
+ * with padding and arrow, a source name such as "Sample destination 154"
+ * about 225px. So the bar never squeezes the selects into narrow tracks:
+ * - from 1440px: four equal columns (at least 287px each), the search
+ *   spanning two;
+ * - from 1181px to 1439px: three columns (at least 300px each), the search
+ *   spanning two ("Προγραμματίστηκε επανάληψη" needs about 280px);
+ * - from 521px to 1180px: two columns (at least 240px each), the search and
+ *   Clear filters spanning both;
+ * - up to 520px: one column.
+ * A longer "Clear filters" label ("Filter zurücksetzen") wraps between words
+ * inside its button instead of widening the bar. */
+/* The sort select is as wide as its longest option ("Παλαιότερα πρώτα"),
+ * at least 158px. */
+#view-deliveries .delivery-history-list-heading .delivery-history-select {
+  flex: 0 0 auto;
+  min-width: 158px;
+  width: auto;
+}
+
+#view-deliveries .delivery-history-list-heading .delivery-history-select select {
+  width: auto;
+  min-width: 100%;
+}
+
+@media (min-width: 1440px) {
+  #view-deliveries .delivery-history-filters { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+  #view-deliveries .delivery-history-filters > * { grid-column: auto !important; }
+  #view-deliveries .delivery-history-filters > .search-field { grid-column: 1 / span 2 !important; }
+}
+
+@media (min-width: 1181px) and (max-width: 1439.98px) {
+  #view-deliveries .delivery-history-filters { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  #view-deliveries .delivery-history-filters > * { grid-column: auto !important; }
+  #view-deliveries .delivery-history-filters > .search-field { grid-column: 1 / span 2 !important; }
+}
+
+@media (min-width: 521px) and (max-width: 1180.98px) {
+  #view-deliveries .delivery-history-filters { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  #view-deliveries .delivery-history-filters > * { grid-column: auto !important; }
+  #view-deliveries .delivery-history-filters > .search-field,
+  #view-deliveries .delivery-history-filters > .delivery-history-clear { grid-column: 1 / -1 !important; }
+}
+
+@media (max-width: 520.98px) {
+  #view-deliveries .delivery-history-filters { grid-template-columns: minmax(0, 1fr) !important; }
+  #view-deliveries .delivery-history-filters > * { grid-column: 1 / -1 !important; }
+
+  /* The sort select gets its own line under the list title and count. */
+  #view-deliveries .delivery-history-list-heading { flex-wrap: wrap; }
+  #view-deliveries .delivery-history-list-heading .delivery-history-select { flex: 1 1 100%; width: 100%; }
+  #view-deliveries .delivery-history-list-heading .delivery-history-select select { width: 100%; }
+}
+
+#view-deliveries .delivery-history-clear {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+/* Entries: room for three digits ("100", "250", "500") beside the arrow;
+ * 66px left 21px of text and showed "10(". */
+#view-deliveries .qa-pagination-footer select,
+#view-audit .qa-pagination-footer select {
+  width: 84px !important;
+}
+
+/* Filtering: the integration-behaviour icon is hidden elsewhere, so drop the space kept for it. */
+#view-filtering #filtering-deterministic-processing .settings-resource-card > .resource-card-heading { padding-left: 0 !important; }
+
+/* Mailboxes: action rows line up at the bottom of each card. */
+#view-email-alerts .email-resource-card:has(> .email-mailbox-card-actions) { display: flex !important; flex-direction: column !important; }
+#view-email-alerts .email-resource-card > .email-mailbox-card-actions { margin-top: auto !important; }
+
+/* Tablet: dashboard tiles two per row instead of one. */
+@media (min-width: 560px) and (max-width: 900px) {
+  .ops-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+
+/* Phone menu (760 px and narrower). The sidebar rules for the owl button, menu icons and edition labels sit only in
+   desktop media queries, so on a phone the browser defaults showed: a grey outset button around the owl, icons filled
+   black, both "COMMUNITY EDITION" and "CE", and a 98% background that let the page show through. */
+@media (max-width: 760px) {
+  .sidebar { background: rgb(12, 15, 18) !important; }
+  .sidebar > .brand.sidebar-brand > .sidebar-owl-button { background: transparent !important; border: 0 !important; padding: 0 !important; border-radius: 12px !important; box-shadow: none !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; cursor: pointer; }
+  .sidebar .nav-icon svg { fill: none !important; stroke: currentColor !important; stroke-linecap: round !important; stroke-linejoin: round !important; stroke-width: 1.8 !important; width: 22px !important; height: 22px !important; }
+  .sidebar > .brand.sidebar-brand > .sidebar-edition-collapsed { display: none !important; }
+}
+
+/* A sidebar label that does not fit on one line (for example the bold
+   "Delivery history" of the selected item with a wider system font) wraps
+   between words instead of being cut off. Labels that fit stay on one line. */
+.app-shell:not(.sidebar-collapsed) .sidebar .nav-item .nav-label {
+  line-height: 1.15 !important;
+  overflow-wrap: normal !important;
+  white-space: normal !important;
+}
+
+/* Backup destinations at 900px and narrower: one card per destination instead
+   of a seven-column table, so the backup path no longer runs under the pinned
+   Actions column and Status and Last test stay on screen. */
+@media (max-width: 900px) {
+  #view-backups#view-backups table.backup-destination-table {
+    min-width: 0 !important;
+    table-layout: auto !important;
+    width: 100% !important;
+  }
+  #view-backups#view-backups table.backup-destination-table thead { display: none !important; }
+  #view-backups#view-backups table.backup-destination-table :is(tbody, tr, td) { display: block !important; }
+  #view-backups#view-backups table.backup-destination-table tr {
+    border-bottom: 1px solid rgba(148, 163, 184, 0.14) !important;
+    display: grid !important;
+    gap: 10px 16px !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    padding: 12px 4px !important;
+  }
+  #view-backups#view-backups table.backup-destination-table td {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+    position: static !important;
+    width: auto !important;
+  }
+  #view-backups#view-backups table.backup-destination-table td[colspan] { grid-column: 1 / -1 !important; }
+  #view-backups#view-backups table.backup-destination-table td:nth-child(2) { order: -1; }
+  #view-backups#view-backups table.backup-destination-table td:nth-child(2),
+  #view-backups#view-backups table.backup-destination-table td:nth-child(4),
+  #view-backups#view-backups table.backup-destination-table td:nth-child(7) { grid-column: 1 / -1 !important; }
+  #view-backups#view-backups table.backup-destination-table td:nth-child(4) code {
+    overflow-wrap: anywhere !important;
+    white-space: normal !important;
+  }
+  #view-backups#view-backups table.backup-destination-table td:not([colspan])::before {
+    color: #95a0ac;
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    margin-bottom: 4px;
+    text-transform: uppercase;
+  }
+  #view-backups#view-backups table.backup-destination-table td:nth-child(1):not([colspan])::before { content: "Type"; }
+  #view-backups#view-backups table.backup-destination-table td:nth-child(2)::before { content: "Name"; }
+  #view-backups#view-backups table.backup-destination-table td:nth-child(3)::before { content: "Mount host"; }
+  #view-backups#view-backups table.backup-destination-table td:nth-child(4)::before { content: "Backup path"; }
+  #view-backups#view-backups table.backup-destination-table td:nth-child(5)::before { content: "Status"; }
+  #view-backups#view-backups table.backup-destination-table td:nth-child(6)::before { content: "Last test"; }
+  #view-backups#view-backups table.backup-destination-table td:nth-child(7)::before { content: "Actions"; }
+}
+
+/* Long translations (German, Greek, Russian): in the grid rows of Delivery
+ * history and Audit log a badge wraps between words inside its column; in the
+ * Filtering and Backups tables a badge stays on one line and its column grows,
+ * instead of the word running into the next column or past its border. */
+#view-deliveries .delivery-history-row > *,
+#view-deliveries .delivery-history-meta > * {
+  min-width: 0;
+}
+
+#view-deliveries .delivery-history-row .badge,
+#view-audit .audit-log-row .badge {
+  max-width: 100%;
+  white-space: normal !important;
+  overflow-wrap: break-word;
+  text-overflow: clip;
+  line-height: 1.25;
+  text-align: center;
+}
+
+#view-backups table .badge,
+.filtering-table td .badge,
+.filtering-table td .filtering-status-control {
+  max-width: none;
+  white-space: nowrap !important;
+}
+
+#view-audit input,
+#view-audit select {
+  text-overflow: ellipsis;
+}
+
+/* Audit log list in every language: no column has a fixed minimum, so the five columns always fit
+ * the list (it hides sideways overflow); only the outcome column keeps the
+ * width of its longest word ("Προειδοποίηση", "Zeitüberschreitung"). Titles,
+ * names and resources wrap between words instead of being cut off. */
+@media (min-width: 821px) {
+  #view-audit#view-audit .audit-log-columns,
+  #view-audit#view-audit .audit-log-row {
+    grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.28fr) minmax(0, 0.78fr) minmax(0, 1fr) minmax(min-content, 0.62fr) !important;
+  }
+}
+#view-audit#view-audit .audit-log-row > * { min-width: 0; }
+#view-audit#view-audit :is(.audit-log-action-copy, .audit-log-user-cell, .audit-log-resource-cell) :is(strong, small),
+#view-audit#view-audit .audit-log-detail-identity :is(strong, small),
+#view-audit#view-audit .audit-health-card-copy strong {
+  overflow: visible;
+  overflow-wrap: break-word;
+  text-overflow: clip;
+  white-space: normal;
+}
+/* Narrow screens: the action takes the row and the time goes under it. */
+@media (max-width: 820px) {
+  #view-audit#view-audit .audit-log-row {
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    row-gap: 2px !important;
+  }
+  #view-audit#view-audit .audit-log-row > .audit-log-action-cell { grid-column: 1; grid-row: 1; }
+  #view-audit#view-audit .audit-log-row > .badge { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+  #view-audit#view-audit .audit-log-row > .audit-log-time {
+    color: #8f9aa6;
+    display: block !important;
+    font-size: 0.7rem;
+    grid-column: 1;
+    grid-row: 2;
+    padding-left: 36px;
+  }
+}
+
+/* Columns sized by their content, so a longer status word widens its column. */
+html:not([lang^="en"]) .filtering-table,
+html:not([lang^="en"]) #view-backups .backup-dashboard-panel table {
+  table-layout: auto !important;
+}
+
+/* The seven-day comparison goes under the figure, so a longer label never
+ * runs into it. */
+html:not([lang^="en"]) #view-audit .audit-log-summary-card {
+  grid-template-columns: 44px minmax(0, 1fr);
+}
+
+html:not([lang^="en"]) #view-audit .audit-refine-trend {
+  grid-column: 2;
+  justify-items: start;
+  min-width: 0;
+  padding-left: 0;
+}
+
+html:not([lang^="en"]) #view-audit .audit-refine-trend small {
+  white-space: normal;
+}
+
+/* The latest health run: two figures per row, labels may wrap. */
+html:not([lang^="en"]) #view-audit .audit-health-latest-stats {
+  gap: 12px 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+html:not([lang^="en"]) #view-audit .audit-health-stat {
+  justify-content: start;
+}
+
+html:not([lang^="en"]) #view-audit .audit-health-stat:nth-child(2) {
+  border-right: 0;
+}
+
+html:not([lang^="en"]) #view-audit .audit-health-stat small {
+  white-space: normal;
+}
+
+/* Tabs and card buttons take the width their words need and wrap onto a
+ * second line instead of overlapping. */
+html:not([lang^="en"]) #view-audit .audit-log-detail-tabs,
+html:not([lang^="en"]) #view-destinations .resource-actions,
+html:not([lang^="en"]) .email-group-card-actions {
+  display: flex !important;
+  flex-wrap: wrap;
+}
+
+html:not([lang^="en"]) #view-audit .audit-log-detail-tabs button,
+html:not([lang^="en"]) #view-destinations .resource-actions .button,
+html:not([lang^="en"]) .email-group-card .email-group-action {
+  flex: 1 1 auto;
+  min-width: max-content;
+}
+
+html:not([lang^="en"]) .rf-filter-card-stats {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+html:not([lang^="en"]) .rf-filter-card-stat {
+  flex: 1 1 auto;
+}
+
+html:not([lang^="en"]) #view-email-alerts .email-mailbox-status-column .email-mailbox-sharing-control,
+html:not([lang^="en"]) #view-email-alerts .email-mailbox-status-column .email-badge.state-healthy {
+  min-width: 66px;
+  padding-inline: 0.5rem;
+  width: auto;
+}
+
+/* A file picker in the interface language (enhanceFilePicker in app.js). */
+label.file-picker {
+  position: relative;
+}
+
+label.file-picker > input[type="file"] {
+  cursor: pointer;
+  height: 100% !important;
+  inset: 0;
+  min-height: 0 !important;
+  opacity: 0;
+  padding: 0 !important;
+  position: absolute !important;
+  width: 100% !important;
+  z-index: 1;
+}
+
+label.file-picker > .file-picker-face {
+  align-items: center;
+  color: inherit;
+  background: rgba(8, 13, 18, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: 8px;
+  display: flex;
+  flex: 1 1 auto;
+  gap: 12px;
+  margin: 0;
+  min-height: 44px;
+  min-width: 0;
+  padding: 6px;
+}
+
+/* The Backups import box draws its own frame at a fixed height per screen
+ * size; the picker fills it. */
+#backup-data-tools-panel .data-tools-reference-file .file-picker-face {
+  background: rgba(2, 22, 35, 0.78);
+  border: 0;
+  border-radius: 0;
+  height: 100%;
+  min-height: 0;
+  padding: 5px;
+}
+
+#backup-data-tools-panel .data-tools-reference-file .file-picker-button {
+  border-radius: 9px;
+}
+
+.file-picker-button {
+  align-items: center;
+  align-self: stretch;
+  background: #182129;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: 7px;
+  color: #f2f0e9;
+  display: inline-flex;
+  flex: 0 0 auto;
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 0 18px;
+}
+
+.file-picker-name {
+  color: #c8d0d8;
+  font-size: 0.82rem;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+label.file-picker:focus-within .file-picker-button {
+  outline: 2px solid #f2c644;
+  outline-offset: 2px;
+}
+
+/* Long single words (Greek "ΠΡΟΓΡΑΜΜΑΤΙΣΤΗΚΕ ΕΠΑΝΑΛΗΨΗ"): the Delivery history
+   detail pills wrap inside the pill, and in the list a word longer than the
+   column breaks instead of running into the next column. */
+html:not([lang^="en"]) #view-deliveries .delivery-history-status-row > .badge {
+  height: auto;
+  line-height: 1.25;
+  min-height: 28px;
+  overflow-wrap: anywhere;
+  white-space: normal !important;
+}
+
+html:not([lang^="en"]) #view-deliveries .delivery-history-row .badge {
+  overflow-wrap: anywhere;
+}
+
+/* The navigation drawer's close button: shown only while
+   the drawer is open on a narrow screen, where it covers the ☰ button. */
+.sidebar > .nav-drawer-close {
+  position: absolute !important;
+  right: 12px;
+  top: 12px;
+  z-index: 3;
+}
+.sidebar > .nav-drawer-close[hidden] { display: none !important; }
+
+/* Filtering, Users and Event API tokens at 900px and narrower: one card per row instead of a table wider than the screen, so
+   every column and the actions are on screen without sideways scrolling and
+   no pinned Actions column covers another column. Labels are CSS content,
+   translated like the Backup destinations cards above. */
+@media (max-width: 900px) {
+  #view-filtering#view-filtering#view-filtering table.filtering-table,
+  #view-users#view-users#view-users .table-panel table,
+  #view-account#view-account#view-account .reference-api-tokens table {
+    min-width: 0 !important;
+    table-layout: auto !important;
+    width: 100% !important;
+  }
+  #view-filtering#view-filtering#view-filtering table.filtering-table thead,
+  #view-users#view-users#view-users .table-panel table thead,
+  #view-account#view-account#view-account .reference-api-tokens table thead { display: none !important; }
+  #view-filtering#view-filtering#view-filtering table.filtering-table :is(tbody, tr, td),
+  #view-users#view-users#view-users .table-panel table :is(tbody, tr, td),
+  #view-account#view-account#view-account .reference-api-tokens table :is(tbody, tr, td) { display: block !important; }
+  #view-filtering#view-filtering#view-filtering table.filtering-table tr[hidden],
+  #view-users#view-users#view-users .table-panel table tr[hidden],
+  #view-account#view-account#view-account .reference-api-tokens table tr[hidden] { display: none !important; }
+  #view-filtering#view-filtering#view-filtering table.filtering-table tbody > tr:not(.filtering-expanded-row),
+  #view-users#view-users#view-users .table-panel table tbody > tr,
+  #view-account#view-account#view-account .reference-api-tokens table tbody > tr {
+    border-bottom: 1px solid rgba(148, 163, 184, 0.14) !important;
+    display: grid !important;
+    gap: 10px 16px !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    padding: 12px 4px !important;
+  }
+  #view-filtering#view-filtering#view-filtering table.filtering-table td,
+  #view-users#view-users#view-users .table-panel table td,
+  #view-account#view-account#view-account .reference-api-tokens table td {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    height: auto !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+    position: static !important;
+    text-align: left !important;
+    white-space: normal !important;
+    width: auto !important;
+  }
+  :is(#view-filtering#view-filtering#view-filtering table.filtering-table, #view-users#view-users#view-users .table-panel table, #view-account#view-account#view-account .reference-api-tokens table) td[colspan] { grid-column: 1 / -1 !important; }
+  #view-filtering#view-filtering#view-filtering table.filtering-table td:not([colspan]):is(.filtering-name-cell, .filtering-configuration-cell, .filtering-status-cell, .filtering-sharing-cell)::before {
+    color: #95a0ac;
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    margin-bottom: 4px;
+    text-transform: uppercase;
+  }
+  /* Filtering: destination, name and filters on their own lines, status and
+     sharing side by side, then the actions. */
+  #view-filtering#view-filtering#view-filtering table.filtering-table :is(.filtering-destination-cell, .filtering-name-cell, .filtering-configuration-cell, .filtering-actions-cell) { grid-column: 1 / -1 !important; }
+  #view-filtering#view-filtering#view-filtering table.filtering-table .filtering-name-cell::before { content: "Name"; }
+  #view-filtering#view-filtering#view-filtering table.filtering-table .filtering-configuration-cell::before { content: "Filters"; }
+  #view-filtering#view-filtering#view-filtering table.filtering-table .filtering-status-cell::before { content: "Status"; }
+  #view-filtering#view-filtering#view-filtering table.filtering-table .filtering-sharing-cell::before { content: "Sharing"; }
+  #view-filtering#view-filtering#view-filtering table.filtering-table .filtering-table-actions {
+    flex-wrap: wrap !important;
+    justify-content: flex-start !important;
+  }
+  #view-filtering#view-filtering#view-filtering table.filtering-table .filtering-expanded-cell { padding: 0 0 12px !important; }
+  /* Users: the selection box beside the name, then role, last login and
+     status, then the actions. */
+  #view-users#view-users#view-users .table-panel table tbody > tr { grid-template-columns: 28px repeat(2, minmax(0, 1fr)) !important; }
+  #view-users#view-users#view-users .table-panel table td:nth-child(1):not([colspan]) { grid-column: 1; grid-row: 1; align-self: center; }
+  #view-users#view-users#view-users .table-panel table td:nth-child(2) { grid-column: 2 / -1; grid-row: 1; }
+  #view-users#view-users#view-users .table-panel table td:nth-child(3) { grid-column: 2; }
+  #view-users#view-users#view-users .table-panel table td:nth-child(4) { grid-column: 3; }
+  #view-users#view-users#view-users .table-panel table td:nth-child(5) { grid-column: 2; }
+  #view-users#view-users#view-users .table-panel table td:nth-child(6) { grid-column: 2 / -1; }
+  #view-users#view-users#view-users .table-panel table td:is(:nth-child(3), :nth-child(4), :nth-child(5)):not([colspan])::before {
+    color: #95a0ac;
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    margin-bottom: 4px;
+    text-transform: uppercase;
+  }
+  #view-users#view-users#view-users .table-panel table td:nth-child(3):not([colspan])::before { content: "Role"; }
+  #view-users#view-users#view-users .table-panel table td:nth-child(4):not([colspan])::before { content: "Last login"; }
+  #view-users#view-users#view-users .table-panel table td:nth-child(5):not([colspan])::before { content: "Status"; }
+  #view-users#view-users#view-users .table-panel table .row-actions { flex-wrap: wrap !important; justify-content: flex-start !important; }
+  /* Event API tokens: name and allowed integrations on their own lines. */
+  #view-account#view-account#view-account .reference-api-tokens table td:is(:nth-child(1), :nth-child(2), :nth-child(6)) { grid-column: 1 / -1 !important; }
+  #view-account#view-account#view-account .reference-api-tokens table td:is(:nth-child(2), :nth-child(3), :nth-child(4), :nth-child(5)):not([colspan])::before {
+    color: #95a0ac;
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    margin-bottom: 4px;
+    text-transform: uppercase;
+  }
+  #view-account#view-account#view-account .reference-api-tokens table td:nth-child(2):not([colspan])::before { content: "Allowed integrations"; }
+  #view-account#view-account#view-account .reference-api-tokens table td:nth-child(3):not([colspan])::before { content: "Rate limit"; }
+  #view-account#view-account#view-account .reference-api-tokens table td:nth-child(4):not([colspan])::before { content: "Last used"; }
+  #view-account#view-account#view-account .reference-api-tokens table td:nth-child(5):not([colspan])::before { content: "Status"; }
+  #view-account#view-account#view-account .reference-api-tokens table .row-actions { flex-wrap: wrap !important; justify-content: flex-start !important; }
+}
+
+/* Delivery history at 820px and narrower: each row keeps
+   its severity, outcome and time on a second line under the title. */
+@media (max-width: 820px) {
+  #view-deliveries#view-deliveries .delivery-history-row {
+    grid-template-areas:
+      "title chevron"
+      "meta chevron";
+    grid-template-columns: minmax(0, 1fr) 16px;
+    row-gap: 8px;
+  }
+  #view-deliveries#view-deliveries .delivery-history-row > .delivery-history-title-cell { grid-area: title; }
+  #view-deliveries#view-deliveries .delivery-history-row > .delivery-history-chevron { align-self: center; grid-area: chevron; }
+  #view-deliveries#view-deliveries .delivery-history-row > .delivery-history-meta {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    grid-area: meta;
+    min-width: 0;
+  }
+  #view-deliveries#view-deliveries .delivery-history-meta > :is(.badge, .delivery-history-time) { flex: 0 1 auto; }
+}
+
+/* Backups on phones: the header with the
+   Last backup / System status box scrolls away with the page instead of
+   pinning a quarter of the screen, and the box is one compact full-width
+   row. */
+@media (max-width: 560px) {
+  #app-shell .topbar:has(.backup-heading-status) { position: relative !important; }
+  #app-shell .topbar .page-command-actions:has(.backup-heading-status) { width: 100%; }
+  #view-backups .backup-page-heading { width: 100%; }
+  #app-shell .topbar .backup-heading-status,
+  #view-backups .backup-page-heading .backup-heading-status {
+    align-items: center !important;
+    flex-direction: row !important;
+    gap: 12px !important;
+    justify-content: space-between;
+    margin-left: 0 !important;
+    min-width: 0 !important;
+    width: 100%;
+  }
+  :is(#app-shell .topbar, #view-backups .backup-page-heading) .backup-heading-status > div { min-width: 0; }
+  :is(#app-shell .topbar, #view-backups .backup-page-heading) .backup-heading-status > .backup-heading-divider { align-self: stretch; }
+}
+
+/* Backup destination cards on phones: Status and Last
+   test each take the card's width, so a long status word ("Accessible en
+   écriture") and the whole time stay visible. */
+@media (max-width: 560px) {
+  #view-backups#view-backups table.backup-destination-table td:nth-child(5),
+  #view-backups#view-backups table.backup-destination-table td:nth-child(6) { grid-column: 1 / -1 !important; }
+  #view-backups#view-backups table.backup-destination-table td:nth-child(5) .badge {
+    max-width: 100%;
+    white-space: normal !important;
+  }
+}
+
+/* The file picker's "No file chosen" text in every language: it wraps, or moves under the
+   button when it does not fit beside it, instead of being cut to "Kein…";
+   the Backups import box grows with it. */
+label.file-picker > .file-picker-face { flex-wrap: wrap; row-gap: 6px; }
+label.file-picker .file-picker-name {
+  flex: 1 1 7rem;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  padding-inline: 4px;
+  text-overflow: clip;
+  white-space: normal;
+}
+#backup-data-tools-panel#backup-data-tools-panel .data-tools-reference-file.file-picker {
+  height: auto !important;
+  min-height: 50px !important;
+}
+#backup-data-tools-panel#backup-data-tools-panel .data-tools-reference-file .file-picker-face { height: auto; }
+#backup-data-tools-panel#backup-data-tools-panel .data-tools-reference-file .file-picker-button {
+  justify-content: center;
+  min-height: 40px;
+}
+
+/* Account security stat cards: from 1100px down to the
+   one-column phone layout the icon sits above the label and value, so a
+   long value ("Administrator", "Deaktiviert") stays inside its card. */
+@media (min-width: 561px) and (max-width: 1100px) {
+  #view-account#view-account .reference-account-meta-item {
+    align-content: start;
+    grid-template-columns: minmax(0, 1fr) !important;
+    justify-items: start;
+  }
+}
+#view-account#view-account .reference-account-meta-item strong { overflow-wrap: anywhere; }
+
+/* Event API token: Allowed integrations as a checkbox list. */
+#token-dialog .token-source-field {
+  border: 0;
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  min-width: 0;
+  padding: 0;
+}
+#token-dialog .token-source-field > legend { font-weight: 700; margin-bottom: 4px; padding: 0; }
+#token-dialog .token-source-choices {
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: 8px;
+  display: grid;
+  gap: 2px 12px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  max-height: 240px;
+  overflow-y: auto;
+  padding: 8px 10px;
+}
+#token-dialog .token-source-choice {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  min-height: 32px;
+  min-width: 0;
+}
+#token-dialog .token-source-choice > span { margin: 0; overflow-wrap: anywhere; }
+#token-dialog .token-source-choice > input { flex: 0 0 auto; margin: 0; width: auto; }
+#token-dialog .token-source-count { color: #9ca6af; }
+
+/* The private-network approval action takes the card's whole width. */
+#view-destinations .resource-actions > [data-private-network-action] { grid-column: 1 / -1; }
+
+/* Backups › Recovery snapshots and Stored copies on phones: one card per snapshot instead of a 760px table
+   in a 326px box, so Size and the actions are on screen. Labels are CSS
+   content, translated like the other card rows; the buttons keep their
+   names and tooltips ("Delete snapshot …", "Restore copy … from …"). */
+@media (max-width: 560px) {
+  #view-backups#view-backups#view-backups :is(table.backup-recovery-table, table.backup-stored-table) {
+    min-width: 0 !important;
+    table-layout: auto !important;
+    width: 100% !important;
+  }
+  #view-backups#view-backups#view-backups :is(table.backup-recovery-table, table.backup-stored-table) thead { display: none !important; }
+  #view-backups#view-backups#view-backups :is(table.backup-recovery-table, table.backup-stored-table) :is(tbody, tr, td) { display: block !important; }
+  #view-backups#view-backups#view-backups :is(table.backup-recovery-table, table.backup-stored-table) tr[hidden] { display: none !important; }
+  #view-backups#view-backups#view-backups :is(table.backup-recovery-table, table.backup-stored-table) tbody > tr {
+    border-bottom: 1px solid rgba(148, 163, 184, 0.14) !important;
+    display: grid !important;
+    gap: 10px 16px !important;
+    grid-auto-rows: max-content !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    padding: 12px 4px !important;
+    height: auto !important;
+    max-height: none !important;
+  }
+  #view-backups#view-backups#view-backups :is(table.backup-recovery-table, table.backup-stored-table) td {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    height: auto !important;
+    min-width: 0 !important;
+    overflow: visible !important;
+    overflow-wrap: anywhere !important;
+    padding: 0 !important;
+    position: static !important;
+    text-align: left !important;
+    white-space: normal !important;
+    width: auto !important;
+  }
+  #view-backups#view-backups#view-backups :is(table.backup-recovery-table, table.backup-stored-table) td[colspan],
+  #view-backups#view-backups#view-backups table.backup-recovery-table td:nth-child(3),
+  #view-backups#view-backups#view-backups table.backup-stored-table td:nth-child(2),
+  #view-backups#view-backups#view-backups :is(table.backup-recovery-table, table.backup-stored-table) td:nth-child(5) { grid-column: 1 / -1 !important; }
+  #view-backups#view-backups#view-backups :is(table.backup-recovery-table, table.backup-stored-table) td:not([colspan])::before {
+    color: #95a0ac;
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    margin-bottom: 4px;
+    text-transform: uppercase;
+  }
+  #view-backups#view-backups#view-backups :is(table.backup-recovery-table, table.backup-stored-table) td:nth-child(1):not([colspan])::before { content: "Date & time"; }
+  #view-backups#view-backups#view-backups table.backup-recovery-table td:nth-child(2):not([colspan])::before { content: "Type"; }
+  #view-backups#view-backups#view-backups table.backup-recovery-table td:nth-child(3):not([colspan])::before { content: "Details"; }
+  #view-backups#view-backups#view-backups table.backup-stored-table td:nth-child(2):not([colspan])::before { content: "Destination"; }
+  #view-backups#view-backups#view-backups table.backup-stored-table td:nth-child(3):not([colspan])::before { content: "Type"; }
+  #view-backups#view-backups#view-backups :is(table.backup-recovery-table, table.backup-stored-table) td:nth-child(4):not([colspan])::before { content: "Size"; }
+  #view-backups#view-backups#view-backups :is(table.backup-recovery-table, table.backup-stored-table) td:nth-child(5):not([colspan])::before { content: "Actions"; }
+  #view-backups#view-backups#view-backups :is(table.backup-recovery-table, table.backup-stored-table) td:nth-child(5) .row-actions,
+  #view-backups#view-backups#view-backups :is(table.backup-recovery-table, table.backup-stored-table) td:nth-child(5) > div {
+    flex-wrap: wrap !important;
+    justify-content: flex-start !important;
+  }
+}
+
+/* Phone page header: the second row (primary action,
+   Live and range controls) starts at the page's left edge, under the menu
+   button, like the content below, instead of 65px in under the title. One
+   rule for every width with the menu button (780px and narrower), so 768
+   and 390 agree. */
+@media (max-width: 780px) {
+  .topbar.page-command-bar > .page-command-actions {
+    grid-column: 1 / -1 !important;
+    margin-left: 0 !important;
+  }
+}
+
+/* Sign-in on small screens: the two decorative circles are
+   fixed to the screen, so they no longer add about 390px of empty scrolling
+   below the card. */
+@media (max-width: 680px), (max-height: 760px) {
+  #login-view.login-reference::before,
+  #login-view.login-reference::after { position: fixed; }
+}
+
+/* Account › Security: a recommendation
+   ("MFA can be enabled") has no success tick; the posture values keep room
+   above the dividers when the panel stacks; the system status badge wraps
+   inside its card on phones. */
+#view-account .reference-security-posture li.is-recommendation::before { color: #f0c43f; content: "○"; }
+@media (max-width: 1180px) {
+  #view-account#view-account .reference-security-posture { row-gap: 12px !important; }
+  #view-account#view-account .reference-posture-block { padding-block: 4px; }
+}
+#view-account .reference-system-status { max-width: 100%; }
+/* Wraps only between words: "Alle Systeme betriebsbereit" never splits
+   inside a word. */
+#view-account .reference-system-status b { hyphens: none; min-width: 0; overflow-wrap: normal; white-space: normal; word-break: normal; }
+/* Checking, or no data: neutral, never green. */
+#view-account .reference-system-status.is-neutral { border-color: rgba(148, 163, 184, 0.55); color: #c3ccd6; }
+#view-account .reference-system-status.is-neutral i { background: #94a3b8; box-shadow: none; }
+#view-account .reference-system-status i { flex: 0 0 auto; }
+/* On phones the Access status card stacks its icon above the text, so the
+   badge has the card's width and its longest word ("Aufmerksamkeit",
+   "betriebsbereit") fits without breaking inside it. */
+@media (max-width: 560px) {
+  #view-account#view-account .reference-access-status { grid-template-columns: minmax(0, 1fr) !important; justify-items: start; }
+  #view-account#view-account .reference-access-status-icon { height: 52px !important; width: 52px !important; }
+  #view-account#view-account .reference-access-status-icon svg { height: 30px !important; width: 30px !important; }
+}
+
+/* Nowlert Mobile's connection text is help text, at the size of the other
+   help in the destination editor. */
+#destination-settings :is(.mobile-connection-status, .mobile-connection-instructions) {
+  color: #9ca6af;
+  font-size: 0.68rem;
+  line-height: 1.45;
+  margin: 0;
+}
+
+/* Backup destinations: the container path wraps instead
+   of being cut with an ellipsis; the tooltip still shows it whole. */
+#view-backups#view-backups table.backup-destination-table td:nth-child(4) code {
+  overflow: visible !important;
+  overflow-wrap: anywhere !important;
+  text-overflow: clip !important;
+  white-space: normal !important;
+}
+
+/* Event API tokens: the heading and New token are the panel's own heading. */
+#view-account .reference-api-tokens > .table-panel > .reference-token-panel-heading {
+  align-items: center;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  justify-content: space-between;
+  margin: 0;
+  padding: 18px 20px;
+}
+#view-account .reference-api-tokens > .table-panel > .reference-token-panel-heading h2 { font-size: 1.2rem; margin: 0; }
+
+/* Destination cards with four actions: in longer
+   languages Edit, Send test, Preview and Delete do not fit on one row, so
+   they sit in two even rows instead of one row plus a full-width Delete.
+   English keeps its single row. */
+html:not([lang^="en"]) #view-destinations .destination-reference-card .resource-actions:has(> :nth-child(4)) {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+html:not([lang^="en"]) #view-destinations .destination-reference-card .resource-actions:has(> :nth-child(4)) > * {
+  width: auto !important;
+}
+
+/* Users: the status switch shows keyboard focus clearly. */
+#view-users .user-status-switch:focus-visible {
+  outline: 2px solid #f2c644 !important;
+  outline-offset: 3px !important;
+}
+/* The switch shows only its knob and colour (no word inside it); the state
+   word sits beside it as plain text. */
+#view-users .user-status-cell { align-items: center; display: inline-flex; gap: 0.6rem; }
+#view-users .user-status-switch {
+  align-items: center;
+  box-sizing: content-box;
+  display: inline-flex;
+  justify-content: center;
+  min-height: 24px;
+  min-width: 40px;
+  padding: 3px 6px !important;
+}
+#view-users .user-status-switch::before {
+  background: currentColor;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 2px rgba(15, 18, 22, 0.55);
+  content: "";
+  flex: 0 0 auto;
+  height: 16px;
+  opacity: 0.95;
+  width: 32px;
+  -webkit-mask: radial-gradient(circle at var(--switch-knob, 72%) 50%, transparent 0 5px, #000 5.5px);
+  mask: radial-gradient(circle at var(--switch-knob, 72%) 50%, transparent 0 5px, #000 5.5px);
+}
+#view-users .user-status-switch[aria-checked="false"] { --switch-knob: 28%; }
+#view-users .user-status-text { font-size: 0.8rem; font-weight: 700; }
+#view-users .user-status-text.is-enabled { color: #6ee7a8; }
+#view-users .user-status-text.is-disabled { color: #ff8a8a; }
+
+/* Profile menu: the menu stays as wide as the
+   sidebar (which clips anything wider), so a long label wraps onto a second
+   line inside its row instead of running past the menu's edge ("Nowlert neu
+   starten", "Uruchom ponownie Nowlert"). */
+.profile-menu-popover#profile-menu-popover { max-width: calc(100vw - 32px); padding: 0.35rem; }
+.profile-menu-popover#profile-menu-popover .profile-menu-item { gap: 0.45rem; grid-template-columns: 1rem minmax(0, 1fr); min-width: 0; padding-left: 0.55rem; padding-right: 0.55rem; }
+.profile-menu-popover#profile-menu-popover .profile-menu-icon { min-width: 1rem; }
+.profile-menu-popover#profile-menu-popover .profile-menu-label,
+.profile-menu-popover#profile-menu-popover #platform-restart .profile-menu-label {
+  flex: 1 1 auto;
+  hyphens: auto;
+  min-width: 0;
+  overflow-wrap: break-word;
+  white-space: normal;
+}
+
+/* The Mailboxes Private/Shared pill had 3.2px side padding, so its
+   text touched the border; it gets the padding of the other pills. */
+#view-email-alerts .email-mailbox-sharing-control {
+  flex: 0 0 auto !important;
+  gap: 6px !important;
+  max-width: none !important;
+  min-width: max-content !important;
+  padding-inline: 10px !important;
+  width: auto !important;
+}
+
+/* The Routing
+   Flow Recent Deliveries table becomes a list of cards whenever its panel is
+   narrower than the table needs (about 760px), whatever the viewport: with
+   the sidebar shown up to 1100px, a viewport rule left 901-1075px scrolling
+   sideways. The labels are CSS content, translated at runtime like the
+   other card rows. */
+#view-routing-flow .rf-history { container: rf-history / inline-size; }
+@container rf-history (max-width: 860px) {
+  #view-routing-flow#view-routing-flow .rf-table-scroll { overflow-x: visible !important; }
+  #view-routing-flow#view-routing-flow .rf-history table { min-width: 0 !important; width: 100% !important; }
+  #view-routing-flow#view-routing-flow .rf-history thead { display: none !important; }
+  #view-routing-flow#view-routing-flow .rf-history :is(tbody, tr, td) { display: block !important; }
+  #view-routing-flow#view-routing-flow .rf-history tbody > tr {
+    border-top: 1px solid #29414e;
+    display: grid !important;
+    gap: 8px 14px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 10px 2px;
+  }
+  #view-routing-flow#view-routing-flow .rf-history tbody > tr:first-child { border-top: 0; }
+  #view-routing-flow#view-routing-flow .rf-history td { border-top: 0 !important; min-width: 0; padding: 0 !important; }
+  #view-routing-flow#view-routing-flow .rf-history td:nth-child(2),
+  #view-routing-flow#view-routing-flow .rf-history td:nth-child(3) { grid-column: 1 / -1; }
+  #view-routing-flow#view-routing-flow .rf-history td::before {
+    color: #95a0ac;
+    display: block;
+    font-size: 0.66rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    margin-bottom: 3px;
+    text-transform: uppercase;
+  }
+  #view-routing-flow#view-routing-flow .rf-history td:nth-child(1)::before { content: "Time"; }
+  #view-routing-flow#view-routing-flow .rf-history td:nth-child(2)::before { content: "Integration"; }
+  #view-routing-flow#view-routing-flow .rf-history td:nth-child(3)::before { content: "Destination"; }
+  #view-routing-flow#view-routing-flow .rf-history td:nth-child(4)::before { content: "Status"; }
+  #view-routing-flow#view-routing-flow .rf-history td:nth-child(5)::before { content: "Attempt"; }
+  #view-routing-flow#view-routing-flow .rf-history-identity { max-width: 100%; min-width: 0; }
+  #view-routing-flow#view-routing-flow .rf-history-identity > span { min-width: 0; overflow-wrap: anywhere; }
+}
+
+/* Browsers without container queries (Safari
+   before 16, Firefox before 110) get the cards by viewport width instead.
+   With the sidebar the panel is about 252px narrower than the viewport, so
+   it is under the container query's 860px up to a 1112px viewport (below
+   800px, without the sidebar, it is narrower still): the same switch, and
+   the earlier rule's 900px range included. Their labels are translated where
+   the browser can adopt a style sheet. */
+@supports not (container-type: inline-size) {
+  @media (max-width: 1112px) {
+    #view-routing-flow#view-routing-flow .rf-table-scroll { overflow-x: visible !important; }
+    #view-routing-flow#view-routing-flow .rf-history table { min-width: 0 !important; width: 100% !important; }
+    #view-routing-flow#view-routing-flow .rf-history thead { display: none !important; }
+    #view-routing-flow#view-routing-flow .rf-history :is(tbody, tr, td) { display: block !important; }
+    #view-routing-flow#view-routing-flow .rf-history tbody > tr {
+      border-top: 1px solid #29414e;
+      display: grid !important;
+      gap: 8px 14px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      padding: 10px 2px;
+    }
+    #view-routing-flow#view-routing-flow .rf-history tbody > tr:first-child { border-top: 0; }
+    #view-routing-flow#view-routing-flow .rf-history td { border-top: 0 !important; min-width: 0; padding: 0 !important; }
+    #view-routing-flow#view-routing-flow .rf-history td:nth-child(2),
+    #view-routing-flow#view-routing-flow .rf-history td:nth-child(3) { grid-column: 1 / -1; }
+    #view-routing-flow#view-routing-flow .rf-history td::before {
+      color: #95a0ac;
+      display: block;
+      font-size: 0.66rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      margin-bottom: 3px;
+      text-transform: uppercase;
+    }
+    #view-routing-flow#view-routing-flow .rf-history td:nth-child(1)::before { content: "Time"; }
+    #view-routing-flow#view-routing-flow .rf-history td:nth-child(2)::before { content: "Integration"; }
+    #view-routing-flow#view-routing-flow .rf-history td:nth-child(3)::before { content: "Destination"; }
+    #view-routing-flow#view-routing-flow .rf-history td:nth-child(4)::before { content: "Status"; }
+    #view-routing-flow#view-routing-flow .rf-history td:nth-child(5)::before { content: "Attempt"; }
+    #view-routing-flow#view-routing-flow .rf-history-identity { max-width: 100%; min-width: 0; }
+    #view-routing-flow#view-routing-flow .rf-history-identity > span { min-width: 0; overflow-wrap: anywhere; }
+  }
+}
+
+/* Filtering cards keep 16px inner side padding like the other
+   cards (4px let the logos touch the card's edge at 768). A long
+   name or label breaks inside the card instead of widening the list by a
+   few pixels at 390. */
+@media (max-width: 900px) {
+  #view-filtering#view-filtering#view-filtering table.filtering-table tbody > tr:not(.filtering-expanded-row) { padding: 12px 16px !important; }
+  #view-filtering#view-filtering#view-filtering table.filtering-table td,
+  #view-filtering#view-filtering#view-filtering table.filtering-table td * { min-width: 0; overflow-wrap: break-word; }
+  #view-filtering#view-filtering#view-filtering table.filtering-table .filtering-table-actions { flex-wrap: wrap !important; max-width: 100%; }
+}
+
+/* The filter card's destination name wraps instead of being cut
+   ("CE Development - …" at 768); the tooltip has the whole name too. */
+#view-routing-flow .rf-filter-card-destination { align-items: flex-start; }
+#view-routing-flow .rf-filter-card-destination > .rf-filter-card-destination-name {
+  overflow: visible !important;
+  overflow-wrap: break-word;
+  text-overflow: clip !important;
+  white-space: normal !important;
+}
+
+/* Email Alerts group cards. Three 76px slots left "Disable" and
+   its icon cramped in English; every language now wraps the actions, so
+   Edit and Disable share a row and Delete takes the next one when the card
+   is narrow. */
+#view-email-alerts .email-group-card-actions {
+  display: flex !important;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#view-email-alerts .email-group-card .email-group-action {
+  flex: 1 1 96px;
+  min-width: max-content;
+}
+
+/* The delivery chart legend. In equal 126px columns "Wiederholung
+   geplant" took two lines and the row stood uneven. Every item stretches to
+   its row and keeps its value on the bottom line, so the values line up
+   however many lines a label takes ("Nouvelle tentative planifiée" takes
+   three lines at 390); wide enough, each label takes one
+   line, spread across the row. */
+#view-dashboard .ops-chart-summary { align-items: stretch !important; }
+#view-dashboard .ops-chart-summary .ops-summary-metric { display: grid; grid-template-rows: 1fr auto; row-gap: 4px; }
+#view-dashboard .ops-chart-summary .ops-summary-label { align-self: start; }
+#view-dashboard .ops-chart-summary .ops-summary-metric > strong { align-self: end; }
+@media (min-width: 1360px) {
+  #view-dashboard .ops-chart-summary {
+    column-gap: 14px;
+    grid-template-columns: repeat(5, max-content) !important;
+    justify-content: space-between;
+  }
+  #view-dashboard .ops-chart-summary .ops-summary-label { white-space: nowrap; }
+}
+/* Narrower, the legend wraps onto rows of at least 92px items, and an item
+   is never narrower than its longest word: in fixed 92px columns
+   "Προγραμματίστηκε επανάληψη" ran out of the card at 390px. */
+@media (max-width: 1359px) {
+  #view-dashboard .ops-chart-summary { display: flex !important; flex-wrap: wrap; column-gap: 10px; }
+  #view-dashboard .ops-chart-summary > .ops-summary-metric { flex: 1 1 92px; min-width: min-content; }
+}
+
+/* A clamped health check detail opens in full on click or Enter;
+   its whole text is also the tooltip. Only a detail cut short is a button. */
+#view-audit .audit-health-card-copy small.audit-health-card-detail[role="button"] { cursor: pointer; }
+#view-audit .audit-health-card-copy small.audit-health-card-detail[aria-expanded="true"] {
+  -webkit-line-clamp: unset !important;
+  display: block !important;
+  overflow: visible !important;
+}
+#view-audit .audit-health-card-copy small.audit-health-card-detail:focus-visible { outline: 2px solid #f2c644; outline-offset: 2px; }
+
+/* On phones the page title takes one line in long languages
+   ("Historique des livraisons"), and the Delivery history list header keeps
+   its title on one line, with the count moving under it when both do not
+   fit, instead of a two-line title beside a separate count column. */
+@media (max-width: 420px) {
+  .topbar.page-command-bar .page-command-copy > #page-title { font-size: 1.3rem !important; }
+}
+/* At every width (fr and pl once wrapped at 561-690 and 781-880px): the list title stays on one line, the count sits beside it or
+   moves under it whole, and the sort select takes the next row when the
+   heading is too narrow for all three. */
+#view-deliveries .delivery-history-list-heading { flex-wrap: wrap; row-gap: 8px; }
+#view-deliveries :has(> #delivery-history-total) {
+  align-items: baseline;
+  column-gap: 10px;
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  min-width: min-content;
+  row-gap: 2px;
+}
+#view-deliveries :has(> #delivery-history-total) > strong { flex: 0 0 auto; white-space: nowrap; }
+#view-deliveries #delivery-history-total { flex: 0 0 auto; white-space: nowrap; }
+
+/* Settings › Updates on phones. The heading and "Nach
+   Updates suchen" no longer share a row too narrow for both (the heading's
+   78px of text was in a 66px column, against the button); and the two
+   version cards line up, without the first card's -16px pull that only
+   suits the cards side by side. */
+@media (max-width: 560px) {
+  #view-settings#view-settings .reference-updates-card .section-toolbar:has(.reference-update-heading-copy) {
+    grid-template-columns: minmax(0, 1fr) !important;
+    justify-items: start;
+    row-gap: 12px;
+  }
+  #view-settings#view-settings .reference-update-heading-copy { grid-template-columns: auto minmax(0, max-content) !important; }
+}
+@media (max-width: 1180px) {
+  #view-settings#view-settings#view-settings .reference-update-version-card:first-child { margin-left: 0 !important; }
+}
+
+/* The Routing Flow metric cards were five fixed
+   columns down to 800px, and their text could not shrink inside the flex
+   card, so German and Polish labels were cut at 810-930px (and the page
+   scrolled sideways) and ran into the border up to about 1110px. The grid
+   now places as many cards per row as fit at least 13rem each, the text
+   block shrinks with its card, and a word too long for the card breaks only
+   as a last resort. */
+/* Never one card alone on a row. The section's width
+   picks a balanced layout, each card at least 12rem: five in a row, else
+   3 + 2 (three cards over two on a six-column grid), else 2 + 2 with the
+   fifth across both columns, else one column. */
+#view-routing-flow { container: rf-page / inline-size; }
+#view-routing-flow #rf-metrics.rf-metrics { grid-template-columns: minmax(0, 1fr) !important; }
+@container rf-page (min-width: 25rem) {
+  #view-routing-flow #rf-metrics.rf-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  #view-routing-flow #rf-metrics .rf-metric:nth-child(5) { grid-column: 1 / -1; }
+}
+@container rf-page (min-width: 38rem) {
+  #view-routing-flow #rf-metrics.rf-metrics { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; }
+  #view-routing-flow #rf-metrics .rf-metric:nth-child(-n + 3) { grid-column: span 2; }
+  #view-routing-flow #rf-metrics .rf-metric:nth-child(n + 4) { grid-column: span 3; }
+}
+@container rf-page (min-width: 63rem) {
+  #view-routing-flow #rf-metrics.rf-metrics { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
+  #view-routing-flow #rf-metrics .rf-metric:nth-child(n) { grid-column: auto; }
+}
+#view-routing-flow #rf-metrics .rf-metric { min-width: 0; }
+#view-routing-flow #rf-metrics .rf-metric > div { flex: 1 1 auto; min-width: 0; }
+#view-routing-flow #rf-metrics .rf-metric :is(span, small) { hyphens: auto; overflow-wrap: break-word; }
+
+/* A long word in an audit action label
+   ("Wiederherstellungscodes", "Säkerhetskopiering") wrapped only where it
+   had no other break and could leave the action cell at 1440px, running
+   into the user column. The label takes the cell's remaining width and
+   breaks a word that is too long for it, hyphenated where the language
+   allows. */
+#view-audit#view-audit .audit-log-action-copy { flex: 1 1 0; min-width: 0; }
+
+/* Every Audit list cell wraps inside its own column
+   in all 19 languages ("Sähköpostihälytykset", "Overdraagbaarheid" ran
+   into the status badge at 1440px). A word breaks inside its cell,
+   hyphenated where the language allows; an ID or a username may break
+   anywhere. From 1381px the action, resource and outcome columns are at
+   least as wide as their longest word, so a label word never breaks there;
+   the time and user columns share the rest. */
+#view-audit#view-audit#view-audit .audit-log-row > * :is(strong, small),
+#view-audit#view-audit#view-audit .audit-log-row > :is(.audit-log-time, .badge) {
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+#view-audit#view-audit#view-audit .audit-log-row > .badge { white-space: normal; text-overflow: clip; }
+@media (min-width: 1381px) {
+  #view-audit#view-audit#view-audit .audit-log-columns,
+  #view-audit#view-audit#view-audit .audit-log-row {
+    grid-template-columns: minmax(0, 0.7fr) minmax(min-content, 1.32fr) minmax(0, 0.72fr) minmax(min-content, 1fr) minmax(min-content, 0.6fr) !important;
+  }
+  #view-audit#view-audit#view-audit .audit-log-row > :is(.audit-log-action-cell, .audit-log-resource-cell) strong,
+  #view-audit#view-audit#view-audit .audit-log-row > .badge {
+    hyphens: manual;
+    overflow-wrap: break-word;
+  }
+}
+
+/* The import preview's "ISSUES (206)" heading. Its title is a
+   flex box, so "ISSUES (", the count and ")" were separate items with a gap
+   between them, and wrapped apart at 1440. They stay one unbroken label at
+   every width; the filter select moves under it when the header is narrow. */
+.reference-import-issues-panel > header { flex-wrap: wrap; row-gap: 6px; }
+.reference-import-issues-panel .reference-import-panel-title {
+  display: inline-block !important;
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.reference-import-issues-panel .reference-import-panel-title > b { margin-right: 8px; }
+
+/* Under an Active status, a note when no integration filter is on yet. */
+#view-filtering .filtering-status-note { color: #f0c43f; display: block; font-size: 0.7rem; font-weight: 600; margin-top: 4px; white-space: normal; }
+.reference-import-issues-panel > header select { flex: 1 1 10rem; max-width: 16rem; min-width: 0; }
+
+/* Backups › snapshot type: "Automatic (before restore)", a restore's safety
+   snapshot, is the longest type label in every language. It wraps between
+   words inside its cell instead of running under the next column, where
+   the cell cut it to "AUTOMATIC (BEFORE". The other types stay on one line. */
+#view-backups#view-backups :is(table.backup-recovery-table, table.backup-stored-table) .badge.backup-safety-badge {
+  hyphens: manual;
+  justify-content: center;
+  line-height: 1.25;
+  max-width: 100%;
+  min-width: 0;
+  overflow: visible;
+  overflow-wrap: normal;
+  text-align: center;
+  text-overflow: clip;
+  white-space: normal !important;
+  word-break: normal;
+}
+
+/* Settings › Updates on phones: the heading and Check for updates stack in
+   two rows, so the header grows with them instead of keeping its one-row
+   58px height, which put the button under the status panel where it could
+   not be tapped. The header draws its own separator line then. */
+@media (max-width: 560px) {
+  #view-settings#view-settings#view-settings .reference-updates-card > .section-toolbar {
+    border-bottom: 1px solid rgba(148, 163, 184, 0.12) !important;
+    height: auto !important;
+    padding-bottom: 12px !important;
+  }
+  #view-settings#view-settings#view-settings .reference-updates-card::after { content: none; }
+  #view-settings#view-settings#view-settings .reference-updates-card { grid-template-rows: auto auto !important; height: auto !important; }
+}
+/* No advertised version and a failed check read as unknown, not as values. */
+#view-settings#view-settings .reference-updates-card #available-version.is-unknown { color: #9ca6af !important; }
+#view-settings#view-settings .reference-updates-card .reference-update-checked.is-error #reference-update-last-checked { color: #f0a35b !important; }
+#view-settings#view-settings .reference-updates-card .reference-update-checked.is-error .reference-update-checked-icon { border-color: rgba(240, 163, 91, 0.62) !important; color: #f0a35b !important; }
+
+/* Security › Access status: system health is a separate notice for
+   administrators that links to the Audit log; regular users don't get it. */
+#view-account .reference-system-status[hidden] { display: none !important; }
+#view-account a.reference-system-status { cursor: pointer; flex-wrap: wrap; margin-top: 4px; row-gap: 2px; text-decoration: none; }
+#view-account a.reference-system-status:hover b { text-decoration: underline; }
+#view-account a.reference-system-status:focus-visible { outline: 2px solid #f4c542; outline-offset: 2px; }
+#view-account .reference-system-status-caption { color: #9dbbe4; font-size: 0.74rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+
+/* Backups › Data tools: each card is as tall as its content, so the Export
+   button follows its text instead of sitting under an empty gap. */
+#view-backups#view-backups #backup-data-tools-panel .backup-data-tools-grid { align-items: start !important; }
+#view-backups#view-backups #backup-data-tools-panel .data-tools-reference-card { height: auto !important; min-height: 0 !important; }
+#view-backups#view-backups #backup-data-tools-panel .data-tools-reference-card > p { margin-bottom: 0 !important; }
+#view-backups#view-backups #backup-data-tools-panel .data-tools-reference-download { margin-top: 16px !important; }
+
+/* Backups › destination path: the readable NFS export or SMB share on one
+   line, cut with an ellipsis when it is too long (the full path and the
+   mount point are in the tooltip), never one character on its own line. */
+#view-backups#view-backups .backup-target-path {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  overflow-wrap: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  word-break: normal;
+}
+
+/* Backups › snapshot type on phones: the type cell takes the card's full
+   width when it holds the long "Automatic (before restore)" badge, so the
+   badge has room for one line instead of wrapping in half a card. */
+@media (max-width: 560px) {
+  #view-backups#view-backups :is(table.backup-recovery-table, table.backup-stored-table) td:has(> .badge.backup-safety-badge) { grid-column: 1 / -1; }
+}
+
+/* Delivery history and Recent Activity: the destination an attempt went to
+   (and, on the Dashboard, its date) under the event, on one line. */
+#view-deliveries .delivery-history-title-cell > small.delivery-history-destination,
+#view-dashboard .ops-activity-copy > small.ops-activity-meta {
+  color: #9ca6af;
+  display: block;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Sidebar: the bold selected "Delivery history" needs 126px and had 123px,
+   so it wrapped while every other item is one line. Slightly less inner
+   padding gives every English label room on one line; a longer translation
+   still wraps between words (see above). */
+.app-shell:not(.sidebar-collapsed) .sidebar #primary-nav .nav-item { padding-left: 6px !important; padding-right: 6px !important; }
+
+/* Audit log and Delivery history pager on tablets and phones: a compact
+   grid instead of ragged wrapped lines. First, Previous, Next, Last and Back
+   to top share the first row; the page field with its count and the page
+   size share the second. */
+@media (max-width: 900px) {
+  #view-deliveries#view-deliveries#view-deliveries .qa-pagination-row,
+  #view-audit#view-audit#view-audit .qa-pagination-row {
+    align-items: center !important;
+    display: grid !important;
+    gap: 8px !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    padding: 10px 12px !important;
+  }
+  #view-deliveries#view-deliveries#view-deliveries .qa-pagination-row > .qa-pagination,
+  #view-audit#view-audit#view-audit .qa-pagination-row > .qa-pagination { display: contents !important; }
+  #view-deliveries#view-deliveries#view-deliveries .qa-pagination-row > .qa-pagination > button,
+  #view-audit#view-audit#view-audit .qa-pagination-row > .qa-pagination > button {
+    grid-column: auto !important;
+    grid-row: 1 !important;
+    justify-content: center;
+    min-width: 0;
+    width: 100%;
+  }
+  #view-deliveries#view-deliveries#view-deliveries .qa-pagination-row > .qa-pagination > .qa-page-status,
+  #view-audit#view-audit#view-audit .qa-pagination-row > .qa-pagination > .qa-page-status {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 6px;
+    grid-column: 1 / span 3 !important;
+    grid-row: 2 !important;
+    min-width: 0;
+  }
+  :is(#view-deliveries, #view-audit) .qa-pagination-row .qa-page-number { min-height: 2.2rem; width: 3.6rem !important; }
+  #view-deliveries#view-deliveries#view-deliveries .qa-pagination-row > .qa-pagination-footer,
+  #view-audit#view-audit#view-audit .qa-pagination-row > .qa-pagination-footer {
+    border: 0 !important;
+    box-shadow: none !important;
+    grid-column: 4 / span 2 !important;
+    grid-row: 2 !important;
+    justify-self: end !important;
+    justify-content: flex-end !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+  }
+  #view-deliveries#view-deliveries#view-deliveries .qa-pagination-row > .qa-pagination-footer label,
+  #view-audit#view-audit#view-audit .qa-pagination-row > .qa-pagination-footer label { align-items: center; border: 0 !important; display: flex !important; gap: 6px; }
+  :is(#view-deliveries, #view-audit) .qa-pagination-row > .qa-pagination-footer select { min-width: 5.2rem !important; }
+  #view-deliveries#view-deliveries#view-deliveries .qa-pagination-row > .qa-pagination-left,
+  #view-audit#view-audit#view-audit .qa-pagination-row > .qa-pagination-left {
+    grid-column: 5 !important;
+    grid-row: 1 !important;
+    justify-content: flex-end !important;
+    justify-self: end;
+  }
+  :is(#view-deliveries, #view-audit) .qa-pagination-row .qa-top-shortcut { white-space: nowrap; }
+}
+/* On phones the page field and its count take the second row alone; the
+   page size and Back to top share the third. */
+@media (max-width: 560px) {
+  #view-deliveries#view-deliveries#view-deliveries .qa-pagination-row,
+  #view-audit#view-audit#view-audit .qa-pagination-row { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+  #view-deliveries#view-deliveries#view-deliveries .qa-pagination-row > .qa-pagination > .qa-page-status,
+  #view-audit#view-audit#view-audit .qa-pagination-row > .qa-pagination > .qa-page-status { flex-wrap: nowrap; grid-column: 1 / -1 !important; white-space: nowrap; }
+  #view-deliveries#view-deliveries#view-deliveries .qa-pagination-row > .qa-pagination-footer,
+  #view-audit#view-audit#view-audit .qa-pagination-row > .qa-pagination-footer { grid-column: 1 / span 2 !important; grid-row: 3 !important; justify-content: flex-start !important; justify-self: start !important; }
+  #view-deliveries#view-deliveries#view-deliveries .qa-pagination-row > .qa-pagination-left,
+  #view-audit#view-audit#view-audit .qa-pagination-row > .qa-pagination-left { grid-column: 3 / span 2 !important; grid-row: 3 !important; }
+  /* First and Last show « and » (their names stay "First page" and "Last
+     page"), so Previous and Next keep their words in every language
+     ("Προηγούμενο", "Ensimmäinen" ran out of equal quarters). */
+  #view-deliveries#view-deliveries#view-deliveries .qa-pagination-row,
+  #view-audit#view-audit#view-audit .qa-pagination-row { grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto !important; }
+  :is(#view-deliveries, #view-audit) .qa-pagination-row :is(.qa-page-first, .qa-page-last) { font-size: 0 !important; min-width: 2.6rem !important; padding-inline: 0 !important; }
+  :is(#view-deliveries, #view-audit) .qa-pagination-row .qa-page-first::before { content: "«"; font-size: 1rem; }
+  :is(#view-deliveries, #view-audit) .qa-pagination-row .qa-page-last::before { content: "»"; font-size: 1rem; }
+  :is(#view-deliveries, #view-audit) .qa-pagination-row :is(.qa-page-previous, .qa-page-next) { padding-inline: 6px !important; }
+}
+
+/* Audit log: one Run checks, the primary button beside the health cards; the
+   page header no longer repeats it in another style. */
+.page-command-actions .audit-run-checks { display: none !important; }
+
+/* Audit log health cards: each part of a check's detail reads as a sentence
+   ("2 of 3 mailboxes cannot synchronize. Reconnect them under Email
+   Alerts."), and up to eight lines show before the detail is cut: the
+   mailbox check's three sentences take up to seven lines in German on the
+   narrow 1440px cards, and only a longer detail (a long list of names) is
+   cut and opens in full. */
+#view-audit .audit-health-card-copy small.audit-health-card-detail { -webkit-line-clamp: 8; }
+#view-audit .audit-health-card-detail .ui-detail-part::first-letter { text-transform: uppercase; }
+#view-audit .audit-health-card-detail .ui-detail-part:not([data-ends])::after { content: "."; }
+#view-audit .audit-health-card-detail .ui-detail-part:not([data-ends]):is(:lang(zh), :lang(ja))::after { content: "。"; }
+
+/* Account names in the Audit log list and in Users › Recent activity: one
+   line, cut with an ellipsis (the whole name is the tooltip), so a long name
+   no longer makes a row three lines tall. */
+#view-audit#view-audit .audit-log-user-cell { min-width: 0; }
+#view-audit#view-audit .audit-log-user-cell > strong,
+#view-users .reference-users-recent-row > strong.reference-users-recent-actor,
+.reference-users-activity-dialog .reference-users-recent-row > strong.reference-users-recent-actor {
+  display: block;
+  hyphens: none !important;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden !important;
+  overflow-wrap: normal !important;
+  text-overflow: ellipsis;
+  white-space: nowrap !important;
+  word-break: normal !important;
+}
+
+/* Filtering: Active with no integration filter on is amber, like its note,
+   and the Filters column shows a grey circle instead of a green tick. */
+#view-filtering .filtering-overview-header-check.is-off { color: #94a3b8 !important; }
+
+/* Filtering › Normalization and event processing on phones: the integration
+   count moves under the heading, so the title and its description get the
+   card's full width instead of a narrow column beside the pill. */
+@media (max-width: 640px) {
+  #view-filtering .panel-heading:has(> .integration-behavior-heading-main) {
+    align-items: flex-start !important;
+    flex-direction: column !important;
+    gap: 10px !important;
+  }
+  #view-filtering .panel-heading > .integration-behavior-heading-main { width: 100%; }
+  #view-filtering .panel-heading > .integration-behavior-count { align-self: flex-start; margin-left: 54px; }
+}
+
+/* Routing Flow: the note in an empty Filters column. */
+#view-routing-flow .rf-filter-empty {
+  /* Opaque and above the edges, so a line passing by never crosses the text. */
+  background: #0f1419;
+  border: 1px dashed rgba(148, 163, 184, 0.35);
+  z-index: 2;
+  border-radius: 12px;
+  box-sizing: border-box;
+  color: #9ca6af;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  margin: 0;
+  padding: 12px 14px;
+  text-align: center;
+}
+/* Stacked on phones, an empty Filters column is not shown at all. */
+#view-routing-flow [data-layout-mode="stacked"] > .rf-filter-empty { display: none; }
+
+/* Destinations › assigned integrations: the logos are 26px tiles instead of
+   18px, followed by the number of integrations (the tooltip names them), as
+   some marks are wordmarks (Dell, UniFi, HPE, Synology). */
+#view-destinations#view-destinations #destination-list .destination-assigned-route-icons { gap: 6px; row-gap: 6px; }
+#view-destinations#view-destinations #destination-list .destination-assigned-route-count {
+  color: #9ca6af;
+  font-size: 0.72rem;
+  font-weight: 600;
+  margin-left: 2px;
+  white-space: nowrap;
+}
+#view-destinations#view-destinations #destination-list .destination-assigned-route-icons .source-product-icon {
+  background: rgba(242, 235, 221, 0.1);
+  border: 1px solid rgba(242, 235, 221, 0.22);
+  border-radius: 6px;
+  box-sizing: border-box;
+  flex: 0 0 26px;
+  height: 26px;
+  max-height: 26px;
+  max-width: 26px;
+  padding: 3px;
+  width: 26px;
+}
+
+/* Destinations › status and sharing chips a viewer cannot change: the same
+   colours as on an editable card (one style per status), not dimmed like a
+   disabled button; only the pointer says they are read-only. */
+#view-destinations #destination-list :is(.destination-status-control, .destination-sharing-control):disabled,
+#view-destinations #destination-list .acceptance-private-destination .destination-control-readonly {
+  cursor: default;
+  opacity: 1 !important;
+}
+
+/* Email Alerts › no group yet: the empty state offers + Add group. */
+.email-rules-panel .empty-state > .email-empty-add-group { display: flex; justify-self: center; margin: 14px auto 0; width: max-content; }
+
+/* Account › Security: the posture column is as wide as before, or as its
+   longest word where that is wider ("Удовлетворительно" at 20px ran out of
+   the 220px column). */
+@media (min-width: 821px) {
+  #view-account#view-account .reference-posture-block { grid-template-columns: 38px minmax(min-content, 1fr) !important; }
+}
+@media (min-width: 821px) and (max-width: 1180px) {
+  #view-account#view-account .reference-password-card { grid-template-columns: minmax(0, 1fr) minmax(236px, min-content) !important; }
+}
+@media (min-width: 1181px) {
+  #view-account#view-account .reference-password-card { grid-template-columns: minmax(0, 1fr) minmax(220px, min-content) !important; }
+}
+
+/* Dialog headings on phones: a long compound word ("Lägg till
+   säkerhetskopieringsdestination") is hyphenated, or broken where the
+   browser cannot hyphenate, instead of making the dialog scroll sideways. */
+@media (max-width: 560px) {
+  dialog.modal .modal-heading > div { min-width: 0; }
+  dialog.modal .modal-heading h2 { hyphens: auto; overflow-wrap: anywhere; }
+}

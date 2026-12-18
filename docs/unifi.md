@@ -1,18 +1,21 @@
 # UniFi integration
 
-Nowlert `1.7.0` provides three independent normalized UniFi sources:
+For the current UI-based setup, source-scoped tokens and illustrated delivery
+checks, use [UniFi Network, Protect and Drive to Discord](guides/unifi-to-discord.md).
+
+Nowlert provides three independent normalized UniFi sources:
 
 - `unifi_network` receives UniFi Network Alarm Manager JSON webhooks;
 - `unifi_protect` receives UniFi Protect Alarm Manager JSON webhooks; and
-- `unifi_drive` receives UniFi Drive Alarm Manager JSON webhooks or parses
-  delivered UniFi Drive notification email through SMTP.
+- `unifi_drive` receives UniFi Drive Alarm Manager JSON webhooks.
 
 All three sources use the shared `Notification` model, router, Discord output,
 and Microsoft Teams output.
 
 ## Native HTTP input
 
-The HTTP input runs alongside SMTP and remains disabled unless explicitly enabled:
+The HTTP input runs alongside SMTP and is enabled by default
+(`http.enabled: true`):
 
 ```yaml
 http:
@@ -35,11 +38,14 @@ Successful parse and dispatch returns HTTP 204. Invalid JSON or an invalid
 source envelope returns 400, unknown paths return 404, unsupported methods
 return 405, and oversized bodies return 413.
 
-When `shared_secret` is non-empty, every request must include:
+Every request must include:
 
 ```text
 X-Nowlert-Token: <secret>
 ```
+
+The value is either `http.shared_secret` or an Event API token scoped to that
+UniFi source (`unifi_network`, `unifi_protect` or `unifi_drive`).
 
 Use HTTPS termination, a strong token, and source restrictions. Do not expose
 the native listener directly to the public internet.
@@ -52,7 +58,8 @@ ports:
   - "18080:8080"
 ```
 
-Publishing port `8080` does not enable HTTP; `http.enabled` must also be true.
+Publishing the port only exposes the listener; set `http.enabled: false` to
+turn the HTTP input off.
 
 ## UniFi Network
 
@@ -97,36 +104,20 @@ event segment as the card title and preserves the full name in `Alarm rule`.
 
 ## UniFi Drive delivered email
 
-Drive email support remains available. Nowlert does not poll IMAP, Microsoft
-Graph, Gmail, or any mailbox and stores no mailbox credentials. Email-based
-Drive notifications require an external forwarding rule or SMTP relay.
+UniFi Drive has only the **HTTP** input. Nowlert still recognises Drive
+notification email that reaches its SMTP listener, but there is no UniFi Drive
+SMTP route and a Fallback route never matches a catalogued integration, so that
+email is not delivered. Use the Alarm Manager webhook.
 
 ## Routing and targets
 
-```yaml
-outputs:
-  discord:
-    enabled: true
-    unifi:
-      webhook: "PASTE_UNIFI_DISCORD_WEBHOOK_HERE"
-
-routing:
-  unifi_network:
-    outputs:
-      - output: discord
-        target: unifi
-  unifi_protect:
-    outputs:
-      - output: discord
-        target: unifi
-  unifi_drive:
-    outputs:
-      - output: discord
-        target: unifi
-```
-
-Equivalent Teams targets use `outputs.teams.<target>.webhook`. Dedicated output
-configuration always uses `webhook`, never `webhook_url`.
+Destinations and routes are managed in the WebUI, not in `config.yaml` (which
+refuses `outputs` and `routing` sections). Create the Discord or Microsoft
+Teams destination under **Destinations**, with the webhook in the write-only
+**Webhook URL** field, then edit it, open **Manage routes** and select the
+built-in **UniFi Network HTTP**, **UniFi Protect HTTP** and **UniFi Drive
+HTTP** routes you need. The [UniFi to Discord guide](guides/unifi-to-discord.md)
+shows the complete flow.
 
 ## Reverse proxy
 

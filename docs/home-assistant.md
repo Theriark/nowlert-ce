@@ -1,27 +1,21 @@
 # Home Assistant
 
+For the current WebUI setup, broad alert automations, screenshots, and a verified
+native notification test, see [Home Assistant to Discord](guides/home-assistant-to-discord.md).
+
 Home Assistant automations can submit authenticated events to
 `POST /home-assistant/events`. The request must follow the
 `nowlert.home_assistant.v1` schema and use either the global HTTP secret or a
-v1.9 source-scoped token.
+source-scoped Event API token.
 
-```yaml
-api:
-  enabled: true
-  tokens:
-    home_assistant:
-      enabled: true
-      role: application
-      sources: [home_assistant]
-      token_env: NOWLERT_HOME_ASSISTANT_TOKEN
-      rate_limit_per_minute: 120
+Tokens, destinations and routes are managed in the WebUI, not in
+`config.yaml` (which refuses `api.tokens` and `routing`):
 
-routing:
-  home_assistant:
-    outputs:
-      - output: discord
-        target: home_assistant
-```
+1. Open **Security** (select your account name at the bottom of the sidebar) and, under **Event API tokens**, choose
+   **+ New token** to create an application token
+   that allows only **Home Assistant**. The value is shown once.
+2. Under **Destinations**, create the destination, edit it, open **Manage
+   routes** and select the built-in **Home Assistant HTTP** route.
 
 Store the scoped token in `secrets.yaml`:
 
@@ -61,21 +55,11 @@ rest_command:
 
 Optional aliases can identify equipment when a raw Home Assistant error only
 contains an address or integration name. Keep these deployment-specific names
-in Nowlert instead of duplicating them across automations:
-
-```yaml
-home_assistant:
-  aliases:
-    endpoints:
-      "192.0.2.10":
-        device: "Building hub"
-        # Optional when the built-in integration label is not appropriate.
-        service: "Building automation"
-    components:
-      "homeassistant.components.ipp.coordinator":
-        device: "Office printer"
-        endpoint: "192.0.2.20"
-```
+in Nowlert instead of duplicating them across automations. An administrator
+edits them under **Filtering → Integration behavior → Home Assistant → Edit**:
+for example the endpoint `192.0.2.10` as device "Building hub", and the
+component `homeassistant.components.ipp.coordinator` as
+device "Office printer" with endpoint `192.0.2.20`.
 
 Endpoint aliases match both a bare address and the host portion of an
 `address:port` endpoint. Component aliases use the exact component string sent
@@ -147,9 +131,18 @@ method names, and verbose object representations are not placed on the card.
 Explicit device, entity, area, and title values still take priority for
 purpose-built automations.
 
+## Central alert automations example
+
+[`examples/home-assistant-central-alerts.yaml`](examples/home-assistant-central-alerts.yaml)
+contains five ready-made automations that forward updates, repairs, system
+warnings and errors, persistent notifications and Home Assistant lifecycle
+events. Append its entries to `automations.yaml`, keeping your existing
+automations. It requires the `rest_command.nowlert_event` shown above and
+`system_log.fire_event: true`.
+
 Keep deployment-specific exclusions in the Home Assistant condition rather
 than in Nowlert's generic parser. For example, a site may suppress a known
-lab-only integration by adding another `and '<integration>' not in details`
+noisy test integration by adding another `and '<integration>' not in details`
 clause. Those exclusions should not be copied into the shared example.
 
 Tokens must remain in Home Assistant secrets or another protected mechanism.

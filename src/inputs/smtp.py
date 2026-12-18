@@ -8,6 +8,8 @@ SMTP input server.
 
 from __future__ import annotations
 
+import asyncio
+
 from datetime import datetime
 from email import message_from_bytes
 from email.policy import default
@@ -98,8 +100,16 @@ class Handler:
                 getattr(notification, "metadata", None) or {}
             )
             notification.metadata.setdefault("_input_type", "SMTP")
+            recipients = [
+                str(value).strip()
+                for value in envelope.rcpt_tos
+                if str(value).strip()
+            ]
+            if recipients:
+                notification.metadata.setdefault("to", ", ".join(recipients))
 
-            self.router.route(
+            await asyncio.to_thread(
+                self.router.route,
                 notification,
             )
 

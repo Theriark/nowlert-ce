@@ -1,0 +1,2432 @@
+/* Nowlert brand treatment based on nweb-dev. Critical and Shared badges keep
+   their established semantic colors; Routing Flow filter layout and motion stay. */
+:root {
+  --bg: #0c0f12;
+  --bg-soft: #14171b;
+  --surface: #202327;
+  --surface-solid: #202327;
+  --surface-raised: #292d32;
+  --line: rgba(242, 235, 221, 0.16);
+  --line-strong: rgba(242, 235, 221, 0.26);
+  --text: #f2ebdd;
+  --muted: #c8bdab;
+  --accent: #d9a629;
+  --accent-strong: #f4c542;
+  --accent-soft: rgba(244, 197, 66, 0.12);
+  --shadow: 0 18px 46px rgba(0, 0, 0, 0.34);
+  --brand-charcoal: #0c0f12;
+  --brand-card: #202327;
+  --brand-card-soft: #292d32;
+  --brand-gold: #d9a629;
+  --brand-amber: #f4c542;
+  --brand-ivory: #f2ebdd;
+  --brand-taupe: #b7ac9a;
+}
+
+body {
+  background:
+    radial-gradient(circle at 78% 5%, rgba(244, 197, 66, 0.08), transparent 26rem),
+    radial-gradient(circle at 12% 95%, rgba(183, 172, 154, 0.055), transparent 25rem),
+    #0c0f12;
+  color: #f2ebdd;
+}
+
+.sidebar {
+  background: rgba(12, 15, 18, 0.98);
+  border-color: rgba(242, 235, 221, 0.13);
+  box-shadow: 10px 0 34px rgba(0, 0, 0, 0.22);
+}
+
+.topbar {
+  background: rgba(12, 15, 18, 0.94);
+  border-color: rgba(242, 235, 221, 0.13);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.2);
+}
+
+.nav-item.active {
+  background: rgba(244, 197, 66, 0.14);
+  color: #f4c542;
+}
+
+.eyebrow { color: #f4c542; }
+
+.content input:not([type="checkbox"]):not([type="radio"]),
+.content select,
+.content textarea,
+.ops-global-range,
+.ops-range select {
+  background-color: #14171b;
+  border-color: rgba(242, 235, 221, 0.2);
+  color: #f2ebdd;
+}
+
+[id^="view-"]:not(#view-routing-flow) .button.primary { background: #d9a629; color: #20242a; }
+[id^="view-"]:not(#view-routing-flow) .button.primary:hover:not(:disabled) { background: #f4c542; }
+[id^="view-"]:not(#view-routing-flow) .button.secondary,
+[id^="view-"]:not(#view-routing-flow) .icon-button {
+  background-color: rgba(242, 235, 221, 0.055);
+  border-color: rgba(242, 235, 221, 0.19);
+  color: #f2ebdd;
+}
+.ops-global-range select,
+.ops-range select { background: transparent; color: #f2ebdd; }
+
+.metric-card,
+.panel,
+.table-panel,
+.resource-card,
+.settings-card,
+.configuration-status,
+.hero-panel,
+.workspace-alert {
+  background-color: #202327;
+  border-color: rgba(242, 235, 221, 0.16);
+  color: #f2ebdd;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(242, 235, 221, 0.018);
+}
+
+.metric-card,
+.panel,
+.table-panel,
+.resource-card,
+.settings-card {
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+.resource-card:hover,
+.metric-card:hover,
+.panel:hover,
+.settings-card:hover {
+  border-color: rgba(244, 197, 66, 0.38);
+  box-shadow: 0 14px 38px rgba(0, 0, 0, 0.3), 0 0 20px rgba(244, 197, 66, 0.055);
+}
+
+.hero-panel {
+  background:
+    radial-gradient(circle at 88% 0, rgba(244, 197, 66, 0.075), transparent 24rem),
+    linear-gradient(135deg, #202327, #14171b);
+  border-color: rgba(244, 197, 66, 0.22);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(242, 235, 221, 0.025);
+}
+
+.configuration-status {
+  background: linear-gradient(110deg, rgba(244, 197, 66, 0.07), #202327 45%);
+}
+
+.status-dot.success::before,
+.ops-live-dot { animation: live-halo 1.8s ease-out infinite; }
+
+@keyframes live-halo {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(244, 197, 66, 0.34), 0 0 10px rgba(244, 197, 66, 0.52); }
+  55% { box-shadow: 0 0 0 7px rgba(244, 197, 66, 0), 0 0 15px rgba(244, 197, 66, 0.68); }
+}
+
+.badge.success,
+.badge.warning,
+.badge.danger,
+.ops-severity.severity-critical,
+.ops-severity.severity-error,
+.ops-severity.severity-fatal,
+.ops-severity.severity-high,
+.ops-severity.severity-warning,
+.ops-severity.severity-warn,
+.ops-outcome.delivered { animation: status-glow 2.6s ease-in-out infinite; }
+
+.badge.success,
+.ops-outcome.delivered { --status-rgb: 52, 211, 153; }
+.badge.warning,
+.ops-severity.severity-high,
+.ops-severity.severity-warning,
+.ops-severity.severity-warn { --status-rgb: 244, 197, 66; }
+.badge.danger,
+.ops-severity.severity-critical,
+.ops-severity.severity-error,
+.ops-severity.severity-fatal { --status-rgb: 248, 113, 113; }
+
+/* High uses the warm warning tier; neutral severities stay quiet and do not
+   reintroduce the legacy blue accent into the Nowlert palette. */
+.ops-severity.severity-high {
+  color: #f4c542 !important;
+  border-color: rgba(244, 197, 66, 0.45) !important;
+  background: rgba(151, 109, 22, 0.12) !important;
+}
+
+.ops-severity:not(.severity-critical):not(.severity-error):not(.severity-fatal):not(.severity-high):not(.severity-warning):not(.severity-warn) {
+  color: #c8bdab;
+  border-color: rgba(183, 172, 154, 0.28);
+  background: rgba(183, 172, 154, 0.07);
+}
+
+@keyframes status-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(var(--status-rgb), 0), 0 0 2px rgba(var(--status-rgb), 0.1); }
+  50% { box-shadow: 0 0 0 2px rgba(var(--status-rgb), 0.14), 0 0 14px rgba(var(--status-rgb), 0.3); }
+}
+
+/* Override the legacy gray dashboard panels with the actual brand card surface. */
+#view-dashboard.ops-dashboard .panel,
+#view-dashboard.ops-dashboard .table-panel,
+#view-dashboard.ops-dashboard .metric-card,
+#view-dashboard.ops-dashboard .resource-card,
+.ops-dashboard .ops-kpi-card {
+  background: linear-gradient(155deg, #202327, #191c20);
+  border-color: rgba(242, 235, 221, 0.16);
+}
+
+.ops-dashboard .ops-kpi-card::before,
+.ops-dashboard .panel::before {
+  background: linear-gradient(90deg, transparent, rgba(244, 197, 66, 0.26), transparent);
+}
+
+.ops-kpi-icon { color: #f4c542; }
+.ops-kpi-success .ops-kpi-icon {
+  background: #34d399;
+  box-shadow: 0 0 16px rgba(52, 211, 153, 0.2);
+}
+
+.ops-delivery-chart {
+  background: linear-gradient(180deg, rgba(12, 15, 18, 0.44), rgba(12, 15, 18, 0.12));
+  border: 1px solid rgba(242, 235, 221, 0.07);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.ops-chart-plot { fill: #0c0f12; }
+.ops-chart-grid { stroke: rgba(242, 235, 221, 0.1); }
+.ops-chart-axis { fill: #c8bdab; }
+.ops-chart-axis-title { fill: #b7ac9a; font-size: 12px; letter-spacing: 0.04em; }
+.ops-chart-series-delivered { filter: drop-shadow(0 0 5px rgba(52, 211, 153, 0.38)); }
+.ops-chart-series-failed { filter: drop-shadow(0 0 5px rgba(251, 113, 133, 0.3)); }
+.ops-chart-series-retry { filter: drop-shadow(0 0 5px rgba(244, 197, 66, 0.3)); }
+
+/* Reframe the Routing Flow canvas and non-filter nodes only. The filter cards
+   retain every prototype style declaration without overrides from this layer. */
+.rf-page .rf-toolbar p,
+.rf-page .rf-metric small,
+.rf-page .rf-last,
+.rf-page .rf-empty { color: #c8bdab; }
+
+.rf-page .rf-canvas {
+  background: #0c0f12;
+  border-color: rgba(242, 235, 221, 0.16);
+  box-shadow: inset 0 1px 0 rgba(242, 235, 221, 0.018), 0 14px 36px rgba(0, 0, 0, 0.24);
+}
+
+.rf-page .rf-metric,
+.rf-page .rf-history,
+.rf-page .rf-node:not(.rf-filter-card),
+.rf-page .rf-destination {
+  background: linear-gradient(145deg, #202327, #171a1e);
+  border-color: rgba(242, 235, 221, 0.16);
+  border-radius: 12px;
+  box-shadow: inset 0 1px 0 rgba(242, 235, 221, 0.018), 0 8px 24px rgba(0, 0, 0, 0.22);
+}
+
+.rf-page .rf-node:not(.rf-filter-card):hover,
+.rf-page .rf-node:not(.rf-filter-card):focus-visible,
+.rf-page .rf-destination:hover {
+  border-color: rgba(244, 197, 66, 0.5);
+  box-shadow: 0 0 20px rgba(244, 197, 66, 0.08), 0 10px 26px rgba(0, 0, 0, 0.25);
+}
+
+.rf-page .rf-history { background: #202327; }
+.rf-page .rf-history td { border-color: rgba(242, 235, 221, 0.13); }
+.rf-page .rf-edge { stroke: #d9a629; }
+.rf-page .rf-particle { fill: #fff0b8; filter: drop-shadow(0 0 4px rgba(244, 197, 66, 0.72)) drop-shadow(0 0 7px rgba(217, 166, 41, 0.55)); }
+.rf-page .rf-particle.rf-failed-particle { fill: #ff9494; filter: drop-shadow(0 0 4px rgba(248, 113, 113, 0.72)); }
+
+/* One shared Nowlert surface treatment across every menu. */
+[id^="view-"] .panel,
+[id^="view-"] .table-panel,
+[id^="view-"] .metric-card,
+[id^="view-"] .resource-card {
+  background: linear-gradient(155deg, #202327, #171a1e) !important;
+  border-color: rgba(242, 235, 221, 0.13);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(242, 235, 221, 0.018);
+}
+
+[id^="view-"] .panel,
+[id^="view-"] .table-panel,
+[id^="view-"] .metric-card,
+[id^="view-"] .resource-card,
+[id^="view-"] .email-metric-card,
+[id^="view-"] .email-classification-card,
+[id^="view-"] .email-resource-card,
+[id^="view-"] .audit-health-card,
+[id^="view-"] .backup-tool-box {
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+[id^="view-"] .panel:hover,
+[id^="view-"] .table-panel:hover,
+[id^="view-"] .metric-card:hover,
+[id^="view-"] .resource-card:hover,
+[id^="view-"] .email-metric-card:hover,
+[id^="view-"] .email-classification-card:hover,
+[id^="view-"] .email-resource-card:hover,
+[id^="view-"] .audit-health-card:hover,
+[id^="view-"] .backup-tool-box:hover {
+  border-color: rgba(244, 197, 66, 0.28);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.28), 0 0 18px rgba(244, 197, 66, 0.045);
+  transform: translateY(-1px);
+}
+
+/* Dashboard's ranking bars use the brand accent instead of the old blue track. */
+#view-dashboard .ops-ranking-track { background: rgba(242, 235, 221, 0.11); }
+#view-dashboard .ops-ranking-fill { background: linear-gradient(90deg, #d9a629, #f4c542); }
+
+/* Email Alerts: same charcoal surfaces as the rest of the UI; classification
+   and connection badges retain their semantic colors. */
+#view-email-alerts .email-alert-tabs,
+#view-email-alerts .email-config-panel,
+#view-email-alerts .email-panel,
+#view-email-alerts .email-metric-card,
+#view-email-alerts .email-classification-card,
+#view-email-alerts .email-resource-card,
+#view-email-alerts .email-condition-editor,
+#view-email-alerts .email-condition-row {
+  background: linear-gradient(155deg, #202327, #171a1e);
+  border-color: rgba(242, 235, 221, 0.13);
+}
+
+#view-email-alerts .email-alert-tab.active {
+  background: #f4c542;
+  color: #20242a;
+}
+
+/* Audit log: match the same surfaces and separators while keeping health colors. */
+#view-audit .audit-health-checks-panel,
+#view-audit .audit-health-latest-panel {
+  background: linear-gradient(155deg, #202327, #171a1e);
+  border-color: rgba(242, 235, 221, 0.13);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(242, 235, 221, 0.018);
+}
+
+#view-audit .audit-health-card { background: #191c20; border-color: rgba(242, 235, 221, 0.11); }
+
+/* Backups: remove the isolated cyan/blue card fills that do not appear in the
+   Nowlert reference palette. */
+#view-backups .backup-dashboard-panel,
+#view-backups .backup-tool-box,
+#backup-data-tools-panel .data-tools-reference-card {
+  background: linear-gradient(155deg, #202327, #171a1e) !important;
+  border-color: rgba(242, 235, 221, 0.15) !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(242, 235, 221, 0.018) !important;
+}
+
+#backup-data-tools-panel .data-tools-reference-card .backup-tool-icon {
+  background: rgba(244, 197, 66, 0.09);
+  border-color: rgba(244, 197, 66, 0.22);
+}
+
+#backup-data-tools-panel .data-tools-reference-card > p { color: #c8bdab; }
+
+#backup-data-tools-panel .data-tools-reference-file,
+#backup-data-tools-panel .data-tools-reference-file input[type="file"] {
+  background: #14171b !important;
+  border-color: rgba(242, 235, 221, 0.2) !important;
+  color: #f2ebdd !important;
+}
+
+#backup-data-tools-panel .data-tools-reference-file input[type="file"]::file-selector-button {
+  background: #292d32 !important;
+  border: 1px solid rgba(242, 235, 221, 0.2) !important;
+  color: #f2ebdd !important;
+}
+
+#backup-data-tools-panel .data-tools-reference-preview {
+  background: rgba(242, 235, 221, 0.055) !important;
+  border-color: rgba(242, 235, 221, 0.2) !important;
+  color: #f2ebdd !important;
+}
+
+/* Normalize custom cards that use their own blue-tinted reference styles. */
+#view-backups .backup-overview-strip,
+#view-users .reference-user-metric,
+#view-users .reference-users-recent,
+#view-settings .reference-regional-card,
+#view-settings .reference-updates-card,
+#view-settings .reference-update-version-card,
+#view-settings .reference-update-checked,
+#view-settings .housekeeping-retention-panel,
+#view-settings .housekeeping-runs-panel,
+#view-account .reference-profile-card,
+#view-account .reference-password-card,
+#view-account .reference-profile-body,
+#view-account .reference-access-status,
+#view-account .reference-account-meta-item,
+#view-account .reference-api-tokens > .table-panel {
+  background: linear-gradient(155deg, #202327, #171a1e) !important;
+  border-color: rgba(242, 235, 221, 0.16) !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(242, 235, 221, 0.018);
+}
+
+#view-settings .reference-update-status-card,
+#view-settings .housekeeping-status-card,
+#view-settings .housekeeping-schedule-note {
+  background: #202327 !important;
+}
+
+#view-backups .backup-summary-item:not(:last-child)::after {
+  background: rgba(242, 235, 221, 0.13);
+}
+
+#view-backups .backup-summary-icon:not(.success) {
+  background: rgba(244, 197, 66, 0.09);
+  border-color: rgba(244, 197, 66, 0.22);
+}
+
+#view-backups .badge.info {
+  background: rgba(242, 235, 221, 0.055);
+  border-color: rgba(242, 235, 221, 0.19);
+  color: #c8bdab;
+}
+
+#view-users .reference-user-metric-icon {
+  background: rgba(244, 197, 66, 0.09);
+  border-color: rgba(244, 197, 66, 0.22);
+  color: #f4c542;
+}
+
+#view-users .reference-user-metric:nth-child(2) .reference-user-metric-icon {
+  background: rgba(52, 211, 153, 0.12);
+  border-color: rgba(52, 211, 153, 0.24);
+  color: #70e58c;
+}
+
+#view-users .reference-user-metric-copy > span,
+#view-users .reference-user-metric-copy small,
+#view-users .reference-users-recent-heading > span,
+#view-users .reference-users-recent-row time,
+#view-users .reference-users-recent-row > span:nth-child(3) {
+  color: #c8bdab;
+}
+
+#view-users .reference-user-metric-copy strong { color: #f2ebdd; }
+#view-users .reference-user-metric:nth-child(2) .reference-user-metric-copy strong,
+#view-users .reference-user-metric:nth-child(2) .reference-user-metric-copy small { color: #70e58c; }
+
+#view-account .reference-profile-body #account-avatar {
+  border-color: rgba(244, 197, 66, 0.72) !important;
+  box-shadow: 0 0 20px rgba(244, 197, 66, 0.12) !important;
+}
+
+#view-account .reference-profile-copy #account-role,
+#view-account .reference-profile-copy #account-session,
+#view-account .reference-account-card-heading p,
+#view-account .reference-access-status-copy > small,
+#view-account .reference-access-status-copy > p,
+#view-account .reference-account-meta-item small {
+  color: #c8bdab !important;
+}
+
+#view-account .reference-account-meta-icon {
+  background: rgba(244, 197, 66, 0.09) !important;
+}
+
+#view-destinations .destination-owner-badge,
+#view-destinations .destination-view-only-badge {
+  background: rgba(242, 235, 221, 0.055) !important;
+  border-color: rgba(242, 235, 221, 0.2) !important;
+  color: #c8bdab !important;
+}
+
+#view-deliveries .delivery-history-list-panel,
+#view-deliveries .delivery-history-detail,
+#view-deliveries .delivery-history-detail-card {
+  background: linear-gradient(155deg, #202327, #171a1e) !important;
+  border-color: rgba(242, 235, 221, 0.16) !important;
+}
+
+#view-deliveries .delivery-history-message {
+  background: #14171b !important;
+  border-color: rgba(242, 235, 221, 0.16) !important;
+  color: #f2ebdd !important;
+}
+
+#view-dashboard .ops-delivery-chart { background: #0c0f12; }
+
+/* Bring the remaining reference-specific nested surfaces into the brand
+   palette. Keep operational success/failure colors and Routing Flow filters. */
+#view-backups .backup-heading-status {
+  background: linear-gradient(150deg, #202327, #171a1e) !important;
+  border-color: rgba(242, 235, 221, 0.16) !important;
+  box-shadow: inset 0 1px 0 rgba(244, 197, 66, 0.08), 0 8px 22px rgba(0, 0, 0, 0.2);
+}
+#view-backups .backup-heading-status small { color: #c8bdab !important; }
+#view-backups .backup-heading-divider { background: rgba(242, 235, 221, 0.16) !important; }
+
+/* These cards are assembled and reparented by the Settings view script. Match
+   their stable component classes directly so the original blue fills cannot
+   reappear when that view is rebuilt. */
+.housekeeping-card,
+.housekeeping-retention-panel,
+.housekeeping-runs-panel,
+.housekeeping-recent-runs,
+.reference-update-version-card,
+.reference-update-checked {
+  background: linear-gradient(150deg, #202327, #171a1e) !important;
+  border-color: rgba(242, 235, 221, 0.16) !important;
+  box-shadow: inset 0 1px 0 rgba(244, 197, 66, 0.075), 0 10px 26px rgba(0, 0, 0, 0.22);
+}
+.housekeeping-status-card {
+  background: linear-gradient(105deg, #24272a, #1b1e21) !important;
+}
+.reference-update-status-card {
+  background: linear-gradient(105deg, rgba(35, 161, 80, 0.1), #202327 82%) !important;
+}
+.reference-update-version-card > div,
+.reference-update-checked > div { background: transparent !important; }
+#view-settings .housekeeping-workspace {
+  background: linear-gradient(150deg, #202327, #171a1e) !important;
+  border-color: rgba(242, 235, 221, 0.16) !important;
+  box-shadow: inset 0 1px 0 rgba(244, 197, 66, 0.08), 0 12px 32px rgba(0, 0, 0, 0.22) !important;
+}
+#view-settings .reference-updates-card .reference-update-version-card > div,
+#view-settings .reference-updates-card .reference-update-checked > div {
+  background: #202327 !important;
+  border-color: rgba(242, 235, 221, 0.16) !important;
+  box-shadow: inset 0 1px 0 rgba(244, 197, 66, 0.07) !important;
+}
+#view-settings .reference-updates-card > .update-panel {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+#view-settings .reference-updates-card .reference-update-version-grid {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+#view-settings .reference-updates-card .reference-update-status-card > div {
+  background: #202327 !important;
+  border: 1px solid rgba(242, 235, 221, 0.14) !important;
+  border-radius: 10px;
+  box-shadow: inset 0 1px 0 rgba(244, 197, 66, 0.06) !important;
+}
+
+/* The user activity cue uses the same warm accent as links and active tabs. */
+.reference-users-recent-toggle { color: #f4c542 !important; }
+.reference-users-recent-dot { background: #d9a629 !important; box-shadow: 0 0 8px rgba(244, 197, 66, 0.42); }
+
+/* A quiet gold edge gives custom cards the same Nowlert finish as standard
+   panels; hover remains the moment the glow intensifies. */
+#view-users .reference-user-metric,
+#view-users .reference-users-recent,
+#view-settings .reference-update-version-card,
+#view-settings .reference-update-checked,
+#view-account .reference-profile-body,
+#view-account .reference-access-status,
+#view-account .reference-account-meta-item,
+#view-backups .backup-heading-status {
+  border-radius: 12px;
+  box-shadow: inset 0 1px 0 rgba(244, 197, 66, 0.08), 0 10px 26px rgba(0, 0, 0, 0.22);
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+#view-users .reference-user-metric:hover,
+#view-users .reference-users-recent:hover,
+#view-settings .reference-update-version-card:hover,
+#view-settings .reference-update-checked:hover,
+#view-account .reference-profile-body:hover,
+#view-account .reference-access-status:hover,
+#view-account .reference-account-meta-item:hover,
+#view-backups .backup-heading-status:hover {
+  border-color: rgba(244, 197, 66, 0.42) !important;
+  box-shadow: inset 0 1px 0 rgba(244, 197, 66, 0.14), 0 12px 30px rgba(0, 0, 0, 0.26), 0 0 20px rgba(244, 197, 66, 0.055);
+  transform: translateY(-1px);
+}
+
+/* The security view has two nested grids; keep their internal columns readable
+   by stacking the main cards before the profile grid becomes too narrow. */
+@media (max-width: 1600px) {
+  #view-account .reference-account-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+#view-destinations #destination-list.resource-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 1100px) {
+  #view-destinations #destination-list.resource-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* Keep reduced-motion preferences respected by every added animation. */
+
+@keyframes rf-live-halo {
+  0%, 100% { filter: drop-shadow(0 0 2px currentColor); }
+  50% { filter: drop-shadow(0 0 7px currentColor); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status-dot.success::before,
+  .ops-live-dot,
+  .badge.success,
+  .badge.warning,
+  .badge.danger,
+  .ops-severity.severity-critical,
+  .ops-severity.severity-error,
+  .ops-severity.severity-fatal,
+  .ops-severity.severity-high,
+  .ops-severity.severity-warning,
+  .ops-severity.severity-warn,
+  .ops-outcome.delivered { animation: none !important; }
+}
+
+/* One shared card face and short upper-left gold accent across every menu.
+   This changes surfaces only; component layout and contents stay intact.
+   Routing Flow keeps its filter details while sharing the common outer face. */
+[id^="view-"] :is(
+  .panel,
+  .table-panel,
+  .metric-card,
+  .resource-card,
+  .settings-card,
+  .hero-panel,
+  .workspace-alert,
+  .backup-heading-status,
+  .audit-log-detail,
+  .audit-log-detail-identity,
+  .delivery-history-detail,
+  .delivery-history-detail-card,
+  .audit-health-checks-panel,
+  .audit-health-latest-panel,
+  .audit-health-card,
+  .email-alert-tabs,
+  .email-config-panel,
+  .email-panel,
+  .email-condition-editor,
+  .email-condition-row,
+  .housekeeping-workspace,
+  [class$="-card"],
+  [class*="-card "],
+  [class$="-panel"],
+  [class*="-panel "],
+  [class$="-box"],
+  [class*="-box "]
+):not(.rf-filter-card):not(.rf-filter-card *) {
+  position: relative;
+  background: linear-gradient(180deg, rgba(17, 24, 31, 0.98), rgba(12, 18, 24, 0.98)) !important;
+  border-color: rgba(148, 163, 184, 0.18) !important;
+}
+
+[id^="view-"] :is(
+  .panel,
+  .table-panel,
+  .metric-card,
+  .resource-card,
+  .settings-card,
+  .hero-panel,
+  .workspace-alert,
+  .backup-heading-status,
+  .audit-log-detail,
+  .audit-log-detail-identity,
+  .delivery-history-detail,
+  .delivery-history-detail-card,
+  .audit-health-checks-panel,
+  .audit-health-latest-panel,
+  .audit-health-card,
+  .email-alert-tabs,
+  .email-config-panel,
+  .email-panel,
+  .email-condition-editor,
+  .email-condition-row,
+  .housekeeping-workspace,
+  [class$="-card"],
+  [class*="-card "],
+  [class$="-panel"],
+  [class*="-panel "],
+  [class$="-box"],
+  [class*="-box "]
+):not(.rf-filter-card):not(.rf-filter-card *)::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: auto;
+  width: 52px;
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f4c542, rgba(244, 197, 66, 0.12));
+  pointer-events: none;
+}
+
+/* The Backups health summary is moved into the page header at runtime. */
+.backup-heading-status {
+  position: relative;
+  background: linear-gradient(180deg, rgba(17, 24, 31, 0.98), rgba(12, 18, 24, 0.98)) !important;
+  border-color: rgba(148, 163, 184, 0.18) !important;
+}
+
+/* Match custom Routing Flow boxes too; filter card contents keep their styling. */
+.rf-page .rf-metric,
+.rf-page .rf-history,
+.rf-page .rf-node:not(.rf-filter-card),
+.rf-page .rf-destination {
+  background: linear-gradient(180deg, rgba(17, 24, 31, 0.98), rgba(12, 18, 24, 0.98)) !important;
+}
+
+.rf-page .rf-metric,
+.rf-page .rf-history {
+  border-color: rgba(148, 163, 184, 0.18) !important;
+}
+
+.rf-page .rf-node:not(.rf-filter-card),
+.rf-page .rf-destination {
+  border-color: rgba(148, 163, 184, 0.18);
+}
+
+/* Recent Deliveries uses the same card face and inset as Dashboard panels. */
+.rf-page .rf-history {
+  background: linear-gradient(155deg, #202327, #191c20) !important;
+  padding: 16px 18px;
+  overflow: hidden;
+}
+
+/* Keep filter structure and colors intact except for the approved shared box
+   face. Filters, integrations, and destinations use the same dark surface. */
+.rf-page .rf-filter-card {
+  background: linear-gradient(180deg, rgba(17, 24, 31, 0.98), rgba(12, 18, 24, 0.98)) !important;
+  border-color: rgba(148, 163, 184, 0.18) !important;
+}
+
+.backup-heading-status::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 52px;
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f4c542, rgba(244, 197, 66, 0.12));
+  pointer-events: none;
+}
+
+/* Routing Flow uses custom node classes. Apply the shared box accent to its
+   metrics, history and source/destination nodes while leaving filters untouched. */
+.rf-page .rf-metric,
+.rf-page .rf-history,
+.rf-page .rf-node:not(.rf-filter-card),
+.rf-page .rf-destination {
+  position: relative;
+}
+
+.rf-page .rf-metric::before,
+.rf-page .rf-history::before,
+.rf-page .rf-node:not(.rf-filter-card)::before,
+.rf-page .rf-destination::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: auto;
+  width: 52px;
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f4c542, rgba(244, 197, 66, 0.12));
+  pointer-events: none;
+}
+
+/* Keep the shared top stripe off inactive nodes; active nodes use this layer
+   for their route-aware perimeter tracer. */
+.rf-page .rf-node:not(.rf-filter-card):not(.rf-pulse-single):not(.rf-pulse-dual):not(.rf-pulse-mixed)::before,
+.rf-page .rf-destination:not(.rf-pulse-single):not(.rf-pulse-dual):not(.rf-pulse-mixed)::before {
+  content: none !important;
+  display: none !important;
+}
+
+/* Use the approved clean menu heading treatment and retain its divider line. */
+#page-subtitle,
+#view-audit .audit-log-detail-heading > div > small {
+  display: none !important;
+}
+
+/* Keep Routing Flow cards title-led; their detail actions retain the metadata. */
+.rf-page .rf-node-copy > small,
+.rf-page .rf-node-copy > span,
+.rf-page .rf-destination-top .rf-node-copy > small {
+  display: none !important;
+}
+
+/* Normalize every card-like surface after the page-specific theme rules.
+   The repeated view IDs deliberately outrank older, more specific menu rules.
+   This only changes card fill, border, and the gold corner accent. */
+:is(
+  #view-dashboard#view-dashboard,
+  #view-routing-flow#view-routing-flow,
+  #view-sources#view-sources,
+  #view-destinations#view-destinations,
+  #view-routes#view-routes,
+  #view-tokens#view-tokens,
+  #view-email-alerts#view-email-alerts,
+  #view-deliveries#view-deliveries,
+  #view-audit#view-audit,
+  #view-backups#view-backups,
+  #view-users#view-users,
+  #view-settings#view-settings,
+  #view-updates#view-updates,
+  #view-inputs#view-inputs,
+  #view-data#view-data,
+  #view-account#view-account
+) :is(
+  .panel,
+  .table-panel,
+  .metric-card,
+  .resource-card,
+  .settings-card,
+  .hero-panel,
+  .workspace-alert,
+  .backup-overview-strip,
+  .backup-heading-status,
+  .backup-tool-box,
+  .data-tools-reference-preview,
+  .reference-user-metric,
+  .reference-users-recent,
+  .reference-profile-body,
+  .reference-access-status,
+  .reference-account-meta-item,
+  .reference-update-version-card,
+  .reference-update-checked,
+  .reference-update-status-card,
+  .housekeeping-workspace,
+  .housekeeping-retention-panel,
+  .housekeeping-runs-panel,
+  .housekeeping-status-card,
+  .housekeeping-schedule-note,
+  .housekeeping-recent-runs,
+  .audit-health-checks-panel,
+  .audit-health-latest-panel,
+  .audit-health-card,
+  .audit-log-summary-card,
+  .audit-log-detail,
+  .audit-log-detail-identity,
+  .delivery-history-list-panel,
+  .delivery-history-detail,
+  .delivery-history-detail-card,
+  .delivery-history-message,
+  .email-alert-tabs,
+  .email-config-panel,
+  .email-panel,
+  .email-condition-editor,
+  .email-condition-row,
+  .compact-resource-card,
+  .integration-card,
+  .rf-metric,
+  .rf-history,
+  .rf-node:not(.rf-filter-card),
+  .rf-destination,
+  .rf-filter-card,
+  [class$="-card"],
+  [class*="-card "],
+  [class$="-panel"],
+  [class*="-panel "],
+  [class$="-box"],
+  [class*="-box "]
+):not(button):not(input):not(select):not(textarea):not(.rf-filter-card):not(.rf-filter-card *) {
+  position: relative;
+  background: linear-gradient(180deg, rgba(17, 24, 31, 0.98), rgba(12, 18, 24, 0.98)) !important;
+  border-color: rgba(148, 163, 184, 0.18) !important;
+}
+
+/* Filter cards keep their development-branch borders, chips, and metrics;
+   only their outer face is brought to the same approved surface color. */
+#view-routing-flow#view-routing-flow .rf-filter-card {
+  background: linear-gradient(180deg, rgba(17, 24, 31, 0.98), rgba(12, 18, 24, 0.98)) !important;
+}
+
+#view-settings#view-settings .reference-updates-card .reference-update-version-card > div,
+#view-settings#view-settings .reference-updates-card .reference-update-checked > div,
+#view-settings#view-settings .reference-updates-card .reference-update-status-card > div {
+  position: relative;
+  background: linear-gradient(180deg, rgba(17, 24, 31, 0.98), rgba(12, 18, 24, 0.98)) !important;
+  border-color: rgba(148, 163, 184, 0.18) !important;
+}
+
+#view-settings#view-settings .reference-updates-card .reference-update-version-card > div::before,
+#view-settings#view-settings .reference-updates-card .reference-update-checked > div::before,
+#view-settings#view-settings .reference-updates-card .reference-update-status-card > div::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 52px;
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f4c542, rgba(244, 197, 66, 0.12));
+  pointer-events: none;
+}
+
+:is(
+  #view-dashboard#view-dashboard,
+  #view-routing-flow#view-routing-flow,
+  #view-sources#view-sources,
+  #view-destinations#view-destinations,
+  #view-routes#view-routes,
+  #view-tokens#view-tokens,
+  #view-email-alerts#view-email-alerts,
+  #view-deliveries#view-deliveries,
+  #view-audit#view-audit,
+  #view-backups#view-backups,
+  #view-users#view-users,
+  #view-settings#view-settings,
+  #view-updates#view-updates,
+  #view-inputs#view-inputs,
+  #view-data#view-data,
+  #view-account#view-account
+) :is(
+  .panel,
+  .table-panel,
+  .metric-card,
+  .resource-card,
+  .settings-card,
+  .hero-panel,
+  .workspace-alert,
+  .backup-overview-strip,
+  .backup-heading-status,
+  .backup-tool-box,
+  .reference-user-metric,
+  .reference-users-recent,
+  .reference-profile-body,
+  .reference-access-status,
+  .reference-account-meta-item,
+  .reference-update-version-card,
+  .reference-update-checked,
+  .reference-update-status-card,
+  .housekeeping-workspace,
+  .housekeeping-retention-panel,
+  .housekeeping-runs-panel,
+  .housekeeping-status-card,
+  .housekeeping-schedule-note,
+  .housekeeping-recent-runs,
+  .audit-health-checks-panel,
+  .audit-health-latest-panel,
+  .audit-health-card,
+  .audit-log-summary-card,
+  .audit-log-detail,
+  .audit-log-detail-identity,
+  .delivery-history-list-panel,
+  .delivery-history-detail,
+  .delivery-history-detail-card,
+  .delivery-history-message,
+  .email-alert-tabs,
+  .email-config-panel,
+  .email-panel,
+  .email-condition-editor,
+  .email-condition-row,
+  .compact-resource-card,
+  .integration-card,
+  .rf-metric,
+  .rf-history,
+  [class$="-card"],
+  [class*="-card "],
+  [class$="-panel"],
+  [class*="-panel "],
+  [class$="-box"],
+  [class*="-box "]
+):not(button):not(input):not(select):not(textarea):not(.rf-filter-card):not(.rf-filter-card *)::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: auto;
+  width: 52px;
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f4c542, rgba(244, 197, 66, 0.12));
+  pointer-events: none;
+}
+
+/* Remove explanatory sublines immediately below box/page headings while
+   keeping metrics, badges, filter details, and body copy untouched. */
+:is(
+  #view-dashboard#view-dashboard,
+  #view-routing-flow#view-routing-flow,
+  #view-sources#view-sources,
+  #view-destinations#view-destinations,
+  #view-routes#view-routes,
+  #view-tokens#view-tokens,
+  #view-email-alerts#view-email-alerts,
+  #view-deliveries#view-deliveries,
+  #view-audit#view-audit,
+  #view-backups#view-backups,
+  #view-users#view-users,
+  #view-settings#view-settings,
+  #view-updates#view-updates,
+  #view-inputs#view-inputs,
+  #view-data#view-data,
+  #view-account#view-account
+) :is(
+  .section-toolbar,
+  .panel-heading,
+  .ops-panel-heading,
+  .housekeeping-page-heading,
+  .housekeeping-panel-heading,
+  .email-resource-heading,
+  .integration-behavior-heading-copy,
+  .audit-health-heading-copy,
+  .audit-log-detail-heading,
+  .reference-account-card-heading,
+  .reference-password-heading,
+  .backup-tool-heading
+) :is(h2, h3, strong) + :is(p, small) {
+  display: none !important;
+}
+
+/* Dashboard-only treatment requested against the approved Audit Event details header. */
+#view-dashboard#view-dashboard .ops-kpi-card::before {
+  content: none !important;
+  display: none !important;
+}
+
+#view-dashboard#view-dashboard :is(
+  .ops-delivery-panel > .ops-panel-heading,
+  .ops-activity-panel > .ops-panel-heading,
+  .ops-insight-panel > .ops-panel-heading,
+  .ops-health-panel > .ops-panel-heading
+) {
+  position: relative;
+  box-sizing: border-box;
+  min-height: 58px;
+  margin: -16px -18px 14px;
+  padding: 14px 18px;
+  align-items: center;
+  background: linear-gradient(120deg, rgba(238, 184, 36, 0.08), transparent 38%);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+}
+
+#view-dashboard#view-dashboard :is(
+  .ops-delivery-panel > .ops-panel-heading,
+  .ops-activity-panel > .ops-panel-heading,
+  .ops-insight-panel > .ops-panel-heading,
+  .ops-health-panel > .ops-panel-heading,
+  .ops-workspace-summary
+)::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 52px;
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f4c542, rgba(244, 197, 66, 0.12));
+  pointer-events: none;
+  animation: ops-dashboard-accent-pulse 2s ease-in-out infinite;
+}
+
+@keyframes ops-dashboard-accent-pulse {
+  0%, 100% { opacity: .72; filter: drop-shadow(0 0 1px rgba(255, 218, 50, .45)) drop-shadow(0 0 3px rgba(255, 218, 50, .2)); }
+  50% { opacity: 1; filter: drop-shadow(0 0 8px rgba(255, 218, 50, 1)) drop-shadow(0 0 16px rgba(255, 218, 50, .72)); }
+}
+
+#view-dashboard#view-dashboard .ops-workspace-summary {
+  position: relative;
+  box-sizing: border-box;
+  align-self: stretch;
+  margin: -14px 0 -14px -18px;
+  width: calc(100% + 18px);
+  padding: 14px 24px 14px 18px;
+  background: linear-gradient(120deg, rgba(238, 184, 36, 0.08), transparent 38%);
+}
+
+#view-dashboard#view-dashboard .ops-workspace-summary-copy > small {
+  display: none !important;
+}
+
+/* From 1180 px down the summary heading is a row of its own: it must not
+   pull the first row of tiles up into its band. */
+@media (max-width: 1180px) {
+  #view-dashboard#view-dashboard .ops-workspace-summary {
+    margin: -14px -18px 10px;
+    width: calc(100% + 36px);
+    padding: 14px 18px;
+  }
+
+  #view-dashboard#view-dashboard .ops-configuration {
+    row-gap: 16px;
+  }
+}
+
+#view-dashboard#view-dashboard .ops-health-status {
+  border: 1px solid rgba(52, 211, 153, 0.28);
+  border-radius: 999px;
+  padding: 4px 9px;
+  background: rgba(42, 142, 71, 0.12);
+  --status-rgb: 52, 211, 153;
+  animation: status-glow 2.6s ease-in-out infinite;
+}
+
+#view-dashboard#view-dashboard .ops-health-status.warning {
+  border-color: rgba(244, 197, 66, 0.35);
+  background: rgba(146, 112, 25, 0.11);
+  --status-rgb: 244, 197, 66;
+}
+
+#view-dashboard#view-dashboard .ops-health-status.error {
+  border-color: rgba(248, 113, 113, 0.36);
+  background: rgba(150, 45, 45, 0.12);
+  --status-rgb: 248, 113, 113;
+}
+
+#view-dashboard#view-dashboard .ops-config-status {
+  animation: status-glow 2.6s ease-in-out infinite;
+}
+
+#view-dashboard#view-dashboard .ops-config-status.is-healthy { --status-rgb: 52, 211, 153; }
+#view-dashboard#view-dashboard .ops-config-status.is-review { --status-rgb: 244, 197, 66; }
+#view-dashboard#view-dashboard .ops-config-status.is-shared { --status-rgb: 114, 180, 255; }
+#view-dashboard#view-dashboard .ops-config-status.is-neutral { --status-rgb: 198, 208, 216; }
+
+@media (prefers-reduced-motion: reduce) {
+  #view-dashboard#view-dashboard :is(
+    .ops-delivery-panel > .ops-panel-heading,
+    .ops-activity-panel > .ops-panel-heading,
+    .ops-insight-panel > .ops-panel-heading,
+    .ops-health-panel > .ops-panel-heading,
+    .ops-workspace-summary
+  )::before,
+  #view-dashboard#view-dashboard .ops-health-status,
+  #view-dashboard#view-dashboard .ops-config-status {
+    animation: none !important;
+  }
+}
+
+/* Destinations match the Dashboard's Top Integrations card face and gold pulse. */
+#view-destinations#view-destinations #destination-list > .resource-card {
+  background: linear-gradient(rgba(17, 24, 31, 0.98), rgba(12, 18, 24, 0.98)) !important;
+}
+
+#view-destinations#view-destinations #destination-list > .resource-card::after {
+  content: none !important;
+}
+
+#view-destinations#view-destinations #destination-list > .resource-card.destination-reference-card > .resource-heading {
+  box-sizing: border-box;
+  margin: -16px -16px 0;
+  padding: 16px 16px 12px;
+  background: linear-gradient(120deg, rgba(238, 184, 36, 0.08), transparent 38%);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+}
+
+#view-destinations#view-destinations #destination-list > .resource-card.destination-reference-card > .resource-meta {
+  border-top: 0 !important;
+  margin-top: 0 !important;
+}
+
+#view-destinations#view-destinations #destination-list > .resource-card::before {
+  animation: ops-dashboard-accent-pulse 2s ease-in-out infinite;
+}
+
+/* Destination headers keep names readable beside many route icons. */
+#view-destinations#view-destinations #destination-list > .resource-card.destination-reference-card > .resource-heading {
+  align-items: flex-start !important;
+  flex-wrap: wrap !important;
+  row-gap: 8px !important;
+}
+
+#view-destinations#view-destinations #destination-list > .resource-card.destination-reference-card .resource-identity {
+  flex: 1 1 100% !important;
+  width: 100% !important;
+}
+
+#view-destinations#view-destinations #destination-list > .resource-card.destination-reference-card .destination-assigned-route-icons {
+  flex: 1 1 100% !important;
+  flex-wrap: wrap !important;
+  margin-left: 46px !important;
+  max-width: calc(100% - 46px) !important;
+  min-width: 0 !important;
+}
+
+#view-destinations#view-destinations #destination-list > .resource-card.destination-reference-card .resource-identity strong {
+  overflow: visible !important;
+  overflow-wrap: normal !important;
+  text-overflow: clip !important;
+  white-space: normal !important;
+  word-break: normal !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #view-destinations#view-destinations #destination-list > .resource-card::before {
+    animation: none !important;
+  }
+}
+
+/* Filtering integration behavior uses the approved card face without the
+   generic gold corner stripe or radial tint. */
+#view-filtering#view-filtering #filtering-deterministic-processing .settings-resource-card {
+  background: linear-gradient(180deg, rgba(17, 24, 31, 0.98), rgba(12, 18, 24, 0.98)) !important;
+}
+
+#view-filtering#view-filtering #filtering-deterministic-processing .settings-resource-card::before,
+#view-filtering#view-filtering #filtering-deterministic-processing .settings-resource-card::after {
+  content: none !important;
+  display: none !important;
+}
+
+/* Filtering's two content headers match the approved Dashboard card heading. */
+#view-filtering#view-filtering .filtering-table-panel::before,
+#view-filtering#view-filtering #filtering-deterministic-processing > .panel-heading::before {
+  animation: ops-dashboard-accent-pulse 2s ease-in-out infinite;
+  background: linear-gradient(90deg, #f4c542, rgba(244, 197, 66, 0.12));
+  border-radius: 999px;
+  content: "";
+  height: 3px;
+  left: 0;
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  width: 52px;
+}
+
+#view-filtering#view-filtering #filtering-deterministic-processing::before {
+  content: none !important;
+  display: none !important;
+}
+
+#view-filtering#view-filtering .filtering-table-panel .filtering-table thead {
+  background: linear-gradient(120deg, rgba(238, 184, 36, 0.08), transparent 38%) !important;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12) !important;
+}
+
+#view-filtering#view-filtering .filtering-table-panel .filtering-table thead th {
+  background: transparent !important;
+}
+
+#view-filtering#view-filtering #filtering-deterministic-processing > .panel-heading {
+  background: linear-gradient(120deg, rgba(238, 184, 36, 0.08), transparent 38%) !important;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12) !important;
+  position: relative;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #view-filtering#view-filtering .filtering-table-panel::before,
+  #view-filtering#view-filtering #filtering-deterministic-processing > .panel-heading::before {
+    animation: none !important;
+  }
+}
+/* Delivery History uses the approved Dashboard header treatment on the event
+   list, selected-event identity, and Tags. Nested detail cards stay neutral. */
+#view-deliveries#view-deliveries .delivery-history-list-heading,
+#view-deliveries#view-deliveries .delivery-history-detail-heading,
+#view-deliveries#view-deliveries .delivery-history-tags-heading {
+  background: linear-gradient(120deg, rgba(238, 184, 36, 0.08), transparent 38%) !important;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12) !important;
+}
+
+#view-deliveries#view-deliveries .delivery-history-list-heading,
+#view-deliveries#view-deliveries .delivery-history-tags-heading {
+  position: relative;
+}
+
+#view-deliveries#view-deliveries .delivery-history-detail-heading {
+  box-sizing: border-box;
+  margin: -12px -12px 0;
+  min-height: 58px;
+  padding: 14px 12px 12px;
+  position: relative;
+}
+
+#view-deliveries#view-deliveries .delivery-history-tags-card {
+  border-color: rgba(148, 163, 184, 0.16) !important;
+  background: linear-gradient(180deg, rgba(17, 24, 31, 0.98), rgba(12, 18, 24, 0.98)) !important;
+}
+
+#view-deliveries#view-deliveries .delivery-history-list-panel::before,
+#view-deliveries#view-deliveries .delivery-history-detail-heading::before,
+#view-deliveries#view-deliveries .delivery-history-tags-card::before {
+  background: linear-gradient(90deg, #f4c542, rgba(244, 197, 66, 0.12));
+  animation: ops-dashboard-accent-pulse 2s ease-in-out infinite;
+  border-radius: 999px;
+  content: "";
+  height: 3px;
+  left: 0;
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  width: 52px;
+}
+
+#view-deliveries#view-deliveries .delivery-history-detail::before {
+  content: none !important;
+  display: none !important;
+}
+
+#view-deliveries#view-deliveries .delivery-history-detail-card:not(.delivery-history-tags-card)::before,
+#view-deliveries#view-deliveries .delivery-history-message::before {
+  content: none !important;
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #view-deliveries#view-deliveries .delivery-history-list-panel::before,
+  #view-deliveries#view-deliveries .delivery-history-detail-heading::before,
+  #view-deliveries#view-deliveries .delivery-history-tags-card::before {
+    animation: none !important;
+  }
+}
+
+/* Anchor Delivery Events' accent to its own card so its corner geometry matches
+   the Tags card; align the detail column with the list top as well. */
+#view-deliveries#view-deliveries .delivery-history-list-panel::before {
+  left: 0 !important;
+}
+
+#view-deliveries#view-deliveries .delivery-history-detail-heading::before {
+  left: 4px !important;
+}
+
+#view-deliveries#view-deliveries .delivery-history-detail {
+  position: static !important;
+  top: auto !important;
+}
+
+#view-deliveries#view-deliveries .delivery-history-list-heading,
+#view-deliveries#view-deliveries .delivery-history-detail-heading {
+  box-sizing: border-box;
+  min-height: 76px;
+}
+
+/* Let the event table take up spare panel height so its pagination footer sits
+   flush with the bottom edge of the Delivery Events card. */
+#view-deliveries#view-deliveries .delivery-history-list-panel {
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+  position: relative !important;
+}
+
+#view-deliveries#view-deliveries .delivery-history-list-scroll {
+  flex: 1 1 auto !important;
+}
+
+#view-deliveries#view-deliveries .delivery-history-list-footer {
+  flex: 0 0 auto !important;
+  margin-top: auto !important;
+}
+
+/* Primary actions can be relocated from their page view into the global header.
+   Keep their hover treatment on-brand everywhere, including dialogs and menus. */
+.button.primary:hover:not(:disabled) {
+  background: #1d2228 !important;
+  background-image: none !important;
+  border-color: rgba(242, 235, 221, 0.19) !important;
+  color: #f2ebdd !important;
+  filter: none !important;
+}
+
+/* Audit log: no generic yellow card stripes. */
+#view-audit#view-audit :is(
+  .audit-log-summary-card,
+  .audit-health-card,
+  .audit-log-detail-identity
+)::before {
+  content: none !important;
+  display: none !important;
+}
+
+/* Match the approved Event details header on the health panels and column bar. */
+#view-audit#view-audit :is(
+  .audit-health-panel-heading,
+  .audit-health-latest-title,
+  .audit-log-columns
+) {
+  box-sizing: border-box;
+  min-height: 58px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+  background: linear-gradient(120deg, rgba(238, 184, 36, 0.08), transparent 38%);
+}
+
+#view-audit#view-audit .audit-health-panel-heading {
+  margin: -15px -15px 13px;
+  padding: 14px 15px;
+  border-radius: 12px 12px 0 0;
+}
+
+#view-audit#view-audit .audit-health-latest-title {
+  display: flex;
+  align-items: center;
+  margin: -15px -15px 0;
+  padding: 14px 15px;
+  border-radius: 12px 12px 0 0;
+}
+
+#view-audit#view-audit .audit-log-columns {
+  padding: 14px 14px;
+}
+
+/* Match Filtering's Integration behavior accent on the three requested
+   Audit log title strips, keeping the lines above their header backgrounds. */
+#view-audit#view-audit :is(
+  .audit-health-panel-heading,
+  .audit-health-latest-title,
+  .audit-log-detail-heading
+) {
+  position: relative;
+}
+
+#view-audit#view-audit :is(
+  .audit-health-panel-heading,
+  .audit-health-latest-title,
+  .audit-log-detail-heading
+)::before {
+  animation: ops-dashboard-accent-pulse 2s ease-in-out infinite;
+  background: linear-gradient(90deg, #f4c542, rgba(244, 197, 66, 0.12));
+  border-radius: 999px;
+  content: "";
+  height: 3px;
+  left: 0;
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  width: 52px;
+  z-index: 2;
+}
+
+/* The Time / Action / User event list already has its approved accent; pulse it. */
+#view-audit#view-audit .audit-log-list-panel::before {
+  animation: ops-dashboard-accent-pulse 2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #view-audit#view-audit :is(
+    .audit-health-panel-heading,
+    .audit-health-latest-title,
+    .audit-log-detail-heading
+  )::before {
+    animation: none !important;
+  }
+
+  #view-audit#view-audit .audit-log-list-panel::before {
+    animation: none !important;
+  }
+}
+
+/* Keep the detail inspector level with the full event-list panel on desktop. */
+#view-audit#view-audit .audit-log-workbench {
+  align-items: stretch !important;
+}
+
+#view-audit#view-audit .audit-log-detail {
+  position: static !important;
+  top: auto !important;
+  align-self: stretch !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow: auto !important;
+  align-content: start !important;
+  grid-auto-rows: max-content !important;
+}
+
+/* Put the three Audit pulses on the outer cards, exactly like the approved
+   Tags accent. The inner title strips have different padding/margins, so an
+   accent attached to them cannot line up consistently with the card corners. */
+#view-audit#view-audit :is(
+  .audit-health-checks-panel,
+  .audit-health-latest-panel,
+  .audit-log-detail
+) {
+  overflow: hidden !important;
+  position: relative !important;
+}
+
+#view-audit#view-audit :is(
+  .audit-health-checks-panel,
+  .audit-health-latest-panel,
+  .audit-log-detail
+)::before {
+  animation: ops-dashboard-accent-pulse 2s ease-in-out infinite;
+  background: linear-gradient(90deg, #f4c542, rgba(244, 197, 66, 0.12));
+  border-radius: 999px;
+  content: "";
+  height: 3px;
+  left: 0 !important;
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  width: 52px;
+  z-index: 2;
+}
+
+#view-audit#view-audit :is(
+  .audit-health-panel-heading,
+  .audit-health-latest-title,
+  .audit-log-detail-heading
+)::before {
+  animation: none !important;
+  content: none !important;
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #view-audit#view-audit :is(
+    .audit-health-checks-panel,
+    .audit-health-latest-panel,
+    .audit-log-detail
+  )::before {
+    animation: none !important;
+  }
+}
+
+/* Backups: remove only the three yellow accents marked in the reference. */
+.page-command-actions .backup-heading-status::before,
+#view-backups .backup-heading-status::before,
+#view-backups #backup-overview-strip::before,
+#view-backups #backup-data-tools-panel .data-tools-reference-card::before {
+  content: none !important;
+  display: none !important;
+}
+
+/* Backups: use the Delivery Performance title band while preserving each
+   panel's existing outer yellow accent. */
+#view-backups#view-backups :is(
+  #backup-destinations-panel > .panel-heading,
+  #backup-schedule-panel > .panel-heading,
+  #backup-data-tools-panel > .panel-heading,
+  #backup-recovery-panel > .panel-heading,
+  #backup-stored-panel > .panel-heading
+) {
+  align-items: center !important;
+  background: linear-gradient(120deg, rgba(238, 184, 36, 0.08), transparent 38%);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12) !important;
+  box-sizing: border-box;
+  margin: -14px -14px 14px !important;
+  min-height: 58px !important;
+  padding: 14px !important;
+}
+
+#view-backups#view-backups #backup-destinations-panel .backup-destination-table th {
+  color: #c8bdab !important;
+  font-size: 0.68rem !important;
+  padding-block: 0.7rem !important;
+}
+
+#view-backups#view-backups :is(
+  #backup-destinations-panel > .panel-heading,
+  #backup-schedule-panel > .panel-heading,
+  #backup-data-tools-panel > .panel-heading,
+  #backup-recovery-panel > .panel-heading,
+  #backup-stored-panel > .panel-heading
+) .backup-section-title h3 {
+  color: #f5f7f8 !important;
+  font-size: 1.12rem !important;
+  font-weight: 760;
+  line-height: 1.15;
+}
+
+/* Backups: pulse the five section accents with the shared yellow rhythm. */
+#view-backups#view-backups :is(
+  #backup-destinations-panel,
+  #backup-schedule-panel,
+  #backup-data-tools-panel,
+  #backup-recovery-panel,
+  #backup-stored-panel
+)::before {
+  animation: ops-dashboard-accent-pulse 2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #view-backups#view-backups :is(
+    #backup-destinations-panel,
+    #backup-schedule-panel,
+    #backup-data-tools-panel,
+    #backup-recovery-panel,
+    #backup-stored-panel
+  )::before {
+    animation: none !important;
+  }
+}
+
+/* Tablet layouts: keep narrow tables scrollable and let panel headings wrap. */
+@media (max-width: 1180px) {
+  #view-filtering .filtering-table-panel > .table-scroll {
+    max-width: 100%;
+    overflow-x: auto !important;
+    overflow-y: visible !important;
+    overscroll-behavior-x: contain;
+    scrollbar-gutter: stable;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #view-filtering .filtering-table {
+    min-width: 1240px !important;
+    table-layout: fixed;
+  }
+
+  #view-filtering .filtering-table th:last-child,
+  #view-filtering .filtering-table td.filtering-actions-cell {
+    min-width: 260px;
+  }
+
+  #view-filtering .filtering-actions-cell > div,
+  #view-filtering .filtering-actions-cell > .filtering-table-actions,
+  #view-filtering .filtering-actions-cell > .table-actions {
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
+
+  #view-filtering#view-filtering #filtering-deterministic-processing .simplified-settings-groups {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  #view-filtering#view-filtering #filtering-deterministic-processing .settings-resource-card {
+    min-height: 150px;
+  }
+
+  #view-backups .backup-dashboard-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  #view-backups .backup-dashboard-panel .table-scroll {
+    max-width: 100%;
+    overflow-x: auto !important;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-gutter: stable;
+  }
+
+  #view-backups .backup-destination-table {
+    min-width: 920px !important;
+    table-layout: auto !important;
+  }
+
+  #view-backups .backup-recovery-table,
+  #view-backups .backup-stored-table {
+    min-width: 760px !important;
+    table-layout: auto !important;
+  }
+
+  #view-backups :is(.backup-panel-heading, .data-tools-reference-heading) {
+    align-items: flex-start !important;
+    flex-wrap: wrap;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  #view-backups .backup-section-title,
+  #view-backups .backup-section-title h3 {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  #view-backups .backup-heading-actions {
+    min-width: 0;
+  }
+
+  #view-backups .data-tools-reference-heading {
+    margin-inline: 0 !important;
+    padding-inline: 0 !important;
+  }
+
+  #view-backups .backup-data-tools-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+/* Recovery snapshots and Stored copies on tablets (701-1180 px): the tables
+   fit their panels, so the pinned Actions column (laptop_layout.css) never
+   covers Size, Type or Details. Delete (Recovery snapshots, as from 1600 px)
+   and Restore (Stored copies) are icon-only here; their title and
+   aria-label keep the name. Phones keep the contained horizontal scroll. */
+@media (min-width: 701px) and (max-width: 1180px) {
+  #view-backups :is(.backup-recovery-table, .backup-stored-table) {
+    min-width: 0 !important;
+  }
+
+  #view-backups .backup-stored-table .backup-table-action {
+    min-width: 34px;
+    padding: 5px !important;
+    width: 34px;
+  }
+
+  #view-backups .backup-stored-table .backup-table-action > span {
+    display: none;
+  }
+
+  #view-backups .backup-recovery-table .backup-table-action[data-action="delete-backup"] {
+    min-width: 34px;
+    padding: 5px !important;
+    width: 34px;
+  }
+
+  #view-backups .backup-recovery-table .backup-table-action[data-action="delete-backup"] > span {
+    display: none;
+  }
+}
+
+/* Users: suppress only the shared 52px top stripe on the four metric cards
+   and Recent activity. Preserve each card's existing fill, shadow, and hover. */
+#view-users#view-users .reference-user-metric::before {
+  content: none !important;
+  display: none !important;
+}
+
+/* Users: carry the Backup panel format through the overview and account table.
+   Keep the five previously removed metric/recent-activity stripes suppressed. */
+#view-users#view-users :is(
+  .reference-user-metric,
+  .reference-users-recent
+) {
+  background: linear-gradient(155deg, #202327, #171a1e) !important;
+  border: 1px solid rgba(242, 235, 221, 0.15) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(242, 235, 221, 0.018) !important;
+}
+
+#view-users#view-users .reference-users-recent {
+  overflow: hidden;
+  padding: 0 !important;
+}
+
+#view-users#view-users .reference-users-recent::before {
+  background: linear-gradient(90deg, #f4c542, rgba(244, 197, 66, 0.12));
+  border-radius: 999px;
+  content: "";
+  height: 3px;
+  left: 0;
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  width: 52px;
+  z-index: 2;
+}
+
+#view-users#view-users .reference-users-recent-heading {
+  align-items: center;
+  background: linear-gradient(120deg, rgba(238, 184, 36, 0.08), transparent 38%);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+  box-sizing: border-box;
+  grid-template-columns: 1fr auto;
+  margin: 0 !important;
+  min-height: 58px;
+  padding: 14px 16px;
+}
+
+#view-users#view-users .reference-users-recent-heading strong {
+  color: #f5f7f8;
+  font-size: 1rem;
+  font-weight: 760;
+}
+
+#view-users#view-users .reference-users-recent-list {
+  margin: 0 !important;
+  padding: 12px 16px 16px;
+}
+
+#view-users#view-users > .table-panel {
+  background: linear-gradient(155deg, #202327, #171a1e) !important;
+  border: 1px solid rgba(242, 235, 221, 0.15) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(242, 235, 221, 0.018) !important;
+  box-sizing: border-box;
+  overflow: hidden;
+  padding: 14px !important;
+}
+
+#view-users#view-users .reference-users-controls {
+  align-items: center;
+  background: linear-gradient(120deg, rgba(238, 184, 36, 0.08), transparent 38%);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+  box-sizing: border-box;
+  margin: -14px -14px 10px !important;
+  min-height: 58px;
+  padding: 10px 14px !important;
+}
+
+#view-users#view-users .reference-users-controls > input {
+  background: #14171b !important;
+  border-color: rgba(242, 235, 221, 0.2) !important;
+  color: #f2ebdd !important;
+}
+
+#view-users#view-users .reference-user-filter {
+  background: rgba(242, 235, 221, 0.035);
+  border-color: rgba(242, 235, 221, 0.16);
+  color: #c8bdab;
+}
+
+#view-users#view-users .reference-user-filter.is-active {
+  background: rgba(244, 197, 66, 0.1);
+  border-color: rgba(244, 197, 66, 0.42);
+  box-shadow: none;
+  color: #f4c542;
+}
+
+#view-users#view-users .table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+#view-users#view-users table {
+  width: 100%;
+}
+
+#view-users#view-users th {
+  background: rgba(244, 197, 66, 0.035);
+  color: #c8bdab;
+  font-size: 0.68rem;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+}
+
+#view-users#view-users td,
+#view-users#view-users th {
+  border-color: rgba(242, 235, 221, 0.12);
+  padding-block: 0.7rem;
+}
+
+#view-users#view-users tbody tr {
+  border-top: 1px solid rgba(242, 235, 221, 0.12);
+}
+
+#view-users#view-users tbody tr:hover {
+  background: rgba(242, 235, 221, 0.035);
+}
+
+#view-users#view-users .reference-user-row-last-visible td {
+  border-bottom: 0 !important;
+}
+
+#view-users#view-users .reference-users-footer {
+  border-top-color: rgba(242, 235, 221, 0.12);
+  margin: 10px -14px -14px !important;
+  min-height: 58px;
+  padding: 8px 14px !important;
+}
+
+#view-users#view-users .reference-users-pager button,
+#view-users#view-users .reference-users-page-size {
+  background: #202327;
+  border-color: rgba(242, 235, 221, 0.16);
+  color: #f2ebdd;
+}
+
+#view-users#view-users .reference-users-pager button.is-current {
+  background: #eeb824;
+  border-color: #f2c644;
+  color: #17120a;
+}
+
+@media (max-width: 760px) {
+  #view-users#view-users .reference-users-controls {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
+
+#view-users#view-users .reference-users-recent::before,
+#view-users#view-users > .table-panel::before {
+  animation: ops-dashboard-accent-pulse 2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+#view-users#view-users .reference-users-recent::before,
+#view-users#view-users > .table-panel::before {
+  animation: none !important;
+}
+}
+
+/* Settings: remove only the marked yellow accents. */
+#view-settings#view-settings .reference-updates-card > .update-panel::before,
+#view-settings#view-settings .reference-updates-card .reference-update-status-card::before,
+#view-settings#view-settings .reference-updates-card .reference-update-status-card > div::before,
+#view-settings#view-settings .reference-updates-card .reference-update-version-card::before,
+#view-settings#view-settings .reference-updates-card .reference-update-version-card > div::before,
+#view-settings#view-settings .reference-updates-card .reference-update-checked::before,
+#view-settings#view-settings .reference-updates-card .reference-update-checked > div::before,
+#view-settings#view-settings .housekeeping-status-card::before,
+#view-settings#view-settings .housekeeping-recent-runs::before,
+#view-settings#view-settings .housekeeping-schedule-note::before {
+  content: none !important;
+  display: none !important;
+}
+
+/* Settings: match the Backups section header treatment on five headings. */
+#view-settings#view-settings .reference-regional-card > .panel-heading,
+#view-settings#view-settings .reference-updates-card > .section-toolbar,
+#view-settings#view-settings .housekeeping-workspace > .housekeeping-page-heading,
+#view-settings#view-settings .housekeeping-retention-panel > .housekeeping-panel-heading,
+#view-settings#view-settings .housekeeping-runs-panel > .housekeeping-panel-heading {
+  background: linear-gradient(120deg, rgba(238, 184, 36, 0.08), transparent 38%) !important;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12) !important;
+  box-sizing: border-box;
+  min-height: 58px;
+  position: relative;
+}
+
+#view-settings#view-settings .reference-regional-card > .panel-heading {
+  margin: -20px -20px 0 !important;
+  padding: 11px 20px !important;
+}
+
+#view-settings#view-settings .reference-updates-card > .section-toolbar {
+  margin: -12px -12px 0 !important;
+  padding: 11px 12px !important;
+}
+
+#view-settings#view-settings .housekeeping-workspace > .housekeeping-page-heading {
+  margin: -18px -18px 0 !important;
+  padding: 14px 18px !important;
+}
+
+#view-settings#view-settings .housekeeping-retention-panel > .housekeeping-panel-heading,
+#view-settings#view-settings .housekeeping-runs-panel > .housekeeping-panel-heading {
+  margin: -16px -16px 14px !important;
+  padding: 11px 16px !important;
+}
+
+#view-settings#view-settings :is(
+  .reference-regional-card,
+  .reference-updates-card,
+  .housekeeping-workspace,
+  .housekeeping-retention-panel,
+  .housekeeping-runs-panel
+)::before {
+  animation: ops-dashboard-accent-pulse 2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #view-settings#view-settings :is(
+    .reference-regional-card,
+    .reference-updates-card,
+    .housekeeping-workspace,
+    .housekeeping-retention-panel,
+    .housekeeping-runs-panel
+  )::before {
+    animation: none !important;
+  }
+}
+
+/* Settings: final title spacing and card alignment. */
+#view-settings#view-settings :is(
+  .reference-regional-card > .panel-heading,
+  .reference-updates-card > .section-toolbar
+) {
+  align-items: center !important;
+  box-sizing: border-box !important;
+  border-bottom: 0 !important;
+  height: 58px !important;
+  min-height: 58px !important;
+  padding-left: 12px !important;
+  padding-right: 12px !important;
+}
+
+/* The two card headers have different inner padding, so draw their separator
+   from the shared card edge to keep both horizontal lines on the same row. */
+#view-settings#view-settings :is(
+  .reference-regional-card,
+  .reference-updates-card
+) {
+  position: relative !important;
+}
+
+#view-settings#view-settings :is(
+  .reference-regional-card,
+  .reference-updates-card
+)::after {
+  background: rgba(148, 163, 184, 0.12);
+  content: "";
+  height: 1px;
+  left: 0;
+  pointer-events: none;
+  position: absolute;
+  right: 0;
+  top: 56px;
+}
+
+#view-settings#view-settings .reference-settings-grid {
+  align-items: stretch !important;
+  gap: 14px !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+
+#view-settings#view-settings .reference-regional-card > .panel-heading {
+  margin-bottom: 14px !important;
+}
+
+#view-settings#view-settings :is(
+  .housekeeping-retention-panel > .housekeeping-panel-heading h3,
+  .housekeeping-runs-panel > .housekeeping-panel-heading h3
+) {
+  text-align: left !important;
+}
+
+#view-settings#view-settings .reference-regional-card > .panel-heading h2 {
+  text-align: left !important;
+}
+
+#view-settings#view-settings :is(
+  .reference-regional-card > .panel-heading > div,
+  .reference-update-heading-copy > div
+) {
+  align-self: center !important;
+}
+
+#view-settings#view-settings :is(
+  .housekeeping-retention-panel > .housekeeping-panel-heading,
+  .housekeeping-runs-panel > .housekeeping-panel-heading
+) {
+  align-items: center !important;
+  display: flex !important;
+  justify-content: flex-start !important;
+}
+
+#view-settings#view-settings :is(
+  .housekeeping-retention-panel > .housekeeping-panel-heading h3,
+  .housekeeping-runs-panel > .housekeeping-panel-heading h3
+) {
+  margin: 0 !important;
+}
+
+#view-settings#view-settings .reference-update-version-card:first-child {
+  margin-left: -16px !important;
+}
+
+/* Match Housekeeping's overflow clipping so each accent follows its rounded card corner. */
+#view-settings#view-settings :is(
+  .reference-updates-card,
+  .housekeeping-retention-panel,
+  .housekeeping-runs-panel
+) {
+  overflow: hidden !important;
+}
+/* These cards inherit the same accent geometry as the Housekeeping card. */
+#view-settings#view-settings :is(
+  .reference-updates-card,
+  .housekeeping-retention-panel,
+  .housekeeping-runs-panel
+)::before {
+  animation: ops-dashboard-accent-pulse 2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  #view-settings#view-settings :is(
+    .reference-updates-card,
+    .housekeeping-retention-panel,
+    .housekeeping-runs-panel
+  )::before {
+    animation: none !important;
+  }
+}
+
+/* Lower the Regional icon slightly because it sits too high beside its title. */
+#view-settings#view-settings .reference-regional-card .reference-settings-card-icon {
+  transform: translateY(2px);
+}
+
+/* Settings Updates body: match the supplied content layout; leave the header unchanged. */
+#view-settings#view-settings .reference-updates-card > .update-panel {
+  gap: 8px !important;
+}
+
+#view-settings#view-settings .reference-updates-card .reference-update-status-card,
+#view-settings#view-settings .reference-updates-card .reference-update-version-card,
+#view-settings#view-settings .reference-updates-card .reference-update-checked {
+  background: linear-gradient(180deg, #111820, #0f151b) !important;
+  border: 1px solid #25303b !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+}
+
+#view-settings#view-settings .reference-updates-card .reference-update-status-card {
+  gap: 12px !important;
+  grid-template-columns: 32px minmax(0, 1fr) !important;
+  min-height: 58px !important;
+  padding: 10px 12px !important;
+}
+
+#view-settings#view-settings .reference-updates-card .reference-update-status-card > div,
+#view-settings#view-settings .reference-updates-card .reference-update-version-card > div,
+#view-settings#view-settings .reference-updates-card .reference-update-checked > div {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+
+#view-settings#view-settings .reference-updates-card .reference-update-status-card > div::before,
+#view-settings#view-settings .reference-updates-card .reference-update-version-card > div::before,
+#view-settings#view-settings .reference-updates-card .reference-update-checked > div::before {
+  content: none !important;
+  display: none !important;
+}
+
+#view-settings#view-settings .reference-updates-card .reference-update-status-icon {
+  background: #23a455 !important;
+  border: 0 !important;
+  color: #fff !important;
+  font-size: 1rem !important;
+  height: 28px !important;
+  width: 28px !important;
+}
+
+#view-settings#view-settings .reference-updates-card .reference-update-version-grid {
+  gap: 8px !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+
+#view-settings#view-settings .reference-updates-card .reference-update-version-card {
+  gap: 10px !important;
+  grid-template-columns: 30px minmax(0, 1fr) !important;
+  min-height: 70px !important;
+  padding: 9px 10px !important;
+}
+
+#view-settings#view-settings .reference-updates-card .reference-version-icon {
+  background: transparent !important;
+  border: 1px solid rgba(244, 197, 66, 0.62) !important;
+  color: #f4c542 !important;
+  font-size: 0.88rem !important;
+  height: 28px !important;
+  width: 28px !important;
+}
+
+#view-settings#view-settings .reference-updates-card .reference-update-checked {
+  gap: 10px !important;
+  grid-template-columns: 30px minmax(0, 1fr) !important;
+  min-height: 48px !important;
+  padding: 8px 10px !important;
+}
+
+/* Keep the settings panels and update versions readable on compact screens. */
+@media (max-width: 1180px) {
+  #view-settings#view-settings .reference-settings-grid,
+  #view-settings#view-settings .reference-updates-card .reference-update-version-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+#view-settings#view-settings .reference-updates-card .reference-update-checked-icon {
+  background: transparent !important;
+  border-color: rgba(244, 197, 66, 0.62) !important;
+  color: #f4c542 !important;
+  font-size: 0.88rem !important;
+  height: 28px !important;
+  width: 28px !important;
+}
+
+/* Security: remove only the four top accents marked on the Profile cards. */
+#view-account#view-account :is(
+  .reference-profile-body,
+  .reference-access-status,
+  .reference-account-meta-role,
+  .reference-account-meta-member
+)::before {
+  content: none !important;
+  display: none !important;
+}
+
+/* Security title bands match Delivery Performance; keep the outer accents intact. */
+#view-account#view-account :is(
+  .reference-profile-card > .reference-account-card-heading,
+  .reference-password-card > .reference-password-heading
+) {
+  align-items: center !important;
+  background: linear-gradient(120deg, rgba(238, 184, 36, 0.08), transparent 38%) !important;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12) !important;
+  border-radius: 11px 11px 0 0 !important;
+  box-sizing: border-box !important;
+  display: flex !important;
+  grid-column: 1 / -1 !important;
+  height: 58px !important;
+  margin: -16px -16px 14px !important;
+  min-height: 58px !important;
+  padding: 14px 16px !important;
+  position: relative !important;
+}
+
+#view-account#view-account .reference-account-card-heading > span {
+  display: none !important;
+}
+
+#view-account#view-account .reference-account-card-heading h2,
+#view-account#view-account .reference-password-heading h2 {
+  color: #f5f7f8 !important;
+  font-size: 1.12rem !important;
+  font-weight: 760 !important;
+  line-height: 1.15 !important;
+  margin: 0 !important;
+}
+
+/* API Tokens reuse the Users search, table, and paging geometry. */
+#view-users#view-users .table-panel,
+#view-account#view-account .reference-api-tokens > .table-panel {
+  border: 1px solid rgba(148, 163, 184, 0.2) !important;
+  border-radius: 12px !important;
+  overflow: hidden !important;
+}
+
+#view-users#view-users .reference-users-controls,
+#view-account#view-account .reference-token-search-bar {
+  align-items: center !important;
+  background: linear-gradient(120deg, rgba(238, 184, 36, 0.08), transparent 38%) !important;
+  border-bottom: 1px solid rgba(242, 235, 221, 0.12) !important;
+  display: flex !important;
+  gap: 16px !important;
+  justify-content: space-between !important;
+  min-height: 70px !important;
+  padding: 14px 18px !important;
+}
+
+#view-users#view-users .reference-users-controls > input,
+#view-account#view-account .reference-token-search {
+  max-width: 370px !important;
+  min-height: 42px !important;
+  width: 100% !important;
+}
+
+#view-users#view-users .table-scroll,
+#view-account#view-account .reference-api-tokens .table-scroll {
+  margin: 10px 14px 0 !important;
+  max-width: calc(100% - 28px) !important;
+  overflow-x: auto !important;
+}
+
+#view-users#view-users table,
+#view-account#view-account .reference-api-tokens table {
+  min-width: 900px !important;
+  width: 100% !important;
+}
+
+#view-users#view-users th {
+  background: rgba(244, 197, 66, 0.035) !important;
+}
+
+#view-users#view-users thead th.reference-user-check {
+  padding-block: 8px !important;
+}
+
+#view-users#view-users thead th.reference-user-check input[type="checkbox"] {
+  display: block !important;
+  height: 20px !important;
+  margin: 0 auto !important;
+  min-height: 20px !important;
+  padding: 0 !important;
+  width: 20px !important;
+}
+
+#view-users#view-users input[type="checkbox"]:focus:not(:focus-visible) {
+  box-shadow: none !important;
+  outline: none !important;
+  outline-offset: 0 !important;
+}
+
+#view-account#view-account .reference-api-tokens thead {
+  background: transparent !important;
+}
+
+#view-account#view-account .reference-api-tokens th {
+  background: rgba(244, 197, 66, 0.035) !important;
+}
+
+#view-users#view-users th,
+#view-account#view-account .reference-api-tokens th {
+  color: #c8bdab !important;
+  font-size: 0.68rem !important;
+  letter-spacing: 0.045em !important;
+  padding-block: 0.7rem !important;
+}
+
+#view-users#view-users td,
+#view-account#view-account .reference-api-tokens td {
+  border-color: rgba(242, 235, 221, 0.12) !important;
+  padding-block: 0.7rem !important;
+}
+
+#view-users#view-users tbody tr,
+#view-account#view-account .reference-api-tokens tbody tr {
+  border-top: 1px solid rgba(242, 235, 221, 0.12) !important;
+}
+
+#view-users#view-users .reference-users-footer,
+#view-account#view-account .reference-token-footer {
+  border-top: 1px solid rgba(242, 235, 221, 0.12) !important;
+  margin: 10px -14px -14px !important;
+  min-height: 58px !important;
+  padding: 8px 14px !important;
+}
+
+#view-account#view-account .reference-api-tokens .reference-token-footer {
+  margin: 10px 0 0 !important;
+}
+
+#view-account#view-account .reference-profile-card::before,
+#view-account#view-account .reference-password-card::before,
+#view-account#view-account .reference-api-tokens > .table-panel::before {
+  animation: ops-dashboard-accent-pulse 2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #view-account#view-account .reference-profile-card::before,
+  #view-account#view-account .reference-password-card::before,
+  #view-account#view-account .reference-api-tokens > .table-panel::before {
+    animation: none !important;
+  }
+}
+
+#view-users#view-users .reference-users-pager button,
+#view-account#view-account .reference-token-pager button {
+  background: #202327 !important;
+  border-color: rgba(242, 235, 221, 0.16) !important;
+  color: #f2ebdd !important;
+  height: 38px !important;
+  min-width: 38px !important;
+}
+
+/* Keep the shared History/Audit pager controls visible in their workbenches. */
+#view-deliveries#view-deliveries .qa-pagination-row,
+#view-audit#view-audit .qa-pagination-row {
+  align-items: center !important;
+  display: flex !important;
+  flex-wrap: wrap;
+  gap: 12px;
+  height: auto !important;
+  min-height: 64px !important;
+  padding: 10px 12px !important;
+}
+
+#view-deliveries#view-deliveries .qa-pagination-left,
+#view-audit#view-audit .qa-pagination-left {
+  display: flex !important;
+  align-self: center;
+}
+
+#view-deliveries#view-deliveries .qa-pagination,
+#view-audit#view-audit .qa-pagination {
+  align-self: center;
+  display: flex !important;
+  flex: 1 1 360px;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  padding: 0;
+}
+
+#view-deliveries#view-deliveries .qa-pagination-footer,
+#view-audit#view-audit .qa-pagination-footer {
+  align-items: center !important;
+  align-self: center;
+  border: 0 !important;
+  flex: 0 0 auto;
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  width: auto !important;
+}
+
+/* Update status states: the green tick means a completed check found nothing
+   newer. A failed check is amber, an available update blue, no check yet grey. */
+#view-settings#view-settings .reference-updates-card .reference-update-status-card.is-error .reference-update-status-icon {
+  background: #b7791f !important;
+}
+#view-settings#view-settings .reference-updates-card .reference-update-status-card.is-update-available .reference-update-status-icon {
+  background: #2f6fd1 !important;
+}
+#view-settings#view-settings .reference-updates-card .reference-update-status-card.is-unchecked .reference-update-status-icon {
+  background: #6b7480 !important;
+}
+#view-settings .reference-update-status-card.is-error {
+  background: linear-gradient(105deg, rgba(214, 140, 40, 0.12), #202327 82%) !important;
+}
+#view-settings .reference-update-status-card.is-update-available {
+  background: linear-gradient(105deg, rgba(60, 130, 230, 0.12), #202327 82%) !important;
+}
+#view-settings .reference-update-status-card.is-unchecked {
+  background: #202327 !important;
+}
+
+/* ---------------------------------------------------------------------------
+   Routing Flow, Dashboard and Settings.
+   ------------------------------------------------------------------------- */
+
+/* The UniFi and Dell EMC artwork is a wide wordmark on a square
+   canvas, so in a square icon box it shrank to a thin line (UniFi Network
+   about 30px wide, Dell iDRAC a dash in Manage routes). Every source icon
+   shows the brand mark alone ("UniFi", "DELL") cropped to its own box, white
+   like the other monochrome marks; the name is always written beside it.
+   The marks are cropped asset files (assets/icons/*-mark.png), so every
+   browser shows the same. The page-specific
+   enlargements made for the uncropped artwork are undone. */
+img.source-product-icon[data-source-key="dell_idrac"] {
+  filter: brightness(0) invert(1) drop-shadow(0 2px 5px rgba(0, 0, 0, 0.28));
+}
+img.source-product-icon:is([data-source-key="unifi_network"], [data-source-key="unifi_protect"], [data-source-key="unifi_drive"], [data-source-key="dell_idrac"]) {
+  object-fit: contain;
+}
+.flow-node.source-node img.source-product-icon:is([data-source-key="unifi_network"], [data-source-key="unifi_protect"], [data-source-key="dell_idrac"]) {
+  --overview-source-icon-scale: 1;
+}
+img.filtering-source-icon:is([data-source-key="unifi_network"], [data-source-key="dell_idrac"]) {
+  transform: none;
+}
+
+/* In every language, a full-width panel heading
+   pulls itself out to the panel edges with negative margins. Where the margin
+   was larger than the panel's padding, the heading stuck 4-5px out of the
+   panel's overflow:hidden box (scrollWidth 589 > 585): the margins now match
+   the padding at every width. */
+#view-settings#view-settings .reference-regional-card > .panel-heading {
+  margin-left: -16px !important;
+  margin-right: -16px !important;
+  margin-top: -16px !important;
+  padding-left: 16px !important;
+  padding-right: 16px !important;
+}
+
+@media (max-width: 680px) {
+  #view-settings#view-settings .housekeeping-workspace > .housekeeping-page-heading {
+    margin: -13px -13px 0 !important;
+    padding: 14px 13px !important;
+  }
+}
+
+@media (max-width: 640px) {
+  #view-dashboard#view-dashboard :is(
+    .ops-delivery-panel > .ops-panel-heading,
+    .ops-activity-panel > .ops-panel-heading,
+    .ops-insight-panel > .ops-panel-heading,
+    .ops-health-panel > .ops-panel-heading
+  ) {
+    margin: -14px -14px 14px;
+    padding: 14px;
+  }
+}
+
+/* "Save settings" keeps its label on one line. The note beside it
+   moves under the button when there is no room for it, and on phones the
+   button takes the full width. */
+#view-settings .reference-regional-card #preferences-form > .wide {
+  flex-wrap: wrap;
+}
+#view-settings .reference-regional-card #preferences-form > .wide > button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+#view-settings .reference-regional-card #preferences-form > .wide > .reference-preference-save-note {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+@media (max-width: 640px) {
+  #view-settings .reference-regional-card #preferences-form > .wide > button {
+    flex-basis: 100%;
+    justify-content: center;
+  }
+}
+
+/* From 1181px the Workspace Summary title shares its row with the
+   four tiles. A smaller icon and gap give it the room for long titles
+   ("Zusammenfassung des Arbeitsbereichs") on two lines instead of three. */
+@media (min-width: 1181px) {
+  #view-dashboard#view-dashboard .ops-workspace-summary {
+    gap: 13px;
+    grid-template-columns: 48px minmax(0, 1fr);
+    padding-right: 16px;
+  }
+
+  #view-dashboard#view-dashboard .ops-workspace-summary-icon {
+    height: 48px;
+    width: 48px;
+  }
+}

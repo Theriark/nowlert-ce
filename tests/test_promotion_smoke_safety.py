@@ -8,11 +8,11 @@ from pathlib import Path
 
 import yaml
 
+from test_dokploy_ci_access import hard_coded_application_ids, literal_hosts
+
 
 ROOT = Path(__file__).resolve().parents[1]
 HELPER = ROOT / ".github" / "scripts" / "dokploy_release.py"
-STAGE_APPLICATION_ID = "x9zOew6dmrn-jmcnFbllk"
-STAGE_HEALTH_URL = "https://ce-stg-nowlert.theriark.dev/api/health"
 
 
 def load_helper():
@@ -23,10 +23,26 @@ def load_helper():
     return module
 
 
+def test_release_reads_stage_identity_from_repository_variables() -> None:
+    text = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+    env = yaml.safe_load(text)["jobs"]["release"]["env"]
+
+    # The Stage application and URL are repository variables, never hard-coded.
+    assert env["CE_STAGE_APPLICATION_ID"] == "${{ vars.CE_STAGE_APPLICATION_ID }}"
+    assert env["CE_STAGE_URL"] == "${{ vars.CE_STAGE_URL }}"
+    assert env["CE_STAGE_HEALTH_URL"] == "${{ vars.CE_STAGE_URL }}/api/health"
+    assert literal_hosts(text) == set()
+    assert hard_coded_application_ids(text) == set()
+    # The fail-fast check covers both variables and rejects a trailing slash.
+    assert "CE_STAGE_URL CE_STAGE_APPLICATION_ID; do" in text
+    assert '[[ "${!name}" != */ ]]' in text
+    assert "must not end with a slash" in text
+
+
 def test_release_workflow_yaml_is_valid() -> None:
     for relative in (
         ".github/workflows/promote-stage.yml",
-        ".github/workflows/finalize-release.yml",
+        ".github/workflows/release.yml",
     ):
         payload = yaml.safe_load((ROOT / relative).read_text(encoding="utf-8"))
         assert isinstance(payload, dict), relative
@@ -34,15 +50,19 @@ def test_release_workflow_yaml_is_valid() -> None:
     assert not (ROOT / ".github" / "workflows" / "promote-production-reference.yml").exists()
 
 
-def test_stage_promotion_targets_migrated_vm09_application_and_hostname() -> None:
+def test_stage_promotion_reads_targets_from_repository_variables() -> None:
     stage = (ROOT / ".github" / "workflows" / "promote-stage.yml").read_text(
         encoding="utf-8"
     )
 
-    assert f"CE_STAGE_APPLICATION_ID: {STAGE_APPLICATION_ID}" in stage
-    assert STAGE_HEALTH_URL in stage
-    assert "D0aI55MKe3G77LFdQcPdY" not in stage
-    assert "https://ce-stage.nowlert.theriark.com/api/health" not in stage
+    assert "CE_STAGE_APPLICATION_ID: ${{ vars.CE_STAGE_APPLICATION_ID }}" in stage
+    assert "CE_DEVELOPMENT_APPLICATION_ID: ${{ vars.CE_DEVELOPMENT_APPLICATION_ID }}" in stage
+    assert hard_coded_application_ids(stage) == set()
+    assert "must not end with a slash" in stage
+    # Environment URLs are repository variables, never hard-coded.
+    assert "CE_STAGE_HEALTH_URL: ${{ vars.CE_STAGE_URL }}/api/health" in stage
+    assert "CE_DEVELOPMENT_HEALTH_URL: ${{ vars.CE_DEVELOPMENT_URL }}/api/health" in stage
+    assert literal_hosts(stage) == set()
 
 
 def test_automatic_stage_promotion_has_zero_active_delivery_test_paths() -> None:
@@ -60,7 +80,10 @@ def test_automatic_stage_promotion_has_zero_active_delivery_test_paths() -> None
     folded = content.casefold()
     assert "promotion-smoke" in content
     assert "external notification delivery during promotion: disabled" in folded
-    assert "--evidence-type silent-promotion-smoke" in content
+    assert "STAGE CE SILENT PROMOTION SMOKE PASSED" in content
+    assert "aws-actions/configure-aws-credentials" not in content
+    assert "ledger" not in folded
+    assert "id-token: write" not in content
     for value in forbidden:
         assert value not in folded, value
 
@@ -111,22 +134,49 @@ def test_promotion_smoke_function_is_passive_and_read_only() -> None:
     assert '"post"' not in image_lookup
 
 
-def test_release_finalization_requires_stage_silent_gate_only() -> None:
-    finalizer = (
-        ROOT / ".github" / "scripts" / "finalize_release.py"
-    ).read_text(encoding="utf-8")
-    workflow = (
-        ROOT / ".github" / "workflows" / "finalize-release.yml"
-    ).read_text(encoding="utf-8")
+def test_release_trusts_only_the_candidate_the_silent_gate_sealed() -> None:
+    stage = (ROOT / ".github" / "workflows" / "promote-stage.yml").read_text(
+        encoding="utf-8"
+    )
+    workflow = (ROOT / ".github" / "workflows" / "release.yml").read_text(
+        encoding="utf-8"
+    )
 
-    assert "STAGE CE SILENT PROMOTION SMOKE PASSED" in finalizer
-    assert "SILENT_PROMOTION_FORBIDDEN_LOG_FRAGMENTS" in finalizer
-    assert "PRODUCTION REFERENCE CE SILENT PROMOTION SMOKE PASSED" not in finalizer
-    assert "production_reference" not in finalizer.casefold()
+    # promote-stage.yml seals the candidate only after the silent full gate.
+    assert stage.index("STAGE CE SILENT FULL GATE PASSED") < stage.index(
+        "- name: Tag the release candidate"
+    )
+    # release.yml releases the stage head only when Stage runs the digest that
+    # candidate sealed, and never deploys or runs delivery tests itself.
+    assert "release_tags.py stage-candidate" in workflow
+    assert "dokploy_release.py current-image" in workflow
+    assert "dokploy_release.py deploy" not in workflow
+    assert "promotion-smoke" not in workflow
+    assert "run-schedule" not in workflow
     assert "production_reference_run_id" not in workflow
     assert "CE_PRODREF_APPLICATION_ID" not in workflow
-    assert "--environment stage" in workflow
-    assert "Notification delivery tests during Stage promotion: disabled" in workflow
+    assert "aws-actions/configure-aws-credentials" not in workflow
+    assert "ledger" not in workflow.casefold()
+    assert "id-token: write" not in workflow
+    assert "Production deployment: none (CE)" in workflow
+
+
+def test_release_pipeline_has_no_aws_ledger_dependency() -> None:
+    stage = (ROOT / ".github" / "workflows" / "promote-stage.yml").read_text(
+        encoding="utf-8"
+    )
+    release = (ROOT / ".github" / "workflows" / "release.yml").read_text(
+        encoding="utf-8"
+    )
+
+    assert not (ROOT / ".github" / "scripts" / "ledger.py").exists()
+    assert not (ROOT / "tests" / "test_ledger.py").exists()
+
+    for workflow in (stage, release):
+        assert "aws-actions/configure-aws-credentials" not in workflow
+        # No ledger role, bucket or script of any name.
+        assert "ledger" not in workflow.casefold()
+        assert "id-token: write" not in workflow
 
 
 def test_legacy_schedule_runner_remains_available_but_is_not_auto_promoted() -> None:

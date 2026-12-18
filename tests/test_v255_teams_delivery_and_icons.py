@@ -114,9 +114,44 @@ def test_generic_and_hpe_ilo_cards_use_small_public_https_icons():
         assert output.payload_size(payload) <= output.MAX_PAYLOAD_BYTES
 
 
-def test_platform_teams_rejects_oversized_payload_before_posting():
+def _platform_modern_payload():
+    return {
+        "type": "message",
+        "attachments": [
+            {
+                "contentType": (
+                    "application/vnd.microsoft.card.adaptive"
+                ),
+                "content": {
+                    "type": "AdaptiveCard",
+                    "version": "1.4",
+                    "body": [
+                        {
+                            "type": "Image",
+                            "url": (
+                                "https://nowlert.example.test/api/health"
+                                "?teams_modern_card="
+                                + ("a" * 48)
+                                + ".png"
+                            ),
+                        }
+                    ],
+                },
+            }
+        ],
+    }
+
+
+def test_platform_teams_rejects_oversized_payload_before_posting(
+    monkeypatch,
+):
     client = HTTPClient()
     adapter = TeamsPlatformAdapter(http_client=client, resolver=public_resolver)
+    monkeypatch.setattr(
+        adapter.output,
+        "modern_image_payload",
+        lambda _notification: _platform_modern_payload(),
+    )
     adapter.output.MAX_PAYLOAD_BYTES = 1
     result = adapter.deliver(destination(), b"https://example.com/teams-workflow", notification())
     assert result.success is False
@@ -141,9 +176,16 @@ def test_legacy_teams_rejects_oversized_payload_before_posting(monkeypatch):
     assert calls == []
 
 
-def test_http_202_is_accepted_but_webui_does_not_claim_delivery():
+def test_http_202_is_accepted_but_webui_does_not_claim_delivery(
+    monkeypatch,
+):
     client = HTTPClient(status_code=202)
     adapter = TeamsPlatformAdapter(http_client=client, resolver=public_resolver)
+    monkeypatch.setattr(
+        adapter.output,
+        "modern_image_payload",
+        lambda _notification: _platform_modern_payload(),
+    )
     result = adapter.deliver(destination(), b"https://example.com/teams-workflow", notification())
     script = (ROOT / "src" / "webui" / "app.js").read_text(encoding="utf-8")
     assert result.success is True
@@ -157,7 +199,7 @@ def test_http_202_is_accepted_but_webui_does_not_claim_delivery():
 def test_release_image_pins_the_teams_icon_base_to_source_commit():
     dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
     ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
-    finalization = (ROOT / ".github" / "workflows" / "finalize-release.yml").read_text(encoding="utf-8")
+    finalization = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
     assert dockerfile.count("ARG NOWLERT_TEAMS_ICON_BASE_URL=") == 1
     assert dockerfile.count("ENV NOWLERT_TEAMS_ICON_BASE_URL=") == 1
     assert ci.count("NOWLERT_TEAMS_ICON_BASE_URL=") == 1

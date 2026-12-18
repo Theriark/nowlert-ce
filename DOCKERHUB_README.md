@@ -11,42 +11,66 @@
 
 Nowlert CE receives infrastructure signals over **SMTP**, **HTTP**, and
 **Redfish**, normalizes vendor-specific events, applies deterministic routing,
-and delivers clear operational notifications to Discord, Microsoft Teams,
-Slack, generic webhooks, MQTT, and ntfy.
+and delivers clear operational notifications.
 
-The current stable release is **v3.1.6**. The versioned Docker Hub image is:
+Nowlert CE 27.0.0 also reads **Email Alerts** from connected mailboxes, and
+delivers to Discord, Microsoft Teams, Slack, Email, Nowlert Mobile, and
+generic webhooks. The previous release, 3.1.6, had no Email Alerts input and
+delivered to Discord, Microsoft Teams, Slack, generic webhooks, MQTT, and
+ntfy; MQTT and ntfy are no longer offered after v3.1.6.
+
+The current release is **v27.0.0**. The versioned Docker Hub image is:
 
 ```text
-theriark/nowlert-ce:3.1.6
+theriark/nowlert-ce:27.0.0
 ```
 
-## v3.1.6 highlights
+## Release highlights
 
-- Stage remains the final runtime acceptance gate for CE releases.
-- Release chain remains Development → Stage → main → Release.
-- Continuous Integration now owns the Development build, immutable-image
-  verification, and Development deployment after a green `development` push.
-- Finalize CE Release now owns stable GHCR/Docker Hub alias publication.
-- The active workflow set is exactly Continuous Integration, Promote CE to
-  Stage, and Finalize CE Release.
-- The approved Development digest is promoted and published without rebuild.
-- Database schema 9 and `platform_database_v1` remain unchanged.
+- Each release is one immutable image: the image that was tested is the one
+  published, without a rebuild.
+- 27.0.0 uses database schema **21** with the `platform_database_v1`
+  configuration model.
 
-v3.1.6 is a release-automation maintenance patch. Event ingestion, parsers,
-routing, destinations, authentication, backups, and WebUI behavior are unchanged
-from v3.1.5, and no database migration is required.
+Read the current configuration and migration guide before upgrading from an
+earlier version.
 
 ## Preview
 
-v3.1.6 keeps the approved v3.1.0 visual baseline.
+Nowlert CE is a desktop web application. These captures show the WebUI of
+v27.0.0 at desktop width (1440 × 900 px), taken with sample accounts and
+sample data. The 3.1.6 image has an older WebUI.
 
-![Nowlert Dashboard](https://raw.githubusercontent.com/Theriark/nowlert-ce/main/docs/images/v3.1.0-dashboard.png)
+### Dashboard
 
-![Nowlert Routing Flow](https://raw.githubusercontent.com/Theriark/nowlert-ce/main/docs/images/v3.1.0-routing-flow.png)
+![Nowlert CE Dashboard at 1440 px with integration, destination and route counts, deliveries per day for the last month and recent activity](https://raw.githubusercontent.com/Theriark/nowlert-ce/development/docs/images/v27.0.0-rc.1/dashboard-live-admin-1440.png)
 
-![Nowlert Delivery History](https://raw.githubusercontent.com/Theriark/nowlert-ce/main/docs/images/v3.1.0-delivery-history.png)
+### Routing Flow
+
+![Nowlert CE Routing Flow at 1440 px with received, delivered and failed counters and integration and destination cards](https://raw.githubusercontent.com/Theriark/nowlert-ce/development/docs/images/v27.0.0-rc.1/routing-flow-live-admin-1440.png)
+
+### Destinations
+
+![Nowlert CE Destinations at 1440 px with Discord, Nowlert Mobile, Slack, Teams and webhook destination cards](https://raw.githubusercontent.com/Theriark/nowlert-ce/development/docs/images/v27.0.0-rc.1/destinations-list-admin-1440.png)
+
+### Sign in
+
+![Nowlert CE sign-in page at 1440 px](https://raw.githubusercontent.com/Theriark/nowlert-ce/development/docs/images/v27.0.0-rc.1/sign-in-empty-signed-out-1440.png)
+
+The owner chips on the destination cards show the username of the account
+that created each destination. The account names, owner chips, destination
+names and channel labels are neutral sample data, so nothing in these
+captures is masked. Usernames are free text
+and the only account roles are administrator and user. No credential, token,
+private address or personal data is shown. The repository's WebUI guide describes every page and shows
+the responsive layout in a narrow browser window as a secondary example; that
+is not the Nowlert Mobile app, a separate product that Nowlert CE delivers
+notifications to.
 
 ## Quick start
+
+The supplied `.env.example` and Compose file name the current release image,
+`theriark/nowlert-ce:27.0.0`.
 
 ```bash
 git clone https://github.com/Theriark/nowlert-ce.git
@@ -66,6 +90,14 @@ docker logs -f nowlert-ce
 
 Set `NOWLERT_UID` and `NOWLERT_GID` in `.env` to the numeric identity that owns
 the mounted directories.
+
+The `secrets` folder may stay empty when Gmail or Microsoft 365 mailbox login
+is not used. To enable it, register your own OAuth application, put its client
+ID in `.env` and its client secret in `secrets/` as
+`nowlert_email_gmail_client_secret` or `nowlert_email_microsoft_client_secret`;
+Nowlert reads these files from `/run/secrets` when they exist. Set
+`NOWLERT_EMAIL_*_CLIENT_SECRET_FILE` only for a file at another path; if that
+file cannot be read, Nowlert logs a warning and leaves that login off.
 
 On first start, the container prints a short-lived, single-use setup token.
 Open the WebUI and choose the first administrator username/password. No default
@@ -96,32 +128,44 @@ upgrade or rollback.
 listeners, transport security, state location, and WebUI publication.
 
 Destinations, routes, Event API tokens, preferences, backup schedules,
-integration behavior, aliases, users, notices, audit events, and delivery
-history are database-authoritative in private platform state.
+integration behavior, aliases, users, audit events, and delivery history are
+database-authoritative in private platform state.
 
 Do not add the legacy WebUI-managed `outputs`, `routing`, `api.tokens`,
 `notifications`, `presentation`, `home_assistant`, `redfish`,
-`platform.backups`, or `webui.language` sections to a fresh v3.1.6
-configuration.
+`platform.backups`, or `webui.language` sections to a fresh configuration,
+whether for v27.0.0 or a later version.
 
 ## Built-in integrations
 
-Xen Orchestra, Zabbix, Grafana, Portainer, Proxmox, QNAP, Synology, TrueNAS,
+Nowlert CE 27.0.0 includes the same 22 integrations as the repository README:
+
+Xen Orchestra, Zabbix, Grafana, Prometheus, Checkmk, Portainer, Semaphore,
+Sonarr, Radarr, Metabase, GitHub Actions, Proxmox, QNAP, Synology, TrueNAS,
 UniFi Network, UniFi Protect, UniFi Drive, Supermicro, HPE iLO, Dell iDRAC, and
 Home Assistant.
 
-Normalized inputs are SMTP, HTTP, and Redfish. The built-in catalogue defines
-which input(s) and route criteria apply to each integration.
+The previous `3.1.6` image includes 15 of them. Prometheus, Checkmk, Semaphore,
+Sonarr, Radarr, Metabase, and GitHub Actions were added after v3.1.6 and are
+not in the `3.1.6` image.
+
+Normalized inputs are SMTP, HTTP, Redfish, and Email Alerts (mailbox
+connections; not in the `3.1.6` image). The built-in catalogue defines which
+input(s) and route criteria apply to each integration.
 
 ## Routing model
 
 Nowlert evaluates enabled dedicated integration routes before wildcard fallback
-routes. Fallback routes run only when no dedicated route matches, and duplicate
-delivery to the same destination is suppressed.
+routes, and duplicate delivery to the same destination is suppressed. A
+fallback route never matches an event from a catalogued integration that has
+its own built-in route (for example iDRAC, Zabbix or Synology): such an event
+is delivered only through a dedicated route for that integration and input,
+and if none matches it is not delivered. Fallback routes carry events from
+sources outside the catalogue when no dedicated route matches them.
 
-The v3.1.6 route editor behavior is unchanged from v3.1.5: host/event patterns
-plus included severities and statuses are supported, and unselected
-severity/status values are implicitly excluded.
+Routes connect an integration to destinations and do not filter. Host, event,
+severity and status filters are set per destination in Filtering; there is no
+separate route editor.
 
 ## Security
 
@@ -146,22 +190,21 @@ Before upgrading:
 
 1. back up `config`, `state`, and external `secrets` as one matched set;
 2. record the currently running image/digest;
-3. deploy the versioned v3.1.6 image;
+3. deploy the versioned v27.0.0 image;
 4. verify `/api/health`, login, routes, destinations, history, and backups; and
 5. keep the matched backup until acceptance passes.
 
-v3.1.6 keeps schema 9, so no v3.1.5 database migration is expected.
+27.0.0 migrates supported older databases to schema 21. Take a
+verified recovery snapshot before upgrading and retain the original image for
+rollback.
 
 ## Immutable release provenance
 
-Theriark's CE release workflow builds the candidate inside Continuous
-Integration on `development`, promotes the exact immutable digest to Stage,
-advances `main` only to the Stage-approved source commit, publishes stable GHCR
-and Docker Hub aliases from that approved digest, and creates the release tag on
-that same source.
-
-Stage is the final live runtime acceptance gate. The stable image is **not
-rebuilt from the release tag**.
+Each release is built once into an immutable image. The image that was tested
+is published to Docker Hub and GitHub Container Registry under its version
+tag, and the release tag records the same source. The released image is **not
+rebuilt from the release tag**, and a version tag is never moved to another
+image.
 
 ## Documentation
 
@@ -177,6 +220,6 @@ Current documentation includes:
 - data portability and private backups;
 - integration-specific setup guides;
 - practical end-to-end use-case guides; and
-- release notes/QA checklists.
+- release notes and release checklists.
 
 MIT License · Powered by Theriark

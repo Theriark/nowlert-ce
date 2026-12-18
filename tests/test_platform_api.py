@@ -8,12 +8,14 @@ import pytest
 
 import api.platform as platform_module
 
-from api.security import hash_password
+from api.security import hash_password, hash_token
 from api.service import APIService
 from dispatcher import Dispatcher
+from integrations.catalog import route_options
 from outputs.platform import OutputPreview, PlatformOutputAdapter, PlatformOutputRegistry
 from storage.database import Database
 from storage.delivery import DeliveryResult
+from storage.routes import RouteStore
 from storage.users import UserStore
 
 
@@ -158,7 +160,8 @@ def create_route(platform, headers, destination_id, *, owner_user_id=None):
         "name": "Synthetic route",
         "source": "home_lab",
         "destination_id": destination_id,
-        "filters": {"severities": ["warning"]},
+        # Routes carry no filters; an empty object is accepted.
+        "filters": {},
     }
     if owner_user_id:
         payload["owner_user_id"] = owner_user_id
@@ -191,6 +194,75 @@ def event(source="home_lab", severity="warning"):
     }
 
 
+def test_session_api_exposes_absolute_and_idle_expiry(platform_api):
+    response = call(
+        platform_api,
+        "POST",
+        "/api/v2/session",
+        {"username": "administrator", "password": PASSWORD},
+    )
+    assert response.status == 200
+    assert response.payload["expires_at"] - response.payload["idle_expires_at"] == 22 * 60 * 60
+
+    cookies = [value for name, value in response.headers if name == "Set-Cookie"]
+    session_cookie = next(item.split(";", 1)[0] for item in cookies if "session=" in item)
+    current = call(
+        platform_api,
+        "GET",
+        "/api/v2/session",
+        headers={"Cookie": session_cookie},
+    )
+
+    assert current.status == 200
+    assert current.payload["expires_at"] == response.payload["expires_at"]
+    assert current.payload["idle_expires_at"] <= current.payload["expires_at"]
+    assert current.payload["idle_expires_at"] >= response.payload["idle_expires_at"]
+
+
+def test_session_refresh_is_not_consumed_by_workspace_rate_limit(platform_api):
+    headers = login(platform_api)
+
+    class DenyAll:
+        def allow(self, _principal, _client):
+            return False
+
+    platform_api["service"].platform.session_limiter = DenyAll()
+    platform_api["service"].platform.session_read_limiter = DenyAll()
+
+    current = call(platform_api, "GET", "/api/v2/session", headers=headers)
+    limited = call(platform_api, "GET", "/api/v2/users", headers=headers)
+
+    assert current.status == 200
+    assert current.payload["user"]["role"] == "admin"
+    assert limited.status == 429
+    assert limited.payload == {"error": "rate limit exceeded"}
+
+
+def test_safe_workspace_reads_have_a_separate_refresh_budget(platform_api):
+    headers = login(platform_api)
+
+    class Capture:
+        def __init__(self):
+            self.limit = None
+
+        def allow(self, principal, _client):
+            self.limit = principal.rate_limit_per_minute
+            return True
+
+    reads = Capture()
+    writes = Capture()
+    platform_api["service"].platform.session_read_limiter = reads
+    platform_api["service"].platform.session_limiter = writes
+
+    read = call(platform_api, "GET", "/api/v2/users", headers=headers)
+    write = call(platform_api, "POST", "/api/v2/health-checks", {}, headers)
+
+    assert read.status == 200
+    assert reads.limit == 600
+    assert write.status == 405
+    assert writes.limit == 240
+
+
 def test_login_session_cookie_and_csrf_boundary(platform_api):
     denied = call(
         platform_api,
@@ -214,14 +286,70 @@ def test_login_session_cookie_and_csrf_boundary(platform_api):
 
     assert current.status == 200
     assert current.payload["user"]["role"] == "admin"
+    assert current.payload["csrf_token"] == headers["X-CSRF-Token"]
     assert missing_csrf.status == 401
     assert logout.status == 204
     assert len([item for item in logout.headers if item[0] == "Set-Cookie"]) == 2
     assert call(platform_api, "GET", "/api/v2/session", headers=headers).status == 401
 
 
-def test_secure_cookie_defaults_use_host_prefix_and_strict_attributes(platform_api):
-    platform_api["service"].configuration.data["platform"]["secure_cookies"] = True
+@pytest.mark.parametrize("method", ["POST", "PUT", "PATCH", "DELETE"])
+@pytest.mark.parametrize("csrf", ["", "wrong", "non-ascii-\u00e9"])
+def test_unsafe_session_requests_require_valid_csrf(platform_api, method, csrf):
+    headers = login(platform_api)
+    headers["X-CSRF-Token"] = csrf
+    assert call(
+        platform_api, method, "/api/v2/tokens", {}, headers,
+    ).status == 401
+
+
+@pytest.mark.parametrize("secure", [False, True])
+def test_legacy_session_refresh_supplies_csrf_without_cookie(platform_api, secure):
+    service = platform_api["service"]
+    service.configuration.data["platform"]["secure_cookies"] = secure
+    sessions = service.platform.sessions
+    now = [1_800_000_000]
+    sessions.clock = lambda: now[0]
+    credentials = sessions.create(platform_api["admin"].id)
+    legacy_token = "pre-deployment-csrf-token"
+    with platform_api["database"].transaction() as connection:
+        connection.execute(
+            "UPDATE sessions SET csrf_hash = ? WHERE id = ?",
+            (hash_token(legacy_token), credentials.session_id),
+        )
+    # Reopening/migrating existing storage must not invalidate the session.
+    platform_api["database"].migrate()
+    headers = {"Cookie": credentials.cookie(secure=secure).split(";", 1)[0]}
+    now[0] += 300
+    assert call(platform_api, "GET", "/api/v2/users", headers=headers).status == 200
+    untouched = sessions.authenticate(credentials.session_token, touch=False)
+    assert untouched.idle_expires_at == credentials.idle_expires_at
+
+    refreshed = call(platform_api, "GET", "/api/v2/session", headers=headers)
+    assert refreshed.status == 200
+    assert ("Cache-Control", "no-store") in refreshed.headers
+    assert refreshed.payload["expires_at"] == credentials.expires_at
+    assert refreshed.payload["idle_expires_at"] == now[0] + sessions.idle_ttl_seconds
+    assert not any(name == "Set-Cookie" for name, _ in refreshed.headers)
+    for token in (legacy_token, refreshed.payload["csrf_token"]):
+        accepted = call(
+            platform_api, "POST", "/api/v2/events", event(),
+            {**headers, "X-CSRF-Token": token},
+        )
+        assert accepted.status == 202
+        assert token.encode() not in platform_api["database"].path.read_bytes()
+    assert call(platform_api, "DELETE", "/api/v2/session", headers=headers).status == 401
+    logout = call(
+        platform_api, "DELETE", "/api/v2/session",
+        headers={**headers, "X-CSRF-Token": refreshed.payload["csrf_token"]},
+    )
+    assert logout.status == 204
+    assert call(platform_api, "GET", "/api/v2/session", headers=headers).status == 401
+
+
+@pytest.mark.parametrize("secure", [False, True])
+def test_secure_cookie_defaults_use_host_prefix_and_strict_attributes(platform_api, secure):
+    platform_api["service"].configuration.data["platform"]["secure_cookies"] = secure
     response = call(
         platform_api,
         "POST",
@@ -231,11 +359,36 @@ def test_secure_cookie_defaults_use_host_prefix_and_strict_attributes(platform_a
     )
     cookies = [value for name, value in response.headers if name == "Set-Cookie"]
 
-    assert any(item.startswith("__Host-nowlert_session=") for item in cookies)
-    assert any(item.startswith("__Host-nowlert_csrf=") for item in cookies)
-    assert all("Secure" in item and "SameSite=Strict" in item for item in cookies)
+    prefix = "__Host-" if secure else ""
+    assert len(cookies) == 1
+    assert cookies[0].startswith(f"{prefix}nowlert_session=")
+    assert ("; Secure" in cookies[0]) is secure
+    assert "SameSite=Strict" in cookies[0]
+    assert "; Path=/;" in cookies[0]
+    assert "domain=" not in cookies[0].casefold()
+    assert ("Cache-Control", "no-store") in response.headers
     assert "HttpOnly" in next(item for item in cookies if "session=" in item)
-    assert "HttpOnly" not in next(item for item in cookies if "csrf=" in item)
+    assert not any("csrf=" in item for item in cookies)
+    mode = "secure" if secure else "standard"
+    assert response.payload["cookie_mode"] == mode
+
+    headers = {
+        "Cookie": cookies[0].split(";", 1)[0],
+        "X-CSRF-Token": response.payload["csrf_token"],
+    }
+    current = call(platform_api, "GET", "/api/v2/session", headers=headers)
+    assert current.status == 200
+    assert current.payload["cookie_mode"] == mode
+    assert current.payload["user"] == response.payload["user"]
+    logout = call(platform_api, "DELETE", "/api/v2/session", headers=headers)
+    assert logout.status == 204
+    cleared = next(
+        value for name, value in logout.headers
+        if name == "Set-Cookie" and value.startswith(f"{prefix}nowlert_session=")
+    )
+    assert "Max-Age=0" in cleared
+    assert ("; Secure" in cleared) is secure
+    assert call(platform_api, "GET", "/api/v2/session", headers=headers).status == 401
 
 
 def test_admin_portability_preview_apply_and_v1_secret_redaction(platform_api):
@@ -320,6 +473,43 @@ routing:
     assert migration.payload["import"]["destinations_created"] == 1
     assert exported.status == 200
     assert "api-private" not in json.dumps(exported.payload, sort_keys=True)
+
+
+def test_admin_portability_export_route_never_returns_setting_secrets(platform_api):
+    admin_headers = login(platform_api)
+    created = call(
+        platform_api,
+        "POST",
+        "/api/v2/destinations",
+        {
+            "name": "Leaky webhook",
+            "output_type": "webhook",
+            "settings": {
+                "method": "POST",
+                "headers": {"X-Auth": "leak-me"},
+                "body_template": {"text": "Bearer leak-me"},
+            },
+            "shared": True,
+            "secret": {"url": "https://example.invalid/leak-me"},
+        },
+        admin_headers,
+    )
+    exported = call(
+        platform_api,
+        "GET",
+        "/api/v2/portability/export",
+        headers=admin_headers,
+    )
+
+    assert created.status == 201
+    assert exported.status == 200
+    assert "leak-me" not in json.dumps(exported.payload, sort_keys=True)
+    destination = next(
+        item for item in exported.payload["document"]["destinations"]
+        if item["name"] == "Leaky webhook"
+    )
+    assert destination["settings"]["headers"] == {"X-Auth": ""}
+    assert sorted(destination["settings_redacted"]) == ["body_template", "headers.X-Auth"]
 
 
 def test_admin_mounted_configuration_bridge_endpoints_are_confirmed(platform_api):
@@ -413,6 +603,58 @@ def test_admin_mounted_configuration_bridge_endpoints_are_confirmed(platform_api
     assert missing_confirmation.status == 400
     assert applied.payload["migration"]["authority"] == "database"
     assert fallback.payload["routing"]["authority"] == "yaml"
+
+
+def test_housekeeping_is_admin_managed_without_manual_execution_endpoint(platform_api):
+    admin_headers = login(platform_api)
+    user_headers = login(
+        platform_api,
+        "owner-user",
+        "owner secure password",
+        client="127.0.0.46",
+    )
+
+    forbidden = call(
+        platform_api,
+        "GET",
+        "/api/v2/housekeeping",
+        headers=user_headers,
+        client="127.0.0.46",
+    )
+    current = call(
+        platform_api,
+        "GET",
+        "/api/v2/housekeeping",
+        headers=admin_headers,
+    )
+    updated = call(
+        platform_api,
+        "PUT",
+        "/api/v2/housekeeping",
+        {
+            "enabled": True,
+            "time": "04:30",
+            "delivery_history_days": 30,
+            "audit_history_days": 365,
+            "backup_run_history_days": 180,
+        },
+        admin_headers,
+    )
+    manual = call(
+        platform_api,
+        "POST",
+        "/api/v2/housekeeping/run",
+        {},
+        admin_headers,
+    )
+
+    assert forbidden.status == 403
+    assert current.status == 200
+    assert current.payload["settings"]["delivery_history_days"] == 90
+    assert updated.status == 200
+    assert updated.payload["settings"]["time"] == "04:30"
+    assert updated.payload["settings"]["audit_history_days"] == 365
+    assert manual.status == 404
 
 
 def test_admin_backup_restore_is_confirmed_and_revokes_http_session(platform_api):
@@ -617,6 +859,7 @@ def test_administrator_can_list_another_owners_tokens_and_routes(platform_api):
     assert routes.status == 200
     assert routes.payload["routes"][0]["owner_user_id"] == owner_id
 
+
 def test_owned_event_submission_routes_through_platform_adapters(platform_api):
     headers = login(platform_api)
     destination = create_destination(platform_api, headers)
@@ -653,6 +896,26 @@ def test_owned_event_submission_routes_through_platform_adapters(platform_api):
     assert platform_api["adapter"].deliveries[0][1] == (
         b'{"url":"https://example.invalid/events"}'
     )
+
+
+def test_delivery_history_includes_the_matched_route_name(platform_api):
+    headers = login(platform_api)
+    destination = create_destination(platform_api, headers)
+    route = create_route(platform_api, headers, destination["id"])
+    credentials = create_token(platform_api, headers)
+    call(
+        platform_api,
+        "POST",
+        "/api/v2/events",
+        event(),
+        {"Authorization": f"Bearer {credentials['value']}"},
+    )
+
+    history = call(platform_api, "GET", "/api/v2/deliveries/page/1", headers=headers)
+
+    assert history.status == 200
+    assert history.payload["deliveries"][0]["route_id"] == route["id"]
+    assert history.payload["deliveries"][0]["route_name"] == route["name"]
 
 
 def test_platform_event_tokens_apply_source_and_client_rate_limits(platform_api):
@@ -709,6 +972,173 @@ def test_session_event_submission_requires_csrf(platform_api):
     assert accepted.payload["matched"] == 0
 
 
+def test_destination_owner_username_is_stable_for_shared_viewers(platform_api):
+    owner = platform_api["owner"]
+    owner_headers = login(
+        platform_api,
+        "owner-user",
+        "owner secure password",
+        client="127.0.0.2",
+    )
+    destination = create_destination(
+        platform_api,
+        owner_headers,
+        shared=True,
+    )
+    another_headers = login(
+        platform_api,
+        "another-user",
+        "another secure password",
+        client="127.0.0.3",
+    )
+
+    visible = call(platform_api, "GET", "/api/v2/destinations", headers=another_headers)
+    shared = next(
+        item for item in visible.payload["destinations"]
+        if item["id"] == destination["id"]
+    )
+    denied_update = call(
+        platform_api,
+        "PATCH",
+        f"/api/v2/destinations/{destination['id']}",
+        {"enabled": False},
+        another_headers,
+    )
+    shared_test = call(
+        platform_api,
+        "POST",
+        f"/api/v2/destinations/{destination['id']}/test",
+        {"event": event()},
+        another_headers,
+    )
+
+    assert destination["owner_user_id"] == owner.id
+    assert destination["owner_username"] == "owner-user"
+    assert shared["owner_user_id"] == owner.id
+    assert shared["owner_username"] == "owner-user"
+    assert denied_update.status == 403
+    # Sharing lets other users select the destination, not send tests to it.
+    assert shared_test.status == 403
+    assert shared_test.payload["error"] == (
+        "Only the destination owner or an administrator can send a test."
+    )
+
+
+def test_destination_owner_mutates_while_admin_is_view_only_and_can_test(platform_api):
+    owner_headers = login(
+        platform_api,
+        "owner-user",
+        "owner secure password",
+        client="127.0.0.2",
+    )
+    destination = create_destination(platform_api, owner_headers)
+
+    shared = call(
+        platform_api,
+        "PATCH",
+        f"/api/v2/destinations/{destination['id']}",
+        {"shared": True},
+        owner_headers,
+    )
+
+    admin_headers = login(platform_api)
+    admin_shared_update = call(
+        platform_api,
+        "PATCH",
+        f"/api/v2/destinations/{destination['id']}",
+        {"enabled": False},
+        admin_headers,
+    )
+    admin_shared_delete = call(
+        platform_api,
+        "DELETE",
+        f"/api/v2/destinations/{destination['id']}",
+        headers=admin_headers,
+    )
+    admin_shared_test = call(
+        platform_api,
+        "POST",
+        f"/api/v2/destinations/{destination['id']}/test",
+        {"event": event()},
+        admin_headers,
+    )
+    private = call(
+        platform_api,
+        "PATCH",
+        f"/api/v2/destinations/{destination['id']}",
+        {"shared": False},
+        owner_headers,
+    )
+    admin_private_test = call(
+        platform_api,
+        "POST",
+        f"/api/v2/destinations/{destination['id']}/test",
+        {"event": event()},
+        admin_headers,
+    )
+
+    assert shared.status == 200
+    assert shared.payload["destination"]["shared"] is True
+    assert admin_shared_update.status == 403
+    assert admin_shared_delete.status == 403
+    assert admin_shared_test.status == 200
+    assert admin_shared_test.payload["result"]["success"] is True
+    assert private.status == 200
+    assert private.payload["destination"]["shared"] is False
+    assert admin_private_test.status == 200
+    assert admin_private_test.payload["result"]["success"] is True
+
+
+
+def test_admin_destination_listing_reflects_owner_enabled_changes(platform_api):
+    owner_headers = login(
+        platform_api,
+        "owner-user",
+        "owner secure password",
+        client="127.0.0.2",
+    )
+    destination = create_destination(
+        platform_api,
+        owner_headers,
+        shared=True,
+    )
+    admin_headers = login(platform_api)
+
+    before = call(
+        platform_api,
+        "GET",
+        "/api/v2/destinations",
+        headers=admin_headers,
+    )
+    disabled = call(
+        platform_api,
+        "PATCH",
+        f"/api/v2/destinations/{destination['id']}",
+        {"enabled": False},
+        owner_headers,
+    )
+    after = call(
+        platform_api,
+        "GET",
+        "/api/v2/destinations",
+        headers=admin_headers,
+    )
+
+    before_item = next(
+        item for item in before.payload["destinations"]
+        if item["id"] == destination["id"]
+    )
+    after_item = next(
+        item for item in after.payload["destinations"]
+        if item["id"] == destination["id"]
+    )
+
+    assert before_item["enabled"] is True
+    assert disabled.status == 200
+    assert disabled.payload["destination"]["enabled"] is False
+    assert after_item["enabled"] is False
+
+
 def test_destination_secrets_are_write_only_and_shared_use_keeps_owner_secret(platform_api):
     admin_headers = login(platform_api)
     owner_id = platform_api["owner"].id
@@ -744,6 +1174,13 @@ def test_destination_secrets_are_write_only_and_shared_use_keeps_owner_secret(pl
         "POST",
         f"/api/v2/destinations/{destination['id']}/test",
         {"event": event()},
+        owner_headers,
+    )
+    denied_test = call(
+        platform_api,
+        "POST",
+        f"/api/v2/destinations/{destination['id']}/test",
+        {"event": event()},
         another_headers,
     )
     denied_update = call(
@@ -765,6 +1202,7 @@ def test_destination_secrets_are_write_only_and_shared_use_keeps_owner_secret(pl
     assert "example.invalid" not in encoded
     assert visible.payload["destinations"][0]["secret_configured"] is True
     assert delivered.payload["result"]["success"] is True
+    assert denied_test.status == 403
     assert denied_update.status == 403
     assert owner_update.status == 200
 
@@ -777,7 +1215,7 @@ def test_route_update_revalidates_ownership_filters_and_enabled_type(platform_ap
         platform_api,
         "PATCH",
         f"/api/v2/routes/{route['id']}",
-        {"priority": 10, "filters": {"hosts": ["vm-*"]}, "enabled": False},
+        {"priority": 10, "enabled": False},
         headers,
     )
     invalid = call(
@@ -787,18 +1225,68 @@ def test_route_update_revalidates_ownership_filters_and_enabled_type(platform_ap
         {"enabled": "false"},
         headers,
     )
+    # Route filters used to be accepted, dropped and echoed back; they are
+    # now refused so nobody believes a filter was saved.
+    with_filters = call(
+        platform_api,
+        "PATCH",
+        f"/api/v2/routes/{route['id']}",
+        {"priority": 20, "filters": {"hosts": ["vm-*"]}},
+        headers,
+    )
 
     assert updated.status == 200
     assert updated.payload["route"]["priority"] == 10
-    assert updated.payload["route"]["filters"] == {"hosts": ["vm-*"]}
+    assert updated.payload["route"]["filters"] == {}
     assert updated.payload["route"]["enabled"] is False
     assert invalid.status == 400
+    assert with_filters.status == 400
+    assert "set filters per destination under Filtering" in with_filters.payload["error"]
+    stored = call(platform_api, "GET", f"/api/v2/routes/{route['id']}", headers=headers).payload["route"]
+    assert stored["priority"] == 10 and stored["filters"] == {}
 
 
-def test_notices_avatar_and_application_lifecycle_are_exposed_safely(
-    platform_api,
-    monkeypatch,
-):
+def test_removed_notice_endpoints_return_not_found(platform_api):
+    headers = login(platform_api)
+    notice_id = "a" * 32
+
+    assert call(
+        platform_api,
+        "GET",
+        "/api/v2/notices",
+        headers=headers,
+    ).status == 404
+    assert call(
+        platform_api,
+        "POST",
+        "/api/v2/notices",
+        {"name": "Maintenance", "message": "Starts at 22:00", "status": "warning"},
+        headers,
+    ).status == 404
+    assert call(
+        platform_api,
+        "POST",
+        f"/api/v2/notices/{notice_id}/dismiss",
+        {},
+        headers,
+    ).status == 404
+    assert call(
+        platform_api,
+        "PATCH",
+        f"/api/v2/notices/{notice_id}",
+        {"message": "Updated"},
+        headers,
+    ).status == 404
+    assert call(
+        platform_api,
+        "DELETE",
+        f"/api/v2/notices/{notice_id}",
+        {},
+        headers,
+    ).status == 404
+
+
+def test_avatar_and_application_lifecycle_are_exposed_safely(platform_api):
     admin_headers = login(platform_api)
     user_headers = login(
         platform_api,
@@ -806,27 +1294,6 @@ def test_notices_avatar_and_application_lifecycle_are_exposed_safely(
         "owner secure password",
         client="127.0.0.2",
     )
-    created = call(
-        platform_api,
-        "POST",
-        "/api/v2/notices",
-        {"name": "Maintenance", "message": "Starts at 22:00", "status": "warning"},
-        admin_headers,
-    )
-    visible = call(platform_api, "GET", "/api/v2/notices", headers=user_headers)
-    notice = next(item for item in visible.payload["notices"] if item["name"] == "Maintenance")
-    dismissed = call(
-        platform_api,
-        "POST",
-        f"/api/v2/notices/{notice['id']}/dismiss",
-        {},
-        user_headers,
-    )
-    after = call(platform_api, "GET", "/api/v2/notices", headers=user_headers)
-
-    assert created.status == 201
-    assert dismissed.status == 204
-    assert notice["id"] not in {item["id"] for item in after.payload["notices"]}
 
     png = "data:image/png;base64,iVBORw0KGgo="
     avatar = call(
@@ -864,21 +1331,6 @@ def test_notices_avatar_and_application_lifecycle_are_exposed_safely(
     )
     assert disabled.status == 200 and disabled.payload["token"]["enabled"] is False
     assert deleted.status == 204
-
-    monkeypatch.setenv("NOWLERT_AVAILABLE_VERSION", "99.0.0")
-    update = call(platform_api, "GET", "/api/v2/notices", headers=user_headers)
-    persistent = next(item for item in update.payload["notices"] if item["kind"] == "update")
-    denied = call(
-        platform_api,
-        "POST",
-        f"/api/v2/notices/{persistent['id']}/dismiss",
-        {},
-        user_headers,
-    )
-    assert denied.status == 403
-    monkeypatch.delenv("NOWLERT_AVAILABLE_VERSION")
-    resolved = call(platform_api, "GET", "/api/v2/notices", headers=user_headers)
-    assert persistent["id"] not in {item["id"] for item in resolved.payload["notices"]}
 
 
 def test_audit_visibility_and_database_exclude_submitted_credentials(platform_api):
@@ -945,7 +1397,7 @@ def test_rejected_multifield_destination_patch_is_non_partial(platform_api):
         platform_api,
         "PATCH",
         f"/api/v2/destinations/{destination['id']}",
-        {"settings": {"method": "PUT"}, "shared": True},
+        {"output_type": "discord", "shared": True},
         owner_headers,
     )
     current = call(
@@ -955,7 +1407,8 @@ def test_rejected_multifield_destination_patch_is_non_partial(platform_api):
         headers=owner_headers,
     )
 
-    assert rejected.status == 403
+    assert rejected.status == 400
+    assert current.payload["destination"]["output_type"] == "webhook"
     assert current.payload["destination"]["settings"]["method"] == "POST"
     assert current.payload["destination"]["shared"] is False
 
@@ -1006,9 +1459,11 @@ def test_platform_api_is_absent_without_initialized_platform_database():
     ).status == 404
 
 
+@pytest.mark.parametrize("secure", [False, True])
 def test_first_run_bootstrap_creates_admin_session_and_consumes_token(
     tmp_path,
     monkeypatch,
+    secure,
 ):
     database = Database(tmp_path / "state" / "nowlert.db")
     database.migrate()
@@ -1019,7 +1474,7 @@ def test_first_run_bootstrap_creates_admin_session_and_consumes_token(
     monkeypatch.setattr(platform_module, "UserStore", users)
     config = Configuration({
         "api": {"enabled": True},
-        "platform": {"enabled": True, "secure_cookies": False},
+        "platform": {"enabled": True, "secure_cookies": secure},
     })
     service = APIService(
         Dispatcher(),
@@ -1072,6 +1527,19 @@ def test_first_run_bootstrap_creates_admin_session_and_consumes_token(
     assert repeated.status == 409
     assert credential.token.encode() not in database.path.read_bytes()
     assert users(database).count() == 1
+    cookies = [value for name, value in created.headers if name == "Set-Cookie"]
+    assert len(cookies) == 1
+    assert "HttpOnly" in cookies[0] and "SameSite=Strict" in cookies[0]
+    assert ("; Secure" in cookies[0]) is secure
+    assert ("Cache-Control", "no-store") in created.headers
+    assert created.payload["csrf_token"].encode() not in database.path.read_bytes()
+    logout = service.handle_http(
+        "DELETE", "/api/v2/session", None,
+        {"Cookie": cookies[0].split(";", 1)[0],
+         "X-CSRF-Token": created.payload["csrf_token"]},
+        "127.0.0.1",
+    )
+    assert logout.status == 204
 
 
 def test_integrations_endpoint_is_complete_and_categories_are_database_backed(platform_api):
@@ -1093,8 +1561,6 @@ def test_integrations_endpoint_is_complete_and_categories_are_database_backed(pl
     assert "Fallback (HTTP)" in labels
     assert "Fallback (Redfish)" in labels
 
-    # NCE-39: route filter values belong to the integration source,
-    # not to its SMTP/HTTP/Redfish transport.
     assert integrations_by_source["zabbix"]["route_filters"] == {
         "severities": [
             "not classified",
@@ -1128,10 +1594,9 @@ def test_integrations_endpoint_is_complete_and_categories_are_database_backed(pl
     }
 
     assert integrations_by_source["qnap"]["route_filters"]["statuses"] == []
-    assert (
-        integrations_by_source["unifi_network"]["route_filters"]["statuses"]
-        == []
-    )
+    assert integrations_by_source["unifi_network"]["route_filters"]["statuses"] == [
+        "information", "warning", "failure", "firing", "success", "resolved",
+    ]
     assert (
         integrations_by_source["home_assistant"]["route_filters"]["statuses"]
         == []
@@ -1244,6 +1709,26 @@ def test_resource_list_errors_are_isolated_per_destination_and_route(platform_ap
     assert routes.payload["errors"][0]["resource_id"] == broken_route["id"]
 
 
+def test_new_user_receives_default_assignable_routes(platform_api):
+    admin_headers = login(platform_api)
+    created = call(
+        platform_api,
+        "POST",
+        "/api/v2/users",
+        {
+            "username": "routes-user",
+            "password": "routes user secure password",
+            "role": "user",
+        },
+        admin_headers,
+    )
+    assert created.status == 201
+    user_id = created.payload["user"]["id"]
+    user = UserStore(platform_api["database"], password_hasher=fast_hash).get(user_id)
+    routes = RouteStore(platform_api["database"]).list_for_owner(user.actor, user_id)
+    assert len(routes) == sum(item["source"] != "*" for item in route_options())
+    assert all(route.source != "*" for route in routes)
+
 
 def test_admin_can_delete_users_and_state_backups(platform_api):
     admin_headers = login(platform_api)
@@ -1261,6 +1746,8 @@ def test_admin_can_delete_users_and_state_backups(platform_api):
     )
     assert created.status == 201
     user_id = created.payload["user"]["id"]
+    created_user = UserStore(platform_api["database"], password_hasher=fast_hash).get(user_id)
+    assert len(RouteStore(platform_api["database"]).list_for_owner(created_user.actor, user_id)) == sum(item["source"] != "*" for item in route_options())
 
     user_headers = login(
         platform_api,
@@ -1338,3 +1825,175 @@ def test_admin_can_delete_users_and_state_backups(platform_api):
     actions = {item["action"] for item in audit.payload["audit_events"]}
     assert "user.delete" in actions
     assert "state.backup.delete" in actions
+
+
+def test_email_destination_requires_password_only_when_smtp_auth_is_enabled(platform_api):
+    headers = login(platform_api)
+
+    authenticated = {
+        "name": "Authenticated SMTP",
+        "output_type": "email",
+        "settings": {
+            "server": "smtp.example.com",
+            "port": 587,
+            "security": "starttls",
+            "username": "alerts@example.com",
+            "from_address": "alerts@example.com",
+            "to": ["noc@example.com"],
+        },
+    }
+    missing = call(
+        platform_api,
+        "POST",
+        "/api/v2/destinations",
+        authenticated,
+        headers,
+    )
+    assert missing.status == 400
+    assert missing.payload["code"] == "validation_error"
+    assert "password is required" in missing.payload["error"]
+
+    created = call(
+        platform_api,
+        "POST",
+        "/api/v2/destinations",
+        {
+            **authenticated,
+            "secret": {"password": "private-smtp-password"},
+        },
+        headers,
+    )
+    assert created.status == 201
+    assert created.payload["destination"]["output_type"] == "email"
+    assert created.payload["destination"]["secret_configured"] is True
+    serialized = json.dumps(created.payload, sort_keys=True)
+    assert "private-smtp-password" not in serialized
+
+    relay = call(
+        platform_api,
+        "POST",
+        "/api/v2/destinations",
+        {
+            "name": "Trusted SMTP relay",
+            "output_type": "email",
+            "settings": {
+                "server": "smtp-relay.example.com",
+                "port": 465,
+                "security": "tls",
+                "from_address": "alerts@example.com",
+                "to": ["noc@example.com"],
+            },
+        },
+        headers,
+    )
+    assert relay.status == 201
+    assert relay.payload["destination"]["secret_configured"] is False
+
+
+
+def test_oauth_mailbox_sync_requires_completed_authorization(platform_api):
+    headers = login(platform_api)
+    platform = platform_api["service"].platform
+    platform.email_connections.oauth_applications["gmail"] = {
+        "client_id": "gmail-client",
+        "client_secret": "gmail-secret",
+        "redirect_uri": "https://ce.example.test/ui/",
+    }
+
+    created = call(
+        platform_api,
+        "POST",
+        "/api/v2/email-mailboxes",
+        {
+            "provider": "gmail",
+            "name": "Pending Gmail",
+            "address": "gmail-test@example.com",
+            "settings": {"label": "INBOX"},
+        },
+        headers,
+    )
+    assert created.status == 201
+    mailbox_id = created.payload["mailbox"]["id"]
+
+    started = call(
+        platform_api,
+        "POST",
+        f"/api/v2/email-mailboxes/{mailbox_id}/oauth-start",
+        {},
+        headers,
+    )
+    assert started.status == 200
+    assert started.payload["mailbox"]["connection_state"] == "connecting"
+
+    sync = call(
+        platform_api,
+        "POST",
+        f"/api/v2/email-mailboxes/{mailbox_id}/sync",
+        {},
+        headers,
+    )
+    assert sync.status == 409
+    assert sync.payload["code"] == "authentication_required"
+    assert sync.payload["error"] == "Connect the mailbox before synchronizing it"
+    assert "gmail-secret" not in json.dumps(sync.payload)
+
+
+def test_route_create_refuses_filter_criteria_and_accepts_an_empty_object(platform_api):
+    # Filtering is per destination; a route create with
+    # criteria is refused instead of storing a route without them.
+    headers = login(platform_api)
+    destination = create_destination(platform_api, headers)
+    body = {
+        "name": "Filtered route",
+        "source": "home_lab",
+        "destination_id": destination["id"],
+    }
+
+    refused = call(platform_api, "POST", "/api/v2/routes", {**body, "filters": {"hosts": ["vm-*"]}}, headers)
+    accepted = call(platform_api, "POST", "/api/v2/routes", {**body, "filters": {}}, headers)
+
+    assert refused.status == 400
+    assert "set filters per destination under Filtering" in refused.payload["error"]
+    assert accepted.status == 201
+    assert accepted.payload["route"]["filters"] == {}
+    names = [item["name"] for item in call(platform_api, "GET", "/api/v2/routes", headers=headers).payload["routes"]]
+    assert names.count("Filtered route") == 1
+
+
+def test_the_restore_safety_backup_is_listed_as_a_safety_backup(platform_api, tmp_path):
+    # After a restore, the snapshot the
+    # restore took first is "safety", not "manual", so it can be told from the
+    # snapshot it protects; a safety backup from before manifests recorded
+    # its purpose is named by the restore's audit event.
+    import json as _json
+
+    headers = login(platform_api)
+    created = call(platform_api, "POST", "/api/v2/backups", {}, headers)
+    backup_id = created.payload["backup"]["id"]
+    restored = call(
+        platform_api,
+        "POST",
+        f"/api/v2/backups/{backup_id}/restore",
+        {"confirmation": backup_id},
+        headers,
+    )
+    safety_id = restored.payload["restore"]["safety_backup_id"]
+    headers = login(platform_api)
+    listed = call(platform_api, "GET", "/api/v2/backups", headers=headers)
+    types = {item["id"]: item["backup_type"] for item in listed.payload["backups"]}
+
+    assert restored.status == 200 and safety_id != backup_id
+    assert types[safety_id] == "safety"
+    assert types[backup_id] == "manual"
+
+    manifest_path = tmp_path / "state" / "backups" / safety_id / "manifest.json"
+    if not manifest_path.exists():
+        manifest_path = next(tmp_path.rglob(f"{safety_id}/manifest.json"))
+    manifest = _json.loads(manifest_path.read_text())
+    assert manifest["purpose"] == "safety"
+    del manifest["purpose"]
+    manifest_path.write_text(_json.dumps(manifest))
+    relisted = call(platform_api, "GET", "/api/v2/backups", headers=headers)
+    again = {item["id"]: item["backup_type"] for item in relisted.payload["backups"]}
+    assert again[safety_id] == "safety"
+    assert again[backup_id] == "manual"

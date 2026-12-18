@@ -23,16 +23,15 @@ but are difficult to scan quickly during normal operations.
 
 ## What you need
 
-- a running Nowlert CE v3.1.2 instance;
+- a running current Nowlert CE instance;
 - network reachability from Xen Orchestra to Nowlert's SMTP listener;
 - a Discord webhook for the channel that should receive the notification; and
-- a Nowlert user with permission to create the destination and route.
+- a Nowlert user with permission to create the destination and assign routes.
 
 The default SMTP listener is configured in `config.yaml`:
 
 ```yaml
 smtp:
-  enabled: true
   host: 0.0.0.0
   port: 8025
 ```
@@ -46,34 +45,79 @@ In the Nowlert WebUI:
 
 1. Open **Destinations**.
 2. Create a new **Discord** destination.
-3. Give it a clear name, for example `Infrastructure Discord`.
-4. Enter the Discord webhook secret when prompted.
+3. Give it a clear name, for example `Discord – Operations` (the destination in
+   the delivery capture below).
+4. Paste the Discord webhook URL into **Webhook URL** under **Write-only
+   credentials**.
 5. Save the destination.
 
 Nowlert treats destination credentials as write-only secrets. Normal read views
 do not expose the stored webhook URL again.
 
-## 2. Create a Xen Orchestra SMTP route
+## 2. Assign the Xen Orchestra SMTP route
 
-Open **Routes** and create a route with:
+Edit the destination, choose **Manage routes**, and select the built-in
+**Xen Orchestra SMTP** route. Choose **Done**, then **Save changes**. On a current
+fresh installation the integration routes are supplied by the image; assigning
+one does not require creating it again. If it is already assigned, keep that
+assignment.
 
-- **Integration:** Xen Orchestra
-- **Input:** SMTP
-- **Destination:** the Discord destination created above
-- **Enabled:** yes
+For the first validation, keep the destination's filtering (in **Filtering**)
+simple so a normal Xen Orchestra notification can match. Once delivery is
+confirmed, add filters for the hosts or event families that should reach this
+destination.
 
-For the first validation, keep host/event/severity/status filtering simple so a
-normal Xen Orchestra notification can match. Once delivery is confirmed, add
-filters for the hosts or event families that should reach this destination.
-
-Dedicated integration routes are evaluated before wildcard fallback routes, so
-a matching Xen Orchestra route does not also fan out through a generic fallback
-unless no dedicated route matches.
+A fallback route never matches a catalogued integration such as Xen
+Orchestra, so its events are delivered only through a Xen Orchestra route;
+without a matching one, they are not delivered.
 
 ## 3. Point Xen Orchestra at Nowlert SMTP
 
-Configure the Xen Orchestra notification/email target to use the hostname or IP
-address of your Nowlert instance and the configured SMTP port (8025 by default).
+In Xen Orchestra, open **Settings → Plugins**. Configure and enable
+**transport-email** first; **backup-reports** uses this transport to send its
+report to the recipients configured separately.
+
+| transport-email field | Value |
+|---|---|
+| From name | A recognizable sender, such as `Xen Orchestra` |
+| From address | Your infrastructure sender address |
+| Host | A hostname or IP reachable from the Xen Orchestra server |
+| Port | The **published SMTP port**, 8025 in the tested deployment |
+| Secure | Match what the Nowlert SMTP listener actually offers |
+| User / password | Supply only when SMTP AUTH is enabled |
+
+Save the configuration. In **backup-reports**, configure the recipient email
+address and save. Use **Test plugin** with a valid backup run ID, then check
+Nowlert and the destination channel. See
+[Xen Orchestra's backup-report documentation](https://docs.xen-orchestra.com/backups-and-dr/backup_reports).
+
+![Saved transport-email settings: SMTP port 8025](../images/hardware-setup/xen-orchestra-transport-email.png)
+
+![Saved backup-reports recipient](../images/hardware-setup/xen-orchestra-backup-reports.png)
+
+![Transport authentication fields are empty on this private listener](../images/hardware-setup/xen-orchestra-transport-auth.png)
+
+The illustrated private deployment uses `alerts@example.com` as the recipient
+label. Xen Orchestra delivers it to the configured SMTP host; this flow does not
+require provisioning an external mailbox with that address. Use your own label.
+To make delivery policy central, set each supported backup job's **Report**
+condition to **Always**. **Skipped and failure**, **Failure**, and **Never**
+suppress reports at the source. Changing the plugin alone does not change a
+job's reporting policy. In the 2 October audit, all six backup jobs were
+verified as Always, including configuration/metadata; two had previously
+suppressed successful reports. See the
+[coverage audit](centralized-event-coverage.md) for scope and remaining limits.
+
+The tested private deployment used an unauthenticated SMTP listener without
+STARTTLS, so **secure: disabled (never use STARTTLS)** matched that listener.
+This is not a universal TLS setting: if your listener advertises STARTTLS,
+configure Xen Orchestra accordingly. An HTTP UI port, such as 18080, is not
+the SMTP receiver port.
+
+For a connection timeout, check from the **Xen Orchestra server** that the
+chosen host and port reach the SMTP listener. A TCP connection should receive
+an SMTP `220` greeting. Check container port publishing, interface binding,
+firewall rules, and routing before changing TLS settings repeatedly.
 
 On a trusted private network, the backward-compatible listener can run without
 SMTP authentication. For untrusted networks, enable STARTTLS first and then SMTP
@@ -92,7 +136,7 @@ Xen Orchestra
   -> SMTP listener
   -> Xen Orchestra parser
   -> normalised event
-  -> Xen Orchestra (SMTP) route
+  -> Xen Orchestra SMTP route
   -> Discord adapter
   -> Discord
 ```
@@ -106,15 +150,41 @@ Check three places:
 
 1. **Discord** — confirm the Xen Orchestra card is readable and contains the
    expected task/backup information.
-2. **Delivery History** — confirm the event was delivered through the intended
+2. **Delivery history** — confirm the event was delivered through the intended
    route and destination.
-3. **Routes** — confirm the dedicated Xen Orchestra route, not a generic
-   fallback, was responsible for delivery.
+3. **Destination → Manage routes** — confirm the dedicated Xen Orchestra route
+   is assigned. Use the delivery details to establish which route matched.
 
-The current public visual baseline includes an approved Xen Orchestra Discord
-example:
+This v3.1.0 example shows the older Xen Orchestra Discord card format; it is
+not a capture of the current card. The card delivered by your own test is the
+reference for the current format.
 
-![Nowlert Discord Xen Orchestra notification](../images/v3.1.0-discord-xen-orchestra.png)
+![Historical v3.1.0 Discord Xen Orchestra notification; job, repository and VM names and the organisation name in the footer masked](../images/v3.1.0-discord-xen-orchestra.png)
+
+The following capture shows Xen Orchestra backup reports received over SMTP
+and delivered: SMTP input, the **Discord – Operations** destination, HTTP 200,
+and no error.
+This verifies an actual report, beyond the plugin's success indication. The
+job name shown by your own deployment is the one you configured in Xen
+Orchestra.
+
+![Xen Orchestra SMTP backup reports in Nowlert Delivery history; the selected report shows SMTP input, destination Discord – Operations, HTTP 200 and no error](../images/hardware-setup/xen-orchestra-delivery.png)
+
+The configuration captures above were taken from the saved plugin forms on
+2 October 2026; no configuration was changed to take them. Their SMTP password
+field is empty, and browser session URLs are excluded. The delivery screenshot
+shows Xen Orchestra backup reports in Delivery history; no new test was sent
+for the capture.
+
+## Troubleshooting
+
+| Symptom | Check |
+|---|---|
+| `Connection timeout` after a long spinner | From the XO server, verify TCP reachability to the Docker host's published SMTP port and an SMTP `220` greeting. Do not use the WebUI port. |
+| TLS negotiation error | Match the XO security setting to the SMTP listener's actual TLS configuration. The screenshots show a private listener without STARTTLS. |
+| Test rejects `runId` | Choose an existing backup execution's run ID; it is not the job name or an arbitrary timestamp. |
+| Test succeeds but no scheduled reports | Check the backup job's Report condition, plugin enablement, and Auto-load at server start. |
+| Nowlert receives the report but Discord does not | Check the Xen Orchestra SMTP assignment, destination enablement, filters, and Delivery history error. |
 
 ## Optional: harden SMTP transport
 

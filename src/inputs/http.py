@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hmac
+import hashlib
 import json
 import threading
 import time
@@ -12,15 +13,29 @@ from urllib.parse import parse_qs, urlsplit
 
 from config import config
 from api.service import APIService
+from inputs.http_body import BodyError, read_body
 from logger import log
+from outputs.teams_modern_image import (
+    TEAMS_MODERN_CARD_PUBLIC_PATH,
+    TEAMS_MODERN_CARD_QUERY_PREFIX,
+    load_teams_modern_image,
+)
 from webui.service import SECURITY_HEADERS, WebUIService
 
 
 ENDPOINTS = {
+    "/checkmk/events": "checkmk",
+    "/semaphore/events": "semaphore",
+    "/sonarr/events": "sonarr",
+    "/radarr/events": "radarr",
+    "/metabase/alerts": "metabase",
+    "/github/actions": "github_actions",
+
     "/unifi/network": "network",
     "/unifi/protect": "protect",
     "/unifi/drive": "drive",
     "/portainer/alerts": "portainer",
+    "/prometheus/alerts": "prometheus",
     "/proxmox/events": "proxmox",
     "/synology/events": "synology",
     "/redfish/events": "redfish",
@@ -31,12 +46,23 @@ ENDPOINTS = {
 }
 
 SCOPED_SOURCES = {
+    "checkmk": "checkmk",
+    "semaphore": "semaphore",
+    "sonarr": "sonarr",
+    "radarr": "radarr",
+    "metabase": "metabase",
+    "github_actions": "github_actions",
+
     "redfish": "redfish",
     "supermicro": "supermicro",
     "hpe": "hpe_ilo",
     "dell": "dell_idrac",
     "home_assistant": "home_assistant",
+    "prometheus": "prometheus",
 }
+
+
+QUERY_TOKEN_ENDPOINTS = frozenset({"/portainer/alerts", "/synology/events", "/semaphore/events", "/sonarr/events", "/radarr/events", "/github/actions"})
 
 
 def is_json_content_type(value: str) -> bool:
@@ -118,6 +144,11 @@ class HTTPHandler(BaseHTTPRequestHandler):
             self._respond(404)
             return
 
+        # Older iLO event clients require an explicit 200 acknowledgement.
+        # Use it for duplicates and disabled-input acknowledgements too.
+        # Semaphore's native Slack notifier explicitly requires HTTP 200.
+        acknowledgement = 200 if application in {"hpe", "semaphore"} else 204
+
         if not self._authenticated_application(
             application,
             request_url.path,
@@ -134,7 +165,7 @@ class HTTPHandler(BaseHTTPRequestHandler):
             # acknowledges subscriptions without routing or triggering retry
             # storms from management controllers.
             log.info("Redfish input disabled; event acknowledged without delivery")
-            self._respond(204)
+            self._respond(acknowledgement)
             return
 
         content_type = self.headers.get("Content-Type", "")
@@ -148,21 +179,32 @@ class HTTPHandler(BaseHTTPRequestHandler):
             return
 
         try:
-            length = int(self.headers.get("Content-Length", ""))
-        except (TypeError, ValueError):
-            self._respond(400)
+            body = self._read_body()
+        except BodyError as error:
+            self._respond(error.status)
             return
-        if length < 0:
-            self._respond(400)
+        if application == "metabase" and not body:
+            # Metabase checks webhook connectivity with an authenticated empty
+            # POST, before sending question-alert envelopes. A probe is not an
+            # event and must never create a destination delivery.
+            self._respond(acknowledgement)
             return
-        if length > self.server.max_body_bytes:
-            self._respond(413)
-            return
-
-        body = self.rfile.read(length)
-        if len(body) > self.server.max_body_bytes:
-            self._respond(413)
-            return
+        if application == "github_actions":
+            # GitHub cannot set custom authorization headers. Authenticate the
+            # URL token through the ordinary source scope and also require its
+            # SHA-256 body signature, using that same token as webhook secret.
+            values = parse_qs(request_url.query, keep_blank_values=True).get("token", [])
+            token = self.headers.get("X-Nowlert-Token", "")
+            authorization = self.headers.get("Authorization", "")
+            if not token and authorization.lower().startswith("bearer "):
+                token = authorization[7:].strip()
+            if not token and len(values) == 1:
+                token = values[0]
+            signature = self.headers.get("X-Hub-Signature-256", "")
+            expected_signature = "sha256=" + hmac.new(str(token).encode("utf-8"), body, hashlib.sha256).hexdigest()
+            if not token or not hmac.compare_digest(signature.encode("utf-8"), expected_signature.encode("utf-8")):
+                self._respond(401)
+                return
         try:
             if form_encoded:
                 values = parse_qs(
@@ -211,12 +253,20 @@ class HTTPHandler(BaseHTTPRequestHandler):
             self._respond(500)
             return
 
-        self._respond(204)
+        self._respond(acknowledgement)
 
     def do_GET(self) -> None:  # noqa: N802
         request_url = urlsplit(self.path)
+        if self._teams_modern_card_request(
+            request_url.path,
+            request_url.query,
+        ):
+            return
         if request_url.path.startswith("/api/"):
-            self._api_request("GET", request_url.path)
+            keeps_query = request_url.path.startswith(
+                ("/api/v2/deliveries/page/", "/api/v2/audit-events/page/")
+            )
+            self._api_request("GET", self.path if keeps_query else request_url.path)
             return
         if self._webui_request(request_url.path):
             return
@@ -245,9 +295,56 @@ class HTTPHandler(BaseHTTPRequestHandler):
 
     def do_HEAD(self) -> None:  # noqa: N802
         request_url = urlsplit(self.path)
+        if self._teams_modern_card_request(
+            request_url.path,
+            request_url.query,
+            head=True,
+        ):
+            return
         if self._webui_request(request_url.path, head=True):
             return
         self._unsupported_method()
+
+    def _teams_modern_card_request(
+        self,
+        path: str,
+        query: str,
+        *,
+        head: bool = False,
+    ) -> bool:
+        if str(path or "") != TEAMS_MODERN_CARD_PUBLIC_PATH:
+            return False
+
+        raw_query = str(query or "")
+        if not raw_query.startswith(TEAMS_MODERN_CARD_QUERY_PREFIX):
+            return False
+
+        filename = raw_query[len(TEAMS_MODERN_CARD_QUERY_PREFIX):]
+        if not filename or "&" in filename:
+            self._respond(404)
+            return True
+
+        body = load_teams_modern_image(
+            config,
+            filename,
+        )
+        if body is None:
+            self._respond(404)
+            return True
+
+        self.send_response(200)
+        self.send_header("Content-Type", "image/png")
+        self.send_header(
+            "Cache-Control",
+            "public, max-age=86400, immutable",
+        )
+        for name, value in SECURITY_HEADERS:
+            self.send_header(name, value)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        if not head:
+            self.wfile.write(body)
+        return True
 
     def _webui_request(self, path: str, *, head: bool = False) -> bool:
         redirect = self.server.webui.redirect_location(path, self.headers)
@@ -298,7 +395,7 @@ class HTTPHandler(BaseHTTPRequestHandler):
         if not expected:
             return True
         supplied = self.headers.get("X-Nowlert-Token", "")
-        if path in {"/portainer/alerts", "/synology/events"} and not supplied:
+        if path in QUERY_TOKEN_ENDPOINTS and not supplied:
             values = parse_qs(query, keep_blank_values=True).get("token", [])
             supplied = values[0] if len(values) == 1 else ""
         return hmac.compare_digest(
@@ -315,8 +412,18 @@ class HTTPHandler(BaseHTTPRequestHandler):
             return self._authenticated(path, query)
         if str(self.server.shared_secret or "") and self._authenticated(path, query):
             return True
+        source_headers = self.headers
+        if (
+            path in QUERY_TOKEN_ENDPOINTS
+            and not self.headers.get("Authorization", "")
+            and not self.headers.get("X-Nowlert-Token", "")
+        ):
+            values = parse_qs(query, keep_blank_values=True).get("token", [])
+            if len(values) == 1 and values[0]:
+                source_headers = dict(self.headers.items())
+                source_headers["X-Nowlert-Token"] = values[0]
         principal = self.server.api.authorize_source(
-            self.headers,
+            source_headers,
             scoped_source,
             self.client_address[0],
         )
@@ -324,21 +431,21 @@ class HTTPHandler(BaseHTTPRequestHandler):
 
     def _api_request(self, method: str, path: str) -> None:
         payload = None
-        if method in {"POST", "PUT", "PATCH"}:
+        length_header = self.headers.get("Content-Length")
+        delete_has_body = (
+            method == "DELETE"
+            and (length_header not in {None, "", "0"} or "Transfer-Encoding" in self.headers)
+        )
+        if method in {"POST", "PUT", "PATCH"} or delete_has_body:
             content_type = self.headers.get("Content-Type", "")
             if not is_json_content_type(content_type):
                 self._respond_json(400, {"error": "application/json required"})
                 return
             try:
-                length = int(self.headers.get("Content-Length", ""))
-            except (TypeError, ValueError):
-                self._respond_json(400, {"error": "invalid content length"})
+                payload = json.loads(self._read_body().decode("utf-8"))
+            except BodyError as error:
+                self._respond_json(error.status, {"error": "invalid request body"})
                 return
-            if length < 0 or length > self.server.max_body_bytes:
-                self._respond_json(413 if length > self.server.max_body_bytes else 400, None)
-                return
-            try:
-                payload = json.loads(self.rfile.read(length).decode("utf-8"))
             except (UnicodeError, json.JSONDecodeError):
                 self._respond_json(400, {"error": "invalid JSON"})
                 return
@@ -354,6 +461,18 @@ class HTTPHandler(BaseHTTPRequestHandler):
             response.payload,
             response.headers,
         )
+
+    def _read_body(self) -> bytes:
+        previous_timeout = self.connection.gettimeout()
+        self.connection.settimeout(10)
+        try:
+            return read_body(self.rfile, self.headers, self.server.max_body_bytes)
+        except TimeoutError:
+            raise BodyError(408) from None
+        except OSError:
+            raise BodyError() from None
+        finally:
+            self.connection.settimeout(previous_timeout)
 
     def _respond(self, status: int, headers: dict[str, str] | None = None) -> None:
         self.send_response(status)
@@ -374,8 +493,18 @@ class HTTPHandler(BaseHTTPRequestHandler):
         self.send_response(status)
         if body:
             self.send_header("Content-Type", "application/json; charset=utf-8")
-        platform_response = urlsplit(self.path).path.startswith("/api/v2/")
-        if platform_response:
+        response_path = urlsplit(self.path).path
+        health_response = response_path == TEAMS_MODERN_CARD_PUBLIC_PATH
+        platform_response = response_path.startswith("/api/v2/")
+        if health_response:
+            # The exact health path is intentionally public through
+            # Cloudflare Access. Never let an edge cache collapse a tokenized
+            # Teams image request onto the plain health JSON response.
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Cloudflare-CDN-Cache-Control", "no-store")
+            self.send_header("CDN-Cache-Control", "no-store")
+            self.send_header("Vary", "*")
+        elif platform_response:
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("Referrer-Policy", "no-referrer")
             if not any(

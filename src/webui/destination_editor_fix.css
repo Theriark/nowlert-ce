@@ -1,0 +1,596 @@
+/* Final compact destination editor polish on top of the Nowlert 3.1.0 Amber Accent. */
+.destination-editor-dialog {
+  --destination-accent: var(--accent, #f4c542);
+  --destination-accent-strong: var(--accent-strong, #d9a629);
+}
+
+.destination-provider-icon {
+  background: rgba(244, 197, 66, 0.13);
+  border-color: rgba(244, 197, 66, 0.28);
+}
+
+/* Keep the provider selector visually explicit so every supported output type is discoverable. */
+.destination-provider-type::after {
+  color: var(--destination-muted);
+  content: "⌄";
+  display: none;
+  font-size: 0.72rem;
+  pointer-events: none;
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.destination-provider-type select {
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--destination-border);
+  border-radius: 6px;
+  padding: 5px 24px 5px 8px;
+}
+
+.destination-provider-type select:hover {
+  border-color: rgba(244, 197, 66, 0.58);
+}
+
+.destination-provider-type select option {
+  background: var(--surface-solid, #1b1f24);
+  color: var(--text, #f2ebdd);
+}
+
+.destination-provider-type select option:checked {
+  background: var(--surface-raised, #23282f);
+  color: var(--text, #f2ebdd);
+}
+
+/* Put Shared / Private beside Enabled and keep the native checkbox only for form state. */
+.destination-shared-native {
+  display: none !important;
+}
+
+.destination-provider-actions {
+  align-items: center;
+  display: flex;
+  gap: 7px;
+  justify-content: flex-end;
+}
+
+.destination-provider-sharing {
+  align-items: center;
+  appearance: none;
+  border-radius: 0.65rem;
+  display: inline-flex;
+  font: inherit;
+  font-size: 0.64rem;
+  font-weight: 750;
+  gap: 0.45rem;
+  justify-content: center;
+  min-height: 2rem;
+  padding: 0.32rem 0.6rem;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.destination-provider-status {
+  align-items: center;
+  display: inline-flex;
+  font-size: 0.64rem;
+  font-weight: 750;
+  gap: 0.45rem;
+  justify-content: center;
+  min-height: 2rem;
+  padding: 0.32rem 0.6rem;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.button.destination-provider-sharing,
+.button.destination-provider-status {
+  border-radius: 999px;
+  box-sizing: border-box;
+  font-size: 0.58rem;
+  gap: 4px;
+  line-height: 1;
+  min-height: 0;
+  padding: 3px 6px;
+}
+
+.destination-provider-sharing.is-shared {
+  background: rgba(45, 104, 220, 0.1);
+  border-color: #4c7fe7;
+  color: #a8c7ff;
+}
+
+.destination-provider-sharing.is-private,
+.destination-provider-status.is-disabled {
+  background: rgba(241, 196, 95, 0.08);
+  border-color: rgba(241, 196, 95, 0.42);
+  color: #f1c45f;
+}
+
+.destination-provider-status.is-active {
+  background: rgba(77, 211, 126, 0.12);
+  border-color: rgba(77, 211, 126, 0.28);
+  color: #8fe47b;
+  text-transform: uppercase;
+}
+
+.button.destination-provider-status.is-active {
+  gap: 4px;
+}
+
+.destination-provider-status,
+.destination-provider-sharing {
+  cursor: pointer;
+}
+
+.destination-provider-status .destination-status-dot {
+  border-radius: 999px;
+  box-shadow: 0 0 8px color-mix(in srgb, currentColor 75%, transparent);
+  flex: 0 0 auto;
+  height: 0.45rem;
+  width: 0.45rem;
+}
+
+.destination-provider-sharing .destination-share-icon {
+  align-items: center;
+  display: inline-flex;
+  flex: 0 0 auto;
+  height: 0.58rem;
+  justify-content: center;
+  width: 0.58rem;
+}
+
+.destination-provider-sharing .destination-share-icon svg {
+  fill: none;
+  height: 100%;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+  width: 100%;
+}
+
+/* Long destination forms scroll in the editor body while actions remain anchored. */
+.destination-editor-form {
+  grid-template-rows: minmax(0, 1fr) auto;
+  overflow: hidden;
+}
+
+.destination-editor-main {
+  grid-column: 1;
+  grid-row: 1;
+  max-height: calc(100vh - 104px);
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* The editor body is a vertical flex container in destination_routes.css. Its
+ * children must retain their intrinsic height so expanded details add to the
+ * scroll height instead of shrinking cards and letting their fields overlap. */
+.destination-editor-main > * {
+  flex-shrink: 0;
+}
+
+.destination-provider-settings-group details {
+  min-width: 0;
+  width: 100%;
+}
+
+.destination-provider-settings-group summary {
+  cursor: pointer;
+}
+
+.destination-provider-settings-group details[open] > .form-grid {
+  margin-top: 10px;
+}
+
+.destination-editor-actions.destination-editor-footer-fixed {
+  background: var(--destination-surface, #10161c);
+  grid-column: 1;
+  grid-row: 2;
+  margin: 0;
+  padding: 12px 20px 16px;
+  position: relative;
+  z-index: 10;
+}
+
+/* Slack metadata changes message presentation, not route filtering. */
+.destination-message-options {
+  align-items: center;
+  background: rgba(255, 255, 255, 0.018);
+  border: 1px solid var(--destination-border);
+  border-radius: 7px;
+  display: grid !important;
+  gap: 2px 10px;
+  grid-column: 1 / -1;
+  grid-template-columns: auto minmax(0, 1fr);
+  padding: 9px 11px;
+}
+
+.destination-message-options-title {
+  color: var(--text, #f2ebdd);
+  font-size: 0.7rem;
+  grid-column: 1 / -1;
+}
+
+.destination-message-options input {
+  grid-column: 1;
+  grid-row: 2 / span 2;
+  margin: 0;
+}
+
+.destination-message-options > span {
+  grid-column: 2;
+  grid-row: 2;
+  margin: 0;
+}
+
+.destination-message-options-help {
+  color: var(--destination-muted);
+  font-size: 0.65rem;
+  grid-column: 2;
+  grid-row: 3;
+}
+
+/* Base modal fieldset rules are more specific than the feature stylesheet.
+ * Reset them explicitly so the connection section, credentials card and route
+ * drawer use the intended compact geometry. */
+.destination-editor-dialog fieldset.destination-connection-card {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.destination-editor-dialog fieldset.destination-credentials-card,
+.destination-editor-dialog fieldset.destination-transport-card {
+  border: 1px solid var(--destination-border);
+  border-radius: 9px;
+  display: block;
+  margin: 0;
+  min-inline-size: 0;
+  overflow: hidden;
+  padding: 10px 12px 12px;
+  width: 100%;
+}
+
+.destination-credentials-card .destination-section-heading {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.destination-credentials-card .destination-section-icon,
+.destination-credentials-card .qa-credential-state {
+  display: none;
+}
+
+/* Remove secondary copy that duplicates the compact editor's labels/status. */
+.destination-connection-card > .field-help,
+#destination-routing-summary .destination-section-copy small,
+#destination-route-summary-detail,
+.destination-credentials-card .destination-section-copy small {
+  display: none !important;
+}
+
+/* The route drawer spans the fixed footer row so it continues to fill the modal. */
+.destination-editor-dialog fieldset.route-assignment-drawer {
+  border: 0;
+  border-left: 1px solid var(--destination-border);
+  border-radius: 0;
+  grid-row: 1 / span 2;
+  margin: 0;
+  padding: 0;
+}
+
+/* The checkbox itself is the selected-state indicator. Keep checked rows at
+ * their normal resting appearance so clicking a route does not draw a box. */
+.route-assignment-option:has(input:checked) {
+  background: rgba(255, 255, 255, 0.018);
+  border-color: var(--destination-border);
+}
+
+/* The list owns its own vertical scrolling. Keep the popover overflow visible
+ * so the keyboard focus indicator is not clipped. */
+.route-assignment-popover {
+  overflow: visible;
+}
+
+.route-assignment-options {
+  align-content: start;
+  flex: 1 1 0;
+  gap: 4px;
+  max-height: none;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 3px 0 0;
+}
+
+.route-assignment-option {
+  align-items: center;
+  gap: 7px;
+  grid-template-columns: auto minmax(0, 1fr);
+  min-height: 34px;
+  padding: 4px 6px;
+}
+
+/* Match the custom editor cards to the native input/select amber interaction
+ * pattern. Route rows intentionally keep neutral row chrome; the checkbox is
+ * the route-selection indicator. */
+.destination-provider-card,
+.destination-routing-summary,
+.destination-editor-dialog fieldset.destination-credentials-card,
+.destination-editor-dialog fieldset.destination-transport-card {
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.destination-editor-dialog .destination-provider-card:hover,
+.destination-editor-dialog .destination-routing-summary:hover,
+.destination-editor-dialog fieldset.destination-credentials-card:hover,
+.destination-editor-dialog fieldset.destination-transport-card:hover {
+  border-color: rgba(244, 197, 66, 0.58);
+  box-shadow: 0 0 0 3px rgba(244, 197, 66, 0.08);
+}
+
+/* destination_routes.css has a base route-row hover border. Override it here,
+ * after that stylesheet, so clicking/hovering a route never paints a full-row
+ * highlight box. Keyboard focus remains visible on the checkbox itself. */
+.destination-editor-dialog .route-assignment-option:hover {
+  border-color: var(--destination-border);
+  box-shadow: none;
+}
+
+/* qa_patch.css gives every input amber hover/focus chrome. Route checkboxes are
+ * already their own selection indicator, so suppress only mouse interaction
+ * chrome here. Keyboard :focus-visible remains untouched and accessible. */
+.destination-editor-dialog .route-assignment-option input[type="checkbox"]:hover {
+  border-color: var(--destination-border);
+}
+
+.destination-editor-dialog .route-assignment-option input[type="checkbox"]:focus:not(:focus-visible) {
+  border-color: var(--destination-border);
+  box-shadow: none;
+}
+
+.destination-editor-dialog .destination-provider-card:focus-within,
+.destination-editor-dialog .destination-routing-summary:focus-within,
+.destination-editor-dialog fieldset.destination-credentials-card:focus-within,
+.destination-editor-dialog fieldset.destination-transport-card:focus-within {
+  border-color: rgba(244, 197, 66, 0.58);
+  box-shadow: 0 0 0 3px rgba(244, 197, 66, 0.08);
+}
+
+/* Route rows are label elements. The global `label > span` rule adds a bottom
+ * margin intended for form captions, which also lands on these two child spans.
+ * Neutralise that form-label spacing here and center both row columns explicitly. */
+.route-assignment-option > .route-assignment-option-leading,
+.route-assignment-option > .route-assignment-option-copy {
+  align-self: center;
+  margin-bottom: 0;
+}
+
+.route-assignment-option-leading {
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+}
+
+.route-assignment-option-copy {
+  justify-content: center;
+  line-height: 1;
+  min-height: 22px;
+}
+
+.route-assignment-option-copy strong {
+  align-items: center;
+  display: flex;
+  min-height: 22px;
+}
+
+/* Keep every integration mark inside a predictable icon slot. Some source
+ * assets are wide wordmarks while others are square, so clamp both axes and
+ * let object-fit preserve their aspect ratio. */
+.route-assignment-source-icon {
+  align-items: center;
+  align-self: center;
+  display: inline-flex;
+  flex: 0 0 24px;
+  height: 22px;
+  justify-content: center;
+  margin: 0 4px 0 2px;
+  overflow: hidden;
+  width: 24px;
+}
+
+.route-assignment-source-icon .source-product-icon,
+.route-assignment-source-icon img {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-sizing: border-box;
+  display: block;
+  height: auto !important;
+  margin: 0;
+  max-height: 18px !important;
+  max-width: 22px !important;
+  object-fit: contain;
+  padding: 0;
+  width: auto !important;
+}
+
+/* Routing summary mirrors only the selected routes. Pills are intentionally
+ * compact: integration name plus route status, with three visible at a time.
+ * A pill may take the whole row, and a longer route name wraps inside it
+ * rather than being cut off. */
+.destination-route-summary-pills {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 7px;
+  min-width: 0;
+}
+
+.destination-route-summary-pills[hidden] {
+  display: none !important;
+}
+
+.destination-route-pill {
+  align-items: center;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid var(--destination-border);
+  border-radius: 9px;
+  color: var(--text, #f2ebdd);
+  cursor: pointer;
+  display: inline-flex;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 28px;
+  min-width: 0;
+  padding: 3px 7px;
+}
+
+.destination-route-pill:hover,
+.destination-route-pill:focus-visible {
+  border-color: rgba(244, 197, 66, 0.58);
+  box-shadow: 0 0 0 2px rgba(244, 197, 66, 0.08);
+  outline: 0;
+}
+
+.destination-route-pill-icon {
+  align-items: center;
+  display: inline-flex;
+  flex: 0 0 20px;
+  height: 20px;
+  justify-content: center;
+  overflow: hidden;
+  width: 20px;
+}
+
+.destination-route-pill-icon .source-product-icon,
+.destination-route-pill-icon img {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  display: block;
+  height: auto !important;
+  margin: 0;
+  max-height: 17px !important;
+  max-width: 19px !important;
+  object-fit: contain;
+  padding: 0;
+  width: auto !important;
+}
+
+.destination-route-pill-name {
+  font-size: 0.69rem;
+  font-weight: 700;
+  line-height: 1.25;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.destination-route-pill-status {
+  border: 1px solid rgba(39, 212, 155, 0.36);
+  border-radius: 999px;
+  color: #8af0cc;
+  flex: 0 0 auto;
+  font-size: 0.61rem;
+  font-weight: 700;
+  line-height: 1;
+  padding: 4px 6px;
+}
+
+.destination-route-pill-status.enabled {
+  background: rgba(77, 211, 126, 0.12);
+  border-color: rgba(77, 211, 126, 0.28);
+  color: #8fe47b;
+}
+
+.destination-route-pill-status.disabled {
+  background: rgba(244, 183, 39, 0.10);
+  border-color: rgba(244, 183, 39, 0.30);
+  color: #f4c95e;
+}
+
+.destination-route-pill-more {
+  align-items: center;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--destination-border);
+  border-radius: 999px;
+  color: var(--destination-muted);
+  display: inline-flex;
+  font-size: 0.65rem;
+  min-height: 28px;
+  padding: 3px 9px;
+}
+
+@media (max-width: 760px) {
+  .destination-provider-card {
+    grid-template-columns: 42px minmax(0, 1fr);
+  }
+
+  .destination-provider-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+  }
+
+  .destination-editor-dialog fieldset.route-assignment-drawer {
+    border-left: 0;
+  }
+
+}
+
+/* Keep the selected-route overflow menu in the packaged stylesheet. The WebUI
+ * CSP permits self-hosted stylesheets but blocks dynamically injected <style>
+ * elements, so the menu geometry must not depend on runtime style injection. */
+.destination-route-more-wrap {
+  display: inline-flex;
+  position: relative;
+}
+
+button.destination-route-pill-more {
+  cursor: pointer;
+  font: inherit;
+}
+
+button.destination-route-pill-more:hover,
+button.destination-route-pill-more:focus-visible {
+  border-color: rgba(244, 197, 66, 0.58);
+  box-shadow: 0 0 0 2px rgba(244, 197, 66, 0.08);
+  color: var(--text, #f2ebdd);
+  outline: 0;
+}
+
+.destination-route-more-menu {
+  background: var(--destination-surface-raised, #151d25);
+  border: 1px solid var(--destination-border);
+  border-radius: 9px;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.38);
+  display: grid;
+  gap: 6px;
+  max-height: min(320px, 45vh);
+  min-width: 300px;
+  overflow-y: auto;
+  padding: 8px;
+  position: absolute;
+  right: 0;
+  top: calc(100% + 7px);
+  z-index: 30;
+}
+
+.destination-route-more-menu[hidden] {
+  display: none !important;
+}
+
+.destination-route-more-menu .destination-route-pill {
+  justify-content: flex-start;
+  max-width: none;
+  min-height: 34px;
+  padding: 5px 8px;
+  width: 100%;
+}
+
+.destination-route-more-menu .destination-route-pill-name {
+  flex: 1 1 auto;
+  text-align: left;
+}

@@ -1,21 +1,31 @@
 # Integrations and inputs
 
-Nowlert v3.1.2 distinguishes an **integration** from the **input** that receives
-an event.
+Nowlert distinguishes an **integration** from the **input** that receives an
+event.
 
 Integrations are packaged with the image and provide source detection, parsing,
 presentation metadata, and supported route criteria. Inputs are the normalized
-transport types: **SMTP**, **HTTP**, and **Redfish**.
+transport types: **SMTP**, **HTTP**, **Redfish**, and **Email Alerts** (messages
+read from connected mailboxes, not an SMTP listener).
+
+The table follows the built-in catalogue of Nowlert CE 27.0.0.
 
 | Integration | Source key | Inputs | Default category |
 |---|---|---|---|
 | Xen Orchestra | `xo` | SMTP | Virtualization |
 | Zabbix | `zabbix` | SMTP, HTTP | Monitoring |
 | Grafana | `grafana` | HTTP | Monitoring |
+| Prometheus | `prometheus` | HTTP | Monitoring |
+| Checkmk | `checkmk` | HTTP | Monitoring |
 | Portainer | `portainer` | HTTP | Containers |
+| Semaphore | `semaphore` | SMTP, HTTP | Automation |
+| Sonarr | `sonarr` | HTTP | Automation |
+| Radarr | `radarr` | HTTP | Automation |
+| Metabase | `metabase` | HTTP | Monitoring |
+| GitHub Actions | `github_actions` | HTTP | Automation |
 | Proxmox | `proxmox` | HTTP | Virtualization |
 | QNAP | `qnap` | SMTP | Storage |
-| Synology | `synology` | HTTP | Storage |
+| Synology | `synology` | SMTP, HTTP | Storage |
 | TrueNAS | `truenas` | SMTP | Storage |
 | UniFi Network | `unifi_network` | HTTP | Networking |
 | UniFi Protect | `unifi_protect` | HTTP | Security |
@@ -24,51 +34,48 @@ transport types: **SMTP**, **HTTP**, and **Redfish**.
 | HPE iLO | `hpe_ilo` | Redfish | Hardware |
 | Dell iDRAC | `dell_idrac` | Redfish | Hardware |
 | Home Assistant | `home_assistant` | HTTP | Automation |
+| Email Alerts | `email` | Email Alerts | Generic |
 
 The WebUI uses display names; operators do not need to type parser identifiers.
 
 ## Route choices
 
-Route forms combine integration and input, for example:
+Built-in routes combine integration and input, for example:
 
 ```text
-Zabbix (SMTP)
-Zabbix (HTTP)
-Dell iDRAC (Redfish)
-Fallback (HTTP)
-Fallback (Redfish)
+Zabbix SMTP
+Zabbix HTTP
+Dell iDRAC Redfish
+Email Alerts
+Fallback SMTP
+Fallback HTTP
+Fallback Redfish
 ```
 
-A route persists both source/integration identity and input type.
-
-The v3.1.2 route editor scopes severity/status choices to the selected
-integration/input contract. This avoids showing irrelevant criteria and makes
-the saved route representation match what the integration can emit.
+A route persists both source/integration identity and input type. Each
+built-in route matches only events received through its own input, so an
+integration listed above without SMTP has no route for mail it sends to the
+SMTP listener. In the WebUI, routes are assigned to a destination in
+**Destinations → Manage routes**; the WebUI has no route editor or Routes page.
 
 ## Fallback behavior
 
 Wildcard routes are true fallbacks:
 
 1. evaluate enabled dedicated integration routes;
-2. apply their filters;
+2. apply each matched destination's filters (routes have no filter criteria);
 3. deliver dedicated matches;
 4. evaluate fallback routes only if no dedicated route matched; and
 5. suppress repeated delivery to the same destination.
 
+A fallback route never matches an event from an integration in the table
+above. Such an event needs its own dedicated route.
+
 ## Route criteria
 
-The current WebUI exposes:
-
-- host include/exclude patterns;
-- event include/exclude patterns;
-- included severities; and
-- included statuses.
-
-Unselected severity/status values are implicitly excluded. The UI does not show
-redundant excluded-severity or excluded-status controls.
-
-Selecting the full list is preserved and displayed as configured on the Routes
-page.
+Routes have no filter criteria. Filtering is set per destination and
+integration in **Filtering**; the routes API refuses route filter criteria
+(see [platform-routing.md](platform-routing.md#filters)).
 
 ## Categories
 
@@ -89,3 +96,6 @@ matching.
 
 See [platform-routing.md](platform-routing.md) for the full matching model and
 [`integrations/`](integrations/) for product-specific setup notes.
+
+Checkmk host/service notifications use HTTP `/checkmk/events` with an
+application token scoped to `checkmk`; see the [setup guide](checkmk.md).

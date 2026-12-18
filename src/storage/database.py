@@ -6,6 +6,7 @@ import os
 import sqlite3
 import stat
 import threading
+import time
 
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -14,13 +15,57 @@ from pathlib import Path
 from storage.migrations import LATEST_SCHEMA_VERSION, MIGRATIONS
 
 
+
+# Internal (logged, never shown): maintenance() inside reading() while
+# another thread holds a connection (it would deadlock).
+MAINTENANCE_INSIDE_READING = (
+    "database maintenance cannot wait inside a shared read request"
+)
+
+
+class DatabaseBusy(Exception):
+    """maintenance(blocking=False) could not start at once."""
+
+
+# How long a connection waits for another one's lock before "database is
+# locked" (SQLite's busy handler, the retry for every read and write). Under
+# heavy host I/O a commit's fsyncs can take longer than the earlier 5 s, and
+# page loads failed with 500. A request now waits up to
+# 30 s, well inside a reverse proxy's usual 60 s, and only then answers 503.
+DEFAULT_BUSY_TIMEOUT_SECONDS = 30.0
+
+
+def is_database_busy(error: BaseException) -> bool:
+    """A lock that outlasted the busy timeout: transient, not a bug."""
+
+    if not isinstance(error, sqlite3.OperationalError):
+        return False
+    text = str(error).casefold()
+    # Not "database table is locked" (SQLITE_LOCKED, a conflict inside one
+    # connection): waiting does not clear it, so it stays a 500.
+    return "database is locked" in text or "database is busy" in text
+
+
 class Database:
     """Open short-lived SQLite connections with consistent safety settings."""
 
-    def __init__(self, path: str | Path, timeout_seconds: float = 5.0):
+    def __init__(self, path: str | Path, timeout_seconds: float = DEFAULT_BUSY_TIMEOUT_SECONDS):
         self.path = Path(path).expanduser().absolute()
         self.timeout_seconds = max(0.1, float(timeout_seconds))
-        self._maintenance_lock = threading.RLock()
+        self._gate = threading.Condition(threading.RLock())
+        self._active_connections = 0
+        self._connections_by_thread: dict[int, int] = {}
+        self._maintenance_owner: int | None = None
+        self._maintenance_depth = 0
+        self._maintenance_waiters = 0
+        # Write transactions in progress, by when each began: a long
+        # read such as the health integrity check gives way to a writer that
+        # has waited too long, so no reader queues behind that writer past
+        # the busy timeout.
+        self._writers: dict[object, float] = {}
+        self._writers_lock = threading.Lock()
+        self._path_lock = threading.RLock()
+        self._shared = threading.local()
 
     def migrate(self) -> int:
         """Apply every pending schema migration transactionally and idempotently."""
@@ -86,11 +131,67 @@ class Database:
         return current
 
     @contextmanager
-    def connect(self):
-        """Yield a configured connection and always close it."""
+    def reading(self):
+        """Share one connection for every connect() on this thread until exit.
 
-        with self._maintenance_lock:
-            self._prepare_path()
+        A read request otherwise opens a new connection (three PRAGMAs and
+        file checks) per small query; the Filtering overview opened 280.
+        transaction() still opens its own connection.
+        """
+
+        if getattr(self._shared, "connection", None) is not None:
+            yield
+            return
+        with self._open() as connection:
+            self._shared.connection = connection
+            self._shared.cache = {}
+            try:
+                yield
+            finally:
+                self._shared.connection = None
+                self._shared.cache = None
+
+    def maintenance_held(self) -> bool:
+        """Whether this thread holds maintenance() (no other connection is
+        open meanwhile)."""
+
+        return self._maintenance_owner == threading.get_ident()
+
+    def maintenance_waiting(self) -> bool:
+        """True while a maintenance() call waits for connections to close
+        (or runs): long reads should give way."""
+
+        with self._gate:
+            return self._maintenance_waiters > 0 or self._maintenance_owner is not None
+
+    def in_shared_read(self) -> bool:
+        """True while this thread is inside reading() (holding its connection)."""
+
+        return getattr(self._shared, "connection", None) is not None
+
+    def read_cache(self):
+        """Per-request dict while reading() is active on this thread, else None."""
+
+        return getattr(self._shared, "cache", None)
+
+    @contextmanager
+    def connect(self):
+        """Yield one normal connection without serializing peer connections."""
+
+        shared = getattr(self._shared, "connection", None)
+        if shared is not None and not shared.in_transaction:
+            yield shared
+            return
+        with self._open() as connection:
+            yield connection
+
+    @contextmanager
+    def _open(self):
+        thread_id = self._enter_connection()
+        connection = None
+        try:
+            with self._path_lock:
+                self._prepare_path()
             connection = sqlite3.connect(
                 self.path,
                 timeout=self.timeout_seconds,
@@ -102,31 +203,158 @@ class Database:
                 f"PRAGMA busy_timeout = {int(self.timeout_seconds * 1000)}"
             )
             connection.execute("PRAGMA secure_delete = ON")
-            try:
-                yield connection
-            finally:
+            yield connection
+        finally:
+            if connection is not None:
                 connection.close()
+            with self._path_lock:
                 self._enforce_file_mode()
+            self._leave_connection(thread_id)
 
     @contextmanager
-    def maintenance(self):
-        """Block new connections while state files are snapshotted or swapped."""
+    def holding(self):
+        """Hold the database like a connection, without opening one.
 
-        with self._maintenance_lock:
+        For a short read of a state file next to the database (a secret's
+        value file): maintenance() waits until it is released, and it waits
+        while maintenance() runs, but other connections and holds are not
+        blocked. Unlike maintenance(), it is safe inside reading().
+        """
+
+        thread_id = self._enter_connection()
+        try:
             yield
+        finally:
+            self._leave_connection(thread_id)
+
+    @contextmanager
+    def maintenance(self, *, blocking: bool = True):
+        """Block peer connections while state files are snapshotted or swapped.
+
+        With blocking=False it starts only if it can start at once and raises
+        DatabaseBusy otherwise (an optional job that must not wait).
+        """
+
+        # A shared read (reading()) keeps its connection for the whole
+        # request: waiting here for every other connection to close could
+        # deadlock against another request doing the same, so inside one it
+        # starts only if it can start at once, and fails otherwise.
+        reading = getattr(self._shared, "connection", None) is not None
+        if not blocking and not reading:
+            thread_id = self._enter_maintenance(wait=False, busy=DatabaseBusy)
+        else:
+            thread_id = self._enter_maintenance(wait=not reading)
+        try:
+            yield
+        finally:
+            self._leave_maintenance(thread_id)
+
+    def _enter_connection(self) -> int:
+        thread_id = threading.get_ident()
+        with self._gate:
+            while True:
+                own_connections = self._connections_by_thread.get(thread_id, 0)
+                maintenance_owner = self._maintenance_owner
+                owner_allows = maintenance_owner in {None, thread_id}
+                writer_allows = (
+                    self._maintenance_waiters == 0
+                    or own_connections > 0
+                    or maintenance_owner == thread_id
+                )
+                if owner_allows and writer_allows:
+                    break
+                self._gate.wait()
+            self._active_connections += 1
+            self._connections_by_thread[thread_id] = (
+                self._connections_by_thread.get(thread_id, 0) + 1
+            )
+        return thread_id
+
+    def _leave_connection(self, thread_id: int) -> None:
+        with self._gate:
+            count = self._connections_by_thread.get(thread_id, 0)
+            if count <= 1:
+                self._connections_by_thread.pop(thread_id, None)
+            else:
+                self._connections_by_thread[thread_id] = count - 1
+            self._active_connections = max(0, self._active_connections - 1)
+            self._gate.notify_all()
+
+    def _enter_maintenance(self, *, wait: bool = True, busy: type[Exception] | None = None) -> int:
+        thread_id = threading.get_ident()
+        with self._gate:
+            if self._maintenance_owner == thread_id:
+                self._maintenance_depth += 1
+                return thread_id
+
+            self._maintenance_waiters += 1
+            try:
+                while True:
+                    own_connections = self._connections_by_thread.get(thread_id, 0)
+                    if (
+                        self._maintenance_owner is None
+                        and self._active_connections <= own_connections
+                    ):
+                        break
+                    if not wait:
+                        if busy is not None:
+                            raise busy()
+                        raise RuntimeError(MAINTENANCE_INSIDE_READING)
+                    self._gate.wait()
+                self._maintenance_owner = thread_id
+                self._maintenance_depth = 1
+            finally:
+                self._maintenance_waiters -= 1
+            return thread_id
+
+    def _leave_maintenance(self, thread_id: int) -> None:
+        with self._gate:
+            if self._maintenance_owner != thread_id:
+                raise RuntimeError("database maintenance owner mismatch")
+            self._maintenance_depth -= 1
+            if self._maintenance_depth == 0:
+                self._maintenance_owner = None
+                self._gate.notify_all()
 
     @contextmanager
     def transaction(self):
         """Yield a write transaction that commits or rolls back as one unit."""
 
-        with self.connect() as connection:
-            connection.execute("BEGIN IMMEDIATE")
-            try:
-                yield connection
-                connection.commit()
-            except Exception:
-                connection.rollback()
-                raise
+        token = object()
+        with self._writers_lock:
+            self._writers[token] = time.monotonic()
+        try:
+            with self._open() as connection:
+                connection.execute("BEGIN IMMEDIATE")
+                try:
+                    yield connection
+                    connection.commit()
+                except Exception:
+                    connection.rollback()
+                    raise
+        finally:
+            with self._writers_lock:
+                self._writers.pop(token, None)
+
+    def yield_to_writers(self, limit_seconds: float = 2.0) -> None:
+        """Between the transactions of a long job (housekeeping deletes in
+        batches), let any writer that is waiting go first. SQLite's busy
+        wait is not fair: a loop that begins its next transaction at once
+        can keep another writer waiting past the busy timeout ("database is
+        locked" at 30 s). Waits at most
+        limit_seconds."""
+
+        deadline = time.monotonic() + limit_seconds
+        while self.writer_waiting_seconds() > 0 and time.monotonic() < deadline:
+            time.sleep(0.01)
+
+    def writer_waiting_seconds(self) -> float:
+        """How long the oldest write transaction in progress has run (0 when
+        none): a writer stuck behind a long read shows here."""
+
+        with self._writers_lock:
+            oldest = min(self._writers.values(), default=None)
+        return 0.0 if oldest is None else time.monotonic() - oldest
 
     @property
     def schema_version(self) -> int:
@@ -173,7 +401,7 @@ class Database:
                 f"nowlert-schema-{current}-before-{target}-{stamp}-{position}.db"
             )
             position += 1
-        backup = sqlite3.connect(destination)
+        backup = sqlite3.connect(destination, timeout=self.timeout_seconds)
         try:
             connection.backup(backup)
         finally:

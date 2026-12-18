@@ -10,13 +10,13 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Theriark/nowlert-ce/releases"><img src="https://img.shields.io/badge/stable-v3.1.6-F4C542" alt="Stable release v3.1.6"></a>
+  <a href="https://github.com/Theriark/nowlert-ce/releases"><img src="https://img.shields.io/badge/release-v27.0.0-F4C542" alt="Current release v27.0.0"></a>
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-3.13-blue" alt="Python 3.13"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker ready">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license">
 </p>
 
-**Self-hosted infrastructure notifications from SMTP, HTTP and Redfish to Teams, Slack, Discord and more.**
+**Self-hosted infrastructure notifications from SMTP, HTTP, Redfish, and Email Alerts to Teams, Slack, Discord, Email, Nowlert Mobile, and webhooks.**
 
 Nowlert CE is the free, open-source, self-hosted edition of Nowlert. It receives
 infrastructure signals, normalizes vendor-specific events, applies deterministic
@@ -33,6 +33,10 @@ workflows teams already use.
 
 # 🚀 Quick Start
 
+The current release is **v27.0.0**, published as the image
+`theriark/nowlert-ce:27.0.0`. The supplied `.env.example` and Compose file
+already name it.
+
 ## 1. Clone and prepare configuration
 
 ```bash
@@ -45,6 +49,9 @@ mkdir -p logs/emails secrets state external-backups
 chmod 600 .env config/config.yaml
 chmod 700 logs logs/emails secrets state external-backups
 ```
+
+The `secrets` folder may stay empty when the Gmail and Microsoft 365 mailbox
+login below is not used; Nowlert starts without any client secret.
 
 Set `NOWLERT_UID` and `NOWLERT_GID` in `.env` to the numeric user/group that
 owns the mounted directories:
@@ -64,19 +71,51 @@ docker compose -f compose.production.yaml ps
 docker logs -f nowlert-ce
 ```
 
-The default production image is:
+The supplied Compose file defaults to the v27.0.0 release image (set
+`NOWLERT_IMAGE` in `.env` to change it):
 
 ```text
-theriark/nowlert-ce:3.1.6
+theriark/nowlert-ce:27.0.0
 ```
 
 ## 3. Create the first administrator
 
-On an empty platform database, the container log prints a short-lived,
-single-use setup token. Open the WebUI and use that token to choose the first
-administrator username and password.
+On an empty platform database, the container log prints a single-use setup
+token under `SECURE FIRST-RUN SETUP REQUIRED`. The token is valid for 30
+minutes (the log shows its expiry time in UTC) and is replaced by a new one
+each time the container restarts, until the first administrator exists.
+
+Open the WebUI at `http://<host>:18080/` (the host port is
+`NOWLERT_HTTP_PORT` in `.env`) and use that token to choose the first
+administrator username and password. The log line asks for HTTPS; plain HTTP
+is fine on a trusted private network, and
+[Browser and API Security](#-browser-and-api-security) covers HTTPS through a
+reverse proxy.
 
 There is no default password.
+
+## Optional: Gmail and Microsoft 365 mailbox login
+
+Nowlert CE does not contain a Theriark-owned OAuth secret. Each self-hosted
+operator registers its own Google and/or Microsoft OAuth application for its
+Nowlert URL. Put the public client ID in `.env` (for Microsoft 365 also
+`NOWLERT_EMAIL_MICROSOFT_TENANT_ID`) and the client secret in the
+`secrets` folder as `nowlert_email_gmail_client_secret` or
+`nowlert_email_microsoft_client_secret`; Nowlert reads these files from
+`/run/secrets` when they exist. Set `NOWLERT_EMAIL_*_CLIENT_SECRET_FILE` only
+when the file is at another path; if that file cannot be read, Nowlert still
+starts, logs a warning and leaves that mailbox login off. Mailbox users then
+only see **Continue to Google** or **Continue to Microsoft**.
+
+Mailbox login also needs an HTTPS redirect URI. By default it is
+`<webui.public_url>/ui/`, so set `webui.public_url` in `config/config.yaml`
+to the HTTPS address users open (it is empty by default), or set
+`NOWLERT_EMAIL_OAUTH_REDIRECT_URI`. Without a client ID, client secret and
+redirect URI, the Email Alerts page reports that OAuth is not configured by
+the Nowlert administrator; a redirect URI that is not HTTPS is refused. See
+[Email Alerts OAuth
+applications](docs/deployment.md#email-alerts-oauth-applications) for the
+details.
 
 ---
 
@@ -84,61 +123,85 @@ There is no default password.
 
 | Property | Value |
 |---|---|
-| **Status** | Stable · Production Ready |
-| **Current Stable Release** | **v3.1.6** |
+| **Status** | v27.0.0 released |
+| **Current Release** | **v27.0.0** |
+| **Previous release** | v3.1.6 |
 | **License** | MIT |
 | **Python** | 3.13 |
-| **Database schema** | 9 |
+| **Database schema** | 21 |
 | **Configuration model** | `platform_database_v1` |
 | **State path** | `/nowlert/state` |
 
-## What changed in v3.1.6
+## What changed in v27.0.0
 
-v3.1.6 is a release-automation maintenance patch. It keeps schema 9,
-preserves the existing runtime contracts, and does not require a database
-migration from v3.1.5.
+27.0.0 uses database schema **21** with `platform_database_v1`; migrations run
+automatically on the first start of the 27.0.0 image. See the
+[changes since v3.1.6](docs/releases/post-v3.1.6-development.md) and the
+[current configuration contract](docs/current-configuration-model.md) for
+migration and backup guidance before upgrading.
 
-Highlights:
-
-- keeps Stage as the final live runtime acceptance gate;
-- keeps the release chain Development → Stage → main → Release;
-- moves the Development image build, immutable-image verification, and
-  Development deployment directly into Continuous Integration after a green
-  `development` push;
-- moves stable GHCR/Docker Hub alias publication into Finalize CE Release;
-- reduces the active workflow set to Continuous Integration, Promote CE to
-  Stage, and Finalize CE Release; and
-- preserves the build-once immutable image model with no rebuild during
-  promotion or release publication.
-
-See [v3.1.6 release notes](docs/releases/v3.1.6.md) and the
-[v3.1.6 QA checklist](docs/v3.1.6-qa-checklist.md).
+The previous release, v3.1.6, changed how releases are built and published; it
+did not change how Nowlert runs. See the
+[v3.1.6 release notes](docs/releases/v3.1.6.md) and the
+[v3.1.6 release checklist](docs/releases/validation/v3.1.6-release-checklist.md).
 
 ---
 
 # 📸 Preview
 
-v3.1.6 keeps the approved v3.1.0 visual design, so the existing screenshot set
-remains the current visual baseline. New screenshots are added only when the
-rendered UI or notification presentation materially changes.
+Nowlert CE is a desktop web application. The captures below show its current
+WebUI at desktop width (1440 × 900 px) as it looks in v27.0.0, with sample
+data. The
+[capture index](docs/images/v27.0.0-rc.1/README.md) describes every
+capture.
 
-## Current WebUI
+## Dashboard
 
-| Dashboard | Routing Flow |
-|---|---|
-| ![Nowlert Dashboard](docs/images/v3.1.0-dashboard.png) | ![Nowlert Routing Flow](docs/images/v3.1.0-routing-flow.png) |
+Delivery counters, deliveries per period for the chosen range, recent activity
+and system health in one view.
 
-| Destinations | Delivery History |
-|---|---|
-| ![Nowlert Destinations](docs/images/v3.1.0-destinations.png) | ![Nowlert Delivery History](docs/images/v3.1.0-delivery-history.png) |
+![Nowlert CE Dashboard at 1440 px with integration, destination and route counts, deliveries per day for the last month and recent activity](docs/images/v27.0.0-rc.1/dashboard-live-admin-1440.png)
 
-## Notifications
+## Routing Flow
 
-| Discord | Microsoft Teams |
-|---|---|
-| ![Nowlert Discord Xen Orchestra](docs/images/v3.1.0-discord-xen-orchestra.png) | ![Nowlert Microsoft Teams Xen Orchestra](docs/images/v3.1.0-teams-xen-orchestra.png) |
+The live path from each integration through its filters to each destination.
 
-More UI behavior is documented in the [WebUI guide](docs/webui.md).
+![Nowlert CE Routing Flow at 1440 px with received, delivered and failed counters and integration and destination cards](docs/images/v27.0.0-rc.1/routing-flow-live-admin-1440.png)
+
+## Destinations
+
+Discord, Microsoft Teams, Slack, Email, Nowlert Mobile and webhook
+destinations with their status, sharing, owner and last test result.
+
+![Nowlert CE Destinations at 1440 px with Discord, Nowlert Mobile, Slack, Teams and webhook destination cards](docs/images/v27.0.0-rc.1/destinations-list-admin-1440.png)
+
+An owner chip shows the username of the account that created the
+destination; usernames are free text typed when an account is created, and
+the only account roles are administrator and user. The account names, owner
+chips, destination names and channel labels in these captures are neutral
+sample data, so nothing in them is masked. No
+credential, token, private address or personal data is shown. The [screenshot privacy policy](docs/guides/screenshot-privacy.md)
+states the masking rules and the [image inventory](docs/images/INVENTORY.md)
+lists every image.
+
+## Sign in
+
+![Nowlert CE sign-in page at 1440 px](docs/images/v27.0.0-rc.1/sign-in-empty-signed-out-1440.png)
+
+The sign-in page asks for a username and password; nobody is signed in yet, so
+it has no sidebar. An account with multi-factor authentication is asked for
+its authenticator code after the password.
+
+The same WebUI also adapts to a narrow browser window; the
+[WebUI guide](docs/webui.md#narrow-browser-windows) shows that responsive
+layout at 768 and 390 px as a secondary compatibility example. Those captures
+are not the Nowlert Mobile app, which is a separate product that Nowlert CE
+delivers notifications to.
+
+The [WebUI guide](docs/webui.md) describes every page, and the
+[capture index](docs/images/v27.0.0-rc.1/README.md) lists every current
+capture. Older captures of the v3.1.0 interface are kept only as history; the
+[documentation index](docs/README.md#historical-screenshots) lists them.
 
 ---
 
@@ -155,10 +218,10 @@ notifications. The goal is not to replace monitoring, storage, virtualization,
 networking, backup, or hardware-management systems. The goal is to make the
 events they already emit easier to route, read, and act on.
 
-Nowlert does **not** poll mailboxes, Microsoft Graph, Gmail, IMAP, or vendor
-infrastructure APIs. SMTP-capable systems send mail directly to Nowlert;
-webhook-capable systems post to authenticated HTTP endpoints; supported
-hardware controllers can submit Redfish Event Service notifications.
+Nowlert can ingest Email Alerts through configured mailbox connections as well
+as direct SMTP delivery. SMTP-capable systems can send mail directly to Nowlert;
+webhook-capable systems post to authenticated HTTP endpoints; supported hardware
+controllers can submit Redfish Event Service notifications.
 
 ---
 
@@ -183,7 +246,7 @@ Nowlert gives those events a consistent operational path.
 |---|---|
 | Vendor-specific email or JSON | Normalized event model |
 | Important fields buried in payloads | Structured source-aware presentation |
-| Separate SMTP/HTTP/hardware workflows | One routing model |
+| Separate SMTP/HTTP/hardware/mailbox workflows | One routing model |
 | Repeated formatting per destination | Shared parser and destination adapters |
 | Credentials mixed into application config | Write-only owner-scoped secrets |
 | Ad-hoc forwarding rules | Deterministic priority and fallback routing |
@@ -199,6 +262,7 @@ Nowlert gives those events a consistent operational path.
 - authenticated HTTP Event API;
 - dedicated vendor HTTP webhook endpoints;
 - Redfish Event Service ingestion;
+- Email Alerts from connected mailboxes (not in the `3.1.6` image);
 - optional SMTP STARTTLS and SMTP AUTH;
 - bounded request and payload handling;
 - parser-based source detection and normalization.
@@ -208,8 +272,8 @@ Nowlert gives those events a consistent operational path.
 - database-authoritative routes;
 - integration + input route identity;
 - numeric priority with deterministic tie-breaking;
-- host and event include/exclude patterns;
-- included severity and status selection;
+- host, event, severity and status filtering per destination (Filtering), not
+  per route;
 - fallback-only wildcard routes;
 - duplicate-delivery suppression per destination;
 - enable/disable controls without rewriting `config.yaml`.
@@ -219,23 +283,28 @@ Nowlert gives those events a consistent operational path.
 Nowlert evaluates enabled routes for the detected integration first. A wildcard
 route is a true fallback, not an additional fan-out rule.
 
-### Fallback routes run only when needed
+### Fallback routes run only for sources outside the catalogue
 
-Fallback routes run only when no enabled dedicated route matches the event.
-This prevents a specific iDRAC, Zabbix, or other source event from also being
-sent through a generic fallback destination unless that is the only matching
-path.
+A fallback route never matches an event from a catalogued integration such
+as iDRAC, Zabbix or Synology. Such an event is delivered only through a
+dedicated route for that integration and input; if none matches, it is not
+delivered. Fallback routes carry events from sources outside the catalogue
+when no dedicated route matches them.
 
 ## Destinations
 
-The platform supports:
+Nowlert CE 27.0.0 supports:
 
 - Discord;
 - Microsoft Teams;
 - Slack;
-- generic webhooks;
-- MQTT; and
-- ntfy.
+- Email over SMTP;
+- Nowlert Mobile; and
+- generic webhooks.
+
+The previous `3.1.6` image delivers to Discord, Microsoft Teams, Slack, generic
+webhooks, MQTT, and ntfy. Email and Nowlert Mobile destinations were added after
+v3.1.6; MQTT and ntfy are no longer offered.
 
 Destination credentials are write-only. Read APIs expose only safe metadata
 such as whether a secret is configured. Private destinations are owner-scoped;
@@ -255,16 +324,14 @@ administrators may explicitly share destinations for route use.
 
 The bundled same-origin WebUI provides:
 
-- Dashboard/Overview analytics and routing flow;
-- Sources/integration catalogue;
-- Destinations;
-- Routes;
-- Event API tokens;
-- Delivery History;
-- Audit Log;
+- Dashboard analytics and Routing Flow;
+- Destinations with built-in route assignments;
+- Filtering;
+- Security → Event API tokens (from the account menu: select your name at the bottom of the sidebar);
+- Delivery history;
+- Audit log;
 - Users;
-- Inputs;
-- Backups and Data tools;
+- Backups (with the Data tools export and import);
 - integration settings;
 - regional preferences; and
 - operational health/restart controls.
@@ -274,7 +341,7 @@ setup token so the operator chooses the first administrator credentials.
 
 ## Platform state and backups
 
-- SQLite schema 9;
+- SQLite with transactional schema migrations;
 - `/nowlert/state` persistent mount;
 - owner-only secret files;
 - verified private state snapshots;
@@ -302,17 +369,30 @@ setup token so the operator chooses the first administrator credentials.
 # 🔌 Supported Integrations
 
 Integrations are packaged with the image. Inputs are the normalized transport
-used to receive the event.
+used to receive the event. The table lists the 22 integrations of
+Nowlert CE 27.0.0; the generic Email Alerts source
+is described under [Email Alerts](docs/integrations/README.md#email-alerts).
+
+The previous `3.1.6` image includes 15 of them. Prometheus, Checkmk, Semaphore,
+Sonarr, Radarr, Metabase, and GitHub Actions were added after v3.1.6 and are
+not in the `3.1.6` image.
 
 | Integration | Source key | Inputs | Default category |
 |---|---|---|---|
 | Xen Orchestra | `xo` | SMTP | Virtualization |
 | Zabbix | `zabbix` | SMTP, HTTP | Monitoring |
 | Grafana | `grafana` | HTTP | Monitoring |
+| Prometheus | `prometheus` | HTTP | Monitoring |
+| Checkmk | `checkmk` | HTTP | Monitoring |
 | Portainer | `portainer` | HTTP | Containers |
+| Semaphore | `semaphore` | SMTP, HTTP | Automation |
+| Sonarr | `sonarr` | HTTP | Automation |
+| Radarr | `radarr` | HTTP | Automation |
+| Metabase | `metabase` | HTTP | Monitoring |
+| GitHub Actions | `github_actions` | HTTP | Automation |
 | Proxmox | `proxmox` | HTTP | Virtualization |
 | QNAP | `qnap` | SMTP | Storage |
-| Synology | `synology` | HTTP | Storage |
+| Synology | `synology` | SMTP, HTTP | Storage |
 | TrueNAS | `truenas` | SMTP | Storage |
 | UniFi Network | `unifi_network` | HTTP | Networking |
 | UniFi Protect | `unifi_protect` | HTTP | Security |
@@ -322,7 +402,8 @@ used to receive the event.
 | Dell iDRAC | `dell_idrac` | Redfish | Hardware |
 | Home Assistant | `home_assistant` | HTTP | Automation |
 
-Detailed setup guides are under [`docs/integrations/`](docs/integrations/).
+Detailed setup guides are under [`docs/integrations/`](docs/integrations/);
+Checkmk is described in [Checkmk notifications](docs/checkmk.md).
 
 ---
 
@@ -350,7 +431,8 @@ A built-in source family such as Xen Orchestra, Zabbix, or Dell iDRAC.
 
 ## Input
 
-The normalized transport: **SMTP**, **HTTP**, or **Redfish**.
+The normalized transport: **SMTP**, **HTTP**, **Redfish**, or **Email Alerts**
+(mailbox connections; not in the `3.1.6` image).
 
 ## Normalized event
 
@@ -361,7 +443,8 @@ bounded metadata used by routing and presentation.
 ## Route
 
 A database record that connects an integration/input contract to a destination.
-Routes may constrain hosts, events, severities, and statuses.
+Routes do not filter; host, event, severity and status filters are set per
+destination in Filtering.
 
 ## Destination
 
@@ -374,8 +457,10 @@ A wildcard route evaluated only when no dedicated integration route matches.
 
 ## Event API token
 
-A source-scoped token accepted only by `POST /api/v2/events`. It is not a WebUI
-login credential and cannot manage platform resources.
+A source-scoped token accepted by `POST /api/v2/events` and by the HTTP and
+Redfish endpoints of the integrations in its scope (for example
+`/radarr/events` or `/redfish/dell`). It is not a WebUI login credential and
+cannot manage platform resources.
 
 ---
 
@@ -384,7 +469,7 @@ login credential and cannot manage platform resources.
 ```text
 Infrastructure product
         |
-        | SMTP / HTTP / Redfish
+        | SMTP / HTTP / Redfish / Email Alerts mailbox
         v
 +-----------------------------+
 | Input adapters              |
@@ -409,7 +494,8 @@ Infrastructure product
         v
 +-----------------------------+
 | Destination adapters        |
-| Discord / Teams / ...       |
+| Discord / Teams / Slack /   |
+| Email / Mobile / Webhook    |
 +-----------------------------+
         |
         v
@@ -433,17 +519,10 @@ WebUI <-> /api/v2 <-> SQLite + owner-scoped secret files
 
 ## Build once, promote the same image
 
-A Development build produces an immutable GHCR digest. Stage deploys that exact
-digest without rebuild and is the final live runtime acceptance gate. Release
-finalization and stable registry publication reuse the same approved digest;
-they do not rebuild from a branch or release tag.
-
-## Branches represent approved source state
-
-- `development` is cumulative active work;
-- `stage` is the source commit approved by the Stage promotion gate; and
-- `main` is fast-forwarded to that same Stage-approved commit before release
-  finalization.
+Each version is built once into an immutable image. Release candidates and
+the stable release publish that same image digest; nothing is rebuilt from a
+branch or tag on the way to a release, so the image you run is the image that
+was tested.
 
 ## Configuration is split by responsibility
 
@@ -492,8 +571,8 @@ transport security, state location, and WebUI publication settings.
 
 Do **not** recreate legacy WebUI-managed YAML sections such as `outputs`,
 `routing`, `api.tokens`, `notifications`, `presentation`, `home_assistant`,
-`redfish`, `platform.backups`, or `webui.language` in a fresh v3.1.6
-configuration.
+`redfish`, `platform.backups`, or `webui.language` in a fresh configuration,
+whether for v27.0.0 or a later version.
 
 See [Current configuration model](docs/current-configuration-model.md).
 
@@ -520,16 +599,17 @@ Zabbix
   -> HTTP input
   -> Zabbix parser
   -> normalized event
-  -> enabled Zabbix (HTTP) routes
-  -> host/event/severity/status filters
+  -> enabled Zabbix HTTP routes
+  -> each destination's filters (Filtering)
   -> selected destination
-  -> Discord / Teams / webhook / ...
+  -> Discord / Teams / Slack / Email / webhook
 ```
 
-If no dedicated Zabbix route matches, Nowlert may then evaluate an enabled
-Fallback (HTTP) route.
+If no dedicated Zabbix route matches, the event is not delivered: a Fallback
+HTTP route never matches a catalogued integration such as Zabbix.
 
-The same routing model is used for SMTP and Redfish events.
+The same routing model is used for SMTP and Redfish events, and for Email
+Alerts messages that match a classification rule.
 
 ---
 
@@ -600,36 +680,18 @@ See [Data portability and migration](docs/data-portability.md).
 
 ---
 
-# 🚢 Release and Promotion Model
+# 🚢 Releases
 
-The CE release chain is intentionally immutable:
+Each release is one immutable image, published to Docker Hub as
+`theriark/nowlert-ce:<version>` and to GitHub Container Registry as
+`ghcr.io/theriark/nowlert-ce:<version>`; `latest` follows the newest stable
+release. A version tag is never moved to another image. Release candidates
+are annotated Git tags (`v<version>-rc.N`) whose image is tagged
+`ghcr.io/theriark/nowlert-ce:<version>-rc.N`; the release publishes that same
+image.
 
-```text
-development
-   |
-   | Continuous Integration
-   v
-Development exact digest
-   |
-   | Promote CE to Stage (no rebuild)
-   v
-stage branch == approved source SHA
-   |
-   | fast-forward main to stage SHA
-   v
-main == stage == approved source SHA
-   |
-   | release/finalization gates
-   v
-version tag + stable aliases for the same digest
-```
-
-The promotion and release workflows reject a source SHA that does not match the
-expected environment branch or desired-state ledger. Stable registry aliases
-are created from the already-approved immutable image; they do not rebuild the
-application from the release tag.
-
-Operational workflow details are in [Deployment](docs/deployment.md).
+Pin a version (or its digest) in `.env` rather than relying on `latest`, and
+keep a matched backup before each upgrade; see [Deployment](docs/deployment.md).
 
 ---
 
@@ -637,12 +699,12 @@ Operational workflow details are in [Deployment](docs/deployment.md).
 
 Current priorities are intentionally conservative:
 
-- keep the stable image, documentation, screenshots, and examples synchronized;
+- keep the released image, documentation, screenshots, and examples synchronized;
 - broaden real-system compatibility validation;
 - preserve schema migration and rollback coverage;
 - keep the production container non-root and capability-minimal;
 - expand integrations and destinations only behind explicit contracts/tests;
-- improve drift detection and release evidence.
+- improve configuration drift detection.
 
 See the full [roadmap](docs/roadmap.md).
 
@@ -667,9 +729,9 @@ Core guides:
 - [Presentation contract](docs/presentation-contract.md)
 - [Roadmap](docs/roadmap.md)
 
-Historical release notes and acceptance checklists remain under `docs/releases/`
-and `docs/*-acceptance-checklist.md`. They describe the versions they were
-written for and are intentionally not rewritten as current guidance.
+Historical release notes and validation checklists remain under
+`docs/releases/` and `docs/releases/validation/`. They describe the versions
+they were written for and are intentionally not rewritten as current guidance.
 
 ---
 

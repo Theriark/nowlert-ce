@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import re
+import runpy
 from pathlib import Path
 
 
@@ -32,9 +33,14 @@ FILES = (
     ROOT / "docs" / "releases" / "v3.1.6.md",
     ROOT / "docs" / "roadmap.md",
     ROOT / "docs" / "smtp-security.md",
-    ROOT / "docs" / "v3.1.6-qa-checklist.md",
+    ROOT / "docs" / "releases" / "validation" / "v3.1.6-release-checklist.md",
     ROOT / "docs" / "webui.md",
 )
+FILES = tuple(dict.fromkeys((*FILES, *(
+    path for path in (ROOT / "docs").rglob("*.md")
+    if "releases" not in path.relative_to(ROOT).parts
+    and not path.name.startswith("version-history")
+))))
 
 UNCHANGED_RUNTIME_GUIDES = (
     ROOT / "docs" / "current-configuration-model.md",
@@ -50,14 +56,23 @@ UNCHANGED_RUNTIME_GUIDES = (
     ROOT / "docs" / "webui.md",
 )
 
-CURRENT_SCREENSHOTS = (
+HISTORICAL_SCREENSHOTS = (
     "v3.1.0-dashboard.png",
-    "v3.1.0-routing-flow.png",
-    "v3.1.0-destinations.png",
-    "v3.1.0-delivery-history.png",
-    "v3.1.0-discord-xen-orchestra.png",
-    "v3.1.0-teams-xen-orchestra.png",
 )
+
+# The README and Docker Hub preview show the desktop (1440 px) captures of the
+# current candidate UI; Nowlert CE is a desktop web application. Historical
+# captures are listed only in docs/README.md and narrow-window captures stay
+# secondary examples in docs/webui.md (docs/guides/screenshot-privacy.md).
+CURRENT_PREVIEW = (
+    "v27.0.0-rc.1/dashboard-live-admin-1440.png",
+    "v27.0.0-rc.1/routing-flow-live-admin-1440.png",
+    "v27.0.0-rc.1/destinations-list-admin-1440.png",
+    "v27.0.0-rc.1/sign-in-empty-signed-out-1440.png",
+)
+CURRENT_CAPTURE_RE = re.compile(r"images/(v27\.0\.0-rc\.1/[\w.-]+\.png)")
+
+RASTER_SUFFIXES = {".png", ".jpg", ".jpeg", ".gif", ".webp"}
 
 LINK_RE = re.compile(r"!?\[[^\]]*\]\(([^)]+)\)")
 missing: list[str] = []
@@ -80,7 +95,7 @@ for document in FILES:
         if not resolved.exists():
             missing.append(f"{document.relative_to(ROOT)} -> {raw}")
 
-for filename in CURRENT_SCREENSHOTS:
+for filename in (*HISTORICAL_SCREENSHOTS, *CURRENT_PREVIEW):
     path = ROOT / "docs" / "images" / filename
     if not path.is_file() or path.stat().st_size == 0:
         missing.append(str(path.relative_to(ROOT)))
@@ -98,7 +113,7 @@ webui = (ROOT / "docs" / "webui.md").read_text(encoding="utf-8")
 api = (ROOT / "docs" / "platform-api.md").read_text(encoding="utf-8")
 deployment = (ROOT / "docs" / "deployment.md").read_text(encoding="utf-8")
 release = (ROOT / "docs" / "releases" / "v3.1.6.md").read_text(encoding="utf-8")
-checklist = (ROOT / "docs" / "v3.1.6-qa-checklist.md").read_text(encoding="utf-8")
+checklist = (ROOT / "docs" / "releases" / "validation" / "v3.1.6-release-checklist.md").read_text(encoding="utf-8")
 version = (ROOT / "src" / "version.py").read_text(encoding="utf-8")
 environment = (ROOT / ".env.example").read_text(encoding="utf-8")
 compose = (ROOT / "compose.production.yaml").read_text(encoding="utf-8")
@@ -106,23 +121,25 @@ guide_index = (ROOT / "docs" / "guides" / "README.md").read_text(encoding="utf-8
 integration_index = (ROOT / "docs" / "integrations" / "README.md").read_text(encoding="utf-8")
 
 required_pairs = (
-    (readme, "stable-v3.1.6-F4C542"),
-    (readme, "**v3.1.6**"),
-    (dockerhub.casefold(), "current stable release is **v3.1.6**"),
-    (version, 'VERSION = "3.1.6"'),
-    (environment, "NOWLERT_IMAGE=theriark/nowlert-ce:3.1.6"),
-    (compose, "${NOWLERT_IMAGE:-theriark/nowlert-ce:3.1.6}"),
+    (readme, "release-v27.0.0-F4C542"),
+    (readme, "| **Current Release** | **v27.0.0** |"),
+    (readme, "The current release is **v27.0.0**"),
+    (readme, "27.0.0 uses database schema **21**"),
+    (dockerhub, "The current release is **v27.0.0**"),
+    (dockerhub, "theriark/nowlert-ce:27.0.0"),
+    (dockerhub, "27.0.0 uses database schema **21**"),
+    (version, 'VERSION = "27.0.0"'),
+    (environment, "NOWLERT_IMAGE=theriark/nowlert-ce:27.0.0"),
+    (compose, "${NOWLERT_IMAGE:-theriark/nowlert-ce:27.0.0}"),
     (release, "# Nowlert CE v3.1.6 release notes"),
-    (checklist, "# Nowlert CE v3.1.6 QA checklist"),
-    (deployment, 'version="v3.1.6"'),
-    (deployment, "ghcr.io/theriark/nowlert-ce:3.1.6"),
-    (deployment, "docker.io/theriark/nowlert-ce:3.1.6"),
-    (deployment, "Development -> Stage -> main -> Release"),
-    (deployment, "no second Docker-alias workflow"),
+    (checklist, "# Nowlert CE v3.1.6 release checklist"),
+    (deployment, "ghcr.io/theriark/nowlert-ce:27.0.0"),
+    (deployment, "docker.io/theriark/nowlert-ce:27.0.0"),
+    (deployment, "a version tag is never moved"),
     (api, "DELETE | `/api/v2/users/{id}`"),
     (api, "DELETE | `/api/v2/backups/{id}`"),
-    (docs_index, "current v3.1.6 release line"),
-    (docs_index, "does not introduce a\nvisual redesign"),
+    (docs_index, "These guides describe Nowlert CE 27.0.0"),
+    (docs_index, "Historical v3.1.0"),
     (guide_index, "xen-orchestra-to-discord.md"),
     (guide_index, "xen-orchestra-to-teams.md"),
     (guide_index, "centralise-homelab-smtp-alerts.md"),
@@ -135,18 +152,45 @@ for document, required in required_pairs:
     if required not in document:
         raise SystemExit(f"ERROR: current documentation contract missing: {required}")
 
-if "gh workflow run docker-release.yml" in deployment:
-    raise SystemExit("ERROR: obsolete standalone Docker Release Aliases step remains")
+# The deployment guide is customer documentation; the maintainers' release
+# pipeline lives in the workflows themselves.
+for stale in (
+    "gh workflow run",
+    "gate script",
+    "Release CE owns the only Stage -> `main`",
+    "only `promote-stage.yml` moves it",
+    "only `release.yml` changes it",
+    "promote-stage.yml",
+    "NOWLERT_IMAGE=theriark/nowlert-ce:3.1.6",
+):
+    if stale in deployment:
+        raise SystemExit(f"ERROR: deployment guide still describes the internal release pipeline: {stale}")
+
+for label, document in (("README.md", readme), ("DOCKERHUB_README.md", dockerhub)):
+    for relative in CURRENT_PREVIEW:
+        if f"docs/images/{relative}" not in document:
+            raise SystemExit(f"ERROR: {label} preview does not show current capture {relative}")
+    if "images/v3.1.0-" in document:
+        raise SystemExit(f"ERROR: {label} preview still embeds a historical capture")
+    unreviewed = sorted(set(CURRENT_CAPTURE_RE.findall(document)) - set(CURRENT_PREVIEW))
+    if unreviewed:
+        raise SystemExit(f"ERROR: {label} preview embeds captures outside the desktop preview list: {unreviewed}")
 
 for document in UNCHANGED_RUNTIME_GUIDES:
     text = document.read_text(encoding="utf-8")
     relative = document.relative_to(ROOT)
-    if "Nowlert v3.1.2" not in text:
-        raise SystemExit(f"ERROR: unchanged runtime guide lost v3.1.2 behavior baseline: {relative}")
+    if not text.startswith("# "):
+        raise SystemExit(f"ERROR: runtime guide missing document title: {relative}")
     if "Nowlert v3.1.1" in text:
         raise SystemExit(f"ERROR: stale runtime guide identity remains in {relative}: Nowlert v3.1.1")
 
 for stale in (
+    "stable-v3.1.6-F4C542",
+    "release-candidate",
+    "release candidates",
+    "Current development",
+    "NOWLERT_IMAGE=theriark/nowlert-ce:3.1.6",
+    "| **Current Stable Release** | **v3.1.6** |",
     "stable-v3.1.5-F4C542",
     "| **Current Stable Release** | **v3.1.5** |",
     'version="v3.1.5"',
@@ -178,8 +222,51 @@ for stale_claim in (
 if "The mounted file is authoritative" in api:
     raise SystemExit("ERROR: platform API still claims legacy YAML authority")
 
+schema = runpy.run_path(str(ROOT / "src/storage/migrations.py"))["LATEST_SCHEMA_VERSION"]
+for relative in (
+    "README.md", "DOCKERHUB_README.md", "docs/platform-state.md",
+    "docs/current-configuration-model.md", "docs/webui.md",
+):
+    text = (ROOT / relative).read_text(encoding="utf-8")
+    if f"uses database schema **{schema}**" not in text:
+        raise SystemExit(f"ERROR: current schema drift in {relative}; expected {schema}")
+
+privacy = (ROOT / "docs/images/INVENTORY.md").read_text(encoding="utf-8")
+for asset in re.findall(r"^- `(images/[^`]+)`", privacy, re.MULTILINE):
+    withdrawn_path = ROOT / "docs" / asset
+    # An empty placeholder may remain where the withdrawing tool could
+    # overwrite but not delete the file; any content means the capture is back.
+    if withdrawn_path.exists() and withdrawn_path.stat().st_size > 0:
+        raise SystemExit(f"ERROR: withdrawn private capture remains: {asset}")
+    for document in FILES:
+        if document.name != "INVENTORY.md" and "releases" not in document.relative_to(ROOT).parts:
+            if asset in document.read_text(encoding="utf-8"):
+                raise SystemExit(f"ERROR: withdrawn capture reference in {document.relative_to(ROOT)}: {asset}")
+
+inventory = set(re.findall(r"^\| `(images/[^`]+)` \| retained \|", privacy, re.MULTILINE))
+for path in sorted((ROOT / "docs" / "images").rglob("*")):
+    if path.is_file() and path.suffix.lower() in RASTER_SUFFIXES and path.stat().st_size > 0:
+        relative = path.relative_to(ROOT / "docs").as_posix()
+        if relative not in inventory:
+            raise SystemExit(f"ERROR: raster without an image inventory row: {relative}")
+for relative in sorted(inventory):
+    if not (ROOT / "docs" / relative).is_file():
+        raise SystemExit(f"ERROR: image inventory row without a file: {relative}")
+
+for document in FILES:
+    if "releases" in document.relative_to(ROOT).parts:
+        continue
+    text = document.read_text(encoding="utf-8")
+    if re.search(r"Profile\s*→\s*API tokens", text):
+        raise SystemExit(f"ERROR: token navigation omits Security in {document.relative_to(ROOT)}")
+    if re.search(r"token[^\n]* in Settings|In \*\*Settings\*\*, create an application token", text):
+        raise SystemExit(f"ERROR: obsolete Settings token navigation in {document.relative_to(ROOT)}")
+
 print("documentation_links=passed")
 print("documentation_release_identity=passed")
 print("documentation_screenshots=passed")
 print("documentation_guides=passed")
 print("documentation_drift=passed")
+print(f"documentation_development_schema={schema}")
+print("documentation_withdrawn_captures=passed")
+print("documentation_screenshot_inventory=passed")

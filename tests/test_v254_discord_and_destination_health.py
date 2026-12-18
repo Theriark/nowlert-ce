@@ -150,15 +150,15 @@ def xo_notification() -> Notification:
         status="information",
         title="Backup successful",
         body="Safe v2.5.4 Discord attachment test",
-        metadata={"severity": "information", "host": "DEVELOPMENT-HOST"},
+        metadata={"severity": "information", "host": "srv-01"},
     )
 
 
 def test_schema_9_adds_destination_test_health_columns(tmp_path):
     database = Database(tmp_path / "state.db")
 
-    assert database.migrate() == 9
-    assert LATEST_SCHEMA_VERSION == 9
+    assert database.migrate() == 21
+    assert LATEST_SCHEMA_VERSION == 21
 
     with database.connect() as connection:
         columns = {
@@ -246,20 +246,23 @@ def test_platform_discord_uploads_exact_padded_icon_and_waits():
     assert len(client.calls) == 1
     url, kwargs = client.calls[0]
     query = parse_qs(urlsplit(url).query)
-    assert query["with_components"] == ["true"]
+    assert "with_components" not in query
     assert query["wait"] == ["true"]
 
-    filename, stream, content_type = kwargs["files"]["files[0]"]
-    assert filename == "xen-orchestra.png"
+    filename, content, content_type = kwargs["files"]["files[0]"]
+    assert filename == "nowlert-xen-orchestra.png"
     assert content_type == "image/png"
-    assert stream.name.endswith("assets/icons/discord/xen-orchestra.png")
+    assert content.startswith(b"\x89PNG\r\n\x1a\n")
 
     payload = json.loads(kwargs["data"]["payload_json"])
     assert payload["attachments"] == [
-        {"id": 0, "filename": "xen-orchestra.png"}
+        {
+            "id": 0,
+            "filename": "nowlert-xen-orchestra.png",
+            "description": "Xen Orchestra notification",
+        }
     ]
-    media = adapter.output._thumbnail_media(payload)
-    assert media["url"] == "attachment://xen-orchestra.png"
+    assert payload["allowed_mentions"] == {"parse": []}
 
 
 def test_platform_discord_rejects_unverified_attachment():
@@ -466,3 +469,21 @@ def test_webui_uses_persisted_destination_health_for_routing_flow():
     assert "renderFlow();" in app
     assert "last_test_safe_error" in app
     assert "destination-test-detail" in app
+
+
+def test_webui_prefers_newer_transient_destination_test_result_and_avoids_toggle_reload():
+    app = (ROOT / "src/webui/app.js").read_text(encoding="utf-8")
+
+    result_start = app.index("function destinationTestResult(destination)")
+    result_end = app.index("function destinationTestDetail", result_start)
+    result_block = app[result_start:result_end]
+    action_start = app.index('} else if (action === "toggle-destination")')
+    action_end = app.index('} else if (action === "test-destination-card")', action_start)
+    toggle_block = app[action_start:action_end]
+
+    assert "const transient = state.destinationTestResults[destination.id] || null;" in result_block
+    assert "Number(transient.tested_at || 0) >= Number(persisted.tested_at || 0)" in result_block
+    assert "function updateDestinationState(updated)" in app
+    assert "updateDestinationState(updated);" in toggle_block
+    assert "await loadWorkspace()" not in toggle_block
+    assert "return;" in toggle_block

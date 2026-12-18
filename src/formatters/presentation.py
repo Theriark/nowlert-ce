@@ -18,6 +18,7 @@ except ImportError:  # Development/test fallback; release images install tzlocal
 
 from config import config
 from environment import compatible_environment, first_environment
+from storage.sanitize import sanitize_text
 
 
 class PresentationMixin:
@@ -45,12 +46,20 @@ class PresentationMixin:
     ).rstrip("/")
 
     PRODUCT_ICONS = {
+        "checkmk": "checkmk.png",
+        "semaphore": "semaphore.png",
+        "sonarr": "sonarr.png",
+        "radarr": "radarr.png",
+        "metabase": "metabase.png",
+        "github_actions": "github-actions-white.png",
+
         "xo": "xen-orchestra.png",
         "xen_orchestra": "xen-orchestra.png",
         "xenorchestra": "xen-orchestra.png",
         "zabbix": "zabbix.png",
-        "qnap": "qnap.png",
+        "qnap": "qnap-white.png",
         "grafana": "grafana.png",
+        "prometheus": "prometheus.png",
         "truenas": "truenas.png",
         "unifi": "unifi-network.png",
         "unifi_network": "unifi-network.png",
@@ -58,9 +67,9 @@ class PresentationMixin:
         "unifi_drive": "unifi-drive.png",
         "portainer": "portainer.png",
         "proxmox": "proxmox.png",
-        "synology": "synology.png",
+        "synology": "synology-white.png",
         "redfish": "redfish.png",
-        "supermicro": "supermicro.png",
+        "supermicro": "supermicro-white-fill.png",
         "hpe_ilo": "hpe-ilo.png",
         "dell_idrac": "dell-idrac.png",
         "home_assistant": "home-assistant.png",
@@ -76,16 +85,16 @@ class PresentationMixin:
         "xen_orchestra": "discord/xen-orchestra.png",
         "xenorchestra": "discord/xen-orchestra.png",
         "grafana": "discord/grafana.png",
+        "prometheus": "discord/prometheus.png",
         "truenas": "discord/truenas.png",
         "portainer": "discord/portainer.png",
         "home_assistant": "discord/home-assistant.png",
-        "supermicro": "discord/supermicro.png",
         "zabbix": "discord/zabbix.png",
     }
 
     # Wide vendor wordmarks need a larger square render area than compact
-    # product marks. Keeping both dimensions equal preserves the official
-    # artwork's aspect ratio while making thin lockups legible in Teams.
+    # product marks. Native wide wordmarks retain their intrinsic height;
+    # square padded assets keep equal dimensions.
     TEAMS_ICON_PIXELS = {
         "nowlert": 80,
         "proxmox": 64,
@@ -100,30 +109,10 @@ class PresentationMixin:
         "dell_idrac": 80,
     }
 
-    _SECRET_ASSIGNMENT = re.compile(
-        r"(?i)\b(authorization|api[_ -]?key|password|secret|session[_ -]?id|"
-        r"token)\b(\s*[:=]\s*)([^\s,;)}\]]+)"
-    )
-    _BEARER_SECRET = re.compile(r"(?i)\bbearer\s+[a-z0-9._~+/=-]+")
-    _DISCORD_WEBHOOK = re.compile(
-        r"(?i)(https://(?:canary\.|ptb\.)?discord(?:app)?\.com/api/webhooks/)"
-        r"[^\s/]+/[^\s)\]}]+"
-    )
-    _TOKEN_QUERY = re.compile(
-        r"(?i)([?&](?:api[_-]?key|secret|token)=)[^&#\s]+"
-    )
-
     def _sanitize_text(self, value: Any) -> str:
         """Remove credential material while retaining operational context."""
 
-        text = "" if value is None else str(value).strip()
-        text = self._BEARER_SECRET.sub("Bearer <redacted>", text)
-        text = self._SECRET_ASSIGNMENT.sub(
-            lambda match: f"{match.group(1)}{match.group(2)}<redacted>",
-            text,
-        )
-        text = self._DISCORD_WEBHOOK.sub(r"\1<redacted>", text)
-        return self._TOKEN_QUERY.sub(r"\1<redacted>", text)
+        return sanitize_text(value)
 
     def _sanitize_payload(self, value: Any) -> Any:
         """Recursively remove credentials from an outbound card payload."""
@@ -183,6 +172,14 @@ class PresentationMixin:
         if url:
             embed["thumbnail"] = {"url": url}
 
+    def _teams_icon_dimensions(self, source: str) -> dict:
+        normalized = str(source or "").strip().casefold()
+        size = f"{self.TEAMS_ICON_PIXELS.get(normalized, 48)}px"
+        dimensions = {"width": size}
+        if normalized not in {"qnap", "synology", "supermicro"}:
+            dimensions["height"] = size
+        return dimensions
+
     def _teams_header(
         self,
         title: str,
@@ -202,9 +199,6 @@ class PresentationMixin:
         icon_url = self._product_icon_url(source)
         if not icon_url:
             return title_block
-        normalized_source = str(source or "").strip().casefold()
-        icon_pixels = self.TEAMS_ICON_PIXELS.get(normalized_source, 48)
-        icon_size = f"{icon_pixels}px"
         return {
             "type": "ColumnSet",
             # Keep the legacy title metadata for downstream card tests and
@@ -228,8 +222,7 @@ class PresentationMixin:
                             "url": icon_url,
                             "altText": f"{source} icon",
                             "size": "Small",
-                            "width": icon_size,
-                            "height": icon_size,
+                            **self._teams_icon_dimensions(source),
                         }
                     ],
                 },

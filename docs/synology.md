@@ -1,16 +1,16 @@
 # Synology DSM integration
 
-Nowlert v1.8 includes Synology DSM ingestion through SMTP and an
-authenticated native HTTP endpoint:
+Nowlert includes Synology DSM ingestion through SMTP and an authenticated
+native HTTP endpoint:
 
 ```text
 POST /synology/events
 ```
 
-Real DSM delivery has been validated with DSM 7.3.2 custom JSON webhook and
-Hyper Backup events, plus DSM 7.1.1 SMTP delivery using STARTTLS. Both paths
-were routed successfully to a dedicated Microsoft Teams destination. Broader
-warning, failure, and operational event coverage remains compatibility work.
+Nowlert accepts DSM's custom JSON webhook (checked with DSM 7.3.2 and Hyper
+Backup events) and DSM email over SMTP with STARTTLS (checked with DSM 7.1.1).
+Other warning, failure and operational events arrive through the same two
+paths; their wording depends on the DSM version.
 
 Synology documents custom webhook providers under **Control Panel >
 Notification > Webhook**. DSM 7 supports custom providers, GET or POST
@@ -22,8 +22,8 @@ variables such as `%HOSTNAME%`:
 - [DSM 7 notification rules](https://kb.synology.com/en-global/DSM/help/DSM/AdminCenter/system_notification_rule?version=7)
 
 The exact variables and resulting request depend on the installed DSM version
-and selected event. For that reason, Nowlert uses a small versioned contract
-and clearly retains the real-system validation requirement.
+and selected event, so Nowlert reads a small, versioned set of fields and keeps
+everything else as message text.
 
 ## Supported events
 
@@ -36,38 +36,24 @@ and clearly retains the real-system validation requirement.
 - authentication, login, certificate, malware, firewall, and blocked-IP events;
 - network and NAS availability events.
 
-## Nowlert configuration
+## Nowlert routing
 
-```yaml
-http:
-  enabled: true
-  host: 0.0.0.0
-  port: 8080
-  max_body_bytes: 1048576
-  shared_secret: "PASTE_64_CHARACTER_HEX_SECRET"
+Current releases use database-authoritative Destinations and Routes managed
+through the WebUI. Synology supports two independent normalized inputs:
+**SMTP** and **HTTP**, each with its own built-in route.
 
-outputs:
-  discord:
-    enabled: true
-    synology:
-      webhook: "PASTE_SYNOLOGY_DISCORD_WEBHOOK"
+When both DSM email notifications and the native webhook are used, open each
+intended destination under **Destinations**, choose **Edit → Manage routes**
+and select both built-in routes, **Synology SMTP** and **Synology HTTP**.
 
-  teams:
-    enabled: false
-    synology:
-      webhook: "PASTE_SYNOLOGY_TEAMS_WORKFLOW_WEBHOOK"
+Synology is a catalogued integration, so a **Fallback SMTP** or **Fallback
+HTTP** route never matches its events. If the Synology route for a transport
+is not assigned, disabled or filtered out, events received through that
+transport are not delivered.
 
-routing:
-  synology:
-    outputs:
-      - output: discord
-        target: synology
-
-      # - output: teams
-      #   target: synology
-```
-
-Do not commit the real HTTP secret or destination URLs.
+Do not add legacy `outputs` or `routing` sections to current
+`platform_database_v1` configurations. Destination credentials and Route
+assignments are persisted in the platform database.
 
 ## SMTP input
 
@@ -104,10 +90,10 @@ The JSON representation is:
 }
 ```
 
-The same fields may be sent as
-`application/x-www-form-urlencoded`. Form providers use flat fields such as
-`nas_name`, `model`, `storage_pool`, `volume`, `disk`, `package`, `task`,
-`username`, and `source_ip` instead of the nested `metadata` object.
+The same fields may be sent as `application/x-www-form-urlencoded`. Form
+providers use flat fields such as `nas_name`, `model`, `storage_pool`,
+`volume`, `disk`, `package`, `task`, `username`, and `source_ip` instead of the
+nested `metadata` object.
 
 Keep `schema` and `source` literal. Map only variables exposed by the installed
 DSM notification template into `title`, `message`, `timestamp`, and operational
@@ -121,17 +107,24 @@ Severity accepts `debug`, `info`, `information`, `notice`, `warning`, `warn`,
 
 ## Authentication and network boundary
 
-Every native endpoint accepts:
+Create the token in the WebUI: open **Security** (select your account name at
+the bottom of the sidebar) and, under **Event API tokens**, choose **+ New
+token**. Select **Synology** under **Allowed integrations**. The value is shown
+once. If `http.shared_secret` is set in `config.yaml`, that secret is also
+accepted.
+
+Send the token in a header:
 
 ```text
-X-Nowlert-Token: PASTE_64_CHARACTER_HEX_SECRET
+X-Nowlert-Token: PASTE_SYNOLOGY_EVENT_API_TOKEN
 ```
 
-For DSM custom providers that cannot add the header, the Synology endpoint also
+`Authorization: Bearer PASTE_SYNOLOGY_EVENT_API_TOKEN` is accepted as well. For
+DSM custom providers that cannot add a header, the Synology endpoint also
 accepts one query token:
 
 ```text
-http://192.0.2.164:18082/synology/events?token=PASTE_64_CHARACTER_HEX_SECRET
+http://192.0.2.164:18080/synology/events?token=PASTE_SYNOLOGY_EVENT_API_TOKEN
 ```
 
 Use the private direct address, restrict the host port to the management
@@ -139,68 +132,55 @@ network, and avoid a reverse proxy that records query strings. Nowlert
 suppresses HTTP access logs. Duplicate query tokens and duplicate form fields
 are rejected.
 
-## Development validation
+## Test the receiver
 
-With host port `18082` mapped to container port `8080`, test the committed JSON
-fixture without printing the secret:
+With the production Compose file, host port `18080` maps to container port
+`8080`. Create the Synology token described above, then from a source
+checkout test the packaged JSON event. `read -rs` keeps the token out of the
+shell history and the terminal:
 
 ```bash
-TOKEN=$(python3 - <<'PY'
-import yaml
-from pathlib import Path
-
-data = yaml.safe_load(Path("config/config.yaml").read_text()) or {}
-print((data.get("http") or {}).get("shared_secret", ""))
-PY
-)
+read -rs -p 'Synology Event API token: ' TOKEN; echo
 
 curl -sS -o /dev/null -w 'missing_token=%{http_code}\n' \
   -H 'Content-Type: application/json' \
   --data @tests/fixtures/synology/backup_failure.json \
-  http://127.0.0.1:18082/synology/events
+  http://127.0.0.1:18080/synology/events
 
 curl -sS -o /dev/null -w 'authenticated=%{http_code}\n' \
   -H 'Content-Type: application/json' \
   -H "X-Nowlert-Token: ${TOKEN}" \
   --data @tests/fixtures/synology/backup_failure.json \
-  http://127.0.0.1:18082/synology/events
+  http://127.0.0.1:18080/synology/events
 
 unset TOKEN
 ```
 
-Expected responses are `401` and `204`.
+Expected responses are `401` and `204`. A `401` on the second request means
+the token is wrong or does not allow **Synology**.
 
-Replay the synthetic email fixture after the SMTP listener is ready:
+Replay the packaged test email after the SMTP listener is ready (port `8025`
+in the production Compose file):
 
 ```bash
 python3 scripts/replay_email.py \
   tests/fixtures/synology/storage_degraded.eml \
   --host 127.0.0.1 \
-  --port 8026
+  --port 8025
 ```
 
-## Additional compatibility validation
+## Other DSM versions and events
 
-When validating additional DSM versions and event families:
-
-1. record the exact DSM version, NAS model, and transport;
-2. send DSM's built-in test through email and a custom POST provider;
-3. capture only sanitized structure and confirm actual variable names and
-   content type;
-4. validate success, warning, critical, and recovery where safely available;
-5. validate representative storage, disk/SMART, backup, replication, UPS,
-   package, security, and availability events;
-6. confirm authentication, routing, and visible Discord/Teams details;
-7. ensure no production identifiers, tokens, URLs, or raw payloads enter the
-   repository.
-
-Issue #43 records the completed baseline validation. New warning/failure
-templates or DSM-specific differences should be tracked as compatibility
-issues without changing the validated status of the existing SMTP and webhook
-contracts.
+Another DSM version or event family usually works through the same webhook or
+SMTP path. Check it with DSM's built-in test (email and a custom POST
+provider), then look at the event in **Delivery history**. If an event's
+fields or wording are not recognised, report it as a compatibility issue with
+the DSM version, NAS model and transport, and a sanitized copy of the event
+(no hostnames, addresses, tokens or URLs).
 
 ## Rollback
 
-Disable the DSM email/custom webhook target and remove `routing.synology`. If
-the HTTP listener is still used by UniFi, Portainer, or Proxmox, keep it
-enabled. Existing sources and routes are unchanged.
+Disable the DSM email/custom webhook target, then in **Destinations** open each
+destination that receives Synology alerts, choose **Edit → Manage routes** and
+clear the Synology routes. If the HTTP listener is still used by UniFi,
+Portainer, or Proxmox, keep it enabled. Other sources and routes are unchanged.

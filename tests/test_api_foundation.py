@@ -381,6 +381,7 @@ def test_generic_event_api_enforces_source_scope_and_returns_delivery_state():
     assert status == 202
     assert response == {"accepted": True, "delivered": True}
     assert [item.source for item in router.items] == ["home_lab"]
+    assert router.items[0].metadata["_input_type"] == "HTTP"
 
     denied = dict(event, source="other")
     status, _ = service.handle("POST", "/api/events", denied, headers, "127.0.0.2")
@@ -436,6 +437,7 @@ def test_generic_event_preview_and_test_send_use_bounded_event_payload():
     assert status == 200
     assert response == {"delivered": True}
     assert router.items[-1].source == "home_lab"
+    assert router.items[-1].metadata["_input_type"] == "HTTP"
 
 
 def test_health_is_public_only_when_api_is_enabled():
@@ -465,3 +467,54 @@ def test_mask_secrets_does_not_mutate_input():
     masked = mask_secrets(value)
     assert masked["nested"]["password"] == "<configured>"
     assert value["nested"]["password"] == "secret"
+
+
+@pytest.mark.parametrize(
+    "severity",
+    [
+        "debug",
+        "notice",
+        "normal",
+        "informational",
+        "alert",
+        "caution",
+        "cleared",
+        "average",
+        "high",
+        "disaster",
+        "failure",
+        "not classified",
+    ],
+)
+def test_generic_event_api_accepts_builtin_preview_severities(severity):
+    secret = "synthetic-preview-severity-secret"
+    config = Configuration(
+        token_config(
+            hash_token(secret),
+            sources=("*",),
+            role="admin",
+        )
+    )
+    router = Router()
+    service = APIService(Dispatcher(), router, config)
+    headers = {"Authorization": f"Bearer {secret}"}
+    event = {
+        "schema": "nowlert.event.v1",
+        "source": "preview_source",
+        "title": "Synthetic preview severity",
+        "message": "Preview severity validation.",
+        "severity": severity,
+        "status": "active",
+    }
+
+    status, response = service.handle(
+        "POST",
+        "/api/events",
+        event,
+        headers,
+        "127.0.0.1",
+    )
+
+    assert status == 202
+    assert response == {"accepted": True, "delivered": True}
+    assert router.items[-1].metadata["severity"] == severity

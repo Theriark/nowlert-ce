@@ -6,6 +6,7 @@ from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import Any
 
+from constants.severity import CRITICAL_WORDS, INFORMATION_WORDS, RESOLVED_WORDS, WARNING_WORDS
 from formatters.base import BaseFormatter
 from version import VERSION
 
@@ -46,6 +47,7 @@ class DiscordCardData:
     event_icon: str = "🔔"
     details: tuple[DiscordFact, ...] = ()
     url: str = ""
+    notification: Any = None
 
 
 class DiscordCardFormatter(BaseFormatter):
@@ -89,7 +91,10 @@ class DiscordCardFormatter(BaseFormatter):
             data.status,
             data.severity,
         )
-        state = self._label(data.state) or default_state
+        state = self._label(data.state) or self._discord_header_state(
+            default_state,
+            data.severity,
+        )
         severity = self._label(data.severity) or default_state
         category = self._label(data.category) or "Event"
         source_area = self._truncate(
@@ -140,7 +145,22 @@ class DiscordCardFormatter(BaseFormatter):
         self._set_discord_thumbnail(embed, data.source)
         self._enforce_discord_budget(embed)
         self._finish_discord_footer(embed)
-        return {"embeds": [embed]}
+        payload = {"embeds": [embed]}
+        if data.notification is None:
+            return payload
+
+        # Classic Embed v1 is the formatter contract itself, not an
+        # adapter-only post-processing step. Components V2 returns above
+        # before this path is reached.
+        from formatters.discord_classic_v1 import render_classic_embed_v1
+
+        rendered = self._sanitize_payload(
+            render_classic_embed_v1(data.notification, payload)
+        )
+        embeds = rendered.get("embeds") if isinstance(rendered, dict) else None
+        if isinstance(embeds, list) and embeds and isinstance(embeds[0], dict):
+            self._enforce_discord_budget(embeds[0])
+        return rendered
 
     def _render_discord_components_v2(
         self,
@@ -148,16 +168,24 @@ class DiscordCardFormatter(BaseFormatter):
     ) -> dict[str, Any]:
         """Render one responsive Discord Components V2 card.
 
-        This is intentionally opt-in while the layout is validated against a
-        real webhook on desktop and mobile. Legacy embed formatters continue
-        to use :meth:`_render_discord_card`.
+        Xen Orchestra keeps the same shared Components V2 shell as the other
+        integrations, but uses the approved source-specific backup geometry.
         """
 
+        is_xo = data.source == "xo" and data.notification is not None
         status_icon, color, default_state = self._discord_status(
             data.status,
             data.severity,
         )
-        state = self._label(data.state) or default_state
+        if is_xo:
+            status_icon, color, default_state = self._discord_xo_status(
+                data.notification
+            )
+
+        state = self._label(data.state) or self._discord_header_state(
+            default_state,
+            data.severity,
+        )
         severity = self._label(data.severity) or default_state
         category = self._label(data.category) or "Event"
         source_area = self._truncate(
@@ -169,21 +197,62 @@ class DiscordCardFormatter(BaseFormatter):
         message = self._truncate(data.message or event, 1000)
         event_time = self._format_datetime(data.event_time)
 
-        title_text = (
-            f"### {data.device_icon} {status_icon} {device} • {event}"
-        )
-        context_text = (
-            f"-# {data.integration} • {status_icon} **{state}** • "
-            f"{data.source_area_icon} {source_area}"
-        )
+        if is_xo:
+            notification = data.notification
+            source_area = self._truncate(
+                str(notification.repository or data.source_area or "Backup").strip(),
+                280,
+            )
+            device = self._truncate(
+                notification.job_name
+                or notification.title
+                or notification.subject
+                or data.device
+                or "Xen Orchestra backup",
+                180,
+            )
+            event = self._truncate(data.event or default_state, 180)
+            message = self._truncate(
+                notification.subject
+                or notification.body
+                or data.message
+                or f"Backup report for {device}",
+                1000,
+            )
+            event_time = self._discord_xo_time(
+                notification.end_time or notification.start_time
+            )
+            title_text = "### 🗄️ Xen Orchestra"
+            context_text = f"-# {source_area}"
+            xo_status_text = (
+                f"### {status_icon} {event}\n"
+                f"-# {device}"
+            )
+        else:
+            title_text = (
+                f"### {data.device_icon} {status_icon} {device} • {event}"
+            )
+            context_text = (
+                f"-# {data.integration} • {status_icon} **{state}** • "
+                f"{data.source_area_icon} {source_area}"
+            )
+
         icon_url = self._discord_product_icon_url(data.source)
         if icon_url:
             header = {
                 "type": self.COMPONENT_TYPE_SECTION,
-                "components": [
-                    self._discord_v2_text(title_text),
-                    self._discord_v2_text(context_text),
-                ],
+                "components": (
+                    [
+                        self._discord_v2_text(title_text),
+                        self._discord_v2_text(context_text),
+                        self._discord_v2_text(xo_status_text),
+                    ]
+                    if is_xo
+                    else [
+                        self._discord_v2_text(title_text),
+                        self._discord_v2_text(context_text),
+                    ]
+                ),
                 "accessory": {
                     "type": self.COMPONENT_TYPE_THUMBNAIL,
                     "media": {"url": icon_url},
@@ -214,20 +283,43 @@ class DiscordCardFormatter(BaseFormatter):
             self._discord_v2_text("  •  ".join(metrics)),
         ]
 
-        details = self._discord_v2_details(data.details)
+        if is_xo:
+            details = self._discord_v2_xo_details(
+                data.notification,
+                data.details,
+            )
+        else:
+            generic_details = self._discord_v2_details(data.details)
+            details = (
+                f"**📋 Event details**\n{generic_details}"
+                if generic_details
+                else ""
+            )
+
         if details:
             children.extend((
                 self._discord_v2_separator(),
-                self._discord_v2_text(
-                    f"**📋 Event details**\n{details}",
-                ),
+                self._discord_v2_text(details),
             ))
+
+        if is_xo:
+            vm_layout = self._discord_v2_xo_vm_layout(data.notification)
+            if vm_layout:
+                children.extend((
+                    self._discord_v2_separator(divider=False),
+                    self._discord_v2_text(vm_layout),
+                ))
+
+        footer = f"-# Theriark • Nowlert v{VERSION}"
+        if is_xo:
+            footer = (
+                f"-# Theriark - Nowlert v{VERSION}  ·  "
+                "Xen Orchestra Notification"
+            )
 
         children.extend((
             self._discord_v2_separator(),
-            self._discord_v2_text(
-                f"-# Theriark • Nowlert v{VERSION}",
-            ),
+            self._discord_v2_text(footer),
         ))
 
         return {
@@ -240,6 +332,302 @@ class DiscordCardFormatter(BaseFormatter):
                 }
             ],
         }
+
+    @staticmethod
+    def _discord_xo_status(notification) -> tuple[str, int, str]:
+        """Return the approved success/failure/skipped XO lifecycle."""
+
+        value = str(getattr(notification, "status", "") or "").strip().casefold()
+        failed = int(getattr(notification, "vm_failed", 0) or 0)
+        skipped = int(getattr(notification, "vm_skipped", 0) or 0)
+
+        if value in {"failure", "failed", "error", "critical"} or failed:
+            return "🚨", 0xED4245, "Failure"
+        if value in {"skipped", "warning"} or skipped:
+            return "ℹ️", 0x3498DB, "Skipped"
+        return "✅", 0x57F287, "Success"
+
+    def _discord_xo_time(self, value: Any) -> str:
+        """Keep XO's source UTC timestamp presentation used by the approved card."""
+
+        if not self._meaningful_fact(value):
+            return ""
+        return self._truncate(str(value).strip(), 120)
+
+    def _discord_v2_xo_details(
+        self,
+        notification,
+        details: tuple[DiscordFact, ...],
+    ) -> str:
+        """Render the approved two-column XO operator panel."""
+
+        facts = {
+            str(fact.label): fact.value
+            for fact in details
+            if self._meaningful_fact(fact.value)
+        }
+        left = (
+            ("🧰 Mode", getattr(notification, "mode", "")),
+            ("⏱ Duration", facts.get("Duration", "")),
+            ("📦 Transfer size", getattr(notification, "transfer_size", "")),
+            ("🚀 Speed", getattr(notification, "transfer_speed", "")),
+        )
+        right = (
+            ("💾 Repository", getattr(notification, "repository", "")),
+            (
+                "▶ Started",
+                self._discord_xo_time(getattr(notification, "start_time", "")),
+            ),
+            (
+                "🏁 Finished",
+                self._discord_xo_time(getattr(notification, "end_time", "")),
+            ),
+            ("📊 Result", facts.get("Result", "")),
+        )
+
+        lines = []
+        for (left_label, left_value), (right_label, right_value) in zip(
+            left,
+            right,
+        ):
+            left_text = self._discord_xo_grid_fact(left_label, left_value)
+            right_text = self._discord_xo_grid_fact(right_label, right_value)
+            if left_text and right_text:
+                lines.append(f"{left_text:<34}{right_text}")
+            elif left_text:
+                lines.append(left_text)
+            elif right_text:
+                lines.append(right_text)
+
+        for label in ("Run ID", "Job ID"):
+            value = facts.get(label, "")
+            if self._meaningful_fact(value):
+                lines.append(
+                    self._discord_xo_grid_fact(f"🆔 {label}", value)
+                )
+
+        if not lines:
+            return ""
+        return (
+            "**📋 Event details**\n"
+            + self._discord_xo_code_panel(lines)
+        )
+
+    def _discord_v2_xo_vm_layout(self, notification) -> str:
+        """Render XO VM outcomes as compact grid panels matching the approved card."""
+
+        successful = self._discord_xo_vm_entries(
+            notification,
+            getattr(notification, "successful_vms", []),
+            include_reason=False,
+        )
+        failed = self._discord_xo_vm_entries(
+            notification,
+            getattr(notification, "failed_vms", []),
+            include_reason=True,
+        )
+        skipped = self._discord_xo_vm_entries(
+            notification,
+            getattr(notification, "skipped_vms", []),
+            include_reason=True,
+        )
+
+        blocks = []
+        if successful and failed:
+            blocks.append(
+                self._discord_xo_two_group_panel(
+                    "✅ SUCCESSFUL VMS",
+                    successful,
+                    "❌ FAILED VM" if len(failed) == 1 else "❌ FAILED VMS",
+                    failed,
+                )
+            )
+            successful = []
+            failed = []
+        elif successful and skipped:
+            blocks.append(
+                self._discord_xo_two_group_panel(
+                    "✅ SUCCESSFUL VMS",
+                    successful,
+                    "⚠ SKIPPED VM" if len(skipped) == 1 else "⚠ SKIPPED VMS",
+                    skipped,
+                )
+            )
+            successful = []
+            skipped = []
+
+        if successful:
+            blocks.append(self._discord_xo_success_grid(successful))
+        if failed:
+            blocks.append(
+                self._discord_xo_single_group_panel(
+                    "❌ FAILED VM" if len(failed) == 1 else "❌ FAILED VMS",
+                    failed,
+                )
+            )
+        if skipped:
+            blocks.append(
+                self._discord_xo_single_group_panel(
+                    "⚠ SKIPPED VM" if len(skipped) == 1 else "⚠ SKIPPED VMS",
+                    skipped,
+                )
+            )
+
+        return "\n".join(block for block in blocks if block)
+
+    def _discord_xo_vm_entries(
+        self,
+        notification,
+        values,
+        *,
+        include_reason: bool,
+    ) -> list[tuple[str, str, str]]:
+        """Return bounded VM name/transfer/reason rows without changing source data."""
+
+        if not isinstance(values, list):
+            return []
+
+        details = getattr(notification, "vm_details", {}) or {}
+        entries = []
+        for raw_name in values[:10]:
+            name = self._discord_xo_cell(raw_name, 90)
+            if not name:
+                continue
+            detail = details.get(raw_name, {})
+            if not isinstance(detail, dict):
+                detail = {}
+
+            transfer = []
+            if self._meaningful_fact(detail.get("size")):
+                transfer.append(
+                    f"📦 {self._discord_xo_cell(detail.get('size'), 60)}"
+                )
+            if self._meaningful_fact(detail.get("speed")):
+                transfer.append(
+                    f"🚀 {self._discord_xo_cell(detail.get('speed'), 60)}"
+                )
+            repository = detail.get("repository")
+            if (
+                self._meaningful_fact(repository)
+                and repository != getattr(notification, "repository", "")
+            ):
+                transfer.append(
+                    f"💾 {self._discord_xo_cell(repository, 90)}"
+                )
+
+            reason = ""
+            if include_reason and self._meaningful_fact(detail.get("error")):
+                reason = self._discord_xo_cell(detail.get("error"), 300)
+
+            entries.append((name, " • ".join(transfer), reason))
+        return entries
+
+    def _discord_xo_success_grid(
+        self,
+        entries: list[tuple[str, str, str]],
+    ) -> str:
+        """Render up to three successful VMs per row like the approved mockup."""
+
+        lines = [f"✅ SUCCESSFUL VMS ({len(entries)})"]
+        width = 27
+        for offset in range(0, len(entries), 3):
+            row = entries[offset : offset + 3]
+            names = [f"✅ {name}" for name, _facts, _reason in row]
+            facts = [facts or "—" for _name, facts, _reason in row]
+            lines.append(
+                "".join(f"{value:<{width}}" for value in names).rstrip()
+            )
+            lines.append(
+                "".join(f"{value:<{width}}" for value in facts).rstrip()
+            )
+        return self._discord_xo_code_panel(lines)
+
+    def _discord_xo_two_group_panel(
+        self,
+        left_title: str,
+        left_entries: list[tuple[str, str, str]],
+        right_title: str,
+        right_entries: list[tuple[str, str, str]],
+    ) -> str:
+        """Render success and failed/skipped groups as two visual columns."""
+
+        width = 39
+        left_heading = f"{left_title} ({len(left_entries)})"
+        right_heading = f"{right_title} ({len(right_entries)})"
+        lines = [f"{left_heading:<{width}}{right_heading}".rstrip()]
+        rows = max(len(left_entries), len(right_entries))
+        reasons = []
+        for index in range(rows):
+            left = (
+                left_entries[index]
+                if index < len(left_entries)
+                else ("", "", "")
+            )
+            right = (
+                right_entries[index]
+                if index < len(right_entries)
+                else ("", "", "")
+            )
+
+            left_name = f"✅ {left[0]}" if left[0] else ""
+            right_icon = "❌" if right_title.startswith("❌") else "⚠"
+            right_name = f"{right_icon} {right[0]}" if right[0] else ""
+            lines.append(f"{left_name:<{width}}{right_name}".rstrip())
+
+            left_facts = left[1] or ""
+            right_facts = right[1] or ""
+            if left_facts or right_facts:
+                lines.append(
+                    f"{left_facts:<{width}}{right_facts}".rstrip()
+                )
+            if right[2]:
+                reasons.append(f"↳ {right_icon} {right[2]}")
+
+        lines.extend(reasons)
+        return self._discord_xo_code_panel(lines)
+
+    def _discord_xo_single_group_panel(
+        self,
+        title: str,
+        entries: list[tuple[str, str, str]],
+    ) -> str:
+        """Render one failed/skipped group when no paired success group exists."""
+
+        icon = "❌" if title.startswith("❌") else "⚠"
+        lines = [f"{title} ({len(entries)})"]
+        for name, facts, reason in entries:
+            lines.append(f"{icon} {name}")
+            if facts:
+                lines.append(facts)
+            if reason:
+                lines.append(f"↳ {icon} {reason}")
+        return self._discord_xo_code_panel(lines)
+
+    def _discord_xo_grid_fact(self, label: str, value) -> str:
+        """Format one compact key/value item used by the XO details grid."""
+
+        if not self._meaningful_fact(value):
+            return ""
+        safe_label = self._discord_xo_cell(label, 32)
+        safe_value = self._discord_xo_cell(value, 340)
+        return f"{safe_label}: {safe_value}"
+
+    def _discord_xo_cell(self, value, limit: int) -> str:
+        """Flatten one value so source text cannot break the grid/code fence."""
+
+        text = self._sanitize_text(value).replace("\r", " ").replace("\n", " ")
+        text = " ".join(text.split()).replace(chr(96) * 3, "'''")
+        return self._truncate(text, limit)
+
+    def _discord_xo_code_panel(self, lines: list[str]) -> str:
+        """Wrap one visual panel while always retaining the closing code fence."""
+
+        content = "\n".join(line.rstrip() for line in lines if line).strip()
+        content = content.replace(chr(96) * 3, "'''")
+        if len(content) > 1740:
+            content = self._truncate(content, 1739).rstrip() + "…"
+        fence = chr(96) * 3
+        return f"{fence}text\n{content or '—'}\n{fence}"
 
     def _discord_v2_details(
         self,
@@ -259,7 +647,7 @@ class DiscordCardFormatter(BaseFormatter):
     def _discord_v2_text(self, content: Any) -> dict[str, Any]:
         """Build a Text Display without allowing source text to ping users."""
 
-        safe = self._truncate(content, 2000).replace("@", "@\u200b")
+        safe = self._truncate(content, 2000).replace("@", "@​")
         return {
             "type": self.COMPONENT_TYPE_TEXT_DISPLAY,
             "content": safe or "—",
@@ -295,7 +683,7 @@ class DiscordCardFormatter(BaseFormatter):
         if str(last.get("value") or "").endswith(self.SEPARATOR):
             self._trim_discord_description_for_budget(embed)
             return
-        if last.get("name") == "\u200b" and not last.get(
+        if last.get("name") == "​" and not last.get(
             "inline",
             True,
         ):
@@ -374,7 +762,7 @@ class DiscordCardFormatter(BaseFormatter):
                     f"📋 **Event details**\n{chunk}"
                 )
             fields.append({
-                "name": "\u200b",
+                "name": "​",
                 "value": chunk,
                 "inline": False,
             })
@@ -382,7 +770,7 @@ class DiscordCardFormatter(BaseFormatter):
 
     def _discord_separator(self) -> dict[str, Any]:
         return {
-            "name": "\u200b",
+            "name": "​",
             "value": self.SEPARATOR,
             "inline": False,
         }
@@ -394,7 +782,7 @@ class DiscordCardFormatter(BaseFormatter):
         value: Any,
         inline: bool = True,
     ) -> dict[str, Any]:
-        name = f"{icon} {label}".strip() or "\u200b"
+        name = f"{icon} {label}".strip() or "​"
         return {
             "name": self._truncate(name, 256),
             "value": self._truncate(value, 1024) or "—",
@@ -447,18 +835,9 @@ class DiscordCardFormatter(BaseFormatter):
     def _discord_status(status: Any, severity: Any = "") -> tuple[str, int, str]:
         status_value = str(status or "").strip().casefold()
         severity_value = str(severity or "").strip().casefold()
-        resolved = {
-            "cleared", "normal", "ok", "recovered", "resolved", "success",
-            "successful",
-        }
-        critical = {
-            "critical", "danger", "disaster", "emergency", "error",
-            "failed", "failure", "high",
-        }
-        warning = {
-            "alert", "average", "caution", "degraded", "medium", "warn",
-            "warning",
-        }
+        resolved = RESOLVED_WORDS
+        critical = CRITICAL_WORDS
+        warning = WARNING_WORDS
 
         # Current state wins over historical severity on recovery cards.
         if status_value in resolved:
@@ -474,6 +853,29 @@ class DiscordCardFormatter(BaseFormatter):
         if severity_value in resolved:
             return "✅", 0x2ECC71, "Resolved"
         return "ℹ️", 0x3498DB, "Information"
+
+    # Severities that genuinely mean "informational". Anything else that lands
+    # in the catch-all bucket (debug, notice, not classified, ...) keeps its own
+    # label in the header so the header badge never claims a severity the
+    # event did not carry while the Severity metric prints the real value.
+    INFORMATION_SEVERITIES = INFORMATION_WORDS
+
+    @classmethod
+    def _discord_header_state(cls, default_state: str, severity: Any) -> str:
+        """Header badge label when the event carries no explicit state.
+
+        Bucketed states (Resolved, Critical, Warning) stay as they are: a
+        recovery card says Resolved even when the raw severity is Ok. Only the
+        catch-all Information bucket defers to the raw severity label, so a
+        Debug event reads "Debug" in the header and "Severity: Debug" below.
+        """
+
+        if default_state != "Information":
+            return default_state
+        severity_value = str(severity or "").strip().casefold()
+        if not severity_value or severity_value in cls.INFORMATION_SEVERITIES:
+            return "Information"
+        return cls._label(severity) or "Information"
 
     @staticmethod
     def _category_icon(category: Any) -> str:

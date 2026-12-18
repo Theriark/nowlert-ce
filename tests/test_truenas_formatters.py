@@ -9,6 +9,7 @@ from email.parser import BytesParser
 from pathlib import Path
 
 import pytest
+from PIL import ImageDraw
 
 import outputs.discord as discord_output_module
 import outputs.teams as teams_output_module
@@ -32,20 +33,47 @@ def fixture_notification(name: str = "grouped_alerts.eml"):
         return Parser().parse(BytesParser(policy=policy.default).parse(fixture))
 
 
+def test_grouped_modern_alarm_uses_supported_text_glyph(monkeypatch):
+    notification = fixture_notification()
+    drawn = []
+    original = ImageDraw.ImageDraw.text
+
+    def capture(self, xy, text, *args, **kwargs):
+        drawn.append(str(text))
+        if "! Replication alert" in str(text):
+            font = kwargs["font"]
+            assert bytes(font.getmask("!")) != bytes(font.getmask("\uffff"))
+        return original(self, xy, text, *args, **kwargs)
+
+    monkeypatch.setattr(ImageDraw.ImageDraw, "text", capture)
+    assert DiscordOutput().render_modern_image(notification)
+    rendered = " ".join(drawn)
+    assert "! Replication alert — Failed" in rendered
+    assert "🚨" not in rendered
+    for context in ("SYNTHETIC-POOL", "SYNTHETIC-REPLICATION", "SYNTHETIC-UPS", "SYNTHETIC-DISK-01"):
+        assert context in rendered
+
+
 def test_discord_and_teams_payloads_contain_operational_details():
     notification = fixture_notification()
     discord = TrueNASDiscordFormatter().format(notification)
     teams = TrueNASTeamsFormatter().format(notification)
+    discord_text = json.dumps(discord)
+    teams_text = json.dumps(teams)
+
     for expected in (
         "SYNTHETIC-TRUENAS",
         "SYNTHETIC-POOL",
         "SYNTHETIC-REPLICATION",
-        "Cleared",
         "Severity",
-        f"Nowlert v{VERSION}",
     ):
-        assert expected in json.dumps(discord)
-        assert expected in json.dumps(teams)
+        assert expected in discord_text
+        assert expected in teams_text
+
+    assert "Failed" in discord_text
+    assert discord["embeds"][0]["footer"] == {"text": "🦉 Nowlert CE • Classic Card"}
+    assert "Cleared" in teams_text
+    assert f"Nowlert v{VERSION}" in teams_text
 
 
 def test_rendered_cards_redact_session_and_token_values():
@@ -214,12 +242,12 @@ def test_discord_aggregate_payload_limits_retain_essential_fields():
     assert all(len(field["name"]) <= 256 for field in embed["fields"])
     assert all(len(field["value"]) <= 1024 for field in embed["fields"])
     serialized = json.dumps(embed)
+    assert "50 TrueNAS alerts were reported in one notification." in serialized
     for essential in (
-        "Essential TrueNAS message",
         "SYNTHETIC-TRUENAS",
-        "Backup",
-        "Failure",
-        "Critical",
+        "Failed",
+        "critical",
         "50",
     ):
         assert essential in serialized
+    assert "**Category:**" not in serialized

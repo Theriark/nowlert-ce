@@ -15,14 +15,27 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from api.schema import validate_config
-from api.security import TokenAuthenticator, hash_token
+from api.security import TokenAuthenticator, hash_token, legacy_token_sources
 from integrations.catalog import canonical_source, infer_input_type
-from outputs.settings import OUTPUT_TYPES, normalize_output_settings
+from outputs.settings import (
+    OUTPUT_TYPES,
+    merge_api_only_webhook_settings,
+    normalize_output_settings,
+    requests_activation,
+    review_webhook_save,
+    validate_destination_secret_url,
+    validate_mobile_publish_key,
+)
 from storage.api_tokens import APITokenStore
 from storage.audit_events import AuditEventStore
-from storage.destinations import DestinationStore
+from storage.destinations import PRIVATE_NETWORK_TARGET_NAMESPACE, DestinationStore
 from storage.ownership import Actor
-from storage.routes import RouteStore, route_priority_name, route_priority_value
+from storage.routes import (
+    RouteStore,
+    available_route_name,
+    route_priority_name,
+    route_priority_value,
+)
 from storage.secrets import SecretStore
 from storage.integrations import IntegrationCategoryStore
 from storage.settings import (
@@ -95,6 +108,7 @@ class UnifiedConfigurationService:
         self.settings = SettingsStore(database, audit=self.audit)
         self.integration_categories = IntegrationCategoryStore(database)
         self._fingerprint = ""
+        self._last_status = None
 
     @property
     def database_authoritative(self) -> bool:
@@ -110,115 +124,135 @@ class UnifiedConfigurationService:
     def synchronize(self, *, force: bool = False) -> ConfigurationSyncStatus:
         """Migrate legacy YAML once, then only refresh the runtime overlay."""
 
+        if self.database.in_shared_read():
+            # Never wait for the sync lock while holding a read connection:
+            # the lock holder may be waiting for a connection behind a
+            # maintenance() waiter, which waits for this connection.
+            # Another request is synchronizing right now, so use
+            # the latest result.
+            if not _SYNC_LOCK.acquire(blocking=False):
+                return self._last_status or ConfigurationSyncStatus(True, False, self._fingerprint or "", None)
+            try:
+                return self._synchronize(force=force)
+            finally:
+                _SYNC_LOCK.release()
         with _SYNC_LOCK:
-            _reloaded, refresh_errors = self.config_service.refresh()
-            try:
-                source = self.config_service.source_text()
-                data = self._decode(source)
-            except (OSError, ValueError) as error:
-                return ConfigurationSyncStatus(
-                    False,
-                    False,
-                    "",
-                    None,
-                    (str(error),),
-                )
-            errors = tuple(validate_config(data))
-            if refresh_errors:
-                errors = tuple(dict.fromkeys([*refresh_errors, *errors]))
-            if errors:
-                return ConfigurationSyncStatus(False, False, "", None, errors)
+            return self._synchronize(force=force)
 
-            owner_id = self._configuration_owner()
+    def _synchronize(self, *, force: bool) -> ConfigurationSyncStatus:
+        status = self._synchronize_locked(force=force)
+        self._last_status = status
+        return status
+
+    def _synchronize_locked(self, *, force: bool) -> ConfigurationSyncStatus:
+        _reloaded, refresh_errors = self.config_service.refresh()
+        try:
+            source = self.config_service.source_text()
+            data = self._decode(source)
+        except (OSError, ValueError) as error:
+            return ConfigurationSyncStatus(
+                False,
+                False,
+                "",
+                None,
+                (str(error),),
+            )
+        errors = tuple(validate_config(data))
+        if refresh_errors:
+            errors = tuple(dict.fromkeys([*refresh_errors, *errors]))
+        if errors:
+            return ConfigurationSyncStatus(False, False, "", None, errors)
+
+        owner_id = self._configuration_owner()
+        fingerprint = hashlib.sha256(source.encode("utf-8")).hexdigest()
+        platform = data.get("platform") if isinstance(data.get("platform"), dict) else {}
+        model = str(platform.get("configuration_model") or "").strip().casefold()
+
+        if model == CONFIGURATION_MODEL:
+            migrated_xo_routes = self._migrate_v251_xo_route_filters()
+            overlay_errors = self._apply_runtime_overlay()
+            changed = (
+                migrated_xo_routes > 0
+                or force
+                or fingerprint != self._fingerprint
+            )
+            self._fingerprint = fingerprint
+            return ConfigurationSyncStatus(
+                True,
+                changed,
+                fingerprint,
+                owner_id,
+                tuple(
+                    f"{item['namespace']}.{item['resource']}: {item['message']}"
+                    for item in overlay_errors
+                ),
+            )
+
+        if model not in {"", LEGACY_CONFIGURATION_MODEL}:
+            return ConfigurationSyncStatus(
+                False,
+                False,
+                fingerprint,
+                owner_id,
+                (f"unsupported configuration model: {model}",),
+            )
+
+        if owner_id is None:
+            return ConfigurationSyncStatus(
+                False,
+                False,
+                fingerprint,
+                None,
+                ("create the first administrator before resource migration",),
+            )
+
+        actor = Actor(owner_id, "admin")
+        try:
+            candidate = deepcopy(data)
+            self._migrate_integration_model(candidate)
+            changed = self._synchronize_data(actor, candidate, remove_stale=True)
+            imported_tokens = self._import_legacy_tokens(actor, candidate)
+            imported_settings = self._import_legacy_settings(candidate)
+            migrated_xo_routes = self._migrate_v251_xo_route_filters()
+            normalized = self._database_core_configuration(candidate)
+            with self.database.transaction() as connection:
+                connection.execute(
+                    "UPDATE destinations SET configuration_key = NULL "
+                    "WHERE configuration_key IS NOT NULL"
+                )
+                connection.execute(
+                    "UPDATE routes SET configuration_key = NULL "
+                    "WHERE configuration_key IS NOT NULL"
+                )
+            self.config_service.replace(normalized)
+            self._apply_runtime_overlay()
+            source = self.config_service.source_text()
             fingerprint = hashlib.sha256(source.encode("utf-8")).hexdigest()
-            platform = data.get("platform") if isinstance(data.get("platform"), dict) else {}
-            model = str(platform.get("configuration_model") or "").strip().casefold()
-
-            if model == CONFIGURATION_MODEL:
-                migrated_xo_routes = self._migrate_v251_xo_route_filters()
-                overlay_errors = self._apply_runtime_overlay()
-                changed = (
-                    migrated_xo_routes > 0
-                    or force
-                    or fingerprint != self._fingerprint
-                )
-                self._fingerprint = fingerprint
-                return ConfigurationSyncStatus(
-                    True,
-                    changed,
-                    fingerprint,
-                    owner_id,
-                    tuple(
-                        f"{item['namespace']}.{item['resource']}: {item['message']}"
-                        for item in overlay_errors
-                    ),
-                )
-
-            if model not in {"", LEGACY_CONFIGURATION_MODEL}:
-                return ConfigurationSyncStatus(
-                    False,
-                    False,
-                    fingerprint,
-                    owner_id,
-                    (f"unsupported configuration model: {model}",),
-                )
-
-            if owner_id is None:
-                return ConfigurationSyncStatus(
-                    False,
-                    False,
-                    fingerprint,
-                    None,
-                    ("create the first administrator before resource migration",),
-                )
-
-            actor = Actor(owner_id, "admin")
-            try:
-                candidate = deepcopy(data)
-                self._migrate_integration_model(candidate)
-                changed = self._synchronize_data(actor, candidate, remove_stale=True)
-                imported_tokens = self._import_legacy_tokens(actor, candidate)
-                imported_settings = self._import_legacy_settings(candidate)
-                migrated_xo_routes = self._migrate_v251_xo_route_filters()
-                normalized = self._database_core_configuration(candidate)
-                with self.database.transaction() as connection:
-                    connection.execute(
-                        "UPDATE destinations SET configuration_key = NULL "
-                        "WHERE configuration_key IS NOT NULL"
-                    )
-                    connection.execute(
-                        "UPDATE routes SET configuration_key = NULL "
-                        "WHERE configuration_key IS NOT NULL"
-                    )
-                self.config_service.replace(normalized)
-                self._apply_runtime_overlay()
-                source = self.config_service.source_text()
-                fingerprint = hashlib.sha256(source.encode("utf-8")).hexdigest()
-                self._fingerprint = fingerprint
-                self._audit(
-                    actor,
-                    "configuration.database_migrate",
-                    "success",
-                    {
-                        "tokens_imported": imported_tokens,
-                        "settings_imported": imported_settings,
-                        "xo_routes_migrated": migrated_xo_routes,
-                    },
-                )
-                return ConfigurationSyncStatus(
-                    True,
-                    True,
-                    fingerprint,
-                    owner_id,
-                )
-            except Exception as error:
-                return ConfigurationSyncStatus(
-                    False,
-                    False,
-                    fingerprint,
-                    owner_id,
-                    (f"resource migration failed: {error}",),
-                )
+            self._fingerprint = fingerprint
+            self._audit(
+                actor,
+                "configuration.database_migrate",
+                "success",
+                {
+                    "tokens_imported": imported_tokens,
+                    "settings_imported": imported_settings,
+                    "xo_routes_migrated": migrated_xo_routes,
+                },
+            )
+            return ConfigurationSyncStatus(
+                True,
+                True,
+                fingerprint,
+                owner_id,
+            )
+        except Exception as error:
+            return ConfigurationSyncStatus(
+                False,
+                False,
+                fingerprint,
+                owner_id,
+                (f"resource migration failed: {error}",),
+            )
 
     def list_destinations(self, actor: Actor) -> list:
         self.synchronize()
@@ -239,6 +273,20 @@ class UnifiedConfigurationService:
         enabled = self._boolean(data.get("enabled", True), "enabled")
         shared = self._boolean(data.get("shared", True), "shared")
         secret = data.get("secret")
+        # A new destination's custom transport is honoured at once.
+        settings, secret = review_webhook_save(
+            output_type,
+            {},
+            settings,
+            secret_sent=secret is not None,
+            secret=secret,
+            request_settings=data.get("settings"),
+            activate=True,
+        )
+        if output_type == "nowlert_mobile":
+            validate_mobile_publish_key(secret)
+        if secret is not None:
+            validate_destination_secret_url(output_type, secret)
         original = self.config_service.snapshot()
         candidate = deepcopy(original)
         self._assert_destination_name_available(candidate, display)
@@ -284,7 +332,12 @@ class UnifiedConfigurationService:
             excluding=(output_type, target),
         )
         if "settings" in data:
-            settings = normalize_output_settings(next_type, data["settings"])
+            settings = normalize_output_settings(
+                next_type,
+                merge_api_only_webhook_settings(
+                    output_type, next_type, current["settings"], data["settings"]
+                ),
+            )
         elif next_type == output_type:
             settings = current["settings"]
         else:
@@ -301,16 +354,30 @@ class UnifiedConfigurationService:
             if "shared" in data
             else current["shared"]
         )
-        if "secret" in data:
-            secret = data["secret"]
-        elif next_type == output_type:
-            secret = current["secret_value"]
-        else:
+        if "secret" not in data and next_type != output_type:
             raise ValueError(
                 "new credentials are required when changing destination type"
             )
+        # Only an administrator's save (the YAML destinations' owner) whose
+        # settings name a transport key or send "custom_transport": true turns
+        # the custom transport on; a URL-only edit keeps the stored signing
+        # key and credential headers.
+        settings, secret = review_webhook_save(
+            next_type,
+            current["settings"] if next_type == output_type else {},
+            settings,
+            stored_secret=current["secret_value"] if next_type == output_type else None,
+            secret_sent="secret" in data,
+            secret=data.get("secret", current["secret_value"]),
+            request_settings=data.get("settings"),
+            activate=requests_activation(data.get("settings")),
+        )
+        if "secret" in data:
+            validate_destination_secret_url(next_type, secret)
 
         next_target = target
+        if next_type == "nowlert_mobile":
+            validate_mobile_publish_key(secret)
         rebind = None
         if next_type != output_type:
             next_target = self._new_target(display, next_type, data=candidate)
@@ -482,18 +549,20 @@ class UnifiedConfigurationService:
         for name, settings in tokens.items():
             if not isinstance(settings, dict):
                 continue
+            # Same order and rules as the authentication and the one-way
+            # migration (TokenAuthenticator._expected_hash): a token whose
+            # credential that code cannot read is listed as unavailable, so
+            # the list never shows a token the migration would refuse.
             configured_by = "not configured"
-            credential_available = False
-            if settings.get("token_env"):
+            if settings.get("token_sha256") and len(str(settings["token_sha256"]).strip()) == 64:
+                configured_by = "SHA-256"
+            elif settings.get("token_env"):
                 configured_by = "environment"
-                credential_available = bool(os.environ.get(str(settings["token_env"])))
             elif settings.get("token_file"):
                 configured_by = "secret file"
-                path = Path(str(settings["token_file"]))
-                credential_available = path.is_file() and os.access(path, os.R_OK)
             elif settings.get("token_sha256"):
                 configured_by = "SHA-256"
-                credential_available = True
+            credential_available = bool(TokenAuthenticator._expected_hash(settings))
             sources = settings.get("sources") or []
             if isinstance(sources, str):
                 sources = [sources]
@@ -673,13 +742,13 @@ class UnifiedConfigurationService:
         for key, default in DEFAULT_INTEGRATION_SETTINGS.items():
             try:
                 values[key] = self.settings.get("integration", key, default)
-            except Exception as error:
+            except Exception:
                 values[key] = deepcopy(default)
                 errors.append(
                     {
                         "resource": key,
                         "code": "integration_settings_unavailable",
-                        "message": str(error),
+                        "message": "Integration settings could not be loaded.",
                     }
                 )
         return {"settings": values, "errors": errors}
@@ -737,7 +806,7 @@ class UnifiedConfigurationService:
                     actor.user_id,
                     display_name,
                     digest,
-                    source_scopes=values.get("sources", []),
+                    source_scopes=legacy_token_sources(name, values),
                     role=values.get("role", "application"),
                     rate_limit_per_minute=values.get("rate_limit_per_minute", 60),
                     enabled=enabled,
@@ -751,7 +820,7 @@ class UnifiedConfigurationService:
                     actor.user_id,
                     display_name,
                     digest,
-                    source_scopes=values.get("sources", []),
+                    source_scopes=legacy_token_sources(name, values),
                     role=values.get("role", "application"),
                     rate_limit_per_minute=values.get("rate_limit_per_minute", 60),
                     enabled=enabled,
@@ -1114,7 +1183,29 @@ class UnifiedConfigurationService:
                     ),
                 )
         self._sync_secret(actor, destination_id, display, spec["output_type"], spec["secret_value"])
+        # A configuration that approves or withdraws private-network delivery
+        # is recorded like the dedicated endpoint.
+        before = DestinationStore.private_network_allowed(row) if row is not None else False
+        after = DestinationStore.private_network_allowed(spec["settings"])
+        if before is not after:
+            self.audit.write(
+                actor,
+                "destination.approve_private_network" if after
+                else "destination.withdraw_private_network",
+                "destination",
+                destination_id,
+                "success",
+                {
+                    "owner_user_id": actor.user_id,
+                    "destination_name": display[:200],
+                    "changed": True,
+                },
+            )
         return self._destination_by_key(key)
+
+    def _secret_event(self, actor, destination_id, details) -> None:
+        # Recorded like the API's credential changes, never with the value.
+        self.audit.write(actor, "destination.secret", "destination", destination_id, "success", details)
 
     def _sync_secret(self, actor, destination_id, name, output_type, value):
         with self.database.connect() as connection:
@@ -1131,12 +1222,14 @@ class UnifiedConfigurationService:
                         (destination_id,),
                     )
                 self.secrets.delete(actor, secret_id)
+                self._secret_event(actor, destination_id, {"removed": True})
             return
         payload = self._secret_payload(value)
         if secret_id:
             current = self.secrets.resolve(actor, secret_id)
             if current != payload:
                 self.secrets.rotate(actor, secret_id, payload)
+                self._secret_event(actor, destination_id, {"rotated": True})
             return
         secret = self.secrets.create(
             actor,
@@ -1150,6 +1243,7 @@ class UnifiedConfigurationService:
                 "UPDATE destinations SET secret_id = ? WHERE id = ?",
                 (secret.id, destination_id),
             )
+        self._secret_event(actor, destination_id, {"configured": True})
 
     def _upsert_route(self, actor: Actor, spec: dict):
         key = spec["key"]
@@ -1189,6 +1283,9 @@ class UnifiedConfigurationService:
         if row is None:
             route_id = uuid.uuid4().hex
             with self.database.transaction() as connection:
+                # Route names are unique across all accounts; a YAML name
+                # another account already uses is stored as "Name (2)".
+                display, normalized = available_route_name(connection, display)
                 connection.execute(
                     """
                     INSERT INTO routes(
@@ -1216,6 +1313,9 @@ class UnifiedConfigurationService:
         else:
             route_id = str(row["id"])
             with self.database.transaction() as connection:
+                display, normalized = available_route_name(
+                    connection, display, excluding_id=route_id
+                )
                 connection.execute(
                     """
                     UPDATE routes
@@ -1262,6 +1362,11 @@ class UnifiedConfigurationService:
             secret_id = str(row["secret_id"]) if row["secret_id"] else None
             with self.database.transaction() as connection:
                 connection.execute("DELETE FROM destinations WHERE id = ?", (row["id"],))
+                # Its judged private-network target goes with it.
+                connection.execute(
+                    "DELETE FROM settings_records WHERE namespace = ? AND setting_key = ?",
+                    (PRIVATE_NETWORK_TARGET_NAMESPACE, str(row["id"])),
+                )
             if secret_id:
                 self.secrets.delete(actor, secret_id)
             changed = True

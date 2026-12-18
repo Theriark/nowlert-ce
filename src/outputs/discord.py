@@ -8,6 +8,10 @@ Discord output.
 
 from __future__ import annotations
 
+from formatters.discord_applications import ApplicationDiscordFormatter
+from formatters.discord_classic_v1 import is_xo_backup_report
+from parsers.application_alerts import NAMES as APPLICATION_NAMES
+
 import json
 from pathlib import Path
 from urllib.parse import (
@@ -18,9 +22,10 @@ from urllib.parse import (
     urlunsplit,
 )
 
-import requests
+import requests  # noqa: F401  (tests patch requests.post)
 
 from config import config
+from outputs.outbound_http import yaml_webhook_post
 from environment import compatible_environment
 from formatters.discord import DiscordFormatter
 from formatters.discord_generic import GenericDiscordFormatter
@@ -33,6 +38,7 @@ from formatters.discord_hardware import (
 )
 from formatters.discord_home_assistant import HomeAssistantDiscordFormatter
 from formatters.discord_portainer import PortainerDiscordFormatter
+from formatters.discord_prometheus import PrometheusDiscordFormatter
 from formatters.discord_proxmox import ProxmoxDiscordFormatter
 from formatters.discord_qnap import QNAPDiscordFormatter
 from formatters.discord_synology import SynologyDiscordFormatter
@@ -43,6 +49,27 @@ from formatters.discord_unifi import (
     UniFiProtectDiscordFormatter,
 )
 from formatters.discord_zabbix import ZabbixDiscordFormatter
+from formatters.modern_sections import without_repeated_classification
+from formatters.discord_modern_image import (
+    CheckmkDiscordModernImageRenderer,
+    DiscordModernImageRenderer,
+    GenericFallbackDiscordModernImageRenderer,
+    GrafanaDiscordModernImageRenderer,
+    HardwareDiscordModernImageRenderer,
+    HomeAssistantDiscordModernImageRenderer,
+    PortainerDiscordModernImageRenderer,
+    PrometheusDiscordModernImageRenderer,
+    ProxmoxDiscordModernImageRenderer,
+    QNAPDiscordModernImageRenderer,
+    RedfishDiscordModernImageRenderer,
+    SynologyDiscordModernImageRenderer,
+    TrueNASDiscordModernImageRenderer,
+    UniFiDriveDiscordModernImageRenderer,
+    UniFiNetworkDiscordModernImageRenderer,
+    UniFiProtectDiscordModernImageRenderer,
+    ZabbixDiscordModernImageRenderer,
+)
+from formatters.discord_xo_image import XenOrchestraDiscordImageRenderer
 from logger import log
 from models import Notification
 
@@ -59,11 +86,61 @@ class DiscordOutput:
     def __init__(self):
 
         self.default_formatter = GenericDiscordFormatter()
+        self.xo_image_renderer = XenOrchestraDiscordImageRenderer(self.ICON_DIR)
+        self.modern_image_renderer = DiscordModernImageRenderer(self.ICON_DIR)
+        self.zabbix_modern_image_renderer = ZabbixDiscordModernImageRenderer(
+            self.ICON_DIR
+        )
+        self.grafana_modern_image_renderer = GrafanaDiscordModernImageRenderer(
+            self.ICON_DIR
+        )
+        self.prometheus_modern_image_renderer = PrometheusDiscordModernImageRenderer(
+            self.ICON_DIR
+        )
+        self.portainer_modern_image_renderer = PortainerDiscordModernImageRenderer(
+            self.ICON_DIR
+        )
+        self.proxmox_modern_image_renderer = ProxmoxDiscordModernImageRenderer(
+            self.ICON_DIR
+        )
+        self.qnap_modern_image_renderer = QNAPDiscordModernImageRenderer(
+            self.ICON_DIR
+        )
+        self.synology_modern_image_renderer = SynologyDiscordModernImageRenderer(
+            self.ICON_DIR
+        )
+        self.truenas_modern_image_renderer = TrueNASDiscordModernImageRenderer(
+            self.ICON_DIR
+        )
+        self.unifi_network_modern_image_renderer = (
+            UniFiNetworkDiscordModernImageRenderer(self.ICON_DIR)
+        )
+        self.unifi_protect_modern_image_renderer = (
+            UniFiProtectDiscordModernImageRenderer(self.ICON_DIR)
+        )
+        self.unifi_drive_modern_image_renderer = UniFiDriveDiscordModernImageRenderer(
+            self.ICON_DIR
+        )
+        self.hardware_modern_image_renderer = HardwareDiscordModernImageRenderer(
+            self.ICON_DIR
+        )
+        self.home_assistant_modern_image_renderer = (
+            HomeAssistantDiscordModernImageRenderer(self.ICON_DIR)
+        )
+        self.redfish_modern_image_renderer = RedfishDiscordModernImageRenderer(
+            self.ICON_DIR
+        )
+        self.generic_fallback_modern_image_renderer = (
+            GenericFallbackDiscordModernImageRenderer(self.ICON_DIR)
+        )
+        self.checkmk_modern_image_renderer = CheckmkDiscordModernImageRenderer(self.ICON_DIR)
 
         self.source_formatters = {
+            **{source: ApplicationDiscordFormatter() for source in APPLICATION_NAMES},
             "xo": DiscordFormatter(),
             "grafana": GrafanaDiscordFormatter(),
             "portainer": PortainerDiscordFormatter(),
+            "prometheus": PrometheusDiscordFormatter(),
             "proxmox": ProxmoxDiscordFormatter(),
             "qnap": QNAPDiscordFormatter(),
             "synology": SynologyDiscordFormatter(),
@@ -111,6 +188,50 @@ class DiscordOutput:
             self.default_formatter,
         )
 
+        if source == "xo":
+            image = self.render_xo_modern_image(notification)
+            if image is not None:
+                try:
+                    delivery_webhook = self._delivery_webhook(
+                        webhook,
+                        {},
+                        wait=True,
+                    )
+                    response = yaml_webhook_post(
+                        delivery_webhook,
+                        data={
+                            "payload_json": json.dumps(
+                                self.xo_image_payload(),
+                                separators=(",", ":"),
+                            ),
+                        },
+                        files={
+                            "files[0]": (
+                                self.XO_IMAGE_FILENAME,
+                                image,
+                                "image/png",
+                            )
+                        },
+                        timeout=15,
+                    )
+                except Exception:
+                    log.exception("Failed to send Xen Orchestra Discord image card.")
+                    return False
+                if response.status_code >= 400:
+                    log.error("Discord returned %s", response.status_code)
+                    return False
+                if not self._image_attachment_verified(
+                    response,
+                    self.XO_IMAGE_FILENAME,
+                ):
+                    log.error(
+                        "Discord accepted the Xen Orchestra image card "
+                        "but did not retain the attachment."
+                    )
+                    return False
+                log.info("Discord Xen Orchestra image card sent successfully.")
+                return True
+
         try:
 
             if hasattr(formatter, "format_components_v2"):
@@ -156,7 +277,7 @@ class DiscordOutput:
             icon = self._local_icon(payload, formatter)
 
             if icon is None:
-                response = requests.post(
+                response = yaml_webhook_post(
                     delivery_webhook,
                     json=payload,
                     timeout=15,
@@ -171,7 +292,7 @@ class DiscordOutput:
                     }
                 ]
                 with path.open("rb") as stream:
-                    response = requests.post(
+                    response = yaml_webhook_post(
                         delivery_webhook,
                         data={
                             "payload_json": json.dumps(payload),
@@ -214,16 +335,174 @@ class DiscordOutput:
 
             return False
 
+    XO_IMAGE_FILENAME = "nowlert-xen-orchestra.png"
+
+    def render_modern_image(
+        self,
+        notification: Notification,
+        formatter=None,
+    ) -> bytes | None:
+        """Render a Discord Modern source as a Nowlert image card."""
+
+        source = str(
+            notification.source or ""
+        ).strip().casefold()
+        if source == "xo" and is_xo_backup_report(notification):
+            return self.render_xo_modern_image(
+                notification
+            )
+
+        formatter = (
+            formatter
+            or self.source_formatters.get(
+                source,
+                self.default_formatter,
+            )
+        )
+        try:
+            classic_payload = formatter._sanitize_payload(
+                formatter.format(notification)
+            )
+            renderer = (
+                self.zabbix_modern_image_renderer
+                if source == "zabbix"
+                else self.grafana_modern_image_renderer
+                if source == "grafana"
+                else self.portainer_modern_image_renderer
+                if source == "portainer"
+                else self.prometheus_modern_image_renderer
+                if source == "prometheus"
+                else self.proxmox_modern_image_renderer
+                if source == "proxmox"
+                else self.qnap_modern_image_renderer
+                if source == "qnap"
+                else self.synology_modern_image_renderer
+                if source == "synology"
+                else self.truenas_modern_image_renderer
+                if source == "truenas"
+                else self.unifi_network_modern_image_renderer
+                if source == "unifi_network"
+                else self.unifi_protect_modern_image_renderer
+                if source == "unifi_protect"
+                else self.unifi_drive_modern_image_renderer
+                if source == "unifi_drive"
+                else self.hardware_modern_image_renderer
+                if source in {"supermicro", "hpe_ilo", "dell_idrac"}
+                else self.home_assistant_modern_image_renderer
+                if source == "home_assistant"
+                else self.redfish_modern_image_renderer
+                if source == "redfish"
+                else self.checkmk_modern_image_renderer
+                if source == "checkmk"
+                else self.generic_fallback_modern_image_renderer
+            )
+            if isinstance(
+                renderer,
+                (
+                    GenericFallbackDiscordModernImageRenderer,
+                    RedfishDiscordModernImageRenderer,
+                ),
+            ):
+                # Severity/Category are already in the card's summary strip.
+                classic_payload = without_repeated_classification(
+                    classic_payload
+                )
+            return renderer.render(
+                notification,
+                classic_payload,
+            )
+        except Exception:
+            log.exception(
+                "Failed to render Discord Modern image card "
+                "for %s; falling back to native Modern.",
+                source or "generic",
+            )
+            return None
+
+    @classmethod
+    def modern_image_filename(
+        cls,
+        source: str,
+    ) -> str:
+        normalized = "".join(
+            character
+            if character.isalnum()
+            or character in {"-", "_"}
+            else "-"
+            for character in str(
+                source or "generic"
+            ).casefold()
+        ).strip("-") or "generic"
+        if normalized == "xo":
+            return cls.XO_IMAGE_FILENAME
+        return f"nowlert-{normalized}-modern.png"
+
+    @classmethod
+    def modern_image_payload(
+        cls,
+        source: str,
+        filename: str | None = None,
+    ) -> dict:
+        filename = (
+            filename
+            or cls.modern_image_filename(source)
+        )
+        label = (
+            DiscordModernImageRenderer
+            .INTEGRATION_NAMES
+            .get(
+                str(source or "").casefold(),
+                "Nowlert",
+            )
+        )
+        return {
+            "attachments": [
+                {
+                    "id": 0,
+                    "filename": filename,
+                    "description": (
+                        f"{label} notification"
+                    ),
+                }
+            ],
+            "allowed_mentions": {
+                "parse": [],
+            },
+        }
+
+    def render_xo_modern_image(self, notification: Notification) -> bytes | None:
+        """Render XO Modern as an image; fail open to native Modern."""
+
+        try:
+            return self.xo_image_renderer.render(notification)
+        except Exception:
+            log.exception(
+                "Failed to render Xen Orchestra Discord image card; "
+                "falling back to native Modern."
+            )
+            return None
+
+    @classmethod
+    def xo_image_payload(cls) -> dict:
+        """Compatibility wrapper for the Xen Orchestra image payload."""
+
+        return cls.modern_image_payload(
+            "xo",
+            cls.XO_IMAGE_FILENAME,
+        )
+
     @staticmethod
     def _delivery_webhook(webhook, payload, *, wait=False):
         """Enable Components V2 and optional returned-message verification."""
 
         flags = payload.get("flags", 0) if isinstance(payload, dict) else 0
-        if not isinstance(flags, int) or not flags & (1 << 15):
+        components_v2 = isinstance(flags, int) and bool(flags & (1 << 15))
+        if not components_v2 and not wait:
             return webhook
         parts = urlsplit(webhook)
         query = dict(parse_qsl(parts.query, keep_blank_values=True))
-        query["with_components"] = "true"
+        if components_v2:
+            query["with_components"] = "true"
         if wait:
             query["wait"] = "true"
         return urlunsplit((
@@ -486,6 +765,33 @@ class DiscordOutput:
             )
         )
         return linked, diagnostics
+
+    @classmethod
+    def _image_attachment_verified(cls, response, filename):
+        """Confirm Discord retained an image-only attachment."""
+
+        message = cls._returned_message(response)
+        attachments = (
+            message.get("attachments", [])
+            if isinstance(message, dict)
+            else []
+        )
+        if not isinstance(attachments, list):
+            return False
+        for item in attachments:
+            if not isinstance(item, dict):
+                continue
+            if str(item.get("filename") or "") != str(filename):
+                continue
+            if str(item.get("content_type") or "").casefold() != "image/png":
+                continue
+            urls = (item.get("url"), item.get("proxy_url"))
+            if any(
+                cls._discord_media_url_kind(url) == "discord_cdn"
+                for url in urls
+            ):
+                return True
+        return False
 
     @classmethod
     def _attachment_verified(cls, response, filename):

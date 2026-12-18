@@ -1,0 +1,83 @@
+# Grafana Alerting to Nowlert CE
+
+Grafana sends its native webhook notifications to Nowlert. Nowlert applies the
+assigned route and centralized filters before delivering to your destination.
+This walkthrough was tested with Grafana 13.2.3 and applies to Nowlert CE
+27.0.0 or later.
+
+## Prepare Nowlert
+
+1. Follow [shared application setup](application-notification-setup.md).
+2. Issue an application token scoped only to **Grafana**. The example uses
+   300 requests per minute and grants no administrator access.
+3. Assign the existing **Grafana HTTP** route to your destination. Do not create
+   another route for the same integration. Our example uses **Operational**.
+
+## Configure one native contact point
+
+In Grafana, open **Alerting → Notification configuration → Contact points**.
+Create or update one contact point named `Nowlert CE`:
+
+| Setting | Value |
+|---|---|
+| Integration | Webhook |
+| URL | `https://nowlert.example.com/grafana/alerts` |
+| HTTP method | POST |
+| Authorization scheme | Bearer |
+| Authorization credentials | Your Grafana-scoped Nowlert token |
+| Disable resolved message | Off |
+
+Save the contact point, then select it in the notification policy that covers
+your desired rules. On a Grafana instance with no other notification
+integrations, the default policy can use this contact point directly. Review
+existing policies before changing their receiver.
+
+![Saved native webhook contact point; credentials excluded](../images/monitoring-setup/grafana-contact.png)
+
+## Verify the contact and alert lifecycle
+
+Use **Test → Send test notification** on the contact point. Check the result in
+Grafana and the corresponding delivery in Nowlert. A successful contact test
+alone does not establish that a real rule or recovery notification works.
+
+![Grafana native contact-point test succeeded](../images/monitoring-setup/grafana-native-test.png)
+
+For the full lifecycle, create a disposable Grafana-managed rule named
+**Nowlert delivery check** with a math expression `1 > 0`, using a dedicated
+notification policy. After its firing notification arrives, change the
+expression to `0 > 0` and verify its resolved notification. Remove the rule and
+its policy afterward. This tests Grafana's evaluator and sender without introducing a
+physical infrastructure fault.
+
+In Nowlert **Delivery history**, expect one **Firing** and one **Resolved**
+delivery to your destination, each with HTTP 200. The
+[token-free delivery readback](../images/monitoring-setup/records/grafana-native-validation.json)
+shows such a pair. These are native rule deliveries sent by Grafana itself, not
+callbacks posted by hand, and not evidence of a physical device fault.
+
+## Avoid duplicate monitoring
+
+Choose an owner for each condition. For example, let Checkmk own the host and
+device checks and give Grafana one permanent rule, **Grafana telemetry query
+unavailable or stale**:
+
+- Query: `time() - timestamp(up{job="prometheus"})`.
+- Condition: result greater than 120 seconds for two minutes.
+- No Data and evaluation errors: Alerting.
+- Scope: Grafana's telemetry query path, not a device outage.
+
+Do not create the same condition in both Grafana and Prometheus. Let Nowlert
+filter source notifications centrally rather than duplicating destination
+webhooks inside every application.
+
+## Troubleshooting
+
+- No delivery: check the notification policy, route assignment, scoped token,
+  receiver reachability, and Grafana's notification log.
+- Firing arrives but recovery does not: keep **Disable resolved message** off
+  and review Nowlert filters for resolved events.
+- Multiple deliveries: look for duplicate policies, contact integrations,
+  routes, or rules monitoring the same condition.
+
+See [Grafana's contact-point documentation](https://grafana.com/docs/grafana/latest/alerting/configure-notifications/manage-contact-points/).
+

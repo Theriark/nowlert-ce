@@ -13,9 +13,11 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def test_schema_8_adds_isolated_settings_records():
     migrations = (ROOT / "src/storage/migrations.py").read_text(encoding="utf-8")
-    assert LATEST_SCHEMA_VERSION == 9
+    assert LATEST_SCHEMA_VERSION == 21
     assert "CREATE TABLE settings_records" in migrations
     assert "PRIMARY KEY(namespace, setting_key)" in migrations
+    assert "CREATE TABLE route_destinations" in migrations
+    assert "CREATE TABLE housekeeping_runs" in migrations
 
 
 def test_example_configuration_contains_only_process_bootstrap_settings():
@@ -55,15 +57,17 @@ def test_webui_exposes_every_migrated_integration_setting():
     assert 'id="integration-settings-dialog"' in markup
     assert 'request("/integration-settings")' in script
     for source in (
-        "xo",
-        "zabbix",
-        "dell_idrac",
         "unifi_protect",
         "home_assistant",
         "redfish",
     ):
         assert source in script
+    # Xen Orchestra and Zabbix IDs are always hidden, and Dell iDRAC trusted
+    # clients are set per destination in Filtering: the settings dialog has
+    # no branch for them (older layouts).
+    labels = script.split("const INTEGRATION_SETTING_LABELS = {", 1)[1].split("};", 1)[0]
+    for source in ("xo", "zabbix", "dell_idrac"):
+        assert f"{source}:" not in labels
     assert "Deduplication window" in script
-    assert "Trusted client IP addresses" in script
     assert "Device aliases" in script
     assert "Endpoint aliases" in script

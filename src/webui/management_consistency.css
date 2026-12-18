@@ -1,0 +1,889 @@
+/* Cross-page consistency layer; loaded after the accepted page-specific styles. */
+#view-destinations #destination-list.resource-grid {
+  gap: 14px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+#view-destinations #destination-list > .resource-card.destination-reference-card {
+  min-height: 196px;
+  padding: 16px;
+}
+
+#view-destinations .destination-reference-card .resource-heading {
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+}
+
+#view-destinations .destination-reference-card .resource-icon {
+  align-items: center;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(241, 196, 95, 0.13);
+  border-radius: 0.7rem;
+  display: inline-flex;
+  flex: 0 0 44px;
+  height: 44px;
+  justify-content: center;
+  padding: 6px;
+  width: 44px;
+}
+
+#view-destinations .destination-reference-card .resource-icon > .output-icon-image,
+#view-destinations .destination-reference-card .resource-icon > .output-icon-fallback {
+  background: transparent;
+  border: 0;
+  display: block;
+  height: 30px;
+  object-fit: contain;
+  padding: 0;
+  width: 30px;
+}
+
+#view-destinations .destination-reference-card .resource-icon > .destination-webhook-icon {
+  color: #eeb824;
+  display: inline-flex;
+}
+
+#view-destinations .destination-reference-card .destination-webhook-icon svg {
+  fill: none;
+  height: 28px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+  width: 28px;
+}
+
+#view-destinations .destination-reference-card .resource-heading strong {
+  font-size: 0.9rem;
+}
+
+#view-destinations .destination-reference-card .resource-heading small {
+  margin-top: 2px;
+}
+
+#view-destinations .destination-reference-card .resource-meta,
+#view-destinations .acceptance-private-destination .resource-meta {
+  align-items: stretch;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 54px;
+  padding-block: 10px;
+}
+
+#view-destinations .destination-reference-card .resource-meta > *,
+#view-destinations .acceptance-private-destination .resource-meta > * {
+  box-sizing: border-box;
+  flex: 1 1 max-content;
+  height: auto;
+  max-width: 100%;
+  min-height: 34px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  width: auto;
+}
+
+#view-destinations .destination-reference-card .resource-meta .destination-test-state {
+  border-radius: 0.65rem;
+  box-sizing: border-box;
+  min-height: 34px;
+  padding: 0.32rem 0.72rem;
+  width: auto;
+}
+
+#view-destinations .destination-reference-card .resource-actions {
+  gap: 8px;
+  margin-top: auto;
+}
+
+#view-destinations .destination-reference-card .resource-actions > * {
+  min-height: 2.35rem;
+}
+
+#view-destinations .destination-reference-card:has(.destination-view-only-badge):has(.destination-sharing-control.is-shared) .resource-actions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+#view-destinations .destination-status-control,
+#view-destinations .destination-sharing-control,
+#view-destinations .destination-owner-badge,
+#view-destinations .destination-view-only-badge {
+  align-items: center;
+  appearance: none;
+  border: 1px solid currentColor;
+  border-radius: 0.65rem;
+  display: inline-flex;
+  font: inherit;
+  font-size: 0.64rem;
+  font-weight: 750;
+  gap: 0.45rem;
+  justify-content: center;
+  min-height: 2rem;
+  padding: 0.32rem 0.6rem;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+#view-destinations .destination-status-control.is-active {
+  background: rgba(77, 211, 126, 0.12);
+  border-color: rgba(77, 211, 126, 0.28);
+  color: #8fe47b;
+}
+
+#view-destinations .destination-status-control.is-disabled,
+#view-destinations .destination-sharing-control.is-private {
+  background: rgba(241, 196, 95, 0.08);
+  border-color: rgba(241, 196, 95, 0.42);
+  color: #f1c45f;
+}
+
+#view-destinations .destination-sharing-control.is-shared,
+#view-destinations .destination-owner-badge,
+#view-destinations .destination-view-only-badge {
+  background: rgba(45, 104, 220, 0.1);
+  border-color: #4c7fe7;
+  color: #a8c7ff;
+}
+
+#view-destinations .destination-sharing-control.is-shared {
+  font-size: 0.56rem;
+  gap: 0.45rem;
+  padding-inline: 0.52rem;
+}
+
+#view-destinations .destination-sharing-control.is-shared .destination-share-icon {
+  height: 0.65rem;
+  width: 0.65rem;
+}
+
+#view-destinations .destination-status-control:hover,
+#view-destinations .destination-sharing-control:hover {
+  filter: brightness(1.12);
+}
+
+.destination-status-dot {
+  background: currentColor;
+  border-radius: 999px;
+  box-shadow: 0 0 8px color-mix(in srgb, currentColor 75%, transparent);
+  flex: 0 0 auto;
+  height: 0.65rem;
+  width: 0.65rem;
+}
+
+.destination-share-icon,
+.destination-view-icon {
+  align-items: center;
+  display: inline-flex;
+  flex: 0 0 auto;
+  height: 1rem;
+  justify-content: center;
+  width: 1rem;
+}
+
+.destination-share-icon svg,
+.destination-view-icon svg {
+  fill: none;
+  height: 100%;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+  width: 100%;
+}
+
+#view-destinations .acceptance-private-destination .destination-sharing-control,
+#view-destinations .acceptance-private-destination .destination-status-control {
+  cursor: default;
+}
+
+#view-destinations .acceptance-private-destination .destination-control-readonly {
+  cursor: default;
+  filter: none !important;
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.destination-channel-field .destination-channel-input {
+  align-items: stretch;
+  display: flex;
+  width: 100%;
+}
+
+.destination-channel-field .destination-channel-prefix {
+  align-items: center;
+  background: #10161c;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-right: 0;
+  border-radius: 0.55rem 0 0 0.55rem;
+  color: #f4f1e8;
+  display: inline-flex;
+  flex: 0 0 auto;
+  font-weight: 750;
+  justify-content: center;
+  min-width: 2.6rem;
+  padding-inline: 0.75rem;
+}
+
+.destination-channel-field .destination-channel-input input[data-field="channel_name"] {
+  border-radius: 0 0.55rem 0.55rem 0;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+#view-users > .section-toolbar[aria-hidden="true"] {
+  display: none !important;
+}
+
+#view-deliveries .delivery-history-status-row {
+  align-items: stretch;
+  display: grid;
+  gap: 0.55rem;
+  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+  width: 100%;
+}
+
+#view-deliveries .delivery-history-status-row > .badge {
+  justify-content: center;
+  min-width: 0;
+  text-align: center;
+  width: 100%;
+}
+
+#view-deliveries .delivery-history-detail-close,
+#view-audit .audit-log-detail-close {
+  display: none !important;
+}
+
+#view-deliveries .delivery-history-detail-heading,
+#view-audit .audit-log-detail-heading {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+/* Delivery history rows. Measured on
+ * Development (Inter), the longest pills are 161px ("НЕ КЛАССИФИЦИРОВАНО"),
+ * 149px ("ΠΡΟΓΡΑΜΜΑΤΙΣΤΗΚΕ") and 148px ("ACKNOWLEDGEMENT"), and a September
+ * time is up to 136px ("28. Sept. 2026, 16:06"). The one-line row gives
+ * Source 164px, Severity 164px, Outcome 152px, Time 136px and Title at
+ * least 140px; it needs an 874px list panel (164 + 140 + 164 + 152 + 136 +
+ * 16, five 12px gaps, 32px padding and the 10px scrollbar gutter). In a
+ * narrower panel (the list beside the inspector at 1400-1700px, or windows
+ * of about 821-1130px) the row has two lines: the source, the title and the chevron,
+ * then severity, outcome and time under the title, each at its natural width
+ * and wrapping to another line when needed. Every value stays visible, the
+ * row never scrolls sideways and no word breaks. */
+#view-deliveries .delivery-history-list-panel {
+  container: delivery-history-list / inline-size;
+}
+
+#view-deliveries .delivery-history-meta {
+  display: contents;
+}
+
+/* The page header is sticky: keep the inspector's heading below it when a
+ * row selection scrolls the stacked inspector into view. */
+#view-deliveries .delivery-history-detail {
+  scroll-margin-top: 112px;
+}
+
+/* The inspector takes focus after a row is selected beside a stacked list;
+ * a focus ring shows only for keyboard focus. */
+#view-deliveries .delivery-history-detail:focus:not(:focus-visible) {
+  outline: none;
+}
+
+@media (min-width: 821px) {
+  #view-deliveries .delivery-history-columns,
+  #view-deliveries .delivery-history-row {
+    grid-template-columns: minmax(164px, 0.9fr) minmax(140px, 1.5fr) minmax(164px, 0.6fr) minmax(152px, 0.6fr) minmax(136px, 0.8fr) 16px;
+  }
+
+  /* The Source name (48px icon plus the bold product name) may wrap onto a
+   * second line between words instead of truncating; the row already has
+   * two lines. Source is 164px in both row shapes, which leaves 108px for
+   * the name: enough for the longest single word ("Prometheus", 103px in the
+   * test browser's fallback font), so no name breaks mid-word ("destina /
+   * tion", "Networ / k" in squeezed columns). */
+  #view-deliveries .delivery-history-row .delivery-history-source strong {
+    overflow-wrap: break-word;
+    white-space: normal;
+    word-break: normal;
+  }
+
+  @container delivery-history-list (max-width: 873.98px) {
+    #view-deliveries .delivery-history-columns {
+      display: none;
+    }
+
+    #view-deliveries .delivery-history-row {
+      grid-template-areas:
+        "source title chevron"
+        "source meta chevron";
+      grid-template-columns: 164px minmax(0, 1fr) 16px;
+      row-gap: 8px;
+    }
+
+    #view-deliveries .delivery-history-row > .delivery-history-source {
+      grid-area: source;
+    }
+
+    #view-deliveries .delivery-history-row > .delivery-history-title-cell {
+      grid-area: title;
+    }
+
+    #view-deliveries .delivery-history-row > .delivery-history-chevron {
+      grid-area: chevron;
+    }
+
+    #view-deliveries .delivery-history-row > .delivery-history-meta {
+      align-items: center;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 10px;
+      grid-area: meta;
+      min-width: 0;
+    }
+
+    #view-deliveries .delivery-history-meta > .badge,
+    #view-deliveries .delivery-history-meta > .delivery-history-time {
+      flex: 0 0 auto;
+    }
+  }
+}
+
+/* Between 1181px and 1799px the list takes the
+ * larger share beside the inspector (400px minimum), and the inspector
+ * stacks its Transport and Timeline cards so their values never break
+ * mid-word. From 1181px to 1399px the narrow desktop block below puts the
+ * inspector under the list. A list narrower than the one-line row uses the
+ * two-line row above instead of squeezed columns (at 1440px the list is
+ * 752px; the default split left 679px at 1501px, where English rows used to
+ * overflow). */
+@media (min-width: 1181px) and (max-width: 1799px) {
+  #view-deliveries .delivery-history-workbench {
+    grid-template-columns: minmax(0, 1.3fr) minmax(400px, 0.7fr);
+  }
+
+  #view-deliveries .delivery-history-detail-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 1800px) {
+  #view-deliveries .delivery-history-workbench {
+    grid-template-columns: minmax(0, 1.3fr) minmax(400px, 0.7fr);
+  }
+}
+
+/* Severity and outcome pills stay inside their column: Severity has a
+ * 164px minimum so the longest label of any language fits on one line,
+ * and a longer label wraps between words (or, for one long word, inside
+ * the pill) instead of running into the next chip. */
+#view-deliveries .delivery-history-meta > .badge {
+  max-width: 100%;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+#view-deliveries .qa-pagination-row[data-qa-pager="delivery-pagination"],
+#view-audit .qa-pagination-row[data-qa-pager="audit-pagination"] {
+  align-items: stretch;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 0 0 0.85rem 0.85rem;
+  display: grid;
+  grid-template-columns: minmax(110px, 0.72fr) minmax(310px, 1.6fr) 96px 96px;
+  min-height: 82px;
+  overflow: hidden;
+  padding: 0;
+  width: 100%;
+}
+
+#view-deliveries .qa-pagination-row[data-qa-pager="delivery-pagination"] > .qa-pagination-left,
+#view-audit .qa-pagination-row[data-qa-pager="audit-pagination"] > .qa-pagination-left {
+  display: none;
+}
+
+#view-deliveries .qa-pagination-row[data-qa-pager="delivery-pagination"] > .qa-pagination,
+#view-audit .qa-pagination-row[data-qa-pager="audit-pagination"] > .qa-pagination {
+  display: contents;
+}
+
+.reference-pagination-range {
+  align-items: center;
+  border-right: 1px solid rgba(148, 163, 184, 0.2);
+  color: #dce2e8;
+  display: flex;
+  font-size: 0.78rem;
+  font-weight: 700;
+  justify-content: flex-start;
+  padding: 0 1rem;
+  white-space: nowrap;
+}
+
+.reference-pagination-pages {
+  align-items: center;
+  border-right: 1px solid rgba(148, 163, 184, 0.2);
+  display: flex;
+  gap: 0.18rem;
+  justify-content: center;
+  min-width: 0;
+  padding: 0.55rem 0.55rem;
+  white-space: nowrap;
+}
+
+.reference-pagination-control,
+.reference-pagination-page {
+  align-items: center;
+  background: #10161c;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: 0.6rem;
+  color: #dce2e8;
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  font-weight: 750;
+  height: 2.35rem;
+  justify-content: center;
+  min-width: 2.2rem;
+  padding: 0 0.45rem;
+}
+
+.reference-pagination-page {
+  background: transparent;
+  border-color: transparent;
+  min-width: 1.9rem;
+}
+
+.reference-pagination-page.is-current {
+  background: #eeb824;
+  border-color: #f2c644;
+  box-shadow: 0 0 18px rgba(238, 184, 36, 0.16);
+  color: #15110a;
+}
+
+.reference-pagination-control:hover:not(:disabled),
+.reference-pagination-page:hover:not(:disabled) {
+  border-color: rgba(238, 184, 36, 0.72);
+  color: #f2c644;
+}
+
+.reference-pagination-control:disabled,
+.reference-pagination-page:disabled:not(.is-current) {
+  cursor: default;
+  opacity: 0.38;
+}
+
+.reference-pagination-page.is-current:disabled {
+  opacity: 1;
+}
+
+.reference-pagination-ellipsis {
+  align-items: center;
+  color: #aab3bd;
+  display: inline-flex;
+  height: 2.35rem;
+  justify-content: center;
+  min-width: 1.1rem;
+}
+
+.reference-pagination-jump {
+  align-items: center;
+  border-left: 0;
+  display: grid;
+  gap: 0.3rem;
+  justify-items: center;
+  padding: 0.55rem 0.55rem;
+}
+
+.reference-pagination-label,
+#view-deliveries .qa-pagination-footer label > span,
+#view-audit .qa-pagination-footer label > span {
+  color: #aab3bd;
+  font-size: 0.7rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.reference-pagination-input {
+  min-height: 2.35rem;
+  width: 4.2rem;
+}
+
+.reference-pagination-input:focus {
+  border-color: #eeb824;
+  box-shadow: 0 0 0 2px rgba(238, 184, 36, 0.12);
+}
+
+#view-deliveries .qa-pagination-row[data-qa-pager="delivery-pagination"] > .qa-pagination-footer,
+#view-audit .qa-pagination-row[data-qa-pager="audit-pagination"] > .qa-pagination-footer {
+  align-items: center;
+  border-left: 1px solid rgba(148, 163, 184, 0.2);
+  display: flex;
+  justify-content: center;
+  margin: 0;
+  min-width: 96px;
+  padding: 0.55rem 0.55rem;
+  width: auto;
+}
+
+#view-deliveries .qa-pagination-footer label,
+#view-audit .qa-pagination-footer label {
+  display: grid;
+  gap: 0.3rem;
+}
+
+#view-deliveries .qa-pagination-footer select,
+#view-audit .qa-pagination-footer select {
+  min-height: 2.35rem;
+  min-width: 5.2rem;
+}
+
+#view-filtering .filtering-overview-details > summary {
+  list-style: none;
+}
+
+#view-filtering .filtering-overview-details > summary::marker {
+  content: "";
+}
+
+#view-filtering .filtering-overview-details > summary::-webkit-details-marker {
+  display: none;
+}
+
+#filtering-deterministic-processing {
+  overflow: hidden;
+  padding: 0;
+}
+
+#filtering-deterministic-processing > .panel-heading {
+  align-items: center;
+  background: linear-gradient(180deg, rgba(241, 196, 95, 0.055), rgba(241, 196, 95, 0.015));
+  border-bottom: 1px solid rgba(241, 196, 95, 0.18);
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  min-height: 64px;
+  padding: 12px 20px;
+}
+
+#filtering-deterministic-processing > .panel-heading::after {
+  display: none;
+}
+
+.integration-behavior-heading-main {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+  min-width: 0;
+}
+
+.integration-behavior-database-icon {
+  align-items: center;
+  background: rgba(238, 184, 36, 0.12);
+  border: 1px solid rgba(238, 184, 36, 0.2);
+  border-radius: 0.65rem;
+  color: #eeb824;
+  display: inline-flex;
+  flex: 0 0 42px;
+  height: 42px;
+  justify-content: center;
+  width: 42px;
+}
+
+.integration-behavior-database-icon svg,
+.integration-behavior-count-icon svg {
+  fill: currentColor;
+  height: 1.2rem;
+  stroke: none;
+  width: 1.2rem;
+}
+
+.integration-behavior-heading-copy {
+  display: grid;
+  gap: 2px;
+}
+
+.integration-behavior-heading-copy h3,
+.integration-behavior-heading-copy p {
+  margin: 0;
+}
+
+.integration-behavior-heading-copy p {
+  color: #aab3bd;
+  font-size: 0.76rem;
+}
+
+.integration-behavior-count {
+  align-items: center;
+  background: rgba(238, 184, 36, 0.055);
+  border: 1px solid rgba(238, 184, 36, 0.22);
+  border-radius: 999px;
+  color: #e9d797;
+  display: inline-flex;
+  flex: 0 0 auto;
+  font-size: 0.72rem;
+  font-weight: 750;
+  gap: 0.45rem;
+  padding: 0.45rem 0.75rem;
+  white-space: nowrap;
+}
+
+.integration-behavior-count-icon {
+  align-items: center;
+  color: #eeb824;
+  display: inline-flex;
+}
+
+#filtering-deterministic-processing .simplified-settings-groups {
+  gap: 12px;
+  margin-top: 0 !important;
+  padding: 12px 20px 16px;
+}
+
+#filtering-deterministic-processing .settings-resource-card {
+  min-height: 142px;
+}
+
+@media (max-width: 1180px) {
+  .reference-pagination-control,
+  .reference-pagination-page {
+    min-width: 2.05rem;
+    padding-inline: 0.36rem;
+  }
+
+  .reference-pagination-pages {
+    gap: 0.12rem;
+    padding-inline: 0.35rem;
+  }
+}
+
+@media (max-width: 980px) {
+  #view-destinations #destination-list.resource-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #view-deliveries .qa-pagination-row[data-qa-pager="delivery-pagination"],
+  #view-audit .qa-pagination-row[data-qa-pager="audit-pagination"] {
+    grid-template-columns: 1fr;
+  }
+
+  .reference-pagination-range,
+  .reference-pagination-pages,
+  .reference-pagination-jump,
+  #view-deliveries .qa-pagination-row[data-qa-pager="delivery-pagination"] > .qa-pagination-footer,
+  #view-audit .qa-pagination-row[data-qa-pager="audit-pagination"] > .qa-pagination-footer {
+    border-left: 0;
+    border-right: 0;
+    border-top: 1px solid rgba(148, 163, 184, 0.14);
+    grid-column: 1;
+  }
+
+  .reference-pagination-range {
+    min-height: 3rem;
+  }
+
+  .reference-pagination-jump,
+  #view-deliveries .qa-pagination-row[data-qa-pager="delivery-pagination"] > .qa-pagination-footer,
+  #view-audit .qa-pagination-row[data-qa-pager="audit-pagination"] > .qa-pagination-footer {
+    justify-content: center;
+  }
+}
+
+@media (max-width: 760px) {
+  .reference-pagination-pages {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 680px) {
+  #view-destinations #destination-list.resource-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* 2026-09-18 destination card polish. */
+#view-destinations .resource-actions [data-action="preview-private-destination"]::before {
+  content: "◉";
+}
+
+#view-destinations .resource-actions [data-action="test-private-destination-card"]::before {
+  content: "➤";
+}
+
+
+/* Layout fixes. This layer loads after the page
+ * stylesheets, so the rules below outrank the earlier fixed-column rules of
+ * email_alerts.css and qa_patch.css at every width, media queries included. */
+
+/* F2 Mailboxes (MEDIUM): at 1440px with the navigation expanded the grid forced
+ * four 277px cards; the five action buttons and the status badge overflowed
+ * the card and were clipped. A card is never narrower than 300px (three
+ * columns at 1440px, four only on wider screens), the action row wraps and
+ * the heading, identity and safe-error text can shrink or wrap. */
+.email-card-grid.email-mailboxes-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+}
+
+.email-mailbox-card-heading {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.email-mailbox-card-identity {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.email-mailbox-card-identity h3,
+.email-mailbox-details span,
+.email-mailbox-card .email-safe-error {
+  overflow-wrap: anywhere;
+}
+
+.email-mailbox-card-actions {
+  flex-wrap: wrap;
+}
+
+.email-mailbox-card-actions .button {
+  flex: 1 1 auto;
+}
+
+/* F3 Backups: the 12% actions column clipped the Delete icon button (the row
+ * needs 143px) and Last test truncated. Type keeps the 7% of qa_patch.css. */
+.backup-destination-table th:nth-child(2) { width: 20%; }
+.backup-destination-table th:nth-child(3) { width: 13%; }
+.backup-destination-table th:nth-child(4) { width: 22%; }
+.backup-destination-table th:nth-child(5) { width: 10%; }
+.backup-destination-table th:nth-child(6) { width: 14%; }
+.backup-destination-table th:nth-child(7) { width: 14%; }
+
+/* F5 Audit log: at 1440px the event list had 617px while its effective column
+ * minimums (104 + 170 + 104 + 136 + 78, four 10px gaps and 28px padding) need
+ * 660px, so Outcome was cut off. In the 1181-1500px range the list takes the
+ * larger share; the detail inspector keeps a 400px minimum. */
+@media (min-width: 1181px) and (max-width: 1500px) {
+  #view-audit .audit-log-workbench {
+    grid-template-columns: minmax(0, 1.3fr) minmax(400px, 0.7fr);
+  }
+}
+
+/* F6 Settings: the Housekeeping heading was 33px beside 17px sibling titles. */
+.housekeeping-page-heading h2 {
+  font-size: 1.08rem;
+  letter-spacing: -0.01em;
+}
+
+/* F7 Buttons: inline SVG glyph that replaces symbol characters which render as
+ * missing-glyph boxes when the font lacks them. */
+.button .button-glyph {
+  fill: none;
+  flex: 0 0 auto;
+  height: 1em;
+  margin-right: 0.35em;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+  width: 1em;
+}
+
+/* F7 Security page: posture value while MFA is still disabled. */
+.reference-fair { color: #f4c542; }
+
+/* Narrow desktop widths (2026-10-23). Measured on Development with the
+ * navigation expanded: between 1181px and 1399px the side-by-side list panel
+ * (524px at 1181px, 620px at 1280px) is narrower than the Delivery history
+ * row (708px) and the Audit log row (590px at 1181px), so Time, the chevron
+ * and Outcome were clipped; the Delivery row first fits at about 1366px. In
+ * this range both workbenches stack like the layout below 1181px: full-width
+ * list (936px at 1181px), inspector underneath with its two detail columns.
+ * The Backups table is 906px at 1181px, where 14% gave Actions 127px for its
+ * 145px Test, Edit and Delete buttons and Last test, Status and Type also
+ * overflowed; the shares below give Actions 154px and Last test 163px. From
+ * 1400px the layout above applies unchanged. */
+@media (min-width: 1181px) and (max-width: 1399px) {
+  #view-deliveries .delivery-history-workbench,
+  #view-audit .audit-log-workbench {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #view-deliveries .delivery-history-list-scroll,
+  #view-audit .audit-log-list-scroll {
+    max-height: 620px;
+  }
+
+  #view-deliveries .delivery-history-detail-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .backup-destination-table th:nth-child(1) { width: 10%; }
+  .backup-destination-table th:nth-child(2) { width: 15%; }
+  .backup-destination-table th:nth-child(3) { width: 11%; }
+  .backup-destination-table th:nth-child(4) { width: 17%; }
+  .backup-destination-table th:nth-child(5) { width: 12%; }
+  .backup-destination-table th:nth-child(6) { width: 18%; }
+  .backup-destination-table th:nth-child(7) { width: 17%; }
+}
+
+/* Backups bottom row (2026-10-23). styles.css gives every table a
+ * 760px minimum and qa_patch.css keeps Recovery snapshots and Stored copies
+ * side by side from 901px, so inside their 430px (1181px) to 585px (1500px)
+ * scrollers both tables overflowed by 175px to 330px: Restore and Delete sat
+ * past the clip edge at every desktop width below about 1850px, reachable
+ * only through a scrollbar the panel does not advertise. The 20/13/31/11/25
+ * and 22/34/15/11/18 shares of qa_patch.css were written for a table that
+ * fills its panel. Measured at the 12.8px cell font: Date & time needs 155px
+ * (dot, gap, text and 16px padding), Type 108px (SCHEDULED badge), Size 80px,
+ * Restore + Delete 186px (142px with the icon-only Delete of the destinations
+ * table) and the Full snapshot title 101px, so a half panel is too narrow
+ * below 1600px (633px scroller). Between 1181px and 1599px the bottom row
+ * stacks like the layout below 1181px: each table is 904px or wider with its
+ * original shares and labelled buttons, nothing scrolls. From 1600px the two
+ * tables keep their row, drop the 760px floor and use shares that hold every
+ * cell at 633px (Date 158, Type 114, Size 82, Actions 146 or 127); Details and
+ * the destination name keep the ellipsis the cells already declare, and
+ * Delete becomes the icon-only button of the destinations table while its
+ * title and aria-label keep the name. Below 1181px visual_refinement.css keeps
+ * its deliberate contained horizontal scroll for both tables (unchanged). */
+@media (min-width: 1181px) and (max-width: 1599px) {
+  #view-backups .backup-dashboard-grid-bottom {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+@media (min-width: 1600px) {
+  #view-backups .backup-recovery-table,
+  #view-backups .backup-stored-table {
+    min-width: 0;
+  }
+
+  #view-backups .backup-recovery-table th:nth-child(1) { width: 25%; }
+  #view-backups .backup-recovery-table th:nth-child(2) { width: 18%; }
+  #view-backups .backup-recovery-table th:nth-child(3) { width: 21%; }
+  #view-backups .backup-recovery-table th:nth-child(4) { width: 13%; }
+  #view-backups .backup-recovery-table th:nth-child(5) { width: 23%; }
+
+  #view-backups .backup-stored-table th:nth-child(1) { width: 25%; }
+  #view-backups .backup-stored-table th:nth-child(2) { width: 24%; }
+  #view-backups .backup-stored-table th:nth-child(3) { width: 18%; }
+  #view-backups .backup-stored-table th:nth-child(4) { width: 13%; }
+  #view-backups .backup-stored-table th:nth-child(5) { width: 20%; }
+
+  #view-backups .backup-recovery-table td,
+  #view-backups .backup-stored-table td {
+    white-space: nowrap;
+  }
+
+  #view-backups .backup-recovery-table .backup-table-action[data-action="delete-backup"] {
+    min-width: 34px;
+    padding: 5px !important;
+    width: 34px;
+  }
+
+  #view-backups .backup-recovery-table .backup-table-action[data-action="delete-backup"] > span {
+    display: none;
+  }
+}

@@ -69,6 +69,28 @@ def test_network_missing_optional_parameters_and_unknown_event():
     assert notification.metadata["client_ip"] == ""
 
 
+@pytest.mark.parametrize("historical_failure", (False, True))
+def test_access_point_recovered_is_explicit_recovery_with_information_severity(historical_failure):
+    payload = json.loads((FIXTURES / "network/access_point_recovered.json").read_text())
+    if historical_failure:
+        payload["message"] = "Previously offline after a failure; service has now recovered."
+    notification = NetworkParser().parse(payload)
+    assert notification.status == "success"
+    assert notification.metadata["event_state"] == "resolved"
+    assert notification.metadata["severity"] == "information"
+    assert notification.metadata["vendor_severity"] == 2
+    assert notification.body == payload["message"]
+
+
+@pytest.mark.parametrize("name", ("Custom Access Point Recovered", "Access Point Recovered Later"))
+def test_custom_recovered_titles_do_not_imply_native_recovery(name):
+    payload = json.loads((FIXTURES / "network/access_point_recovered.json").read_text())
+    payload["name"] = name
+    notification = NetworkParser().parse(payload)
+    assert notification.status == "information"
+    assert notification.metadata["event_state"] == "information"
+
+
 @pytest.mark.parametrize(
     "payload",
     [
@@ -114,22 +136,65 @@ def test_protect_discovered_motion_envelope():
     assert notification.metadata["event_link"].startswith("https://protect.example/")
 
 
+@pytest.mark.parametrize("name,status,state", [
+    ("UPS Power Restored", "success", "resolved"),
+    ("Internet Restored", "success", "resolved"),
+    ("UniFi Device Connected", "success", "resolved"),
+    ("UniFi Device Disconnected", "failure", "firing"),
+    ("Network Accessed", "information", "information"),
+    ("UPS power restore failed", "failure", "failure"),
+])
+def test_network_explicit_lifecycle_overrides_vendor_severity(name,status,state):
+    value = network_payload()
+    value.update(name=name, message="Previous device offline problem", severity=5)
+    item = NetworkParser().parse(value)
+    assert item.status == status
+    assert item.metadata["event_state"] == state
+    assert item.metadata["vendor_severity"] == 5
+    if status in {"success", "information"}:
+        assert item.metadata["severity"] == "information"
+
+
+@pytest.mark.parametrize("key,status,state", [
+    ("device_offline", "failure", "firing"),
+    ("device_online", "success", "resolved"),
+    ("device_issue", "warning", "firing"),
+    ("device_update_failed", "failure", "firing"),
+    ("device_update_completed", "success", "success"),
+    ("motion", "information", "information"),
+    ("person", "information", "information"),
+    ("future_unknown_event", "information", "information"),
+])
+def test_protect_native_trigger_lifecycle_not_operator_alarm_name(key,status,state):
+    value = protect_payload()
+    value["alarm"]["name"] = "Everything recovered"
+    value["alarm"]["triggers"][0]["key"] = key
+    item = ProtectParser().parse(value)
+    assert item.status == status
+    assert item.metadata["event_state"] == state
+
+
+def test_unifi_recovery_icon_overrides_prior_critical_severity():
+    from formatters.unifi import notification_status_icon
+    assert notification_status_icon("resolved", "critical") == "✅"
+
+
 def test_protect_resolves_payload_camera_name_from_raw_trigger_identifier():
     payload = protect_payload()
     payload["alarm"]["triggers"][0]["device"] = "AC8BA90DD406"
     payload["alarm"]["sources"] = [
         {
             "deviceId": "ac:8b:a9:0d:d4:06",
-            "name": "CAM-ENTRANCE-01",
+            "name": "CAM-FRONTDOOR-01",
             "type": "include",
         }
     ]
 
     notification = ProtectParser().parse(payload)
 
-    assert notification.metadata["trigger_device"] == "CAM-ENTRANCE-01"
+    assert notification.metadata["trigger_device"] == "CAM-FRONTDOOR-01"
     assert notification.metadata["trigger_device_id"] == "AC8BA90DD406"
-    assert notification.body == "Motion detected by CAM-ENTRANCE-01"
+    assert notification.body == "Motion detected by CAM-FRONTDOOR-01"
 
 
 def test_protect_resolves_configured_camera_alias(monkeypatch):
@@ -401,7 +466,7 @@ def test_drive_body_removes_action_url_signature_and_footer_but_keeps_operations
     assert "UniFi Drive > Settings > Remote backup" in notification.body
     assert action_link not in visible_discord
     assert action_link not in visible_teams
-    assert discord["embeds"][0]["url"] == action_link
+    assert "url" not in discord["embeds"][0]
     teams_card = teams["attachments"][0]["content"]
     assert teams_card["actions"] == [
         {

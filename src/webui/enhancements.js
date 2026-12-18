@@ -49,13 +49,13 @@
     const text = String(value || "").trim();
     if (format === "12") {
       const match = text.match(/^(0?[1-9]|1[0-2]):([0-5][0-9])\s*(AM|PM)$/i);
-      if (!match) throw new Error("Use the time format HH:MM AM or HH:MM PM.");
+      if (!match) throw new APIError(400, "Use the time format HH:MM AM or HH:MM PM.");
       let hour = Number(match[1]) % 12;
       if (match[3].toUpperCase() === "PM") hour += 12;
       return `${String(hour).padStart(2, "0")}:${match[2]}`;
     }
     const match = text.match(/^([01]?[0-9]|2[0-3]):([0-5][0-9])$/);
-    if (!match) throw new Error("Use the 24-hour format HH:MM, for example 14:20.");
+    if (!match) throw new APIError(400, "Use the 24-hour format HH:MM, for example 14:20.");
     return `${String(Number(match[1])).padStart(2, "0")}:${match[2]}`;
   }
 
@@ -64,7 +64,7 @@
     if (!match) return String(value || "02:00");
     const hour = Number(match[1]);
     if (format !== "12") return `${match[1]}:${match[2]}`;
-    return `${String(hour % 12 || 12).padStart(2, "0")}:${match[2]} ${hour < 12 ? "AM" : "PM"}`;
+    return `${String(hour % 12 || 12).padStart(2, "0")}:${match[2]} ${hour < 12 ? t("AM") : t("PM")}`;
   }
 
   function routeForDestination(destinationId) {
@@ -77,94 +77,96 @@
   }
 
   function sourceTestSample(source, destination) {
-    const systemName = destination.name || friendlyName(source);
+    const systemName = destination.name || sourceName(source);
     const baseMetadata = {
       host: systemName,
-      component: "Destination test",
+      component: t("Destination test"),
       severity: "information",
       synthetic: true,
     };
+    // i18n-extract: skip-start (test event content sent to the destination, not interface text)
     const samples = {
       supermicro: {
-        title: "Supermicro test alert",
-        message: "Safe WebUI test: Supermicro hardware monitoring is routed to this destination.",
+        title: t("Supermicro test alert"),
+        message: t("Safe WebUI test: Supermicro hardware monitoring is routed to this destination."),
         category: "hardware",
         metadata: {
-          provider: "Supermicro BMC",
+          provider: t("Supermicro BMC"),
           system: systemName,
-          sensor: "Power Supply 1",
+          sensor: t("Power Supply 1"),
           registry: "Nowlert.Test.1.0",
           message_id: "Nowlert.1.0.Test",
-          recommended_action: "No action is required. This is a safe destination test.",
+          recommended_action: t("No action is required. This is a safe destination test."),
         },
       },
       hpe_ilo: {
-        title: "HPE iLO test alert",
-        message: "Safe WebUI test: HPE iLO hardware monitoring is routed to this destination.",
+        title: t("HPE iLO test alert"),
+        message: t("Safe WebUI test: HPE iLO hardware monitoring is routed to this destination."),
         category: "hardware",
-        metadata: { provider: "HPE iLO", system: systemName, sensor: "System Health" },
+        metadata: { provider: t("HPE iLO"), system: systemName, sensor: t("System Health") },
       },
       dell_idrac: {
-        title: "Dell iDRAC test alert",
-        message: "Safe WebUI test: Dell iDRAC hardware monitoring is routed to this destination.",
+        title: t("Dell iDRAC test alert"),
+        message: t("Safe WebUI test: Dell iDRAC hardware monitoring is routed to this destination."),
         category: "hardware",
-        metadata: { provider: "Dell iDRAC", system: systemName, sensor: "System Board" },
+        metadata: { provider: t("Dell iDRAC"), system: systemName, sensor: t("System Board") },
       },
       home_assistant: {
-        title: "Home Assistant test alert",
-        message: "Safe WebUI test: Home Assistant events are routed to this destination.",
+        title: t("Home Assistant test alert"),
+        message: t("Safe WebUI test: Home Assistant events are routed to this destination."),
         category: "automation",
         metadata: { device: systemName, entity_id: "sensor.nowlert_test" },
       },
       grafana: {
-        title: "Grafana test alert",
-        message: "Safe WebUI test: Grafana alerts are routed to this destination.",
+        title: t("Grafana test alert"),
+        message: t("Safe WebUI test: Grafana alerts are routed to this destination."),
         category: "monitoring",
-        metadata: { rule: "Nowlert destination test", dashboard: "WebUI validation" },
+        metadata: { rule: t("Nowlert destination test"), dashboard: t("WebUI validation") },
       },
       portainer: {
-        title: "Portainer test alert",
-        message: "Safe WebUI test: Portainer events are routed to this destination.",
+        title: t("Portainer test alert"),
+        message: t("Safe WebUI test: Portainer events are routed to this destination."),
         category: "containers",
         metadata: { environment: systemName, resource: "nowlert-test" },
       },
       proxmox: {
-        title: "Proxmox test alert",
-        message: "Safe WebUI test: Proxmox events are routed to this destination.",
+        title: t("Proxmox test alert"),
+        message: t("Safe WebUI test: Proxmox events are routed to this destination."),
         category: "virtualization",
         metadata: { node: systemName, resource: "vm/nowlert-test" },
       },
       unifi_drive: {
-        title: "UniFi Drive test alert",
-        message: "Safe WebUI test: UniFi Drive events are routed to this destination.",
+        title: t("UniFi Drive test alert"),
+        message: t("Safe WebUI test: UniFi Drive events are routed to this destination."),
         category: "storage",
         metadata: { device: systemName, event_type: "destination_test" },
       },
       unifi_network: {
-        title: "UniFi Network test alert",
-        message: "Safe WebUI test: UniFi Network events are routed to this destination.",
+        title: t("UniFi Network test alert"),
+        message: t("Safe WebUI test: UniFi Network events are routed to this destination."),
         category: "networking",
         metadata: { device: systemName, event_type: "destination_test" },
       },
       unifi_protect: {
-        title: "UniFi Protect test alert",
-        message: "Safe WebUI test: UniFi Protect events are routed to this destination.",
+        title: t("UniFi Protect test alert"),
+        message: t("Safe WebUI test: UniFi Protect events are routed to this destination."),
         category: "security",
         metadata: { camera: systemName, event_type: "destination_test" },
       },
       zabbix: {
-        title: "Zabbix test alert",
-        message: "Safe WebUI test: Zabbix monitoring events are routed to this destination.",
+        title: t("Zabbix test alert"),
+        message: t("Safe WebUI test: Zabbix monitoring events are routed to this destination."),
         category: "monitoring",
-        metadata: { host: systemName, trigger: "Nowlert destination test" },
+        metadata: { host: systemName, trigger: t("Nowlert destination test") },
       },
     };
     const sample = samples[source] || {
-      title: `${friendlyName(source)} test alert`,
-      message: `Safe WebUI test: ${friendlyName(source)} events are routed to this destination.`,
+      title: t("{0} test alert", sourceName(source)),
+      message: t("Safe WebUI test: {0} events are routed to this destination.", sourceName(source)),
       category: sourceCategory(source).key,
       metadata: {},
     };
+    // i18n-extract: skip-end
     return {
       schema: "nowlert.event.v1",
       source,
@@ -173,13 +175,15 @@
       severity: "information",
       status: "active",
       category: sample.category,
-      provider: sample.metadata.provider || friendlyName(source),
+      provider: sample.metadata.provider || sourceName(source),
       metadata: { ...baseMetadata, ...sample.metadata },
     };
   }
 
+  window.nowlertSourceTestSample = sourceTestSample;
+
   function cachedUpdateStatus() {
-    const raw = storageRead(window.localStorage, UPDATE_CACHE_KEY);
+    const raw = storageRead(window.sessionStorage, UPDATE_CACHE_KEY);
     if (!raw) return null;
     try {
       const value = JSON.parse(raw);
@@ -190,7 +194,54 @@
   }
 
   function saveUpdateStatus(value) {
-    storageWrite(window.localStorage, UPDATE_CACHE_KEY, JSON.stringify(value));
+    storageWrite(window.sessionStorage, UPDATE_CACHE_KEY, JSON.stringify(value));
+  }
+
+  // The update status is kept in this tab's sessionStorage only and goes on
+  // sign-out and when the session expires; an older version's localStorage
+  // copy is removed.
+  function clearUpdateStatus() {
+    for (const storage of ["sessionStorage", "localStorage"]) {
+      try {
+        window[storage].removeItem(UPDATE_CACHE_KEY);
+      } catch (_error) {
+        // Some privacy-restricted browser contexts can disable storage.
+      }
+    }
+  }
+
+  try {
+    window.localStorage.removeItem(UPDATE_CACHE_KEY);
+  } catch (_error) {
+    // Some privacy-restricted browser contexts can disable storage.
+  }
+
+  const previousUpdateExpireSession = expireSession;
+  expireSession = function updateStatusExpireSession(options = {}) {
+    clearUpdateStatus();
+    return previousUpdateExpireSession(options);
+  };
+
+  const previousUpdateReauthentication = requireReauthentication;
+  requireReauthentication = function updateStatusReauthentication(...args) {
+    clearUpdateStatus();
+    return previousUpdateReauthentication(...args);
+  };
+
+  // Settings "Update status" copy: a
+  // failed GitHub check or a missing advertised version must never read as
+  // "up to date" beside the "Update status unavailable" headline.
+  function updateStatusMessage(version) {
+    if (version.check_error) {
+      return t("The last update check could not be completed, so Nowlert cannot confirm whether a newer version exists. Check the GitHub releases page or try again later.");
+    }
+    if (version.update_available) {
+      return t("Version {0} is available. Review the release notes and deploy the versioned image.", version.available);
+    }
+    if (!version.available) {
+      return t("No newer version is advertised for this installation. The automatic check runs every 6 hours.");
+    }
+    return t("Nowlert is up to date with the advertised version.");
   }
 
   function updateCheckMetadata() {
@@ -205,13 +256,13 @@
       updatePanel.append(metadata);
     }
     if (status.check_error) {
-      metadata.textContent = `Last update check failed: ${status.check_error}`;
+      metadata.textContent = t("Last update check failed: {0}", status.check_error);
       metadata.classList.add("error");
     } else if (status.checked_at) {
-      metadata.textContent = `Last checked ${formatTime(status.checked_at)} · automatic check every 6 hours`;
+      metadata.textContent = t("Last checked {0} · automatic check every 6 hours", formatTime(status.checked_at));
       metadata.classList.remove("error");
     } else {
-      metadata.textContent = "Update status has not been checked against GitHub yet.";
+      metadata.textContent = t("Update status has not been checked against GitHub yet.");
       metadata.classList.remove("error");
     }
   }
@@ -247,8 +298,8 @@
       if (manual) {
         toast(
           state.versionStatus.update_available
-            ? `Nowlert ${available} is available.`
-            : `Nowlert ${running || ""} is up to date.`,
+            ? t("Nowlert {0} is available.", available)
+            : t("Nowlert {0} is up to date.", running || ""),
           state.versionStatus.update_available ? "warning" : "success",
         );
       }
@@ -257,8 +308,11 @@
       state.versionStatus = {
         ...(state.versionStatus || {}),
         checked_at: Date.now(),
-        check_error: error.message || "Update check failed",
+        check_error: uiErrorMessage(error, t("Update check failed")),
       };
+      // Remember a failed check too, so a browser that cannot reach GitHub
+      // waits for the next 6-hour check instead of retrying on every load.
+      saveUpdateStatus(state.versionStatus);
       renderUpdates();
       if (manual) toast(state.versionStatus.check_error, "error");
       return state.versionStatus;
@@ -279,7 +333,7 @@
       text: "⋮",
       type: "button",
       attributes: {
-        "aria-label": "Open system menu",
+        "aria-label": t("Open system menu"),
         "aria-haspopup": "menu",
         "aria-expanded": "false",
       },
@@ -296,18 +350,13 @@
       attributes: { role: "menuitem" },
     }, [
       element("span", { text: "↻", attributes: { "aria-hidden": "true" } }),
-      element("span", { text: "Check for updates" }),
+      element("span", { text: t("Check for updates") }),
     ]);
     updateButton.id = "platform-check-updates";
-    const restartButton = element("button", {
-      type: "button",
-      attributes: { role: "menuitem" },
-    }, [
-      element("span", { text: "⏻", attributes: { "aria-hidden": "true" } }),
-      element("span", { text: "Restart Nowlert" }),
-    ]);
-    restartButton.id = "platform-restart";
-    menu.append(updateButton, restartButton);
+    // Restart Nowlert is not created here any more. The only restart
+    // control is the admin-only item in the profile menu (index.html), see
+    // installProfileRestart below.
+    menu.append(updateButton);
     wrapper.append(menuButton, menu);
     actions.append(wrapper);
 
@@ -327,12 +376,9 @@
       closeMenu();
       await checkForUpdates({ manual: true });
     });
-    byId("platform-restart").addEventListener("click", async (event) => {
-      event.stopPropagation();
-      closeMenu();
-      await resourceAction("restart-platform", "");
-    });
     document.addEventListener("click", (event) => {
+      // A click can target the document itself.
+      if (!(event.target instanceof Element)) return;
       if (!event.target.closest("#platform-menu")) closeMenu();
     });
     document.addEventListener("keydown", (event) => {
@@ -343,8 +389,23 @@
     });
   }
 
+  // Restart Nowlert is one admin-only item in the profile (user icon)
+  // menu. The item is static markup in index.html (#platform-restart); the
+  // app.js click dispatcher opens the existing restart confirmation dialog
+  // through its data-action, so this binding only closes the profile menu on
+  // selection, like navigating to Profile does.
+  function installProfileRestart() {
+    const restart = byId("platform-restart");
+    if (!restart || restart.dataset.profileRestartBound === "1") return;
+    restart.dataset.profileRestartBound = "1";
+    restart.addEventListener("click", () => {
+      if (typeof closeProfileMenu === "function") closeProfileMenu();
+    });
+  }
+
   function syncHeaderMenu() {
     installHeaderMenu();
+    installProfileRestart();
     const menu = byId("platform-menu");
     if (menu) menu.hidden = !state.user;
     const restart = byId("platform-restart");
@@ -367,6 +428,12 @@
   }
 
   function restorePersistedView() {
+    // This file loads before later views (Routing Flow, Filtering) register
+    // in VIEW_TITLES. A hash that names such a page must survive until
+    // showApp, where ensureRequestedView resolves it against every installed
+    // view; replacing it here with the last page of the session opened the
+    // previous page for a deep link such as /#routing-flow after a full load.
+    if (window.location.hash.slice(1)) return;
     const view = desiredView();
     if (view) persistDesiredView(view);
   }
@@ -376,14 +443,18 @@
   function ensureRequestedView() {
     const view = desiredView();
     if (!view || !VIEW_TITLES[view]) return;
-    if (state.currentView !== view && typeof originalNavigate === "function") {
-      originalNavigate(view, "replace");
+    // Use the current navigation chain, not the early captured base function.
+    // Later-installed views (Routing Flow, Filtering, unified headers) must
+    // receive the initial F5 navigation before the first paint.
+    if (state.currentView !== view && typeof navigate === "function") {
+      navigate(view, "replace");
     }
     persistDesiredView(view);
   }
 
   restorePersistedView();
   installHeaderMenu();
+  installProfileRestart();
 
   navigate = function enhancedNavigate(view, historyMode = "push") {
     const result = originalNavigate(view, historyMode);
@@ -395,7 +466,7 @@
   showApp = function enhancedShowApp(session) {
     const result = originalShowApp(session);
     syncHeaderMenu();
-    window.setTimeout(() => ensureRequestedView(), 0);
+    ensureRequestedView();
     return result;
   };
 
@@ -410,80 +481,36 @@
       renderUpdates();
     }
     const checkedAt = Number((state.versionStatus || {}).checked_at || 0);
-    if (!checkedAt || Date.now() - checkedAt >= UPDATE_INTERVAL_MS) {
+    // Only administrators can act on a new version, so only their browsers
+    // ask GitHub automatically; anyone can still use Check for updates.
+    if (isAdmin() && (!checkedAt || Date.now() - checkedAt >= UPDATE_INTERVAL_MS)) {
       window.setTimeout(() => checkForUpdates(), 250);
     }
-    window.setTimeout(() => ensureRequestedView(), 0);
+    ensureRequestedView();
     return result;
   };
 
   const originalRenderUpdates = renderUpdates;
   renderUpdates = function enhancedRenderUpdates() {
     originalRenderUpdates();
+    const status = byId("update-status");
+    if (status) status.textContent = updateStatusMessage(state.versionStatus || {});
     updateCheckMetadata();
-  };
-
-  const originalRenderBackupSettings = renderBackupSettings;
-  renderBackupSettings = function enhancedRenderBackupSettings() {
-    originalRenderBackupSettings();
-    if (!isAdmin() || !state.backupSettings) return;
-    const input = byId("backup-time");
-    input.type = "text";
-    input.autocomplete = "off";
-    const format = state.preferences.time_format === "12" ? "12" : "24";
-    input.inputMode = format === "12" ? "text" : "numeric";
-    input.value = displayClockTime(state.backupSettings.time, format);
-    input.placeholder = format === "12" ? "02:20 PM" : "14:20";
-    input.setAttribute("aria-describedby", "backup-time-format-help");
-    let help = byId("backup-time-format-help");
-    if (!help) {
-      help = document.createElement("small");
-      help.id = "backup-time-format-help";
-      input.closest("label").append(help);
-    }
-    help.textContent = format === "12" ? "Use HH:MM AM/PM." : "Use 24-hour HH:MM.";
   };
 
   sourceIsActive = function exactRouteSourceIsActive(source) {
     return state.routes.some((route) => route.enabled && route.source === source);
   };
 
-  cardSampleEvent = function sourceAwareCardSampleEvent(destination) {
-    const route = routeForDestination(destination.id);
-    return sourceTestSample(route ? route.source : "nowlert", destination);
-  };
-
-  const backupTime = byId("backup-time");
-  if (backupTime) backupTime.type = "text";
-  const backupForm = byId("backup-settings-form");
-  if (backupForm) {
-    backupForm.addEventListener("submit", (event) => {
-      const format = state.preferences.time_format === "12" ? "12" : "24";
-      const input = byId("backup-time");
-      const displayValue = input.value;
-      try {
-        input.value = parseCanonicalTime(displayValue, format);
-        window.setTimeout(() => {
-          if (document.body.contains(input)) input.value = displayClockTime(input.value, format);
-        }, 0);
-      } catch (error) {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        toast(error.message || "Backup time is invalid.", "error");
-        input.focus();
-      }
-    }, true);
-  }
-
   window.addEventListener("pageshow", () => {
     window.setTimeout(() => ensureRequestedView(), 0);
   });
 
   window.setInterval(() => {
-    if (state.user && document.visibilityState !== "hidden") checkForUpdates();
+    if (state.user && isAdmin() && document.visibilityState !== "hidden") checkForUpdates();
   }, UPDATE_INTERVAL_MS);
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState !== "visible" || !state.user) return;
+    if (document.visibilityState !== "visible" || !state.user || !isAdmin()) return;
     const checkedAt = Number((state.versionStatus || {}).checked_at || 0);
     if (!checkedAt || Date.now() - checkedAt >= UPDATE_INTERVAL_MS) checkForUpdates();
   });

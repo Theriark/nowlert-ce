@@ -130,11 +130,9 @@ def test_v231_webui_removes_old_header_and_exposes_corrective_controls():
     assert ">Routed integrations<" in markup
     assert ">Active Destinations<" in markup
     assert ">Active Routes<" in markup
-    assert "<th>Available inputs</th>" in markup
+    assert "<th data-i18n>Available inputs</th>" in markup
     assert markup.index('id="audit-table"') < markup.index('id="audit-page-size"')
     assert "Shown in Routing Flow" not in script
-    assert 'const form = event.currentTarget;' in script
-    assert "form.reset();" in script
     assert '"Home Assistant"' in script
     assert '"Redfish"' in script
     assert 'semanticInformation ? "information"' in script
@@ -146,9 +144,17 @@ def test_v231_webui_removes_old_header_and_exposes_corrective_controls():
     assert ".timeline-item.information" in styles
 
 
-def test_remote_target_save_enables_managed_mounting_before_creation():
+def test_remote_target_save_uses_host_mounted_paths():
     script = (ROOT / "src" / "webui" / "app.js").read_text(encoding="utf-8")
-    enable = script.index('if (type !== "local" && !state.managedMounts)')
-    settings = script.index('request("/backup-settings"', enable)
-    target = script.index("await request(id ? `/backup-targets/${id}`", settings)
-    assert enable < settings < target
+    markup = (ROOT / "src" / "webui" / "index.html").read_text(encoding="utf-8")
+
+    assert 'if (type !== "local" && !state.managedMounts)' not in script
+    assert "managed_mounts: false" in script
+    assert 'id="backup-managed-mounts"' not in markup
+    assert "await request(id ? `/backup-targets/${id}`" in script
+    assert 'id="backup-target-local-path" required' in markup
+    assert "Host-mounted NFS" in markup
+    assert "Host-mounted SMB" in markup
+    assert 'id="backup-target-password"' not in markup
+    assert 'id="backup-target-options"' not in markup
+    assert "automatic managed mounting enabled" not in script

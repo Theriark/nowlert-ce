@@ -1,0 +1,16 @@
+{
+  "method": "GET",
+  "path": "/redfish/v1/EventService/EventSubscriptions/12/",
+  "HTTP status": 200,
+  "response": {
+    "@odata.id": "/redfish/v1/EventService/EventSubscriptions/12/",
+    "Destination": "https://192.0.2.10:18443/redfish/hpe",
+    "Context": "CONTROLLER-D-IPMI",
+    "EventTypes": [
+      "Alert",
+      "StatusChange"
+    ],
+    "TTLCount": 999999,
+    "TTLUnits": "days"
+  }
+}

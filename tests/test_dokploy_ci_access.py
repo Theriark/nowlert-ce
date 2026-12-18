@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import re
 from pathlib import Path
 
 
@@ -11,8 +12,27 @@ DOKPLOY_RELEASE = ROOT / ".github" / "scripts" / "dokploy_release.py"
 WORKFLOWS = {
     "development": ROOT / ".github" / "workflows" / "ci.yml",
     "stage": ROOT / ".github" / "workflows" / "promote-stage.yml",
-    "finalize": ROOT / ".github" / "workflows" / "finalize-release.yml",
+    "release": ROOT / ".github" / "workflows" / "release.yml",
 }
+# Hosts a workflow may name literally; deployment hosts come from variables.
+PUBLIC_HOSTS = {"github.com", "raw.githubusercontent.com"}
+# A Dokploy-style identifier: 21 letters, digits, "_" or "-", mixed case and digits.
+DOKPLOY_ID = re.compile(r"(?<![\w-])(?=[\w-]*\d)(?=[\w-]*[a-z])(?=[\w-]*[A-Z])[\w-]{21}(?![\w-])")
+
+
+def hard_coded_application_ids(workflow: str) -> set[str]:
+    """Application IDs written into a workflow instead of read from a variable."""
+
+    found = set(DOKPLOY_ID.findall(workflow))
+    for match in re.finditer(r"(?:APPLICATION_ID:|--application-id)\s*(\S+)", workflow):
+        value = match.group(1).strip("\"'")
+        if not value.startswith("${"):
+            found.add(value)
+    return found
+
+
+def literal_hosts(workflow: str) -> set[str]:
+    return set(re.findall(r"https?://([A-Za-z0-9.-]+)", workflow)) - PUBLIC_HOSTS
 
 
 def load_module(name: str, path: Path):
@@ -52,7 +72,7 @@ def _capture_headers(monkeypatch, module, call):
 
 
 def _set_machine_auth_env(monkeypatch):
-    monkeypatch.setenv("DOKPLOY_URL", "https://dokploy.theriark.com")
+    monkeypatch.setenv("DOKPLOY_URL", "https://dokploy.example.test")
     monkeypatch.setenv("DOKPLOY_API_KEY", "dokploy-test-key")
     monkeypatch.setenv("CF_ACCESS_CLIENT_ID", "ci-client.access")
     monkeypatch.setenv("CF_ACCESS_CLIENT_SECRET", "ci-client-secret")
@@ -68,7 +88,7 @@ def test_release_helper_sends_cloudflare_service_auth_and_ci_user_agent(monkeypa
         lambda: module.request_json(
             "GET",
             "application.one",
-            query={"applicationId": "ivj7Ixgw2cP29g6riR2AH"},
+            query={"applicationId": "devAppFixtureId000001"},
         ),
     )
 
@@ -89,12 +109,73 @@ def test_all_dokploy_workflows_use_shared_cloudflare_machine_auth_secrets():
         ), name
 
 
-def test_development_ci_targets_vm09_and_flattened_hostname():
+def test_development_ci_reads_target_from_repository_variables():
     workflow = WORKFLOWS["development"].read_text(encoding="utf-8")
 
-    assert "DOKPLOY_CE_DEVELOPMENT_APPLICATION_ID: ivj7Ixgw2cP29g6riR2AH" in workflow
-    assert "https://ce-dev-nowlert.theriark.dev/api/health" in workflow
+    assert (
+        "DOKPLOY_CE_DEVELOPMENT_APPLICATION_ID: ${{ vars.CE_DEVELOPMENT_APPLICATION_ID }}"
+        in workflow
+    )
+    assert hard_coded_application_ids(workflow) == set()
+    assert '"${CE_DEVELOPMENT_URL}" != */' in workflow
+    # The environment URL is a repository variable, never hard-coded.
+    assert "CE_DEVELOPMENT_URL: ${{ vars.CE_DEVELOPMENT_URL }}" in workflow
+    assert '--health-url "${CE_DEVELOPMENT_URL}/api/health"' in workflow
+    assert literal_hosts(workflow) == set()
 
-    assert "LZHV0rpjSvusK9k9MGGpp" not in workflow
-    assert "https://ce-dev.nowlert.theriark.com/api/health" not in workflow
-    assert "https://ce-dev.nowlert.theriark.dev/api/health" not in workflow
+
+def test_application_id_check_finds_literal_ids():
+    assert hard_coded_application_ids("APPLICATION_ID: devAppFixtureId000001\n") == {
+        "devAppFixtureId000001"
+    }
+    assert hard_coded_application_ids('--application-id "plain"') == {"plain"}
+    assert hard_coded_application_ids(
+        "APPLICATION_ID: ${{ vars.CE_DEVELOPMENT_APPLICATION_ID }}\n"
+        '--application-id "${DOKPLOY_CE_DEVELOPMENT_APPLICATION_ID}"'
+    ) == set()
+    assert literal_hosts("curl https://ce.example.test/api/health") == {"ce.example.test"}
+
+
+def test_development_live_webui_acceptance_uses_cloudflare_service_token():
+    workflow = WORKFLOWS["development"].read_text(encoding="utf-8")
+    marker = "- name: Verify deployed WebUI acceptance bundle"
+    assert marker in workflow
+    live_check = workflow[workflow.index(marker):]
+
+    assert 'CF-Access-Client-Id: ${CF_ACCESS_CLIENT_ID}' in live_check
+    assert 'CF-Access-Client-Secret: ${CF_ACCESS_CLIENT_SECRET}' in live_check
+    assert 'User-Agent: Theriark-GitHub-Actions/1.0' in live_check
+    assert 'BASE_URL="${CE_DEVELOPMENT_URL}"' in live_check
+    assert 'nowlert-ui-build' in live_check
+    assert 'qa_patch.css?v=${UI_BUILD}' in live_check
+    assert 'app.js?v=${UI_BUILD}' in live_check
+
+
+def test_development_live_webui_acceptance_checks_first_run_onboarding_styles():
+    workflow = WORKFLOWS["development"].read_text(encoding="utf-8")
+    marker = "- name: Verify deployed WebUI acceptance bundle"
+    live_check = workflow[workflow.index(marker):]
+
+    assert "BOOTSTRAP_ONBOARDING_CSS_BUILD" in live_check
+    assert "/ui/bootstrap_onboarding.css?v=${BOOTSTRAP_ONBOARDING_CSS_BUILD}" in live_check
+    assert "#bootstrap-view.bootstrap-onboarding" in live_check
+
+
+
+def test_live_webui_acceptance_does_not_pipe_large_assets_into_grep_q():
+    workflow = WORKFLOWS["development"].read_text(encoding="utf-8")
+    marker = "- name: Verify deployed WebUI acceptance bundle"
+    assert marker in workflow
+    live_check = workflow[workflow.index(marker):]
+
+    # With pipefail, "printf large-body | grep -q" can fail after grep finds a
+    # match because printf receives SIGPIPE. Here-strings keep a successful
+    # match successful and make this live gate deterministic.
+    assert "printf '%s' \"${HTML}\" | grep -Fq" not in live_check
+    assert "printf '%s' \"${CSS}\" | grep -Fq" not in live_check
+    assert "printf '%s' \"${APP}\" | grep -Fq" not in live_check
+    assert "printf '%s' \"${OWNERSHIP}\" | grep -Fq" not in live_check
+    assert "require_contains()" in live_check
+    assert 'grep -Fq "$needle" <<< "$haystack"' in live_check
+    assert 'require_contains "qa_patch.css marker" "/* Acceptance corrections. */"' in live_check
+    assert 'require_contains "app.js preview" "Preview completed."' in live_check

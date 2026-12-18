@@ -1,6 +1,6 @@
 # Platform routing and delivery
 
-Nowlert v3.1.2 uses database-authoritative Event API tokens, destinations,
+Nowlert uses database-authoritative Event API tokens, destinations,
 routes, delivery history, and audit state. `config.yaml` is not the normal
 editing surface for these resources.
 
@@ -34,83 +34,79 @@ Supported platform destination types are:
 - Discord;
 - Microsoft Teams;
 - Slack;
-- generic webhook;
-- MQTT; and
-- ntfy.
+- Email over SMTP;
+- Nowlert Mobile; and
+- generic webhook.
 
 Credential-like keys are rejected from public settings. Webhook URLs,
 passwords, tokens, and similar values use the owner-scoped secret store. Normal
 read APIs report only safe metadata such as `secret_configured`.
 
-Private destinations are visible to their owner and administrators. Only an
-administrator can share a destination. A route may reference a shared
-destination without revealing or rotating that destination owner's credential.
+Private destinations are visible to their owner and administrators. A destination
+owner can choose whether the destination is private or shared; sharing never
+changes ownership. Administrators may inspect, preview, and test another user's
+destination, but user-facing destination mutations remain owner-only. A route may
+reference a shared destination without revealing or rotating that destination
+owner's credential.
+
+## Managed routes and destination assignments
+
+CE treats Routes as reusable integration/input traffic definitions. Destinations
+own their assignments, so the same managed Route can feed Discord, Teams, Slack,
+Email, Nowlert Mobile, or Generic Webhook destinations without duplicating source logic.
+
+The built-in catalogue includes an **Email Alerts** managed Route with the
+**Email Alerts** input. Existing full route matrices automatically reconcile that
+route when it is missing. Older generated routes named
+`Email Alerts Email Alerts` are normalized to `Email Alerts`.
+
+Assigning the Email Alerts Route to an Email destination makes the Email Alerts
+filter vocabulary available for that destination, including mailbox, sender,
+sender domain, recipient, subject, group, rule, classification, provider, and
+severity. Routing Flow then displays the same Route → Filter → Email destination
+relationship as other CE destinations.
 
 ## Route identity
 
-Routes belong to one user and point to an owned or explicitly shared
-destination.
+Routes belong to one user and can be assigned to one or more owned or explicitly
+shared destinations.
+
+Each account owns its own copy of the built-in routes. Route names are unique
+across accounts, so copies after the first are numbered ("Grafana HTTP (6)").
+The route list (`GET /api/v2/routes`) adds a `display_name` without that number
+for the caller's own built-in routes and keeps `name` as stored. A regular user
+sees their own routes first. Another account's route is listed only while it is
+assigned to a destination the user owns or may edit, and without its owner's
+username. Matching depends on the destination's owner, not the route's owner,
+so a user's own copy routes exactly like another account's. See
+[platform-api.md](platform-api.md) for the fields.
 
 A route persists:
 
 - integration/source key;
 - normalized input type;
-- destination;
-- numeric priority;
-- enabled state; and
-- bounded filter criteria.
+- numeric priority; and
+- enabled state.
+
+Destination assignments are stored separately, so one route can feed several
+destinations.
 
 Matching is deterministic: priority first, then normalized route name for stable
 tie-breaking.
 
-## Route filters
+## Filters
 
-The v3.1.2 WebUI presents four meaningful filter groups:
+Routes carry no filter criteria. The WebUI has no route editor or Routes
+page: routes are assigned to a destination in **Destinations → Manage
+routes**, and filtering is set per destination and integration in
+**Filtering** (API: `/api/v2/filters/destinations/{id}/sources/{source}`; see
+[platform-api.md](platform-api.md)).
 
-- host patterns;
-- event patterns;
-- included severities; and
-- included statuses.
-
-Host and event filters support include/exclude patterns. Values are
-case-insensitive and may use shell-style wildcard patterns such as `backup*` or
-`test-*`.
-
-A representative route filter document is:
-
-```json
-{
-  "hosts": ["pve-*"],
-  "events": ["backup*"],
-  "severities": ["warning", "critical"],
-  "statuses": ["active"],
-  "exclude_hosts": ["test-*"],
-  "exclude_events": ["heartbeat*"]
-}
-```
-
-Interpretation:
-
-- host/event include values are ORed within their category;
-- separate categories are ANDed;
-- explicit host/event exclusions win after include matching;
-- only selected severity/status values are included; and
-- an unselected severity/status is implicitly excluded in the current route
-  editor.
-
-The current UI intentionally does not expose redundant **Excluded Severities**
-or **Excluded Statuses** lists.
-
-Included Severity/Status controls support normal single-click additive and
-subtractive selection while retaining native range/drag behavior. The available
-choices are scoped to the selected integration/input contract.
-
-## Full-list criteria
-
-Selecting the full list is still meaningful configuration. v3.1.2 preserves and
-displays full-list severity/status criteria on the Routes page even when the
-other criterion is a partial selection. This prevents a saved route from
-appearing less constrained or differently configured than it really is.
+The routes API (`/api/v2/routes`) refuses a non-empty `filters` object with
+400 ("route filters are not supported; set filters per destination under
+Filtering …") instead of storing the route without it. An empty `filters`
+object, which older clients send, is accepted and ignored, and every route
+is returned with `"filters": {}`.
 
 ## Dedicated routes and fallback
 
@@ -120,13 +116,15 @@ Evaluation order:
 
 1. identify the normalized integration and input;
 2. evaluate enabled dedicated integration routes;
-3. apply route filters;
+3. apply the destination's filters;
 4. deliver dedicated matches;
 5. if no dedicated route matched, evaluate enabled fallback routes; and
 6. suppress duplicate delivery to the same destination.
 
-This means a dedicated Dell iDRAC, Zabbix, or other integration route does not
-also fan out through a generic fallback unless no dedicated route matched.
+A fallback route never matches an event from a catalogued integration, such as
+Dell iDRAC, Zabbix or Synology. Such an event is delivered only through a
+dedicated route for that integration and input; if none matches, it is not
+delivered. Fallback routes carry events from sources outside the catalogue.
 
 ## Delivery orchestration
 
@@ -143,9 +141,9 @@ For each selected route, the platform delivery service:
 Adapter exceptions become bounded safe error codes. Response bodies, secret
 values, token values, and raw exception text are not stored in delivery history.
 
-## Delivery History
+## Delivery history
 
-Delivery History records information needed for operational diagnosis without
+Delivery history records information needed for operational diagnosis without
 turning the history table into a credential or payload archive.
 
 Typical fields include:
@@ -159,8 +157,7 @@ Typical fields include:
 - safe error code/text; and
 - timestamp.
 
-The current UI omits redundant visual status badges and standardizes paginated
-navigation with the Audit Log. The underlying delivery semantics are unchanged.
+Delivery history is paginated the same way as the Audit log.
 
 ## Audit events
 
@@ -168,8 +165,8 @@ Protected token, destination, route, user, backup, settings, and operational
 mutations can write audit events. Sensitive keys and credential-like text are
 redacted/sanitized before persistence.
 
-Administrator workflows for user deletion and individual private-state backup
-deletion, introduced in v3.1.1, remain audited.
+Administrator user deletion and deletion of an individual private-state backup
+are audited.
 
 ## Ownership model
 
@@ -186,14 +183,14 @@ owners or create administrator-only wildcard authority.
 Current installations use `platform_database_v1`:
 
 - SQLite is authoritative for destinations, routes, Event API tokens,
-  preferences, backup schedules, integration behavior, aliases, users, notices,
+  preferences, backup schedules, integration behavior, aliases, users,
   history, and audit state;
 - destination credential values remain in private owner-scoped files; and
 - `config.yaml` remains the process/bootstrap document.
 
 Legacy migration/compatibility code exists so older installations can be
 upgraded safely. It is not a reason to reintroduce removed WebUI-managed YAML
-sections into a healthy v3.1.2 deployment.
+sections into a healthy current deployment.
 
 See [current-configuration-model.md](current-configuration-model.md),
 [platform-api.md](platform-api.md), and [platform-state.md](platform-state.md).

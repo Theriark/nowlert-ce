@@ -22,31 +22,44 @@ Nowlert CE
 Discord / Teams / Slack / ...
 ```
 
-Nowlert does not poll IMAP, Gmail, Microsoft Graph or other mailboxes.
+The direct SMTP listener described here does not poll a mailbox. Mailbox-based
+ingestion is a separate feature, **Email Alerts**, which connects Gmail or
+Microsoft 365 mailboxes through their APIs, or an IMAP / IMAPS mailbox with
+its host, port, security, username and password. See the
+[Gmail](gmail-email-alerts.md) and [Microsoft 365](microsoft-email-alerts.md)
+guides, or the [WebUI Email Alerts section](../webui.md#email-alerts) for IMAP,
+if the sending product can only reach a mailbox.
 
 ## Where this fits
 
-The current v3.1.2 integration catalogue includes SMTP input for products such
-as:
+The current built-in integration catalogue includes SMTP input for:
 
 - Xen Orchestra;
-- QNAP; and
+- Zabbix (SMTP, or HTTP through the event API);
+- Semaphore (SMTP or HTTP);
+- QNAP;
+- Synology (SMTP or HTTP); and
 - TrueNAS.
 
-Other integrations use HTTP or Redfish instead. Nowlert keeps those transports
-inside the same routing and destination model after ingestion.
+Other integrations use HTTP or Redfish instead, and Email Alerts reads
+connected mailboxes. Nowlert keeps those inputs
+inside the same routing and destination model after ingestion. The
+[integration catalogue](../integrations-and-inputs.md) is authoritative.
 
-## 1. Enable the SMTP listener
+## 1. Configure the SMTP listener
 
 The current process configuration contains listener/bootstrap settings only.
 A simple trusted-network listener looks like this:
 
 ```yaml
 smtp:
-  enabled: true
   host: 0.0.0.0
   port: 8025
 ```
+
+The SMTP listener always starts with the process; it has no on/off switch (an
+`smtp.enabled` key in an older `config.yaml` is ignored). Control exposure with
+the port mapping and firewall instead.
 
 Expose the configured port only to the systems that need to send events. Host
 and network firewall allowlists remain important even when TLS/authentication
@@ -73,6 +86,11 @@ smtp:
     keyfile: "/nowlert/config/tls/key.pem"
 ```
 
+With `tls.enabled: true`, STARTTLS is required by default: plain-SMTP
+appliances are rejected until they issue STARTTLS. To offer STARTTLS while still
+accepting plain SMTP from a trusted LAN, add `require_starttls: false` under
+`tls`.
+
 Do not place SMTP passwords directly in tracked configuration. Use an
 environment variable or mounted secret.
 
@@ -80,32 +98,39 @@ See [SMTP security](../smtp-security.md) for the full secure rollout procedure.
 
 ## 3. Create destinations in the WebUI
 
-Open **Destinations** and create the collaboration targets you actually use.
-Current destination adapters include:
+Open **Destinations**, select **+ New destination** and create the collaboration
+targets you actually use. The destination editor offers these types:
 
 - Discord;
 - Microsoft Teams;
 - Slack;
-- generic webhook;
-- MQTT; and
-- ntfy.
+- Email (outbound SMTP);
+- Nowlert Mobile; and
+- generic webhook.
 
-Destination credentials are stored as owner-scoped write-only secrets rather
-than being returned by normal read APIs.
+For Discord, Microsoft Teams, Slack, Nowlert Mobile and generic webhook, choose the
+**Message style** (**Modern Card** or **Classic Card**) under **Connection and
+presentation**. Destination credentials such as the **Webhook URL** are stored
+as owner-scoped write-only secrets rather than being returned by normal read
+APIs.
 
-## 4. Create dedicated routes
+## 4. Assign dedicated routes
 
-Create routes from **Routes** using the integration and SMTP input, for example:
+In **Destinations**, create or edit the target and open **Manage routes**.
+Select the built-in integration SMTP routes, choose **Done**, then save the
+destination with **Save changes** (or **Add destination**). For example:
 
 ```text
-Xen Orchestra (SMTP) -> Infrastructure Discord
-QNAP (SMTP)           -> Storage Teams
-TrueNAS (SMTP)        -> Infrastructure Discord
+Xen Orchestra SMTP     -> Infrastructure Discord
+QNAP SMTP              -> Storage Teams
+TrueNAS SMTP           -> Infrastructure Discord
 ```
 
-Routes can filter on host, event, severity and status. Dedicated integration
-routes are evaluated first. Wildcard routes are fallback-only and run only when
-no enabled dedicated route matches.
+Use **Filtering** for destination-specific noise rules. Xen Orchestra, QNAP
+and TrueNAS are named integrations, so a wildcard (Fallback) SMTP route never
+matches their events. Only an assigned dedicated route delivers them; without
+one, the event is not delivered. A wildcard route catches only senders that
+have no built-in route of their own.
 
 This is useful for keeping one SMTP listener while still giving each product a
 clear routing policy.
@@ -129,9 +154,13 @@ For each source, confirm:
 - Nowlert detected the expected integration;
 - the event matched the intended dedicated route;
 - the selected destination received the notification; and
-- **Delivery History** records the expected outcome.
+- **Delivery history** records the expected outcome.
 
-Once the basic path is proven, tighten route filters and SMTP network exposure.
+Once the basic path is proven, tighten the destination's filters (in
+**Filtering**) and SMTP network exposure.
+
+No capture of this flow in the current WebUI is packaged; follow the written
+steps, which match the current interface.
 
 ## Example: one homelab, several products
 
@@ -155,7 +184,7 @@ Direct infrastructure-to-Nowlert delivery avoids:
 
 - personal or shared mailbox credentials;
 - mailbox forwarding/rule drift;
-- IMAP/Graph/Gmail polling integrations;
+- mailbox polling in the event path;
 - cloud mail-provider availability in the event path; and
 - treating a long raw email as the final operational notification.
 

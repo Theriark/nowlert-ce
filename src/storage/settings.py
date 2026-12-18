@@ -22,7 +22,7 @@ _KEY = re.compile(r"^[a-z0-9][a-z0-9_.-]{0,95}$")
 _MAC = re.compile(r"^[0-9A-F]{12}$")
 
 DEFAULT_REGIONAL_SETTINGS = {
-    "timezone": "Europe/Lisbon",
+    "timezone": "UTC",
     "language": "en-GB",
     "time_format": "24",
 }
@@ -37,6 +37,26 @@ DEFAULT_BACKUP_SETTINGS = {
     "external_enabled": False,
     "external_type": "nfs",
     "external_path": "",
+}
+
+DEFAULT_HOUSEKEEPING_SETTINGS = {
+    "enabled": True,
+    "time": "03:15",
+    "delivery_history_days": 90,
+    "audit_history_days": 365,
+    "backup_run_history_days": 180,
+    "email_message_metadata_days": 90,
+    "email_raw_content_days": 7,
+    "email_processing_history_days": 90,
+}
+
+HOUSEKEEPING_RETENTION_OPTIONS = {
+    "delivery_history_days": (7, 30, 60, 90, 180, 365, 0),
+    "audit_history_days": (90, 180, 365, 730, 1095, 0),
+    "backup_run_history_days": (30, 90, 180, 365, 730, 0),
+    "email_message_metadata_days": (7, 30, 60, 90, 180, 365, 0),
+    "email_raw_content_days": (1, 3, 7, 14, 30, 90, 0),
+    "email_processing_history_days": (7, 30, 60, 90, 180, 365, 0),
 }
 
 DEFAULT_INTEGRATION_SETTINGS = {
@@ -116,12 +136,12 @@ class SettingsStore:
 
         try:
             return self.get(namespace, key, default), None
-        except SettingsRecordError as error:
+        except SettingsRecordError:
             return deepcopy(default), {
                 "resource": key,
                 "namespace": namespace,
                 "code": "settings_record_invalid",
-                "message": str(error),
+                "message": f"Stored {namespace}.{key} settings could not be loaded.",
             }
 
     def set(self, actor: Actor, namespace: str, key: str, value: dict) -> SettingsRecord:
@@ -216,6 +236,8 @@ class SettingsStore:
             return cls._regional(value)
         if namespace == "platform" and key == "backups":
             return cls._backups(value)
+        if namespace == "platform" and key == "housekeeping":
+            return cls._housekeeping(value)
         if namespace == "integration":
             return cls._integration(key, value)
         raise ValueError("settings resource is not supported")
@@ -292,7 +314,8 @@ class SettingsStore:
         target_id = str(value.get("target_id") or "").strip()
         if target_id and not re.fullmatch(r"[0-9a-f]{32}", target_id):
             raise ValueError("backup target identifier is invalid")
-        managed_mounts = cls._bool(value.get("managed_mounts", False), "managed_mounts")
+        # Retain the legacy field without granting mount privileges.
+        managed_mounts = False
         external_enabled = cls._bool(
             value.get("external_enabled", False), "external_enabled"
         )
@@ -317,6 +340,40 @@ class SettingsStore:
             "external_type": external_type,
             "external_path": external_path,
         }
+
+    @classmethod
+    def _housekeeping(cls, value: dict) -> dict:
+        allowed = set(DEFAULT_HOUSEKEEPING_SETTINGS)
+        unknown = set(value) - allowed
+        if unknown:
+            raise ValueError(f"unsupported housekeeping setting: {sorted(unknown)[0]}")
+        enabled = cls._bool(value.get("enabled", True), "enabled")
+        clock_time = str(value.get("time") or "03:15").strip()
+        if not re.fullmatch(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]", clock_time):
+            raise ValueError("housekeeping time must use HH:MM")
+        result = {"enabled": enabled, "time": clock_time}
+        for key, default in (
+            ("delivery_history_days", 90),
+            ("audit_history_days", 365),
+            ("backup_run_history_days", 180),
+            ("email_message_metadata_days", 90),
+            ("email_raw_content_days", 7),
+            ("email_processing_history_days", 90),
+        ):
+            raw = value.get(key, default)
+            if isinstance(raw, bool):
+                raise ValueError(f"{key} must be an integer")
+            days = int(raw)
+            if days not in HOUSEKEEPING_RETENTION_OPTIONS[key]:
+                allowed = ", ".join(
+                    "forever" if item == 0 else str(item)
+                    for item in HOUSEKEEPING_RETENTION_OPTIONS[key]
+                )
+                raise ValueError(
+                    f"{key} must use a recommended retention value: {allowed}"
+                )
+            result[key] = days
+        return result
 
     @classmethod
     def _integration(cls, key: str, value: dict) -> dict:

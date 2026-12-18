@@ -10,6 +10,7 @@ from storage.api_tokens import APITokenStore
 from storage.audit_events import AuditEventStore
 from storage.database import Database
 from storage.destinations import DestinationStore
+from storage.route_destinations import RouteDestinationStore
 from storage.routes import RouteStore
 from storage.secrets import SecretStore
 from storage.users import UserStore
@@ -41,6 +42,7 @@ def platform(tmp_path):
     tokens = APITokenStore(database, audit=audit, clock=clock)
     destinations = DestinationStore(database, audit=audit, clock=clock)
     routes = RouteStore(database, audit=audit, clock=clock)
+    relationships = RouteDestinationStore(database, audit=audit, clock=clock)
     return {
         "database": database,
         "clock": clock,
@@ -53,6 +55,7 @@ def platform(tmp_path):
         "tokens": tokens,
         "destinations": destinations,
         "routes": routes,
+        "relationships": relationships,
     }
 
 
@@ -213,35 +216,25 @@ def test_destination_cannot_use_another_users_secret(platform):
         )
 
 
-def test_only_admin_can_share_destinations_and_shared_routes_are_explicit(platform):
+def test_destination_owner_can_share_and_shared_routes_are_explicit(platform):
     admin = platform["admin"]
     owner = platform["owner"]
     another = platform["another"]
     destinations = platform["destinations"]
     routes = platform["routes"]
-    secret = platform["secrets"].create(
-        admin.actor,
-        admin.id,
-        "Shared webhook",
-        "webhook",
-        "shared-private-value",
-    )
-    with pytest.raises(PermissionError, match="administrators"):
-        destinations.create(
-            owner.actor,
-            owner.id,
-            "User shared",
-            "webhook",
-            shared=True,
-        )
+
     shared = destinations.create(
-        admin.actor,
-        admin.id,
-        "Shared infrastructure",
+        owner.actor,
+        owner.id,
+        "User shared",
         "webhook",
-        secret_id=secret.id,
         shared=True,
     )
+    assert shared.shared is True
+
+    with pytest.raises(PermissionError, match="destination owner"):
+        destinations.set_shared(admin.actor, shared.id, False)
+
     route = routes.create(
         another.actor,
         another.id,
@@ -252,7 +245,7 @@ def test_only_admin_can_share_destinations_and_shared_routes_are_explicit(platfo
     assert route.destination_id == shared.id
     assert shared.id in {item.id for item in destinations.list_visible(another.actor)}
     with pytest.raises(ValueError, match="another user's route"):
-        destinations.set_shared(admin.actor, shared.id, False)
+        destinations.set_shared(owner.actor, shared.id, False)
 
 
 def test_private_destination_cannot_be_used_by_another_users_route(platform):
@@ -262,7 +255,7 @@ def test_private_destination_cannot_be_used_by_another_users_route(platform):
         owner.actor,
         owner.id,
         "Private destination",
-        "ntfy",
+        "teams",
     )
     with pytest.raises(PermissionError, match="owned by the user or shared"):
         platform["routes"].create(
@@ -280,7 +273,7 @@ def test_route_filters_match_source_host_event_severity_and_status(platform):
         owner.actor,
         owner.id,
         "Filtered",
-        "ntfy",
+        "teams",
     )
     route = platform["routes"].create(
         owner.actor,
@@ -316,20 +309,14 @@ def test_route_filters_match_source_host_event_severity_and_status(platform):
     assert platform["routes"].matches(route, matching) is False
 
 
-def test_matching_routes_are_owner_scoped_ordered_and_respect_enabled_state(platform):
+def test_matching_routes_are_owner_scoped_and_destination_independent(platform):
     owner = platform["owner"]
     another = platform["another"]
     destinations = platform["destinations"]
     routes = platform["routes"]
-    first_destination = destinations.create(
-        owner.actor, owner.id, "First", "ntfy"
-    )
-    second_destination = destinations.create(
-        owner.actor, owner.id, "Second", "ntfy"
-    )
-    another_destination = destinations.create(
-        another.actor, another.id, "Other", "ntfy"
-    )
+    first_destination = destinations.create(owner.actor, owner.id, "First", "teams")
+    second_destination = destinations.create(owner.actor, owner.id, "Second", "teams")
+    another_destination = destinations.create(another.actor, another.id, "Other", "teams")
     second = routes.create(
         owner.actor, owner.id, "Second", "grafana", second_destination.id, priority=20
     )
@@ -352,7 +339,11 @@ def test_matching_routes_are_owner_scoped_ordered_and_respect_enabled_state(plat
     ]
     routes.set_enabled(owner.actor, first.id, False)
     destinations.set_enabled(owner.actor, second_destination.id, False)
-    assert routes.matching(owner.actor, owner.id, notification) == []
+    # Destination state is applied during candidate expansion, not Route matching.
+    assert [item.id for item in routes.matching(owner.actor, owner.id, notification)] == [
+        second.id,
+    ]
+    assert platform["relationships"].expand(owner.actor, [second]) == []
 
 
 def test_audit_events_are_scoped_and_sensitive_details_are_redacted(platform):
@@ -371,7 +362,14 @@ def test_audit_events_are_scoped_and_sensitive_details_are_redacted(platform):
     owner_events = audit.list_visible(owner.actor)
     other_events = audit.list_visible(another.actor)
     admin_events = audit.list_visible(platform["admin"].actor)
-    assert owner_events[0].details == {"note": "safe", "token": "<redacted>"}
+    # The actor kept in every event, then the event's own details.
+    from storage.audit_events import AUDIT_ACTOR_KEYS
+
+    kept = {key: value for key, value in owner_events[0].details.items() if key in AUDIT_ACTOR_KEYS}
+    assert kept["actor_user_id"]
+    assert {key: value for key, value in owner_events[0].details.items() if key not in AUDIT_ACTOR_KEYS} == {
+        "note": "safe", "token": "<redacted>",
+    }
     assert all(item.actor_user_id == owner.id for item in owner_events)
     assert other_events == []
     assert len(admin_events) >= len(owner_events)

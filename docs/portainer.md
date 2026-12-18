@@ -1,6 +1,6 @@
 # Portainer Alerting integration
 
-Nowlert v1.8 accepts Portainer Business Edition Alerting webhooks at:
+Nowlert accepts Portainer Business Edition Alerting webhooks at:
 
 ```text
 POST /portainer/alerts
@@ -14,15 +14,24 @@ credentials.
 
 | Portainer | Edition | Transport | Validation |
 |---|---|---|---|
-| 2.42.0 | Business Edition | Alerting webhook | Firing and resolved events validated on NOWLERT-HOST |
-| 2.42.0 | Business Edition | Alerting email | Discovery pending |
+| 2.42.0 | Business Edition | Alerting webhook | Firing and resolved events validated |
+| 2.42.0 | Business Edition | Alerting email | Not supported; use the webhook |
 
 The validated webhook is an Alertmanager-compatible envelope containing one or
-more alerts. Nowlert creates one normalized notification per alert and maps
-Portainer `firing` events by severity. A `resolved` event maps to a successful
+more alerts. Nowlert creates one normalized notification per alert. A
+`firing` alert labelled `critical`, `error`, `failure` or `failed` becomes a
+failure; any other
+firing alert becomes a warning. A `resolved` event maps to a successful
 recovery notification.
 
-## Nowlert configuration
+## Current platform setup
+
+For scoped tokens, built-in route assignment, current screenshots, and URL-token
+authentication, use the [Portainer tutorial](guides/portainer-to-discord.md).
+The configuration below describes the legacy shared-secret setup. A legacy
+shared secret is not a replacement for a Portainer-scoped platform token.
+
+## Legacy Nowlert configuration
 
 Generate a URL-safe secret:
 
@@ -40,35 +49,21 @@ http:
   port: 8080
   max_body_bytes: 1048576
   shared_secret: "PASTE_64_CHARACTER_HEX_SECRET"
-
-outputs:
-  discord:
-    enabled: true
-    portainer:
-      webhook: "PASTE_PORTAINER_DISCORD_WEBHOOK"
-
-  teams:
-    enabled: false
-    portainer:
-      webhook: "PASTE_PORTAINER_TEAMS_WORKFLOW_WEBHOOK"
-
-routing:
-  portainer:
-    outputs:
-      - output: discord
-        target: portainer
-
-      # - output: teams
-      #   target: portainer
 ```
+
+`config.yaml` holds only the listener and its secret; it refuses `outputs` and
+`routing` sections. Create the Discord or Microsoft Teams destination under
+**Destinations** in the WebUI (the webhook goes into the write-only **Webhook
+URL** field), then edit it, open **Manage routes** and select the built-in
+**Portainer HTTP** route.
 
 Do not commit the real secret or webhook URLs.
 
 ## Portainer channel
 
 For the production Compose example, host port `18080` maps to Nowlert's
-container port `8080`. On NOWLERT-HOST, configure the Portainer Alerting webhook URL
-as:
+container port `8080`. When Portainer runs on the same host as Nowlert,
+configure the Portainer Alerting webhook URL as:
 
 ```text
 http://192.0.2.164:18080/portainer/alerts?token=PASTE_64_CHARACTER_HEX_SECRET
@@ -88,16 +83,16 @@ delivery with a narrow, reversible alert rule.
 
 ## Network and authentication boundary
 
-Prefer direct traffic between Portainer and NOWLERT-HOST's private host address.
+Prefer direct traffic between Portainer and the Nowlert host's private address.
 Nginx Proxy Manager is not required for this same-host integration. Restrict
 host port `18080` to the trusted management network and do not expose it to the
 internet.
 
 The query token exists because Portainer's webhook channel accepts only a URL
-and cannot set `X-Nowlert-Token`. Nowlert accepts `?token=` only on the
-Portainer endpoint, requires exactly one value, and compares it using a
-timing-safe operation. Header authentication remains accepted on every native
-endpoint.
+and cannot set `X-Nowlert-Token`. The Portainer receiver accepts exactly one
+nonblank `?token=` value and validates its application scope, expiry, and rate
+limit. The legacy shared-secret path compares it using a timing-safe
+operation. Header authentication remains accepted on every native endpoint.
 
 Avoid sending the query-token URL through a reverse proxy whose access logs
 record query strings. Nowlert suppresses HTTP access logging, raw request
@@ -110,7 +105,7 @@ Nowlert uses these validated fields:
 | Portainer field | Nowlert use |
 |---|---|
 | `status` | Firing or resolved state |
-| `alerts[].labels.severity` | Information, warning, or failure mapping |
+| `alerts[].labels.severity` | Failure for `critical`, `error`, `failure` or `failed`, otherwise warning while firing |
 | `summary` / `alertname` | Card title |
 | `annotations.description` | Alert message |
 | `instance` | Instance field and optional host routing metadata |
@@ -124,16 +119,15 @@ external URL are deliberately not displayed in Discord or Teams cards.
 
 ## Safe validation and rollback
 
-Use a narrow rule with synthetic activity. The initial BE 2.42.0 validation
-used **High Authentication Failures (Single User)** with a nonexistent test
-username. Immediately restore the original threshold, duration, severity, and
+Use a narrow rule with harmless test activity, for example **High
+Authentication Failures (Single User)** with a nonexistent test username. Immediately restore the original threshold, duration, severity, and
 disabled state after capture.
 
-Final end-to-end validation used one short-lived synthetic alert submitted to
-Portainer's internal Alertmanager API. Portainer emitted both firing and
-resolved webhooks through its configured channel; Nowlert authenticated,
-normalized, routed, and delivered both cards to development Discord. No
-managed container or production workload was interrupted.
+For an end-to-end check, submit one short-lived test alert to Portainer's
+internal Alertmanager API. Portainer emits both firing and resolved webhooks
+through its configured channel; Nowlert authenticates, normalizes, routes and
+delivers both cards to your destination. No managed container or workload is
+interrupted.
 
 Watch Nowlert without printing configuration values:
 
@@ -145,6 +139,7 @@ A successful request returns HTTP `204`. Invalid authentication returns `401`,
 an unsupported path returns `404`, invalid JSON returns `400`, and an oversized
 request returns `413`.
 
-To roll back, disable or remove the Portainer notification channel and remove
-the `routing.portainer` block. Existing SMTP and UniFi webhook inputs remain
-unchanged.
+To roll back, disable or remove the Portainer notification channel, then in
+**Destinations** open each destination that receives Portainer alerts, choose
+**Edit → Manage routes** and clear the Portainer route. Existing SMTP and UniFi
+webhook inputs remain unchanged.
