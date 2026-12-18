@@ -23,7 +23,7 @@ function functionSource(name) {
 }
 
 // routeTitles with t() of one catalogue (none for English).
-function titlesFor(catalogue = {}) {
+function titlesFor(catalogue = {}, extra = {}) {
   const fill = (text, values) => String(text).replace(/\{(\d+)\}/g, (whole, slot) => (slot in values ? String(values[slot]) : whole));
   const context = vm.createContext({
     t: (text, ...values) => fill(catalogue[text] ?? text, values),
@@ -33,7 +33,9 @@ function titlesFor(catalogue = {}) {
       {id: "semaphore", name: "Semaphore", sources: ["semaphore"]},
       {id: "synology", name: "Synology", sources: ["synology"]},
       {id: "grafana", name: "Grafana", sources: ["grafana"]},
+      {id: "email", name: "Email Alerts", sources: ["email"]},
     ]},
+    ...extra,
   });
   vm.runInContext([
     appFunction("integrationBySource"),
@@ -94,12 +96,48 @@ test("the input wording follows the installation language", () => {
 test("the built-in Email Alerts route is named in the installation language", () => {
   const de = JSON.parse(readFileSync(new URL("../../src/webui/i18n/de.json", import.meta.url), "utf8"));
   const titles = titlesFor(de)([
-    {id: "e1", source: "email", input_type: "email", name: "Email Alerts", display_name: "Email Alerts"},
+    {id: "e1", source: "email", input_type: "email", name: "Email Alerts (3)", display_name: "Email Alerts"},
     {id: "e2", source: "email", input_type: "email", name: "Email Alerts (2)", display_name: "Email Alerts (2)"},
   ]);
   assert.ok(!Object.values(titles).some((title) => title.includes("Email Alerts")), JSON.stringify(titles));
-  assert.ok(titles.e1.endsWith(`: ${de["Email Alerts"]}`), titles.e1);
-  assert.ok(titles.e2.endsWith(`: ${de["Email Alerts"]} (2)`), titles.e2);
+  assert.deepEqual(titles, {e1: de["Email Alerts"], e2: `${de["Email Alerts"]}: ${de["Email Alerts"]} (2)`});
+});
+
+// Two Email Alerts routes read "Email Alerts (Email Alerts): Email Alerts":
+// the input is named like its integration, and the route's name like the
+// title. Neither is repeated.
+test("an input or route name that reads like the title is not repeated", () => {
+  const details = titlesFor().detailsFor([
+    {id: "own", source: "email", input_type: "email", name: "Email Alerts (3)", display_name: "Email Alerts"},
+    {id: "other", source: "email", input_type: "email", name: "Email Alerts (2)", display_name: "Email Alerts (2)"},
+    {id: "named", source: "email", input_type: "email", name: "Finance mailbox", display_name: "Finance mailbox"},
+  ]);
+  assert.deepEqual(JSON.parse(JSON.stringify(details)), {
+    own: {label: "Email Alerts", plain: {label: "Email Alerts"}, named: true},
+    other: {label: "Email Alerts: Email Alerts (2)", plain: {label: "Email Alerts"}, named: true},
+    named: {label: "Email Alerts: Finance mailbox", plain: {label: "Email Alerts"}, named: true},
+  });
+  // An integration on two inputs still names the input.
+  const zabbix = titlesFor()([
+    {id: "h", source: "zabbix", input_type: "http", name: "Zabbix HTTP"},
+    {id: "s", source: "zabbix", input_type: "smtp", name: "Zabbix SMTP"},
+  ]);
+  assert.deepEqual(zabbix, {h: "Zabbix (HTTP)", s: "Zabbix (SMTP)"});
+});
+
+test("titles that still read the same are told apart by their owner", () => {
+  const titles = titlesFor({}, {
+    routeOwnerLabel: (route) => (route.owned ? "Owner: you" : "Owner: operations"),
+  })([
+    {id: "mine", source: "email", input_type: "email", name: "Email Alerts", display_name: "Email Alerts", owned: true},
+    {id: "theirs", source: "email", input_type: "email", name: "email alerts", display_name: "email alerts", owned: false},
+  ]);
+  assert.deepEqual(titles, {mine: "Email Alerts: Owner: you", theirs: "Email Alerts: Owner: operations"});
+  // Without the owner helper (destination_routes.js not loaded) nothing breaks.
+  assert.deepEqual(titlesFor()([
+    {id: "mine", source: "email", input_type: "email", name: "Email Alerts", display_name: "Email Alerts"},
+    {id: "theirs", source: "email", input_type: "email", name: "email alerts", display_name: "email alerts"},
+  ]), {mine: "Email Alerts", theirs: "Email Alerts"});
 });
 
 test("a title that already holds the route's name says so, so the node gives the name once", () => {

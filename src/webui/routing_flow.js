@@ -693,8 +693,12 @@
   // inputs read the same by name alone ("Zabbix" twice), so a title shared
   // by several nodes names the input too ("Zabbix (HTTP)", like Fallback);
   // if that still repeats (one integration and input on several routes),
-  // the route's own name follows it ("Zabbix (HTTP): Operations").
+  // the route's own name follows it ("Zabbix (HTTP): Operations"). An input
+  // named like its integration ("Email Alerts" on the Email Alerts input) is
+  // not added, and neither is a route name that reads the same as the title;
+  // if titles still repeat, the owner tells them apart.
   function routeTitles(routes) {
+    const same = (a, b) => String(a || "").trim().toLocaleLowerCase() === String(b || "").trim().toLocaleLowerCase();
     const titles = new Map(routes.map(route => [route.id, routeTitle(route)]));
     const repeated = values => {
       const counts = new Map();
@@ -704,20 +708,29 @@
     const sharedTitle = repeated(titles.values());
     for (const route of routes) {
       if (route.source !== "*" && sharedTitle(titles.get(route.id))) {
-        titles.set(route.id, routeSourceDescriptor(route.source, route.input_type || "").label);
+        const descriptor = routeSourceDescriptor(route.source, route.input_type || "");
+        titles.set(route.id, route.input_type && !same(descriptor.input, descriptor.integration) ? descriptor.label : descriptor.integration);
       }
     }
     // Each entry is the title shown on the node, the title without the
-    // route's name ("plain") and whether the name is part of it ("named"),
-    // so the node does not repeat it.
+    // route's name ("plain") and whether the node needs no separate name
+    // line ("named": the title holds the name, or the name reads as the title).
     const sharedLabel = repeated(titles.values());
-    return new Map(routes.map(route => {
+    const entries = new Map(routes.map(route => {
       const label = titles.get(route.id);
       const name = (typeof routeDisplayName === "function" ? routeDisplayName(route) : route.name);
-      return sharedLabel(label) && name
-        ? [route.id, { label: t("{0}: {1}", label, name), plain: { label }, named: true }]
-        : [route.id, { label, plain: { label }, named: false }];
+      if (sharedLabel(label) && name && !same(name, label)) {
+        return [route.id, { label: t("{0}: {1}", label, name), plain: { label }, named: true }];
+      }
+      return [route.id, { label, plain: { label }, named: Boolean(name) && same(name, label) }];
     }));
+    const stillShared = repeated([...entries.values()].map(entry => entry.label));
+    for (const route of routes) {
+      const entry = entries.get(route.id);
+      const label = typeof routeOwnerLabel === "function" ? routeOwnerLabel(route, state.user) : "";
+      if (stillShared(entry.label) && label) entry.label = t("{0}: {1}", entry.label, label);
+    }
+    return entries;
   }
   function activeFlowGraph() {
     if (!data) return { routes: [], destinations: [], filters: [], links: [] };
