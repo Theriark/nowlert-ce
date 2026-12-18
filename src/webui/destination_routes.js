@@ -67,9 +67,19 @@ function destinationRouteSourcesForItem(item, routes, canonicalizeSource = (sour
 // Each account owns its own copy of the built-in routes, and later copies get
 // numbered names ("Checkmk HTTP (2)"). The server sends display_name, the
 // name to show (an own built-in route without that number), and owned; an
-// older server sends neither, and the stored name is shown.
+// older server sends neither, and the stored name is shown. The built-in
+// Email Alerts route is named after a Nowlert feature, so it is shown in the
+// interface language ("E-Mail-Alarme (2)"); the stored name stays as it is.
+// The other built-in routes are product and protocol names.
 function routeDisplayName(route) {
-  return String(route?.display_name || route?.name || "");
+  const name = String(route?.display_name || route?.name || "");
+  const filters = route?.filters;
+  const unfiltered = !filters || (typeof filters === "object" && !Object.keys(filters).length);
+  if (route?.source === "email" && route?.input_type === "email" && unfiltered) {
+    const match = name.match(/^Email Alerts( \(\d+\))?$/i);
+    if (match) return t("Email Alerts") + (match[1] || "");
+  }
+  return name;
 }
 
 // Name the owner so a user can tell their own copy from another account's;

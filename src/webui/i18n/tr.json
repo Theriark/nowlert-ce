@@ -3258,7 +3258,7 @@
  "weekly backups to {0}: the last scheduled backup failed": "haftalık yedekler → {0}: son zamanlanmış yedekleme başarısız oldu",
  "weekly backups to {0}: the target is disabled": "haftalık yedekler → {0}: hedef devre dışı",
  "Welcome to Nowlert": "Nowlert'e hoş geldiniz",
- "Welcome to Nowlert. If an administrator chose your password, change it now under Security → Change password.": "Nowlert'e hoş geldiniz. Parolanızı bir yönetici seçtiyse şimdi Güvenlik → Parolayı değiştir altından değiştirin.",
+ "Welcome to Nowlert. If an administrator chose your password, change it now under Security → Password & sessions.": "Nowlert'e hoş geldiniz. Parolanızı bir yönetici seçtiyse şimdi Güvenlik → Parola ve oturumlar altından değiştirin.",
  "Wi-Fi": "Wi-Fi",
  "Wi-Fi band": "Wi-Fi bandı",
  "Wi-Fi channel": "Wi-Fi kanalı",

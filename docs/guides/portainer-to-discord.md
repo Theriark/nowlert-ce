@@ -83,7 +83,9 @@ reachability; it does not emit a webhook notification.
 ## 4. Enable all applicable rules
 
 Open **Alerting → Rules**, set **Items per page** to **All**, and enable every
-supported rule. Portainer 2.45.1 exposes 13 rules:
+rule that applies to your environments. The built-in list depends on the
+Portainer version. The captures below show Portainer 2.45.1, which lists 13
+rules:
 
 - Backup Failure, Brute Force Attack, High Authentication Failures (Single User),
   TLS Certificate Expired, and Environment Down.
@@ -91,7 +93,15 @@ supported rule. Portainer 2.45.1 exposes 13 rules:
 - Etcd Unhealthy, Kubernetes API High Request Latency, TLS Certificate Expiry,
   Kubernetes API Unhealthy, and Node NotReady.
 
-![Enabled Portainer alert rules](../images/portainer-setup/all-rules-enabled.png)
+Newer versions add further Kubernetes and add-on rules; Portainer 3.1.0 lists
+16, including Image Vulnerabilities and the add-on store's Bytes Near Capacity
+and Key Count Near Capacity rules. On a default install these rules use
+Critical, except High Authentication Failures (Single User) and the add-on
+store rules (Warning). An admin can change a rule's severity to Critical,
+Warning or Info. Enable the rules your version lists that apply to your
+environments.
+
+![Enabled Portainer alert rules in Portainer 2.45.1, each with its Critical or Warning severity badge; the account area at the top right is masked](../images/portainer-setup/all-rules-enabled.png)
 
 ![The final Node NotReady rule is enabled](../images/portainer-setup/node-rule-enabled.png)
 
@@ -118,8 +128,7 @@ reachability Test as end-to-end delivery proof.
 A clearly labelled test Portainer envelope sent directly to the receiver returns
 HTTP 204 and is delivered to Operational through Portainer HTTP, attempt 1,
 Discord HTTP 200. This verifies the receiver and destination path; it is not a
-Portainer-originated alert. The capture below shows such test events delivered
-to a Discord destination.
+Portainer-originated alert.
 
 ### Check native rule emission
 

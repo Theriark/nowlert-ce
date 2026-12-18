@@ -3258,7 +3258,7 @@
  "weekly backups to {0}: the last scheduled backup failed": "týdenní zálohy do {0}: poslední plánovaná záloha selhala",
  "weekly backups to {0}: the target is disabled": "týdenní zálohy do {0}: cíl je zakázán",
  "Welcome to Nowlert": "Vítejte v Nowlert",
- "Welcome to Nowlert. If an administrator chose your password, change it now under Security → Change password.": "Vítejte v Nowlertu. Pokud vaše heslo zvolil správce, změňte ho nyní v části Zabezpečení → Změnit heslo.",
+ "Welcome to Nowlert. If an administrator chose your password, change it now under Security → Password & sessions.": "Vítejte v Nowlertu. Pokud vaše heslo zvolil správce, změňte ho nyní v části Zabezpečení → Heslo a relace.",
  "Wi-Fi": "Wi-Fi",
  "Wi-Fi band": "Pásmo Wi-Fi",
  "Wi-Fi channel": "Kanál Wi-Fi",

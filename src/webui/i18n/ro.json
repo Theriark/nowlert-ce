@@ -3258,7 +3258,7 @@
  "weekly backups to {0}: the last scheduled backup failed": "copii de siguranță săptămânale către {0}: ultima copie de siguranță programată a eșuat",
  "weekly backups to {0}: the target is disabled": "copii de siguranță săptămânale către {0}: ținta este dezactivată",
  "Welcome to Nowlert": "Bun venit în Nowlert",
- "Welcome to Nowlert. If an administrator chose your password, change it now under Security → Change password.": "Bun venit în Nowlert. Dacă parola v-a fost aleasă de un administrator, schimbați-o acum la Securitate → Schimbă parola.",
+ "Welcome to Nowlert. If an administrator chose your password, change it now under Security → Password & sessions.": "Bun venit în Nowlert. Dacă parola v-a fost aleasă de un administrator, schimbați-o acum la Securitate → Parolă și sesiuni.",
  "Wi-Fi": "Wi-Fi",
  "Wi-Fi band": "Bandă Wi-Fi",
  "Wi-Fi channel": "Canal Wi-Fi",

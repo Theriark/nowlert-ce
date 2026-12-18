@@ -3258,7 +3258,7 @@
  "weekly backups to {0}: the last scheduled backup failed": "viikoittaiset varmuuskopiot → {0}: viimeisin ajastettu varmuuskopiointi epäonnistui",
  "weekly backups to {0}: the target is disabled": "viikoittaiset varmuuskopiot → {0}: kohde on pois käytöstä",
  "Welcome to Nowlert": "Tervetuloa Nowlertiin",
- "Welcome to Nowlert. If an administrator chose your password, change it now under Security → Change password.": "Tervetuloa Nowlertiin. Jos järjestelmänvalvoja valitsi salasanasi, vaihda se nyt kohdassa Suojaus → Vaihda salasana.",
+ "Welcome to Nowlert. If an administrator chose your password, change it now under Security → Password & sessions.": "Tervetuloa Nowlertiin. Jos järjestelmänvalvoja valitsi salasanasi, vaihda se nyt kohdassa Suojaus → Salasana ja istunnot.",
  "Wi-Fi": "Wi-Fi",
  "Wi-Fi band": "Wi-Fi-taajuusalue",
  "Wi-Fi channel": "Wi-Fi-kanava",

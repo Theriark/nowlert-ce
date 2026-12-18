@@ -1508,6 +1508,64 @@ test("only a clamped health detail is a button", {timeout: 180000}, async (t) =>
   assert.equal(resized.find((item) => item.text.startsWith("missing")).expanded, "true");
 });
 
+// The guide says the WebUI keeps no API data in localStorage. The saved
+// health run and the update status stay in the tab's sessionStorage, older
+// localStorage copies are removed when the page loads, and both go on Sign
+// out and when the session expires.
+test("health results and the update status never stay in localStorage and go on sign-out and session expiry", {timeout: 180000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const page = await webuiLows(binary, "en-GB");
+  const kept = `(() => {
+    const ours = (store) => Object.keys(store).filter((key) => key.startsWith("nowlert:audit-health:") || key === "nowlert.update-status").sort();
+    return {local: ours(localStorage), session: ours(sessionStorage)};
+  })()`;
+  const seed = `(() => {
+    const run = JSON.stringify({completedAt: Date.now(), durationMs: 1, checks: [{key: "storage", status: "healthy"}]});
+    for (const store of [localStorage, sessionStorage]) {
+      store.setItem("nowlert:audit-health:v1:1", run);
+      store.setItem("nowlert.update-status", JSON.stringify({running: "27.0.0", checked_at: Date.now()}));
+    }
+    return true;
+  })()`;
+  const results = {};
+  try {
+    await page.open("audit", "document.querySelector('.audit-health-card')");
+    for (let tries = 0; tries < 40; tries += 1) {
+      results.loaded = await page.evaluate(kept);
+      if (results.loaded.session.length === 2) break;
+      await sleep(250);
+    }
+    // An older version's localStorage copies go when the page loads.
+    await page.evaluate(seed);
+    await page.open("audit", "document.querySelector('.audit-health-card')");
+    results.reloaded = await page.evaluate(kept);
+    // Session expiry: the re-authentication dialog opens.
+    await page.evaluate(seed);
+    await page.evaluate("void requireReauthentication(); true");
+    await sleep(300);
+    results.expired = await page.evaluate(kept);
+    results.dialog = await page.evaluate("!document.getElementById('reauth-dialog').hidden");
+    await page.evaluate("finishReauthentication(false); true");
+    // Sign out.
+    await page.evaluate(seed);
+    await page.evaluate("logout().then(() => true)");
+    await sleep(300);
+    results.signedOut = await page.evaluate(kept);
+    assert.deepEqual(page.errors, []);
+  } finally {
+    await page.close();
+  }
+  assert.deepEqual(results.loaded.local, [], JSON.stringify(results.loaded));
+  assert.equal(results.loaded.session.length, 2, JSON.stringify(results.loaded));
+  assert.equal(results.loaded.session[0], "nowlert.update-status");
+  assert.ok(results.loaded.session[1].startsWith("nowlert:audit-health:"), JSON.stringify(results.loaded));
+  assert.deepEqual(results.reloaded.local, []);
+  assert.equal(results.dialog, true);
+  assert.deepEqual(results.expired, {local: [], session: []});
+  assert.deepEqual(results.signedOut, {local: [], session: []});
+});
+
 // The Audit page showed a health snapshot
 // from browser storage and never asked the server again, and Run checks was
 // not visible at 1440 px.
@@ -1536,11 +1594,11 @@ test("the Audit page loads fresh health checks over a stored snapshot and shows 
     await page.open("audit", "document.querySelector('.audit-health-card')");
     // Store a stale healthy run under the page's own key, then reload.
     await page.evaluate(`(() => {
-      const key = Object.keys(localStorage).find((name) => name.startsWith("nowlert:audit-health:"));
-      const stale = JSON.parse(localStorage.getItem(key));
+      const key = Object.keys(sessionStorage).find((name) => name.startsWith("nowlert:audit-health:"));
+      const stale = JSON.parse(sessionStorage.getItem(key));
       stale.completedAt = Date.now() - 3600 * 1000;
       for (const check of stale.checks) { check.status = "healthy"; check.detail = "available"; delete check.detail_parts; }
-      localStorage.setItem(key, JSON.stringify(stale));
+      sessionStorage.setItem(key, JSON.stringify(stale));
       return key;
     })()`);
     healthRequests = 0;
@@ -1616,10 +1674,10 @@ test("the saved health run is a dated placeholder on the Dashboard and the Audit
     // A load of the Audit page stores a run; make it an hour old.
     await page.open("audit", "document.querySelector('.audit-health-card')");
     await page.evaluate(`(() => {
-      const key = Object.keys(localStorage).find((name) => name.startsWith("nowlert:audit-health:"));
-      const saved = JSON.parse(localStorage.getItem(key));
+      const key = Object.keys(sessionStorage).find((name) => name.startsWith("nowlert:audit-health:"));
+      const saved = JSON.parse(sessionStorage.getItem(key));
       saved.completedAt = Date.now() - 3600 * 1000;
-      localStorage.setItem(key, JSON.stringify(saved));
+      sessionStorage.setItem(key, JSON.stringify(saved));
     })()`);
 
     delay = 5000;
@@ -7847,7 +7905,8 @@ for (const language of ["en-GB", "de-DE", "fr-FR", "pl-PL", "ru-RU"]) {
 test("clamped Audit health details have a tooltip and expand", {timeout: 120000}, async (t) => {
   const binary = needChrome(t);
   if (!binary) return;
-  const long = "NFS backup destination nas-backup-01 could not be written: permission denied on /mnt/backups/nowlert while creating the snapshot staging folder; check the export options.";
+  // Longer than the eight lines a card shows.
+  const long = "NFS backup destination nas-backup-01 could not be written: permission denied on /mnt/backups/nowlert while creating the snapshot staging folder; check the export options. The previous attempt on nas-backup-02 failed the same way: permission denied on /mnt/backups/nowlert-secondary while creating the snapshot staging folder; check that the container user may write to both exports.";
   const transform = (pathname, body) => {
     if (pathname === "/api/v2/health-checks") body.checks = (body.checks || []).map((check, index) => index === 0 ? {...check, status: "warning", detail: long, detail_parts: undefined} : check);
     return body;
@@ -9836,7 +9895,7 @@ test("the first sign-in reminds the user to change a password an administrator c
       await page.close();
     }
   }
-  const notice = "Welcome to Nowlert. If an administrator chose your password, change it now under Security → Change password.";
+  const notice = "Welcome to Nowlert. If an administrator chose your password, change it now under Security → Password & sessions.";
   assert.ok(seen[true].includes(notice), JSON.stringify(seen[true]));
   assert.ok(!seen[false].includes(notice), JSON.stringify(seen[false]));
 });
@@ -10069,4 +10128,269 @@ test("the preview drawer counts resolved routes and shows display names and owne
   assert.match(result.rows[0].owner, /Owner: you/, "an own route is labelled Owner: you");
   assert.match(result.rows[1].owner, /operations/, "another account's route is labelled with its owner");
   assert.deepEqual(page.errors, []);
+});
+
+// Routing Flow route nodes of one integration on two inputs ("Zabbix" on
+// HTTP and on SMTP, likewise Semaphore and Synology) name their input in
+// the title shown on the node, so no two nodes read the same. The title is
+// visible without hovering or clicking, shown in full and inside its node,
+// at 1440, 768 and 390px, in all 20 interface languages.
+const DUPLICATE_ROUTE_SOURCES = [["zabbix", "http"], ["zabbix", "smtp"], ["semaphore", "http"], ["semaphore", "smtp"], ["synology", "http"], ["synology", "smtp"]];
+function duplicateRouteData(pathname, body) {
+  if (!pathname.startsWith("/api/v2/routing-flow/")) return body;
+  const template = body.routes.find((route) => body.links.some((link) => link.route_id === route.id && link.enabled));
+  const linkTemplate = body.links.find((link) => link.route_id === template.id);
+  DUPLICATE_ROUTE_SOURCES.forEach(([source, input], index) => {
+    const id = `d${String(index).padStart(31, "0")}`;
+    body.routes.push({...template, id, source, input_type: input, name: `${source} ${input}`, enabled: true});
+    body.links.push({...linkTemplate, route_id: id, filter_ids: [], policies: [], direct: true});
+  });
+  return body;
+}
+function routeTitleLayout() {
+  const nodes = [...document.querySelectorAll(".rf-node.rf-route")].filter((node) => node.getClientRects().length);
+  const titles = nodes.map((node) => node.querySelector(".rf-node-copy strong"));
+  const problems = [];
+  for (const title of titles) {
+    if (!title || !title.getClientRects().length || getComputedStyle(title).visibility === "hidden") { problems.push("a route title is not shown"); continue; }
+    const box = title.getBoundingClientRect();
+    const node = title.closest(".rf-node").getBoundingClientRect();
+    if (title.scrollWidth > title.clientWidth + 1) problems.push(`"${title.textContent}" is cut off`);
+    if (box.right > node.right + 1 || box.left < node.left - 1) problems.push(`"${title.textContent}" runs outside its node`);
+  }
+  return {titles: titles.map((title) => title?.textContent.trim() || ""), problems};
+}
+test("Routing Flow route nodes of one integration on two inputs name the input, in all 20 languages at 1440, 768 and 390px", {timeout: 900000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const problems = [];
+  for (const language of ALL_LANGUAGES) {
+    const catalogue = PAGE_CATALOGUE(language);
+    const page = await webuiLows(binary, language, {transform: duplicateRouteData});
+    try {
+      await page.open("routing-flow", "document.querySelectorAll('.rf-node.rf-route').length >= 6");
+      for (const width of [1440, 768, 390]) {
+        await pageWidth(page, width, width < 500 ? 844 : 900);
+        const layout = await page.evaluate(`(${routeTitleLayout})()`);
+        for (const [source, input] of DUPLICATE_ROUTE_SOURCES) {
+          // The integration's name as the page shows it, then its input in the installation language.
+          const name = await page.evaluate(`sourceName(${JSON.stringify(source)})`);
+          const expected = `${name} (${catalogue[input.toUpperCase()]})`;
+          if (!layout.titles.includes(expected)) problems.push(`${language} ${width}px: no node titled "${expected}" in ${JSON.stringify(layout.titles)}`);
+        }
+        const seen = new Set();
+        for (const title of layout.titles) {
+          if (seen.has(title)) problems.push(`${language} ${width}px: two nodes read "${title}"`);
+          seen.add(title);
+        }
+        problems.push(...layout.problems.map((problem) => `${language} ${width}px: ${problem}`));
+        if (language === "en-GB" || language === "de-DE") await pageShot(page, `routing-flow-route-titles-${language}-${width}`);
+      }
+      problems.push(...page.errors.map((error) => `${language}: script error ${error}`));
+    } finally {
+      await page.close();
+    }
+  }
+  assert.deepEqual(problems, []);
+});
+
+
+// Text that runs out of its own box: past a button or badge, or cut by a
+// box that hides its overflow. Screen-reader-only text is cut on purpose.
+const OVERFLOW_SCAN = `(roots) => {
+  const found = [];
+  for (const root of roots) {
+    if (!root || !root.getClientRects().length) continue;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+      const text = node.textContent.trim();
+      const parent = node.parentElement;
+      if (!text || !parent || parent.closest(".sr-only, svg") || !parent.getClientRects().length || getComputedStyle(parent).visibility === "hidden") continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const r = range.getBoundingClientRect();
+      if (!r.width) continue;
+      for (let box = parent; box && box !== root.parentElement; box = box.parentElement) {
+        const style = getComputedStyle(box);
+        if (["auto", "scroll"].includes(style.overflowX) || ["auto", "scroll"].includes(style.overflowY)) break;
+        const clip = style.overflowX !== "visible" || style.overflowY !== "visible";
+        if (!clip && !box.matches("button, .button, .badge, [class*='pill'], [class*='badge']")) continue;
+        const b = box.getBoundingClientRect();
+        if (r.left < b.left - 1 || r.right > b.right + 1 || r.top < b.top - 1 || r.bottom > b.bottom + 1) found.push(text.slice(0, 60) + " @" + box.tagName.toLowerCase() + "." + [...box.classList].join("."));
+        break;
+      }
+    }
+    for (const svg of root.querySelectorAll("svg")) {
+      const b = svg.getBoundingClientRect();
+      for (const item of svg.querySelectorAll("text")) {
+        const r = item.getBoundingClientRect();
+        if (r.width && (r.left < b.left - 1 || r.right > b.right + 1)) found.push("svg " + item.textContent.trim().slice(0, 60));
+      }
+    }
+  }
+  return found;
+}`;
+
+// The Development audit after the Gate 3 reject, in every language at
+// 1440, 768 and 390: the mailbox health detail (three sentences) is shown
+// whole on its Audit card; the delivery chart legend and its empty note,
+// the Email Alerts rule actions, the Audit pager and the Security posture
+// stay inside their boxes; the backup destination dialog never scrolls
+// sideways; the destination Preview fits a 390px screen; and the built-in
+// Email Alerts route is named in the interface language in Manage routes.
+const GATE3_LANGUAGES = (process.env.I18N_GATE3_LANGUAGES || [...ALL_LANGUAGES, "en-US", "pt-BR"].join(",")).split(",").filter(Boolean);
+test("labels fit their boxes and the Email Alerts route is translated in every language at 1440, 768 and 390", {timeout: 3600000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const mailbox = {key: "mailbox_sync", name: "Mailbox synchronization", status: "warning", detail: "1 of 2 mailboxes cannot synchronize; reconnect them under Email Alerts; 2 failed synchronizations in the last 24 hours",
+    detail_parts: [
+      {message: "{1} of {0} mailbox cannot synchronize|{1} of {0} mailboxes cannot synchronize", values: ["2", "1"]},
+      {message: "reconnect them under Email Alerts", values: []},
+      {message: "{0} failed synchronization in the last 24 hours|{0} failed synchronizations in the last 24 hours", values: ["2"]},
+    ]};
+  const handle = (request, url, response) => {
+    if (request.method !== "GET" || url.pathname !== "/api/v2/health-checks") return false;
+    const body = structuredClone(STUB["/api/v2/health-checks"].body);
+    body.checks.push(structuredClone(mailbox));
+    response.writeHead(200, {"Content-Type": "application/json"});
+    response.end(JSON.stringify(body));
+    return true;
+  };
+  // Route 72 is the account's built-in Email Alerts route.
+  const transform = (pathname, body) => {
+    if (pathname !== "/api/v2/routes") return body;
+    for (const list of [body.routes, body.actual_routes]) {
+      const route = (list || []).find((item) => item.source === "email" && item.input_type === "email");
+      if (route) Object.assign(route, {name: "Email Alerts", display_name: "Email Alerts", owned: true, filters: {}});
+    }
+    return body;
+  };
+  const problems = [];
+  const drawerNames = {};
+  for (const language of GATE3_LANGUAGES) {
+    const page = await webuiLows(binary, language, {handle, transform});
+    const atWidths = async (view, check) => {
+      for (const width of [1440, 768, 390]) {
+        await page.browser.send("Emulation.setDeviceMetricsOverride", {width, height: 1000, deviceScaleFactor: 1, mobile: width < 500}, page.sessionId);
+        await sleep(600);
+        for (const item of await page.evaluate(`(() => { const scan = ${OVERFLOW_SCAN}; ${check} })()`) || []) problems.push(`${language} ${width} ${view}: ${item}`);
+      }
+    };
+    try {
+      await page.open("dashboard", "document.querySelector('.ops-chart-summary .ops-summary-metric')");
+      await atWidths("dashboard", `return scan([document.querySelector(".ops-chart-summary"), document.querySelector(".ops-delivery-chart")]);`);
+      await page.open("email-alerts", "document.querySelector('.email-rule-action')");
+      await atWidths("rules", `return scan([...document.querySelectorAll(".email-rule-action")]);`);
+      await page.open("audit", "document.querySelector('.qa-pagination-row') && [...document.querySelectorAll('.audit-health-card-detail')].length > 6");
+      await atWidths("audit", `
+        const detail = [...document.querySelectorAll("#view-audit .audit-health-card-detail")].at(-1);
+        const cut = detail.scrollHeight > detail.clientHeight + 1 || detail.getAttribute("role") === "button" ? ["mailbox detail cut: " + detail.textContent.trim().slice(0, 60)] : [];
+        return [...cut, ...scan([...document.querySelectorAll("#view-audit .qa-pagination-row > .qa-pagination > button, #view-audit .audit-health-card")])];`);
+      await page.open("account", "document.querySelector('.reference-password-card')");
+      await atWidths("account", `return scan([document.querySelector(".reference-password-card")]);`);
+      await page.open("backups", "document.querySelector('#backup-destinations-panel')");
+      for (const type of ["local", "nfs", "smb"]) {
+        await page.evaluate(`(() => { openBackupTarget(); const select = document.getElementById("backup-target-type"); select.value = "${type}"; select.dispatchEvent(new Event("change", {bubbles: true})); return true; })()`);
+        await atWidths(`backup ${type}`, `
+          const dialog = document.getElementById("backup-target-dialog");
+          const wide = [dialog, ...dialog.querySelectorAll("form, .form-grid, .modal-heading")].filter((item) => item.scrollWidth > item.clientWidth + 1).map((item) => "scrolls sideways " + (item.id || item.className) + " " + item.scrollWidth + "/" + item.clientWidth);
+          return [...wide, ...scan([dialog])];`);
+        await page.evaluate(`document.getElementById("backup-target-dialog").close(); true`);
+      }
+      await page.open("destinations", "state.destinations && state.destinations.length && state.routes && state.routes.length");
+      // Preview of every destination at 390: no sideways scroll, no label
+      // outside its box.
+      await page.browser.send("Emulation.setDeviceMetricsOverride", {width: 390, height: 1000, deviceScaleFactor: 1, mobile: true}, page.sessionId);
+      await sleep(600);
+      for (const item of await page.evaluate(`(async () => {
+        const scan = ${OVERFLOW_SCAN};
+        const found = [];
+        for (const destination of state.destinations) {
+          openPreview(destination.id);
+          await new Promise((resolve) => setTimeout(resolve, 900));
+          const dialog = document.getElementById("preview-dialog");
+          for (const box of [dialog, ...dialog.querySelectorAll("form, .preview-actions")]) {
+            if (box.scrollWidth > box.clientWidth + 1) found.push(destination.output_type + " preview scrolls sideways " + (box.id || box.className) + " " + box.scrollWidth + "/" + box.clientWidth);
+          }
+          for (const text of scan([dialog])) found.push(destination.output_type + " preview " + text);
+          dialog.close();
+        }
+        return found;
+      })()`)) problems.push(`${language} 390 preview: ${item}`);
+      drawerNames[language] = await page.evaluate(`(async () => {
+        openDestination(state.destinations.find((item) => ownResource(item))?.id || state.destinations[0].id);
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        const manage = [...document.querySelectorAll("#destination-dialog button")].find((button) => button.textContent.trim() === t("Manage routes"));
+        manage?.click();
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        const rows = [...document.querySelectorAll("#destination-route-options .route-assignment-option")].filter((row) => row.querySelector('input[type="checkbox"]'));
+        const expected = t("Email Alerts");
+        const email = rows.map((row) => row.querySelector("strong")?.textContent.trim() || "").filter((name) => name.startsWith("Email Alerts") || name.startsWith(expected));
+        return {expected, email};
+      })()`);
+      if (page.errors.length) problems.push(`${language}: ${page.errors.join(" | ")}`);
+    } finally {
+      await page.close();
+    }
+  }
+  assert.deepEqual(problems, []);
+  for (const [language, names] of Object.entries(drawerNames)) {
+    assert.ok(names.email.length >= 1, `${language}: the Email Alerts route is listed ${JSON.stringify(names)}`);
+    assert.ok(names.email.every((name) => name === names.expected), `${language}: ${JSON.stringify(names)}`);
+    if (!language.startsWith("en-")) assert.notEqual(names.expected, "Email Alerts", language);
+  }
+});
+
+// A regular user's "Shared with users" switch in the editor of their own
+// destination was shown but never saved: the save sent it only for
+// administrators. It is now sent like the card's Shared/Private toggle.
+test("the destination editor saves its owner's Shared switch for a regular user and an administrator", {timeout: 240000}, async (t) => {
+  const binary = needChrome(t);
+  if (!binary) return;
+  const seen = {};
+  for (const role of ["user", "admin"]) {
+    const writes = [];
+    let sessionUser = null;
+    const handle = (request, url, response) => {
+      if (request.method !== "PATCH" || !/^\/api\/v2\/destinations\/[0-9a-f]+$/.test(url.pathname)) return false;
+      let raw = "";
+      request.on("data", (chunk) => { raw += chunk; });
+      request.on("end", () => {
+        const body = JSON.parse(raw || "{}");
+        writes.push(body);
+        const destination = {...structuredClone(STUB["/api/v2/destinations"].body.destinations[0]), id: url.pathname.split("/").pop(), owned: true, owner_user_id: sessionUser, ...body};
+        delete destination.secret;
+        response.writeHead(200, {"Content-Type": "application/json"});
+        response.end(JSON.stringify({destination}));
+      });
+      return true;
+    };
+    const transform = (pathname, body) => {
+      if (pathname === "/api/v2/session" && body?.user) { body.user.role = role; sessionUser = body.user.id; }
+      if (pathname === "/api/v2/destinations") for (const item of body.destinations || []) Object.assign(item, {owned: true, owner_user_id: sessionUser, shared: false, output_type: "discord"});
+      return body;
+    };
+    const page = await webuiLows(binary, "en-GB", {handle, transform});
+    try {
+      await page.open("destinations", "state.destinations && state.destinations.length");
+      seen[role] = await page.evaluate(`(async () => {
+        openDestination(state.destinations[0].id);
+        await new Promise((resolve) => setTimeout(resolve, 600));
+        const field = document.getElementById("destination-shared-field");
+        const pill = document.getElementById("destination-provider-sharing");
+        const offered = Boolean(field && !field.hidden && pill && !pill.hidden && pill.getClientRects().length);
+        pill?.click();
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        document.getElementById("destination-form").requestSubmit(document.getElementById("destination-submit"));
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        return {offered, checked: document.getElementById("destination-shared").checked};
+      })()`);
+      seen[role].shared = writes.map((body) => body.shared);
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+  }
+  for (const role of ["user", "admin"]) assert.deepEqual(seen[role], {offered: true, checked: true, shared: [true]}, `${role}: ${JSON.stringify(seen)}`);
 });

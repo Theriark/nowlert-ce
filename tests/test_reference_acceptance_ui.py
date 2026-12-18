@@ -115,7 +115,8 @@ def test_preview_dialog_matches_editor_shell_and_routes_are_temporary_scenario_c
     assert 'route-assignment-drawer reference-preview-route-drawer' in drawer_block
     assert 'route-assignment-option reference-preview-route-option' in route_block
     assert 'max-width: min(1020px, calc(100vw - 32px)) !important;' in styles
-    assert 'min-width: min(610px, calc(100vw - 32px));' in styles
+    # The form leaves room for the dialog's 1px borders (2px sideways scroll at 390).
+    assert 'min-width: min(610px, calc(100vw - 34px));' in styles
     assert 'width: 360px;' in styles
     assert 'max-width: min(1500px,96vw)' not in styles
     assert 'width: min(510px,42vw)' not in styles

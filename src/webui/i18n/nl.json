@@ -3258,7 +3258,7 @@
  "weekly backups to {0}: the last scheduled backup failed": "wekelijkse back-ups naar {0}: de laatste geplande back-up is mislukt",
  "weekly backups to {0}: the target is disabled": "wekelijkse back-ups naar {0}: het doel is uitgeschakeld",
  "Welcome to Nowlert": "Welkom bij Nowlert",
- "Welcome to Nowlert. If an administrator chose your password, change it now under Security → Change password.": "Welkom bij Nowlert. Als een beheerder je wachtwoord heeft gekozen, wijzig het dan nu onder Beveiliging → Wachtwoord wijzigen.",
+ "Welcome to Nowlert. If an administrator chose your password, change it now under Security → Password & sessions.": "Welkom bij Nowlert. Als een beheerder je wachtwoord heeft gekozen, wijzig het dan nu onder Beveiliging → Wachtwoord en sessies.",
  "Wi-Fi": "Wifi",
  "Wi-Fi band": "Wifi-band",
  "Wi-Fi channel": "Wifi-kanaal",

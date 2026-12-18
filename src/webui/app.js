@@ -1728,7 +1728,7 @@ async function login(event) {
     // administrator chose, which Nowlert never asks to change.
     const user = session?.user || {};
     if (user.first_login_at && user.first_login_at === user.last_login_at) {
-      toast(t("Welcome to Nowlert. If an administrator chose your password, change it now under Security → Change password."), "first-sign-in-notice", 20000);
+      toast(t("Welcome to Nowlert. If an administrator chose your password, change it now under Security → Password & sessions."), "first-sign-in-notice", 20000);
     }
   } catch (error) {
     if (error instanceof APIError && error.code === "mfa_required") {

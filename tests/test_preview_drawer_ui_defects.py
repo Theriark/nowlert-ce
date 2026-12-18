@@ -239,4 +239,7 @@ def test_rules_table_stacks_into_cards_below_900px():
     assert "td:nth-child(7) {\n    grid-area: 1 / 2 / 2 / 3;" in narrow
     assert "td:nth-child(5) {\n    grid-area: 4 / 1 / 5 / 3;" in narrow
     assert "td:nth-child(8) {\n    border-top" in narrow
-    assert "grid-template-columns: repeat(3, minmax(0, 1fr));" in narrow
+    # The actions share their row, each at least as wide as its label, and
+    # wrap when they do not fit ("Απενεργοποίηση" overflowed equal thirds).
+    assert "td:nth-child(8) .email-rule-actions {\n    display: flex;\n    flex-wrap: wrap;" in narrow
+    assert "repeat(3, minmax(0, 1fr))" not in narrow

@@ -64,8 +64,6 @@ problem, recovery and success behavior of each integration and its source limits
 | Hardware token scope selection | In the **Issue Event API token** dialog, confirm **Allowed integrations** holds only Supermicro, HPE iLO and Dell iDRAC before choosing **Issue token**; written steps in [the hardware guide](hardware-redfish-setup.md); [Token form](../images/hardware-setup/nowlert-token-scope.png) |
 | Issued token list, credential value excluded | Under **Event API tokens** on the **Security** page (under your account name at the bottom of the sidebar), confirm the new row shows the token name, its allowed integrations, the rate limit and **Active**; the list never shows the value. [Token list](../images/hardware-setup/nowlert-token-list.png) |
 | Configured destination list | [Destinations](../images/hardware-setup/nowlert-destinations.png) |
-| Hardware Discord edit form | [Hardware destination](../images/hardware-setup/nowlert-hardware-destination.png) |
-| Built-in hardware routes | [Redfish assignments](../images/hardware-setup/nowlert-hardware-routes.png) |
 | iLO event subscription | [Redacted API readback](../images/hardware-setup/hpe-subscription-record.png) |
 | Dell event subscription | [Redacted API readback](../images/hardware-setup/dell-subscription-record.png) |
 | Supermicro event subscription | [Redacted API readback](../images/hardware-setup/supermicro-subscription-record.png) |
@@ -74,8 +72,6 @@ problem, recovery and success behavior of each integration and its source limits
 | Native Dell iDRAC event delivered | [Delivery history, Dell iDRAC source filter](../images/monitoring-setup/dell-native-delivery-sanitized.png) |
 | Actual iLO callback acknowledgement | [Access log](../images/hardware-setup/portainer-hpe-callback.png) |
 | Hardware receiver delivery history | [Receiver delivery history](../images/hardware-setup/hpe-native-image-delivery.png); native iLO emission is evidenced by the callback log above |
-| Xen Orchestra Discord edit form | [Operational destination](../images/hardware-setup/nowlert-xen-destination.png) |
-| Xen Orchestra SMTP route | [SMTP assignment](../images/hardware-setup/nowlert-xen-routes.png) |
 | Xen Orchestra transport-email | [Host, port, security](../images/hardware-setup/xen-orchestra-transport-email.png), [authentication fields](../images/hardware-setup/xen-orchestra-transport-auth.png) |
 | Xen Orchestra backup-reports | [Recipient](../images/hardware-setup/xen-orchestra-backup-reports.png), [delivery history](../images/hardware-setup/xen-orchestra-delivery.png) |
 

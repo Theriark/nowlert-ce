@@ -19,6 +19,7 @@ import struct
 from pathlib import Path
 
 import pytest
+from PIL import Image, ImageFilter
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -209,3 +210,25 @@ def test_image_text_and_inventory_name_no_deployment_host():
 def test_inventory_checklist_asks_for_deployment_hosts_and_urls():
     steps = INVENTORY.read_text(encoding="utf-8").split("## Adding or replacing an image", 1)[1]
     assert "host name of the Development or Stage deployment" in " ".join(steps.split())
+
+
+# A mask is a solid black box (docs/guides/screenshot-privacy.md). The Notes
+# column says whether a capture has one; check that against the pixels: an
+# opaque, pure black area of at least 7 x 7 px.
+ROW_NOTES_RE = re.compile(r"^\| `(images/[^`]+)` \| retained \| ([^|]+) \|", re.MULTILINE)
+
+
+def has_mask(path: Path) -> bool:
+    with Image.open(path) as image:
+        rgba = image.convert("RGBA")
+    red, green, blue, alpha = rgba.split()
+    black = Image.eval(Image.merge("RGB", (red, green, blue)).convert("L"), lambda value: 255 if value == 0 else 0)
+    opaque = Image.eval(alpha, lambda value: 255 if value == 255 else 0)
+    solid = Image.composite(black, Image.new("L", rgba.size, 0), opaque).filter(ImageFilter.MinFilter(7))
+    return solid.getbbox() is not None
+
+
+@pytest.mark.parametrize("relative, notes", ROW_NOTES_RE.findall(INVENTORY.read_text(encoding="utf-8")))
+def test_inventory_mask_notes_match_the_pixels(relative, notes):
+    claims_mask = "no mask" not in notes
+    assert has_mask(DOCS / relative) == claims_mask, f"{relative}: notes say '{notes.strip()}'"

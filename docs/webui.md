@@ -229,7 +229,7 @@ field, and their preview follows the destination's saved settings. Preview build
 supports the chosen severity, so with several routes the output lists one entry
 per route.
 
-![Preview dialog with the Manage routes drawer open (administrator, 1440 px)](images/v27.0.0-rc.1/destination-preview-routes-drawer-admin-1440.png)
+![Preview dialog of the Discord – Operations destination with the Manage routes drawer open, 7 of 7 routes selected and each marked Active; the owner name on six routes is masked (administrator, 1440 px)](images/v27.0.0-rc.1/destination-preview-routes-drawer-admin-1440.png)
 
 For a Discord destination the header line of the generated card names the
 event state. When the event carries no state of its own, the header repeats
@@ -238,17 +238,16 @@ the selected severity instead of a generic **Information** label, so a
 in the **Severity** metric; Information and its synonyms still read
 Information, and Resolved, Critical and Warning events keep those words.
 
-![Preview dialog for a Discord destination at severity Debug, output scrolled to the header context line (administrator, 1440 px)](images/v27.0.0-rc.1/destination-preview-discord-debug-admin-1440.png)
+![Preview dialog for a Discord destination at severity Debug; the output shows the top of the generated JSON: severity debug, the message style and the first route (administrator, 1440 px)](images/v27.0.0-rc.1/destination-preview-discord-debug-admin-1440.png)
 
 The same Microsoft Teams destination previewed with **Modern Card** and with
-**Classic Card** selected, with the preview output scrolled to the start of the
-Adaptive Card body: the Modern Card body is a single rendered **Image** (its
-`url` value, which names the installation's host, is painted over), the
-Classic Card body starts with a **ColumnSet** of text:
+**Classic Card** selected. Each output starts with the severity, the selected
+`message_style` (`modern` or `classic`) and the first route the sample goes
+through:
 
 | Modern Card | Classic Card |
 |---|---|
-| ![Preview dialog for a Microsoft Teams destination with Modern Card selected, output scrolled to the card body (administrator, 1440 px)](images/v27.0.0-rc.1/destination-preview-teams-modern-admin-1440.png) | ![Preview dialog for a Microsoft Teams destination with Classic Card selected, output scrolled to the card body (administrator, 1440 px)](images/v27.0.0-rc.1/destination-preview-teams-classic-admin-1440.png) |
+| ![Preview dialog for a Microsoft Teams destination with Modern Card selected; the output shows the top of the JSON with message_style modern and the route Dell iDRAC Redfish (administrator, 1440 px)](images/v27.0.0-rc.1/destination-preview-teams-modern-admin-1440.png) | ![Preview dialog for a Microsoft Teams destination with Classic Card selected; the output shows the top of the JSON with message_style classic and the route Dell iDRAC Redfish (administrator, 1440 px)](images/v27.0.0-rc.1/destination-preview-teams-classic-admin-1440.png) |
 
 A regular account sees the destinations shared with it. Every destination in
 this capture belongs to another owner and stays **View only**; the signed-in

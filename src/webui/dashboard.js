@@ -411,7 +411,7 @@ function routeAssignmentRenderOptions() {
   const routes = (state.routes || []).filter((item) => {
     if (!query) return true;
     const descriptor = routeSourceDescriptor(item.source, item.input_type);
-    return `${item.name} ${descriptor.integration} ${descriptor.input} ${item.priority_name || ""}`.toLowerCase().includes(query);
+    return `${item.name} ${(typeof routeDisplayName === "function" ? routeDisplayName(item) : item.name)} ${descriptor.integration} ${descriptor.input} ${item.priority_name || ""}`.toLowerCase().includes(query);
   });
   options.replaceChildren();
   if (!routes.length) {
@@ -425,7 +425,7 @@ function routeAssignmentRenderOptions() {
     const row = element("label", { className: "route-assignment-option" }, [
       checkbox,
       element("span", { className: "route-assignment-option-copy" }, [
-        userDataText("strong", route.name),
+        userDataText("strong", (typeof routeDisplayName === "function" ? routeDisplayName(route) : route.name)),
         element("small", {}, [descriptor.integration, " · ", descriptor.input, " · ", capitalize(route.priority_name || "normal")]),
       ]),
       status,
@@ -502,7 +502,12 @@ saveDestination = async function saveDestinationWithRoutes(event) {
       enabled: byId("destination-enabled").checked,
       route_ids: [...routeAssignmentSelection],
     };
-    if (isAdmin()) payload.shared = byId("destination-shared").checked;
+    // The owner's Shared with users switch is saved for every role, as the
+    // card's Shared/Private toggle is; an administrator also sends it for
+    // another account's destination (unchanged, as the editor shows no
+    // switch there).
+    const sharedField = byId("destination-shared-field");
+    if (isAdmin() || (sharedField && !sharedField.hidden)) payload.shared = byId("destination-shared").checked;
     prepareMobileDestinationPayload(payload, id);
     // A generic webhook's Custom transport section (app.js).
     const hmacSecret = applyWebhookTransportToPayload(payload);
@@ -582,7 +587,7 @@ renderFlow = function renderAssignmentFlow() {
           title: routeStatus.detail,
         }, [
           flowSignal(firstStatus, `${inputStatus.detail}; ${routeStatus.detail}`),
-          element("div", {}, [element("strong", { text: route.name }), element("small", { text: countText("{0} destination|{0} destinations", route.destination_count) })]),
+          element("div", {}, [element("strong", { text: (typeof routeDisplayName === "function" ? routeDisplayName(route) : route.name) }), element("small", { text: countText("{0} destination|{0} destinations", route.destination_count) })]),
           flowSignal(destinationStatus.state, destinationStatus.detail, true),
         ]),
         element("div", {

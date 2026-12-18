@@ -680,7 +680,7 @@
 
   function readHealthSnapshot() {
     try {
-      const raw = window.localStorage.getItem(healthStorageKey());
+      const raw = window.sessionStorage.getItem(healthStorageKey());
       if (!raw) return null;
       const parsed = JSON.parse(raw);
       if (!parsed || !Array.isArray(parsed.checks) || !parsed.checks.length) return null;
@@ -710,11 +710,47 @@
     if (!snapshot) return;
     state.auditHealthSnapshot = snapshot;
     try {
-      window.localStorage.setItem(healthStorageKey(), JSON.stringify(snapshot));
+      window.sessionStorage.setItem(healthStorageKey(), JSON.stringify(snapshot));
     } catch (_error) {
       // Safe health snapshot persistence is optional; current-session state still works.
     }
   }
+
+  // The saved runs are API data: they live in this tab's sessionStorage only
+  // and go on sign-out and when the session expires. Copies an older version
+  // kept in localStorage are removed too.
+  function clearStoredHealthSnapshots() {
+    for (const storage of ["sessionStorage", "localStorage"]) {
+      try {
+        const store = window[storage];
+        for (const key of Object.keys(store)) {
+          if (key.startsWith("nowlert:audit-health:")) store.removeItem(key);
+        }
+      } catch (_error) {
+        // Storage can be unavailable in restricted browser contexts.
+      }
+    }
+  }
+
+  try {
+    for (const key of Object.keys(window.localStorage)) {
+      if (key.startsWith("nowlert:audit-health:")) window.localStorage.removeItem(key);
+    }
+  } catch (_error) {
+    // Storage can be unavailable in restricted browser contexts.
+  }
+
+  const previousHealthExpireSession = expireSession;
+  expireSession = function auditHealthExpireSession(options = {}) {
+    clearStoredHealthSnapshots();
+    return previousHealthExpireSession(options);
+  };
+
+  const previousHealthReauthentication = requireReauthentication;
+  requireReauthentication = function auditHealthReauthentication(...args) {
+    clearStoredHealthSnapshots();
+    return previousHealthReauthentication(...args);
+  };
 
   function healthStatusCopy(snapshot) {
     if (!snapshot) return { label: t("Loading latest health"), tone: "loading" };

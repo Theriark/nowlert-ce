@@ -46,15 +46,14 @@ In the Nowlert WebUI:
 
 1. Open **Destinations**.
 2. Create a new **Discord** destination.
-3. Give it a clear name, for example `Infrastructure Discord`.
+3. Give it a clear name, for example `Discord – Operations` (the destination in
+   the delivery capture below).
 4. Paste the Discord webhook URL into **Webhook URL** under **Write-only
    credentials**.
 5. Save the destination.
 
 Nowlert treats destination credentials as write-only secrets. Normal read views
 do not expose the stored webhook URL again.
-
-![Configured Operational Discord destination, webhook value hidden](../images/hardware-setup/nowlert-xen-destination.png)
 
 ## 2. Assign the Xen Orchestra SMTP route
 
@@ -63,8 +62,6 @@ Edit the destination, choose **Manage routes**, and select the built-in
 fresh installation the integration routes are supplied by the image; assigning
 one does not require creating it again. If it is already assigned, keep that
 assignment.
-
-![Built-in Xen Orchestra SMTP route selected for Operational](../images/hardware-setup/nowlert-xen-routes.png)
 
 For the first validation, keep the destination's filtering (in **Filtering**)
 simple so a normal Xen Orchestra notification can match. Once delivery is
@@ -166,12 +163,13 @@ reference for the current format.
 ![Historical v3.1.0 Discord Xen Orchestra notification; job, repository and VM names and the organisation name in the footer masked](../images/v3.1.0-discord-xen-orchestra.png)
 
 The following capture shows Xen Orchestra backup reports received over SMTP
-and delivered: SMTP input, the Discord test destination, HTTP 200, and no error.
+and delivered: SMTP input, the **Discord – Operations** destination, HTTP 200,
+and no error.
 This verifies an actual report, beyond the plugin's success indication. The
 job name shown by your own deployment is the one you configured in Xen
 Orchestra.
 
-![Xen Orchestra SMTP backup reports in Nowlert Delivery history with the selected report's message, outcome and transport information](../images/hardware-setup/xen-orchestra-delivery.png)
+![Xen Orchestra SMTP backup reports in Nowlert Delivery history; the selected report shows SMTP input, destination Discord – Operations, HTTP 200 and no error](../images/hardware-setup/xen-orchestra-delivery.png)
 
 The configuration captures above were taken from the saved plugin forms on
 2 October 2026; no configuration was changed to take them. Their SMTP password
