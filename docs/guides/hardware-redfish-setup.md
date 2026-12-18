@@ -99,7 +99,7 @@ into each controller's subscription as the `X-Nowlert-Token` header value
 
 ## 2. Configure the destination and assign built-in routes
 
-1. Open **Destinations**, then **New destination** and choose **Discord**.
+1. Open **Destinations**, then **+ New destination** and choose **Discord**.
 2. Enter a name (for example **Discord – Operations**, the destination in the
    delivery captures below), a channel label and the Discord webhook URL. Keep
    the destination active.
@@ -337,8 +337,8 @@ attempt 1 and **HTTP 200**. The verified Dell delivery is an informational
 **User Login** event, not a hardware failure or recovery. Validate other
 severity/lifecycle combinations natively before relying on them.
 
-The capture below shows a later Critical test event, a physical-disk failure,
-delivered the same way:
+The capture below shows a Critical physical-disk event from Dell iDRAC in
+Delivery history, delivered the same way:
 
 ![Native Dell iDRAC disk-failure event delivered through the Dell iDRAC Redfish route as Critical, HTTP 200](../images/monitoring-setup/dell-native-delivery-sanitized.png)
 
