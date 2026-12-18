@@ -204,16 +204,25 @@ def test_current_captures_have_index_and_embeds_resolve():
         assert f"`{name}`" in index, name
 
 
-def test_version_wording_distinguishes_stable_from_candidates():
+def test_version_wording_names_27_0_0_as_the_current_release():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     dockerhub = (ROOT / "DOCKERHUB_README.md").read_text(encoding="utf-8")
     for text in (readme, dockerhub):
+        assert "The current release is **v27.0.0**" in text
+        assert "27.0.0 uses database schema **21**" in text
         assert "v3.1.6" in text
-        assert "v27.0.0" in text
         assert "fresh v3.1.6\nconfiguration" not in text
-        assert "v27.0.0 is the current stable" not in text.casefold()
-    assert "not a stable release" in readme
-    assert "not stable releases" in dockerhub
+        flat = " ".join(text.split())
+        for stale in (
+            "current stable release is **v3.1.6**",
+            "release-candidate testing",
+            "v27.0.0 release candidates",
+            "v27.0.0 is not released yet",
+            "published only when v27.0.0 is released",
+            "Current development uses",
+            "NOWLERT_IMAGE=theriark/nowlert-ce:3.1.6",
+        ):
+            assert stale not in flat, stale
 
 
 def test_current_guides_follow_destination_route_navigation():
@@ -232,8 +241,8 @@ def test_current_guides_follow_destination_route_navigation():
         assert retired not in readme
 
 
-# Absent from the catalogue of the v3.1.6 tag. The Docker Hub page names them
-# because its versioned image is 3.1.6 while its list follows current source.
+# Absent from the catalogue of the v3.1.6 tag; the front pages name them as
+# added after the previous release.
 ADDED_AFTER_V316 = (
     "Prometheus", "Checkmk", "Semaphore", "Sonarr", "Radarr", "Metabase", "GitHub Actions",
 )
@@ -249,7 +258,7 @@ def test_front_page_integration_lists_match_catalogue():
     for name in sorted(catalogue):
         assert name in section, name
     assert f"same {len(catalogue)} integrations" in section
-    stable = section.split("The stable `3.1.6` image", 1)[1]
+    stable = section.split("The previous `3.1.6` image", 1)[1]
     assert f"includes {len(catalogue) - len(ADDED_AFTER_V316)} of them" in stable
     for name in ADDED_AFTER_V316:
         assert name in stable, name
@@ -330,10 +339,10 @@ def test_front_page_destinations_match_current_output_types():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     dockerhub = (ROOT / "DOCKERHUB_README.md").read_text(encoding="utf-8")
     current = {
-        "README.md destinations": readme.split("## Destinations\n", 1)[1].split("The stable `3.1.6` image", 1)[0],
+        "README.md destinations": readme.split("## Destinations\n", 1)[1].split("The previous `3.1.6` image", 1)[0],
         "README.md tagline": readme.split("**Self-hosted", 1)[1].split("**", 1)[0],
-        "DOCKERHUB_README.md intro": _flat(dockerhub.split("Current development and the v27.0.0 release candidates also", 1)[1]
-                                           .split("The stable `3.1.6` image", 1)[0]).split("deliver to", 1)[1],
+        "DOCKERHUB_README.md intro": _flat(dockerhub.split("Nowlert CE 27.0.0 also", 1)[1]
+                                           .split("The previous release, 3.1.6,", 1)[0]).split("delivers to", 1)[1],
     }
     for label, passage in current.items():
         for name in DESTINATION_NAMES.values():
@@ -358,7 +367,7 @@ def test_readme_integration_table_states_the_316_subset():
     readme = _flat((ROOT / "README.md").read_text(encoding="utf-8").split("# 🔌 Supported Integrations", 1)[1].split("| Integration |", 1)[0])
     catalogue = [item for item in integrations() if item["source"] != "email"]
     assert f"lists the {len(catalogue)} integrations" in readme
-    stable = readme.split("The stable `3.1.6` image", 1)[1]
+    stable = readme.split("The previous `3.1.6` image", 1)[1]
     assert f"includes {len(catalogue) - len(ADDED_AFTER_V316)} of them" in stable
     for name in ADDED_AFTER_V316:
         assert name in stable, name

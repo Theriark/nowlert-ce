@@ -13,43 +13,33 @@ Nowlert CE receives infrastructure signals over **SMTP**, **HTTP**, and
 **Redfish**, normalizes vendor-specific events, applies deterministic routing,
 and delivers clear operational notifications.
 
-Current development and the v27.0.0 release candidates also read **Email
-Alerts** from connected mailboxes, and deliver to Discord, Microsoft Teams,
-Slack, Email, Nowlert Mobile, and generic webhooks. The stable `3.1.6` image
-has no Email Alerts input and delivers to Discord, Microsoft Teams, Slack,
-generic webhooks, MQTT, and ntfy; MQTT and ntfy are no longer offered after
-v3.1.6.
+Nowlert CE 27.0.0 also reads **Email Alerts** from connected mailboxes, and
+delivers to Discord, Microsoft Teams, Slack, Email, Nowlert Mobile, and
+generic webhooks. The previous release, 3.1.6, had no Email Alerts input and
+delivered to Discord, Microsoft Teams, Slack, generic webhooks, MQTT, and
+ntfy; MQTT and ntfy are no longer offered after v3.1.6.
 
-The current stable release is **v3.1.6**. The versioned Docker Hub image is:
+The current release is **v27.0.0**. The versioned Docker Hub image is:
 
 ```text
-theriark/nowlert-ce:3.1.6
+theriark/nowlert-ce:27.0.0
 ```
 
-The next version, v27.0.0, is in release-candidate testing (`v27.0.0-rc.N`
-pre-release tags in the source repository). Release candidates are
-not stable releases; use the `3.1.6` tag above for a stable deployment.
-Development builds and release candidates report version 27.0.0.
-
-## v3.1.6 highlights
+## Release highlights
 
 - Each release is one immutable image: the image that was tested is the one
   published, without a rebuild.
-- The published release retained the `platform_database_v1` configuration model.
+- 27.0.0 uses database schema **21** with the `platform_database_v1`
+  configuration model.
 
-v3.1.6 was a release-automation maintenance patch. These highlights describe
-the published release, not newer development changes.
-
-Current development uses database schema **21** with `platform_database_v1`.
-Read the current configuration and migration guide before upgrading development
-images; this does not claim that development changes have been published.
+Read the current configuration and migration guide before upgrading from an
+earlier version.
 
 ## Preview
 
-Nowlert CE is a desktop web application. These captures show the WebUI of the
-v27.0.0 release-candidate line at desktop width (1440 × 900 px), taken on a
-development installation with sample accounts and sample data. The stable `3.1.6` image has an
-older WebUI.
+Nowlert CE is a desktop web application. These captures show the WebUI of
+v27.0.0 at desktop width (1440 × 900 px), taken with sample accounts and
+sample data. The 3.1.6 image has an older WebUI.
 
 ### Dashboard
 
@@ -69,8 +59,8 @@ older WebUI.
 
 The owner chips on the destination cards show the username of the account
 that created each destination. The account names, owner chips, destination
-names and channel labels are neutral sample data of a development
-installation, so nothing in these captures is masked. Usernames are free text
+names and channel labels are neutral sample data, so nothing in these
+captures is masked. Usernames are free text
 and the only account roles are administrator and user. No credential, token,
 private address or personal data is shown. The repository's WebUI guide describes every page and shows
 the responsive layout in a narrow browser window as a secondary example; that
@@ -79,12 +69,8 @@ notifications to.
 
 ## Quick start
 
-The supplied `.env.example` and Compose file name the v27.0.0 image
-(`theriark/nowlert-ce:27.0.0`), which is published only when v27.0.0 is
-released. Until then, set `NOWLERT_IMAGE=theriark/nowlert-ce:3.1.6` in `.env`
-before starting to install the stable `3.1.6` image. Release candidates of
-v27.0.0 are GitHub pre-release tags of the source repository and have no Docker
-Hub tag.
+The supplied `.env.example` and Compose file name the current release image,
+`theriark/nowlert-ce:27.0.0`.
 
 ```bash
 git clone https://github.com/Theriark/nowlert-ce.git
@@ -148,19 +134,18 @@ database-authoritative in private platform state.
 Do not add the legacy WebUI-managed `outputs`, `routing`, `api.tokens`,
 `notifications`, `presentation`, `home_assistant`, `redfish`,
 `platform.backups`, or `webui.language` sections to a fresh configuration,
-whether for the v3.1.6 release or a later version.
+whether for v27.0.0 or a later version.
 
 ## Built-in integrations
 
-Current development and the v27.0.0 release candidates include the same 22
-integrations as the repository README:
+Nowlert CE 27.0.0 includes the same 22 integrations as the repository README:
 
 Xen Orchestra, Zabbix, Grafana, Prometheus, Checkmk, Portainer, Semaphore,
 Sonarr, Radarr, Metabase, GitHub Actions, Proxmox, QNAP, Synology, TrueNAS,
 UniFi Network, UniFi Protect, UniFi Drive, Supermicro, HPE iLO, Dell iDRAC, and
 Home Assistant.
 
-The stable `3.1.6` image includes 15 of them. Prometheus, Checkmk, Semaphore,
+The previous `3.1.6` image includes 15 of them. Prometheus, Checkmk, Semaphore,
 Sonarr, Radarr, Metabase, and GitHub Actions were added after v3.1.6 and are
 not in the `3.1.6` image.
 
@@ -205,11 +190,11 @@ Before upgrading:
 
 1. back up `config`, `state`, and external `secrets` as one matched set;
 2. record the currently running image/digest;
-3. deploy the versioned v3.1.6 image;
+3. deploy the versioned v27.0.0 image;
 4. verify `/api/health`, login, routes, destinations, history, and backups; and
 5. keep the matched backup until acceptance passes.
 
-Current development migrates supported older databases to schema 21. Take a
+27.0.0 migrates supported older databases to schema 21. Take a
 verified recovery snapshot before upgrading and retain the original image for
 rollback.
 
@@ -217,7 +202,7 @@ rollback.
 
 Each release is built once into an immutable image. The image that was tested
 is published to Docker Hub and GitHub Container Registry under its version
-tag, and the release tag records the same source. The stable image is **not
+tag, and the release tag records the same source. The released image is **not
 rebuilt from the release tag**, and a version tag is never moved to another
 image.
 

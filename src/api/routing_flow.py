@@ -38,6 +38,30 @@ def _public_policy_rules(filters, policy):
     ]
 
 
+def _route_owner_fields(api, actor, route):
+    """``owned``, ``display_name`` and ``owner_username`` exactly as the
+    route list gives them (``PlatformAPI._route_for_actor``), so Routing Flow
+    can tell repeated route titles apart by owner. A regular user is not
+    told another account's username."""
+
+    view = api._route_for_actor(
+        {
+            "owner_user_id": route.owner_user_id,
+            "name": route.name,
+            "source": route.source,
+            "input_type": route.input_type,
+            "filters": {key: list(values) for key, values in route.filters.items()},
+            "owner_username": api._route_owner_username(route.owner_user_id),
+        },
+        actor,
+    )
+    return {
+        "owned": view["owned"],
+        "display_name": view["display_name"],
+        "owner_username": view["owner_username"],
+    }
+
+
 def snapshot(api, actor, range_key):
     if range_key not in WINDOWS:
         raise ValueError("routing flow range is invalid")
@@ -57,6 +81,7 @@ def snapshot(api, actor, range_key):
             {
                 "id": route.id,
                 "name": route.name,
+                **_route_owner_fields(api, actor, route),
                 "source": source,
                 "integration_name": metadata.get(
                     "name", "Fallback" if source == "*" else source

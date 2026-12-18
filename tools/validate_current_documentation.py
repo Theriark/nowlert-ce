@@ -121,9 +121,13 @@ guide_index = (ROOT / "docs" / "guides" / "README.md").read_text(encoding="utf-8
 integration_index = (ROOT / "docs" / "integrations" / "README.md").read_text(encoding="utf-8")
 
 required_pairs = (
-    (readme, "stable-v3.1.6-F4C542"),
-    (readme, "**v3.1.6**"),
-    (dockerhub.casefold(), "current stable release is **v3.1.6**"),
+    (readme, "release-v27.0.0-F4C542"),
+    (readme, "| **Current Release** | **v27.0.0** |"),
+    (readme, "The current release is **v27.0.0**"),
+    (readme, "27.0.0 uses database schema **21**"),
+    (dockerhub, "The current release is **v27.0.0**"),
+    (dockerhub, "theriark/nowlert-ce:27.0.0"),
+    (dockerhub, "27.0.0 uses database schema **21**"),
     (version, 'VERSION = "27.0.0"'),
     (environment, "NOWLERT_IMAGE=theriark/nowlert-ce:27.0.0"),
     (compose, "${NOWLERT_IMAGE:-theriark/nowlert-ce:27.0.0}"),
@@ -181,6 +185,12 @@ for document in UNCHANGED_RUNTIME_GUIDES:
         raise SystemExit(f"ERROR: stale runtime guide identity remains in {relative}: Nowlert v3.1.1")
 
 for stale in (
+    "stable-v3.1.6-F4C542",
+    "release-candidate",
+    "release candidates",
+    "Current development",
+    "NOWLERT_IMAGE=theriark/nowlert-ce:3.1.6",
+    "| **Current Stable Release** | **v3.1.6** |",
     "stable-v3.1.5-F4C542",
     "| **Current Stable Release** | **v3.1.5** |",
     'version="v3.1.5"',
