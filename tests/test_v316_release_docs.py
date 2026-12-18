@@ -40,10 +40,17 @@ def test_v316_release_identity_is_consistent():
     compose = (ROOT / "compose.production.yaml").read_text(encoding="utf-8")
     release = (ROOT / "docs" / "releases" / "v3.1.6.md").read_text(encoding="utf-8")
     checklist = (ROOT / "docs" / "releases" / "validation" / "v3.1.6-release-checklist.md").read_text(encoding="utf-8")
-    assert "stable-v3.1.6-F4C542" in readme
-    assert "**Current Stable Release** | **v3.1.6**" in readme
-    assert "current stable release is **v3.1.6**" in dockerhub.casefold()
-    assert "theriark/nowlert-ce:3.1.6" in dockerhub
+    # 27.0.0 is the current release; v3.1.6 is the previous one.
+    assert "release-v27.0.0-F4C542" in readme
+    assert "| **Current Release** | **v27.0.0** |" in readme
+    assert "| **Previous release** | v3.1.6 |" in readme
+    assert "The current release is **v27.0.0**" in dockerhub
+    assert "```text\ntheriark/nowlert-ce:27.0.0\n```" in dockerhub
+    assert "stable-v3.1.6-F4C542" not in readme
+    assert "current stable release is **v3.1.6**" not in dockerhub.casefold()
+    for text in (readme, dockerhub):
+        assert "NOWLERT_IMAGE=theriark/nowlert-ce:3.1.6" not in text
+        assert "27.0.0 uses database schema **21**" in text
     assert "NOWLERT_IMAGE=theriark/nowlert-ce:27.0.0" in environment
     assert "${NOWLERT_IMAGE:-theriark/nowlert-ce:27.0.0}" in compose
     assert release.startswith("# Nowlert CE v3.1.6 release notes")
@@ -112,7 +119,7 @@ def test_v316_documentation_validator_tracks_current_release():
     validator = (ROOT / "tools" / "validate_current_documentation.py").read_text(encoding="utf-8")
     assert 'ROOT / "docs" / "releases" / "v3.1.6.md"' in validator
     assert 'ROOT / "docs" / "releases" / "validation" / "v3.1.6-release-checklist.md"' in validator
-    assert "stable-v3.1.6-F4C542" in validator
+    assert "release-v27.0.0-F4C542" in validator
     assert 'VERSION = "27.0.0"' in validator
     assert "promote-production-reference.yml" not in validator
 

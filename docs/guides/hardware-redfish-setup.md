@@ -296,8 +296,8 @@ configuration is not automatically installed by the Nowlert image.
 - The resulting destination card.
 
 Collect the delivery and output evidence from a controller-originated test for
-each vendor. The included iLO, Dell, and Supermicro deliveries are verified on
-their documented listeners. A test event does not prove a real fault/recovery pair.
+each vendor. The iLO, Dell (User Login) and Supermicro deliveries described
+above are verified on their documented listeners. A test event does not prove a real fault/recovery pair.
 
 ## Expanded event coverage
 

@@ -34,9 +34,10 @@ def test_readme_remains_comprehensive_and_current():
         assert heading in readme
 
     for value in (
-        "stable-v3.1.6-F4C542",
-        "| **Current Stable Release** | **v3.1.6** |",
-        "v27.0.0 release candidates",
+        "release-v27.0.0-F4C542",
+        "| **Current Release** | **v27.0.0** |",
+        "| **Previous release** | v3.1.6 |",
+        "The current release is **v27.0.0**",
         "docs/images/v27.0.0-rc.1/dashboard-live-admin-1440.png",
         "docs/images/v27.0.0-rc.1/routing-flow-live-admin-1440.png",
         "docs/images/v27.0.0-rc.1/destinations-list-admin-1440.png",
@@ -52,6 +53,9 @@ def test_readme_remains_comprehensive_and_current():
     ):
         assert value in readme
 
+    assert "stable-v3.1.6-F4C542" not in readme
+    assert "| **Current Stable Release** | **v3.1.6** |" not in readme
+    assert "v27.0.0 release candidates" not in readme
     assert "stable-v3.1.5-F4C542" not in readme
     assert "| **Current Stable Release** | **v3.1.5** |" not in readme
     assert "stable-v3.1.4-F4C542" not in readme

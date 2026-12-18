@@ -44,8 +44,9 @@ def test_public_enterprise_release_manifest_is_valid():
 def test_readme_release_metadata_is_current():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
 
-    assert "stable-v3.1.6-F4C542" in readme
-    assert "| **Current Stable Release** | **v3.1.6** |" in readme
+    assert "release-v27.0.0-F4C542" in readme
+    assert "| **Current Release** | **v27.0.0** |" in readme
+    assert "stable-v3.1.6-F4C542" not in readme
     assert "https://github.com/Theriark/nowlert-ce/releases" in readme
     assert "stable-v3.1.5-F4C542" not in readme
 
@@ -142,8 +143,9 @@ def test_historical_v300_v310_v311_v312_v313_v314_and_v315_documents_remain_hist
     assert v315_checklist.read_text(encoding="utf-8").startswith(
         "# Nowlert CE v3.1.5 release checklist"
     )
-    assert "current stable release is **v3.1.6**" in docker_hub.casefold()
-    assert "theriark/nowlert-ce:3.1.6" in docker_hub
+    assert "The current release is **v27.0.0**" in docker_hub
+    assert "theriark/nowlert-ce:27.0.0" in docker_hub
+    assert "current stable release is **v3.1.6**" not in docker_hub.casefold()
 
 
 def test_historical_v255_release_identity_is_preserved():

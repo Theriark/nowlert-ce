@@ -10,8 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Theriark/nowlert-ce/releases"><img src="https://img.shields.io/badge/stable-v3.1.6-F4C542" alt="Stable release v3.1.6"></a>
-  <a href="https://github.com/Theriark/nowlert-ce/releases"><img src="https://img.shields.io/badge/pre--release-v27.0.0_candidates-8A8F98" alt="Pre-release line: v27.0.0 release candidates"></a>
+  <a href="https://github.com/Theriark/nowlert-ce/releases"><img src="https://img.shields.io/badge/release-v27.0.0-F4C542" alt="Current release v27.0.0"></a>
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-3.13-blue" alt="Python 3.13"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker ready">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license">
@@ -34,25 +33,9 @@ workflows teams already use.
 
 # 🚀 Quick Start
 
-The current stable release is **v3.1.6**, published as the image
-`theriark/nowlert-ce:3.1.6`. That image does not contain the newer features
-this README marks as development or v27.0.0 changes (for example Email
-Alerts, the Email and Nowlert Mobile destinations and the WebUI shown in the
-Preview).
-
-The supplied `.env.example` and Compose file already name the next release
-image, `theriark/nowlert-ce:27.0.0`, which is published only when v27.0.0 is
-released. Until then, set `NOWLERT_IMAGE=theriark/nowlert-ce:3.1.6` in `.env`
-(step 1); otherwise `docker compose pull` fails because the image does not
-exist yet.
-
-v27.0.0 is not released yet. Its release candidates are annotated Git tags
-(`v27.0.0-rc.N`); each tag records its source commit and image digest, and
-the same image is tagged `ghcr.io/theriark/nowlert-ce:27.0.0-rc.N`.
-Candidates are for testing and inspection, not a stable release, and Docker
-Hub carries no `theriark/nowlert-ce` tag for them; see
-[Releases](https://github.com/Theriark/nowlert-ce/releases) and the
-repository tags for the current candidate.
+The current release is **v27.0.0**, published as the image
+`theriark/nowlert-ce:27.0.0`. The supplied `.env.example` and Compose file
+already name it.
 
 ## 1. Clone and prepare configuration
 
@@ -89,8 +72,7 @@ docker logs -f nowlert-ce
 ```
 
 The supplied Compose file defaults to the v27.0.0 release image (set
-`NOWLERT_IMAGE` in `.env` to change it; use `theriark/nowlert-ce:3.1.6` until
-v27.0.0 is released):
+`NOWLERT_IMAGE` in `.env` to change it):
 
 ```text
 theriark/nowlert-ce:27.0.0
@@ -141,29 +123,26 @@ details.
 
 | Property | Value |
 |---|---|
-| **Status** | v3.1.6 stable · v27.0.0 in release-candidate testing |
-| **Current Stable Release** | **v3.1.6** |
-| **Development line** | v27.0.0 release candidates (`v27.0.0-rc.N` pre-release tags); not a stable release |
-| **Version reported by development builds** | 27.0.0 (the version the release candidates are released as) |
+| **Status** | v27.0.0 released |
+| **Current Release** | **v27.0.0** |
+| **Previous release** | v3.1.6 |
 | **License** | MIT |
 | **Python** | 3.13 |
-| **Current development database schema** | 21 |
+| **Database schema** | 21 |
 | **Configuration model** | `platform_database_v1` |
 | **State path** | `/nowlert/state` |
 
-## What changed in v3.1.6
+## What changed in v27.0.0
 
-v3.1.6 was a maintenance release. Its release notes describe that published
-version; changes made since then are not part of a stable release yet.
+27.0.0 uses database schema **21** with `platform_database_v1`; migrations run
+automatically on the first start of the 27.0.0 image. See the
+[changes since v3.1.6](docs/releases/post-v3.1.6-development.md) and the
+[current configuration contract](docs/current-configuration-model.md) for
+migration and backup guidance before upgrading.
 
-Current development uses database schema **21** with `platform_database_v1`.
-See the [current configuration contract](docs/current-configuration-model.md)
-for migration and backup guidance before upgrading.
-
-v3.1.6 changed how releases are built and published; it did not change how
-Nowlert runs.
-
-See [v3.1.6 release notes](docs/releases/v3.1.6.md) and the
+The previous release, v3.1.6, changed how releases are built and published; it
+did not change how Nowlert runs. See the
+[v3.1.6 release notes](docs/releases/v3.1.6.md) and the
 [v3.1.6 release checklist](docs/releases/validation/v3.1.6-release-checklist.md).
 
 ---
@@ -171,8 +150,8 @@ See [v3.1.6 release notes](docs/releases/v3.1.6.md) and the
 # 📸 Preview
 
 Nowlert CE is a desktop web application. The captures below show its current
-WebUI at desktop width (1440 × 900 px) as it looks on the v27.0.0
-release-candidate line, with sample data. The
+WebUI at desktop width (1440 × 900 px) as it looks in v27.0.0, with sample
+data. The
 [capture index](docs/images/v27.0.0-rc.1/README.md) describes every
 capture.
 
@@ -200,7 +179,7 @@ An owner chip shows the username of the account that created the
 destination; usernames are free text typed when an account is created, and
 the only account roles are administrator and user. The account names, owner
 chips, destination names and channel labels in these captures are neutral
-sample data of a development installation, so nothing in them is masked. No
+sample data, so nothing in them is masked. No
 credential, token, private address or personal data is shown. The [screenshot privacy policy](docs/guides/screenshot-privacy.md)
 states the masking rules and the [image inventory](docs/images/INVENTORY.md)
 lists every image.
@@ -314,7 +293,7 @@ when no dedicated route matches them.
 
 ## Destinations
 
-Current development and the v27.0.0 release candidates support:
+Nowlert CE 27.0.0 supports:
 
 - Discord;
 - Microsoft Teams;
@@ -323,7 +302,7 @@ Current development and the v27.0.0 release candidates support:
 - Nowlert Mobile; and
 - generic webhooks.
 
-The stable `3.1.6` image delivers to Discord, Microsoft Teams, Slack, generic
+The previous `3.1.6` image delivers to Discord, Microsoft Teams, Slack, generic
 webhooks, MQTT, and ntfy. Email and Nowlert Mobile destinations were added after
 v3.1.6; MQTT and ntfy are no longer offered.
 
@@ -390,11 +369,11 @@ setup token so the operator chooses the first administrator credentials.
 # 🔌 Supported Integrations
 
 Integrations are packaged with the image. Inputs are the normalized transport
-used to receive the event. The table lists the 22 integrations of current
-development and the v27.0.0 release candidates; the generic Email Alerts source
+used to receive the event. The table lists the 22 integrations of
+Nowlert CE 27.0.0; the generic Email Alerts source
 is described under [Email Alerts](docs/integrations/README.md#email-alerts).
 
-The stable `3.1.6` image includes 15 of them. Prometheus, Checkmk, Semaphore,
+The previous `3.1.6` image includes 15 of them. Prometheus, Checkmk, Semaphore,
 Sonarr, Radarr, Metabase, and GitHub Actions were added after v3.1.6 and are
 not in the `3.1.6` image.
 
@@ -593,7 +572,7 @@ transport security, state location, and WebUI publication settings.
 Do **not** recreate legacy WebUI-managed YAML sections such as `outputs`,
 `routing`, `api.tokens`, `notifications`, `presentation`, `home_assistant`,
 `redfish`, `platform.backups`, or `webui.language` in a fresh configuration,
-whether for the v3.1.6 release or a later version.
+whether for v27.0.0 or a later version.
 
 See [Current configuration model](docs/current-configuration-model.md).
 
@@ -720,7 +699,7 @@ keep a matched backup before each upgrade; see [Deployment](docs/deployment.md).
 
 Current priorities are intentionally conservative:
 
-- keep the stable image, documentation, screenshots, and examples synchronized;
+- keep the released image, documentation, screenshots, and examples synchronized;
 - broaden real-system compatibility validation;
 - preserve schema migration and rollback coverage;
 - keep the production container non-root and capability-minimal;
